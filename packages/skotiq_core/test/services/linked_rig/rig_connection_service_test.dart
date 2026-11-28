@@ -121,9 +121,14 @@ class _Device implements RigConnectionDevice {
     return tunnel;
   }
 
+  /// The token of each server [rememberServer] kept.
+  final rememberedTokens = <String?>[];
+
   @override
-  Future<void> rememberServer(DiscoveredServer server) async =>
-      remembered.add('${server.host}:${server.webPort}');
+  Future<void> rememberServer(DiscoveredServer server) async {
+    remembered.add('${server.host}:${server.webPort}');
+    rememberedTokens.add(server.authToken);
+  }
 
   @override
   Future<void> touchSavedServer(String id) async => remembered.add('touch $id');
@@ -216,6 +221,7 @@ void main() {
   late _Device device;
   late _Session session;
   late List<String> savedLast;
+  late List<String?> savedLastTokens;
   late Map<String, ServerRead> reads;
   late ServerProbeOutcome probe;
   late List<String?> probed;
@@ -232,7 +238,10 @@ void main() {
         probed.add(s.authToken);
         return probe;
       },
-      saveLastServer: (s) async => savedLast.add('${s.host}:${s.webPort}'),
+      saveLastServer: (s) async {
+        savedLast.add('${s.host}:${s.webPort}');
+        savedLastTokens.add(s.authToken);
+      },
     ),
   );
 
@@ -240,6 +249,7 @@ void main() {
     device = _Device();
     session = _Session();
     savedLast = [];
+    savedLastTokens = [];
     reads = {};
     probe = ServerProbeOutcome.reachable;
     probed = [];
@@ -415,6 +425,9 @@ void main() {
       expect(service.state.connected?.authToken, 'code-token');
       expect(savedLast, hasLength(2));
       expect(device.remembered, hasLength(2));
+      // The host replaced the old pairing, so both copies keep the new token.
+      expect(savedLastTokens.last, 'code-token');
+      expect(device.rememberedTokens.last, 'code-token');
     });
 
     test('a closed dialog keeps the link as it was', () async {
