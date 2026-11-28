@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
@@ -6,6 +7,8 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 import '../backend/roles/host_data/depthlock_anchor.dart';
 import '../services/depthlock_anchor_service.dart';
 import '../services/frame_header.dart' show readFrameHeader;
+import '../utils/skotiq_data_directory.dart'
+    show resolveSkotiqDepthLockReferencesDirectory;
 import '../utils/utc_timestamp.dart' show tryParseUtcTimestamp;
 import 'calibration_library_service_providers.dart';
 import 'database_provider.dart';
@@ -32,6 +35,13 @@ final depthLockFrameSolverProvider =
       };
     });
 
+/// Where the copies of live-view frames DepthLock goals are anchored on are
+/// kept.
+final depthLockReferencesFolderProvider =
+    Provider<Future<Directory> Function()>(
+      (ref) => resolveSkotiqDepthLockReferencesDirectory,
+    );
+
 /// The capture start a frame file's header records (`DATE-OBS`), or null.
 final depthLockFrameStartReaderProvider =
     Provider<Future<DateTime?> Function(String path)>(
@@ -50,6 +60,7 @@ final depthLockAnchorProvider = hostRoleProvider<DepthLockAnchor>(
     calibrationLibrary: () => ref.read(calibrationLibraryProvider),
     solveFrame: (path) => ref.read(depthLockFrameSolverProvider)(path),
     frameStart: (path) => ref.read(depthLockFrameStartReaderProvider)(path),
+    referencesFolder: () => ref.read(depthLockReferencesFolderProvider)(),
     activeProfileId: () async {
       try {
         final profile = await ref

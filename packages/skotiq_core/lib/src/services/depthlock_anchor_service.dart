@@ -13,6 +13,7 @@ import '../models/calibration/calibration_library_models.dart';
 import '../models/depthlock/depthlock_anchor.dart';
 import '../models/depthlock/depthlock_models.dart';
 import '../models/imaging/gnomonic_projection.dart';
+import '../utils/depthlock_reference_copies.dart';
 import 'wcs/plate_solve_data_from_result.dart'
     show solvedWcsFromResult, solvedWcsFromStored;
 
@@ -32,7 +33,9 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
     required Future<int?> Function() activeProfileId,
     required Future<PlateSolveResult?> Function(String path) solveFrame,
     required Future<DateTime?> Function(String path) frameStart,
+    required Future<Directory> Function() referencesFolder,
   }) : _solveFrame = solveFrame,
+       _referencesFolder = referencesFolder,
        _frameStart = frameStart,
        _backend = backend,
        _images = images,
@@ -53,9 +56,21 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   /// The capture start a frame file's header records, or null.
   final Future<DateTime?> Function(String path) _frameStart;
 
+  /// Where the copies of live-view frames are kept.
+  final Future<Directory> Function() _referencesFolder;
+
   @override
   Future<DepthLockAnchoredGoal> anchor(DepthLockAnchorRequest request) async {
-    final String path = await _pinnedFrame(request.framePath);
+    final Directory references = await _referencesFolder();
+    // Copies an abandoned goal editor left go first. Only a store that says
+    // which goals exist can say which copies are not theirs.
+    final goals = await _backend().listDepthLockGoals();
+    await sweepDepthLockReferenceCopies(
+      folder: references,
+      named: [for (final goal in goals) goal.definition.referencePath],
+      now: DateTime.now(),
+    );
+    final String path = await _pinnedFrame(request.framePath, references);
     var anchored = false;
     try {
       if (path != request.framePath) await _checkLiveFrame(path, request);
@@ -270,14 +285,13 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   /// The live view writes every frame over one file per camera, so a goal
   /// anchored on it would name a file that changes under it. That frame is
   /// copied first, beside the scratch frames, and the copy is the reference.
-  static Future<String> _pinnedFrame(String path) async {
+  static Future<String> _pinnedFrame(String path, Directory pinned) async {
     final String folder = p.dirname(path);
     final String name = p.basename(path);
     if (p.basename(folder) != 'scratch_frames' ||
         !name.startsWith('liveview_')) {
       return path;
     }
-    final pinned = Directory(p.join(p.dirname(folder), 'depthlock_references'));
     await pinned.create(recursive: true);
     final String stamp = DateTime.now()
         .toUtc()

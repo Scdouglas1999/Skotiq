@@ -14,7 +14,8 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../mocks/mock_backend.dart' show depthLockDefinitionFixture;
+import '../mocks/mock_backend.dart'
+    show depthLockDefinitionFixture, depthLockGoalFixture;
 
 class _MockDepthLockBackend extends Mock implements DepthLockBackend {}
 
@@ -79,6 +80,7 @@ void main() {
   final referenced = <ReferenceGeometry>[];
   final solved = <String>[];
   late PlateSolveResult? solveAnswer;
+  late Directory referencesFolder;
 
   setUpAll(() {
     registerFallbackValue(depthLockDefinitionFixture().reference);
@@ -94,6 +96,10 @@ void main() {
     referenced.clear();
     solved.clear();
     solveAnswer = _solve();
+    final refsRoot = Directory.systemTemp.createTempSync('depthlock_refs_');
+    addTearDown(() => refsRoot.delete(recursive: true));
+    referencesFolder = Directory('${refsRoot.path}/depthlock_references');
+    when(() => backend.listDepthLockGoals()).thenAnswer((_) async => []);
     when(
       () => backend.depthLockSkyRectangle(
         reference: any(named: 'reference'),
@@ -133,6 +139,9 @@ void main() {
           solved.add(path);
           return solveAnswer;
         }),
+        depthLockReferencesFolderProvider.overrideWithValue(
+          () async => referencesFolder,
+        ),
         depthLockFrameStartReaderProvider.overrideWithValue(
           // Every live-view file here, and every copy of one, holds the
           // frame captured at _liveFrameAt.
@@ -396,6 +405,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('depthlock_anchor_');
     addTearDown(() => root.delete(recursive: true));
     final scratch = Directory('${root.path}/scratch_frames')..createSync();
+    referencesFolder = Directory('${root.path}/depthlock_references');
     final live = File('${scratch.path}/liveview_sim_camera.fits')
       ..writeAsBytesSync([1, 2, 3, 4]);
     when(
@@ -415,6 +425,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('depthlock_anchor_');
     addTearDown(() => root.delete(recursive: true));
     final scratch = Directory('${root.path}/scratch_frames')..createSync();
+    referencesFolder = Directory('${root.path}/depthlock_references');
     final live = File('${scratch.path}/liveview_sim_camera.fits')
       ..writeAsBytesSync([1, 2, 3, 4]);
     final inspected = <String>[];
@@ -493,6 +504,8 @@ void main() {
       root = await Directory.systemTemp.createTemp('depthlock_anchor_');
       addTearDown(() => root.delete(recursive: true));
       final scratch = Directory('${root.path}/scratch_frames')..createSync();
+      referencesFolder = Directory('${root.path}/depthlock_references');
+      referencesFolder = Directory('${root.path}/depthlock_references');
       live = File('${scratch.path}/liveview_sim_camera.fits')
         ..writeAsBytesSync([1, 2, 3, 4]);
       when(
@@ -535,6 +548,54 @@ void main() {
         throwsA(isA<DepthLockAnchorRefusal>()),
       );
       expect(copies(), isEmpty);
+    });
+  });
+
+  group('copies no goal names', () {
+    File copy(String name, Duration age) {
+      referencesFolder.createSync(recursive: true);
+      final file = File('${referencesFolder.path}/$name')
+        ..writeAsStringSync('x');
+      file.setLastModifiedSync(DateTime.now().subtract(age));
+      return file;
+    }
+
+    setUp(() {
+      when(() => backend.inspectDepthLockReference(any())).thenAnswer(
+        (_) async => _info(geometry: depthLockDefinitionFixture().reference),
+      );
+    });
+
+    test('are swept by the next anchor once no editor can be open', () async {
+      final abandoned = copy('liveview_cam_1.fits', const Duration(days: 2));
+      final named = copy('liveview_cam_2.fits', const Duration(days: 2));
+      final fresh = copy('liveview_cam_3.fits', const Duration(minutes: 1));
+      when(() => backend.listDepthLockGoals()).thenAnswer(
+        (_) async => [
+          depthLockGoalFixture(
+            definition: DepthLockGoalDefinition.fromJson({
+              ...depthLockDefinitionFixture().toJson(),
+              'referencePath': named.path,
+            }),
+          ),
+        ],
+      );
+
+      await anchor('/host/lights/m51_0001.fits');
+
+      expect(abandoned.existsSync(), isFalse);
+      expect(named.existsSync(), isTrue);
+      expect(fresh.existsSync(), isTrue);
+    });
+
+    test('stay when the goal store cannot say which goals exist', () async {
+      final abandoned = copy('liveview_cam_1.fits', const Duration(days: 2));
+      when(
+        () => backend.listDepthLockGoals(),
+      ).thenThrow(StateError('The DepthLock goal store is not open'));
+
+      await expectLater(anchor('/host/lights/m51_0001.fits'), throwsStateError);
+      expect(abandoned.existsSync(), isTrue);
     });
   });
 }

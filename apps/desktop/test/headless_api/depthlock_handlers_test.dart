@@ -359,10 +359,15 @@ void main() {
 
   setUp(() {
     backend = _FakeDepthLockBackend();
+    final references = Directory.systemTemp.createTempSync('depthlock_refs_');
+    addTearDown(() => references.delete(recursive: true));
     container = createHeadlessTestContainer(
       overrides: [
         backendProvider.overrideWith(
           (ref) => _TestBackendNotifier(ref, backend),
+        ),
+        depthLockReferencesFolderProvider.overrideWithValue(
+          () async => references,
         ),
       ],
     );

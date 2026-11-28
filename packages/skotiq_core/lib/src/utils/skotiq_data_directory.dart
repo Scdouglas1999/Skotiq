@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'depthlock_reference_copies.dart' show kDepthLockReferencesFolder;
+
 /// Environment variable that relocates this process's writable data root.
 ///
 /// Set by headless/systemd units and by any second instance that must not
@@ -107,6 +109,14 @@ Future<Directory> resolveSkotiqDocumentsDirectory({
 Future<Directory> resolveSkotiqExportsDirectory({
   Future<Directory> Function() documents = resolveSkotiqDocumentsDirectory,
 }) async => _ensure(p.join((await documents()).path, 'Skotiq', 'exports'));
+
+/// Where this instance keeps the copies of live-view frames DepthLock goals
+/// are anchored on: beside the scratch frames they were copied from, created
+/// if absent.
+Future<Directory> resolveSkotiqDepthLockReferencesDirectory({
+  Future<Directory> Function() dataRoot = resolveSkotiqDataDirectory,
+}) async =>
+    _ensure(p.join((await dataRoot()).path, kDepthLockReferencesFolder));
 
 /// Where this instance writes scratch frames (a live view's frame, a frame
 /// taken with no capture folder set): `scratch_frames` under the data root,

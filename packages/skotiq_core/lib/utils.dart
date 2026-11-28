@@ -31,6 +31,7 @@ export 'src/utils/export_target.dart';
 export 'src/utils/utc_timestamp.dart';
 export 'src/utils/local_time_of_day.dart';
 export 'src/utils/remote_path.dart';
+export 'src/utils/depthlock_reference_copies.dart';
 export 'src/utils/skotiq_data_directory.dart';
 export 'src/utils/legacy_install_migration.dart';
 export 'src/utils/host_paths.dart' show hostPathContext;
