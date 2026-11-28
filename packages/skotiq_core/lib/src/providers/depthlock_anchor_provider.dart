@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
 import '../backend/roles/host_data/depthlock_anchor.dart';
+import '../backend/roles/imaging_backend.dart' show ScratchFrameRecords;
 import '../services/depthlock_anchor_service.dart';
-import '../services/frame_header.dart' show readFrameHeader;
 import '../utils/skotiq_data_directory.dart'
     show resolveSkotiqDepthLockReferencesDirectory;
-import '../utils/utc_timestamp.dart' show tryParseUtcTimestamp;
+import 'backend_provider.dart' show backendProvider;
 import 'calibration_library_service_providers.dart';
 import 'database_provider.dart';
 import 'depthlock_provider.dart';
@@ -42,14 +42,17 @@ final depthLockReferencesFolderProvider =
       (ref) => resolveSkotiqDepthLockReferencesDirectory,
     );
 
-/// The capture start a frame file's header records (`DATE-OBS`), or null.
+/// The capture start of the frame this host last saved at a live-view path,
+/// by its own record (the file's `DATE-OBS` is the camera's clock, not the
+/// instant a client shows the frame by). Null where this process records
+/// none.
 final depthLockFrameStartReaderProvider =
-    Provider<Future<DateTime?> Function(String path)>(
-      (ref) =>
-          (path) async => tryParseUtcTimestamp(
-            (await readFrameHeader(path)).string('DATE-OBS'),
-          ),
-    );
+    Provider<Future<DateTime?> Function(String path)>((ref) {
+      return (path) async => switch (ref.read(backendProvider)) {
+        final ScratchFrameRecords records => records.scratchFrameAt(path),
+        _ => null,
+      };
+    });
 
 /// Where a region marked on a frame is anchored: always on the imaging host,
 /// which holds the frame, its plate solve and the calibration library.

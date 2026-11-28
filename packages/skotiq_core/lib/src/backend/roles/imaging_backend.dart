@@ -225,3 +225,15 @@ abstract class ImagingBackend {
     void Function(double)? onProgress,
   });
 }
+
+/// Optional capability of a backend that writes its scratch frames itself,
+/// as the imaging host does: which frame each scratch path holds now.
+///
+/// The live view writes every frame over one file per camera, so a path alone
+/// does not say which frame it holds. This record does, by the capture start
+/// the saver gave the frame: the instant a client shows that frame by.
+abstract interface class ScratchFrameRecords {
+  /// The capture start of the frame [path] holds, or null when this process
+  /// saved none there or a save there is under way.
+  DateTime? scratchFrameAt(String path);
+}

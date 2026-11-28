@@ -53,7 +53,8 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   /// before it started.
   final Future<PlateSolveResult?> Function(String path) _solveFrame;
 
-  /// The capture start a frame file's header records, or null.
+  /// The capture start of the frame the host last saved at a live-view
+  /// path, or null when it holds none it can name.
   final Future<DateTime?> Function(String path) _frameStart;
 
   /// Where the copies of live-view frames are kept.
@@ -70,10 +71,9 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
       named: [for (final goal in goals) goal.definition.referencePath],
       now: DateTime.now(),
     );
-    final String path = await _pinnedFrame(request.framePath, references);
+    final String path = await _pinnedFrame(request, references);
     var anchored = false;
     try {
-      if (path != request.framePath) await _checkLiveFrame(path, request);
       final DepthLockAnchoredGoal goal = await _anchorOn(path, request);
       anchored = true;
       return goal;
@@ -255,13 +255,24 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
     return geometry;
   }
 
-  /// The copy of the live view is the frame the region was marked on, or the
-  /// region is refused: anchoring it on a later frame would put it on pixels
-  /// the operator never saw.
-  Future<void> _checkLiveFrame(
-    String copy,
+  /// The live view writes every frame over one file per camera, so a goal
+  /// anchored on it would name a file that changes under it. That frame is
+  /// copied first, beside the scratch frames, and the copy is the reference.
+  ///
+  /// The copy has to be the frame the region was marked on, or the region is
+  /// refused: anchoring it on a later frame would put it on pixels the
+  /// operator never saw.
+  Future<String> _pinnedFrame(
     DepthLockAnchorRequest request,
+    Directory pinned,
   ) async {
+    final String path = request.framePath;
+    final String folder = p.dirname(path);
+    final String name = p.basename(path);
+    if (p.basename(folder) != 'scratch_frames' ||
+        !name.startsWith('liveview_')) {
+      return path;
+    }
     final DateTime? marked = request.frameCapturedAt;
     if (marked == null) {
       throw const DepthLockAnchorRefusal(
@@ -270,28 +281,7 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
         'the region again.',
       );
     }
-    final DateTime? held = await _frameStart(copy);
-    if (held == null ||
-        held.toUtc().millisecondsSinceEpoch !=
-            marked.toUtc().millisecondsSinceEpoch) {
-      throw const DepthLockAnchorRefusal(
-        'The imaging host no longer holds the live-view frame the region was '
-        'marked on: the live view has moved on. Mark the region again, or '
-        'take a snapshot to keep a frame.',
-      );
-    }
-  }
-
-  /// The live view writes every frame over one file per camera, so a goal
-  /// anchored on it would name a file that changes under it. That frame is
-  /// copied first, beside the scratch frames, and the copy is the reference.
-  static Future<String> _pinnedFrame(String path, Directory pinned) async {
-    final String folder = p.dirname(path);
-    final String name = p.basename(path);
-    if (p.basename(folder) != 'scratch_frames' ||
-        !name.startsWith('liveview_')) {
-      return path;
-    }
+    await _ensureHolds(path, marked);
     await pinned.create(recursive: true);
     final String stamp = DateTime.now()
         .toUtc()
@@ -314,7 +304,28 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
         'the one the region was marked on. Mark the region again.',
       );
     }
+    try {
+      await _ensureHolds(path, marked);
+    } on DepthLockAnchorRefusal {
+      await File(copy).delete();
+      rethrow;
+    }
     return copy;
+  }
+
+  /// Refuses unless the live-view file at [path] still holds the frame
+  /// captured at [marked], by the host's own record of what it saved there.
+  Future<void> _ensureHolds(String path, DateTime marked) async {
+    final DateTime? held = await _frameStart(path);
+    if (held == null ||
+        held.toUtc().millisecondsSinceEpoch !=
+            marked.toUtc().millisecondsSinceEpoch) {
+      throw const DepthLockAnchorRefusal(
+        'The imaging host no longer holds the live-view frame the region was '
+        'marked on: the live view has moved on. Mark the region again, or '
+        'take a snapshot to keep a frame.',
+      );
+    }
   }
 
   static Future<SkyRectangle> _sky(

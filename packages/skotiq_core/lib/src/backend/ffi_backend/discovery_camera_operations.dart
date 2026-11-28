@@ -329,11 +329,32 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
       throw ArgumentError.value(name, 'name', 'not a plain file name');
     }
     final folder = await resolveSkotiqScratchFramesDirectory();
-    return saveFitsFromLastCapture(
+    final String path = '${folder.path}${Platform.pathSeparator}$name';
+    // While the file is being written it holds no frame anyone can name. The
+    // host may save in another format than the name says, so the record goes
+    // by the name without its extension.
+    final String stem = _withoutExtension(path);
+    _scratchFrameStarts.removeWhere((key, _) => _withoutExtension(key) == stem);
+    final String saved = await saveFitsFromLastCapture(
       deviceId: deviceId,
-      filePath: '${folder.path}${Platform.pathSeparator}$name',
+      filePath: path,
       headerData: headerData,
     );
+    final DateTime? started = tryParseUtcTimestamp(headerData.captureTimestamp);
+    if (started != null) _scratchFrameStarts[saved] = started;
+    return saved;
+  }
+
+  /// The capture start of the frame each scratch path holds, as its saver
+  /// gave it.
+  final Map<String, DateTime> _scratchFrameStarts = <String, DateTime>{};
+
+  DateTime? scratchFrameAt(String path) => _scratchFrameStarts[path];
+
+  static String _withoutExtension(String path) {
+    final int dot = path.lastIndexOf('.');
+    final int slash = path.lastIndexOf(RegExp(r'[/\\]'));
+    return dot > slash ? path.substring(0, dot) : path;
   }
 
   @override
