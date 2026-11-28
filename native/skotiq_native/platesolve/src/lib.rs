@@ -33,55 +33,10 @@ use paths::{
 };
 
 use skotiq_imaging::PlateSolveResult;
+use skotiq_process::{Finished, Program};
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::time::{Duration, Instant};
 use thiserror::Error;
-
-/// Wait for a solver process to exit, giving up after `timeout`.
-///
-/// Polls `try_wait` instead of using a SIGCHLD-driven wait: the Dart VM that
-/// hosts this library reaps its own subprocesses with `waitpid(-1)` for as
-/// long as one of them runs, and the app usually keeps one running all
-/// session (the avahi mDNS publisher), so on Linux it collects most solvers
-/// before this code does. A SIGCHLD waiter panics on that and takes the whole app down; here
-/// the solver is then treated as exited, and the files it wrote decide the
-/// result. That is the normal case on a Linux host, not a fault.
-fn wait_child_with_timeout(
-    child: &mut Child,
-    timeout: Duration,
-) -> std::io::Result<Option<ExitStatus>> {
-    let deadline = Instant::now() + timeout;
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(Some(status)),
-            Ok(None) => {}
-            #[cfg(unix)]
-            Err(error) if error.raw_os_error() == Some(libc_echild()) => {
-                use std::os::unix::process::ExitStatusExt;
-                tracing::debug!(
-                    "Solver pid {} was reaped by the host's own process reaper; \
-                     reading its output files for the result",
-                    child.id()
-                );
-                return Ok(Some(ExitStatus::from_raw(0)));
-            }
-            Err(error) => return Err(error),
-        }
-        if Instant::now() >= deadline {
-            return Ok(None);
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
-/// `ECHILD`: the child has already been reaped.
-#[cfg(unix)]
-const fn libc_echild() -> i32 {
-    10
-}
 
 /// Structured errors emitted while parsing solver-produced WCS / INI files.
 ///
@@ -349,12 +304,12 @@ fn which_on_path(binary: &str) -> Option<String> {
         ("which", binary.to_string())
     };
 
-    let output = Command::new(cmd).arg(&query).output().ok()?;
+    let output = run_to_exit(cmd, &query)?;
     if !output.status.success() {
         // On Windows, also try without the .exe extension in case it's a
         // CLI tool installed without the suffix.
         if cfg!(target_os = "windows") {
-            let fallback = Command::new("where").arg(binary).output().ok()?;
+            let fallback = run_to_exit("where", binary)?;
             if fallback.status.success() {
                 let path = String::from_utf8(fallback.stdout).ok()?;
                 return path.lines().next().map(|s| s.trim().to_string());
@@ -534,15 +489,17 @@ fn verify_solver_with_timeout(
         return Err(SolverVerifyError::Missing(path.to_path_buf()));
     }
 
-    let output = run_solver_command(
-        Command::new(path).arg("--help"),
-        timeout_secs,
-        "plate-solver verification",
-    )
-    .map_err(|message| SolverVerifyError::Execution {
+    let mut program = Program::new(path).map_err(|error| SolverVerifyError::Execution {
         path: path.to_path_buf(),
-        message,
+        message: format!("Failed to launch plate-solver verification: {error}"),
     })?;
+    program.arg("--help");
+    let output = run_solver_command(program, timeout_secs, "plate-solver verification").map_err(
+        |message| SolverVerifyError::Execution {
+            path: path.to_path_buf(),
+            message,
+        },
+    )?;
 
     // Why allow non-zero: some builds of ASTAP exit 1 on `--help` after
     // writing the usage banner. Require *some* output before we treat the
@@ -1014,24 +971,8 @@ impl AstapSolver {
         // the operator's capture. See `SolveScratch`.
         let scratch = SolveScratch::new(image_path);
 
-        let mut cmd = Command::new(astap_path);
-        cmd.args(build_astap_args(
-            &self.config,
-            scratch.input(),
-            hint_ra,
-            hint_dec,
-            hint_scale,
-            fits_naxis2(image_path),
-        ));
-
-        tracing::info!("Running ASTAP: {:?}", cmd);
-
-        // Enforce timeout using spawn + wait_timeout. Command::output()
-        // blocks forever; a stuck ASTAP process (e.g. hung on a network
-        // catalog lookup) would stall the sequencer indefinitely.
-        let timeout = std::time::Duration::from_secs(u64::from(self.config.timeout_secs));
-        let mut child = match cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
-            Ok(c) => c,
+        let mut program = match Program::new(astap_path) {
+            Ok(program) => program,
             Err(e) => {
                 return PlateSolveResult {
                     success: false,
@@ -1041,79 +982,33 @@ impl AstapSolver {
                 }
             }
         };
+        let args = build_astap_args(
+            &self.config,
+            scratch.input(),
+            hint_ra,
+            hint_dec,
+            hint_scale,
+            fits_naxis2(image_path),
+        );
+        tracing::info!("Running ASTAP: {:?} {:?}", program.path(), args);
+        program.args(args);
 
-        let child_id = child.id();
-        let timeout_secs = self.config.timeout_secs;
-        // Drain both pipes concurrently so a chatty solver cannot block on a
-        // full OS pipe while this thread retains the Child handle needed to
-        // terminate and reap a timed-out solver.
-        let mut stdout = child.stdout.take();
-        let stdout_reader = std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(pipe) = stdout.as_mut() {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
-            bytes
-        });
-        let mut stderr = child.stderr.take();
-        let stderr_reader = std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(pipe) = stderr.as_mut() {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
-            bytes
-        });
-
-        let status = match wait_child_with_timeout(&mut child, timeout) {
-            Ok(Some(status)) => status,
-            Ok(None) => {
-                tracing::error!(
-                    "ASTAP (pid {}) timed out after {} seconds; terminating it",
-                    child_id,
-                    timeout_secs
-                );
-                let kill_error = child.kill().err();
-                let reap_error = child.wait().err();
-                // Do not join the pipe readers on timeout: a solver-spawned
-                // descendant may still hold a copied pipe open. The detached
-                // readers will exit at EOF without delaying the terminal
-                // timeout result after the owned solver process is reaped.
-                drop(stdout_reader);
-                drop(stderr_reader);
-                let cleanup_detail = match (kill_error, reap_error) {
-                    (None, None) => String::new(),
-                    (kill, reap) => format!(
-                        " (cleanup: kill={}, reap={})",
-                        kill.map_or_else(|| "ok".to_string(), |e| e.to_string()),
-                        reap.map_or_else(|| "ok".to_string(), |e| e.to_string())
-                    ),
-                };
+        // A stuck ASTAP (hung on a network catalog lookup) must not stall
+        // the sequencer: the run is bounded and killed at its limit.
+        let output = match run_solver_command(program, self.config.timeout_secs, "ASTAP") {
+            Ok(output) => output,
+            Err(error) => {
                 return PlateSolveResult {
                     success: false,
-                    error: Some(format!(
-                        "ASTAP timed out after {} seconds{}",
-                        timeout_secs, cleanup_detail
-                    )),
+                    error: Some(error),
                     solve_time_secs: start.elapsed().as_secs_f64(),
                     ..Default::default()
-                };
-            }
-            Err(e) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                drop(stdout_reader);
-                drop(stderr_reader);
-                return PlateSolveResult {
-                    success: false,
-                    error: Some(format!("ASTAP wait failed: {}", e)),
-                    solve_time_secs: start.elapsed().as_secs_f64(),
-                    ..Default::default()
-                };
+                }
             }
         };
-
-        let stdout_bytes = stdout_reader.join().unwrap_or_default();
-        let stderr_bytes = stderr_reader.join().unwrap_or_default();
+        let status = output.status;
+        let stdout_bytes = output.stdout;
+        let stderr_bytes = output.stderr;
 
         let solve_time = start.elapsed().as_secs_f64();
 
@@ -1755,74 +1650,33 @@ struct SolverCommandOutput {
     stderr: Vec<u8>,
 }
 
+/// Run a solver, killing it (and all it started) after `timeout_secs`.
 fn run_solver_command(
-    cmd: &mut Command,
+    program: Program,
     timeout_secs: u32,
     label: &str,
 ) -> Result<SolverCommandOutput, String> {
-    let mut child = cmd
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("Failed to launch {label}: {error}"))?;
-    let child_id = child.id();
-    let mut stdout = child.stdout.take();
-    let stdout_reader = std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(pipe) = stdout.as_mut() {
-            let _ = pipe.read_to_end(&mut bytes);
+    let limit = std::time::Duration::from_secs(u64::from(timeout_secs));
+    match program.output_within(limit) {
+        Ok(Finished::Exited(output)) => Ok(SolverCommandOutput {
+            status: output.status,
+            stdout: output.stdout,
+            stderr: output.stderr,
+        }),
+        Ok(Finished::TimedOut) => {
+            tracing::error!("{label} timed out after {timeout_secs} seconds; it was terminated");
+            Err(format!("{label} timed out after {timeout_secs} seconds"))
         }
-        bytes
-    });
-    let mut stderr = child.stderr.take();
-    let stderr_reader = std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(pipe) = stderr.as_mut() {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        bytes
-    });
+        Ok(Finished::Stopped) => Err(format!("{label} was stopped")),
+        Err(error) => Err(format!("Failed to launch {label}: {error}")),
+    }
+}
 
-    let timeout = std::time::Duration::from_secs(u64::from(timeout_secs));
-    let status = match wait_child_with_timeout(&mut child, timeout) {
-        Ok(Some(status)) => status,
-        Ok(None) => {
-            tracing::error!(
-                "{} (pid {}) timed out after {} seconds; terminating it",
-                label,
-                child_id,
-                timeout_secs
-            );
-            let kill_error = child.kill().err();
-            let reap_error = child.wait().err();
-            drop(stdout_reader);
-            drop(stderr_reader);
-            let cleanup = match (kill_error, reap_error) {
-                (None, None) => String::new(),
-                (kill, reap) => format!(
-                    " (cleanup: kill={}, reap={})",
-                    kill.map_or_else(|| "ok".to_string(), |e| e.to_string()),
-                    reap.map_or_else(|| "ok".to_string(), |e| e.to_string())
-                ),
-            };
-            return Err(format!(
-                "{label} timed out after {timeout_secs} seconds{cleanup}"
-            ));
-        }
-        Err(error) => {
-            let _ = child.kill();
-            let _ = child.wait();
-            drop(stdout_reader);
-            drop(stderr_reader);
-            return Err(format!("Failed waiting for {label}: {error}"));
-        }
-    };
-
-    Ok(SolverCommandOutput {
-        status,
-        stdout: stdout_reader.join().unwrap_or_default(),
-        stderr: stderr_reader.join().unwrap_or_default(),
-    })
+/// Run `program arg` to its exit; `None` when it cannot be run.
+fn run_to_exit(program: &str, arg: &str) -> Option<std::process::Output> {
+    let mut program = Program::new(program).ok()?;
+    program.arg(arg);
+    program.output().ok()
 }
 
 /// The argument vector `solve-field` receives.
@@ -1904,18 +1758,18 @@ fn solve_with_astrometry(
         }
     }
 
-    let mut cmd = Command::new(astrometry_path);
-    cmd.args(build_astrometry_args(
-        &output_dir,
-        image_path,
-        hint_ra,
-        hint_dec,
-        search_radius,
-    ));
-
-    tracing::info!("Running astrometry.net solve-field: {:?}", cmd);
-
-    let output = match run_solver_command(&mut cmd, timeout_secs, "astrometry.net solve-field") {
+    let args = build_astrometry_args(&output_dir, image_path, hint_ra, hint_dec, search_radius);
+    tracing::info!(
+        "Running astrometry.net solve-field: {:?} {:?}",
+        astrometry_path,
+        args
+    );
+    let output = match Program::new(astrometry_path)
+        .map_err(|error| format!("Failed to launch astrometry.net solve-field: {error}"))
+        .and_then(|mut program| {
+            program.args(args);
+            run_solver_command(program, timeout_secs, "astrometry.net solve-field")
+        }) {
         Ok(output) => output,
         Err(error) => {
             return PlateSolveResult {
@@ -2032,61 +1886,52 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// A solver another part of the process already reaped reads as exited,
-    /// so the solve goes on to its output files instead of aborting the app.
+    /// A solver's exit code is its own: a run another part of the host
+    /// collected first read as a clean exit 0, whatever the solver returned.
     #[cfg(unix)]
     #[test]
-    fn wait_treats_a_child_reaped_elsewhere_as_exited() {
+    fn a_solver_run_reports_the_solvers_own_exit_code() {
         // A fork here can inherit a script another test is still writing.
-        #[cfg(unix)]
         let _fixtures = lock_script_fixtures();
-        extern "C" {
-            fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32;
-        }
-        let mut child = std::process::Command::new("true").spawn().expect("spawn");
-        let mut status = 0;
-        // What the Dart VM does with `waitpid(-1)`: collect the child first.
-        // SAFETY: child.id() names our spawned child, and status points to a
-        // live, writable integer for the duration of this synchronous call.
-        let reaped = unsafe { waitpid(child.id() as i32, &mut status, 0) };
-        assert_eq!(reaped, child.id() as i32);
+        let mut program = skotiq_process::Program::new("sh").expect("sh");
+        program.args(["-c", "echo usage; exit 3"]);
 
-        let result = super::wait_child_with_timeout(&mut child, std::time::Duration::from_secs(5));
+        let output = super::run_solver_command(program, 5, "test solver").expect("ran");
 
-        assert!(matches!(result, Ok(Some(status)) if status.success()));
+        assert_eq!(output.status.code(), Some(3));
+        assert_eq!(output.stdout, b"usage\n");
     }
 
     #[test]
-    fn wait_gives_up_on_a_solver_that_outlives_the_timeout() {
+    fn a_solver_run_gives_up_on_a_solver_that_outlives_the_timeout() {
         // A fork here can inherit a script another test is still writing.
         #[cfg(unix)]
         let _fixtures = lock_script_fixtures();
         // Windows has no `sleep`; `ping` waits a second between echoes.
         #[cfg(windows)]
-        let mut command = {
-            let mut command = std::process::Command::new("ping");
-            command
-                .args(["-n", "6", "127.0.0.1"])
-                .stdout(std::process::Stdio::null());
-            command
+        let program = {
+            let mut program = skotiq_process::Program::new("ping").expect("ping");
+            program.args(["-n", "6", "127.0.0.1"]);
+            program
         };
         #[cfg(not(windows))]
-        let mut command = {
-            let mut command = std::process::Command::new("sleep");
-            command.arg("5");
-            command
+        let program = {
+            let mut program = skotiq_process::Program::new("sleep").expect("sleep");
+            program.arg("5");
+            program
         };
-        let mut child = command.spawn().expect("spawn");
         let started = std::time::Instant::now();
 
-        let result =
-            super::wait_child_with_timeout(&mut child, std::time::Duration::from_millis(200));
+        let result = super::run_solver_command(program, 1, "test solver");
 
-        assert!(matches!(result, Ok(None)));
-        assert!(started.elapsed() < std::time::Duration::from_secs(2));
-        let _ = child.kill();
-        let _ = child.wait();
+        assert!(
+            matches!(&result, Err(message) if message == "test solver timed out after 1 seconds"),
+            "{:?}",
+            result.as_ref().err()
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
     }
+
     use super::{
         external_solver_unavailable, parse_astap_ini_inner, parse_wcs_file_inner, PlateSolveError,
     };

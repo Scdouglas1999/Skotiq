@@ -2194,7 +2194,6 @@ pub fn is_phd2_installed() -> bool {
     #[cfg(not(target_os = "windows"))]
     {
         use std::path::Path;
-        use std::process::Command;
 
         #[cfg(target_os = "macos")]
         {
@@ -2226,11 +2225,14 @@ pub fn is_phd2_installed() -> bool {
         // (well-known-path) branches above already returned `true` early
         // if PHD2 was found, so reaching this line means PATH is the only
         // remaining option.
-        Command::new("sh")
-            .args(["-lc", "command -v phd2 >/dev/null 2>&1"])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+        // The exit status is what answers, so the shell runs through
+        // skotiq_process: the host's own reaper would otherwise collect it
+        // first and the check would read "not installed".
+        let Ok(mut shell) = skotiq_process::Program::new("sh") else {
+            return false;
+        };
+        shell.args(["-lc", "command -v phd2 >/dev/null 2>&1"]);
+        shell.output().is_ok_and(|o| o.status.success())
     }
 }
 

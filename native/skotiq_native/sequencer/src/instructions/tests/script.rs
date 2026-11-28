@@ -81,7 +81,7 @@ async fn script_timeout_returns_failure_and_kills_child() {
         .parse()
         .expect("PID file should contain a number");
 
-    // kill_on_drop reaps via the runtime's background reaper; give it a
+    // The killed child is collected in the background; give it a
     // brief, bounded window to observe the process leave the run queue.
     let mut alive = true;
     for _ in 0..50 {
@@ -99,7 +99,7 @@ async fn script_timeout_returns_failure_and_kills_child() {
 }
 
 /// A script that backgrounds work (`some_cmd &`) and then times out must
-/// leave NO descendant running. `kill_on_drop` reaps only the direct child, so
+/// leave NO descendant running. Killing the direct child alone would not, so
 /// the child is spawned in its own process group and the group is SIGKILLed,
 /// taking the backgrounded grandchild with it.
 #[cfg(target_os = "linux")]

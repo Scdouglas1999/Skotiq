@@ -1658,7 +1658,7 @@ fn drain_frame_captures(
 
 // A script that outruns its timeout must (a) return the
 // exact "Script timed out ..." failure and (b) leave no live child
-// process behind (kill_on_drop reaps it).
+// process behind (the process group is killed).
 
 #[cfg(target_os = "linux")]
 async fn script_ctx() -> InstructionContext {

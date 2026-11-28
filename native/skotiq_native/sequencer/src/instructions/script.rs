@@ -36,7 +36,10 @@ pub async fn execute_script(
         return result;
     }
 
-    let mut cmd = tokio::process::Command::new(&config.script_path);
+    let mut cmd = match skotiq_process::Program::new(&config.script_path) {
+        Ok(program) => program,
+        Err(e) => return InstructionResult::failure(format!("Failed to run script: {}", e)),
+    };
     cmd.args(&config.arguments);
 
     // Expose every catalog variable as an env var. Anything that does not
@@ -77,46 +80,21 @@ pub async fn execute_script(
         None => u64::from(DEFAULT_SCRIPT_TIMEOUT_SECS),
     };
 
-    // Reap the child when the spawned future is dropped (timeout / cancel).
-    // Without this, racing `cmd.output()` against a timeout abandons the OS
-    // process still running and unreaped → orphaned/zombie. `kill_on_drop`
-    // makes the dropped future SIGKILL and `wait()` the child for us. The
-    // piped stdio mirrors what `cmd.output()` set implicitly so the success
-    // path still captures stdout/stderr.
-    cmd.kill_on_drop(true);
-    cmd.stdout(std::process::Stdio::piped());
-    cmd.stderr(std::process::Stdio::piped());
-
-    // Isolate the child in its OWN process group (pgid == child pid).
-    // `kill_on_drop` SIGKILLs only the *direct* child, so a script that
-    // backgrounds work (`some_cmd &`) leaves those grandchildren running after a
-    // timeout/cancel. With the child in its own group we can SIGKILL `-pgid` on
-    // abort to tear the whole group down without ever touching the sequencer's
-    // own process group. The happy path is unaffected — group isolation changes
-    // neither stdio capture nor the child's exit status.
-    #[cfg(unix)]
-    cmd.process_group(0);
-
-    let child = match cmd.spawn() {
-        Ok(child) => child,
+    // skotiq_process runs the script in its own process group and reports
+    // its exit code even when the host's reaper collects it first. On a
+    // timeout or a cancel the whole group is killed, so nothing the script
+    // backgrounded (`some_cmd &`) outlives it.
+    let running = match cmd.spawn() {
+        Ok(running) => running,
         Err(e) => return InstructionResult::failure(format!("Failed to run script: {}", e)),
     };
-    // Capture the pid (== pgid under `process_group(0)`) before `wait_with_output`
-    // consumes `child`, so the abort path can signal the whole group.
-    #[cfg(unix)]
-    let child_pid = child.id();
+    let limit = Duration::from_secs(timeout);
+    let stop = ctx.cancellation_token.clone();
+    let finished =
+        tokio::task::spawn_blocking(move || running.wait_or_stop(Some(limit), &stop)).await;
 
-    // Race the script against its timeout and the cancellation token. When a
-    // non-output arm wins, the `wait_with_output` future (which owns `child`)
-    // is dropped, and `kill_on_drop` kills+reaps the process.
-    let result = tokio::select! {
-        output = child.wait_with_output() => Ok(output),
-        _ = tokio::time::sleep(Duration::from_secs(timeout)) => Err(Abort::Timeout),
-        _ = wait_for_cancellation(ctx.cancellation_token.clone()) => Err(Abort::Cancelled),
-    };
-
-    match result {
-        Ok(Ok(output)) => {
+    match finished {
+        Ok(Ok(skotiq_process::Finished::Exited(output))) => {
             if output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 tracing::info!("Script output: {}", stdout);
@@ -136,58 +114,13 @@ pub async fn execute_script(
                 InstructionResult::failure(format!("Script failed: {}", stderr))
             }
         }
-        Ok(Err(e)) => InstructionResult::failure(format!("Failed to run script: {}", e)),
-        Err(abort) => {
-            // The losing `wait_with_output` future has been dropped, so
-            // `kill_on_drop` already SIGKILLed the direct child; now reap the rest
-            // of its process group (any backgrounded grandchildren) so nothing the
-            // script spawned survives the abort. Unix-only; elsewhere we
-            // retain the existing direct-child `kill_on_drop` behaviour.
-            #[cfg(unix)]
-            kill_script_process_group(child_pid);
-            match abort {
-                Abort::Timeout => InstructionResult::failure(format!(
-                    "Script timed out after {} seconds",
-                    timeout
-                )),
-                Abort::Cancelled => InstructionResult::cancelled("Script cancelled"),
-            }
+        Ok(Ok(skotiq_process::Finished::TimedOut)) => {
+            InstructionResult::failure(format!("Script timed out after {} seconds", timeout))
         }
+        Ok(Ok(skotiq_process::Finished::Stopped)) => {
+            InstructionResult::cancelled("Script cancelled")
+        }
+        Ok(Err(e)) => InstructionResult::failure(format!("Failed to run script: {}", e)),
+        Err(e) => InstructionResult::failure(format!("Failed to run script: {}", e)),
     }
-}
-
-/// SIGKILL a timed-out/cancelled script's entire process group (Unix only).
-///
-/// `execute_script` spawns the child with `process_group(0)`, so `pgid == pid`.
-/// `kill(2)` with a NEGATIVE pid delivers the signal to that whole process
-/// group, reaching backgrounded grandchildren (`some_cmd &`) that a
-/// `kill_on_drop` of the direct child alone would orphan. Reparented descendants
-/// are reaped by the subreaper/init once signalled. A no-op when the pid is
-/// unknown.
-///
-/// We call `kill(2)` directly rather than shelling out to `kill -KILL -<pgid>`:
-/// the negative-pgid group syntax is parsed inconsistently across `kill(1)`
-/// implementations (the bash builtin accepts it; some standalone util-linux
-/// `kill` binaries — e.g. on CI runners — reject `-<pgid>` as a bad option), and
-/// a misparse there silently leaks the group because the non-zero exit is
-/// ignored. The syscall has no such ambiguity.
-#[cfg(unix)]
-pub(crate) fn kill_script_process_group(pid: Option<u32>) {
-    let Some(pid) = pid else {
-        return;
-    };
-    let pgid = pid as libc::pid_t;
-    // SAFETY: `kill(2)` is async-signal-safe and takes no pointers. A negative
-    // target signals the process group `pgid`. The only expected failure is
-    // ESRCH (the group already fully exited — a benign abort/exit race), which
-    // needs no handling, so the return value is intentionally ignored.
-    unsafe {
-        libc::kill(-pgid, libc::SIGKILL);
-    }
-}
-
-/// Reason a running script was aborted before it could exit on its own.
-pub(crate) enum Abort {
-    Timeout,
-    Cancelled,
 }
