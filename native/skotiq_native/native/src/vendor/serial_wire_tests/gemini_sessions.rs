@@ -1,11 +1,14 @@
 //! Gemini devices: the port scan and one session per driver.
 
-use super::gemini_fakes::{self, FocuserState};
+use super::gemini_fakes::{self, FocuserState, PanelModel as FakeModel, PanelState};
 use super::sessions::{scan_list, scan_transcript};
 use super::{check_transcript, FakeMount};
-use crate::vendor::gemini::{self, GeminiFocuser};
+use crate::catalog::NativeAccessory;
+use crate::vendor::gemini::{self, GeminiFlatPanel, GeminiFocuser};
+use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use skotiq_device::*;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 fn found(found: Vec<gemini::GeminiInfo>) -> Vec<String> {
     found
@@ -30,10 +33,22 @@ fn gemini_scan() {
     let silent = FakeMount::spawn(b'#', super::fakes::silent());
     let other = FakeMount::spawn(b'#', other_device());
     let focuser = FakeMount::spawn(b'#', gemini_fakes::focuser(Arc::default()));
+    let panel = |model| {
+        FakeMount::spawn(
+            b'#',
+            gemini_fakes::flat_panel(Arc::new(Mutex::new(PanelState::new(model)))),
+        )
+    };
+    let standard = panel(FakeModel::Rev2);
+    let pro = panel(FakeModel::Pro);
+    let lite = panel(FakeModel::Lite);
     let fakes = [
         ("silent", &silent),
         ("other-device", &other),
         ("focuser", &focuser),
+        ("panel", &standard),
+        ("panel-pro", &pro),
+        ("panel-lite", &lite),
     ];
     let found = found(gemini::scan_port_list(scan_list(&fakes)));
     check_transcript("gemini_scan", &scan_transcript(&fakes, found));
@@ -89,4 +104,126 @@ async fn a_gemini_focuser_without_a_probe_reports_no_temperature() {
     let mut focuser = GeminiFocuser::new("id".into(), "name".into(), fake.path.clone());
     focuser.connect().await.expect("connect");
     assert_eq!(focuser.get_temperature().await.expect("temperature"), None);
+}
+
+fn panel_on(fake: &FakeMount) -> GeminiFlatPanel {
+    GeminiFlatPanel::new("Gemini Flat Panel".to_string(), fake.path.clone())
+}
+
+/// Light and brightness, the part every panel shares.
+async fn light_session(fake: &FakeMount, panel: &GeminiFlatPanel) {
+    let _ = step!(fake, "connect", panel.connect().await);
+    let _ = step!(fake, "status", panel.status().await);
+    let _ = step!(fake, "calibrator_on(128)", panel.calibrator_on(128).await);
+    let _ = step!(fake, "calibrator_status", panel.calibrator_status().await);
+    let _ = step!(fake, "brightness", panel.brightness().await);
+    let _ = step!(fake, "calibrator_on(400)", panel.calibrator_on(400).await);
+    let _ = step!(fake, "brightness", panel.brightness().await);
+    let _ = step!(fake, "calibrator_on(600)", panel.calibrator_on(600).await);
+    let _ = step!(fake, "calibrator_off", panel.calibrator_off().await);
+    let _ = step!(fake, "calibrator_status", panel.calibrator_status().await);
+}
+
+/// The Standard panel answers an open or close only once the cover is
+/// there. A transcript note waits for the fake, which waits out the cover,
+/// so the travel itself is in [`a_travelling_standard_panel_reads_as_moving`].
+#[tokio::test]
+async fn gemini_panel_session() {
+    let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)));
+    state.lock().unwrap().travel = Duration::from_millis(200);
+    let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));
+    let panel = panel_on(&fake);
+    light_session(&fake, &panel).await;
+    let _ = step!(fake, "open_cover", panel.open_cover().await);
+    let _ = step!(fake, "cover_status", panel.cover_status().await);
+    let _ = step!(fake, "close_cover", panel.close_cover().await);
+    let _ = step!(fake, "cover_status", panel.cover_status().await);
+    let _ = step!(fake, "halt_cover", panel.halt_cover().await);
+    let _ = step!(fake, "heartbeat", panel.heartbeat().await);
+    let _ = step!(fake, "disconnect", panel.disconnect().await);
+    let _ = step!(fake, "status", panel.status().await);
+    check_transcript("gemini_panel_session", &fake.lines());
+}
+
+/// While its cover travels the Standard panel answers nothing: the cover
+/// reads as moving, the heartbeat holds, and a light command is refused
+/// rather than sent into the silence.
+#[tokio::test]
+async fn a_travelling_standard_panel_reads_as_moving() {
+    let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)));
+    state.lock().unwrap().travel = Duration::from_millis(1500);
+    let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));
+    let panel = panel_on(&fake);
+    panel.connect().await.expect("connect");
+    let started = Instant::now();
+    panel.open_cover().await.expect("open");
+    assert_eq!(panel.cover_status().await.unwrap(), CoverStatus::Moving);
+    assert!(panel.heartbeat().await.is_ok());
+    assert!(panel.calibrator_on(50).await.is_err());
+    assert_eq!(
+        panel.calibrator_status().await.unwrap(),
+        CalibratorStatus::NotReady
+    );
+    assert!(
+        started.elapsed() < Duration::from_millis(1200),
+        "the reads waited for the cover"
+    );
+    while panel.cover_status().await.unwrap() != CoverStatus::Open {
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the cover never arrived"
+        );
+    }
+    let sent: Vec<String> = fake
+        .lines()
+        .into_iter()
+        .filter(|line| line.starts_with("> "))
+        .collect();
+    assert_eq!(sent, ["> >H#", "> >V#", "> >O#", "> >S#"]);
+}
+
+#[tokio::test]
+async fn gemini_panel_pro_session() {
+    let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Pro)));
+    let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));
+    let panel = panel_on(&fake);
+    light_session(&fake, &panel).await;
+    let _ = step!(fake, "open_cover", panel.open_cover().await);
+    while step!(fake, "cover_status", panel.cover_status().await)
+        .is_ok_and(|cover| cover == CoverStatus::Moving)
+    {}
+    let _ = step!(fake, "close_cover", panel.close_cover().await);
+    while step!(fake, "cover_status", panel.cover_status().await)
+        .is_ok_and(|cover| cover == CoverStatus::Moving)
+    {}
+    check_transcript("gemini_panel_pro_session", &fake.lines());
+}
+
+#[tokio::test]
+async fn gemini_panel_lite_session() {
+    let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Lite)));
+    let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));
+    let panel = panel_on(&fake);
+    light_session(&fake, &panel).await;
+    let _ = step!(fake, "open_cover", panel.open_cover().await);
+    let _ = step!(fake, "cover_status", panel.cover_status().await);
+    check_transcript("gemini_panel_lite_session", &fake.lines());
+}
+
+/// A Standard panel on firmware older than the INDI driver accepts is
+/// refused at connect, after the identity and version questions only.
+#[tokio::test]
+async fn an_old_standard_panel_is_refused() {
+    let state = Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)));
+    state.lock().unwrap().firmware = 401;
+    let fake = FakeMount::spawn(b'#', gemini_fakes::flat_panel(state));
+    let panel = panel_on(&fake);
+    let error = panel.connect().await.expect_err("firmware 401 is refused");
+    assert!(error.to_string().contains("401"), "{error}");
+    let sent: Vec<String> = fake
+        .lines()
+        .into_iter()
+        .filter(|line| line.starts_with('>'))
+        .collect();
+    assert_eq!(sent, ["> >H#", "> >V#"]);
 }

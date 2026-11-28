@@ -308,7 +308,9 @@ pub(super) fn flat_panel(state: Arc<Mutex<PanelState>>) -> Responder {
                 let cover = if motorized { s.cover_digit() } else { 1 };
                 match s.model {
                     PanelModel::Pro => format!("*S{motor}:{light}:{cover}#"),
-                    _ => format!("*S99{motor}{light}{cover}#"),
+                    PanelModel::Rev2 => format!("*S99{motor}{light}{cover}#"),
+                    // Light, brightness mode, beep.
+                    PanelModel::Lite => format!("*S{light}{}0#", u8::from(s.high_mode)),
                 }
             }
             _ => String::new(),

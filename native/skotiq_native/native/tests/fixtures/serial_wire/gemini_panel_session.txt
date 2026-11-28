@@ -1,0 +1,75 @@
+call connect
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanel#
+> >V#
+< *V402#
+  -> Ok(())
+call status
+> >S#
+< *S99001#
+> >J#
+< *J0#
+  -> Ok(CoverCalibratorState { cover: Closed, calibrator: Off, brightness: 0, max_brightness: 511 })
+call calibrator_on(128)
+> >Y0#
+> >B128#
+< *B128#
+> >L#
+< *L#
+  -> Ok(())
+call calibrator_status
+> >S#
+< *S99011#
+  -> Ok(Ready)
+call brightness
+> >J#
+< *J128#
+  -> Ok(128)
+call calibrator_on(400)
+> >Y1#
+> >B144#
+< *B144#
+> >L#
+< *L#
+  -> Ok(())
+call brightness
+> >J#
+< *J144#
+  -> Ok(400)
+call calibrator_on(600)
+  -> Err(InvalidParameter("Gemini Flat Panel brightness 600 is outside 0 to 511"))
+call calibrator_off
+> >D#
+< *D#
+  -> Ok(())
+call calibrator_status
+> >S#
+< *S99001#
+  -> Ok(Off)
+call open_cover
+> >O#
+< *OOpened#
+  -> Ok(())
+call cover_status
+> >S#
+< *S99002#
+  -> Ok(Open)
+call close_cover
+> >C#
+< *CClosed#
+  -> Ok(())
+call cover_status
+> >S#
+< *S99001#
+  -> Ok(Closed)
+call halt_cover
+  -> Err(NotSupported)
+call heartbeat
+> >S#
+< *S99001#
+  -> Ok(())
+call disconnect
+  -> Ok(())
+call status
+  -> Err(NotConnected)

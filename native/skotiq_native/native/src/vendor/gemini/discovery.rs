@@ -6,6 +6,7 @@
 //! and it is left alone.
 
 use super::focuser;
+use super::panel::{self, PanelModel};
 use super::USB_BRIDGES;
 use crate::vendor::serial_link::{self, OnOpenFailure, Probe, ProbedPort, ScanPlan};
 use skotiq_device::DriverError;
@@ -30,6 +31,7 @@ const ROUNDS: usize = 3;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeminiKind {
     Focuser,
+    FlatPanel(PanelModel),
 }
 
 #[derive(Debug, Clone)]
@@ -88,7 +90,8 @@ fn identify(
         return None;
     }
     let questions: &[&str] = match port.baud_rate {
-        focuser::BAUD_RATE => &[focuser::commands::GET_FIRMWARE],
+        // The panel and the focuser share the rate.
+        focuser::BAUD_RATE => &[panel::IDENTIFY, focuser::commands::GET_FIRMWARE],
         _ => &[],
     };
     for _ in 0..ROUNDS {
@@ -124,13 +127,26 @@ fn identify(
 fn recognize(port: &ProbedPort<'_>, reply: &str) -> Option<GeminiInfo> {
     let reply = reply.trim();
     let reply = reply.strip_suffix('#').unwrap_or(reply);
-    let firmware = focuser::firmware_of(reply)?;
+    let (kind, name, firmware) = if let Some(model) = PanelModel::from_identity(reply) {
+        (
+            GeminiKind::FlatPanel(model),
+            model.label().to_string(),
+            None,
+        )
+    } else {
+        let firmware = focuser::firmware_of(reply)?;
+        (
+            GeminiKind::Focuser,
+            "Gemini focuser".to_string(),
+            Some(firmware.to_string()),
+        )
+    };
     Some(GeminiInfo {
         port: port.name.to_string(),
         baud_rate: port.baud_rate,
-        kind: GeminiKind::Focuser,
-        name: format!("Gemini focuser ({})", port.name),
-        firmware: Some(firmware.to_string()),
+        kind,
+        name: format!("{name} ({})", port.name),
+        firmware,
     })
 }
 

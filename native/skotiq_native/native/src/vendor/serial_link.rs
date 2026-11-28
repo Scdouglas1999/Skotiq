@@ -187,6 +187,19 @@ impl Exchange<'_> {
             .map_err(|e| DriverError::Io(e.into()))
     }
 
+    /// What has arrived and not been read, without waiting for more.
+    pub(crate) fn read_available(&mut self) -> Result<Vec<u8>, DriverError> {
+        let waiting = self
+            .port
+            .bytes_to_read()
+            .map_err(|e| DriverError::Io(e.into()))? as usize;
+        let mut buf = vec![0u8; waiting];
+        if waiting > 0 {
+            self.port.read_exact(&mut buf).map_err(DriverError::Io)?;
+        }
+        Ok(buf)
+    }
+
     /// One byte, or `None` when the read brought nothing yet.
     fn read_byte(&mut self) -> Result<Option<u8>, DriverError> {
         let mut buf = [0u8; 1];

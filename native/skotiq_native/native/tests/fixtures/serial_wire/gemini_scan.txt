@@ -1,18 +1,40 @@
 == port silent ==
 @ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
 > :03#
+> >H#
 > :03#
+> >H#
 > :03#
 (scan over)
 == port other-device ==
 @ port baud=9600 data=8 parity=none stop=1 flow=none
-> :03#
+> >H#
 < E#
 (scan over)
 == port focuser ==
 @ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
 > :03#
 < F310#
 (scan over)
+== port panel ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanel#
+(scan over)
+== port panel-pro ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanelPro#
+(scan over)
+== port panel-lite ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanelLite#
+(scan over)
 == found ==
 port=<focuser> kind=Focuser name="Gemini focuser (<focuser>)" firmware=Some("310") baud=9600
+port=<panel> kind=FlatPanel(Standard) name="Gemini Flat Panel (<panel>)" firmware=None baud=9600
+port=<panel-pro> kind=FlatPanel(Pro) name="Gemini Flat Panel Pro (<panel-pro>)" firmware=None baud=9600
+port=<panel-lite> kind=FlatPanel(Lite) name="Gemini Flat Panel Lite (<panel-lite>)" firmware=None baud=9600

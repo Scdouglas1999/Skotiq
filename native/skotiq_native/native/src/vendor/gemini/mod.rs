@@ -14,11 +14,13 @@
 
 mod discovery;
 mod focuser;
+mod panel;
 
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use discovery::scan_port_list;
 pub use discovery::{discover, GeminiInfo, GeminiKind};
 pub use focuser::GeminiFocuser;
+pub use panel::{GeminiFlatPanel, PanelModel};
 
 use super::serial_link::{Exchange, ReplyRule, SerialLink, REPLY_DEADLINE};
 use skotiq_device::{DriverError, Vendor};
