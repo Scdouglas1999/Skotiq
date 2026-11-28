@@ -20,6 +20,7 @@ import 'work_locally.dart';
 import '../../router/app_routes.dart';
 import 'package:skotiq_core/models.dart';
 import '../../utils/snackbar_helper.dart';
+import '../../localization/skotiq_localizations.dart';
 import 'link_status.dart';
 
 /// Compact pill-style indicator showing the live state of the
@@ -168,18 +169,21 @@ class _RemoteConnectionIndicatorState
     // The tap lived on a bare gesture wrapper, which publishes an action
     // and no role, so assistive tech read a live control as an inert
     // disabled panel. The flags are only published when given.
+    final l10n = context.l10n;
     final description = status == RemoteConnectionStatus.demoRig
-        ? 'Demo rig: simulated equipment on this phone, not linked to an '
-            'imaging computer'
+        ? l10n.text('linkChipDemoRigDetail')
         : hostAddress == null
-            ? 'Not linked to a remote imaging host'
-            : '${LinkStatusLook.of(status).chipLabel(_unansweredSeconds)} · $hostAddress';
+            ? l10n.text('linkChipNotLinked')
+            : '${LinkStatusLook.of(status).chipLabel(l10n, _unansweredSeconds)} · $hostAddress';
     return Tooltip(
       message: description,
       child: Semantics(
         button: true,
         enabled: true,
-        label: 'Imaging host link: $description',
+        label: l10n.text(
+          'linkChipSemantics',
+          params: {'description': description},
+        ),
         child: GestureDetector(
           onTap: () => _showDetails(context),
           child: status == RemoteConnectionStatus.demoRig &&
@@ -306,7 +310,10 @@ class _RemoteConnectionIndicatorState
           Icon(LinkStatusLook.of(status).chipIcon, size: 18, color: color),
           const SizedBox(width: 6),
           Text(
-            LinkStatusLook.of(status).chipLabel(_unansweredSeconds),
+            LinkStatusLook.of(status).chipLabel(
+              context.l10n,
+              _unansweredSeconds,
+            ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
