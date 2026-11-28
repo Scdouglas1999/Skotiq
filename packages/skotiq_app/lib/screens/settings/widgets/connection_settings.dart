@@ -1,7 +1,6 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/backend.dart';
@@ -27,6 +26,7 @@ class ConnectionSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = SkotiqColors.of(context);
+    final l10n = context.l10n;
     final backend = ref.watch(backendProvider);
     final hostLink = ref.watch(linkedHostLinkProvider);
     final isNetwork = hostLink != null;
@@ -56,35 +56,35 @@ class ConnectionSettings extends ConsumerWidget {
     );
     final look = LinkStatusLook.of(status);
     final String serverAddress;
-    var connectionStatus = look.settingsLabel;
+    var connectionStatus = look.settingsLabel(l10n);
     var statusColor = look.color(context);
     if (hostLink != null) {
       serverAddress = hostLink.address;
     } else if (status == RemoteConnectionStatus.serverOffline) {
       serverAddress = '${linkedLaunch!.host}:${linkedLaunch.port}';
     } else if (status == RemoteConnectionStatus.demoRig) {
-      serverAddress = 'Not linked: simulated equipment on this phone';
+      serverAddress = l10n.text('connectionNotLinkedDemo');
     } else if (isDisconnected) {
-      serverAddress = 'Not connected';
+      serverAddress = l10n.text('connectionNotConnected');
     } else {
-      serverAddress = 'Local';
-      connectionStatus = 'Local Mode';
+      serverAddress = l10n.text('connectionLocal');
+      connectionStatus = l10n.text('connectionLocalMode');
       statusColor = colors.primary;
     }
 
     return SettingsPage(
       key: TourTarget.settingsConnection.key,
-      title: 'Connection',
-      description: 'Server connection settings',
+      title: l10n.text('settingsConnection'),
+      description: l10n.text('connectionDescription'),
       children: [
         // This page keeps groups in both places: the link is this
         // computer's, discovery is the imaging host's.
         const SettingsScopeNotice(onHost: false, padding: _groupNoticePadding),
         SettingsSection(
-          title: 'Server status',
+          title: l10n.text('connectionServerStatus'),
           children: [
             SettingRow(
-              title: 'Connection status',
+              title: l10n.text('connectionStatusRow'),
               subtitle: serverAddress,
               trailing: Container(
                 padding:
@@ -103,8 +103,8 @@ class ConnectionSettings extends ConsumerWidget {
             ),
             if (isNetwork)
               SettingRow(
-                title: 'Server address',
-                subtitle: 'Current host and port for this Skotiq server',
+                title: l10n.text('connectionServerAddress'),
+                subtitle: l10n.text('connectionServerAddressDesc'),
                 trailing: SelectableText(
                   serverAddress,
                   style: SkotiqTypography.readoutXs.copyWith(
@@ -113,12 +113,19 @@ class ConnectionSettings extends ConsumerWidget {
                 ),
               ),
             SettingRow(
-              title: isNetwork ? 'Disconnect' : 'Connect to Server',
-              subtitle: isNetwork
-                  ? 'Return to connection screen to connect to a different server'
-                  : 'Open connection screen to connect to a server',
+              title: l10n.text(
+                isNetwork
+                    ? 'connectionDisconnect'
+                    : 'connectionConnectToServer',
+              ),
+              subtitle: l10n.text(
+                isNetwork
+                    ? 'connectionDisconnectDesc'
+                    : 'connectionConnectDesc',
+              ),
               trailing: SkotiqButton(
-                label: isNetwork ? 'Disconnect' : 'Connect',
+                label:
+                    l10n.text(isNetwork ? 'connectionDisconnect' : 'connect'),
                 variant: isNetwork
                     ? ButtonVariant.destructive
                     : ButtonVariant.primary,
@@ -133,12 +140,10 @@ class ConnectionSettings extends ConsumerWidget {
             // all. Offer the way back on the platforms whose entry point runs
             // the rig locally — a phone has no local hardware to fall back to.
             if (isDisconnected && canWorkLocally)
-              const SettingRow(
-                title: 'Work locally',
-                subtitle:
-                    'Drive the equipment attached to this computer instead of '
-                    'a remote server',
-                trailing: WorkLocallyButton(),
+              SettingRow(
+                title: l10n.text('connectionWorkLocally'),
+                subtitle: l10n.text('connectionWorkLocallyDesc'),
+                trailing: const WorkLocallyButton(),
               ),
           ],
         ),
@@ -146,18 +151,18 @@ class ConnectionSettings extends ConsumerWidget {
           const SettingsScopeNotice(onHost: true, padding: _groupNoticePadding),
         if (settings != null)
           SettingsSection(
-            title: 'Discovery',
+            title: l10n.text('connectionDiscovery'),
             children: [
               // INDI is a Linux/macOS device-protocol server; on Windows the
               // host/port knob is not applicable, so only offer it off-Windows.
               if (!Platform.isWindows)
                 SettingRow(
-                  title: 'INDI server address',
+                  title: l10n.text('connectionIndiAddress'),
                   subtitle:
                       '${settings.indiServerHost}:${settings.indiServerPort}'
-                      ' • host and port used for INDI discovery',
+                      ' • ${l10n.text('connectionIndiAddressDesc')}',
                   trailing: SkotiqButton(
-                    label: 'Configure',
+                    label: l10n.text('connectionConfigure'),
                     variant: ButtonVariant.secondary,
                     size: ButtonSize.small,
                     onPressed: () => showDialog<Map<String, dynamic>>(
@@ -167,9 +172,8 @@ class ConnectionSettings extends ConsumerWidget {
                   ),
                 ),
               SettingRow(
-                title: 'Query INDI on startup',
-                subtitle:
-                    'Include the configured INDI server in automatic startup discovery',
+                title: l10n.text('connectionIndiOnStartup'),
+                subtitle: l10n.text('connectionIndiOnStartupDesc'),
                 trailing: SettingsSwitch(
                   value: settings.indiAutoConnect,
                   onChanged: settingsNotifier.setIndiAutoConnect,
@@ -180,12 +184,12 @@ class ConnectionSettings extends ConsumerWidget {
               // default (localhost:11111) even though the common Alpaca
               // deployment is an ASCOM Remote host elsewhere on the LAN.
               SettingRow(
-                title: 'Alpaca server address',
+                title: l10n.text('connectionAlpacaAddress'),
                 subtitle:
                     '${settings.alpacaServerHost}:${settings.alpacaServerPort}'
-                    ' • host and port used for Alpaca discovery',
+                    ' • ${l10n.text('connectionAlpacaAddressDesc')}',
                 trailing: SkotiqButton(
-                  label: 'Configure',
+                  label: l10n.text('connectionConfigure'),
                   variant: ButtonVariant.secondary,
                   size: ButtonSize.small,
                   onPressed: () => showDialog<Map<String, dynamic>>(
@@ -195,17 +199,17 @@ class ConnectionSettings extends ConsumerWidget {
                 ),
               ),
               SettingRow(
-                title: 'Query Alpaca on startup',
-                subtitle:
-                    'Include the configured Alpaca server in automatic startup discovery',
+                title: l10n.text('connectionAlpacaOnStartup'),
+                subtitle: l10n.text('connectionAlpacaOnStartupDesc'),
                 trailing: SettingsSwitch(
                   value: settings.alpacaAutoDiscover,
                   onChanged: settingsNotifier.setAlpacaAutoDiscover,
                 ),
               ),
               SettingRow(
-                title: 'Look for QHY cameras',
+                title: l10n.text('connectionQhy'),
                 subtitle: _qhyDiscoverySubtitle(
+                  l10n,
                   linked: isNetwork,
                   sdkAvailable: ref.watch(qhySdkAvailableProvider).valueOrNull,
                 ),
@@ -217,13 +221,13 @@ class ConnectionSettings extends ConsumerWidget {
             ],
           ),
         if (isConnected)
-          const SettingsSection(
-            title: 'Remote features',
+          SettingsSection(
+            title: l10n.text('connectionRemoteFeatures'),
             children: [
               SettingRow(
-                title: 'Refresh host settings',
-                subtitle: 'Reload this screen from the connected Skotiq host',
-                trailing: _HostSettingsRefreshButton(),
+                title: l10n.text('connectionRefreshHost'),
+                subtitle: l10n.text('connectionRefreshHostDesc'),
+                trailing: const _HostSettingsRefreshButton(),
               ),
             ],
           ),
@@ -232,9 +236,11 @@ class ConnectionSettings extends ConsumerWidget {
           // (Platform.operatingSystem). In remote mode that is the tablet, not
           // the imaging host — so relabel to make clear whose driver support
           // this describes and avoid implying it is the rig's capabilities.
-          title: isConnected
-              ? 'This device capabilities'
-              : 'Platform capabilities',
+          title: l10n.text(
+            isConnected
+                ? 'connectionThisDeviceCapabilities'
+                : 'connectionPlatformCapabilities',
+          ),
           children: [
             _PlatformCapabilityMatrixView(
               report: platformCapabilities,
@@ -303,8 +309,10 @@ class ConnectionSettings extends ConsumerWidget {
                           if (!ctx.mounted) return;
                           setDialogState(() {
                             disconnecting = false;
-                            disconnectError =
-                                'Disconnect blocked: ${userFacingError(e)}';
+                            disconnectError = ctx.l10n.text(
+                              'connectionDisconnectBlocked',
+                              params: {'error': userFacingError(e)},
+                            );
                           });
                         }
                       },
@@ -323,20 +331,14 @@ class ConnectionSettings extends ConsumerWidget {
 /// the rig, so on a linked client the switch is the host's.
 const _groupNoticePadding = EdgeInsets.only(bottom: SkotiqTokens.spaceSm);
 
-String _qhyDiscoverySubtitle({
+String _qhyDiscoverySubtitle(
+  SkotiqLocalizations l10n, {
   required bool linked,
   required bool? sdkAvailable,
 }) {
-  if (linked) {
-    return 'Set on the imaging host. Turn off if its device scan crashes or '
-        'hangs in the QHY SDK.';
-  }
-  if (sdkAvailable == false) {
-    return 'The QHY SDK is not installed on this computer, so scans find no '
-        'QHY devices either way.';
-  }
-  return 'Turn off if a device scan crashes or hangs in the QHY SDK. QHY '
-      'cameras and filter wheels then stay out of scans.';
+  if (linked) return l10n.text('connectionQhyLinked');
+  if (sdkAvailable == false) return l10n.text('connectionQhyNoSdk');
+  return l10n.text('connectionQhyDesc');
 }
 
 class _HostSettingsRefreshButton extends ConsumerStatefulWidget {
@@ -384,11 +386,18 @@ class _HostSettingsRefreshButtonState
       ref.invalidate(appSettingsProvider);
       await ref.read(appSettingsProvider.future);
       if (_isCurrent(generation, authority) && mounted) {
-        context.showSuccessSnackBar('Host settings refreshed');
+        context.showSuccessSnackBar(
+          context.l10n.text('connectionHostRefreshed'),
+        );
       }
     } catch (e) {
       if (_isCurrent(generation, authority) && mounted) {
-        context.showErrorSnackBar('Refresh failed: ${userFacingError(e)}');
+        context.showErrorSnackBar(
+          context.l10n.text(
+            'connectionRefreshFailed',
+            params: {'error': userFacingError(e)},
+          ),
+        );
       }
     } finally {
       if (_isCurrent(generation, authority)) {
@@ -412,7 +421,7 @@ class _HostSettingsRefreshButtonState
       return SizedBox.square(
         dimension: SkotiqTokens.iconButtonSize,
         child: Tooltip(
-          message: 'Refreshing the host settings…',
+          message: context.l10n.text('connectionRefreshingHost'),
           child: Padding(
             padding: const EdgeInsets.all(SkotiqTokens.spaceSm),
             child: SkotiqSpinner(size: 16, color: colors.primary),
@@ -422,7 +431,7 @@ class _HostSettingsRefreshButtonState
     }
     return SkotiqIconButton(
       icon: LucideIcons.downloadCloud,
-      tooltip: 'Refresh host settings',
+      tooltip: context.l10n.text('connectionRefreshHost'),
       onPressed: _refresh,
       color: colors.primary,
     );
@@ -456,9 +465,12 @@ class _PlatformCapabilityMatrixView extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isRemote
-                      ? 'This device: $platformLabel (not the imaging host)'
-                      : 'Current platform: $platformLabel',
+                  context.l10n.text(
+                    isRemote
+                        ? 'connectionThisDevicePlatform'
+                        : 'connectionCurrentPlatform',
+                    params: {'platform': platformLabel},
+                  ),
                   style: SkotiqTypography.buttonSm.copyWith(
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
@@ -470,8 +482,7 @@ class _PlatformCapabilityMatrixView extends StatelessWidget {
           if (isRemote) ...[
             const SizedBox(height: 6),
             Text(
-              'Driver support shown is for this device. The imaging host may '
-              'support different drivers.',
+              context.l10n.text('connectionDriverSupportNote'),
               style: SkotiqTypography.caption.copyWith(
                 color: colors.textMuted,
               ),
@@ -516,7 +527,7 @@ class _PlatformCapabilityRow extends StatelessWidget {
     final colors = SkotiqColors.of(context);
     final status = driver.statusFor(platform);
     final statusColor = _statusColor(colors, status);
-    final statusLabel = _statusLabel(status);
+    final statusLabel = context.l10n.text(_statusLabelKey(status));
     // Label beside the details where there is room, above them where not.
     final narrow = SettingsFormScope.narrowOf(context);
 
@@ -545,14 +556,14 @@ class _PlatformCapabilityRow extends StatelessWidget {
     }
   }
 
-  String _statusLabel(String status) {
+  String _statusLabelKey(String status) {
     switch (status) {
       case 'available':
-        return 'Available';
+        return 'connectionDriverAvailable';
       case 'capability-gated':
-        return 'Capability-gated';
+        return 'connectionDriverGated';
       default:
-        return 'Unsupported';
+        return 'connectionDriverUnsupported';
     }
   }
 

@@ -205,7 +205,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Connection status',
     'Current host and port for this Skotiq server',
     'Discovery',
-    'Drive the equipment attached to this computer instead of',
+    'Drive the equipment attached to this computer instead of a remote server',
     'Include the configured Alpaca server in automatic startup discovery',
     'Include the configured INDI server in automatic startup discovery',
     'INDI server address',
@@ -880,6 +880,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Enlarges status readouts so they read from across the': 'Glance mode',
     'Red night is monochrome red, so the accent has': 'Accent',
     'Scales every label and readout.': 'Text size',
+    'Translates menus, navigation, the status bar, Settings and the':
+        'Language',
     'Used for the primary action, selection and': 'Accent',
   },
   'autofocus': {
@@ -912,7 +914,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   },
   'connection': {
     'Current host and port for this Skotiq server': 'Server address',
-    'Drive the equipment attached to this computer instead of': 'Work locally',
+    'Drive the equipment attached to this computer instead of a remote server':
+        'Work locally',
     'Include the configured Alpaca server in automatic startup discovery':
         'Query Alpaca on startup',
     'Include the configured INDI server in automatic startup discovery':
@@ -944,6 +947,12 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Periodically create full database backups': 'Enable automatic backups',
     'Persist local sequence edits in the background':
         'Enable sequence auto-save',
+  },
+  'general': {
+    'Connects the default startup profile on launch, falling back to the':
+        'Auto-connect equipment',
+    'Launch app minimized to system tray': 'Start minimized',
+    'Show confirmation when closing during capture': 'Confirm before closing',
   },
   'help': {
     '7-step guided wizard for your first imaging session.':
@@ -1075,7 +1084,15 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Polar alignment max age',
   },
   'remote-access': {
+    'Serve the dashboard to paired phones and browsers on your network.':
+        'Enable remote access',
+    'Shows a code that works for 5 minutes. A phone scans its QR code; a browser asks for the code.':
+        'Pair a phone, tablet or browser',
     'The phone shows it too. Check that they match': 'Fingerprint',
+    'The port the dashboard is served on. A change applies at once.':
+        'Server port',
+    'This device is connected through the imaging host\'s remote-access server. The settings above apply to the host; its web dashboard is reachable at the same address this app uses.':
+        'Remote access is running on your host',
   },
   'replay-debug': {
     'Decisions older than this are pruned daily. Range': 'Retention (days)',
@@ -1173,5 +1190,13 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Recover the mount on its own after a mount fault',
     'Wrap multi-target plans in a TargetScheduler so':
         'Scheduler for multi-target nights',
+  },
+  'weather-safety': {
+    'Generate radar alerts within this distance of your site': 'Alert distance',
+    'Pause imaging when unsafe weather is detected': 'Enable weather safety',
+    'Pause when cloud cover exceeds this amount': 'Max cloud cover',
+    'Pause when sensor humidity exceeds this value': 'Max humidity',
+    'Pause when wind exceeds this speed': 'Max wind speed',
+    'Warn this many minutes before weather reaches the site': 'Lead time',
   },
 };

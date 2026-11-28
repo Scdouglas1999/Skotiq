@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../localization/skotiq_localizations.dart';
 import '../../../services/run_control/run_control.dart';
 import '../../../services/sequence_action_service.dart';
 import '../../../tours/tour_target.dart';
@@ -26,6 +27,7 @@ class MobilePlaybackBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final transport = ref.watch(sequencerRunTransportProvider);
     Future<void> stopSequence() async {
       final result = await ref.read(sequenceActionServiceProvider).stop();
@@ -45,7 +47,8 @@ class MobilePlaybackBar extends ConsumerWidget {
           key: tourTarget ? TourTarget.sequencerTransport.key : null,
           colors: colors,
           icon: transport.resumes ? LucideIcons.play : LucideIcons.pause,
-          label: transport.resumes ? 'Resume' : 'Pause',
+          label:
+              l10n.text(transport.resumes ? 'nightCtlResume' : 'nightCtlPause'),
           isActive: canPause,
           isEnabled: pauseResume,
           isCompact: true,
@@ -66,14 +69,14 @@ class MobilePlaybackBar extends ConsumerWidget {
         HoldToStop(
           enabled: canStop,
           holdColor: colors.error,
-          confirmText: 'Hold to stop',
-          semanticsLabel: 'Stop the sequence',
+          confirmText: l10n.text('nightCtlStopHold'),
+          semanticsLabel: l10n.text('runBarStopSemantics'),
           onConfirmed: stopSequence,
           faceSemantics: true,
           face: (onPressed) => _MobilePlaybackButton(
             colors: colors,
             icon: LucideIcons.square,
-            label: 'Stop',
+            label: l10n.text('nightCtlStop'),
             isEnabled: canStop,
             isCompact: true,
             onPressed: onPressed ?? stopSequence,
@@ -85,7 +88,7 @@ class MobilePlaybackBar extends ConsumerWidget {
         _MobilePlaybackButton(
           colors: colors,
           icon: LucideIcons.skipForward,
-          label: 'Skip',
+          label: l10n.text('runBarSkip'),
           isEnabled: transport.skip?.enabled == true,
           isCompact: true,
           onPressed: () async {

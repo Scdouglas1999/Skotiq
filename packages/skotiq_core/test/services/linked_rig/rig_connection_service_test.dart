@@ -82,8 +82,24 @@ class _Device implements RigConnectionDevice {
       );
 
   @override
-  Future<PairingPromptAnswer> askPairingCode(DiscoveredServer server) async =>
-      prompt;
+  Future<PairingPromptAnswer> askPairingCode(
+    DiscoveredServer server, {
+    bool hostChanged = false,
+  }) async {
+    asked.add(hostChanged);
+    return prompt;
+  }
+
+  /// One entry per code dialog: whether it said the host changed.
+  final asked = <bool>[];
+  SavedPairing? saved;
+
+  @override
+  Future<SavedPairing?> savedPairingFor({
+    required String host,
+    required int port,
+    required String scheme,
+  }) async => saved;
 
   @override
   Future<void> scanQrInstead() async {}
@@ -200,6 +216,7 @@ void main() {
   late List<String> savedLast;
   late Map<String, ServerRead> reads;
   late ServerProbeOutcome probe;
+  late List<String?> probed;
 
   RigConnectionService build({
     Future<ServerRead> Function(DiscoveredServer)? read,
@@ -209,7 +226,10 @@ void main() {
     network: RigConnectionNetwork(
       discover: ({onStatus}) async => null,
       read: read ?? (s) async => reads[s.host] ?? ServerRead(s, null),
-      probe: (_) async => probe,
+      probe: (s) async {
+        probed.add(s.authToken);
+        return probe;
+      },
       saveLastServer: (s) async => savedLast.add('${s.host}:${s.webPort}'),
     ),
   );
@@ -220,6 +240,95 @@ void main() {
     savedLast = [];
     reads = {};
     probe = ServerProbeOutcome.reachable;
+    probed = [];
+  });
+
+  group('a typed address of a host this phone paired with', () {
+    late List<String?> readTokens;
+
+    // The host answers /api/info with [fingerprint] and asks every client
+    // for a pairing credential.
+    RigConnectionService typedHost({String? fingerprint, bool lan = false}) {
+      readTokens = [];
+      device.saved = const SavedPairing(
+        savedServerId: 'row1',
+        name: 'Observatory',
+        token: 'saved-token',
+        fingerprint: 'ab12cd34ef56',
+      );
+      return build(
+        read: (s) async {
+          readTokens.add(s.authToken);
+          return ServerRead(
+            s.copyWith(
+              name: 'NYX',
+              authRequired: true,
+              lanPairing: lan,
+              fingerprint: fingerprint,
+            ),
+            null,
+          );
+        },
+      );
+    }
+
+    Future<bool> typeAddress(RigConnectionService service) =>
+        service.connectAddress(
+          host: '192.168.1.20',
+          port: 8080,
+          scheme: 'http',
+          authority: '192.168.1.20:8080',
+          authToken: null,
+        );
+
+    test('links with the saved token once the host shows the paired '
+        'fingerprint, and never sends it before', () async {
+      final service = typedHost(fingerprint: 'AB12CD34EF56');
+      expect(await typeAddress(service), isTrue);
+      expect(device.asked, isEmpty);
+      expect(readTokens, everyElement(isNull));
+      expect(session.opened, ['192.168.1.20:8080 saved-token']);
+      expect(service.state.connected?.name, 'Observatory');
+      expect(device.remembered, ['touch row1']);
+    });
+
+    for (final (label, fingerprint) in [
+      ('another fingerprint', 'ffff0000'),
+      ('no fingerprint', null),
+    ]) {
+      test('a host with $label never gets the token: the code dialog says '
+          'the host changed, with no one-tap pairing', () async {
+        device.pairing.oneTap = 'lan-token';
+        device.prompt = const PairingPromptCode(
+          'STAR-LYRA-1234',
+          fullAccess: true,
+        );
+        final service = typedHost(fingerprint: fingerprint, lan: true);
+        expect(await typeAddress(service), isTrue);
+        expect(device.asked, [true]);
+        expect(device.pairing.oneTapFullAccess, isEmpty);
+        expect(readTokens, everyElement(isNull));
+        expect(probed, ['code-token']);
+        expect(session.opened, ['192.168.1.20:8080 code-token']);
+        expect(device.remembered, ['192.168.1.20:8080']);
+      });
+    }
+
+    test('a token the operator typed is used as typed', () async {
+      final service = typedHost(fingerprint: 'ffff0000');
+      expect(
+        await service.connectAddress(
+          host: '192.168.1.20',
+          port: 8080,
+          scheme: 'http',
+          authority: '192.168.1.20:8080',
+          authToken: 'typed-token',
+        ),
+        isTrue,
+      );
+      expect(device.asked, isEmpty);
+      expect(session.opened, ['192.168.1.20:8080 typed-token']);
+    });
   });
 
   test(
@@ -406,7 +515,11 @@ class _HeldConnect extends RigConnectionService {
   final held = <Completer<bool>>[];
 
   @override
-  Future<bool> connect(DiscoveredServer server, {String? savedServerId}) {
+  Future<bool> connect(
+    DiscoveredServer server, {
+    String? savedServerId,
+    SavedPairing? savedPairing,
+  }) {
     final answer = Completer<bool>();
     held.add(answer);
     return answer.future;

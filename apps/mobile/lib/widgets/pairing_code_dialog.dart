@@ -26,6 +26,9 @@ class PairingCodeDialog extends StatefulWidget {
   /// Set for a host with no screen to show a code on: asks it to make one.
   final Future<RemotePairingStartResult> Function()? requestCode;
 
+  /// The host at this address is not the one this phone paired with.
+  final bool hostChanged;
+
   const PairingCodeDialog({
     super.key,
     required this.host,
@@ -33,6 +36,7 @@ class PairingCodeDialog extends StatefulWidget {
     this.initialCode,
     this.serverName,
     this.requestCode,
+    this.hostChanged = false,
   });
 
   @override
@@ -152,6 +156,16 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
               ),
             ],
           ),
+          if (widget.hostChanged) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.text('mobilePairHostChanged'),
+              style: TextStyle(
+                fontSize: SkotiqTypography.fontSize14,
+                color: colors.warning,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             l10n.text('mobilePairBody'),

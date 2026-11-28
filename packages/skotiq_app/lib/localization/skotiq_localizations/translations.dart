@@ -105,6 +105,8 @@ final Map<String, Map<String, String>> _localizedValues = {
         'No screen on the imaging computer? Ask it for a code, then read the code where it says it put it.',
     'mobilePairGetCode': 'Get a code',
     'mobilePairGetNewCode': 'Get a new code',
+    'mobilePairHostChanged':
+        'The computer at this address is not the one this phone paired with, so its saved pairing was not used. Pair again with a code from it.',
     'tailscaleConnectDetail': 'Your own private network across the internet',
     'relayConnectDetail': 'Through a relay server, no VPN or port forwarding',
     'mobileErrorLoadingApp': 'Error Loading App',
@@ -218,6 +220,68 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDisconnectTitle': 'Disconnect from Server?',
     'connectionDisconnectBody':
         'You will return to the connection screen where you can connect to a different server.',
+    'connectionDescription': 'Server connection settings',
+    'connectionNotLinkedDemo': 'Not linked: simulated equipment on this phone',
+    'connectionNotConnected': 'Not connected',
+    'connectionLocal': 'Local',
+    'connectionLocalMode': 'Local Mode',
+    'connectionServerStatus': 'Server status',
+    'connectionStatusRow': 'Connection status',
+    'connectionServerAddress': 'Server address',
+    'connectionServerAddressDesc':
+        'Current host and port for this Skotiq server',
+    'connectionConnectToServer': 'Connect to Server',
+    'connectionDisconnectDesc':
+        'Return to connection screen to connect to a different server',
+    'connectionConnectDesc': 'Open connection screen to connect to a server',
+    'connectionDisconnectBlocked': 'Disconnect blocked: {error}',
+    'connectionWorkLocally': 'Work locally',
+    'connectionWorkLocallyDesc':
+        'Drive the equipment attached to this computer instead of a remote server',
+    'connectionDiscovery': 'Discovery',
+    'connectionConfigure': 'Configure',
+    'connectionIndiAddress': 'INDI server address',
+    'connectionIndiAddressDesc': 'host and port used for INDI discovery',
+    'connectionIndiOnStartup': 'Query INDI on startup',
+    'connectionIndiOnStartupDesc':
+        'Include the configured INDI server in automatic startup discovery',
+    'connectionAlpacaAddress': 'Alpaca server address',
+    'connectionAlpacaAddressDesc': 'host and port used for Alpaca discovery',
+    'connectionAlpacaOnStartup': 'Query Alpaca on startup',
+    'connectionAlpacaOnStartupDesc':
+        'Include the configured Alpaca server in automatic startup discovery',
+    'connectionQhy': 'Look for QHY cameras',
+    'connectionQhyLinked':
+        'Set on the imaging host. Turn off if its device scan crashes or hangs in the QHY SDK.',
+    'connectionQhyNoSdk':
+        'The QHY SDK is not installed on this computer, so scans find no QHY devices either way.',
+    'connectionQhyDesc':
+        'Turn off if a device scan crashes or hangs in the QHY SDK. QHY cameras and filter wheels then stay out of scans.',
+    'connectionRemoteFeatures': 'Remote features',
+    'connectionRefreshHost': 'Refresh host settings',
+    'connectionRefreshHostDesc':
+        'Reload this screen from the connected Skotiq host',
+    'connectionRefreshingHost': 'Refreshing the host settings…',
+    'connectionHostRefreshed': 'Host settings refreshed',
+    'connectionRefreshFailed': 'Refresh failed: {error}',
+    'connectionThisDeviceCapabilities': 'This device capabilities',
+    'connectionPlatformCapabilities': 'Platform capabilities',
+    'connectionThisDevicePlatform':
+        'This device: {platform} (not the imaging host)',
+    'connectionCurrentPlatform': 'Current platform: {platform}',
+    'connectionDriverSupportNote':
+        'Driver support shown is for this device. The imaging host may support different drivers.',
+    'connectionDriverAvailable': 'Available',
+    'connectionDriverGated': 'Capability-gated',
+    'connectionDriverUnsupported': 'Unsupported',
+    'linkStatusConnected': 'Connected',
+    'linkStatusNotAnswering': 'Not answering',
+    'linkStatusConnecting': 'Connecting...',
+    'linkStatusReconnecting': 'Reconnecting...',
+    'linkStatusServerOffline': 'Server unreachable',
+    'linkStatusError': 'Connection error',
+    'linkStatusDisconnected': 'Disconnected',
+    'linkStatusDemoRig': 'Demo rig',
     'settingsAbout': 'About',
     'settingsAnnotations': 'Annotations',
     'settingsAppearance': 'Appearance',
@@ -1237,6 +1301,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightCtlStop': 'Stop',
     'nightCtlStopHold': 'Hold to stop',
     'nightCtlStopSemantics': 'Stop the run',
+    'runBarSkip': 'Skip',
+    'runBarStopSemantics': 'Stop the sequence',
+    'skipEndsNightTitle': 'Skip the last imaging step?',
+    'skipEndsNightNothingAfter':
+        'Nothing comes after this step: skipping it ends the run.',
+    'skipEndsNightClosingAfter':
+        'Nothing but the closing steps comes after this one, so skipping it ends the night now: {steps}.',
+    'skipEndsNightConfirm': 'Skip and end the night',
     'nightCtlEditPlan': 'Edit plan',
     'nightCtlStartNow': 'Start now',
     'nightCtlCancelArmedHint': 'Cancels Start at dark',
@@ -1862,6 +1934,8 @@ final Map<String, Map<String, String>> _localizedValues = {
         '\u00BFEl ordenador de captura no tiene pantalla? P\u00EDdele un c\u00F3digo y l\u00E9elo donde diga que lo dej\u00F3.',
     'mobilePairGetCode': 'Pedir un c\u00F3digo',
     'mobilePairGetNewCode': 'Pedir un c\u00F3digo nuevo',
+    'mobilePairHostChanged':
+        'El ordenador de esta direcci\u00F3n no es el que se vincul\u00F3 con este tel\u00E9fono, as\u00ED que no se us\u00F3 su vinculaci\u00F3n guardada. Vuelve a vincularlo con un c\u00F3digo suyo.',
     'tailscaleConnectDetail': 'Tu propia red privada a trav\u00E9s de internet',
     'relayConnectDetail':
         'A trav\u00E9s de un servidor de retransmisi\u00F3n, sin VPN ni redirecci\u00F3n de puertos',
@@ -1975,6 +2049,72 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDisconnectTitle': '\u00BFDesconectar del servidor?',
     'connectionDisconnectBody':
         'Volver\u00E1s a la pantalla de conexi\u00F3n, donde puedes conectarte a otro servidor.',
+    'connectionDescription': 'Ajustes de la conexión con el servidor',
+    'connectionNotLinkedDemo': 'Sin vincular: equipo simulado en este teléfono',
+    'connectionNotConnected': 'Sin conexión',
+    'connectionLocal': 'Local',
+    'connectionLocalMode': 'Modo local',
+    'connectionServerStatus': 'Estado del servidor',
+    'connectionStatusRow': 'Estado de la conexión',
+    'connectionServerAddress': 'Dirección del servidor',
+    'connectionServerAddressDesc':
+        'Equipo y puerto actuales de este servidor de Skotiq',
+    'connectionConnectToServer': 'Conectar con un servidor',
+    'connectionDisconnectDesc':
+        'Vuelve a la pantalla de conexión para conectar con otro servidor',
+    'connectionConnectDesc':
+        'Abre la pantalla de conexión para conectar con un servidor',
+    'connectionDisconnectBlocked': 'No se pudo desconectar: {error}',
+    'connectionWorkLocally': 'Trabajar en local',
+    'connectionWorkLocallyDesc':
+        'Controla el equipo conectado a este ordenador en lugar de un servidor remoto',
+    'connectionDiscovery': 'Descubrimiento',
+    'connectionConfigure': 'Configurar',
+    'connectionIndiAddress': 'Dirección del servidor INDI',
+    'connectionIndiAddressDesc':
+        'equipo y puerto para descubrir dispositivos INDI',
+    'connectionIndiOnStartup': 'Consultar INDI al iniciar',
+    'connectionIndiOnStartupDesc':
+        'Incluye el servidor INDI configurado en el descubrimiento automático al iniciar',
+    'connectionAlpacaAddress': 'Dirección del servidor Alpaca',
+    'connectionAlpacaAddressDesc':
+        'equipo y puerto para descubrir dispositivos Alpaca',
+    'connectionAlpacaOnStartup': 'Consultar Alpaca al iniciar',
+    'connectionAlpacaOnStartupDesc':
+        'Incluye el servidor Alpaca configurado en el descubrimiento automático al iniciar',
+    'connectionQhy': 'Buscar cámaras QHY',
+    'connectionQhyLinked':
+        'Se ajusta en el ordenador de captura. Desactívalo si su búsqueda de dispositivos se bloquea o falla en el SDK de QHY.',
+    'connectionQhyNoSdk':
+        'El SDK de QHY no está instalado en este ordenador, así que las búsquedas no encuentran dispositivos QHY de ninguna forma.',
+    'connectionQhyDesc':
+        'Desactívalo si una búsqueda de dispositivos se bloquea o falla en el SDK de QHY. Las cámaras y ruedas de filtros QHY quedan entonces fuera de las búsquedas.',
+    'connectionRemoteFeatures': 'Funciones remotas',
+    'connectionRefreshHost': 'Actualizar los ajustes del ordenador de captura',
+    'connectionRefreshHostDesc':
+        'Vuelve a cargar esta pantalla desde el ordenador de captura conectado',
+    'connectionRefreshingHost':
+        'Actualizando los ajustes del ordenador de captura\u2026',
+    'connectionHostRefreshed': 'Ajustes del ordenador de captura actualizados',
+    'connectionRefreshFailed': 'No se pudo actualizar: {error}',
+    'connectionThisDeviceCapabilities': 'Funciones de este dispositivo',
+    'connectionPlatformCapabilities': 'Funciones de la plataforma',
+    'connectionThisDevicePlatform':
+        'Este dispositivo: {platform} (no el ordenador de captura)',
+    'connectionCurrentPlatform': 'Plataforma actual: {platform}',
+    'connectionDriverSupportNote':
+        'La compatibilidad de controladores es la de este dispositivo. El ordenador de captura puede admitir otros.',
+    'connectionDriverAvailable': 'Disponible',
+    'connectionDriverGated': 'Según capacidad',
+    'connectionDriverUnsupported': 'No compatible',
+    'linkStatusConnected': 'Conectado',
+    'linkStatusNotAnswering': 'Sin respuesta',
+    'linkStatusConnecting': 'Conectando...',
+    'linkStatusReconnecting': 'Reconectando...',
+    'linkStatusServerOffline': 'Servidor inaccesible',
+    'linkStatusError': 'Error de conexión',
+    'linkStatusDisconnected': 'Desconectado',
+    'linkStatusDemoRig': 'Equipo de demostración',
     'settingsAbout': 'Acerca de',
     'settingsAnnotations': 'Anotaciones',
     'settingsAppearance': 'Apariencia',
@@ -2015,8 +2155,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'settingsScience': 'Ciencia',
     'settingsSequencer': 'Secuenciador',
     'settingsLogs': 'Registros',
-    'settingsObservationLog': 'Registro de observacion',
-    'settingsObservingLists': 'Listas de observacion',
+    'settingsObservationLog': 'Registro de observación',
+    'settingsObservingLists': 'Listas de observación',
     'settingsTitle': 'Ajustes',
     'settingsWeatherSafety': 'Seguridad meteorol\u00F3gica',
     'share': 'Compartir',
@@ -2144,13 +2284,13 @@ final Map<String, Map<String, String>> _localizedValues = {
     'remoteAccessPortDesc':
         'El puerto en el que se sirve el panel. Un cambio se aplica al momento.',
     'remoteAccessServerStatus': 'Estado del servidor',
-    'remoteAccessRunning': 'En ejecucion',
+    'remoteAccessRunning': 'En ejecución',
     'remoteAccessStopped': 'Detenido',
     'routeNotFoundBack': 'Ir a Esta noche',
     'routeNotFoundBody':
         'Skotiq no tiene ninguna página en {location}. Puede que el enlace sea de otra versión.',
     'routeNotFoundTitle': 'Página no encontrada',
-    'remoteAccessAuth': 'Autenticacion',
+    'remoteAccessAuth': 'Autenticación',
     'remoteAccessAuthRequired':
         'Se requieren dispositivos emparejados remotamente',
     'remoteAccessAuthNotRequired': 'No requerida',
@@ -2160,18 +2300,18 @@ final Map<String, Map<String, String>> _localizedValues = {
     'remoteAccessDashboard': 'Archivos del panel',
     'remoteAccessDashboardServing': 'Instalados, en servicio',
     'remoteAccessDashboardIdle': 'Instalados, sin servir (servidor detenido)',
-    'remoteAccessDashboardMissing': 'Faltan archivos estaticos',
+    'remoteAccessDashboardMissing': 'Faltan archivos estáticos',
     'remoteAccessActiveViewers': 'Visores activos',
-    'remoteAccessLastError': 'Ultimo error',
+    'remoteAccessLastError': 'Último error',
     'remoteAccessNoErrors': 'Ninguno',
     'remoteAccessFingerprint': 'Huella',
     'remoteAccessQrNoLanIp':
-        'No se detecto una IP LAN en este PC. El QR necesita la direccion Wi-Fi (p. ej. 192.168.x.x). Revisa la red y reinicia el acceso remoto.',
-    'remoteAccessCopiedUrl': 'Se copio {url} al portapapeles',
-    'remoteAccessInvalidPort': 'Introduce un puerto valido entre 1024 y 65535.',
+        'No se detectó una IP LAN en este PC. El QR necesita la dirección Wi-Fi (p. ej. 192.168.x.x). Revisa la red y reinicia el acceso remoto.',
+    'remoteAccessCopiedUrl': 'Se copió {url} al portapapeles',
+    'remoteAccessInvalidPort': 'Introduce un puerto válido entre 1024 y 65535.',
     'remoteAccessSavePortFailed':
-        'No se pudo guardar el puerto. Se restauro el valor anterior.',
-    'remoteAccessIssueTitle': 'El acceso remoto necesita atencion',
+        'No se pudo guardar el puerto. Se restauró el valor anterior.',
+    'remoteAccessIssueTitle': 'El acceso remoto necesita atención',
     'remoteAccessIssueBody':
         'Si otro programa usa el puerto, elige un puerto distinto arriba.',
     'remoteAccessLocalActionTitle': 'Abrir en este equipo',
@@ -2180,29 +2320,28 @@ final Map<String, Map<String, String>> _localizedValues = {
         'Comparte este enlace con un dispositivo emparejado en tu red local.',
     'remoteAccessLanActionBodyOpen':
         'Comparte este enlace con otro dispositivo en tu red local.',
-    'remoteAccessDisabledTitle': 'El acceso remoto esta apagado',
+    'remoteAccessDisabledTitle': 'El acceso remoto está apagado',
     'remoteAccessDisabledBody':
-        'Activalo cuando quieras abrir el panel localmente o compartirlo en tu red.',
+        'Actívalo cuando quieras abrir el panel localmente o compartirlo en tu red.',
     'remoteAccessStartingTitle': 'Iniciando acceso remoto',
     'remoteAccessStartingBody':
-        'Skotiq esta poniendo el panel en linea. Los enlaces local y LAN apareceran aqui cuando este listo.',
-    'remoteAccessHostActiveTitle': 'El acceso remoto esta activo en tu host',
+        'Skotiq está poniendo el panel en línea. Los enlaces local y LAN aparecerán aquí cuando esté listo.',
+    'remoteAccessHostActiveTitle': 'El acceso remoto está activo en tu host',
     'remoteAccessHostActiveBody':
-        'Este dispositivo esta conectado a traves del servidor de acceso remoto del host. Los ajustes de arriba aplican al host; su panel web esta disponible en la misma direccion que usa esta app.',
-    'remoteAccessDetailsTitle': 'Detalles de conexion',
+        'Este dispositivo está conectado a través del servidor de acceso remoto del host. Los ajustes de arriba aplican al host; su panel web está disponible en la misma dirección que usa esta app.',
+    'remoteAccessDetailsTitle': 'Detalles de conexión',
     'remoteAccessOpenLocal': 'Abrir',
     'remoteAccessCopyLink': 'Copiar enlace',
     'remoteAccessCopyLan': 'Copiar enlace',
     'remoteAccessOpenLink': 'Abrir',
     'remoteAccessOpenFailed':
-        'Skotiq no pudo abrir el enlace, asi que lo copio.',
-    // TODO(l10n): copied from English, needs a translation.
+        'Skotiq no pudo abrir el enlace, así que lo copió.',
     'pairingStartDesc':
         'Muestra un código válido durante 5 minutos. Un teléfono escanea su código QR; un navegador pide el código.',
     'pairingStartButton': 'Iniciar emparejamiento',
-    'pairingEnterCode': 'Introduce este codigo en tu dispositivo:',
-    'pairingCopyCode': 'Copiar codigo',
-    'pairingCodeCopied': 'Codigo copiado al portapapeles',
+    'pairingEnterCode': 'Introduce este código en tu dispositivo:',
+    'pairingCopyCode': 'Copiar código',
+    'pairingCodeCopied': 'Código copiado al portapapeles',
     'pairingExpiresIn': 'Caduca en {minutes}:{seconds}',
     'pairingCancel': 'Cancelar emparejamiento',
     'pairingDevicesTitle': 'Dispositivos emparejados',
@@ -2211,7 +2350,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'pairingNoDevicesDesc':
         'Empareja arriba un teléfono, una tableta o un navegador.',
     'pairingPairedAt': 'Emparejado: {time}',
-    'pairingLastConnected': 'Ultima conexion: {time}',
+    'pairingLastConnected': 'Última conexión: {time}',
     'pairingJustNow': 'Ahora mismo',
     'pairingMinutesAgo': 'hace {count}m',
     'pairingHoursAgo': 'hace {count}h',
@@ -2221,53 +2360,53 @@ final Map<String, Map<String, String>> _localizedValues = {
     'pairingRenameDevice': 'Renombrar dispositivo',
     'pairingRenameTitle': 'Renombrar dispositivo',
     'pairingRenameBody':
-        'Todos los telefonos se emparejan con el mismo nombre, asi que ponle uno que reconozcas mas adelante. Solo cambia la etiqueta: el dispositivo sigue conectado.',
+        'Todos los teléfonos se emparejan con el mismo nombre, así que ponle uno que reconozcas más adelante. Solo cambia la etiqueta: el dispositivo sigue conectado.',
     'pairingRenameLabel': 'Nombre del dispositivo',
     'pairingErrorRename': 'Skotiq no pudo renombrar ese dispositivo.',
     'pairingRevokeTitle': 'Revocar acceso del dispositivo',
     'pairingRevokeBody':
-        '¿Seguro que quieres revocar el acceso de "{name}"? Este dispositivo no podra conectarse hasta que vuelva a emparejarse.',
+        '¿Seguro que quieres revocar el acceso de "{name}"? Este dispositivo no podrá conectarse hasta que vuelva a emparejarse.',
     'pairingRevokeAllButton': 'Revocar todo',
     'pairingRevokeAllTitle': 'Revocar todos los dispositivos emparejados',
     'pairingRevokeAllBody':
-        '¿Revocar el acceso de los {count} dispositivos emparejados? Cada telefono, tableta y navegador perdera la conexion de inmediato y tendra que emparejarse de nuevo para alcanzar este equipo.',
+        '¿Revocar el acceso de los {count} dispositivos emparejados? Cada teléfono, tableta y navegador perderá la conexión de inmediato y tendrá que emparejarse de nuevo para alcanzar este equipo.',
     'pairingRevokeAllConfirm': 'Revocar todo el acceso',
     'pairingDeleteTitle': 'Eliminar dispositivo',
     'pairingDeleteBody':
-        '¿Seguro que quieres eliminar permanentemente "{name}"? Esta accion no se puede deshacer.',
+        '¿Seguro que quieres eliminar permanentemente "{name}"? Esta acción no se puede deshacer.',
     'pairingErrorStart':
-        'Skotiq no pudo iniciar el modo de emparejamiento. Intentalo de nuevo.',
+        'Skotiq no pudo iniciar el modo de emparejamiento. Inténtalo de nuevo.',
     'pairingErrorCancel':
-        'Skotiq no pudo cancelar el emparejamiento. El codigo sigue activo; intentalo de nuevo.',
+        'Skotiq no pudo cancelar el emparejamiento. El código sigue activo; inténtalo de nuevo.',
     'pairingErrorLoad': 'Skotiq no pudo cargar tus dispositivos emparejados.',
     'pairingErrorRevoke':
         'Skotiq no pudo revocar el acceso de ese dispositivo.',
     'pairingErrorRevokeAll':
         'Skotiq no pudo revocar el acceso de todos los dispositivos. Revisa la lista: puede que algunos sigan emparejados.',
     'pairingErrorDelete': 'Skotiq no pudo eliminar ese dispositivo emparejado.',
-    'plannerRationaleSubtitleNamed': 'Por que se eligio {target}',
+    'plannerRationaleSubtitleNamed': 'Por qué se eligió {target}',
     'plannerDraftCreated':
-        'Plan para {target} creado: {exposure}. Esta cargado en Esta noche.',
+        'Plan para {target} creado: {exposure}. Está cargado en Esta noche.',
     'plannerPlanFailedTitle': 'No se pudo generar el plan',
     'plannerPlanFailedBody':
-        'Skotiq no pudo generar el plan de esta noche. Intentalo de nuevo o revisa tus ajustes y objetivos guardados.',
+        'Skotiq no pudo generar el plan de esta noche. Inténtalo de nuevo o revisa tus ajustes y objetivos guardados.',
     'plannerOpenPlanetarium': 'Abrir planetario',
     'diagnosticsNoSessionTitle':
-        'Selecciona una sesion de imagen para analizar',
+        'Selecciona una sesión de imagen para analizar',
     'diagnosticsNoSessionBody':
-        'El diagnostico optico requiere imagenes resueltas con datos de PSF y residuales.',
-    'diagnosticsFailedTitle': 'Diagnostico no disponible',
+        'El diagnóstico óptico requiere imágenes resueltas con datos de PSF y residuales.',
+    'diagnosticsFailedTitle': 'Diagnóstico no disponible',
     'diagnosticsFailedBody':
-        'Skotiq no pudo calcular el diagnostico para esta sesion.',
+        'Skotiq no pudo calcular el diagnóstico para esta sesión.',
     'diagnosticsRetry': 'Reintentar',
-    'diagnosticsTilt': 'Inclinacion',
-    'diagnosticsCollimation': 'Colimacion',
+    'diagnosticsTilt': 'Inclinación',
+    'diagnosticsCollimation': 'Colimación',
     'diagnosticsLowHfr': 'HFR bajo',
     'diagnosticsMedium': 'Medio',
     'diagnosticsHighHfr': 'HFR alto',
     'diagnosticsMean': 'Media',
-    'diagnosticsMin': 'Min',
-    'diagnosticsMax': 'Max',
+    'diagnosticsMin': 'Mín',
+    'diagnosticsMax': 'Máx',
     // Common buttons / verbs (shared across dialogs, snackbars, wizards).
     'commonNext': 'Siguiente',
     'commonBack': 'Atrás',
@@ -3007,6 +3146,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightCtlStop': 'Detener',
     'nightCtlStopHold': 'Mantén para detener',
     'nightCtlStopSemantics': 'Detener la sesión',
+    'runBarSkip': 'Saltar',
+    'runBarStopSemantics': 'Detener la secuencia',
+    'skipEndsNightTitle': '\u00BFSaltar el \u00FAltimo paso de captura?',
+    'skipEndsNightNothingAfter':
+        'No hay nada despu\u00E9s de este paso: saltarlo termina la sesi\u00F3n.',
+    'skipEndsNightClosingAfter':
+        'Despu\u00E9s de este paso solo quedan los pasos de cierre, as\u00ED que saltarlo termina la noche ahora: {steps}.',
+    'skipEndsNightConfirm': 'Saltar y terminar la noche',
     'nightCtlEditPlan': 'Editar plan',
     'nightCtlStartNow': 'Empezar ahora',
     'nightCtlCancelArmedHint': 'Cancela el inicio al oscurecer',

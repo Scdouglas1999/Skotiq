@@ -730,11 +730,24 @@ class SavedServersService {
         tailscaleHost: tailscaleHost,
       );
     }
+    // A token belongs to the host it was pinned with: a different host
+    // answering here with no token of its own does not inherit it.
+    final hostChanged =
+        authToken == null &&
+        pinnedFingerprint != null &&
+        pinnedFingerprint.toLowerCase() !=
+            existing.pinnedFingerprint?.toLowerCase();
+    if (hostChanged) {
+      await _secureStorage.delete(
+        key: '${SavedServersStorageKeys.tokenKeyPrefix}${existing.id}',
+      );
+    }
     final updated = existing.copyWith(
       displayName: displayName.trim().isEmpty ? null : displayName,
       host: host,
       port: port,
       authToken: authToken,
+      clearAuthToken: hostChanged,
       pinnedFingerprint: pinnedFingerprint,
       lastConnectedAt: lastConnectedAt,
       notes: notes,

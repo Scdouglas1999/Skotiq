@@ -168,6 +168,54 @@ void main() {
       expect(reloaded.displayName, 'Rig (renamed)');
     });
 
+    group('a token belongs to the host it was pinned with', () {
+      Future<SavedServer> pinned(SavedServersService service) => service.add(
+        displayName: 'Rig',
+        host: '10.0.0.5',
+        port: 8080,
+        authToken: 'old-host-token',
+        pinnedFingerprint: 'ab12cd',
+      );
+
+      test('a new pin with no token drops the stored token', () async {
+        final service = SavedServersService(random: fixedRandom());
+        final row = await pinned(service);
+        await service.upsert(
+          displayName: 'Rig',
+          host: '10.0.0.5',
+          port: 8080,
+          pinnedFingerprint: 'ff0099',
+        );
+        expect(await service.tokenFor(row.id), isNull);
+        expect((await service.loadAll()).single.pinnedFingerprint, 'ff0099');
+      });
+
+      test('the same pin, in any case, keeps it', () async {
+        final service = SavedServersService(random: fixedRandom());
+        final row = await pinned(service);
+        await service.upsert(
+          displayName: 'Rig',
+          host: '10.0.0.5',
+          port: 8080,
+          pinnedFingerprint: 'AB12CD',
+        );
+        expect(await service.tokenFor(row.id), 'old-host-token');
+      });
+
+      test('a new pin with a new token stores the new token', () async {
+        final service = SavedServersService(random: fixedRandom());
+        final row = await pinned(service);
+        await service.upsert(
+          displayName: 'Rig',
+          host: '10.0.0.5',
+          port: 8080,
+          authToken: 'new-host-token',
+          pinnedFingerprint: 'ff0099',
+        );
+        expect(await service.tokenFor(row.id), 'new-host-token');
+      });
+    });
+
     test('rename updates only the displayName', () async {
       final service = SavedServersService(random: fixedRandom());
       final row = await service.add(

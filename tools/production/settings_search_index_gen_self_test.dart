@@ -110,6 +110,13 @@ void main() {
     );
   }
 
+  // 4d. A translated subtitle names its row, as a literal one does, so a
+  //     search that matches the description lists the row once.
+  _check(
+    'maps a translated subtitle to its row',
+    index.contains("'Launch app minimized to system tray': 'Start minimized'"),
+  );
+
   // 5. Button verbs must NOT be indexed, or "delete" matches settings pages.
   for (final verb in const [
     "    'Cancel',",

@@ -28,8 +28,7 @@ const _generatedPath =
     'packages/skotiq_app/lib/screens/settings/settings_search_index.g.dart';
 const _catalogPath =
     'packages/skotiq_app/lib/screens/settings/settings_catalog.dart';
-const _sectionIdsPath =
-    'packages/skotiq_app/lib/router/settings_sections.dart';
+const _sectionIdsPath = 'packages/skotiq_app/lib/router/settings_sections.dart';
 const _translationsPath =
     'packages/skotiq_app/lib/localization/skotiq_localizations/translations.dart';
 const _libRoot = 'packages/skotiq_app/lib';
@@ -424,15 +423,12 @@ List<String> _titles(
       // always is. Cheap, and it does not depend on guessing an ancestor
       // chain through unparsed source.
       if (headingsOnly && m.group(1)!.trimRight().endsWith('?')) continue;
-      if (resolveKey) {
-        final resolved = english[m.group(1)!];
-        if (resolved != null) found.add(resolved);
-      } else {
-        found.add(m.group(1)!);
-        if (rowOf != null && _isSubtitle(source, m.start)) {
-          final title = _siblingTitle(source, m.start, english);
-          if (title != null) rowOf[m.group(1)!] = title;
-        }
+      final name = resolveKey ? english[m.group(1)!] : m.group(1)!;
+      if (name == null) continue;
+      found.add(name);
+      if (rowOf != null && _isSubtitle(source, m.start)) {
+        final title = _siblingTitle(source, m.start, english);
+        if (title != null) rowOf[name] = title;
       }
     }
   }

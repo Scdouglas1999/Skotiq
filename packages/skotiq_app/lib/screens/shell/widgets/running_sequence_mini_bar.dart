@@ -52,6 +52,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
     }
 
     final colors = SkotiqColors.of(context);
+    final l10n = context.l10n;
     final sessionState = ref.watch(sessionStateProvider);
     final targetName = sessionState.targetName;
 
@@ -61,7 +62,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
     final visuals = SequenceStatusVisuals.of(
       executionState,
       colors,
-      context.l10n,
+      l10n,
       pausedIdle: ref.watch(pausedRunIdleProvider),
       heldFor: transport.phase == NightRunPhase.pausedForAction
           ? runHeldForKey(ref.watch(runActionStateProvider).active)
@@ -151,7 +152,8 @@ class RunningSequenceMiniBar extends ConsumerWidget {
               _MiniControlButton(
                 colors: colors,
                 icon: transport.resumes ? LucideIcons.play : LucideIcons.pause,
-                tooltip: transport.resumes ? 'Resume' : 'Pause',
+                tooltip: l10n.text(
+                    transport.resumes ? 'nightCtlResume' : 'nightCtlPause'),
                 isEnabled: canDrive,
                 onPressed: () async {
                   final service = ref.read(sequenceActionServiceProvider);
@@ -169,14 +171,14 @@ class RunningSequenceMiniBar extends ConsumerWidget {
               HoldToStop(
                 enabled: transport.stop?.enabled == true,
                 holdColor: colors.error,
-                confirmText: 'Hold to stop',
-                semanticsLabel: 'Stop the sequence',
+                confirmText: l10n.text('nightCtlStopHold'),
+                semanticsLabel: l10n.text('runBarStopSemantics'),
                 onConfirmed: stopSequence,
                 faceSemantics: true,
                 face: (onPressed) => _MiniControlButton(
                   colors: colors,
                   icon: LucideIcons.square,
-                  tooltip: 'Stop',
+                  tooltip: l10n.text('nightCtlStop'),
                   isEnabled: transport.stop?.enabled == true,
                   onPressed: onPressed ?? stopSequence,
                 ),
@@ -185,7 +187,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
               _MiniControlButton(
                 colors: colors,
                 icon: LucideIcons.skipForward,
-                tooltip: 'Skip',
+                tooltip: l10n.text('runBarSkip'),
                 isEnabled: transport.skip?.enabled == true,
                 onPressed: () async {
                   if (!await confirmSkipStep(context, ref)) return;
