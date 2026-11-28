@@ -169,16 +169,22 @@ class FlatHistoryDao extends DatabaseAccessor<SkotiqDatabase>
   /// Searches the most recent matching [FlatHistoryEntry] for the given
   /// filter/profile/gain combination. Returns null when no row matches.
   /// The caller derives an age-based confidence label (`high` / `medium` /
-  /// `low`) from `entry.timestamp`.
+  /// `low`) from `entry.timestamp`. With [panelOnly], only rows taken with a
+  /// panel at a known brightness match.
   Future<FlatHistoryEntry?> findMostRecentMatch({
     required String filterName,
     int? equipmentProfileId,
     int? gain,
+    bool panelOnly = false,
   }) async {
     var query = select(flatHistory)
       ..where((t) => t.filterName.equals(filterName))
       ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
       ..limit(1);
+
+    if (panelOnly) {
+      query = query..where((t) => t.panelBrightness.isNotNull());
+    }
 
     if (equipmentProfileId != null) {
       query = query

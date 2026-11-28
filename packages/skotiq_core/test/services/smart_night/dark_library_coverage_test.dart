@@ -242,6 +242,38 @@ void main() {
       },
     );
 
+    test('a newer sky flat does not hide the panel calibration', () async {
+      final dao = FlatHistoryDao(database);
+      await dao.insertEntry(
+        FlatHistoryCompanion.insert(
+          filterName: 'L',
+          exposureTime: 1.0,
+          histogramTarget: 50,
+          actualAdu: 32000,
+          panelBrightness: const Value(120),
+          gain: const Value(100),
+          timestamp: Value(DateTime(2026, 5, 1)),
+        ),
+      );
+      await dao.insertEntry(
+        FlatHistoryCompanion.insert(
+          filterName: 'L',
+          exposureTime: 6.0,
+          histogramTarget: 50,
+          actualAdu: 31000,
+          twilightPhase: const Value('dusk'),
+          gain: const Value(100),
+          timestamp: Value(DateTime(2026, 5, 20)),
+        ),
+      );
+
+      final plan = await flatCoverage.resolve(profile: profile, filters: {'L'});
+
+      expect(plan.perFilter['L']!.panelBrightness, 120);
+      expect(plan.perFilter['L']!.exposureSecs, 1.0);
+      expect(plan.uncalibratedFilters, isEmpty);
+    });
+
     test('reports every filter uncalibrated when history is empty', () async {
       final plan = await flatCoverage.resolve(
         profile: profile,

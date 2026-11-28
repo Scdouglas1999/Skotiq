@@ -125,8 +125,9 @@ class SmartNightFlatCoverage {
   /// Look up the calibrated flat exposure + panel brightness for each filter
   /// in [filters], matched to [profile] (and its default gain when present).
   ///
-  /// Only the most recent matching calibration is used per filter. A filter
-  /// with no matching history row is reported as uncalibrated.
+  /// Only the most recent matching panel calibration is used per filter; a
+  /// sky flat taken since does not replace it. A filter with no matching
+  /// panel row is reported as uncalibrated.
   Future<SmartNightFlatPlan> resolve({
     required EquipmentProfileModel profile,
     required Set<String> filters,
@@ -141,6 +142,7 @@ class SmartNightFlatCoverage {
         filterName: filter,
         equipmentProfileId: profile.id,
         gain: profile.defaultGain,
+        panelOnly: true,
       );
       if (entry == null || entry.exposureTime <= 0) {
         uncalibrated.add(filter);
