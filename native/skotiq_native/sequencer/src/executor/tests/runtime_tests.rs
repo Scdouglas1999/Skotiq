@@ -3022,6 +3022,62 @@ async fn a_trigger_pause_says_why_as_the_steps_report() {
     );
 }
 
+/// The phone check: an exposure trigger set to pause held the node tree while
+/// the run's state stayed "running", so every surface showed a running run
+/// with a frozen timer, a Dither Interval trigger dithered during the pause,
+/// and only Pause then Resume let it go on. A trigger pause is the run's
+/// pause: state paused, the trigger as its cause, resumed like any pause.
+#[tokio::test]
+async fn an_exposure_trigger_pause_is_the_runs_own_pause() {
+    let (mut context, _events, _decisions) = exposure_trigger_context();
+    let (state_tx, mut states) = broadcast::channel(16);
+    let control = crate::executor::RunControl {
+        state: crate::executor::RunCell::starting_in(state_tx, ExecutorState::Running),
+        is_cancelled: context.is_cancelled.clone(),
+        is_paused: context.is_paused.clone(),
+    };
+    context.run_control = Some(control.clone());
+    let resume_notify = context.resume_notify.clone();
+    let held = tokio::spawn(async move {
+        crate::node::instructions::expose::check_exposure_triggers(
+            "lights",
+            &hfr_trigger(crate::TriggerAction::PauseAndRecalibrate),
+            &burst_at_hfr(5.0),
+            &mut context,
+        )
+        .await;
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+
+    assert_eq!(control.state.get(), ExecutorState::Paused);
+    assert_eq!(
+        control.state.pause_cause(),
+        Some(crate::executor::PauseCause::Trigger {
+            trigger_name: "HFR above 3.00 px".to_string(),
+            repeated: false,
+        })
+    );
+    assert_eq!(
+        control.state.progress().message.as_deref(),
+        Some("Paused: HFR above 3.00 px fired")
+    );
+    assert!(matches!(
+        states.try_recv(),
+        Ok(ExecutorEvent::StateChanged(ExecutorState::Paused))
+    ));
+
+    // The operator's Resume, as the command handler gives it.
+    control
+        .is_paused
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    resume_notify.notify_waiters();
+    control.state.transition(ExecutorState::Running);
+    tokio::time::timeout(std::time::Duration::from_secs(2), held)
+        .await
+        .expect("a resume lets the run go on")
+        .expect("no panic");
+}
+
 /// What a run did while the Guiding Failure trigger's condition held.
 struct GuidingFailureRun {
     fired: Vec<String>,

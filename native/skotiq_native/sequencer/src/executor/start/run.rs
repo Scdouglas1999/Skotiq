@@ -387,6 +387,7 @@ impl Run {
 
         context.is_cancelled = self.control.is_cancelled.clone();
         context.is_paused = self.control.is_paused.clone();
+        context.run_control = Some(self.control.clone());
         context.resume_notify = self.resume_notify.clone();
         context.skip_current_step = self.skip_current_step.clone();
         context.skip_to_next_target = self.skip_to_next_target.clone();

@@ -757,7 +757,12 @@ pub(crate) async fn check_exposure_triggers(
                     )
                     .with_bare_status_line(),
                 );
-                let resumed = context.pause_and_wait_for_resume().await;
+                let resumed = context
+                    .pause_and_wait_for_resume(crate::executor::PauseCause::Trigger {
+                        trigger_name: exposure_trigger_name(&trigger.condition),
+                        repeated: false,
+                    })
+                    .await;
                 if !resumed {
                     tracing::info!("Cancelled while paused for trigger");
                     return;
