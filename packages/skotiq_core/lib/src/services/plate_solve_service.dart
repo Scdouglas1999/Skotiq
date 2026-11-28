@@ -56,6 +56,8 @@ class PlateSolverConfig {
 
 class PlateSolveService {
   final Ref _ref;
+  final Future<void> Function(String imagePath, PlateSolveResult result)?
+  _keepWithFrameRecord;
   final AsyncScope<SkotiqBackend> _host;
   final StateController<PlateSolveState> _stateController;
   bool _solveInFlight = false;
@@ -64,9 +66,15 @@ class PlateSolveService {
   /// The background solve running now, if any (see [solveInBackground]).
   Future<PlateSolveResult>? _backgroundSolve;
 
-  PlateSolveService(this._ref)
-    : _host = _ref.providerBackendScope(),
-      _stateController = _ref.read(plateSolveStateProvider.notifier);
+  /// [keepWithFrame] writes a successful solve to the record of the frame it
+  /// solved; the provider passes the frame-record writer.
+  PlateSolveService(
+    this._ref, {
+    Future<void> Function(String imagePath, PlateSolveResult result)?
+    keepWithFrame,
+  }) : _keepWithFrameRecord = keepWithFrame,
+       _host = _ref.providerBackendScope(),
+       _stateController = _ref.read(plateSolveStateProvider.notifier);
 
   /// Solve an image using the backend (works for both local and remote).
   ///
@@ -108,7 +116,10 @@ class PlateSolveService {
           .read(plateSolveStateProvider)
           .copyWith(isSolving: true, currentImage: imagePath);
       final result = await operation();
-      if (_hasAuthority) _announceSolveResult(imagePath, result);
+      if (_hasAuthority) {
+        _announceSolveResult(imagePath, result);
+        if (result.success) await _keepWithFrame(imagePath, result);
+      }
       return result;
     } finally {
       // Detection/configuration/backend errors can throw before a result
@@ -130,6 +141,24 @@ class PlateSolveService {
   }
 
   bool get _hasAuthority => _host.isCurrent;
+
+  /// Writes a successful solve to the `captured_images` row of the frame at
+  /// [imagePath], when it has one, so the host's record of a frame carries
+  /// every solve made of it, whoever asked. Never fails the solve.
+  Future<void> _keepWithFrame(String imagePath, PlateSolveResult result) async {
+    final keep = _keepWithFrameRecord;
+    if (keep == null) return;
+    try {
+      await keep(imagePath, result);
+    } catch (e) {
+      _ref
+          .read(loggingServiceProvider)
+          .warning(
+            'Could not keep the solve of $imagePath with its frame record: $e',
+            source: 'PlateSolveService',
+          );
+    }
+  }
 
   void retire() {
     _solveInFlight = false;
