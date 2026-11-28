@@ -133,13 +133,26 @@ NightPlanTree buildNightPlanTree(Sequence sequence) {
 
   final root = sequence.rootNode;
   if (root != null) {
-    // The root is the run's container; its children sit at depth 0.
+    // The root is the run's container; its children sit at depth 0. A root
+    // that is a target header is also the plan's target.
     if (root.isEnabled) {
+      final rootTarget = root is TargetHeaderNode ? root.id : null;
+      if (rootTarget != null) {
+        entries.add(
+          NightPlanEntry(
+            node: root,
+            depth: 0,
+            targetId: rootTarget,
+            multiplier: 1,
+            openEnded: false,
+          ),
+        );
+      }
       for (final child in sequence.childrenOf(root.id)) {
         visit(
           child,
           depth: 0,
-          targetId: null,
+          targetId: rootTarget,
           multiplier: 1,
           openEnded: false,
         );
