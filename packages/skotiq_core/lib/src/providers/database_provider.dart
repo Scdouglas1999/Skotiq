@@ -302,14 +302,16 @@ class CapturedImageWcsData {
 
 final capturedImageWcsProvider =
     FutureProvider.family<CapturedImageWcsData?, int>((ref, imageId) async {
-      final row = await ref.watch(capturedImageByIdProvider(imageId).future);
+      // The row is read here, not through [capturedImageByIdProvider], so
+      // reading this again after the host kept a solve on the frame fetches
+      // the row again.
+      final records = ref.watch(imagingRecordsProvider);
+      final row = await records.getImageById(imageId);
       if (row == null) {
         return null;
       }
       final distortion = row.isPlateSolved
-          ? await ref
-                .watch(imagingRecordsProvider)
-                .getStoredWcsDistortion(imageId)
+          ? await records.getStoredWcsDistortion(imageId)
           : null;
       return CapturedImageWcsData(
         id: row.id,

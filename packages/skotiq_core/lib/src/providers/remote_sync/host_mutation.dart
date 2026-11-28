@@ -116,6 +116,7 @@ void _invalidateHostTargets(ProviderContainer container) {
 void _invalidateHostCapturedImages(ProviderContainer container) {
   container.invalidate(allDbImagesProvider);
   container.invalidate(capturedImageByIdProvider);
+  container.invalidate(capturedImageWcsProvider);
   _invalidateTargetProgress(container);
 }
 
