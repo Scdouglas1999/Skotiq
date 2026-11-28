@@ -255,7 +255,28 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen>
           const MountGuardBanner(),
           Expanded(
             child: switch (tabIndex) {
-              1 => const ProfilesManager(tutorialTargets: true),
+              // Connect all is pressed here too, so what it left failed,
+              // and why, shows here as well as on Devices.
+              1 => LayoutBuilder(
+                  builder: (context, box) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: box.maxHeight * 0.4,
+                        ),
+                        child: SingleChildScrollView(
+                          child: _ConnectAllProgressStrip(
+                            inset: _bodyPadding(context).copyWith(bottom: 0),
+                          ),
+                        ),
+                      ),
+                      const Expanded(
+                        child: ProfilesManager(tutorialTargets: true),
+                      ),
+                    ],
+                  ),
+                ),
               // First run owns the Devices tab only. The discovery drawer
               // is mounted BENEATH the empty state so the header's "Scan
               // for devices" has something to expand.

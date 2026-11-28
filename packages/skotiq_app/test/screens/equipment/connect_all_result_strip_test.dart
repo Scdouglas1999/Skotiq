@@ -119,4 +119,34 @@ void main() {
     expect(find.text('Connecting…'), findsOneWidget);
     expect(find.textContaining('succeeded'), findsNothing);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('the Profiles tab says why a device in the sweep failed',
+      (tester) async {
+    final container = await _pumpEquipment(tester);
+    container.read(equipmentTabIndexProvider.notifier).state = 1;
+    const sentence = 'The built-in guider needs a guide camera of its own: '
+        'connect a second camera for guiding.';
+    container.read(deviceConnectionProgressProvider.notifier)
+      ..startSweep()
+      ..record(const DeviceConnectProgress(
+        deviceType: 'camera',
+        deviceId: 'sim_camera_1',
+        status: DeviceConnectProgressStatus.connected,
+      ))
+      ..record(const DeviceConnectProgress(
+        deviceType: 'guider',
+        deviceId: 'native:builtin_guider:multi_star',
+        status: DeviceConnectProgressStatus.failed,
+        errorMessage: sentence,
+      ))
+      ..endSweep(at: DateTime(2026, 11, 28, 12, 55));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Connect All at 12:55: 1 of 2 succeeded'), findsOneWidget);
+    expect(
+      find.textContaining('needs a guide camera of its own'),
+      findsOneWidget,
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }

@@ -11,7 +11,10 @@ part of '../equipment_screen.dart';
 /// visible until [DeviceConnectionProgressNotifier.clear] is called, so the
 /// user can review what failed without having to re-run "Connect All".
 class _ConnectAllProgressStrip extends ConsumerWidget {
-  const _ConnectAllProgressStrip();
+  const _ConnectAllProgressStrip({this.inset = EdgeInsets.zero});
+
+  /// Space around the strip, kept only while it shows.
+  final EdgeInsets inset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +42,7 @@ class _ConnectAllProgressStrip extends ConsumerWidget {
     final failed = state.failures;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceLg),
+      padding: inset.add(const EdgeInsets.only(bottom: SkotiqTokens.spaceLg)),
       child: SkotiqPanel(
         head: PanelHead(
           label: 'Last connect sweep',
