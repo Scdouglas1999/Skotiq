@@ -36,6 +36,25 @@ pub async fn execute_script(
         return result;
     }
 
+    // Set timeout. An absent timeout is NOT an unsafe state: the bounded
+    // [`DEFAULT_SCRIPT_TIMEOUT_SECS`] fallback is itself fail-closed (the child
+    // is still killed and reaped), and it is the value the node editor shows as
+    // the effective timeout. Rejecting `None` outright — as the 2026-02
+    // fail-closed sweep did — made every freshly added Run Script node refuse to
+    // run with "timeout_secs is required" while the panel displayed 300, so the
+    // node was unusable until the operator retyped the number it already showed.
+    // An explicit zero stays an error: that is a real contradiction (run the
+    // script, but kill it immediately), not a missing value.
+    let timeout = match config.timeout_secs {
+        Some(v) if v > 0 => u64::from(v),
+        Some(_) => {
+            return InstructionResult::failure(
+                "Script timeout_secs must be greater than zero".to_string(),
+            )
+        }
+        None => u64::from(DEFAULT_SCRIPT_TIMEOUT_SECS),
+    };
+
     let mut cmd = match skotiq_process::Program::new(&config.script_path) {
         Ok(program) => program,
         Err(e) => return InstructionResult::failure(format!("Failed to run script: {}", e)),
@@ -60,25 +79,6 @@ pub async fn execute_script(
             );
         }
     }
-
-    // Set timeout. An absent timeout is NOT an unsafe state: the bounded
-    // [`DEFAULT_SCRIPT_TIMEOUT_SECS`] fallback is itself fail-closed (the child
-    // is still killed and reaped), and it is the value the node editor shows as
-    // the effective timeout. Rejecting `None` outright — as the 2026-02
-    // fail-closed sweep did — made every freshly added Run Script node refuse to
-    // run with "timeout_secs is required" while the panel displayed 300, so the
-    // node was unusable until the operator retyped the number it already showed.
-    // An explicit zero stays an error: that is a real contradiction (run the
-    // script, but kill it immediately), not a missing value.
-    let timeout = match config.timeout_secs {
-        Some(v) if v > 0 => u64::from(v),
-        Some(_) => {
-            return InstructionResult::failure(
-                "Script timeout_secs must be greater than zero".to_string(),
-            )
-        }
-        None => u64::from(DEFAULT_SCRIPT_TIMEOUT_SECS),
-    };
 
     // skotiq_process runs the script in its own process group and reports
     // its exit code even when the host's reaper collects it first. On a
