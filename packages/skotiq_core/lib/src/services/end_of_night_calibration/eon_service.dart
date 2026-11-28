@@ -140,6 +140,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
   bool _cancelRequested = false;
   bool _runInFlight = false;
   bool _forceWarmUp = false;
+  bool _anotherRunStarted = false;
 
   bool get isRunning => state.phase.isActive;
 
@@ -171,6 +172,16 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     return true;
   }
 
+  /// Another run started while the step waited for a cap: the request
+  /// belonged to the run that ended, so the step ends without darks, and
+  /// leaves the camera to the run that now uses it.
+  void endCapWaitForAnotherRun() {
+    final pending = _capConfirmation;
+    if (!waitingForCap || pending == null || pending.isCompleted) return;
+    _anotherRunStarted = true;
+    pending.complete(false);
+  }
+
   /// Stop the step: ends the wait for a cap or stops the calibration run.
   Future<void> cancel() async {
     if (!isRunning) return;
@@ -197,6 +208,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
       );
     }
     _cancelRequested = false;
+    _anotherRunStarted = false;
     _forceWarmUp = forceWarmUp;
     final config = settings ?? await _loadSettings();
     final report = EonReport(reason: reason, startedAt: _rig.now());
@@ -212,7 +224,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
         problem: true,
       );
     }
-    if (forceWarmUp && report.warmUp == null) {
+    if (forceWarmUp && report.warmUp == null && !_anotherRunStarted) {
       final note = await _warmUpNote(
         'The plan left the camera cold for calibration',
       );
@@ -526,6 +538,16 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     );
     _capConfirmation = null;
     if (capped) return true;
+    if (_anotherRunStarted) {
+      _finish(
+        report,
+        EonPhase.skipped,
+        'No darks or bias were taken: another run started before the '
+        'telescope was capped.',
+      );
+      await _rig.notify('End-of-night calibration skipped', report.summary);
+      return false;
+    }
     if (_cancelRequested) {
       _cancelled(report);
       return false;

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/sequence/sequence_models.dart'
-    show SequenceExecutionStateCapabilities;
+    show SequenceExecutionState, SequenceExecutionStateCapabilities;
 import '../../models/sequence/terminal_run_result.dart';
 import '../../services/end_of_night_calibration/eon_trigger.dart';
 import '../backend_provider.dart';
@@ -54,5 +54,18 @@ final endOfNightCalibrationCoordinatorProvider =
         sequenceTerminalRunResultProvider,
         (_, next) => coordinator.runFinished(next),
       );
+      // A cap request belongs to the run that ended; a run started after it
+      // ends the wait.
+      ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider, (
+        previous,
+        next,
+      ) {
+        if (next == SequenceExecutionState.running &&
+            (previous?.canStart ?? true)) {
+          ref
+              .read(endOfNightCalibrationProvider.notifier)
+              .endCapWaitForAnotherRun();
+        }
+      });
       return coordinator;
     });
