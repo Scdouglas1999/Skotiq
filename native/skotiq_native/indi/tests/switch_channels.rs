@@ -153,3 +153,37 @@ async fn a_value_turns_a_plain_output_on() {
         "USB C went on through USB_PORTS: {sent}"
     );
 }
+
+/// The hub's readings are read-only switches whose value is the reading.
+#[tokio::test]
+async fn the_readings_are_read_only_switches() {
+    let hub = hub().await;
+    let listing = listing(&hub).await;
+    let at = |wanted: &str| {
+        i32::try_from(
+            listing
+                .iter()
+                .position(|(_, name)| name == wanted)
+                .unwrap_or_else(|| panic!("no {wanted:?} in {listing:?}")),
+        )
+        .expect("index")
+    };
+    for (name, reading) in [
+        ("Sensors: Voltage (V)", 12.4),
+        ("Sensors: Current (A)", 1.25),
+        ("Environment: Humidity (%)", 71.0),
+        ("Environment: Calculated Dew Point (C)", 3.2),
+        ("Current Output: DEW 6 Current Output (%)", 0.0),
+    ] {
+        let index = at(name);
+        let value = hub.value(index).await.expect("value");
+        assert!((value - reading).abs() < 1e-9, "{name} reads {value}");
+        assert!(!hub.can_write(index).await.expect("can write"), "{name}");
+        assert!(
+            hub.set_value(index, 1.0).await.is_err(),
+            "{name} took a value"
+        );
+    }
+    let voltage = at("Sensors: Voltage (V)");
+    assert_eq!(hub.max_value(voltage).await.expect("max"), 999.0);
+}

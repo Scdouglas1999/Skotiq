@@ -11,6 +11,8 @@
 //!    variable channel's value is its duty cycle or voltage.
 //! 2. Every other switch property a user would set, ordered by property
 //!    name, each element a switch.
+//! 3. Every read-only number (input voltage, current, temperatures), as a
+//!    read-only switch whose value is the reading.
 
 use crate::client::IndiClient;
 use crate::error::IndiResult;
@@ -60,8 +62,9 @@ type Element = (String, String);
 struct Channel {
     name: String,
     description: String,
-    /// The switch element that turns the channel on and off.
-    toggle: Element,
+    /// The switch element that turns the channel on and off; none for a
+    /// reading.
+    toggle: Option<Element>,
     /// The number element holding the channel's level, for a channel with
     /// more than on and off.
     level: Option<Element>,
@@ -107,7 +110,7 @@ impl IndiSwitchDevice {
                 channels.push(Channel {
                     name,
                     description: format!("{} / {}", switches.name, switches.label),
-                    toggle: (switches.name.clone(), element.clone()),
+                    toggle: Some((switches.name.clone(), element.clone())),
                     level,
                     writable: switches.perm != IndiPermission::ReadOnly,
                 });
@@ -123,9 +126,23 @@ impl IndiSwitchDevice {
                 channels.push(Channel {
                     name: format!("{}: {}", property.label, label),
                     description: format!("{} / {}", property.name, property.label),
-                    toggle: (property.name.clone(), element.clone()),
+                    toggle: Some((property.name.clone(), element.clone())),
                     level: None,
                     writable: property.perm != IndiPermission::ReadOnly,
+                });
+            }
+        }
+
+        for property in properties.iter().filter(|p| {
+            p.property_type == IndiPropertyType::Number && p.perm == IndiPermission::ReadOnly
+        }) {
+            for (element, label) in property.elements.iter().zip(&property.element_labels) {
+                channels.push(Channel {
+                    name: format!("{}: {}", property.label, label),
+                    description: format!("{} / {}", property.name, property.label),
+                    toggle: None,
+                    level: Some((property.name.clone(), element.clone())),
+                    writable: false,
                 });
             }
         }
@@ -152,8 +169,8 @@ impl IndiSwitchDevice {
         let channel = self.channel(index).await?;
         if !channel.writable {
             return Err(crate::IndiError::PermissionDenied(format!(
-                "INDI switch '{}' / '{}' is read-only",
-                channel.toggle.0, channel.toggle.1
+                "INDI switch '{}' ({}) is read-only",
+                channel.name, channel.description
             ))
             .into());
         }
@@ -175,6 +192,15 @@ impl IndiSwitchDevice {
             .write()
             .await
             .set_switch(&self.device_name, property, element, on)
+            .await
+    }
+
+    async fn level(&self, channel: &Channel) -> Option<f64> {
+        let (property, element) = channel.level.as_ref()?;
+        self.client
+            .read()
+            .await
+            .get_number(&self.device_name, property, element)
             .await
     }
 
@@ -249,35 +275,37 @@ impl skotiq_device::SwitchDriver for IndiSwitchDevice {
         Ok(self.channel(index).await?.writable)
     }
 
+    /// A reading is on when it is above its minimum.
     async fn state(&self, index: i32) -> Result<bool, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        Ok(self.switch_on(&channel.toggle).await)
+        match &channel.toggle {
+            Some(toggle) => Ok(self.switch_on(toggle).await),
+            None => Ok(self.level(&channel).await.unwrap_or(0.0) > self.range(&channel).await.0),
+        }
     }
 
     async fn set_state(&self, index: i32, on: bool) -> Result<(), skotiq_device::DriverError> {
         let channel = self.writable_channel(index).await?;
-        Ok(self.set_switch(&channel.toggle, on).await?)
+        let toggle = channel.toggle.as_ref().ok_or_else(|| {
+            skotiq_device::DriverError::InvalidParameter(format!(
+                "INDI switch '{}' has no on/off switch",
+                channel.name
+            ))
+        })?;
+        Ok(self.set_switch(toggle, on).await?)
     }
 
     /// A channel without a level reads 1.0 when on and 0.0 when off.
     async fn value(&self, index: i32) -> Result<f64, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        if let Some((property, element)) = &channel.level {
-            if let Some(level) = self
-                .client
-                .read()
-                .await
-                .get_number(&self.device_name, property, element)
-                .await
-            {
-                return Ok(level);
-            }
+        if let Some(level) = self.level(&channel).await {
+            return Ok(level);
         }
-        Ok(if self.switch_on(&channel.toggle).await {
-            1.0
-        } else {
-            0.0
-        })
+        let on = match &channel.toggle {
+            Some(toggle) => self.switch_on(toggle).await,
+            None => false,
+        };
+        Ok(if on { 1.0 } else { 0.0 })
     }
 
     /// A channel with a level gets the level written; one without is turned
@@ -291,7 +319,13 @@ impl skotiq_device::SwitchDriver for IndiSwitchDevice {
                 .await
                 .set_number(&self.device_name, property, element, value)
                 .await?),
-            None => Ok(self.set_switch(&channel.toggle, value >= 0.5).await?),
+            None => match &channel.toggle {
+                Some(toggle) => Ok(self.set_switch(toggle, value >= 0.5).await?),
+                None => Err(skotiq_device::DriverError::InvalidParameter(format!(
+                    "INDI switch '{}' takes no value",
+                    channel.name
+                ))),
+            },
         }
     }
 
