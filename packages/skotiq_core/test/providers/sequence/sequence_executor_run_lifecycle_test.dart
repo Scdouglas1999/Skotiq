@@ -2149,70 +2149,65 @@ void main() {
   /// The Rust side already handles a genuinely absent location — it computes an
   /// altitude only when RA, Dec, lat and lon are all present and returns false
   /// from the condition otherwise. Sending no site is what lets that work.
-  group('F. an unset observing location is not pushed as Null Island', () {
-    test('no location configured means no site in the run config', () async {
+  group('F. a run is never sent a site: it reads the host\'s own', () {
+    // The run reads the observing site from the host's one store as each
+    // step starts (the native RunSite, which also treats 0/0 as unset), so
+    // the run config carries no site, configured or not, and an unset
+    // profile's 0/0 can never reach the run as Null Island.
+    Future<List<Map<String, dynamic>>> configsSentAtStart(
+      ProviderContainer container,
+    ) async {
+      _stubBackendForStart(backend);
+      when(() => backend.sequencerStart()).thenAnswer((_) async {});
+      _stubConfirmingStop(backend, eventController);
+      when(() => backend.discardCheckpoint()).thenAnswer((_) async {});
+      container
+          .read(currentSequenceProvider.notifier)
+          .loadSequence(_buildSequence());
+
+      final executor = container.read(sequenceExecutorProvider);
+      await executor.start();
+      final sent = verify(
+        () => backend.sequencerApplyRunConfig(captureAny()),
+      ).captured;
+      await executor.stop();
+      return [
+        for (final config in sent)
+          jsonDecode(config as String) as Map<String, dynamic>,
+      ];
+    }
+
+    test('an unset location sends no site', () async {
       final container = buildContainer();
-      // Settings must be RESOLVED, not merely absent: the defect is that a
-      // loaded-but-unconfigured profile reports latitude 0 / longitude 0 and
-      // that pair gets pushed as if it were a site. Without this await the
-      // provider is still loading, the push is skipped for an unrelated reason,
-      // and the test passes with the guard deleted — which is exactly what it
-      // did the first time it was written.
+      // Settings must be resolved: a loaded but unconfigured profile reports
+      // 0/0, and that is the pair that must not go out as a site.
       await container.read(appSettingsProvider.future);
       final loaded = container.read(appSettingsProvider).valueOrNull;
       expect(loaded, isNotNull);
       expect(loaded!.latitude, 0.0);
       expect(loaded.longitude, 0.0);
 
-      _stubBackendForStart(backend);
-      when(() => backend.sequencerStart()).thenAnswer((_) async {});
-      _stubConfirmingStop(backend, eventController);
-      when(() => backend.discardCheckpoint()).thenAnswer((_) async {});
-      container
-          .read(currentSequenceProvider.notifier)
-          .loadSequence(_buildSequence());
-
-      final executor = container.read(sequenceExecutorProvider);
-      await executor.start();
-
-      final sent = verify(
-        () => backend.sequencerApplyRunConfig(captureAny()),
-      ).captured;
+      final sent = await configsSentAtStart(container);
+      expect(sent, isNotEmpty);
       for (final config in sent) {
-        final decoded = jsonDecode(config as String) as Map<String, dynamic>;
-        expect(decoded['latitude'], isNull);
-        expect(decoded['longitude'], isNull);
+        expect(config.containsKey('latitude'), isFalse);
+        expect(config.containsKey('longitude'), isFalse);
       }
-
-      await executor.stop();
     });
 
-    test('a configured location is still pushed', () async {
+    test('a configured location sends no site either', () async {
       final container = buildContainer();
       await container.read(appSettingsProvider.future);
       final settings = container.read(appSettingsProvider.notifier);
       await settings.setLatitude(39.9719);
       await settings.setLongitude(-75.3576);
 
-      _stubBackendForStart(backend);
-      when(() => backend.sequencerStart()).thenAnswer((_) async {});
-      _stubConfirmingStop(backend, eventController);
-      when(() => backend.discardCheckpoint()).thenAnswer((_) async {});
-      container
-          .read(currentSequenceProvider.notifier)
-          .loadSequence(_buildSequence());
-
-      final executor = container.read(sequenceExecutorProvider);
-      await executor.start();
-
-      final sent = verify(
-        () => backend.sequencerApplyRunConfig(captureAny()),
-      ).captured;
-      final atStart = jsonDecode(sent.last as String) as Map<String, dynamic>;
-      expect(atStart['latitude'], 39.9719);
-      expect(atStart['longitude'], -75.3576);
-
-      await executor.stop();
+      final sent = await configsSentAtStart(container);
+      expect(sent, isNotEmpty);
+      for (final config in sent) {
+        expect(config.containsKey('latitude'), isFalse);
+        expect(config.containsKey('longitude'), isFalse);
+      }
     });
   });
 
