@@ -365,15 +365,18 @@ extension _NightAnalysisDetectors on NightAnalysisService {
           severity: critical
               ? NightFindingSeverity.critical
               : NightFindingSeverity.warn,
-          title:
-              'Field tilt detected '
-              '(score ${diag.tiltScore.toStringAsFixed(0)}/100)',
+          // The tilt index is not the night's score, so it is not put
+          // beside it in the title.
+          title: 'Field tilt detected',
           explanation:
               'Star size (PSF) is systematically uneven across the frame; the '
               'strongest degradation is toward ${diag.dominantTiltDirection}. '
               'This pattern held across the night\'s solved frames, which '
               'points at sensor tilt or a sagging imaging-train connection '
-              'rather than seeing.',
+              'rather than seeing. Its tilt index is '
+              '${diag.tiltScore.toStringAsFixed(0)} (higher is worse; '
+              '${OpticalHealthScore.tiltWarnThreshold.toStringAsFixed(0)} '
+              'and up is reported).',
           advice:
               'Check the camera/corrector connection for sag and the '
               'sensor tilt adjustment (if your camera has a tilt plate). The '
@@ -392,13 +395,15 @@ extension _NightAnalysisDetectors on NightAnalysisService {
           severity: critical
               ? NightFindingSeverity.critical
               : NightFindingSeverity.warn,
-          title:
-              'Collimation / spacing mismatch '
-              '(score ${diag.collimationScore.toStringAsFixed(0)}/100)',
+          title: 'Collimation / spacing mismatch',
           explanation:
               'Astrometric residuals grow toward the field edges relative to '
               'the center. The signature of optical misalignment or wrong '
-              'corrector/flattener back-spacing, not atmosphere.',
+              'corrector/flattener back-spacing, not atmosphere. Its '
+              'collimation index is '
+              '${diag.collimationScore.toStringAsFixed(0)} (higher is worse; '
+              '${OpticalHealthScore.collimationWarnThreshold.toStringAsFixed(0)} '
+              'and up is reported).',
           advice:
               'Verify collimation and the flattener back-focus distance '
               '(55 mm is typical but check your corrector\'s spec).',
