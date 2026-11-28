@@ -19,12 +19,36 @@ import 'package:skotiq_app/screens/settings/widgets/auto_save_settings.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
+import 'package:skotiq_core/backend.dart';
 
 import '../../harness/harness.dart';
 
 class _MockSequenceRepository extends Mock implements SequenceRepository {}
 
 class _MockBackupService extends Mock implements BackupService {}
+
+class _MockNetworkBackend extends Mock implements NetworkBackend {}
+
+/// The host's key/value store as a linked client reaches it.
+class _HostStore extends Mock implements HostRigSettings {
+  _HostStore({this.adminAccess = true});
+
+  final bool adminAccess;
+  final Map<String, String> rows = {'autosave.backup_interval_hours': '24'};
+
+  @override
+  Future<HostSettingsRows> getSettingsStore() async =>
+      HostSettingsRows(Map.of(rows), adminAccess: adminAccess);
+
+  @override
+  Future<void> updateSettingsStore(
+    Map<String, String> settings, {
+    List<String> remove = const [],
+  }) async {
+    rows.addAll(settings);
+  }
+}
 
 AutoSaveService _service() {
   return AutoSaveService(
@@ -141,5 +165,80 @@ void main() {
     expect(find.text('Configure on the host'), findsNothing);
     expect(find.text('Enable automatic backups'), findsOneWidget);
     service.dispose();
+  });
+
+  Future<void> pumpLinked(
+    WidgetTester tester,
+    _HostStore host,
+    SkotiqDatabase database,
+  ) async {
+    final remote = _MockNetworkBackend();
+    when(() => remote.eventStream).thenAnswer((_) => const Stream.empty());
+    final store = HostSettingsStore(host, () => const Stream.empty());
+    addTearDown(store.dispose);
+    final service = _service();
+    addTearDown(service.dispose);
+    await pumpAppScreen(
+      tester,
+      const AutoSaveSettings(),
+      database: database,
+      settle: false,
+      extraOverrides: [
+        autoSaveServiceProvider.overrideWithValue(service),
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        backendProvider.overrideWith((ref) => TestBackendNotifier(ref, remote)),
+        hostSettingsStoreProvider.overrideWithValue(store),
+      ],
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('a linked phone sets the backup schedule in the host rows',
+      (tester) async {
+    final database = mockDatabase();
+    addTearDown(database.close);
+    final host = _HostStore();
+    await pumpLinked(tester, host, database);
+
+    final row = find.ancestor(
+      of: find.text('Enable automatic backups'),
+      matching: find.byType(SettingRow),
+    );
+    expect(row, findsOneWidget);
+    final toggle = find.descendant(
+      of: row,
+      matching: find.byType(SettingsSwitch),
+    );
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump(SettingsSwitch.writeDelay);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(host.rows['autosave.backup_enabled'], 'false');
+    expect(host.rows['autosave.backup_interval_hours'], '24');
+    expect(host.rows.containsKey('autosave.sequence_enabled'), isFalse,
+        reason: 'only the backup half of the schedule is the host\'s here');
+    expect(
+      await SettingsDao(database).getSetting('autosave.backup_enabled'),
+      isNull,
+      reason: 'nothing is saved in the phone database',
+    );
+    expect(find.byKey(const ValueKey('autoSave.openBackups')), findsOneWidget);
+  });
+
+  testWidgets('a control-scope phone sees the host schedule read-only',
+      (tester) async {
+    final database = mockDatabase();
+    addTearDown(database.close);
+    final host = _HostStore(adminAccess: false);
+    await pumpLinked(tester, host, database);
+
+    expect(find.text('Enable automatic backups'), findsOneWidget);
+    expect(find.byType(SettingsSwitch), findsNothing);
+    expect(find.byKey(const ValueKey('adminOnly.notice')), findsWidgets);
   });
 }

@@ -275,16 +275,14 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Automatic backups',
     'Backup interval',
     'Backups',
-    'Configure on the host',
     'Database and logs',
     'Enable automatic backups',
     'Enable sequence auto-save',
     'File paths',
     'Files & storage',
-    'Host-owned setting',
-    'How often the imaging computer backs itself up',
     'How often to create backups (hours)',
     'How often to save pending sequence edits',
+    'Kept by the imaging computer',
     'Last backup',
     'Last error',
     'Maximum backups',
@@ -296,6 +294,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Sequence save interval',
     'Status',
     'Storage',
+    'The imaging computer backs up its database on a schedule',
   ],
   'general': [
     'Auto-connect equipment',
@@ -937,13 +936,14 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Without a dark slot in the filter wheel',
   },
   'files-storage': {
-    'How often the imaging computer backs itself up': 'Configure on the host',
     'How often to create backups (hours)': 'Backup interval',
     'How often to save pending sequence edits': 'Sequence save interval',
     'Number of auto-save backups to retain': 'Maximum backups',
     'Periodically create full database backups': 'Enable automatic backups',
     'Persist local sequence edits in the background':
         'Enable sequence auto-save',
+    'The imaging computer backs up its database on a schedule':
+        'Enable automatic backups',
   },
   'help': {
     '7-step guided wizard for your first imaging session.':

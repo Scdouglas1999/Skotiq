@@ -928,6 +928,21 @@ Future<AutoSaveConfig> _loadAutoSaveConfig(SettingsDao dao) async {
   );
 }
 
+/// The backup schedule as the settings rows hold it: on a linked client, the
+/// imaging host's rows, which the running host follows.
+final storedBackupScheduleProvider = FutureProvider<AutoSaveConfig>(
+  (ref) => _loadAutoSaveConfig(ref.watch(settingsDaoProvider)),
+);
+
+/// Write the backup half of [config] (on, how often, how many kept) to
+/// [dao]'s rows, leaving the sequence auto-save rows alone.
+Future<void> saveBackupSchedule(SettingsDao dao, AutoSaveConfig config) =>
+    dao.setSettings(<String, String>{
+      _backupEnabledKey: config.backupEnabled.toString(),
+      _backupHoursKey: config.backupInterval.inHours.toString(),
+      _maxBackupsKey: config.maxBackups.toString(),
+    });
+
 Future<void> _persistAutoSaveConfig(SettingsDao dao, AutoSaveConfig config) =>
     dao.setSettings(<String, String>{
       _sequenceEnabledKey: config.sequenceEnabled.toString(),
