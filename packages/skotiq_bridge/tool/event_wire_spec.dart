@@ -48,6 +48,7 @@ const Set<String> customCodecEnums = {'SequencerErrorKind'};
 /// Enum values whose wire name is not the snake_case name.
 const Map<String, Map<String, String>> enumWireNames = {
   'FrameType': {'darkFlat': 'darkFlat'},
+  'SequencerPauseCause': {'operator_': 'operator'},
   // The executor's names for the actions, as the run-watch page reads them.
   'SequencerTriggerAction': {
     'continue_': 'Continue',

@@ -902,7 +902,7 @@ mod hold_tests {
         {
             if matches!(
                 event.payload,
-                EventPayload::Sequencer(SequencerEvent::Paused)
+                EventPayload::Sequencer(SequencerEvent::Paused { .. })
             ) {
                 paused += 1;
             }

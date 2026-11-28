@@ -795,7 +795,15 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
       'calibration_only': event.calibrationOnly,
     },
   ),
-  SequencerEvent_Paused() => ('Paused', <String, Object?>{}),
+  SequencerEvent_Paused() => (
+    'Paused',
+    <String, Object?>{
+      'pause_cause': event.pauseCause == null
+          ? null
+          : encodeSequencerPauseCause(event.pauseCause!),
+      'pause_detail': event.pauseDetail,
+    },
+  ),
   SequencerEvent_Resumed() => ('Resumed', <String, Object?>{}),
   SequencerEvent_ActionHold() => (
     'ActionHold',
@@ -1130,7 +1138,10 @@ SequencerEvent? _decodeSequencerEvent(
         calibrationOnly: wireBool(d, 'calibration_only'),
       );
     case 'Paused':
-      return const SequencerEvent.paused();
+      return SequencerEvent.paused(
+        pauseCause: decodeSequencerPauseCause(d['pause_cause']),
+        pauseDetail: wireOptString(d, 'pause_detail'),
+      );
     case 'Resumed':
       return const SequencerEvent.resumed();
     case 'ActionHold':
@@ -1831,6 +1842,27 @@ String encodeSequencerNightEnd(SequencerNightEnd value) => switch (value) {
 SequencerNightEnd? decodeSequencerNightEnd(Object? raw) => switch (raw) {
   'dawn' => SequencerNightEnd.dawn,
   'obstruction' => SequencerNightEnd.obstruction,
+  _ => null,
+};
+
+String encodeSequencerPauseCause(SequencerPauseCause value) => switch (value) {
+  SequencerPauseCause.operator_ => 'operator',
+  SequencerPauseCause.requested => 'requested',
+  SequencerPauseCause.trigger => 'trigger',
+  SequencerPauseCause.triggerRepeated => 'trigger_repeated',
+  SequencerPauseCause.run => 'run',
+  SequencerPauseCause.unstated => 'unstated',
+  SequencerPauseCause.manualAction => 'manual_action',
+};
+
+SequencerPauseCause? decodeSequencerPauseCause(Object? raw) => switch (raw) {
+  'operator' => SequencerPauseCause.operator_,
+  'requested' => SequencerPauseCause.requested,
+  'trigger' => SequencerPauseCause.trigger,
+  'trigger_repeated' => SequencerPauseCause.triggerRepeated,
+  'run' => SequencerPauseCause.run,
+  'unstated' => SequencerPauseCause.unstated,
+  'manual_action' => SequencerPauseCause.manualAction,
   _ => null,
 };
 

@@ -26,6 +26,8 @@ struct Inner {
     /// The manual action's hold on the run, while one holds it. See
     /// [`RunCell::take_action_hold`].
     action_hold: Mutex<Option<ActionHold>>,
+    /// The cause of the pause that last turned the run paused.
+    pause_cause: Mutex<Option<PauseCause>>,
 }
 
 struct ActionHold {
@@ -96,8 +98,9 @@ impl PauseCause {
             } else {
                 format!("Paused: {trigger_name} fired")
             }),
+            Self::Operator => Some("Paused by request".to_string()),
             Self::Run(message) => Some(message.clone()),
-            Self::Operator | Self::Requested(_) | Self::Unstated | Self::ManualAction => None,
+            Self::Requested(_) | Self::Unstated | Self::ManualAction => None,
         }
     }
 
@@ -105,9 +108,16 @@ impl PauseCause {
     /// is still paused: ...").
     fn paused_by(&self) -> String {
         match self {
-            Self::Operator => "it was paused again".to_string(),
-            Self::Requested(origin) => origin.clone(),
-            Self::Trigger { .. } | Self::Run(_) => self.banner().unwrap_or_default(),
+            Self::Operator => "it was paused by request".to_string(),
+            Self::Requested(origin) | Self::Run(origin) => origin.clone(),
+            Self::Trigger {
+                trigger_name,
+                repeated: false,
+            } => format!("the {trigger_name} trigger fired"),
+            Self::Trigger {
+                trigger_name,
+                repeated: true,
+            } => format!("the {trigger_name} trigger kept firing"),
             Self::Unstated | Self::ManualAction => "a run trigger paused it".to_string(),
         }
     }
@@ -136,6 +146,7 @@ impl RunCell {
                 events,
                 stopped_by_operator: AtomicBool::new(false),
                 action_hold: Mutex::new(None),
+                pause_cause: Mutex::new(None),
             }),
         }
     }
@@ -216,15 +227,16 @@ impl RunCell {
     /// given. A run that is already paused takes the new reason and returns
     /// nothing to announce: one pause is announced once, however many of the
     /// things that can hold a run ask for it.
-    pub(crate) fn pause(&self, reason: Option<String>) -> Option<Unannounced> {
+    pub(crate) fn pause(&self, cause: PauseCause) -> Option<Unannounced> {
         let mut progress = self.inner.progress.write();
-        if let Some(reason) = reason {
+        if let Some(reason) = cause.banner() {
             progress.message = Some(reason);
         }
         if progress.state == ExecutorState::Paused {
             return None;
         }
         progress.state = ExecutorState::Paused;
+        *self.inner.pause_cause.lock() = Some(cause);
         Some(Unannounced {
             events: self.inner.events.clone(),
             state: ExecutorState::Paused,
@@ -367,6 +379,11 @@ impl RunCell {
         }
     }
 
+    /// The cause of the pause that last turned the run paused.
+    pub(crate) fn pause_cause(&self) -> Option<PauseCause> {
+        self.inner.pause_cause.lock().clone()
+    }
+
     /// Whether a manual action holds the run.
     pub(crate) fn held_by_action(&self) -> bool {
         self.inner.action_hold.lock().is_some()
@@ -424,22 +441,22 @@ impl RunControl {
     /// manual action holds the run, what outlives the hold.
     pub(crate) fn pause_for(&self, cause: PauseCause) {
         self.state.note_pause_over_hold(&cause.paused_by());
-        self.pause_run(cause.banner());
+        self.pause_run(cause);
     }
 
     /// The pause a manual action's hold makes for itself. The hold records
     /// whether this pause is what paused the run.
     pub(crate) fn pause_for_action(&self) {
         self.is_paused.store(true, Ordering::Relaxed);
-        if let Some(paused) = self.state.pause(None) {
+        if let Some(paused) = self.state.pause(PauseCause::ManualAction) {
             self.state.note_hold_paused_run();
             paused.announce();
         }
     }
 
-    fn pause_run(&self, reason: Option<String>) {
+    fn pause_run(&self, cause: PauseCause) {
         self.is_paused.store(true, Ordering::Relaxed);
-        if let Some(paused) = self.state.pause(reason) {
+        if let Some(paused) = self.state.pause(cause) {
             paused.announce();
         }
     }
@@ -574,6 +591,62 @@ mod tests {
             state.progress().message.as_deref(),
             Some("Paused: the mount lost its position")
         );
+    }
+
+    /// An operator's pause says so, and the cause of the pause that turned
+    /// the run paused is what the app is told.
+    #[test]
+    fn an_operator_pause_says_paused_by_request() {
+        let (state, _events) = cell();
+        state.transition(ExecutorState::Running);
+        let run = control(state.clone());
+
+        run.pause_from(None);
+
+        assert_eq!(
+            state.progress().message.as_deref(),
+            Some("Paused by request")
+        );
+        assert_eq!(state.pause_cause(), Some(PauseCause::Operator));
+    }
+
+    /// A pause that outlives a manual action's hold is named plainly in the
+    /// resume's refusal: "The run is still paused: the Guide Star Lost
+    /// trigger fired", not "...: Paused: Guide Star Lost fired".
+    #[test]
+    fn a_pause_over_a_hold_names_its_cause_in_plain_words() {
+        for (cause, words) in [
+            (
+                PauseCause::Trigger {
+                    trigger_name: "Guide Star Lost".into(),
+                    repeated: false,
+                },
+                "the Guide Star Lost trigger fired",
+            ),
+            (
+                PauseCause::Trigger {
+                    trigger_name: "HFR Degraded".into(),
+                    repeated: true,
+                },
+                "the HFR Degraded trigger kept firing",
+            ),
+            (PauseCause::Operator, "it was paused by request"),
+        ] {
+            let (state, _events) = cell();
+            state.transition(ExecutorState::Running);
+            state.take_action_hold("phone").expect("hold");
+            let run = control(state.clone());
+            run.pause_for_action();
+
+            run.pause_for(cause);
+
+            assert_eq!(
+                state
+                    .release_action_hold("phone")
+                    .and_then(|r| r.still_paused),
+                Some(words.to_string())
+            );
+        }
     }
 
     #[test]

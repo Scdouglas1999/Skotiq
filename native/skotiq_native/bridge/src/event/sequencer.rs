@@ -37,6 +37,50 @@ impl SequencerErrorKind {
     }
 }
 
+/// Why a run paused (mirrors `skotiq_sequencer::PauseCause`); the event's
+/// `pause_detail` carries the words that go with it.
+#[frb]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SequencerPauseCause {
+    /// A person asked.
+    Operator,
+    /// Another part of the app asked; the detail names why.
+    Requested,
+    /// A run trigger with a pause action fired; the detail is its name.
+    Trigger,
+    /// A run trigger fired past the firings it is allowed; the detail is its
+    /// name.
+    TriggerRepeated,
+    /// The run paused itself; the detail is its own words.
+    Run,
+    /// The run paused itself without words (a recovery's pause).
+    Unstated,
+    /// A manual action's hold.
+    ManualAction,
+}
+
+impl SequencerPauseCause {
+    /// The cause and its words, for the `Paused` event.
+    pub(crate) fn of(cause: &skotiq_sequencer::PauseCause) -> (Self, Option<String>) {
+        use skotiq_sequencer::PauseCause as Cause;
+        match cause {
+            Cause::Operator => (Self::Operator, None),
+            Cause::Requested(origin) => (Self::Requested, Some(origin.clone())),
+            Cause::Trigger {
+                trigger_name,
+                repeated: false,
+            } => (Self::Trigger, Some(trigger_name.clone())),
+            Cause::Trigger {
+                trigger_name,
+                repeated: true,
+            } => (Self::TriggerRepeated, Some(trigger_name.clone())),
+            Cause::Run(message) => (Self::Run, Some(message.clone())),
+            Cause::Unstated => (Self::Unstated, None),
+            Cause::ManualAction => (Self::ManualAction, None),
+        }
+    }
+}
+
 /// A happening the run carries on through and tells the operator about once.
 /// The `DecisionLogged` row that carries it is what the app raises the
 /// notification from; the `Error` (a warning) that carries it is the line in
@@ -229,7 +273,14 @@ pub enum SequencerEvent {
         #[serde(default)]
         calibration_only: bool,
     },
-    Paused,
+    Paused {
+        /// Why the run paused, when the executor knows.
+        #[serde(default)]
+        pause_cause: Option<SequencerPauseCause>,
+        /// The words that go with the cause (see [`SequencerPauseCause`]).
+        #[serde(default)]
+        pause_detail: Option<String>,
+    },
     Resumed,
     /// A manual action started or stopped holding the paused run. While one
     /// holds it, only the action's own release resumes or skips it.

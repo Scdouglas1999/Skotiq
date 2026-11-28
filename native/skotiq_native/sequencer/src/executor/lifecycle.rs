@@ -327,6 +327,11 @@ impl ExecutorHandle {
         self.run_state.held_by_action()
     }
 
+    /// The cause of the pause that last turned the run paused.
+    pub fn pause_cause(&self) -> Option<super::PauseCause> {
+        self.run_state.pause_cause()
+    }
+
     /// Dart side reports the verdict of a plugin node
     /// that the executor previously dispatched via
     /// `ExecutorEvent::PluginNodeRequested`. The matching pending

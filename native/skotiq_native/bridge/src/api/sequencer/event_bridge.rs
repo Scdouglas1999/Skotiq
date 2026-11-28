@@ -6,7 +6,7 @@ use crate::error::SkotiqError;
 use crate::event::bus::EventPayload;
 use crate::event::correlation::create_event_auto_id;
 use crate::event::equipment::{EventCategory, EventSeverity};
-use crate::event::sequencer::{SequencerErrorKind, SequencerEvent};
+use crate::event::sequencer::{SequencerErrorKind, SequencerEvent, SequencerPauseCause};
 use crate::state::{get_state, SharedAppState};
 use skotiq_sequencer::{ExecutorEvent, ExecutorState, NodeStatus};
 
@@ -187,7 +187,15 @@ pub(crate) async fn run_sequencer_event_loop(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(match s {
-                        ExecutorState::Paused => SequencerEvent::Paused,
+                        ExecutorState::Paused => {
+                            let cause = skotiq_sequencer::executor_handle().pause_cause();
+                            let (pause_cause, pause_detail) =
+                                cause.as_ref().map(SequencerPauseCause::of).unzip();
+                            SequencerEvent::Paused {
+                                pause_cause,
+                                pause_detail: pause_detail.flatten(),
+                            }
+                        }
                         ExecutorState::Cancelled => SequencerEvent::Stopped {
                             sequence_run_id: skotiq_sequencer::executor_handle()
                                 .active_sequence_run_id(),
@@ -906,7 +914,7 @@ mod terminal_announcement_tests {
             if let EventPayload::Sequencer(
                 e @ (SequencerEvent::Completed
                 | SequencerEvent::Failed { .. }
-                | SequencerEvent::Paused
+                | SequencerEvent::Paused { .. }
                 | SequencerEvent::Stopped { .. }),
             ) = event.payload
             {
@@ -957,7 +965,10 @@ mod terminal_announcement_tests {
         assert!(
             matches!(
                 published.as_slice(),
-                [SequencerEvent::Paused, SequencerEvent::Stopped { .. }]
+                [
+                    SequencerEvent::Paused { .. },
+                    SequencerEvent::Stopped { .. }
+                ]
             ),
             "{published:?}"
         );

@@ -902,7 +902,7 @@ mod executor_site_tests {
                 !matches!(
                     event.payload,
                     crate::event::bus::EventPayload::Sequencer(
-                        crate::event::sequencer::SequencerEvent::Paused
+                        crate::event::sequencer::SequencerEvent::Paused { .. }
                     )
                 ),
                 "the Pause command published a Paused event of its own"

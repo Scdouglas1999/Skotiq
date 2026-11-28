@@ -13,8 +13,12 @@ pub(in super::super) async fn pause(
     recovery_tx: &mpsc::Sender<crate::recovery::RecoveryCause>,
     run: &RunControl,
 ) -> ActionFlow {
+    let paused_by_trigger = || crate::executor::PauseCause::Trigger {
+        trigger_name: trigger_name.to_string(),
+        repeated: false,
+    };
     let Some(cause) = trigger_recovery_cause(trigger_id) else {
-        run.pause(None);
+        run.pause_for(paused_by_trigger());
         return ActionFlow::Finished;
     };
     // The channel is bounded: Full means a recovery is already running or
@@ -33,7 +37,7 @@ pub(in super::super) async fn pause(
                 trigger_name
             );
         }
-        Err(TrySendError::Closed(_)) => run.pause(None),
+        Err(TrySendError::Closed(_)) => run.pause_for(paused_by_trigger()),
     }
     ActionFlow::Finished
 }

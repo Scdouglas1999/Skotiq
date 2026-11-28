@@ -1223,6 +1223,11 @@ typedef struct wire_cst_SequencerEvent_Started {
   bool calibration_only;
 } wire_cst_SequencerEvent_Started;
 
+typedef struct wire_cst_SequencerEvent_Paused {
+  int32_t *pause_cause;
+  struct wire_cst_list_prim_u_8_strict *pause_detail;
+} wire_cst_SequencerEvent_Paused;
+
 typedef struct wire_cst_SequencerEvent_ActionHold {
   bool held;
 } wire_cst_SequencerEvent_ActionHold;
@@ -1562,6 +1567,7 @@ typedef struct wire_cst_SequencerEvent_DecisionLogged {
 
 typedef union SequencerEventKind {
   struct wire_cst_SequencerEvent_Started Started;
+  struct wire_cst_SequencerEvent_Paused Paused;
   struct wire_cst_SequencerEvent_ActionHold ActionHold;
   struct wire_cst_SequencerEvent_Stopped Stopped;
   struct wire_cst_SequencerEvent_Failed Failed;
@@ -3989,6 +3995,8 @@ int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_night_end(int32_t va
 
 struct wire_cst_sequencer_notice *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_notice(void);
 
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause(int32_t value);
+
 struct wire_cst_sequencer_stop *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop(void);
 
 int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status(int32_t value);
@@ -4143,6 +4151,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_night_end);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_notice);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_star_detection_config_api);

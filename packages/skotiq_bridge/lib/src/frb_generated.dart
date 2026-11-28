@@ -11994,6 +11994,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequencerPauseCause dco_decode_box_autoadd_sequencer_pause_cause(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sequencer_pause_cause(raw);
+  }
+
+  @protected
   SequencerStop dco_decode_box_autoadd_sequencer_stop(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_sequencer_stop(raw);
@@ -13978,6 +13986,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequencerPauseCause? dco_decode_opt_box_autoadd_sequencer_pause_cause(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_sequencer_pause_cause(raw);
+  }
+
+  @protected
   SequencerStop? dco_decode_opt_box_autoadd_sequencer_stop(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_sequencer_stop(raw);
@@ -14522,7 +14540,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           calibrationOnly: dco_decode_bool(raw[2]),
         );
       case 1:
-        return SequencerEvent_Paused();
+        return SequencerEvent_Paused(
+          pauseCause: dco_decode_opt_box_autoadd_sequencer_pause_cause(raw[1]),
+          pauseDetail: dco_decode_opt_String(raw[2]),
+        );
       case 2:
         return SequencerEvent_Resumed();
       case 3:
@@ -14837,6 +14858,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  SequencerPauseCause dco_decode_sequencer_pause_cause(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SequencerPauseCause.values[raw as int];
   }
 
   @protected
@@ -16656,6 +16683,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_sequencer_notice(deserializer));
+  }
+
+  @protected
+  SequencerPauseCause sse_decode_box_autoadd_sequencer_pause_cause(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sequencer_pause_cause(deserializer));
   }
 
   @protected
@@ -19492,6 +19527,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequencerPauseCause? sse_decode_opt_box_autoadd_sequencer_pause_cause(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sequencer_pause_cause(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   SequencerStop? sse_decode_opt_box_autoadd_sequencer_stop(
     SseDeserializer deserializer,
   ) {
@@ -20204,7 +20252,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           calibrationOnly: var_calibrationOnly,
         );
       case 1:
-        return SequencerEvent_Paused();
+        var var_pauseCause = sse_decode_opt_box_autoadd_sequencer_pause_cause(
+          deserializer,
+        );
+        var var_pauseDetail = sse_decode_opt_String(deserializer);
+        return SequencerEvent_Paused(
+          pauseCause: var_pauseCause,
+          pauseDetail: var_pauseDetail,
+        );
       case 2:
         return SequencerEvent_Resumed();
       case 3:
@@ -20727,6 +20782,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  SequencerPauseCause sse_decode_sequencer_pause_cause(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SequencerPauseCause.values[inner];
   }
 
   @protected
@@ -21448,6 +21512,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   int cst_encode_sequencer_night_end(SequencerNightEnd raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
+  int cst_encode_sequencer_pause_cause(SequencerPauseCause raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
@@ -22647,6 +22717,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_sequencer_notice(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sequencer_pause_cause(self, serializer);
   }
 
   @protected
@@ -24982,6 +25061,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sequencer_pause_cause(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_sequencer_stop(
     SequencerStop? self,
     SseSerializer serializer,
@@ -25528,8 +25620,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(0, serializer);
         sse_encode_String(sequenceName, serializer);
         sse_encode_bool(calibrationOnly, serializer);
-      case SequencerEvent_Paused():
+      case SequencerEvent_Paused(
+        pauseCause: final pauseCause,
+        pauseDetail: final pauseDetail,
+      ):
         sse_encode_i_32(1, serializer);
+        sse_encode_opt_box_autoadd_sequencer_pause_cause(
+          pauseCause,
+          serializer,
+        );
+        sse_encode_opt_String(pauseDetail, serializer);
       case SequencerEvent_Resumed():
         sse_encode_i_32(2, serializer);
       case SequencerEvent_ActionHold(held: final held):
@@ -26029,6 +26129,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(source, serializer);
         sse_encode_String(problem, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_sequencer_pause_cause(
+    SequencerPauseCause self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
