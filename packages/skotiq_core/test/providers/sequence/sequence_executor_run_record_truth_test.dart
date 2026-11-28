@@ -191,6 +191,30 @@ void main() {
     });
   });
 
+  group('an autofocus run outside the plan', () {
+    test('one that succeeds while the run holds for it is the run\'s', () {
+      final (container, _) = build();
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+
+      container.read(deviceServiceProvider).noteManualAutofocusSucceeded();
+
+      expect(container.read(liveSequenceStatsProvider)!.autofocusRuns, 1);
+    });
+
+    test('one with no run under way counts toward no run', () {
+      final (container, _) = build();
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.completed);
+
+      container.read(deviceServiceProvider).noteManualAutofocusSucceeded();
+
+      expect(container.read(liveSequenceStatsProvider)!.autofocusRuns, 0);
+    });
+  });
+
   group('run-stats filter attribution', () {
     /// `SequencerEvent.ExposureCompleted` carries frame/total/duration only —
     /// no filter — which is exactly how the live run produced a

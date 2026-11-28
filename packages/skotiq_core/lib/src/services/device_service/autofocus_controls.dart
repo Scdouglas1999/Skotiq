@@ -328,6 +328,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
 
         _ref.read(autofocusResultProvider.notifier).state = completedResult;
         overlayNotifier.onAutofocusCompleted(completedResult);
+        noteManualAutofocusSucceeded();
         _ref
             .read(focuserBacklashOfferSessionProvider.notifier)
             .noteAutofocusOutcome(focuserId: focuserDeviceId);

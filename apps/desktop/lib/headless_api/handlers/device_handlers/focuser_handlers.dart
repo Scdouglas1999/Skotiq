@@ -239,6 +239,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         }
         final typed = result as AutofocusResult;
         await recordFocusModel?.call(typed);
+        container.read(deviceServiceProvider).noteManualAutofocusSucceeded();
         return typed.toJson();
       },
     );

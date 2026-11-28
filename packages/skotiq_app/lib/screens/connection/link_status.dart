@@ -72,14 +72,14 @@ class LinkStatusLook {
     this._tone,
     this.chipIcon,
     this.headerIcon,
-    this._chipLabel,
+    this._chipLabelKey,
     this._settingsLabelKey,
   );
 
   final _Tone _tone;
   final IconData chipIcon;
   final IconData headerIcon;
-  final String _chipLabel;
+  final String _chipLabelKey;
   final String _settingsLabelKey;
 
   /// The label of the Settings > Connection status row.
@@ -101,12 +101,13 @@ class LinkStatusLook {
   }
 
   /// The chip's label; a host not answering names how long it has been.
-  String chipLabel(int? unansweredSeconds) {
-    if (!_chipLabel.contains('{s}')) return _chipLabel;
-    if (unansweredSeconds == null) {
-      return settingsLabel(SkotiqLocalizations(const Locale('en')));
+  String chipLabel(SkotiqLocalizations l10n, int? unansweredSeconds) {
+    if (_chipLabelKey == 'linkChipNoAnswer') {
+      return unansweredSeconds == null
+          ? settingsLabel(l10n)
+          : l10n.text(_chipLabelKey, params: {'s': '$unansweredSeconds'});
     }
-    return _chipLabel.replaceFirst('{s}', '$unansweredSeconds');
+    return l10n.text(_chipLabelKey);
   }
 }
 
@@ -114,48 +115,52 @@ class LinkStatusLook {
 // fault: its chip is a plain link (tap to link to an imaging host), never a
 // crossed-out network.
 const _looks = <RemoteConnectionStatus, LinkStatusLook>{
-  RemoteConnectionStatus.connected: LinkStatusLook._(_Tone.success,
-      LucideIcons.wifi, LucideIcons.checkCircle, 'Live', 'linkStatusConnected'),
+  RemoteConnectionStatus.connected: LinkStatusLook._(
+      _Tone.success,
+      LucideIcons.wifi,
+      LucideIcons.checkCircle,
+      'linkChipLive',
+      'linkStatusConnected'),
   RemoteConnectionStatus.notAnswering: LinkStatusLook._(
       _Tone.warning,
       LucideIcons.clock,
       LucideIcons.clock,
-      'No answer for {s} s',
+      'linkChipNoAnswer',
       'linkStatusNotAnswering'),
   RemoteConnectionStatus.connecting: LinkStatusLook._(
       _Tone.warning,
       LucideIcons.refreshCw,
       LucideIcons.loader,
-      'Connecting...',
+      'linkStatusConnecting',
       'linkStatusConnecting'),
   RemoteConnectionStatus.reconnecting: LinkStatusLook._(
       _Tone.warning,
       LucideIcons.refreshCw,
       LucideIcons.loader,
-      'Reconnecting...',
+      'linkStatusReconnecting',
       'linkStatusReconnecting'),
   RemoteConnectionStatus.serverOffline: LinkStatusLook._(
       _Tone.error,
       LucideIcons.serverOff,
       LucideIcons.serverOff,
-      'Server unreachable',
+      'linkStatusServerOffline',
       'linkStatusServerOffline'),
   RemoteConnectionStatus.error: LinkStatusLook._(
       _Tone.error,
       LucideIcons.alertTriangle,
       LucideIcons.alertTriangle,
-      'Connection error',
+      'linkStatusError',
       'linkStatusError'),
   RemoteConnectionStatus.notConnected: LinkStatusLook._(
       _Tone.muted,
       LucideIcons.link,
       LucideIcons.xCircle,
-      'Not connected',
+      'linkChipNotConnected',
       'linkStatusDisconnected'),
   RemoteConnectionStatus.demoRig: LinkStatusLook._(
       _Tone.info,
       LucideIcons.flaskConical,
       LucideIcons.flaskConical,
-      'Demo rig',
+      'linkStatusDemoRig',
       'linkStatusDemoRig'),
 };

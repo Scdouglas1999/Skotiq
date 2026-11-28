@@ -64,9 +64,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
       colors,
       l10n,
       pausedIdle: ref.watch(pausedRunIdleProvider),
-      heldFor: transport.phase == NightRunPhase.pausedForAction
-          ? runHeldForKey(ref.watch(runActionStateProvider).active)
-          : null,
+      heldFor: ref.watch(runHeldForKeyProvider),
       pausedBecause: ref.watch(runPauseReasonProvider),
     );
 

@@ -286,6 +286,15 @@ final Map<String, Map<String, String>> _localizedValues = {
     'linkStatusError': 'Connection error',
     'linkStatusDisconnected': 'Disconnected',
     'linkStatusDemoRig': 'Demo rig',
+    'linkChipLive': 'Live',
+    'linkChipNoAnswer': 'No answer for {s} s',
+    'linkChipNotConnected': 'Not connected',
+    'linkChipSemantics': 'Imaging host link: {description}',
+    'linkChipDemoRigDetail':
+        'Demo rig: simulated equipment on this phone, not linked to an '
+            'imaging computer',
+    'linkChipNotLinked': 'Not linked to a remote imaging host',
+    'settingsBackToAll': 'Back to all settings',
     'settingsAbout': 'About',
     'settingsAnnotations': 'Annotations',
     'settingsAppearance': 'Appearance',
@@ -2124,6 +2133,15 @@ final Map<String, Map<String, String>> _localizedValues = {
     'linkStatusError': 'Error de conexión',
     'linkStatusDisconnected': 'Desconectado',
     'linkStatusDemoRig': 'Equipo de demostración',
+    'linkChipLive': 'En vivo',
+    'linkChipNoAnswer': 'Sin respuesta desde hace {s} s',
+    'linkChipNotConnected': 'No conectado',
+    'linkChipSemantics': 'Enlace con el ordenador de captura: {description}',
+    'linkChipDemoRigDetail':
+        'Equipo de demostración: equipo simulado en este teléfono, sin '
+            'vínculo con un ordenador de captura',
+    'linkChipNotLinked': 'Sin vínculo con un ordenador de captura remoto',
+    'settingsBackToAll': 'Volver a todos los ajustes',
     'settingsAbout': 'Acerca de',
     'settingsAnnotations': 'Anotaciones',
     'settingsAppearance': 'Apariencia',

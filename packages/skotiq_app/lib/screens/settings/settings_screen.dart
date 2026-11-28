@@ -293,7 +293,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 SkotiqIconButton(
                   icon: LucideIcons.arrowLeft,
-                  tooltip: 'Back to all settings',
+                  tooltip: context.l10n.text('settingsBackToAll'),
                   onPressed: () => setState(() => _mobileShowingDetail = false),
                 ),
                 const SizedBox(width: SkotiqTokens.spaceSm),
