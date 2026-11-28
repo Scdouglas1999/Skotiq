@@ -255,10 +255,11 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   );
 
   /// A new goal opens on the Faint preset, which is what an operator who
-  /// just drew a box around something they can see is asking for. A small
-  /// region cannot hold sixteen whole apertures at that scale, so it falls
-  /// back to the finest scale the region and the sampler both allow rather
-  /// than opening the editor on a definition the validator refuses.
+  /// just drew a box around something they can see is asking for. The grid
+  /// must hold 16 to 256 whole apertures, so a region too small or too large
+  /// for that at the preset's scale gets the scale the region and the sampler
+  /// both allow instead, rather than opening the editor on a definition the
+  /// validator refuses.
   static double _seedScale(SkyRectangle region, double pixelScaleArcsec) {
     final double presetScale = depthLockClampedScaleArcsec(
       kDepthLockSeedScaleArcsec,
@@ -267,7 +268,7 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
     final int presetCells =
         (region.widthArcsec / presetScale).floor() *
         (region.heightArcsec / presetScale).floor();
-    return presetCells >= 16
+    return presetCells >= 16 && presetCells <= 256
         ? presetScale
         : depthLockProposedScaleArcsec(
             regionWidthArcsec: region.widthArcsec,

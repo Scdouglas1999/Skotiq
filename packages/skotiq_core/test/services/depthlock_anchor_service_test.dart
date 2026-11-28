@@ -65,6 +65,10 @@ DepthLockReferenceInfo _info({
   acquisition: depthLockDefinitionFixture().acquisition,
 );
 
+int _apertures(DepthLockMeasurement measurement) =>
+    (measurement.region.widthArcsec / measurement.scaleArcsec).floor() *
+    (measurement.region.heightArcsec / measurement.scaleArcsec).floor();
+
 void main() {
   late SkotiqDatabase db;
   late _MockDepthLockBackend backend;
@@ -190,7 +194,7 @@ void main() {
       expect(definition.darkPath, '/host/masters/dark_300s.fits');
       expect(definition.flatPath, '');
       expect(definition.measurement.threshold, kDepthLockSeedThreshold);
-      expect(definition.measurement.scaleArcsec, kDepthLockSeedScaleArcsec);
+      expect(_apertures(definition.measurement), inInclusiveRange(16, 256));
       expect(definition.automaticCompletion, isFalse);
       expect(anchored.masters?.dark?.record.id, 7);
       expect(anchored.capturedImageId, isNull);
@@ -407,5 +411,49 @@ void main() {
     expect(inspected, [reference]);
     expect(solved, [reference]);
     expect(anchored.definition.label, 'liveview_sim_camera');
+  });
+
+  group('the seed aperture scale', () {
+    Future<DepthLockMeasurement> seedFor(double width, double height) async {
+      when(
+        () => backend.depthLockSkyRectangle(
+          reference: any(named: 'reference'),
+          x0: any(named: 'x0'),
+          y0: any(named: 'y0'),
+          x1: any(named: 'x1'),
+          y1: any(named: 'y1'),
+        ),
+      ).thenAnswer(
+        (_) async => SkyRectangle(
+          raDeg: 202.5,
+          decDeg: 47.2,
+          widthArcsec: width,
+          heightArcsec: height,
+          rotationDeg: 0,
+        ),
+      );
+      when(() => backend.inspectDepthLockReference(any())).thenAnswer(
+        (_) async => _info(geometry: depthLockDefinitionFixture().reference),
+      );
+      return (await anchor(
+        '/host/lights/m51_0001.fits',
+      )).definition.measurement;
+    }
+
+    test('is the Faint preset when that grid fits the region', () async {
+      final measurement = await seedFor(100, 80);
+      expect(measurement.scaleArcsec, kDepthLockSeedScaleArcsec);
+    });
+
+    test('coarsens a box too big for 256 Faint apertures', () async {
+      // 500 x 400 px drawn at 0.78"/px: 38 x 31 apertures of 10".
+      final measurement = await seedFor(388, 310);
+      expect(_apertures(measurement), inInclusiveRange(16, 256));
+    });
+
+    test('refines a box too small for 16 Faint apertures', () async {
+      final measurement = await seedFor(30, 30);
+      expect(_apertures(measurement), inInclusiveRange(16, 256));
+    });
   });
 }
