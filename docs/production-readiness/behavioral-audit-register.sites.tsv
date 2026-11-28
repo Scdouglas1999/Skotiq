@@ -287,7 +287,6 @@ native/skotiq_native/bridge/src/api/secondary_rig.rs	new_secondary_session_id	un
 native/skotiq_native/bridge/src/api/sequencer/event_translation.rs	instruction_progress_event	unwrap_or_default	1	O10-03	.unwrap_or_default(),
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announces_the_plan_by_name	rust_drop_result	1	U2-21	.ok();
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	pause_command_does_not_announce_a_pause_itself	rust_let_underscore	1	U2-12	let _ = crate::api::sequencer::lifecycle::api_sequencer_pause(None).await;
-native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	restoring_a_checkpoint_seeds_the_site_from_app_settings	simulated_runtime_path	1	V0779	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announces_the_plan_by_name	simulated_runtime_path	1	U2-21	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	stopping_a_run_announces_stopped_once	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	api_sequencer_start	unwrap_or_default	1	U2-21	let sequence_name = executor.sequence_name().unwrap_or_default().to_string();
@@ -1301,7 +1300,6 @@ native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/cloud.
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/meridian_flip.rs	run	unwrap_or_default	1	V0892	.unwrap_or_default(),
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/recenter.rs	run	unwrap_or_default	1	V0314	result.message.unwrap_or_default()
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/science.rs	switch_target_or_filter	unwrap_or_default	1	V0316	result.message.unwrap_or_default()
-native/skotiq_native/sequencer/src/executor/start/trigger_monitor/dispatch.rs	a_trigger_action_runs_against_the_runs_own_context	simulated_runtime_path	1	R9-081	Arc::new(crate::device_ops::NullDeviceOps),
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/dispatch.rs	new	unwrap_or_default	1	V0885	.unwrap_or_default();
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/dispatch.rs	recenter_holding_claim	unwrap_or_default	1	V0893	.unwrap_or_default();
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/dispatch.rs	recenter_holding_claim	unwrap_or_default	1	V0894	.unwrap_or_default();
@@ -1692,15 +1690,12 @@ packages/skotiq_app/lib/screens/imaging/widgets/custom_annotation_drawing.dart	_
 packages/skotiq_app/lib/screens/imaging/widgets/custom_annotation_drawing.dart	_onCirclePanEnd	literal_null_coalesce	1	V0002	if ((_activeAnnotation!.radius ?? 0) < 3) {
 packages/skotiq_app/lib/screens/imaging/widgets/custom_annotation_drawing.dart	_onDeleteTapDown	literal_null_coalesce	1	V0002	dist = (distToCenter - (a.radius ?? 0)).abs();
 packages/skotiq_app/lib/screens/imaging/widgets/custom_annotation_drawing.dart	_onDeleteTapDown	literal_null_coalesce	1	V0002	if (distToCenter < (a.radius ?? 0)) dist = 0;
-packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_commit_host.dart	_targetId	literal_null_coalesce	1	V0759	return row?.targetId?.toString() ?? '';
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_curve_chart.dart	paint	literal_null_coalesce	1	V0760	math.max(geometry.maxScore, ceiling ?? 0),
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_panel.dart	build	literal_null_coalesce	1	V0803	value: '${report?.confirmationFrames ?? 0}',
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_presentation.dart	depthLockAllocationSummary	literal_null_coalesce	1	V0761	remainingHours[filter] = (remainingHours[filter] ?? 0) +
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_presentation.dart	depthLockAllocationSummary	literal_null_coalesce	1	U2-07	value = DurationFormat.decimalHours((remainingHours[filter] ?? 0) * 3600);
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_progress.dart	build	literal_null_coalesce	1	V0763	'${report?.confirmationFrames ?? 0} of '
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	-	literal_null_coalesce	1	V0764	(stack.referenceImagePath?.trim().isNotEmpty ?? false)
-packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	buildDepthLockGoalDefinition	literal_null_coalesce	1	V0765	darkPath: darkPath ?? '',
-packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	buildDepthLockGoalDefinition	literal_null_coalesce	1	V0766	flatPath: flatPath ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialPosition?.toString() ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialTemperature?.toStringAsFixed(2) ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_panel.dart	_showGoToPositionDialog	literal_null_coalesce	1	V0002	initialPosition: focuserState.position ?? 0,
