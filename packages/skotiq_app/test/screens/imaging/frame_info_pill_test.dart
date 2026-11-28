@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_region_layer.dart';
 import 'package:skotiq_app/screens/imaging/widgets/imaging_hud.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_preview_area.dart';
 import 'package:skotiq_app/screens/imaging/widgets/sub_quality_badge.dart';
@@ -226,6 +227,45 @@ void main() {
     final canvas = tester.getTopLeft(find.byType(LivePreviewArea));
     expect(pill.dx - canvas.dx, lessThan(40));
     expect(pill.dy - canvas.dy, lessThan(40));
+  });
+
+  testWidgets(
+      'on a phone the DepthLock region tool\'s strip is never under the pill',
+      (tester) async {
+    final handle = await pumpAppScreen(
+      tester,
+      const _PreviewHost(),
+      size: const Size(390, 300),
+      settle: false,
+      extraOverrides: <Override>[_rejectedByTheRun],
+    );
+    handle.container.read(currentImageProvider.notifier).state =
+        _frame(filePath: _rejectedPath);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(FrameInfoPill), findsOneWidget);
+
+    handle.container.read(depthLockRegionToolActiveProvider.notifier).state =
+        true;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    final cancel = find.widgetWithText(SkotiqButton, 'Cancel');
+    expect(cancel, findsOneWidget);
+    final strip = tester.getRect(cancel);
+    for (final element in find.byType(FrameInfoPill).evaluate()) {
+      final box = element.renderObject! as RenderBox;
+      final pill = box.localToGlobal(Offset.zero) & box.size;
+      expect(pill.overlaps(strip), isFalse);
+    }
+    handle.container.read(depthLockRegionToolActiveProvider.notifier).state =
+        false;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(FrameInfoPill), findsOneWidget);
   });
 
   testWidgets('a calibration frame carries no accept or reject verdict',

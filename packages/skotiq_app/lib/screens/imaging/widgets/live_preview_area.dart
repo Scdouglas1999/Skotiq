@@ -184,6 +184,9 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
     final onPanUpdate = widget.onPanUpdate;
     final currentImage = ref.watch(currentImageProvider);
     final readoutsVisible = ref.watch(previewReadoutsVisibleProvider);
+    // The DepthLock region tool runs its instruction strip and buttons across
+    // the top of the canvas; the top corners step aside while it is open.
+    final topCornersFree = !ref.watch(depthLockRegionToolActiveProvider);
     final histogramVisible = ref.watch(previewHistogramVisibleProvider);
     final exposureProgress = ref.watch(exposureProgressProvider);
     final cameraState = ref.watch(cameraStateProvider);
@@ -727,7 +730,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                     // and the HUD self-gates on advanced mode, so this column
                     // occupies zero height until there is something to show and
                     // the two stack without overlapping when both are present.
-                    if (viewportSize.height > 120)
+                    if (viewportSize.height > 120 && topCornersFree)
                       Positioned(
                         top: _hudInset,
                         right: _hudInset,
@@ -793,7 +796,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                               ),
                             ),
                           ),
-                          visible: readoutsVisible,
+                          visible: readoutsVisible && topCornersFree,
                         ),
                       ),
 
