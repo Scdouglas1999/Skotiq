@@ -9,7 +9,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_pickers.dart';
 import 'package:skotiq_app/services/host_folders.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/errors.dart' show ServerError;
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show ApiErrorBody;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -199,6 +201,79 @@ void main() {
 
     expect(picked, [
       ['/host/out/lights/m51_0001.fits', '/host/out/lights/m51_0003.fits'],
+    ]);
+  });
+
+  testWidgets('a link without admin access types the host path of a frame', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.reset);
+
+    final backend = _MockNetworkBackend();
+    when(
+      () => backend.browseRemoteDirectories(
+        path: any(named: 'path'),
+        frameFiles: any(named: 'frameFiles'),
+      ),
+    ).thenThrow(
+      const ServerError(
+        code: ApiErrorBody.insufficientScope,
+        message: 'admin access required',
+        httpStatus: 403,
+      ),
+    );
+
+    final picked = <List<String>>[];
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        backendProvider.overrideWith(
+          (ref) => _PinnedBackendNotifier(ref, backend),
+        ),
+        linkedHostFilesProvider.overrideWithValue(backend),
+        hostFoldersProvider.overrideWithValue(LinkedHostFolders(backend)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => ElevatedButton(
+                onPressed: () async => picked.add(
+                  await ref.read(depthLockFramesPickerProvider)(context),
+                ),
+                child: const Text('offer'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('offer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Type the host path'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(
+      find.byKey(const ValueKey('remote_host_path_input')),
+      '/host/out/lights/m51_0007.fits',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('remote_host_path_submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(picked, [
+      ['/host/out/lights/m51_0007.fits'],
     ]);
   });
 }
