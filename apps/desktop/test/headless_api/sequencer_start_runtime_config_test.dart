@@ -106,7 +106,9 @@ void main() {
 
     Future<Response> load(ProviderContainer c, String json) =>
         translateHandlerErrors(
-          SequencerHandlers(c).handleSequencerLoad(
+          // The server's one handler: the load and the start share what the
+          // load left for the start.
+          handlers.handleSequencerLoad(
             Request(
               'POST',
               Uri.parse('http://localhost/api/sequencer/load'),
@@ -131,9 +133,9 @@ void main() {
         container = build();
         handlers = SequencerHandlers(container);
         await load(container, _wireSequence());
-        // No in-editor sequence => the bare headless branch, the one that
-        // never seeded anything.
-        expect(container.read(currentSequenceProvider), isNull);
+        // The editor shows the loaded plan, but the start is the bare
+        // headless branch, the one that never seeded anything.
+        expect(container.read(currentSequenceProvider)?.name, 'Grading Night');
 
         final response = await start();
         expect(response.statusCode, 200);

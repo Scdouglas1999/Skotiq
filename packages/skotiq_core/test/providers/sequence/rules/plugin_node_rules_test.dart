@@ -131,6 +131,26 @@ void main() {
       expect(issues.single.affectedNodeId, 'plugin-node-1');
     });
 
+    test('leaves a native step to the native sequencer', () {
+      final container = ProviderContainer(
+        overrides: [inMemoryDatabaseOverride()],
+      );
+      addTearDown(container.dispose);
+
+      final issues = container.read(
+        _availabilityIssuesProvider(
+          _sequenceWith(
+            _node(
+              pluginId: PluginInstructionNode.nativeStepPluginId,
+              nodeTypeId: 'FlatWizard',
+              configJson: '{"type":"FlatWizard"}',
+            ),
+          ),
+        ),
+      );
+      expect(issues, isEmpty);
+    });
+
     test('ignores disabled nodes', () {
       final container = ProviderContainer(
         overrides: [inMemoryDatabaseOverride()],
