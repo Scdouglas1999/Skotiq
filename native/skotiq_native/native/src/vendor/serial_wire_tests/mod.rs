@@ -130,9 +130,11 @@ impl FakeMount {
             serve(
                 port,
                 slave,
-                terminator,
-                respond,
-                tick,
+                Device {
+                    terminator,
+                    respond,
+                    tick,
+                },
                 thread_lines,
                 mark_done,
                 thread_stop,
@@ -202,16 +204,26 @@ impl Drop for FakeMount {
     }
 }
 
+/// What the fake answers and how it frames commands.
+struct Device {
+    terminator: u8,
+    respond: Responder,
+    tick: Option<Duration>,
+}
+
 fn serve(
     mut port: File,
     slave: RawFd,
-    terminator: u8,
-    mut respond: Responder,
-    tick: Option<Duration>,
+    device: Device,
     lines: Arc<Mutex<Vec<(Instant, String)>>>,
     mark_done: Sender<()>,
     stop: Arc<AtomicBool>,
 ) {
+    let Device {
+        terminator,
+        mut respond,
+        tick,
+    } = device;
     let mut pending: Vec<u8> = Vec::new();
     let mut last_settings = String::new();
     let mut buf = [0u8; 1024];
