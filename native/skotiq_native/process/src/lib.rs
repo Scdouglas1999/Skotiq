@@ -12,10 +12,10 @@
 //! process group, which a timeout kills whole. On Windows the program runs
 //! directly.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -180,7 +180,7 @@ impl Running {
             use std::os::unix::process::ExitStatusExt;
             reap(&mut self.child);
             match code {
-                Some(code) => ExitStatus::from_raw((code & 0xff) << 8),
+                Some(code) => std::process::ExitStatus::from_raw((code & 0xff) << 8),
                 None => {
                     return Err(io::Error::other(
                         "the program's relay ended without reporting an exit code",
@@ -268,7 +268,9 @@ fn resolve(program: &OsStr) -> io::Result<PathBuf> {
             Err(not_found(program))
         };
     }
-    let path = std::env::var_os("PATH").unwrap_or_else(OsString::new);
+    let Some(path) = std::env::var_os("PATH") else {
+        return Err(not_found(program));
+    };
     for dir in std::env::split_paths(&path) {
         for candidate in candidates(&dir, program) {
             if is_executable(&candidate) {

@@ -41,4 +41,6 @@ fn every_run_reports_its_exit_code_under_a_reaper() {
     stop.store(true, Ordering::Relaxed);
     let _ = own_child.kill();
     reaper.join().expect("reaper");
+    // The reaper may have collected it already.
+    let _ = own_child.wait();
 }
