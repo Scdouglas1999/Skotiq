@@ -82,8 +82,24 @@ class _Device implements RigConnectionDevice {
       );
 
   @override
-  Future<PairingPromptAnswer> askPairingCode(DiscoveredServer server) async =>
-      prompt;
+  Future<PairingPromptAnswer> askPairingCode(
+    DiscoveredServer server, {
+    bool hostChanged = false,
+  }) async {
+    asked.add(hostChanged);
+    return prompt;
+  }
+
+  /// One entry per code dialog: whether it said the host changed.
+  final asked = <bool>[];
+  SavedPairing? saved;
+
+  @override
+  Future<SavedPairing?> savedPairingFor({
+    required String host,
+    required int port,
+    required String scheme,
+  }) async => saved;
 
   @override
   Future<void> scanQrInstead() async {}

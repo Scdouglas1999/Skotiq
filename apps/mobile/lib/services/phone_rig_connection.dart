@@ -75,7 +75,10 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
       buildCollaborationIdentity(authToken);
 
   @override
-  Future<PairingPromptAnswer> askPairingCode(DiscoveredServer server) async {
+  Future<PairingPromptAnswer> askPairingCode(
+    DiscoveredServer server, {
+    bool hostChanged = false,
+  }) async {
     final uiContext = phoneConnectionUiContext();
     if (uiContext == null) return const PairingPromptNotReady();
     // The dialog owns its TextEditingController (see PairingCodeDialog),
@@ -120,6 +123,44 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
     } on RelayTunnelException catch (e) {
       throw RigRelayRefused(e.code, e.message);
     }
+  }
+
+  @override
+  Future<SavedPairing?> savedPairingFor({
+    required String host,
+    required int port,
+    required String scheme,
+  }) async {
+    try {
+      final saved = _savedServers();
+      for (final row in await saved.loadAll()) {
+        if (row.isRelay ||
+            row.host != host ||
+            row.port != port ||
+            row.scheme != scheme) {
+          continue;
+        }
+        final fingerprint = row.pinnedFingerprint;
+        final token = await saved.tokenFor(row.id);
+        if (fingerprint == null || token == null || token.isEmpty) {
+          return null;
+        }
+        return SavedPairing(
+          savedServerId: row.id,
+          name: row.displayName,
+          token: token,
+          fingerprint: fingerprint,
+        );
+      }
+    } catch (e, st) {
+      Log.error(
+        'saved_servers: pairing lookup for $host:$port failed: $e',
+        source: 'Discovery',
+        error: e,
+        stackTrace: st,
+      );
+    }
+    return null;
   }
 
   /// Mirrors a connected direct (LAN / Tailscale) server into the Saved

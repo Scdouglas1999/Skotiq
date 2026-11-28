@@ -75,6 +75,33 @@ final class PairingPromptCode extends PairingPromptAnswer {
   final bool fullAccess;
 }
 
+/// A pairing this device saved for an address: the token, and the fingerprint
+/// the host had when it was paired.
+class SavedPairing {
+  const SavedPairing({
+    required this.savedServerId,
+    required this.name,
+    required this.token,
+    required this.fingerprint,
+  });
+
+  /// The saved-server row the pairing belongs to.
+  final String savedServerId;
+
+  /// The name the operator gave the row.
+  final String name;
+  final String token;
+  final String fingerprint;
+
+  /// Whether [advertised] is the fingerprint this pairing was made with,
+  /// compared without case. A host that advertises none is not the same host.
+  bool isSameHost(String? advertised) {
+    final live = advertised?.trim();
+    if (live == null || live.isEmpty) return false;
+    return live.toLowerCase() == fingerprint.trim().toLowerCase();
+  }
+}
+
 /// The loopback tunnel a relay connect rides on.
 abstract interface class RigRelayTunnel {
   /// The 127.0.0.1 port the remote rig's API is reachable on.
@@ -116,8 +143,12 @@ abstract interface class RigConnectionDevice {
 
   Future<RigCollaborationIdentity> collaborationIdentity(String? authToken);
 
-  /// Asks the operator for the code [server] shows.
-  Future<PairingPromptAnswer> askPairingCode(DiscoveredServer server);
+  /// Asks the operator for the code [server] shows. [hostChanged] says the
+  /// host at this address is not the one this device paired with.
+  Future<PairingPromptAnswer> askPairingCode(
+    DiscoveredServer server, {
+    bool hostChanged = false,
+  });
 
   /// Opens the QR scanner, for an operator who chose it in the code dialog.
   Future<void> scanQrInstead();
@@ -129,6 +160,15 @@ abstract interface class RigConnectionDevice {
     required Uri relayUrl,
     required String applianceId,
     required bool allowBadTlsCertificate,
+  });
+
+  /// The saved pairing for a direct (not relay) server at exactly this host,
+  /// port and scheme, when it has both a token and a fingerprint. Never
+  /// throws.
+  Future<SavedPairing?> savedPairingFor({
+    required String host,
+    required int port,
+    required String scheme,
   });
 
   /// Adds or refreshes [server] in the saved servers. Never throws.
