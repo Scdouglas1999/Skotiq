@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_error;
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/errors.dart' show bridgeErrorSentence;
+import 'package:skotiq_core/services.dart' show SecretsUnavailableException;
 
 import 'response_helpers.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
@@ -804,6 +805,21 @@ Middleware errorTranslationMiddleware({
         return await innerHandler(request);
       } on BadRequestError catch (e) {
         return jsonBadRequest(e.toJsonBody());
+      } on SecretsUnavailableException catch (e) {
+        // The host has no keyring it can unlock: a state of the host the
+        // client can only report, said in plain words.
+        (logWarning ?? logError)(
+          '[REQ][${requestIdFor(request)}] ${request.method} '
+          '/${request.url.path}: ${e.cause}',
+        );
+        return jsonResponse(
+          ApiErrorBody(
+            code: 'secrets_unavailable',
+            message: SecretsUnavailableException.message,
+            requestId: requestIdFor(request),
+          ).toJson(),
+          statusCode: 409,
+        );
       } on HandlerFailure catch (e, stackTrace) {
         final requestId = requestIdFor(request);
         // The full detail (cause + stack) stays on the server side; the wire
