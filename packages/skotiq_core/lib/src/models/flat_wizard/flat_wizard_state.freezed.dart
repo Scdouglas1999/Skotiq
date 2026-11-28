@@ -551,6 +551,286 @@ as DateTime,
 
 
 /// @nodoc
+mixin _$FlatPanelView {
+
+ String get name; CoverStatus get cover; CalibratorStatus get light; int get brightness; int get maxBrightness;/// The panel step in progress, such as closing the cover.
+ String? get activity;
+/// Create a copy of FlatPanelView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FlatPanelViewCopyWith<FlatPanelView> get copyWith => _$FlatPanelViewCopyWithImpl<FlatPanelView>(this as FlatPanelView, _$identity);
+
+  /// Serializes this FlatPanelView to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlatPanelView&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.light, light) || other.light == light)&&(identical(other.brightness, brightness) || other.brightness == brightness)&&(identical(other.maxBrightness, maxBrightness) || other.maxBrightness == maxBrightness)&&(identical(other.activity, activity) || other.activity == activity));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,name,cover,light,brightness,maxBrightness,activity);
+
+@override
+String toString() {
+  return 'FlatPanelView(name: $name, cover: $cover, light: $light, brightness: $brightness, maxBrightness: $maxBrightness, activity: $activity)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FlatPanelViewCopyWith<$Res>  {
+  factory $FlatPanelViewCopyWith(FlatPanelView value, $Res Function(FlatPanelView) _then) = _$FlatPanelViewCopyWithImpl;
+@useResult
+$Res call({
+ String name, CoverStatus cover, CalibratorStatus light, int brightness, int maxBrightness, String? activity
+});
+
+
+
+
+}
+/// @nodoc
+class _$FlatPanelViewCopyWithImpl<$Res>
+    implements $FlatPanelViewCopyWith<$Res> {
+  _$FlatPanelViewCopyWithImpl(this._self, this._then);
+
+  final FlatPanelView _self;
+  final $Res Function(FlatPanelView) _then;
+
+/// Create a copy of FlatPanelView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = null,Object? maxBrightness = null,Object? activity = freezed,}) {
+  return _then(_self.copyWith(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
+as CoverStatus,light: null == light ? _self.light : light // ignore: cast_nullable_to_non_nullable
+as CalibratorStatus,brightness: null == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
+as int,maxBrightness: null == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
+as int,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FlatPanelView].
+extension FlatPanelViewPatterns on FlatPanelView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FlatPanelView value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FlatPanelView() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FlatPanelView value)  $default,){
+final _that = this;
+switch (_that) {
+case _FlatPanelView():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FlatPanelView value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FlatPanelView() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FlatPanelView() when $default != null:
+return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)  $default,) {final _that = this;
+switch (_that) {
+case _FlatPanelView():
+return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)?  $default,) {final _that = this;
+switch (_that) {
+case _FlatPanelView() when $default != null:
+return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _FlatPanelView implements FlatPanelView {
+  const _FlatPanelView({required this.name, this.cover = CoverStatus.unknown, this.light = CalibratorStatus.unknown, this.brightness = 0, this.maxBrightness = 0, this.activity});
+  factory _FlatPanelView.fromJson(Map<String, dynamic> json) => _$FlatPanelViewFromJson(json);
+
+@override final  String name;
+@override@JsonKey() final  CoverStatus cover;
+@override@JsonKey() final  CalibratorStatus light;
+@override@JsonKey() final  int brightness;
+@override@JsonKey() final  int maxBrightness;
+/// The panel step in progress, such as closing the cover.
+@override final  String? activity;
+
+/// Create a copy of FlatPanelView
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FlatPanelViewCopyWith<_FlatPanelView> get copyWith => __$FlatPanelViewCopyWithImpl<_FlatPanelView>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$FlatPanelViewToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FlatPanelView&&(identical(other.name, name) || other.name == name)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.light, light) || other.light == light)&&(identical(other.brightness, brightness) || other.brightness == brightness)&&(identical(other.maxBrightness, maxBrightness) || other.maxBrightness == maxBrightness)&&(identical(other.activity, activity) || other.activity == activity));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,name,cover,light,brightness,maxBrightness,activity);
+
+@override
+String toString() {
+  return 'FlatPanelView(name: $name, cover: $cover, light: $light, brightness: $brightness, maxBrightness: $maxBrightness, activity: $activity)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$FlatPanelViewCopyWith<$Res> implements $FlatPanelViewCopyWith<$Res> {
+  factory _$FlatPanelViewCopyWith(_FlatPanelView value, $Res Function(_FlatPanelView) _then) = __$FlatPanelViewCopyWithImpl;
+@override @useResult
+$Res call({
+ String name, CoverStatus cover, CalibratorStatus light, int brightness, int maxBrightness, String? activity
+});
+
+
+
+
+}
+/// @nodoc
+class __$FlatPanelViewCopyWithImpl<$Res>
+    implements _$FlatPanelViewCopyWith<$Res> {
+  __$FlatPanelViewCopyWithImpl(this._self, this._then);
+
+  final _FlatPanelView _self;
+  final $Res Function(_FlatPanelView) _then;
+
+/// Create a copy of FlatPanelView
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = null,Object? maxBrightness = null,Object? activity = freezed,}) {
+  return _then(_FlatPanelView(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
+as CoverStatus,light: null == light ? _self.light : light // ignore: cast_nullable_to_non_nullable
+as CalibratorStatus,brightness: null == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
+as int,maxBrightness: null == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
+as int,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$FlatWizardState {
 
  FlatWizardMode get mode; FlatWizardGlobalSettings get globalSettings; List<FlatFilterSettings> get filterSettings; List<FlatFilterPreset> get filterPresets;/// Current filter index being processed
@@ -565,7 +845,8 @@ mixin _$FlatWizardState {
  double? get skyAduRate; TwilightMode get twilightMode; String? get lastImagePath;/// Most recent captured image data (for preview, runtime only)
 @RuntimeOnlyValueConverter() Object? get lastImageData; String? get errorMessage;/// Warning message (non-fatal, informational)
  String? get warningMessage;/// Status message for progress display
- String? get statusMessage;/// Visualization toggles
+ String? get statusMessage;/// The flat panel a panel run drives; null when none is in use.
+ FlatPanelView? get panel;/// Visualization toggles
  bool get showAduGraph; bool get showExposureTimeline; bool get showSkyBrightness; bool get showFilterCards; bool get showHistogramOverlay;
 /// Create a copy of FlatWizardState
 /// with the given fields replaced by the non-null parameter values.
@@ -579,16 +860,16 @@ $FlatWizardStateCopyWith<FlatWizardState> get copyWith => _$FlatWizardStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlatWizardState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other.filterSettings, filterSettings)&&const DeepCollectionEquality().equals(other.filterPresets, filterPresets)&&(identical(other.currentFilterIndex, currentFilterIndex) || other.currentFilterIndex == currentFilterIndex)&&(identical(other.currentFrameIndex, currentFrameIndex) || other.currentFrameIndex == currentFrameIndex)&&(identical(other.isCapturing, isCapturing) || other.isCapturing == isCapturing)&&(identical(other.isExposing, isExposing) || other.isExposing == isExposing)&&(identical(other.exposureStartTime, exposureStartTime) || other.exposureStartTime == exposureStartTime)&&(identical(other.currentExposureDuration, currentExposureDuration) || other.currentExposureDuration == currentExposureDuration)&&const DeepCollectionEquality().equals(other.aduHistory, aduHistory)&&const DeepCollectionEquality().equals(other.skyBrightnessHistory, skyBrightnessHistory)&&(identical(other.skyAduRate, skyAduRate) || other.skyAduRate == skyAduRate)&&(identical(other.twilightMode, twilightMode) || other.twilightMode == twilightMode)&&(identical(other.lastImagePath, lastImagePath) || other.lastImagePath == lastImagePath)&&const DeepCollectionEquality().equals(other.lastImageData, lastImageData)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.warningMessage, warningMessage) || other.warningMessage == warningMessage)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage)&&(identical(other.showAduGraph, showAduGraph) || other.showAduGraph == showAduGraph)&&(identical(other.showExposureTimeline, showExposureTimeline) || other.showExposureTimeline == showExposureTimeline)&&(identical(other.showSkyBrightness, showSkyBrightness) || other.showSkyBrightness == showSkyBrightness)&&(identical(other.showFilterCards, showFilterCards) || other.showFilterCards == showFilterCards)&&(identical(other.showHistogramOverlay, showHistogramOverlay) || other.showHistogramOverlay == showHistogramOverlay));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlatWizardState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other.filterSettings, filterSettings)&&const DeepCollectionEquality().equals(other.filterPresets, filterPresets)&&(identical(other.currentFilterIndex, currentFilterIndex) || other.currentFilterIndex == currentFilterIndex)&&(identical(other.currentFrameIndex, currentFrameIndex) || other.currentFrameIndex == currentFrameIndex)&&(identical(other.isCapturing, isCapturing) || other.isCapturing == isCapturing)&&(identical(other.isExposing, isExposing) || other.isExposing == isExposing)&&(identical(other.exposureStartTime, exposureStartTime) || other.exposureStartTime == exposureStartTime)&&(identical(other.currentExposureDuration, currentExposureDuration) || other.currentExposureDuration == currentExposureDuration)&&const DeepCollectionEquality().equals(other.aduHistory, aduHistory)&&const DeepCollectionEquality().equals(other.skyBrightnessHistory, skyBrightnessHistory)&&(identical(other.skyAduRate, skyAduRate) || other.skyAduRate == skyAduRate)&&(identical(other.twilightMode, twilightMode) || other.twilightMode == twilightMode)&&(identical(other.lastImagePath, lastImagePath) || other.lastImagePath == lastImagePath)&&const DeepCollectionEquality().equals(other.lastImageData, lastImageData)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.warningMessage, warningMessage) || other.warningMessage == warningMessage)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage)&&(identical(other.panel, panel) || other.panel == panel)&&(identical(other.showAduGraph, showAduGraph) || other.showAduGraph == showAduGraph)&&(identical(other.showExposureTimeline, showExposureTimeline) || other.showExposureTimeline == showExposureTimeline)&&(identical(other.showSkyBrightness, showSkyBrightness) || other.showSkyBrightness == showSkyBrightness)&&(identical(other.showFilterCards, showFilterCards) || other.showFilterCards == showFilterCards)&&(identical(other.showHistogramOverlay, showHistogramOverlay) || other.showHistogramOverlay == showHistogramOverlay));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,mode,globalSettings,const DeepCollectionEquality().hash(filterSettings),const DeepCollectionEquality().hash(filterPresets),currentFilterIndex,currentFrameIndex,isCapturing,isExposing,exposureStartTime,currentExposureDuration,const DeepCollectionEquality().hash(aduHistory),const DeepCollectionEquality().hash(skyBrightnessHistory),skyAduRate,twilightMode,lastImagePath,const DeepCollectionEquality().hash(lastImageData),errorMessage,warningMessage,statusMessage,showAduGraph,showExposureTimeline,showSkyBrightness,showFilterCards,showHistogramOverlay]);
+int get hashCode => Object.hashAll([runtimeType,mode,globalSettings,const DeepCollectionEquality().hash(filterSettings),const DeepCollectionEquality().hash(filterPresets),currentFilterIndex,currentFrameIndex,isCapturing,isExposing,exposureStartTime,currentExposureDuration,const DeepCollectionEquality().hash(aduHistory),const DeepCollectionEquality().hash(skyBrightnessHistory),skyAduRate,twilightMode,lastImagePath,const DeepCollectionEquality().hash(lastImageData),errorMessage,warningMessage,statusMessage,panel,showAduGraph,showExposureTimeline,showSkyBrightness,showFilterCards,showHistogramOverlay]);
 
 @override
 String toString() {
-  return 'FlatWizardState(mode: $mode, globalSettings: $globalSettings, filterSettings: $filterSettings, filterPresets: $filterPresets, currentFilterIndex: $currentFilterIndex, currentFrameIndex: $currentFrameIndex, isCapturing: $isCapturing, isExposing: $isExposing, exposureStartTime: $exposureStartTime, currentExposureDuration: $currentExposureDuration, aduHistory: $aduHistory, skyBrightnessHistory: $skyBrightnessHistory, skyAduRate: $skyAduRate, twilightMode: $twilightMode, lastImagePath: $lastImagePath, lastImageData: $lastImageData, errorMessage: $errorMessage, warningMessage: $warningMessage, statusMessage: $statusMessage, showAduGraph: $showAduGraph, showExposureTimeline: $showExposureTimeline, showSkyBrightness: $showSkyBrightness, showFilterCards: $showFilterCards, showHistogramOverlay: $showHistogramOverlay)';
+  return 'FlatWizardState(mode: $mode, globalSettings: $globalSettings, filterSettings: $filterSettings, filterPresets: $filterPresets, currentFilterIndex: $currentFilterIndex, currentFrameIndex: $currentFrameIndex, isCapturing: $isCapturing, isExposing: $isExposing, exposureStartTime: $exposureStartTime, currentExposureDuration: $currentExposureDuration, aduHistory: $aduHistory, skyBrightnessHistory: $skyBrightnessHistory, skyAduRate: $skyAduRate, twilightMode: $twilightMode, lastImagePath: $lastImagePath, lastImageData: $lastImageData, errorMessage: $errorMessage, warningMessage: $warningMessage, statusMessage: $statusMessage, panel: $panel, showAduGraph: $showAduGraph, showExposureTimeline: $showExposureTimeline, showSkyBrightness: $showSkyBrightness, showFilterCards: $showFilterCards, showHistogramOverlay: $showHistogramOverlay)';
 }
 
 
@@ -599,11 +880,11 @@ abstract mixin class $FlatWizardStateCopyWith<$Res>  {
   factory $FlatWizardStateCopyWith(FlatWizardState value, $Res Function(FlatWizardState) _then) = _$FlatWizardStateCopyWithImpl;
 @useResult
 $Res call({
- FlatWizardMode mode, FlatWizardGlobalSettings globalSettings, List<FlatFilterSettings> filterSettings, List<FlatFilterPreset> filterPresets, int currentFilterIndex, int currentFrameIndex, bool isCapturing, bool isExposing, DateTime? exposureStartTime, double? currentExposureDuration, List<AduMeasurement> aduHistory, List<SkyBrightnessMeasurement> skyBrightnessHistory, double? skyAduRate, TwilightMode twilightMode, String? lastImagePath,@RuntimeOnlyValueConverter() Object? lastImageData, String? errorMessage, String? warningMessage, String? statusMessage, bool showAduGraph, bool showExposureTimeline, bool showSkyBrightness, bool showFilterCards, bool showHistogramOverlay
+ FlatWizardMode mode, FlatWizardGlobalSettings globalSettings, List<FlatFilterSettings> filterSettings, List<FlatFilterPreset> filterPresets, int currentFilterIndex, int currentFrameIndex, bool isCapturing, bool isExposing, DateTime? exposureStartTime, double? currentExposureDuration, List<AduMeasurement> aduHistory, List<SkyBrightnessMeasurement> skyBrightnessHistory, double? skyAduRate, TwilightMode twilightMode, String? lastImagePath,@RuntimeOnlyValueConverter() Object? lastImageData, String? errorMessage, String? warningMessage, String? statusMessage, FlatPanelView? panel, bool showAduGraph, bool showExposureTimeline, bool showSkyBrightness, bool showFilterCards, bool showHistogramOverlay
 });
 
 
-$FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings;
+$FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings;$FlatPanelViewCopyWith<$Res>? get panel;
 
 }
 /// @nodoc
@@ -616,7 +897,7 @@ class _$FlatWizardStateCopyWithImpl<$Res>
 
 /// Create a copy of FlatWizardState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? globalSettings = null,Object? filterSettings = null,Object? filterPresets = null,Object? currentFilterIndex = null,Object? currentFrameIndex = null,Object? isCapturing = null,Object? isExposing = null,Object? exposureStartTime = freezed,Object? currentExposureDuration = freezed,Object? aduHistory = null,Object? skyBrightnessHistory = null,Object? skyAduRate = freezed,Object? twilightMode = null,Object? lastImagePath = freezed,Object? lastImageData = freezed,Object? errorMessage = freezed,Object? warningMessage = freezed,Object? statusMessage = freezed,Object? showAduGraph = null,Object? showExposureTimeline = null,Object? showSkyBrightness = null,Object? showFilterCards = null,Object? showHistogramOverlay = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? globalSettings = null,Object? filterSettings = null,Object? filterPresets = null,Object? currentFilterIndex = null,Object? currentFrameIndex = null,Object? isCapturing = null,Object? isExposing = null,Object? exposureStartTime = freezed,Object? currentExposureDuration = freezed,Object? aduHistory = null,Object? skyBrightnessHistory = null,Object? skyAduRate = freezed,Object? twilightMode = null,Object? lastImagePath = freezed,Object? lastImageData = freezed,Object? errorMessage = freezed,Object? warningMessage = freezed,Object? statusMessage = freezed,Object? panel = freezed,Object? showAduGraph = null,Object? showExposureTimeline = null,Object? showSkyBrightness = null,Object? showFilterCards = null,Object? showHistogramOverlay = null,}) {
   return _then(_self.copyWith(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as FlatWizardMode,globalSettings: null == globalSettings ? _self.globalSettings : globalSettings // ignore: cast_nullable_to_non_nullable
@@ -636,7 +917,8 @@ as TwilightMode,lastImagePath: freezed == lastImagePath ? _self.lastImagePath : 
 as String?,lastImageData: freezed == lastImageData ? _self.lastImageData : lastImageData ,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,warningMessage: freezed == warningMessage ? _self.warningMessage : warningMessage // ignore: cast_nullable_to_non_nullable
 as String?,statusMessage: freezed == statusMessage ? _self.statusMessage : statusMessage // ignore: cast_nullable_to_non_nullable
-as String?,showAduGraph: null == showAduGraph ? _self.showAduGraph : showAduGraph // ignore: cast_nullable_to_non_nullable
+as String?,panel: freezed == panel ? _self.panel : panel // ignore: cast_nullable_to_non_nullable
+as FlatPanelView?,showAduGraph: null == showAduGraph ? _self.showAduGraph : showAduGraph // ignore: cast_nullable_to_non_nullable
 as bool,showExposureTimeline: null == showExposureTimeline ? _self.showExposureTimeline : showExposureTimeline // ignore: cast_nullable_to_non_nullable
 as bool,showSkyBrightness: null == showSkyBrightness ? _self.showSkyBrightness : showSkyBrightness // ignore: cast_nullable_to_non_nullable
 as bool,showFilterCards: null == showFilterCards ? _self.showFilterCards : showFilterCards // ignore: cast_nullable_to_non_nullable
@@ -652,6 +934,18 @@ $FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings {
   
   return $FlatWizardGlobalSettingsCopyWith<$Res>(_self.globalSettings, (value) {
     return _then(_self.copyWith(globalSettings: value));
+  });
+}/// Create a copy of FlatWizardState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FlatPanelViewCopyWith<$Res>? get panel {
+    if (_self.panel == null) {
+    return null;
+  }
+
+  return $FlatPanelViewCopyWith<$Res>(_self.panel!, (value) {
+    return _then(_self.copyWith(panel: value));
   });
 }
 }
@@ -735,10 +1029,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  FlatPanelView? panel,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FlatWizardState() when $default != null:
-return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
+return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.panel,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
   return orElse();
 
 }
@@ -756,10 +1050,10 @@ return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filte
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  FlatPanelView? panel,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)  $default,) {final _that = this;
 switch (_that) {
 case _FlatWizardState():
-return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
+return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.panel,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -776,10 +1070,10 @@ return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filte
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FlatWizardMode mode,  FlatWizardGlobalSettings globalSettings,  List<FlatFilterSettings> filterSettings,  List<FlatFilterPreset> filterPresets,  int currentFilterIndex,  int currentFrameIndex,  bool isCapturing,  bool isExposing,  DateTime? exposureStartTime,  double? currentExposureDuration,  List<AduMeasurement> aduHistory,  List<SkyBrightnessMeasurement> skyBrightnessHistory,  double? skyAduRate,  TwilightMode twilightMode,  String? lastImagePath, @RuntimeOnlyValueConverter()  Object? lastImageData,  String? errorMessage,  String? warningMessage,  String? statusMessage,  FlatPanelView? panel,  bool showAduGraph,  bool showExposureTimeline,  bool showSkyBrightness,  bool showFilterCards,  bool showHistogramOverlay)?  $default,) {final _that = this;
 switch (_that) {
 case _FlatWizardState() when $default != null:
-return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
+return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filterPresets,_that.currentFilterIndex,_that.currentFrameIndex,_that.isCapturing,_that.isExposing,_that.exposureStartTime,_that.currentExposureDuration,_that.aduHistory,_that.skyBrightnessHistory,_that.skyAduRate,_that.twilightMode,_that.lastImagePath,_that.lastImageData,_that.errorMessage,_that.warningMessage,_that.statusMessage,_that.panel,_that.showAduGraph,_that.showExposureTimeline,_that.showSkyBrightness,_that.showFilterCards,_that.showHistogramOverlay);case _:
   return null;
 
 }
@@ -791,7 +1085,7 @@ return $default(_that.mode,_that.globalSettings,_that.filterSettings,_that.filte
 @JsonSerializable()
 
 class _FlatWizardState implements FlatWizardState {
-  const _FlatWizardState({this.mode = FlatWizardMode.quick, this.globalSettings = const FlatWizardGlobalSettings(), final  List<FlatFilterSettings> filterSettings = const [], final  List<FlatFilterPreset> filterPresets = const [], this.currentFilterIndex = 0, this.currentFrameIndex = 0, this.isCapturing = false, this.isExposing = false, this.exposureStartTime, this.currentExposureDuration, final  List<AduMeasurement> aduHistory = const [], final  List<SkyBrightnessMeasurement> skyBrightnessHistory = const [], this.skyAduRate, this.twilightMode = TwilightMode.dusk, this.lastImagePath, @RuntimeOnlyValueConverter() this.lastImageData, this.errorMessage, this.warningMessage, this.statusMessage, this.showAduGraph = true, this.showExposureTimeline = true, this.showSkyBrightness = true, this.showFilterCards = true, this.showHistogramOverlay = false}): _filterSettings = filterSettings,_filterPresets = filterPresets,_aduHistory = aduHistory,_skyBrightnessHistory = skyBrightnessHistory;
+  const _FlatWizardState({this.mode = FlatWizardMode.quick, this.globalSettings = const FlatWizardGlobalSettings(), final  List<FlatFilterSettings> filterSettings = const [], final  List<FlatFilterPreset> filterPresets = const [], this.currentFilterIndex = 0, this.currentFrameIndex = 0, this.isCapturing = false, this.isExposing = false, this.exposureStartTime, this.currentExposureDuration, final  List<AduMeasurement> aduHistory = const [], final  List<SkyBrightnessMeasurement> skyBrightnessHistory = const [], this.skyAduRate, this.twilightMode = TwilightMode.dusk, this.lastImagePath, @RuntimeOnlyValueConverter() this.lastImageData, this.errorMessage, this.warningMessage, this.statusMessage, this.panel, this.showAduGraph = true, this.showExposureTimeline = true, this.showSkyBrightness = true, this.showFilterCards = true, this.showHistogramOverlay = false}): _filterSettings = filterSettings,_filterPresets = filterPresets,_aduHistory = aduHistory,_skyBrightnessHistory = skyBrightnessHistory;
   factory _FlatWizardState.fromJson(Map<String, dynamic> json) => _$FlatWizardStateFromJson(json);
 
 @override@JsonKey() final  FlatWizardMode mode;
@@ -851,6 +1145,8 @@ class _FlatWizardState implements FlatWizardState {
 @override final  String? warningMessage;
 /// Status message for progress display
 @override final  String? statusMessage;
+/// The flat panel a panel run drives; null when none is in use.
+@override final  FlatPanelView? panel;
 /// Visualization toggles
 @override@JsonKey() final  bool showAduGraph;
 @override@JsonKey() final  bool showExposureTimeline;
@@ -871,16 +1167,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FlatWizardState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other._filterSettings, _filterSettings)&&const DeepCollectionEquality().equals(other._filterPresets, _filterPresets)&&(identical(other.currentFilterIndex, currentFilterIndex) || other.currentFilterIndex == currentFilterIndex)&&(identical(other.currentFrameIndex, currentFrameIndex) || other.currentFrameIndex == currentFrameIndex)&&(identical(other.isCapturing, isCapturing) || other.isCapturing == isCapturing)&&(identical(other.isExposing, isExposing) || other.isExposing == isExposing)&&(identical(other.exposureStartTime, exposureStartTime) || other.exposureStartTime == exposureStartTime)&&(identical(other.currentExposureDuration, currentExposureDuration) || other.currentExposureDuration == currentExposureDuration)&&const DeepCollectionEquality().equals(other._aduHistory, _aduHistory)&&const DeepCollectionEquality().equals(other._skyBrightnessHistory, _skyBrightnessHistory)&&(identical(other.skyAduRate, skyAduRate) || other.skyAduRate == skyAduRate)&&(identical(other.twilightMode, twilightMode) || other.twilightMode == twilightMode)&&(identical(other.lastImagePath, lastImagePath) || other.lastImagePath == lastImagePath)&&const DeepCollectionEquality().equals(other.lastImageData, lastImageData)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.warningMessage, warningMessage) || other.warningMessage == warningMessage)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage)&&(identical(other.showAduGraph, showAduGraph) || other.showAduGraph == showAduGraph)&&(identical(other.showExposureTimeline, showExposureTimeline) || other.showExposureTimeline == showExposureTimeline)&&(identical(other.showSkyBrightness, showSkyBrightness) || other.showSkyBrightness == showSkyBrightness)&&(identical(other.showFilterCards, showFilterCards) || other.showFilterCards == showFilterCards)&&(identical(other.showHistogramOverlay, showHistogramOverlay) || other.showHistogramOverlay == showHistogramOverlay));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FlatWizardState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.globalSettings, globalSettings) || other.globalSettings == globalSettings)&&const DeepCollectionEquality().equals(other._filterSettings, _filterSettings)&&const DeepCollectionEquality().equals(other._filterPresets, _filterPresets)&&(identical(other.currentFilterIndex, currentFilterIndex) || other.currentFilterIndex == currentFilterIndex)&&(identical(other.currentFrameIndex, currentFrameIndex) || other.currentFrameIndex == currentFrameIndex)&&(identical(other.isCapturing, isCapturing) || other.isCapturing == isCapturing)&&(identical(other.isExposing, isExposing) || other.isExposing == isExposing)&&(identical(other.exposureStartTime, exposureStartTime) || other.exposureStartTime == exposureStartTime)&&(identical(other.currentExposureDuration, currentExposureDuration) || other.currentExposureDuration == currentExposureDuration)&&const DeepCollectionEquality().equals(other._aduHistory, _aduHistory)&&const DeepCollectionEquality().equals(other._skyBrightnessHistory, _skyBrightnessHistory)&&(identical(other.skyAduRate, skyAduRate) || other.skyAduRate == skyAduRate)&&(identical(other.twilightMode, twilightMode) || other.twilightMode == twilightMode)&&(identical(other.lastImagePath, lastImagePath) || other.lastImagePath == lastImagePath)&&const DeepCollectionEquality().equals(other.lastImageData, lastImageData)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.warningMessage, warningMessage) || other.warningMessage == warningMessage)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage)&&(identical(other.panel, panel) || other.panel == panel)&&(identical(other.showAduGraph, showAduGraph) || other.showAduGraph == showAduGraph)&&(identical(other.showExposureTimeline, showExposureTimeline) || other.showExposureTimeline == showExposureTimeline)&&(identical(other.showSkyBrightness, showSkyBrightness) || other.showSkyBrightness == showSkyBrightness)&&(identical(other.showFilterCards, showFilterCards) || other.showFilterCards == showFilterCards)&&(identical(other.showHistogramOverlay, showHistogramOverlay) || other.showHistogramOverlay == showHistogramOverlay));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,mode,globalSettings,const DeepCollectionEquality().hash(_filterSettings),const DeepCollectionEquality().hash(_filterPresets),currentFilterIndex,currentFrameIndex,isCapturing,isExposing,exposureStartTime,currentExposureDuration,const DeepCollectionEquality().hash(_aduHistory),const DeepCollectionEquality().hash(_skyBrightnessHistory),skyAduRate,twilightMode,lastImagePath,const DeepCollectionEquality().hash(lastImageData),errorMessage,warningMessage,statusMessage,showAduGraph,showExposureTimeline,showSkyBrightness,showFilterCards,showHistogramOverlay]);
+int get hashCode => Object.hashAll([runtimeType,mode,globalSettings,const DeepCollectionEquality().hash(_filterSettings),const DeepCollectionEquality().hash(_filterPresets),currentFilterIndex,currentFrameIndex,isCapturing,isExposing,exposureStartTime,currentExposureDuration,const DeepCollectionEquality().hash(_aduHistory),const DeepCollectionEquality().hash(_skyBrightnessHistory),skyAduRate,twilightMode,lastImagePath,const DeepCollectionEquality().hash(lastImageData),errorMessage,warningMessage,statusMessage,panel,showAduGraph,showExposureTimeline,showSkyBrightness,showFilterCards,showHistogramOverlay]);
 
 @override
 String toString() {
-  return 'FlatWizardState(mode: $mode, globalSettings: $globalSettings, filterSettings: $filterSettings, filterPresets: $filterPresets, currentFilterIndex: $currentFilterIndex, currentFrameIndex: $currentFrameIndex, isCapturing: $isCapturing, isExposing: $isExposing, exposureStartTime: $exposureStartTime, currentExposureDuration: $currentExposureDuration, aduHistory: $aduHistory, skyBrightnessHistory: $skyBrightnessHistory, skyAduRate: $skyAduRate, twilightMode: $twilightMode, lastImagePath: $lastImagePath, lastImageData: $lastImageData, errorMessage: $errorMessage, warningMessage: $warningMessage, statusMessage: $statusMessage, showAduGraph: $showAduGraph, showExposureTimeline: $showExposureTimeline, showSkyBrightness: $showSkyBrightness, showFilterCards: $showFilterCards, showHistogramOverlay: $showHistogramOverlay)';
+  return 'FlatWizardState(mode: $mode, globalSettings: $globalSettings, filterSettings: $filterSettings, filterPresets: $filterPresets, currentFilterIndex: $currentFilterIndex, currentFrameIndex: $currentFrameIndex, isCapturing: $isCapturing, isExposing: $isExposing, exposureStartTime: $exposureStartTime, currentExposureDuration: $currentExposureDuration, aduHistory: $aduHistory, skyBrightnessHistory: $skyBrightnessHistory, skyAduRate: $skyAduRate, twilightMode: $twilightMode, lastImagePath: $lastImagePath, lastImageData: $lastImageData, errorMessage: $errorMessage, warningMessage: $warningMessage, statusMessage: $statusMessage, panel: $panel, showAduGraph: $showAduGraph, showExposureTimeline: $showExposureTimeline, showSkyBrightness: $showSkyBrightness, showFilterCards: $showFilterCards, showHistogramOverlay: $showHistogramOverlay)';
 }
 
 
@@ -891,11 +1187,11 @@ abstract mixin class _$FlatWizardStateCopyWith<$Res> implements $FlatWizardState
   factory _$FlatWizardStateCopyWith(_FlatWizardState value, $Res Function(_FlatWizardState) _then) = __$FlatWizardStateCopyWithImpl;
 @override @useResult
 $Res call({
- FlatWizardMode mode, FlatWizardGlobalSettings globalSettings, List<FlatFilterSettings> filterSettings, List<FlatFilterPreset> filterPresets, int currentFilterIndex, int currentFrameIndex, bool isCapturing, bool isExposing, DateTime? exposureStartTime, double? currentExposureDuration, List<AduMeasurement> aduHistory, List<SkyBrightnessMeasurement> skyBrightnessHistory, double? skyAduRate, TwilightMode twilightMode, String? lastImagePath,@RuntimeOnlyValueConverter() Object? lastImageData, String? errorMessage, String? warningMessage, String? statusMessage, bool showAduGraph, bool showExposureTimeline, bool showSkyBrightness, bool showFilterCards, bool showHistogramOverlay
+ FlatWizardMode mode, FlatWizardGlobalSettings globalSettings, List<FlatFilterSettings> filterSettings, List<FlatFilterPreset> filterPresets, int currentFilterIndex, int currentFrameIndex, bool isCapturing, bool isExposing, DateTime? exposureStartTime, double? currentExposureDuration, List<AduMeasurement> aduHistory, List<SkyBrightnessMeasurement> skyBrightnessHistory, double? skyAduRate, TwilightMode twilightMode, String? lastImagePath,@RuntimeOnlyValueConverter() Object? lastImageData, String? errorMessage, String? warningMessage, String? statusMessage, FlatPanelView? panel, bool showAduGraph, bool showExposureTimeline, bool showSkyBrightness, bool showFilterCards, bool showHistogramOverlay
 });
 
 
-@override $FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings;
+@override $FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings;@override $FlatPanelViewCopyWith<$Res>? get panel;
 
 }
 /// @nodoc
@@ -908,7 +1204,7 @@ class __$FlatWizardStateCopyWithImpl<$Res>
 
 /// Create a copy of FlatWizardState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? globalSettings = null,Object? filterSettings = null,Object? filterPresets = null,Object? currentFilterIndex = null,Object? currentFrameIndex = null,Object? isCapturing = null,Object? isExposing = null,Object? exposureStartTime = freezed,Object? currentExposureDuration = freezed,Object? aduHistory = null,Object? skyBrightnessHistory = null,Object? skyAduRate = freezed,Object? twilightMode = null,Object? lastImagePath = freezed,Object? lastImageData = freezed,Object? errorMessage = freezed,Object? warningMessage = freezed,Object? statusMessage = freezed,Object? showAduGraph = null,Object? showExposureTimeline = null,Object? showSkyBrightness = null,Object? showFilterCards = null,Object? showHistogramOverlay = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? globalSettings = null,Object? filterSettings = null,Object? filterPresets = null,Object? currentFilterIndex = null,Object? currentFrameIndex = null,Object? isCapturing = null,Object? isExposing = null,Object? exposureStartTime = freezed,Object? currentExposureDuration = freezed,Object? aduHistory = null,Object? skyBrightnessHistory = null,Object? skyAduRate = freezed,Object? twilightMode = null,Object? lastImagePath = freezed,Object? lastImageData = freezed,Object? errorMessage = freezed,Object? warningMessage = freezed,Object? statusMessage = freezed,Object? panel = freezed,Object? showAduGraph = null,Object? showExposureTimeline = null,Object? showSkyBrightness = null,Object? showFilterCards = null,Object? showHistogramOverlay = null,}) {
   return _then(_FlatWizardState(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as FlatWizardMode,globalSettings: null == globalSettings ? _self.globalSettings : globalSettings // ignore: cast_nullable_to_non_nullable
@@ -928,7 +1224,8 @@ as TwilightMode,lastImagePath: freezed == lastImagePath ? _self.lastImagePath : 
 as String?,lastImageData: freezed == lastImageData ? _self.lastImageData : lastImageData ,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,warningMessage: freezed == warningMessage ? _self.warningMessage : warningMessage // ignore: cast_nullable_to_non_nullable
 as String?,statusMessage: freezed == statusMessage ? _self.statusMessage : statusMessage // ignore: cast_nullable_to_non_nullable
-as String?,showAduGraph: null == showAduGraph ? _self.showAduGraph : showAduGraph // ignore: cast_nullable_to_non_nullable
+as String?,panel: freezed == panel ? _self.panel : panel // ignore: cast_nullable_to_non_nullable
+as FlatPanelView?,showAduGraph: null == showAduGraph ? _self.showAduGraph : showAduGraph // ignore: cast_nullable_to_non_nullable
 as bool,showExposureTimeline: null == showExposureTimeline ? _self.showExposureTimeline : showExposureTimeline // ignore: cast_nullable_to_non_nullable
 as bool,showSkyBrightness: null == showSkyBrightness ? _self.showSkyBrightness : showSkyBrightness // ignore: cast_nullable_to_non_nullable
 as bool,showFilterCards: null == showFilterCards ? _self.showFilterCards : showFilterCards // ignore: cast_nullable_to_non_nullable
@@ -945,6 +1242,18 @@ $FlatWizardGlobalSettingsCopyWith<$Res> get globalSettings {
   
   return $FlatWizardGlobalSettingsCopyWith<$Res>(_self.globalSettings, (value) {
     return _then(_self.copyWith(globalSettings: value));
+  });
+}/// Create a copy of FlatWizardState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FlatPanelViewCopyWith<$Res>? get panel {
+    if (_self.panel == null) {
+    return null;
+  }
+
+  return $FlatPanelViewCopyWith<$Res>(_self.panel!, (value) {
+    return _then(_self.copyWith(panel: value));
   });
 }
 }

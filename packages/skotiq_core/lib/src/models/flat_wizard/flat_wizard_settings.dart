@@ -35,6 +35,19 @@ abstract class FlatWizardGlobalSettings with _$FlatWizardGlobalSettings {
     /// `_imageDownloadTimeout = Duration(seconds: 60)`. Increase for very
     /// large sensors or slow USB hubs.
     @Default(60) int imageDownloadTimeoutSeconds,
+
+    /// What lights quick and batch flats. Sky flats always use the sky. Null
+    /// until the operator picks one: then a connected flat panel is used, else
+    /// a light already on.
+    FlatLightSource? lightSource,
+
+    /// The exposure panel flats hold while the panel brightness is tuned, in
+    /// seconds. Exposure moves only when brightness alone cannot reach the
+    /// target.
+    @Default(1.0) double panelExposure,
+
+    /// Leave the cover closed after panel flats instead of opening it again.
+    @Default(false) bool leaveCoverClosed,
     // The calibration attempt limit lives in app settings
     // (`AppSettingsState.flatCalibrationAttempts`), so the host and every
     // linked client use one value and every flat path reads it.
@@ -77,6 +90,18 @@ abstract class FlatFilterSettings with _$FlatFilterSettings {
     /// Suggested exposure from history (informational)
     double? suggestedExposure,
 
+    /// The brightness and exposure of this filter's last panel flats, where
+    /// the next brightness search starts.
+    int? suggestedPanelBrightness,
+    double? suggestedPanelExposure,
+
+    /// The panel brightness this run found for the filter.
+    int? panelBrightness,
+
+    /// What the run chose for this filter, or why it could not, in plain
+    /// words.
+    String? note,
+
     /// Current calibrated exposure (set after tuning)
     double? calibratedExposure,
 
@@ -89,6 +114,15 @@ abstract class FlatFilterSettings with _$FlatFilterSettings {
 
   factory FlatFilterSettings.fromJson(Map<String, dynamic> json) =>
       _$FlatFilterSettingsFromJson(json);
+}
+
+/// What lights quick and batch flats.
+enum FlatLightSource {
+  /// The wizard drives the connected flat panel: cover, light and brightness.
+  panel,
+
+  /// A light the operator has already turned on; the wizard tunes exposure.
+  manual,
 }
 
 /// The filter name of a run with nothing in the light path: a camera with no

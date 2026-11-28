@@ -36,6 +36,48 @@ Map<String, dynamic> _$SkyBrightnessMeasurementToJson(
   'timestamp': instance.timestamp.toIso8601String(),
 };
 
+_FlatPanelView _$FlatPanelViewFromJson(Map<String, dynamic> json) =>
+    _FlatPanelView(
+      name: json['name'] as String,
+      cover:
+          $enumDecodeNullable(_$CoverStatusEnumMap, json['cover']) ??
+          CoverStatus.unknown,
+      light:
+          $enumDecodeNullable(_$CalibratorStatusEnumMap, json['light']) ??
+          CalibratorStatus.unknown,
+      brightness: (json['brightness'] as num?)?.toInt() ?? 0,
+      maxBrightness: (json['maxBrightness'] as num?)?.toInt() ?? 0,
+      activity: json['activity'] as String?,
+    );
+
+Map<String, dynamic> _$FlatPanelViewToJson(_FlatPanelView instance) =>
+    <String, dynamic>{
+      'name': instance.name,
+      'cover': _$CoverStatusEnumMap[instance.cover]!,
+      'light': _$CalibratorStatusEnumMap[instance.light]!,
+      'brightness': instance.brightness,
+      'maxBrightness': instance.maxBrightness,
+      'activity': instance.activity,
+    };
+
+const _$CoverStatusEnumMap = {
+  CoverStatus.notPresent: 'notPresent',
+  CoverStatus.closed: 'closed',
+  CoverStatus.moving: 'moving',
+  CoverStatus.open: 'open',
+  CoverStatus.unknown: 'unknown',
+  CoverStatus.error: 'error',
+};
+
+const _$CalibratorStatusEnumMap = {
+  CalibratorStatus.notPresent: 'notPresent',
+  CalibratorStatus.off: 'off',
+  CalibratorStatus.notReady: 'notReady',
+  CalibratorStatus.ready: 'ready',
+  CalibratorStatus.unknown: 'unknown',
+  CalibratorStatus.error: 'error',
+};
+
 _FlatWizardState _$FlatWizardStateFromJson(
   Map<String, dynamic> json,
 ) => _FlatWizardState(
@@ -89,6 +131,9 @@ _FlatWizardState _$FlatWizardStateFromJson(
   errorMessage: json['errorMessage'] as String?,
   warningMessage: json['warningMessage'] as String?,
   statusMessage: json['statusMessage'] as String?,
+  panel: json['panel'] == null
+      ? null
+      : FlatPanelView.fromJson(json['panel'] as Map<String, dynamic>),
   showAduGraph: json['showAduGraph'] as bool? ?? true,
   showExposureTimeline: json['showExposureTimeline'] as bool? ?? true,
   showSkyBrightness: json['showSkyBrightness'] as bool? ?? true,
@@ -119,6 +164,7 @@ Map<String, dynamic> _$FlatWizardStateToJson(_FlatWizardState instance) =>
       'errorMessage': instance.errorMessage,
       'warningMessage': instance.warningMessage,
       'statusMessage': instance.statusMessage,
+      'panel': instance.panel,
       'showAduGraph': instance.showAduGraph,
       'showExposureTimeline': instance.showExposureTimeline,
       'showSkyBrightness': instance.showSkyBrightness,

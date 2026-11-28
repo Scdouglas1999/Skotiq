@@ -21,6 +21,12 @@ _FlatWizardGlobalSettings _$FlatWizardGlobalSettingsFromJson(
   createFilterSubfolders: json['createFilterSubfolders'] as bool? ?? true,
   imageDownloadTimeoutSeconds:
       (json['imageDownloadTimeoutSeconds'] as num?)?.toInt() ?? 60,
+  lightSource: $enumDecodeNullable(
+    _$FlatLightSourceEnumMap,
+    json['lightSource'],
+  ),
+  panelExposure: (json['panelExposure'] as num?)?.toDouble() ?? 1.0,
+  leaveCoverClosed: json['leaveCoverClosed'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$FlatWizardGlobalSettingsToJson(
@@ -37,32 +43,42 @@ Map<String, dynamic> _$FlatWizardGlobalSettingsToJson(
   'createDateSubfolder': instance.createDateSubfolder,
   'createFilterSubfolders': instance.createFilterSubfolders,
   'imageDownloadTimeoutSeconds': instance.imageDownloadTimeoutSeconds,
+  'lightSource': _$FlatLightSourceEnumMap[instance.lightSource],
+  'panelExposure': instance.panelExposure,
+  'leaveCoverClosed': instance.leaveCoverClosed,
 };
 
-_FlatFilterSettings _$FlatFilterSettingsFromJson(Map<String, dynamic> json) =>
-    _FlatFilterSettings(
-      filterName: json['filterName'] as String,
-      filterPosition: (json['filterPosition'] as num).toInt(),
-      enabled: json['enabled'] as bool? ?? true,
-      gainOverride: (json['gainOverride'] as num?)?.toInt(),
-      offsetOverride: (json['offsetOverride'] as num?)?.toInt(),
-      histogramTargetOverride: (json['histogramTargetOverride'] as num?)
-          ?.toDouble(),
-      toleranceOverride: (json['toleranceOverride'] as num?)?.toDouble(),
-      minExposureOverride: (json['minExposureOverride'] as num?)?.toDouble(),
-      maxExposureOverride: (json['maxExposureOverride'] as num?)?.toDouble(),
-      frameCountOverride: (json['frameCountOverride'] as num?)?.toInt(),
-      suggestedExposure: (json['suggestedExposure'] as num?)?.toDouble(),
-      calibratedExposure: (json['calibratedExposure'] as num?)?.toDouble(),
-      capturedCount: (json['capturedCount'] as num?)?.toInt() ?? 0,
-      currentAdu: (json['currentAdu'] as num?)?.toDouble(),
-      status:
-          $enumDecodeNullable(
-            _$FilterCalibrationStatusEnumMap,
-            json['status'],
-          ) ??
-          FilterCalibrationStatus.pending,
-    );
+const _$FlatLightSourceEnumMap = {
+  FlatLightSource.panel: 'panel',
+  FlatLightSource.manual: 'manual',
+};
+
+_FlatFilterSettings _$FlatFilterSettingsFromJson(
+  Map<String, dynamic> json,
+) => _FlatFilterSettings(
+  filterName: json['filterName'] as String,
+  filterPosition: (json['filterPosition'] as num).toInt(),
+  enabled: json['enabled'] as bool? ?? true,
+  gainOverride: (json['gainOverride'] as num?)?.toInt(),
+  offsetOverride: (json['offsetOverride'] as num?)?.toInt(),
+  histogramTargetOverride: (json['histogramTargetOverride'] as num?)
+      ?.toDouble(),
+  toleranceOverride: (json['toleranceOverride'] as num?)?.toDouble(),
+  minExposureOverride: (json['minExposureOverride'] as num?)?.toDouble(),
+  maxExposureOverride: (json['maxExposureOverride'] as num?)?.toDouble(),
+  frameCountOverride: (json['frameCountOverride'] as num?)?.toInt(),
+  suggestedExposure: (json['suggestedExposure'] as num?)?.toDouble(),
+  suggestedPanelBrightness: (json['suggestedPanelBrightness'] as num?)?.toInt(),
+  suggestedPanelExposure: (json['suggestedPanelExposure'] as num?)?.toDouble(),
+  panelBrightness: (json['panelBrightness'] as num?)?.toInt(),
+  note: json['note'] as String?,
+  calibratedExposure: (json['calibratedExposure'] as num?)?.toDouble(),
+  capturedCount: (json['capturedCount'] as num?)?.toInt() ?? 0,
+  currentAdu: (json['currentAdu'] as num?)?.toDouble(),
+  status:
+      $enumDecodeNullable(_$FilterCalibrationStatusEnumMap, json['status']) ??
+      FilterCalibrationStatus.pending,
+);
 
 Map<String, dynamic> _$FlatFilterSettingsToJson(_FlatFilterSettings instance) =>
     <String, dynamic>{
@@ -77,6 +93,10 @@ Map<String, dynamic> _$FlatFilterSettingsToJson(_FlatFilterSettings instance) =>
       'maxExposureOverride': instance.maxExposureOverride,
       'frameCountOverride': instance.frameCountOverride,
       'suggestedExposure': instance.suggestedExposure,
+      'suggestedPanelBrightness': instance.suggestedPanelBrightness,
+      'suggestedPanelExposure': instance.suggestedPanelExposure,
+      'panelBrightness': instance.panelBrightness,
+      'note': instance.note,
       'calibratedExposure': instance.calibratedExposure,
       'capturedCount': instance.capturedCount,
       'currentAdu': instance.currentAdu,
