@@ -234,6 +234,10 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDisconnectDesc':
         'Return to connection screen to connect to a different server',
     'connectionConnectDesc': 'Open connection screen to connect to a server',
+    'connectionFullControl': 'Full control',
+    'connectionFullControlDesc':
+        'This link is for control only, so the imaging computer keeps its passwords, backups, plugins and folders from it. Pair again with a code to get full control.',
+    'connectionFullControlAsk': 'Ask for full control',
     'connectionDisconnectBlocked': 'Disconnect blocked: {error}',
     'connectionWorkLocally': 'Work locally',
     'connectionWorkLocallyDesc':
@@ -2065,6 +2069,10 @@ final Map<String, Map<String, String>> _localizedValues = {
         'Vuelve a la pantalla de conexión para conectar con otro servidor',
     'connectionConnectDesc':
         'Abre la pantalla de conexión para conectar con un servidor',
+    'connectionFullControl': 'Control total',
+    'connectionFullControlDesc':
+        'Este enlace es solo de control, así que el ordenador de captura no le deja ver sus contraseñas, copias de seguridad, complementos ni carpetas. Vuelve a vincularlo con un código para tener control total.',
+    'connectionFullControlAsk': 'Pedir control total',
     'connectionDisconnectBlocked': 'No se pudo desconectar: {error}',
     'connectionWorkLocally': 'Trabajar en local',
     'connectionWorkLocallyDesc':

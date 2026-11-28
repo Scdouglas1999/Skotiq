@@ -206,6 +206,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Current host and port for this Skotiq server',
     'Discovery',
     'Drive the equipment attached to this computer instead of a remote server',
+    'Full control',
     'Include the configured Alpaca server in automatic startup discovery',
     'Include the configured INDI server in automatic startup discovery',
     'INDI server address',
@@ -217,6 +218,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Remote features',
     'Server address',
     'Server status',
+    'This link is for control only, so the imaging computer keeps its passwords, backups, plugins and folders from it. Pair again with a code to get full control.',
     'Work locally',
   ],
   'darkroom': [
@@ -933,6 +935,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Query INDI on startup',
     'Reload this screen from the connected Skotiq host':
         'Refresh host settings',
+    'This link is for control only, so the imaging computer keeps its passwords, backups, plugins and folders from it. Pair again with a code to get full control.':
+        'Full control',
   },
   'end-of-night-calibration': {
     'A set the dark library already holds at the same':
