@@ -538,6 +538,11 @@ final class _LocalTransportConfigs implements NotificationTransportConfigs {
       _ref.read(pushNotificationServiceProvider).sendTestNotification();
 }
 
+/// The configs as [host] keeps them, for a test that stands in for the link.
+NotificationTransportConfigs linkedNotificationTransportConfigs(
+  HostNotifications host,
+) => _LinkedTransportConfigs(host);
+
 /// The configs of a linked host. A secret that is set reads as
 /// [credentialSetMarker]; a save sends only the secrets that differ from what
 /// was read, so one left as it read stays on the host as it is.

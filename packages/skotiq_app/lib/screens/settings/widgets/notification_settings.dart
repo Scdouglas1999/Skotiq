@@ -218,8 +218,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     final generation = ++_testGeneration;
     setState(() => _activeTest = _NotificationTest.push);
     try {
-      final pushService = ref.read(pushNotificationServiceProvider);
-      await pushService.sendTestNotification();
+      await ref.read(notificationTransportConfigsProvider).sendTestPush();
       if (mounted &&
           _isCurrentTest(authority, generation, _NotificationTest.push)) {
         context.showSuccessSnackBar(
@@ -604,23 +603,24 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                       },
                     ),
                   ),
-                  // The test is sent by this process's own broadcaster; the
-                  // imaging host has no route that sends one for a client.
-                  if (!isRemoteController)
-                    SettingRow(
-                      title: 'Send a test',
-                      subtitle: 'Sends a test to paired phones. If it does not '
-                          'arrive, the log says why.',
-                      trailing: SkotiqButton(
-                        label: 'Send test',
-                        variant: ButtonVariant.secondary,
-                        size: ButtonSize.small,
-                        isLoading: _activeTest == _NotificationTest.push,
-                        onPressed: (pushConfig.enabled && _activeTest == null)
-                            ? _testPushToMobile
-                            : null,
-                      ),
+                  // Sent by the imaging host's broadcaster, from here or
+                  // from a linked client.
+                  SettingRow(
+                    title: 'Send a test',
+                    subtitle: 'Sends a test to paired phones. If it does not '
+                        'arrive, the log says why.',
+                    trailing: SkotiqButton(
+                      label: 'Send test',
+                      variant: ButtonVariant.secondary,
+                      size: ButtonSize.small,
+                      isLoading: _activeTest == _NotificationTest.push,
+                      onPressed: (pushConfig.enabled &&
+                              !pushReadOnly &&
+                              _activeTest == null)
+                          ? _testPushToMobile
+                          : null,
                     ),
+                  ),
                 ],
               ),
             // A linked client cannot reach the host's keyring, so it edits

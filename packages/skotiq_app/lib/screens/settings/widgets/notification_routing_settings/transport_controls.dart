@@ -5,6 +5,19 @@ class _TransportsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A linked client edits Discord and Pushover above, through the settings
+    // the host keeps them in step with, and the MQTT broker with Home
+    // Assistant.
+    if (ref.watch(isRemoteClientProvider)) {
+      return const Column(
+        children: [
+          _EmailTransportSection(),
+          _WebhookTransportSection(),
+          _TelegramTransportSection(),
+          _HomeAssistantSection(),
+        ],
+      );
+    }
     return const Column(
       children: [
         _EmailTransportSection(),
@@ -440,8 +453,9 @@ class _TestSendButtonState extends ConsumerState<_TestSendButton> {
         res = NotificationResult.fail(
             prep.message ?? 'Fix the form before testing.');
       } else {
-        final router = ref.read(notificationRouterProvider);
-        res = await router.sendTest(widget.kind);
+        res = await ref
+            .read(notificationTransportConfigsProvider)
+            .sendTest(widget.kind);
       }
     } catch (_) {
       res = NotificationResult.fail('Test could not be completed.');

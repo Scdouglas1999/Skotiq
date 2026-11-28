@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/settings/widgets/notification_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
@@ -50,6 +51,19 @@ class _HostStore extends Mock implements HostRigSettings {
     List<String> remove = const [],
   }) async {
     rows.addAll(settings);
+  }
+}
+
+/// The host's test-push route.
+class _HostPush extends Mock implements HostNotifications {
+  int pushTests = 0;
+
+  @override
+  Future<NotificationResult> sendTestPush() async {
+    pushTests++;
+    return NotificationResult.fail(
+      'No push transport is listening. Start remote access before testing.',
+    );
   }
 }
 
@@ -145,6 +159,8 @@ void main() {
         backendProvider.overrideWith(
           (ref) => TestBackendNotifier(ref, remote),
         ),
+        // Not linked yet.
+        hostSettingsStoreProvider.overrideWithValue(null),
         appSettingsProvider.overrideWith(_LoadedAppSettings.new),
         pushNotificationConfigProvider.overrideWith(_StubPushConfig.new),
         remoteHomeAssistantHostSettingsProvider.overrideWith(
@@ -197,13 +213,20 @@ void main() {
     }
 
     expect(find.text('Set on the imaging computer'), findsNothing);
-    final guiding = find.ancestor(
-      of: find.text('Guiding lost'),
-      matching: find.byType(SettingRow),
+    // The routing matrix below has a row of the same name.
+    final guiding = find.descendant(
+      of: find.ancestor(
+        of: find.text('Push to phones'.toUpperCase()),
+        matching: find.byType(SettingsSection),
+      ),
+      matching: find.ancestor(
+        of: find.text('Guiding lost'),
+        matching: find.byType(SettingRow),
+      ),
     );
     expect(guiding, findsOneWidget);
-    expect(find.text('Send a test'), findsNothing,
-        reason: 'the host has no route that sends a test push');
+    expect(find.text('Send a test'), findsOneWidget,
+        reason: 'the host sends a test push for a linked client');
 
     final toggle = find.descendant(
       of: guiding,
@@ -328,5 +351,56 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(host.rows['push_notification_config'], isNull);
+  });
+
+  testWidgets('a linked phone has the host send the test push', (tester) async {
+    final remote = _MockNetworkBackend();
+    when(() => remote.eventStream).thenAnswer((_) => const Stream.empty());
+    final host = _HostStore();
+    final store = HostSettingsStore(host, () => const Stream.empty());
+    addTearDown(store.dispose);
+    final transports = _HostPush();
+
+    await pumpAppScreen(
+      tester,
+      const SingleChildScrollView(child: NotificationSettings()),
+      settle: false,
+      extraOverrides: [
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        backendProvider.overrideWith(
+          (ref) => TestBackendNotifier(ref, remote),
+        ),
+        hostSettingsStoreProvider.overrideWithValue(store),
+        notificationTransportConfigsProvider.overrideWith(
+          (ref) => linkedNotificationTransportConfigs(transports),
+        ),
+        appSettingsProvider.overrideWith(_LoadedAppSettings.new),
+        remoteHomeAssistantHostSettingsProvider.overrideWith(
+          (ref) async => null,
+        ),
+      ],
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    final button = find.descendant(
+      of: find.ancestor(
+        of: find.text('Send a test'),
+        matching: find.byType(SettingRow),
+      ),
+      matching: find.widgetWithText(SkotiqButton, 'Send test'),
+    );
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(transports.pushTests, 1);
+    expect(
+      find.textContaining('No push transport is listening'),
+      findsOneWidget,
+    );
   });
 }
