@@ -313,15 +313,14 @@ void main() {
     expect(history.single.binning, 1);
 
     // One store: Smart Night's panel flats read the same row.
-    final plan = await SmartNightFlatCoverage(flatHistoryDao: db.flatHistoryDao)
-        .resolve(
-          profile: const EquipmentProfileModel(
-            name: 'Rig',
-            defaultGain: 100,
-            filterNames: ['L'],
-          ),
-          filters: {'L'},
-        );
+    final plan = await SmartNightFlatCoverage.local(db.flatHistoryDao).resolve(
+      profile: const EquipmentProfileModel(
+        name: 'Rig',
+        defaultGain: 100,
+        filterNames: ['L'],
+      ),
+      filters: {'L'},
+    );
     expect(
       plan.perFilter['L']!.panelBrightness,
       state.filterSettings[0].panelBrightness,

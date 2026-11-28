@@ -176,9 +176,7 @@ void main() {
 
     setUp(() {
       database = SkotiqDatabase.forTesting(NativeDatabase.memory());
-      flatCoverage = SmartNightFlatCoverage(
-        flatHistoryDao: FlatHistoryDao(database),
-      );
+      flatCoverage = SmartNightFlatCoverage.local(FlatHistoryDao(database));
     });
 
     tearDown(() async {

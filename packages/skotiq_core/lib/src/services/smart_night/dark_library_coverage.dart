@@ -117,10 +117,41 @@ class SmartNightDarkLibraryMissing {
 /// Filters with NO prior calibration are returned in [SmartNightFlatPlan.uncalibratedFilters]
 /// so the builder can surface a loud "calibrate this filter once" reminder
 /// rather than silently shooting a wrong blind exposure.
-class SmartNightFlatCoverage {
-  final FlatHistoryDao flatHistoryDao;
+/// The newest panel flat calibration for a filter on a rig at a gain, or null
+/// when there is none.
+typedef LatestPanelFlat =
+    Future<SmartNightFlatExposure?> Function({
+      required String filter,
+      int? equipmentProfileId,
+      int? gain,
+    });
 
-  const SmartNightFlatCoverage({required this.flatHistoryDao});
+class SmartNightFlatCoverage {
+  /// Reads the imaging host's flat history.
+  final LatestPanelFlat latestPanelFlat;
+
+  const SmartNightFlatCoverage({required this.latestPanelFlat});
+
+  /// Coverage read from this computer's own flat history.
+  factory SmartNightFlatCoverage.local(FlatHistoryDao flatHistoryDao) =>
+      SmartNightFlatCoverage(
+        latestPanelFlat: ({required filter, equipmentProfileId, gain}) async {
+          final entry = await flatHistoryDao.findMostRecentMatch(
+            filterName: filter,
+            equipmentProfileId: equipmentProfileId,
+            gain: gain,
+            panelOnly: true,
+          );
+          if (entry == null) return null;
+          return SmartNightFlatExposure(
+            filterName: filter,
+            exposureSecs: entry.exposureTime,
+            panelBrightness: entry.panelBrightness,
+            histogramTargetPercent: entry.histogramTarget,
+            actualAdu: entry.actualAdu,
+          );
+        },
+      );
 
   /// Look up the calibrated flat exposure + panel brightness for each filter
   /// in [filters], matched to [profile] (and its default gain when present).
@@ -138,23 +169,16 @@ class SmartNightFlatCoverage {
     final uncalibrated = <String>[];
 
     for (final filter in filters) {
-      final entry = await flatHistoryDao.findMostRecentMatch(
-        filterName: filter,
+      final entry = await latestPanelFlat(
+        filter: filter,
         equipmentProfileId: profile.id,
         gain: profile.defaultGain,
-        panelOnly: true,
       );
-      if (entry == null || entry.exposureTime <= 0) {
+      if (entry == null || entry.exposureSecs <= 0) {
         uncalibrated.add(filter);
         continue;
       }
-      perFilter[filter] = SmartNightFlatExposure(
-        filterName: filter,
-        exposureSecs: entry.exposureTime,
-        panelBrightness: entry.panelBrightness,
-        histogramTargetPercent: entry.histogramTarget,
-        actualAdu: entry.actualAdu,
-      );
+      perFilter[filter] = entry;
     }
 
     uncalibrated.sort();
