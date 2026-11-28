@@ -67,6 +67,7 @@ pub fn notify_frame_saved(path: &str, frame_type: &str) {
         return;
     }
     if let Some(service) = SERVICE.get() {
+        service.note_run(skotiq_sequencer::executor_handle().active_sequence_run_id());
         service.notify_frame_saved(path);
     }
 }

@@ -806,6 +806,56 @@ async fn a_repeated_refusal_warns_once() {
         .is_some_and(|issue| issue.contains("Exposure differs")));
 }
 
+/// The warning is once per run: the same refusal in the next run warns again.
+#[tokio::test]
+async fn a_new_run_warns_again() {
+    use crate::event::equipment::EventSeverity;
+    let night = synthetic_night("refuse-per-run", 3, 12.0);
+    let (service, events) = open(&night.dir.join("store"));
+    service
+        .store()
+        .create("faint", definition(&night), selected_at_ms())
+        .unwrap();
+    let stars = star_field(Sensor::SMALL);
+    let offer = |name: &str, index: usize| {
+        let file = night.dir.join(name);
+        write(
+            &file,
+            &render_light(Sensor::SMALL, 2, 12.0, &stars),
+            &light_header(index, "L", 60.0),
+        );
+        service.ingest_now("faint", &path(&file)).unwrap()
+    };
+    service.note_run(Some(1));
+    offer("a1.fits", 10);
+    offer("a2.fits", 11);
+    service.note_run(Some(2));
+    offer("b1.fits", 12);
+    offer("b2.fits", 13);
+
+    let severities: Vec<EventSeverity> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.payload,
+                EventPayload::DepthLock(DepthLockEvent::EvidenceRejected { .. })
+            )
+        })
+        .map(|e| e.severity)
+        .collect();
+    assert_eq!(
+        severities,
+        vec![
+            EventSeverity::Warning,
+            EventSeverity::Info,
+            EventSeverity::Warning,
+            EventSeverity::Info,
+        ]
+    );
+}
+
 /// Scenario 6: the queue is bounded and sheds with an explanation instead
 /// of blocking the capture path; the worker itself is never starved by the
 /// producer. A current-thread runtime never polls the worker until the
