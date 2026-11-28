@@ -41,10 +41,10 @@ Future<PlateSolveResult> apiPlateSolveNear({
 PlateSolverDetection apiPlatesolveDetect() =>
     RustLib.instance.api.crateApiPlateSolveApiPlatesolveDetect();
 
-/// Run the supplied solver binary with `--help` to confirm it's healthy.
-/// Returns a `PlateSolverInfo` with the detected flavour and version banner,
-/// or a `SkotiqError` if the binary is missing / fails to spawn / exits
-/// with non-zero status and empty output.
+/// Run the supplied solver binary with `--help` to confirm it is a plate
+/// solver that runs. Returns a `PlateSolverInfo` with the detected flavour and
+/// version banner, or a `SkotiqError` if the binary is missing, fails to
+/// start, or its help names neither ASTAP nor Astrometry.net.
 Future<PlateSolverInfo> apiPlatesolveVerify({required String executablePath}) =>
     RustLib.instance.api.crateApiPlateSolveApiPlatesolveVerify(
       executablePath: executablePath,

@@ -461,12 +461,30 @@ pub enum SolverVerifyError {
     Missing(PathBuf),
     #[error("failed to verify solver `{path}`: {message}")]
     Execution { path: PathBuf, message: String },
-    #[error("solver `{path}` exited with status {status} on `--help`. stderr: {stderr}")]
-    NonZeroExit {
+    #[error("{}", not_a_solver_text(path, *status, output.as_deref()))]
+    NotASolver {
         path: PathBuf,
-        status: i32,
-        stderr: String,
+        /// The exit status of `--help`; None when a signal ended it.
+        status: Option<i32>,
+        /// The first line it printed, if it printed anything.
+        output: Option<String>,
     },
+}
+
+fn not_a_solver_text(path: &Path, status: Option<i32>, output: Option<&str>) -> String {
+    let exit = match status {
+        Some(0) => "exited normally".to_string(),
+        Some(code) => format!("exited with status {code}"),
+        None => "was ended by a signal".to_string(),
+    };
+    let said = match output {
+        Some(line) => format!("its help says \"{line}\""),
+        None => "it printed nothing".to_string(),
+    };
+    format!(
+        "`{}` is not ASTAP or Astrometry.net's solve-field: on `--help` it {exit}, and {said}",
+        path.display()
+    )
 }
 
 /// Exec the solver with `--help` to confirm the binary actually works.
@@ -501,46 +519,58 @@ fn verify_solver_with_timeout(
         },
     )?;
 
-    // Why allow non-zero: some builds of ASTAP exit 1 on `--help` after
-    // writing the usage banner. Require *some* output before we treat the
-    // result as healthy.
+    // Some builds of ASTAP exit 1 on `--help` after writing their help, so
+    // the exit status alone does not tell. The help text has to name the
+    // solver, beyond the program's own name a usage line echoes back
+    // (`/bin/false --help` prints "Usage: /bin/false ..." and exits 1).
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let banner: Option<String> = stdout
+    let path_text = path.to_string_lossy();
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned());
+    let solver_line = stdout
         .lines()
         .chain(stderr.lines())
         .map(str::trim)
-        .find(|line| !line.is_empty())
-        .map(str::to_string);
-
-    let banner = match banner {
-        Some(b) => b,
-        None => {
-            // No output at all on either stream — that's almost certainly a
-            // broken binary, even if it exited zero. Surface as a non-zero
-            // exit so the UI shows the underlying status.
-            return Err(SolverVerifyError::NonZeroExit {
-                path: path.to_path_buf(),
-                status: output.status.code().unwrap_or(-1),
-                stderr: stderr.to_string(),
-            });
-        }
+        .find_map(|line| {
+            let mut own_words = line.replace(path_text.as_ref(), "");
+            if let Some(name) = &file_name {
+                own_words = own_words.replace(name.as_str(), "");
+            }
+            solver_flavour(&own_words).map(|flavour| (flavour, line.to_string()))
+        });
+    let Some((flavour, banner)) = solver_line else {
+        return Err(SolverVerifyError::NotASolver {
+            path: path.to_path_buf(),
+            status: output.status.code(),
+            output: stdout
+                .lines()
+                .chain(stderr.lines())
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .map(str::to_string),
+        });
     };
-
-    let lower = banner.to_ascii_lowercase();
-    let flavour = if lower.contains("astap") {
-        "ASTAP".to_string()
-    } else if lower.contains("astrometry") || lower.contains("solve-field") {
-        "Astrometry.net".to_string()
-    } else {
-        "Unknown".to_string()
-    };
+    let flavour = flavour.to_string();
 
     Ok(SolverInfo {
         path: path.to_path_buf(),
         flavour,
         version_line: banner,
     })
+}
+
+/// The plate solver a line of `--help` output names, if any.
+fn solver_flavour(line: &str) -> Option<&'static str> {
+    let lower = line.to_ascii_lowercase();
+    if lower.contains("astap") {
+        Some("ASTAP")
+    } else if lower.contains("astrometry") || lower.contains("solve-field") {
+        Some("Astrometry.net")
+    } else {
+        None
+    }
 }
 
 /// Frame height in pixels, read straight off the primary FITS header so sizing
@@ -2464,6 +2494,65 @@ mod tests {
         let info = super::verify_solver_with_timeout(&script, 1).unwrap();
         assert_eq!(info.flavour, "ASTAP");
         assert_eq!(info.version_line, "ASTAP test CLI");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A program that prints a usage line but is no plate solver (`/bin/false`
+    /// prints its own usage and exits 1 on `--help`; a script that echoes
+    /// prints anything) does not verify; ASTAP's and solve-field's own help
+    /// text does, whatever the program file is called.
+    #[cfg(unix)]
+    #[test]
+    fn verify_solver_accepts_only_a_plate_solvers_help() {
+        let _fixtures = lock_script_fixtures();
+        let dir = std::env::temp_dir().join(format!(
+            "skotiq-verify-kind-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let astap_dir = dir.join("astap");
+        std::fs::create_dir_all(&astap_dir).unwrap();
+        let verify = |name: &str, body: &str| {
+            let script = astap_dir.join(name);
+            std::fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
+            make_executable(&script);
+            super::verify_solver_with_timeout(&script, 5)
+        };
+
+        let like_false = verify(
+            "astap_cli",
+            "echo \"Usage: $0 [ignored command line arguments]\"; exit 1",
+        );
+        assert!(like_false.is_err(), "{like_false:?}");
+        let echoes = verify("solver", "echo 'hello'");
+        assert!(echoes.is_err(), "{echoes:?}");
+
+        let astap = verify(
+            "astap_cli",
+            "echo 'ASTAP astrometric solver version CLI-2026.07.16'; echo 'Usage:'",
+        )
+        .unwrap();
+        assert_eq!(astap.flavour, "ASTAP");
+        assert_eq!(
+            astap.version_line,
+            "ASTAP astrometric solver version CLI-2026.07.16"
+        );
+        let astap_exit_1 = verify(
+            "astap",
+            "echo; echo 'ASTAP astrometric solver version 2024.01.01'; exit 1",
+        )
+        .unwrap();
+        assert_eq!(astap_exit_1.flavour, "ASTAP");
+        let solve_field = verify(
+            "solve-field",
+            "echo \"Usage:   $0 [options]  [<image-file-1> ...]\"; \
+             echo '  --backend-config <filename>: use this config file for the \"astrometry-engine\" program'",
+        )
+        .unwrap();
+        assert_eq!(solve_field.flavour, "Astrometry.net");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

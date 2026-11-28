@@ -234,10 +234,10 @@ pub fn api_platesolve_detect() -> Result<PlateSolverDetection, SkotiqError> {
     })
 }
 
-/// Run the supplied solver binary with `--help` to confirm it's healthy.
-/// Returns a `PlateSolverInfo` with the detected flavour and version banner,
-/// or a `SkotiqError` if the binary is missing / fails to spawn / exits
-/// with non-zero status and empty output.
+/// Run the supplied solver binary with `--help` to confirm it is a plate
+/// solver that runs. Returns a `PlateSolverInfo` with the detected flavour and
+/// version banner, or a `SkotiqError` if the binary is missing, fails to
+/// start, or its help names neither ASTAP nor Astrometry.net.
 pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo, SkotiqError> {
     use std::path::Path;
     let path = Path::new(&executable_path);
