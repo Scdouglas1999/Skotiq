@@ -280,6 +280,8 @@ class DeviceService {
   /// [attempts] is shared with whatever else writes device slots (see
   /// `connectAttemptsProvider`). [hostDevices] and [hostLink] are the linked
   /// host's, or null where the devices are this process's own.
+  /// [autofocusSucceeded] hears of every autofocus sweep that succeeded
+  /// outside a plan's own steps (see [noteManualAutofocusSucceeded]).
   DeviceService(
     this._ref,
     this._backend, {
@@ -287,9 +289,11 @@ class DeviceService {
     HostDeviceControl? hostDevices,
     HostLink? hostLink,
     NotificationRouter Function()? notices,
+    void Function()? autofocusSucceeded,
   }) : _attempts = attempts ?? ConnectAttempts(),
        _hostDevices = hostDevices,
-       _notices = notices {
+       _notices = notices,
+       _autofocusSucceeded = autofocusSucceeded {
     _temperaturePoller = CameraTemperaturePoller(
       ref: _ref,
       backend: _backend,
@@ -643,6 +647,13 @@ class DeviceService {
     ),
   );
   Future<void> cancelAutofocus() => _trackInFlight(_cancelAutofocus);
+
+  final void Function()? _autofocusSucceeded;
+
+  /// An autofocus sweep this process ran outside a plan's own steps succeeded:
+  /// one an operator started here, or one the imaging host ran for a linked
+  /// client.
+  void noteManualAutofocusSucceeded() => _autofocusSucceeded?.call();
 
   /// Consult the focus model before an autofocus sweep the imaging host runs
   /// for a companion, and return the callback that trains the model on the

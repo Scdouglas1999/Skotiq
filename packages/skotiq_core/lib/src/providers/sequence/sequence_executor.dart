@@ -165,6 +165,21 @@ class SequenceExecutor {
     logger: () => _logger,
   );
 
+  /// Count an autofocus sweep that succeeded outside the plan's own steps
+  /// while this host's run is under way: the run held for it (a manual
+  /// autofocus pauses the run), so it is one of the run's autofocus runs. A
+  /// linked client leaves the count to the host, which ran the sweep.
+  void recordManualAutofocus() {
+    if (_hostRun != null) return;
+    final state = _ref.read(sequenceExecutionStateProvider);
+    if (state != SequenceExecutionState.running &&
+        state != SequenceExecutionState.paused) {
+      return;
+    }
+    _stats.update((stats) => stats.recordAutofocus());
+    _ref.read(sessionStateProvider.notifier).incrementAutofocusCount();
+  }
+
   /// True once this executor's feed has activated a sequence Live Stacking
   /// node and has not deactivated it. An operator-owned stack never sets it.
   bool _sequenceLiveStackArmed = false;

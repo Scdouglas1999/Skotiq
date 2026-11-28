@@ -79,6 +79,60 @@ void main() {
     },
   );
 
+  test(
+    'an autofocus a client asks for during a run counts as the run\'s',
+    () async {
+      final backend = _PendingAutofocusBackend();
+      final container = ProviderContainer(
+        overrides: [
+          backendProvider.overrideWith(
+            (ref) => _TestBackendNotifier(ref, backend),
+          ),
+          _memoryDatabase(),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(runRecordProvider.notifier)
+        ..setStats(SequenceRunStats())
+        ..setLifecycle(SequenceExecutionState.paused);
+      final jobs = JobManager(emitEvent: (_) {});
+      addTearDown(jobs.dispose);
+      final handlers = DeviceHandlers(container, jobManager: jobs);
+
+      final response = await handlers.handleAutofocusStart(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/api/focuser/autofocus/start'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({
+            'deviceId': 'native:focuser:1',
+            'cameraId': 'native:camera:1',
+            'exposureTime': 2.0,
+            'stepSize': 50,
+            'stepsOut': 4,
+          }),
+        ),
+      );
+      final jobId =
+          (jsonDecode(await response.readAsString()) as Map)['jobId'] as String;
+      await _pumpUntil(() => jobs.get(jobId)?.state == JobState.running);
+      backend.pending.complete(
+        const AutofocusResult(
+          bestPosition: 25070,
+          bestHfr: 2.1,
+          focusData: [],
+          method: 'VCurve',
+          timestamp: 0,
+          curveFitQuality: 0.98,
+          backlashApplied: false,
+        ),
+      );
+      await _pumpUntil(() => jobs.get(jobId)?.state == JobState.succeeded);
+
+      expect(container.read(liveSequenceStatsProvider)!.autofocusRuns, 1);
+    },
+  );
+
   // Owner decision 2026-10-06: autofocus star selection is on. An API caller
   // that leaves it out gets the brightest 10 stars, the same as a profile
   // that never set it; counting every detection read the owner's in-focus
