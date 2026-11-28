@@ -2,11 +2,15 @@
 // in the row's units, and only a successful one is written.
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/src/models/backend/host_mutation_event.dart';
+import 'package:skotiq_core/src/services/host_mutation_event_hub.dart';
 
 void main() {
   late SkotiqDatabase db;
@@ -88,4 +92,79 @@ void main() {
     expect(settled, isTrue);
     await tracker.settled('/c/other.fits');
   });
+
+  test(
+    'a background solve kept on a row announces the changed frame',
+    () async {
+      final id = await insert('/c/B_0090.fits');
+      final hub = HostMutationEventHub();
+      addTearDown(hub.dispose);
+      final announced = <Map<String, dynamic>>[];
+      final sub = hub.stream.listen((e) => announced.add(e.data));
+      addTearDown(sub.cancel);
+
+      await keepBackgroundSolve(
+        db.imagesDao,
+        FrameRegistrationTracker(),
+        hub,
+        '/c/B_0090.fits',
+        _solve(),
+        onError: (e) => fail('$e'),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect((await db.imagesDao.getImageById(id))!.isPlateSolved, isTrue);
+      expect(announced, [
+        {
+          'entityType': HostMutationEntity.capturedImage,
+          'action': HostMutationAction.updated,
+          'entityId': '$id',
+        },
+      ]);
+    },
+  );
+
+  test('a failed background solve announces nothing', () async {
+    await insert('/c/B_0091.fits');
+    final hub = HostMutationEventHub();
+    addTearDown(hub.dispose);
+    final announced = <Object>[];
+    final sub = hub.stream.listen(announced.add);
+    addTearDown(sub.cancel);
+
+    await keepBackgroundSolve(
+      db.imagesDao,
+      FrameRegistrationTracker(),
+      hub,
+      '/c/B_0091.fits',
+      _solve(success: false),
+      onError: (e) => fail('$e'),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(announced, isEmpty);
+  });
 }
+
+bridge.PlateSolveResult _solve({bool success = true}) =>
+    bridge.PlateSolveResult(
+      success: success,
+      ra: 83.82,
+      dec: -5.39,
+      rotation: 0,
+      pixelScale: 0.72,
+      fieldWidth: 2,
+      fieldHeight: 1.5,
+      solveTimeSecs: 0,
+      cd11: 0,
+      cd12: 0,
+      cd21: 0,
+      cd22: 0,
+      sipAOrder: 0,
+      sipBOrder: 0,
+      sipACoeffs: Float64List(0),
+      sipBCoeffs: Float64List(0),
+      sipApOrder: 0,
+      sipBpOrder: 0,
+      sipApCoeffs: Float64List(0),
+      sipBpCoeffs: Float64List(0),
+    );

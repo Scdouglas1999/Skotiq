@@ -12,6 +12,9 @@ import '../models/imaging/sip_terms.dart';
 import '../services/wcs/plate_solve_data_from_result.dart'
     show PlateSolveResultWcs;
 import '../backend/remote_host.dart';
+import '../models/backend/host_mutation_event.dart';
+import '../services/host_mutation_event_hub.dart';
+import 'host_mutation_event_provider.dart';
 import 'backend_provider.dart';
 import 'database_provider.dart';
 import 'logging_service_provider.dart';
@@ -111,32 +114,59 @@ final backgroundSolveRecorderProvider = Provider<BackgroundSolveRecorder>((
   final dao = ref.watch(imagesDaoProvider);
   final tracker = ref.watch(frameRegistrationTrackerProvider);
   final logger = ref.watch(loggingServiceProvider);
-  return (filePath, result) async {
-    if (!result.success) return;
-    try {
-      await tracker.settled(filePath);
-      await writeFrameSolveToRow(
-        dao,
-        filePath,
-        raDegrees: result.ra,
-        decDegrees: result.dec,
-        rotationDegrees: result.rotation,
-        pixelScaleArcsec: result.pixelScale,
-        cd1_1: result.cd11,
-        cd1_2: result.cd12,
-        cd2_1: result.cd21,
-        cd2_2: result.cd22,
-        sip: encodeSolvedSip(result.sipTerms),
-      );
-    } catch (e) {
-      logger.warning(
-        'Could not save the background solve of $filePath with its frame '
-        'record: $e',
-        source: 'FrameAutoSolver',
-      );
-    }
-  };
+  return (filePath, result) => keepBackgroundSolve(
+    dao,
+    tracker,
+    ref.read(hostMutationEventHubProvider),
+    filePath,
+    result,
+    onError: (e) => logger.warning(
+      'Could not save the background solve of $filePath with its frame '
+      'record: $e',
+      source: 'FrameAutoSolver',
+    ),
+  );
 });
+
+/// Keeps a successful [result] on the row of the frame at [filePath] and
+/// announces the changed row on [hub], so the host's own views and every
+/// linked client read the frame's solve again.
+Future<void> keepBackgroundSolve(
+  ImagesDao dao,
+  FrameRegistrationTracker tracker,
+  HostMutationEventHub hub,
+  String filePath,
+  bridge.PlateSolveResult result, {
+  required void Function(Object error) onError,
+}) async {
+  if (!result.success) return;
+  try {
+    await tracker.settled(filePath);
+    final written = await writeFrameSolveToRow(
+      dao,
+      filePath,
+      raDegrees: result.ra,
+      decDegrees: result.dec,
+      rotationDegrees: result.rotation,
+      pixelScaleArcsec: result.pixelScale,
+      cd1_1: result.cd11,
+      cd1_2: result.cd12,
+      cd2_1: result.cd21,
+      cd2_2: result.cd22,
+      sip: encodeSolvedSip(result.sipTerms),
+    );
+    if (!written) return;
+    final row = await dao.getLatestImageByFilePath(filePath);
+    if (row == null) return;
+    hub.publish(
+      entityType: HostMutationEntity.capturedImage,
+      action: HostMutationAction.updated,
+      entityId: '${row.id}',
+    );
+  } catch (e) {
+    onError(e);
+  }
+}
 
 /// Records on the frame's `captured_images` row that a background solve ran
 /// and found no solution, so solve-rate statistics count it as attempted.
