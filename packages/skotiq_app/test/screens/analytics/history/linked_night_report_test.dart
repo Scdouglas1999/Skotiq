@@ -68,7 +68,9 @@ void main() {
     WidgetTester tester, {
     required bool adminAccess,
     bool workbench = false,
+    ValueNotifier<int>? night,
   }) async {
+    final sessionId = night ?? ValueNotifier(42);
     tester.view.physicalSize = const Size(1200, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -101,7 +103,11 @@ void main() {
         child: MaterialApp(
           theme: SkotiqTheme.dark,
           home: Scaffold(
-            body: NightReviewView(sessionId: 42, workbench: workbench),
+            body: ValueListenableBuilder<int>(
+              valueListenable: sessionId,
+              builder: (_, id, __) =>
+                  NightReviewView(sessionId: id, workbench: workbench),
+            ),
           ),
         ),
       ),
@@ -153,5 +159,19 @@ void main() {
 
     expect(find.text('Open this on the imaging host'), findsOneWidget);
     expect(reports.asked, isEmpty);
+  });
+
+  testWidgets('another night on the same page reads that night', (
+    tester,
+  ) async {
+    final night = ValueNotifier(42);
+    final reports = await pumpLinked(tester, adminAccess: true, night: night);
+
+    night.value = 43;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(reports.asked.last, (sessionId: 43, recompute: false));
   });
 }

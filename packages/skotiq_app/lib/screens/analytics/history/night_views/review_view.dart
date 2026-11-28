@@ -99,7 +99,11 @@ class _NightReviewViewState extends ConsumerState<NightReviewView> {
       // The host builds the night's report for a linked client; the subs and
       // masters the Workbench edits stay on the host.
       if (!widget.workbench && ref.watch(hostSettingsStoreProvider) != null) {
-        return LinkedNightReport(sessionId: widget.sessionId);
+        // Keyed: another night on the same page is another report.
+        return LinkedNightReport(
+          key: ValueKey(widget.sessionId),
+          sessionId: widget.sessionId,
+        );
       }
       return const EmptyState(
         icon: SkotiqIcons.device,
