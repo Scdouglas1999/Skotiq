@@ -51,11 +51,12 @@ void _applySequencerStatus(
   ProviderContainer container,
   SequencerStatus status,
 ) {
-  // Why the host's guiding is stopped. Live StopReason events carry it too,
-  // but only to a client that was listening when it was set: one that joined
-  // during a tracking-limit hold read "Guider needs a look" with no reason.
-  container.read(guidingStopReasonProvider.notifier).state =
-      status.guidingStopReason;
+  // Why the host's guiding is stopped, for a client its guider channel has
+  // not told yet (one that joined during a tracking-limit hold read "Guider
+  // needs a look" with no reason). The guider channel owns the reason: a run
+  // status never replaces or clears the one it gave.
+  final stopReason = container.read(guidingStopReasonProvider.notifier);
+  stopReason.state ??= status.guidingStopReason;
   container
       .read(runRecordProvider.notifier)
       .setHeldByAction(status.heldByAction);

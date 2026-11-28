@@ -73,10 +73,29 @@ final phd2StateProvider = StateProvider<Phd2State>((ref) {
 final starLostEventProvider = StateProvider<DateTime?>((ref) => null);
 
 /// Why the guider is stopped or held, as the native layer names it (the
-/// guider status's `stopReason`); null while guiding runs. Kept from the
-/// guider's StopReason events, so a planned stop (autofocus, a flip, a
-/// tracking-limit hold) is never shown as lost guiding.
-final guidingStopReasonProvider = StateProvider<String?>((ref) => null);
+/// guider status's `stopReason`); null while guiding runs. A planned stop
+/// (autofocus, a flip, a tracking-limit hold) is never shown as lost guiding.
+///
+/// The one owner of the reason. On the host it follows the guider's own
+/// StopReason and GuidingStarted events, which PHD2 and the built-in guider
+/// both publish, whether or not a guiding screen is built (a headless host
+/// builds none). A linked client is given it by the host's guider channel.
+final guidingStopReasonProvider = StateProvider<String?>((ref) {
+  if (ref.watch(backendProvider.select((b) => b.ownsDeviceBridge))) {
+    final events = ref.read(backendProvider).eventStream.listen((event) {
+      switch (guidingEventOf(event)) {
+        case GuidingEvent_StopReason(:final reason):
+          ref.controller.state = reason;
+        case GuidingEvent_GuidingStarted():
+          ref.controller.state = null;
+        default:
+          break;
+      }
+    });
+    ref.onDispose(events.cancel);
+  }
+  return null;
+});
 
 /// When PHD2 last gave up waiting for the guider to settle, and its words.
 /// A settle that runs out is not a lost star: the star may still be locked.

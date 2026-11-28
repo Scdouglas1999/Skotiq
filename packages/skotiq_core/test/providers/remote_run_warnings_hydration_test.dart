@@ -7,6 +7,7 @@
 // host's run-record channel; this pins that too.
 
 import 'dart:async';
+import 'dart:io' show SocketException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,8 @@ SequencerStatus _pausedStatus({
 Future<ProviderContainer> _hydrate(
   SequencerStatus status, {
   String? guiderStopReason,
+  bool guiderConnected = true,
+  bool guiderChannel = true,
 }) async {
   final events = StreamController<SkotiqEvent>.broadcast();
   final backend = _MockNetworkBackend();
@@ -65,17 +68,21 @@ Future<ProviderContainer> _hydrate(
   when(() => backend.isAuthTokenRejected).thenReturn(false);
   when(() => backend.eventStream).thenAnswer((_) => events.stream);
   when(() => backend.sequencerGetStatus()).thenAnswer((_) async => status);
+  var revision = 0;
   when(() => backend.getHostRuntimeState()).thenAnswer(
     (_) async => [
-      HostRuntimeUpdate(
-        channel: 'guiderStatus',
-        revision: 1,
-        value: {
-          'deviceId': 'phd2_guider',
-          'state': 'stopped',
-          'stopReason': guiderStopReason,
-        },
-      ),
+      if (guiderChannel)
+        HostRuntimeUpdate(
+          channel: 'guiderStatus',
+          revision: ++revision,
+          value: guiderConnected
+              ? {
+                  'deviceId': 'phd2_guider',
+                  'state': 'stopped',
+                  'stopReason': guiderStopReason,
+                }
+              : null,
+        ),
       // The run's vitals as the host's run-record channel carries them.
       HostRuntimeUpdate(
         channel: runRecordChannelKey,
@@ -120,13 +127,14 @@ void main() {
   });
 
   test('the host run status sets why guiding is stopped', () async {
-    final container = await _hydrate(_pausedStatus());
+    // The host's guider channel has not reached this client yet.
+    final container = await _hydrate(_pausedStatus(), guiderChannel: false);
 
     expect(container.read(guidingStopReasonProvider), 'tracking_limit_hold');
   });
 
   test(
-    'the host run status clears the reason once guiding runs again',
+    "the host guider's status clears the reason once guiding runs again",
     () async {
       final container = await _hydrate(_pausedStatus(guidingStopReason: null));
       container.read(guidingStopReasonProvider.notifier).state = 'autofocus';
@@ -137,6 +145,26 @@ void main() {
       );
 
       expect(container.read(guidingStopReasonProvider), isNull);
+    },
+  );
+
+  test(
+    'a host run status with no reason leaves the one the guider gave',
+    () async {
+      final container = await _hydrate(
+        _pausedStatus(guidingStopReason: null),
+        guiderStopReason: 'run_failed',
+      );
+      expect(container.read(guidingStopReasonProvider), 'run_failed');
+
+      // The next re-read gets the run status but not the guider's.
+      final backend = container.read(backendProvider) as NetworkBackend;
+      when(
+        () => backend.getHostRuntimeState(),
+      ).thenThrow(const SocketException('unreachable'));
+      await hydrateRemoteSessionState(container, backend);
+
+      expect(container.read(guidingStopReasonProvider), 'run_failed');
     },
   );
 

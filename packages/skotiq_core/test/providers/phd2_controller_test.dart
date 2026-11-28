@@ -197,12 +197,13 @@ void main() {
   test('the reason guiding is stopped follows the guider', () async {
     final events = StreamController<SkotiqEvent>.broadcast();
     addTearDown(events.close);
-    final backend = _MockBackend();
+    final backend = _MockFfiBackend();
     when(() => backend.eventStream).thenAnswer((_) => events.stream);
     final container = _container(backend);
     addTearDown(container.dispose);
     _markConnected(container);
     container.read(phd2ControllerProvider);
+    container.listen(guidingStopReasonProvider, (_, _) {});
 
     events
       ..add(_guidingEvent('StopReason', {'reason': 'autofocus'}))
