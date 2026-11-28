@@ -69,10 +69,13 @@ impl IndiSwitchDevice {
         self.get_switch_properties().await.len()
     }
 
-    /// Get all switches with their current state
+    /// Get all switches with their current state, ordered by property name
+    /// and then as the driver defined the elements. The client keeps
+    /// properties unordered, and a switch is addressed by its index.
     pub async fn get_all_switches(&self) -> Vec<IndiSwitchInfo> {
         let client = self.client.read().await;
-        let all_props = client.get_properties(&self.device_name).await;
+        let mut all_props = client.get_properties(&self.device_name).await;
+        all_props.sort_by(|a, b| a.name.cmp(&b.name));
         let mut switches = Vec::new();
 
         for prop in all_props {
