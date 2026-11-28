@@ -22,6 +22,8 @@ import '../models/flat_wizard/flat_wizard_settings.dart';
 import '../models/flat_wizard/flat_exposure_calculator.dart';
 import '../services/flat_exposure_follower.dart';
 import '../services/flat_panel.dart';
+import '../services/smart_night/dark_library_coverage.dart'
+    show SmartNightFlatCoverage, SmartNightFlatExposure;
 import '../services/frame_identity.dart';
 import 'settings_provider.dart';
 import '../services/flat_wizard_service.dart';
@@ -62,6 +64,32 @@ final flatPanelAvailableProvider = Provider<bool>((ref) {
       panel.deviceId != null &&
       panel.hasCalibrator;
 });
+
+/// The panel flats a Smart Night plan reuses, read from the imaging host's
+/// flat history: this computer's own table, or the linked host's.
+final smartNightFlatCoverageProvider = hostRoleProvider<SmartNightFlatCoverage>(
+  here: (ref) =>
+      SmartNightFlatCoverage.local(ref.watch(databaseProvider).flatHistoryDao),
+  linked: (ref, host) => SmartNightFlatCoverage(
+    latestPanelFlat: ({required filter, equipmentProfileId, gain}) async {
+      final rows = await host.calibrationFrames.listFlats(
+        filter: filter,
+        equipmentProfileId: equipmentProfileId,
+        gain: gain,
+        limit: 20,
+      );
+      final row = rows.where((r) => r.panelBrightness != null).firstOrNull;
+      if (row == null) return null;
+      return SmartNightFlatExposure(
+        filterName: filter,
+        exposureSecs: row.exposureDuration,
+        panelBrightness: row.panelBrightness,
+        histogramTargetPercent: row.histogramTarget,
+        actualAdu: row.adu,
+      );
+    },
+  ),
+);
 
 /// The connected flat panel this process drives, or null when there is none
 /// here to drive.

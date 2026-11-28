@@ -88,7 +88,7 @@ final _knownSensor = ResolvedCameraSensorSpecs(
 
 /// Records the context the preview is built from, then stops the build.
 class _RecordingSmartNightService extends SmartNightService {
-  _RecordingSmartNightService(Ref ref, {required this.onBuild})
+  _RecordingSmartNightService(Ref ref, {required this.onBuild, this.onFlatPlan})
       : super(
           suggestionService: ref.watch(targetSuggestionServiceProvider),
           logging: ref.watch(loggingServiceProvider),
@@ -96,6 +96,7 @@ class _RecordingSmartNightService extends SmartNightService {
         );
 
   final void Function(SmartNightContext context) onBuild;
+  final void Function(SmartNightFlatPlan? flatPlan)? onFlatPlan;
 
   @override
   SmartNightPlan build({
@@ -114,6 +115,7 @@ class _RecordingSmartNightService extends SmartNightService {
     Map<int, FilterSet> targetSets = const {},
   }) {
     onBuild(context);
+    onFlatPlan?.call(flatPlan);
     throw StateError('preview stopped by the test');
   }
 }
@@ -510,6 +512,73 @@ void main() {
 
     expect(planned, isNotNull, reason: 'the preview was built');
     expect(planned!.daysSinceLastPolarAlignment, 41);
+  });
+
+  testWidgets('panel flats reuse what the Flat Wizard learned', (tester) async {
+    SmartNightContext? planned;
+    SmartNightFlatPlan? flats;
+    Set<String>? asked;
+    await _pumpDialog(
+      tester,
+      overrides: [
+        appObserverLocationProvider.overrideWithValue(
+          const LocationSettings(latitude: 40, longitude: -75),
+        ),
+        activeEquipmentProfileProvider.overrideWithValue(
+          const EquipmentProfileModel(
+            id: 7,
+            name: 'Panel rig',
+            focalLength: 600,
+            aperture: 120,
+            defaultGain: 100,
+            filterNames: ['L'],
+            coverCalibratorId: 'cover-1',
+          ),
+        ),
+        tonightSuggestionsProvider.overrideWith((_) async => const [_ngc7380]),
+        activeCameraSensorSpecsProvider
+            .overrideWith((ref) async => _knownSensor),
+        smartNightFlatCoverageProvider.overrideWithValue(
+          SmartNightFlatCoverage(
+            latestPanelFlat: (
+                {required filter, equipmentProfileId, gain}) async {
+              asked = {...?asked, '$filter/$equipmentProfileId/$gain'};
+              return SmartNightFlatExposure(
+                filterName: filter,
+                exposureSecs: 1,
+                panelBrightness: 101,
+                histogramTargetPercent: 50,
+                actualAdu: 32819,
+              );
+            },
+          ),
+        ),
+        smartNightServiceProvider.overrideWith(
+          (ref) => _RecordingSmartNightService(
+            ref,
+            onBuild: (context) => planned = context,
+            onFlatPlan: (plan) => flats = plan,
+          ),
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    for (var step = 0; step < 4 && planned == null; step++) {
+      await tester.tap(find.text('Next'));
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    expect(planned, isNotNull, reason: 'the preview was built');
+    expect(asked, isNotEmpty);
+    expect(asked!.every((a) => a.endsWith('/7/100')), isTrue, reason: '$asked');
+    expect(flats, isNotNull);
+    expect(flats!.perFilter.values.map((f) => f.panelBrightness),
+        everyElement(101));
   });
 
   testWidgets('SmartNightDialog blocks equipment step when aperture is missing',
