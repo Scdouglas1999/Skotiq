@@ -46,9 +46,11 @@ void startDepthLockRegionEdit(WidgetRef ref, DepthLockGoal goal) {
     return;
   }
   ref.read(depthLockRegionErrorProvider.notifier).state = null;
-  ref
-      .read(depthLockRegionDraftProvider.notifier)
-      .load(structure: structure, background: background);
+  ref.read(depthLockRegionDraftProvider.notifier).load(
+        structure: structure,
+        background: background,
+        frameCapturedAt: selection.frameCapturedAt,
+      );
   ref.read(depthLockRegionEditTargetProvider.notifier).state = goal.id;
   ref.read(depthLockRegionToolActiveProvider.notifier).state = true;
 }
@@ -128,6 +130,7 @@ class _DepthLockRegionCommitHostState
               // on, so that is the grid the reference has to be on.
               drawnOnWidth: drawnOn?.width.round(),
               drawnOnHeight: drawnOn?.height.round(),
+              frameCapturedAt: draft.frameCapturedAt,
               projectId: ref.read(activeProjectIdProvider)?.toString(),
             ),
           );

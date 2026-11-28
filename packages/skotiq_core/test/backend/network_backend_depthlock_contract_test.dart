@@ -276,13 +276,14 @@ void main() {
       addTearDown(backend.dispose);
 
       final anchored = await backend.anchorDepthLockRegion(
-        const DepthLockAnchorRequest(
+        DepthLockAnchorRequest(
           framePath: '/host/PhoneCaptures/snapshot_0001.fits',
           capturedImageId: 41,
-          structure: DepthLockPixelRect(x0: 1, y0: 2, x1: 3, y1: 4),
-          background: DepthLockPixelRect(x0: 5, y0: 6, x1: 7, y1: 8),
+          structure: const DepthLockPixelRect(x0: 1, y0: 2, x1: 3, y1: 4),
+          background: const DepthLockPixelRect(x0: 5, y0: 6, x1: 7, y1: 8),
           drawnOnWidth: 4144,
           drawnOnHeight: 2822,
+          frameCapturedAt: DateTime.utc(2026, 11, 28, 4, 12, 9, 431),
         ),
       );
 
@@ -296,7 +297,23 @@ void main() {
         'background': {'x0': 5.0, 'y0': 6.0, 'x1': 7.0, 'y1': 8.0},
         'drawnOnWidth': 4144,
         'drawnOnHeight': 2822,
+        'frameCapturedAt': DateTime.utc(
+          2026,
+          11,
+          28,
+          4,
+          12,
+          9,
+          431,
+        ).millisecondsSinceEpoch,
       });
+      // The host reads back the instant the client named.
+      expect(
+        DepthLockAnchorRequest.fromJson(
+          _bodyOf(fake.requests.single),
+        ).frameCapturedAt,
+        DateTime.utc(2026, 11, 28, 4, 12, 9, 431),
+      );
     });
 
     test('ingest, inspection and the geometry helpers decode', () async {

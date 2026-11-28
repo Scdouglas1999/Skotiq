@@ -47,6 +47,8 @@ PlateSolveResult _solve({bool success = true}) => PlateSolveResult(
   sipBpCoeffs: Float64List(0),
 );
 
+final DateTime _liveFrameAt = DateTime.utc(2026, 11, 28, 4, 12, 9, 431);
+
 DepthLockReferenceInfo _info({
   ReferenceGeometry? geometry,
   bool monochrome = true,
@@ -131,6 +133,11 @@ void main() {
           solved.add(path);
           return solveAnswer;
         }),
+        depthLockFrameStartReaderProvider.overrideWithValue(
+          // Every live-view file here, and every copy of one, holds the
+          // frame captured at _liveFrameAt.
+          (path) async => path.contains('liveview_') ? _liveFrameAt : null,
+        ),
       ],
     );
     addTearDown(() async {
@@ -156,6 +163,7 @@ void main() {
     int? capturedImageId,
     int? drawnOnWidth,
     int? drawnOnHeight,
+    DateTime? frameCapturedAt,
   }) => container
       .read(depthLockAnchorProvider)
       .anchor(
@@ -166,6 +174,7 @@ void main() {
           background: _background,
           drawnOnWidth: drawnOnWidth,
           drawnOnHeight: drawnOnHeight,
+          frameCapturedAt: frameCapturedAt,
           projectId: 'project-9',
         ),
       );
@@ -394,7 +403,7 @@ void main() {
     ).thenAnswer((_) async => _info(monochrome: false));
 
     await expectLater(
-      anchor(live.path),
+      anchor(live.path, frameCapturedAt: _liveFrameAt),
       throwsA(isA<DepthLockAnchorRefusal>()),
     );
 
@@ -416,7 +425,7 @@ void main() {
       return _info();
     });
 
-    final anchored = await anchor(live.path);
+    final anchored = await anchor(live.path, frameCapturedAt: _liveFrameAt);
 
     final reference = anchored.definition.referencePath;
     expect(reference, isNot(live.path));
@@ -473,6 +482,59 @@ void main() {
     test('refines a box too small for 16 Faint apertures', () async {
       final measurement = await seedFor(30, 30);
       expect(_apertures(measurement), inInclusiveRange(16, 256));
+    });
+  });
+
+  group('a live-view region names its frame', () {
+    late Directory root;
+    late File live;
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp('depthlock_anchor_');
+      addTearDown(() => root.delete(recursive: true));
+      final scratch = Directory('${root.path}/scratch_frames')..createSync();
+      live = File('${scratch.path}/liveview_sim_camera.fits')
+        ..writeAsBytesSync([1, 2, 3, 4]);
+      when(
+        () => backend.inspectDepthLockReference(any()),
+      ).thenAnswer((_) async => _info());
+    });
+
+    List<FileSystemEntity> copies() {
+      final pinned = Directory('${root.path}/depthlock_references');
+      return pinned.existsSync() ? pinned.listSync() : const [];
+    }
+
+    test('and anchors on it while the host still holds it', () async {
+      final anchored = await anchor(live.path, frameCapturedAt: _liveFrameAt);
+      expect(anchored.definition.referencePath, isNot(live.path));
+      expect(copies(), hasLength(1));
+    });
+
+    test('is refused once the live view has moved on', () async {
+      await expectLater(
+        anchor(
+          live.path,
+          frameCapturedAt: _liveFrameAt.subtract(const Duration(seconds: 5)),
+        ),
+        throwsA(
+          isA<DepthLockAnchorRefusal>().having(
+            (refusal) => refusal.message,
+            'message',
+            contains('no longer holds the live-view frame'),
+          ),
+        ),
+      );
+      expect(solved, isEmpty);
+      expect(copies(), isEmpty);
+    });
+
+    test('is refused when it does not say which frame', () async {
+      await expectLater(
+        anchor(live.path),
+        throwsA(isA<DepthLockAnchorRefusal>()),
+      );
+      expect(copies(), isEmpty);
     });
   });
 }

@@ -23,6 +23,7 @@ class DepthLockSelection {
     this.blocker,
     this.advisory,
     this.isLiveStackReference = false,
+    this.frameCapturedAt,
   });
 
   /// The displayed frame's file on the imaging host. The host anchors a
@@ -46,6 +47,11 @@ class DepthLockSelection {
   final ReferenceGeometry? geometry;
 
   final Size? imageSize;
+
+  /// When the frame on screen was captured (its exposure start): the
+  /// identity the host checks a live-view frame by, since the live view
+  /// writes every frame over one file.
+  final DateTime? frameCapturedAt;
 
   /// One sentence saying why a region cannot be marked at all, or null.
   final String? blocker;
@@ -122,6 +128,7 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
   return DepthLockSelection(
     referencePath: path,
     capturedImageId: imageId,
+    frameCapturedAt: image.capturedAt,
     wcs: wcs,
     geometry: wcs == null ? null : depthLockReferenceFromSolvedWcs(wcs),
     imageSize: size,

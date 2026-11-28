@@ -52,6 +52,7 @@ class DepthLockAnchorRequest {
     required this.background,
     this.drawnOnWidth,
     this.drawnOnHeight,
+    this.frameCapturedAt,
     this.projectId,
   });
 
@@ -70,6 +71,11 @@ class DepthLockAnchorRequest {
   final int? drawnOnWidth;
   final int? drawnOnHeight;
 
+  /// When the frame the region was marked on was captured (its exposure
+  /// start). The live view writes every frame over one file, so this is what
+  /// tells the host whether that file still holds the frame.
+  final DateTime? frameCapturedAt;
+
   /// The project the operator has open on the client, if any.
   final String? projectId;
 
@@ -85,6 +91,13 @@ class DepthLockAnchorRequest {
         ),
         drawnOnWidth: (json['drawnOnWidth'] as num?)?.toInt(),
         drawnOnHeight: (json['drawnOnHeight'] as num?)?.toInt(),
+        frameCapturedAt: switch (json['frameCapturedAt']) {
+          final num millis => DateTime.fromMillisecondsSinceEpoch(
+            millis.toInt(),
+            isUtc: true,
+          ),
+          _ => null,
+        },
         projectId: json['projectId'] as String?,
       );
 
@@ -95,6 +108,8 @@ class DepthLockAnchorRequest {
     'background': background.toJson(),
     if (drawnOnWidth != null) 'drawnOnWidth': drawnOnWidth,
     if (drawnOnHeight != null) 'drawnOnHeight': drawnOnHeight,
+    if (frameCapturedAt != null)
+      'frameCapturedAt': frameCapturedAt!.toUtc().millisecondsSinceEpoch,
     if (projectId != null) 'projectId': projectId,
   };
 }
