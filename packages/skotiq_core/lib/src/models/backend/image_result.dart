@@ -100,6 +100,11 @@ class CapturedImageResult {
   /// True if source was color (RGB), false if grayscale. displayData is always RGBA.
   final bool isColor;
 
+  /// The imaging host's own name for this capture, when it came from a host
+  /// that keeps it in a scratch file: the file and the instant the host
+  /// saved it under. A client shows the frame by these.
+  final ({String path, DateTime capturedAt})? hostFrame;
+
   const CapturedImageResult({
     required this.width,
     required this.height,
@@ -109,7 +114,23 @@ class CapturedImageResult {
     required this.exposureTime,
     required this.timestamp,
     this.isColor = false,
+    this.hostFrame,
   });
+
+  /// This capture, named by the imaging host as [frame].
+  CapturedImageResult withHostFrame(
+    ({String path, DateTime capturedAt})? frame,
+  ) => CapturedImageResult(
+    width: width,
+    height: height,
+    displayData: displayData,
+    histogram: histogram,
+    stats: stats,
+    exposureTime: exposureTime,
+    timestamp: timestamp,
+    isColor: isColor,
+    hostFrame: frame,
+  );
 
   factory CapturedImageResult.fromJson(Map<String, dynamic> json) {
     return CapturedImageResult(

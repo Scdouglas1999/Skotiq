@@ -881,9 +881,15 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
               'GET /api/camera/last-image/jpeg missing x-image-meta header',
         );
       }
-      return await decodeRemoteJpegWire(
+      final image = await decodeRemoteJpegWire(
         jpegBytes: downloaded.bytes,
         metaHeaderBase64: metaHeader,
+      );
+      return image.withHostFrame(
+        frameHostFromHeaders(
+          path: _headerValue(downloaded.headers, kFrameHostPathHeader),
+          at: _headerValue(downloaded.headers, kFrameHostAtHeader),
+        ),
       );
     } on ServerError catch (e) {
       // No image cached yet.

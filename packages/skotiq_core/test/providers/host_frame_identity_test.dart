@@ -53,4 +53,24 @@ void main() {
     expect(shown.capturedAt, cameraAt);
     expect(shown.filePath, isNull);
   });
+
+  test('the host record served with the pixels wins over an announcement', () {
+    // Live view announced frame one; the pixels fetched are frame two on the
+    // same path at the same size. The host's record for them names them.
+    final secondAt = hostAt.add(const Duration(seconds: 5));
+    final shown = hostFrameIdentity(
+      hint: HostFrameHint(
+        width: 1920,
+        height: 1080,
+        filePath: live,
+        capturedAt: hostAt,
+      ),
+      record: (path: live, capturedAt: secondAt),
+      width: 1920,
+      height: 1080,
+      cameraTime: cameraAt,
+    );
+    expect(shown.capturedAt, secondAt);
+    expect(shown.filePath, live);
+  });
 }

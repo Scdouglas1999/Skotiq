@@ -236,4 +236,12 @@ abstract interface class ScratchFrameRecords {
   /// The capture start of the frame [path] holds, or null when this process
   /// saved none there or a save there is under way.
   DateTime? scratchFrameAt(String path);
+
+  /// The scratch file holding [deviceId]'s capture stamped [cameraTimestamp]
+  /// and the instant it was saved under; null unless that capture is what
+  /// the file holds now.
+  ({String path, DateTime capturedAt})? scratchFrameOfCapture(
+    String deviceId,
+    String cameraTimestamp,
+  );
 }

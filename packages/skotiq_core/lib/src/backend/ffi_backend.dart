@@ -38,6 +38,7 @@ import 'ip_geolocation.dart';
 import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart';
 import '../utils/depthlock_reference_copies.dart';
+import '../utils/scratch_frame_ledger.dart';
 import '../utils/skotiq_data_directory.dart';
 import '../utils/utc_timestamp.dart' show tryParseUtcTimestamp;
 

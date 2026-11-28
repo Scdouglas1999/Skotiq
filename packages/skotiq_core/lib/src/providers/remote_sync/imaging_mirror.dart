@@ -188,17 +188,22 @@ class HostFrameHint {
 }
 
 /// The instant and host path a fetched frame of [width] × [height] is shown
-/// by. The frame the host announced is shown by the host's instant for it,
-/// which is the instant the host recorded when it saved the frame: what a
-/// live-view region names its frame by. A host path comes only with that
-/// instant, never with the camera's own timestamp ([cameraTime]), so no
-/// region can name a host frame by a time the host does not know it by.
+/// by. The host's [record] served with the pixels names them best; else the
+/// frame the host announced is shown by the host's instant for it. Either is
+/// the instant the host recorded when it saved the frame: what a live-view
+/// region names its frame by. A host path comes only with such an instant,
+/// never with the camera's own timestamp ([cameraTime]), so no region can
+/// name a host frame by a time the host does not know it by.
 ({DateTime capturedAt, String? filePath}) hostFrameIdentity({
   required HostFrameHint? hint,
+  ({String path, DateTime capturedAt})? record,
   required int width,
   required int height,
   required DateTime cameraTime,
 }) {
+  if (record != null) {
+    return (capturedAt: record.capturedAt, filePath: record.path);
+  }
   final DateTime? hostAt = hint?.capturedAt;
   if (hint == null ||
       hostAt == null ||
@@ -288,6 +293,7 @@ Future<void> _publishRemoteCurrentFrame(
         hint.height == result.height;
     final identity = hostFrameIdentity(
       hint: hint,
+      record: result.hostFrame,
       width: result.width,
       height: result.height,
       cameraTime: capturedAt,

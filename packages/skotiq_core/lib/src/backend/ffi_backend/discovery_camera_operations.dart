@@ -283,6 +283,7 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
   @override
   Future<CapturedImageResult?> cameraGetLastImage(String deviceId) async {
     final bridgeImage = await bridge.apiGetLastImage(deviceId: deviceId);
+    _scratchFrames.noteCapture(deviceId, bridgeImage.timestamp);
 
     return CapturedImageResult(
       width: bridgeImage.width,
@@ -330,32 +331,28 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
     }
     final folder = await resolveSkotiqScratchFramesDirectory();
     final String path = '${folder.path}${Platform.pathSeparator}$name';
-    // While the file is being written it holds no frame anyone can name. The
-    // host may save in another format than the name says, so the record goes
-    // by the name without its extension.
-    final String stem = _withoutExtension(path);
-    _scratchFrameStarts.removeWhere((key, _) => _withoutExtension(key) == stem);
+    // While the file is being written it holds no frame anyone can name.
+    _scratchFrames.beginWrite(path);
     final String saved = await saveFitsFromLastCapture(
       deviceId: deviceId,
       filePath: path,
       headerData: headerData,
     );
     final DateTime? started = tryParseUtcTimestamp(headerData.captureTimestamp);
-    if (started != null) _scratchFrameStarts[saved] = started;
+    if (started != null) _scratchFrames.saved(deviceId, saved, started);
     return saved;
   }
 
-  /// The capture start of the frame each scratch path holds, as its saver
-  /// gave it.
-  final Map<String, DateTime> _scratchFrameStarts = <String, DateTime>{};
+  /// Which frame each scratch path holds, by the capture start its saver
+  /// gave it, and which camera capture that is.
+  final ScratchFrameLedger _scratchFrames = ScratchFrameLedger();
 
-  DateTime? scratchFrameAt(String path) => _scratchFrameStarts[path];
+  DateTime? scratchFrameAt(String path) => _scratchFrames.frameAt(path);
 
-  static String _withoutExtension(String path) {
-    final int dot = path.lastIndexOf('.');
-    final int slash = path.lastIndexOf(RegExp(r'[/\\]'));
-    return dot > slash ? path.substring(0, dot) : path;
-  }
+  ({String path, DateTime capturedAt})? scratchFrameOfCapture(
+    String deviceId,
+    String cameraTimestamp,
+  ) => _scratchFrames.frameOfCapture(deviceId, cameraTimestamp);
 
   @override
   Future<void> updateFrameCards(
