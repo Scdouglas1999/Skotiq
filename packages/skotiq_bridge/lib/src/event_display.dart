@@ -516,7 +516,8 @@ String? _pausedFor(String? detail, String Function(String) words) =>
 String _sequencerDetail(SequencerEvent v) {
   return switch (v) {
     SequencerEvent_Started(sequenceName: final n) => n,
-    SequencerEvent_Paused paused => paused.reason ?? '',
+    SequencerEvent_Paused(reason: final String reason) => reason,
+    SequencerEvent_Paused() => '',
     SequencerEvent_Resumed() => '',
     SequencerEvent_ActionHold() => '',
     SequencerEvent_Stopped() => '',
