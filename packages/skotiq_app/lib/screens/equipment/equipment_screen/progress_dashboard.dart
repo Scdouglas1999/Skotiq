@@ -48,15 +48,6 @@ class _ConnectAllProgressStrip extends ConsumerWidget {
           label: 'Last connect sweep',
           icon: LucideIcons.plugZap,
           trailing: [
-            if (!state.isSweeping && failed.isNotEmpty)
-              SkotiqButton(
-                label: 'Retry failed',
-                icon: LucideIcons.refreshCw,
-                size: ButtonSize.small,
-                variant: ButtonVariant.secondary,
-                onPressed: () =>
-                    ref.read(deviceServiceProvider).retryFailedConnects(),
-              ),
             if (!state.isSweeping)
               SkotiqButton(
                 label: 'Clear',
@@ -98,6 +89,23 @@ class _ConnectAllProgressStrip extends ConsumerWidget {
                   '${event.deviceType.substring(1)}: '
                   '${ConnectAllFailure.fromProgress(event).detail}',
                   style: SkotiqTypography.bodySm.copyWith(color: colors.error),
+                ),
+              ),
+            // Under the reasons rather than in the head, where it did not fit
+            // beside the title in a 360 px list.
+            if (!state.isSweeping && failed.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: SkotiqTokens.spaceSm),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkotiqButton(
+                    label: 'Retry failed',
+                    icon: LucideIcons.refreshCw,
+                    size: ButtonSize.small,
+                    variant: ButtonVariant.secondary,
+                    onPressed: () =>
+                        ref.read(deviceServiceProvider).retryFailedConnects(),
+                  ),
                 ),
               ),
           ],

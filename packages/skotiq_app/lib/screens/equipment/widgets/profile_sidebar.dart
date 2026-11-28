@@ -51,6 +51,9 @@ class ProfileSidebar extends ConsumerWidget {
   /// offers no Edit button of its own.
   final bool editorBeside;
 
+  /// Shown above the profiles, scrolling with them.
+  final Widget? listHeader;
+
   const ProfileSidebar({
     super.key,
     required this.selectedProfileId,
@@ -69,6 +72,7 @@ class ProfileSidebar extends ConsumerWidget {
     this.onExportProfile,
     this.tutorialTargets = true,
     this.editorBeside = false,
+    this.listHeader,
   });
 
   @override
@@ -197,6 +201,7 @@ class ProfileSidebar extends ConsumerWidget {
   ) {
     return ReorderableListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
+      header: listHeader,
       buildDefaultDragHandles: false,
       onReorderItem: onReorderProfiles,
       itemCount: profiles.length,

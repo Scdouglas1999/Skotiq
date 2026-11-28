@@ -256,25 +256,17 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen>
           Expanded(
             child: switch (tabIndex) {
               // Connect all is pressed here too, so what it left failed,
-              // and why, shows here as well as on Devices.
-              1 => LayoutBuilder(
-                  builder: (context, box) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: box.maxHeight * 0.4,
-                        ),
-                        child: SingleChildScrollView(
-                          child: _ConnectAllProgressStrip(
-                            inset: _bodyPadding(context).copyWith(bottom: 0),
-                          ),
-                        ),
-                      ),
-                      const Expanded(
-                        child: ProfilesManager(tutorialTargets: true),
-                      ),
-                    ],
+              // and why, shows here as well as on Devices. It scrolls with
+              // the profiles, so a phone reads it in full.
+              1 => const ProfilesManager(
+                  tutorialTargets: true,
+                  listHeader: _ConnectAllProgressStrip(
+                    inset: EdgeInsets.fromLTRB(
+                      SkotiqTokens.spaceMd,
+                      SkotiqTokens.spaceSm,
+                      SkotiqTokens.spaceMd,
+                      0,
+                    ),
                   ),
                 ),
               // First run owns the Devices tab only. The discovery drawer

@@ -17,10 +17,17 @@ import 'profile_sidebar.dart';
 /// profile's editor ([ProfileEditorMode.profilePage]). Too narrow for both,
 /// it is the list alone and editing opens the same editor as a dialog.
 class ProfilesManager extends ConsumerStatefulWidget {
-  const ProfilesManager({super.key, this.tutorialTargets = false});
+  const ProfilesManager({
+    super.key,
+    this.tutorialTargets = false,
+    this.listHeader,
+  });
 
   /// True on the Equipment screen, whose tour points at this list.
   final bool tutorialTargets;
+
+  /// Shown above the profiles, scrolling with them.
+  final Widget? listHeader;
 
   @override
   ConsumerState<ProfilesManager> createState() => _ProfilesManagerState();
@@ -39,6 +46,7 @@ class _ProfilesManagerState extends ConsumerState<ProfilesManager>
           tutorialTargets: widget.tutorialTargets,
           selectedProfileId: selectedProfileId,
           editorBeside: editorBeside,
+          listHeader: widget.listHeader,
           onProfileSelected: (id) =>
               ref.read(selectedEquipmentProfileIdProvider.notifier).state = id,
           onCreateProfile: () => showProfileEditor(context, null),
