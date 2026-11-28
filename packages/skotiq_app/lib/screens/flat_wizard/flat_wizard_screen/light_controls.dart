@@ -150,8 +150,8 @@ class _PanelExposurePicker extends StatelessWidget {
   }
 }
 
-/// The panel as a run reads it while it captures, otherwise as Equipment
-/// knows it, else as the last run left it.
+/// The panel as a run reads it while it captures, otherwise as the device
+/// last reported, else as the last run left it.
 class _PanelStatus extends ConsumerWidget {
   const _PanelStatus();
 
@@ -161,15 +161,24 @@ class _PanelStatus extends ConsumerWidget {
       flatWizardProvider.select((s) => (s.panel, s.isCapturing)),
     );
     final device = ref.watch(coverCalibratorStateProvider);
-    final live = device.connectionState == DeviceConnectionState.connected
-        ? FlatPanelView(
-            name: device.deviceName ?? 'Flat panel',
-            cover: device.coverStatus,
-            light: device.calibratorStatus,
-            brightness: device.brightness,
-            maxBrightness: device.maxBrightness,
-          )
+    final deviceId = device.deviceId;
+    final connected = deviceId != null &&
+        device.connectionState == DeviceConnectionState.connected;
+    // The device's own reading: the host polls it, a linked client mirrors it.
+    final reading = connected
+        ? ref
+            .watch(equipmentCoverCalibratorCapabilitiesProvider(deviceId))
+            .valueOrNull
         : null;
+    final live = reading == null
+        ? null
+        : FlatPanelView(
+            name: device.deviceName ?? 'Flat panel',
+            cover: reading.coverStatus ?? CoverStatus.unknown,
+            light: reading.calibratorStatus ?? CalibratorStatus.unknown,
+            brightness: reading.brightness,
+            maxBrightness: reading.maxBrightness,
+          );
     final view = capturing ? (run ?? live) : (live ?? run);
     if (view == null) return const SizedBox.shrink();
     return KeyValueList(

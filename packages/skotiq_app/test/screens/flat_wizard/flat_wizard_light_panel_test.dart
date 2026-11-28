@@ -122,6 +122,31 @@ void main() {
     }
   });
 
+  testWidgets('an idle wizard shows the panel as the device reports it',
+      (tester) async {
+    final handle = await _pump(tester);
+    final container = handle.container;
+    container.read(coverCalibratorStateProvider.notifier)
+      ..setConnecting('sim_cover', 'Simulated Flat Panel')
+      ..setConnected();
+    container.read(liveCoverCalibratorSnapshotsProvider.notifier).state = {
+      'sim_cover': const CoverCalibratorCapabilitySnapshot(
+        coverPresent: true,
+        calibratorPresent: true,
+        coverStatus: CoverStatus.open,
+        calibratorStatus: CalibratorStatus.off,
+        brightness: 0,
+        maxBrightness: 255,
+      ),
+    };
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Simulated Flat Panel'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
+  });
+
   testWidgets('choosing a light already on hides the panel settings',
       (tester) async {
     final handle = await _pump(tester);
