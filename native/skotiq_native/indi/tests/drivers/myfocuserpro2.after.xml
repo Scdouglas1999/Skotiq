@@ -1,0 +1,283 @@
+<defSwitchVector device="MyFocuserPro2" name="CONNECTION" label="Connection" group="Main Control" state="Ok" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="CONNECT" label="Connect">
+On
+    </defSwitch>
+    <defSwitch name="DISCONNECT" label="Disconnect">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="MyFocuserPro2" name="DRIVER_INFO" label="Driver Info" group="Connection" state="Idle" perm="ro" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defText name="DRIVER_NAME" label="Name">
+MyFocuserPro2
+    </defText>
+    <defText name="DRIVER_EXEC" label="Exec">
+indi_myfocuserpro2_focus
+    </defText>
+    <defText name="DRIVER_VERSION" label="Version">
+1.0
+    </defText>
+    <defText name="DRIVER_INTERFACE" label="Interface">
+8
+    </defText>
+</defTextVector>
+<defSwitchVector device="MyFocuserPro2" name="DEBUG" label="Debug" group="Options" state="Ok" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="ENABLE" label="Enable">
+Off
+    </defSwitch>
+    <defSwitch name="DISABLE" label="Disable">
+On
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="POLLING_PERIOD" label="Polling" group="Options" state="Ok" perm="rw" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="PERIOD_MS" label="Period (ms)" format="%.f" min="1000" max="30000" step="1000">
+1000
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="CONFIG_PROCESS" label="Configuration" group="Options" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="CONFIG_LOAD" label="Load">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_SAVE" label="Save">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_DEFAULT" label="Default">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_PURGE" label="Purge">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="CONNECTION_MODE" label="Connection Mode" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="CONNECTION_SERIAL" label="Serial">
+On
+    </defSwitch>
+    <defSwitch name="CONNECTION_TCP" label="Network">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="MyFocuserPro2" name="DEVICE_PORT" label="Ports" group="Connection" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defText name="PORT" label="Port">
+/dev/ttyUSB0
+    </defText>
+</defTextVector>
+<defSwitchVector device="MyFocuserPro2" name="DEVICE_BAUD_RATE" label="Baud Rate" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="9600" label="9600">
+On
+    </defSwitch>
+    <defSwitch name="19200" label="19200">
+Off
+    </defSwitch>
+    <defSwitch name="38400" label="38400">
+Off
+    </defSwitch>
+    <defSwitch name="57600" label="57600">
+Off
+    </defSwitch>
+    <defSwitch name="115200" label="115200">
+Off
+    </defSwitch>
+    <defSwitch name="230400" label="230400">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="DEVICE_AUTO_SEARCH" label="Auto Search" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="INDI_ENABLED" label="Enabled">
+Off
+    </defSwitch>
+    <defSwitch name="INDI_DISABLED" label="Disabled">
+On
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="DEVICE_PORT_SCAN" label="Refresh" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="Scan Ports" label="Scan Ports">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_MOTION" label="Direction" group="Main Control" state="Ok" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="FOCUS_INWARD" label="Focus In">
+On
+    </defSwitch>
+    <defSwitch name="FOCUS_OUTWARD" label="Focus Out">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="FOCUS_SPEED" label="Speed" group="Main Control" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defNumber name="FOCUS_SPEED_VALUE" label="Focus Speed" format="%3.0f" min="0" max="2" step="1">
+2
+    </defNumber>
+</defNumberVector>
+<defNumberVector device="MyFocuserPro2" name="REL_FOCUS_POSITION" label="Relative Position" group="Main Control" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defNumber name="FOCUS_RELATIVE_POSITION" label="Steps" format="%.f" min="0" max="50000" step="1000">
+0
+    </defNumber>
+</defNumberVector>
+<defNumberVector device="MyFocuserPro2" name="ABS_FOCUS_POSITION" label="Absolute Position" group="Main Control" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defNumber name="FOCUS_ABSOLUTE_POSITION" label="Steps" format="%.f" min="0" max="200000" step="1000">
+5000
+    </defNumber>
+</defNumberVector>
+<defNumberVector device="MyFocuserPro2" name="FOCUS_MAX" label="Max. Position" group="Main Control" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defNumber name="FOCUS_MAX_VALUE" label="Steps" format="%.f" min="1024" max="200000" step="1000">
+60000
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_ABORT_MOTION" label="Abort Motion" group="Main Control" state="Idle" perm="rw" rule="AtMostOne" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="ABORT" label="Abort">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="FOCUS_SYNC" label="Sync" group="Main Control" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defNumber name="FOCUS_SYNC_VALUE" label="Steps" format="%.f" min="0" max="100000" step="1000">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_REVERSE_MOTION" label="Reverse Motion" group="Main Control" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="INDI_ENABLED" label="Enabled">
+Off
+    </defSwitch>
+    <defSwitch name="INDI_DISABLED" label="Disabled">
+On
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="Presets" label="Presets" group="Presets" state="Idle" perm="rw" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="PRESET_1" label="Preset 1" format="%.f" min="0" max="60000" step="1200">
+0
+    </defNumber>
+    <defNumber name="PRESET_2" label="Preset 2" format="%.f" min="0" max="60000" step="1200">
+0
+    </defNumber>
+    <defNumber name="PRESET_3" label="Preset 3" format="%.f" min="0" max="60000" step="1200">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="Goto" label="Goto" group="Presets" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="Preset 1" label="Preset 1">
+Off
+    </defSwitch>
+    <defSwitch name="Preset 2" label="Preset 2">
+Off
+    </defSwitch>
+    <defSwitch name="Preset 3" label="Preset 3">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="USEJOYSTICK" label="Joystick" group="Options" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="ENABLE" label="Enable">
+Off
+    </defSwitch>
+    <defSwitch name="DISABLE" label="Disable">
+On
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="MyFocuserPro2" name="SNOOP_JOYSTICK" label="Snoop Joystick" group="Options" state="Idle" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defText name="SNOOP_JOYSTICK_DEVICE" label="Device">
+Joystick
+    </defText>
+</defTextVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_HOME" label="Home" group="Main Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="GOTO_HOME" label="Go">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="FOCUS_TEMPERATURE" label="Temperature" group="Main Control" state="Idle" perm="ro" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="TEMPERATURE" label="Celsius" format="%6.2f" min="-40" max="80" step="0">
+12.5
+    </defNumber>
+</defNumberVector>
+<defNumberVector device="MyFocuserPro2" name="FOCUS_TEMPERATURE_SETTINGS" label="T. Settings" group="Settings" state="Idle" perm="rw" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="Coefficient" label="Coefficient" format="%6.2f" min="0" max="50" step="1">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_TEMPERATURE_COMPENSATION" label="T. Compensation" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="TEMP_COMPENSATE_DISABLE" label="Disable">
+On
+    </defSwitch>
+    <defSwitch name="TEMP_COMPENSATE_ENABLE" label="Enable">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="BACKLASH_IN_TOGGLE" label="Backlash In" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="INDI_ENABLED" label="On">
+Off
+    </defSwitch>
+    <defSwitch name="INDI_DISABLED" label="Off">
+On
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="BACKLASH_IN_VALUE" label="Backlash In" group="Settings" state="Idle" perm="rw" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="Steps" label="Steps" format="%3.0f" min="0" max="512" step="2">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="BACKLASH_OUT_TOGGLE" label="Backlash Out" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="INDI_ENABLED" label="On">
+Off
+    </defSwitch>
+    <defSwitch name="INDI_DISABLED" label="Off">
+On
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="MyFocuserPro2" name="BACKLASH_OUT_VALUE" label="Backlash Out" group="Settings" state="Idle" perm="rw" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defNumber name="Steps" label="Steps" format="%3.0f" min="0" max="512" step="2">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_STEP_MODE" label="Step Mode" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="FULL_STEP" label="Full Step">
+On
+    </defSwitch>
+    <defSwitch name="HALF_STEP" label="1/2 Step">
+Off
+    </defSwitch>
+    <defSwitch name="QUARTER_STEP" label="1/4 Step">
+Off
+    </defSwitch>
+    <defSwitch name="EIGHTH_STEP" label="1/8 Step">
+Off
+    </defSwitch>
+    <defSwitch name="SIXTEENTH_STEP" label="1/16 Step">
+Off
+    </defSwitch>
+    <defSwitch name="THIRTYSECOND_STEP" label="1/32 Step">
+Off
+    </defSwitch>
+    <defSwitch name="SIXTYFOUR_STEP" label="1/64 Step">
+Off
+    </defSwitch>
+    <defSwitch name="ONEHUNDREDTWENTYEIGHT_STEP" label="1/128 Step">
+Off
+    </defSwitch>
+    <defSwitch name="TWOHUNDREDFIFTYSIX_STEP" label="1/256 Step">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_DISPLAY" label="Display" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="DISPLAY_OFF" label="Off">
+On
+    </defSwitch>
+    <defSwitch name="DISPLAY_ON" label="On">
+On
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="FOCUS_COIL_POWER" label="Coil Power" group="Settings" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="COIL_POWER_OFF" label="Off">
+On
+    </defSwitch>
+    <defSwitch name="COIL_POWER_ON" label="On">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="MyFocuserPro2" name="USEJOYSTICK" label="Joystick" group="Options" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:55:57">
+    <defSwitch name="ENABLE" label="Enable">
+Off
+    </defSwitch>
+    <defSwitch name="DISABLE" label="Disable">
+On
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="MyFocuserPro2" name="SNOOP_JOYSTICK" label="Snoop Joystick" group="Options" state="Idle" perm="rw" timeout="60" timestamp="2026-11-28T22:55:57">
+    <defText name="SNOOP_JOYSTICK_DEVICE" label="Device">
+Joystick
+    </defText>
+</defTextVector>

@@ -5,8 +5,11 @@
 //! it discovers a server; `<device>.after.xml` holds them once the device was
 //! connected (simulators only). They were recorded from INDI 2.2.5's
 //! `indiserver` on a loopback-only network: the simulators, and drivers for
-//! real hardware that were started but never sent CONNECT. A scripted server
-//! replays them, so the client's own parser reads them.
+//! real hardware that were started but never sent CONNECT. The Gemini panel
+//! and hub and the MyFocuserPro2 captures after CONNECT come from the
+//! upstream drivers connected to the fake devices of `skotiq_native`'s
+//! `gemini_harness`, with the pseudo-terminal path written as `/dev/ttyUSB0`.
+//! A scripted server replays them, so the client's own parser reads them.
 
 use skotiq_device::DeviceKind;
 use skotiq_indi::{list_devices, wait_for_definitions, IndiClient};
@@ -70,7 +73,7 @@ async fn kind_of(definitions: String, device: &str) -> Option<DeviceKind> {
 
 /// Every captured device, by file stem and device name, with the kind it is
 /// listed as from its published interfaces.
-const BY_INTERFACE: [(&str, &str, Option<DeviceKind>); 23] = [
+const BY_INTERFACE: [(&str, &str, Option<DeviceKind>); 25] = [
     // CCD | GUIDER | FILTER: a camera with a built-in filter wheel.
     ("ccd_simulator", "CCD Simulator", Some(DeviceKind::Camera)),
     // CCD | GUIDER.
@@ -125,6 +128,13 @@ const BY_INTERFACE: [(&str, &str, Option<DeviceKind>); 23] = [
         Some(DeviceKind::CoverCalibrator),
     ),
     ("flip_flat", "Flip Flat", Some(DeviceKind::CoverCalibrator)),
+    // LIGHTBOX | AUX before CONNECT; DUSTCAP is added once the handshake
+    // finds a motorized panel.
+    (
+        "gemini_flatpanel",
+        "Gemini Flatpanel",
+        Some(DeviceKind::CoverCalibrator),
+    ),
     // DUSTCAP | LIGHTBOX | AUX.
     (
         "deep_sky_dad_fp",
@@ -140,6 +150,12 @@ const BY_INTERFACE: [(&str, &str, Option<DeviceKind>); 23] = [
     ("pegasus_upb", "Pegasus UPB", Some(DeviceKind::Switch)),
     // WEATHER | AUX | POWER.
     ("pegasus_ppba", "Pegasus PPBA", Some(DeviceKind::Switch)),
+    // AUX | POWER.
+    (
+        "gemini_pbh",
+        "Gemini Power Box Hub Advanced v3",
+        Some(DeviceKind::Switch),
+    ),
     // AUX | OUTPUT | INPUT.
     ("simulator_io", "Simulator IO", Some(DeviceKind::Switch)),
     ("gps_simulator", "GPS Simulator", None),
