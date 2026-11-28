@@ -6,6 +6,7 @@
 //! and it is left alone.
 
 use super::focuser;
+use super::hub;
 use super::panel::{self, PanelModel};
 use super::USB_BRIDGES;
 use crate::vendor::serial_link::{self, OnOpenFailure, Probe, ProbedPort, ScanPlan};
@@ -15,7 +16,7 @@ use std::time::Duration;
 
 const SCAN_PLAN: ScanPlan = ScanPlan {
     protocol: "Gemini",
-    baud_rates: &[focuser::BAUD_RATE],
+    baud_rates: &[focuser::BAUD_RATE, hub::BAUD_RATE],
     on_open_failure: OnOpenFailure::NextPort,
 };
 
@@ -32,6 +33,7 @@ const ROUNDS: usize = 3;
 pub enum GeminiKind {
     Focuser,
     FlatPanel(PanelModel),
+    PowerHub,
 }
 
 #[derive(Debug, Clone)]
@@ -92,6 +94,7 @@ fn identify(
     let questions: &[&str] = match port.baud_rate {
         // The panel and the focuser share the rate.
         focuser::BAUD_RATE => &[panel::IDENTIFY, focuser::commands::GET_FIRMWARE],
+        hub::BAUD_RATE => &[hub::IDENTIFY],
         _ => &[],
     };
     for _ in 0..ROUNDS {
@@ -104,7 +107,7 @@ fn identify(
                 port.name,
                 port.baud_rate
             );
-            return match recognize(port, &reply) {
+            match recognize(port, &reply) {
                 Some(found) => {
                     tracing::info!(
                         "Found {} on {} at {} baud",
@@ -112,22 +115,38 @@ fn identify(
                         port.name,
                         port.baud_rate
                     );
-                    Some(found)
+                    return Some(found);
                 }
-                None => {
+                // Text is a device answering at this rate: not a Gemini
+                // one, and it is asked nothing more. Other bytes are what
+                // a device makes of a question at a rate it does not use.
+                None if is_text(&reply) => {
                     answered_otherwise.insert(port.name.to_string());
-                    None
+                    return None;
                 }
-            };
+                None => {}
+            }
         }
     }
     None
 }
 
+fn is_text(reply: &str) -> bool {
+    reply
+        .chars()
+        .all(|c| c.is_ascii_graphic() || c.is_ascii_whitespace())
+}
+
 fn recognize(port: &ProbedPort<'_>, reply: &str) -> Option<GeminiInfo> {
     let reply = reply.trim();
     let reply = reply.strip_suffix('#').unwrap_or(reply);
-    let (kind, name, firmware) = if let Some(model) = PanelModel::from_identity(reply) {
+    let (kind, name, firmware) = if reply == hub::IDENTITY {
+        (
+            GeminiKind::PowerHub,
+            "Gemini Power Box Hub Advanced v3".to_string(),
+            None,
+        )
+    } else if let Some(model) = PanelModel::from_identity(reply) {
         (
             GeminiKind::FlatPanel(model),
             model.label().to_string(),

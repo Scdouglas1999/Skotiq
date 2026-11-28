@@ -399,10 +399,14 @@ impl HubState {
 
 /// The hub: `>X...#` plus CRLF in. `>H#`, `>V#` and `>G#` are answered;
 /// output and dew commands are not, their effect shows in the next
-/// telemetry frame. An empty command is a broadcast tick.
+/// telemetry frame. An empty command is a broadcast tick. Only bytes at
+/// 19200 baud are understood.
 pub(super) fn power_hub(state: Arc<Mutex<HubState>>) -> Responder {
-    Box::new(move |command, _baud| {
+    Box::new(move |command, baud| {
         let mut s = state.lock().unwrap();
+        if baud != 19200 {
+            return Vec::new();
+        }
         if command.is_empty() {
             return if s.streaming {
                 s.frame().into_bytes()

@@ -1098,6 +1098,25 @@ pub static FAMILIES: &[Family] = &[
             )))
         }),
     },
+    Family {
+        base: "gemini",
+        subtype: Some("hub"),
+        aliases: &[],
+        kind: DeviceKind::Switch,
+        vendor: crate::vendor::gemini::vendor,
+        label: "Gemini",
+        subtype_label: Some("Power Hub"),
+        noun: "Gemini power hub",
+        sdk_present: None,
+        // The focuser's scan finds the hubs too.
+        discover: Discover::ByAnotherFamily,
+        open: Open::Now(|r| {
+            let (port, _) = port_and_baud(r.address)?;
+            Ok(NativeHandle::Switch(std::sync::Arc::new(
+                crate::vendor::gemini::GeminiPowerHub::new(r.name.to_string(), port),
+            )))
+        }),
+    },
 ];
 
 /// One scan finds every Gemini device; each is reported under its own
@@ -1111,6 +1130,7 @@ async fn gemini_found(ports_in_use: Vec<String>) -> Result<Vec<Found>, DriverErr
             let (kind, subtype) = match d.kind {
                 GeminiKind::Focuser => (DeviceKind::Focuser, "focuser"),
                 GeminiKind::FlatPanel(_) => (DeviceKind::CoverCalibrator, "panel"),
+                GeminiKind::PowerHub => (DeviceKind::Switch, "hub"),
             };
             let family = FAMILIES
                 .iter()
@@ -1274,6 +1294,7 @@ mod tests {
             "native:10micron:0",
             "native:gemini_focuser:0",
             "native:gemini_panel:0",
+            "native:gemini_hub:0",
         ];
         assert_eq!(ids, expected);
     }

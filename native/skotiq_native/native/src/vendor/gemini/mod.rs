@@ -14,12 +14,14 @@
 
 mod discovery;
 mod focuser;
+mod hub;
 mod panel;
 
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use discovery::scan_port_list;
 pub use discovery::{discover, GeminiInfo, GeminiKind};
 pub use focuser::GeminiFocuser;
+pub use hub::GeminiPowerHub;
 pub use panel::{GeminiFlatPanel, PanelModel};
 
 use super::serial_link::{Exchange, ReplyRule, SerialLink, REPLY_DEADLINE};

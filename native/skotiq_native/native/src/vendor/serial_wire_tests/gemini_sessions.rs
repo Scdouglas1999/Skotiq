@@ -1,10 +1,10 @@
 //! Gemini devices: the port scan and one session per driver.
 
-use super::gemini_fakes::{self, FocuserState, PanelModel as FakeModel, PanelState};
+use super::gemini_fakes::{self, FocuserState, HubState, PanelModel as FakeModel, PanelState};
 use super::sessions::{scan_list, scan_transcript};
 use super::{check_transcript, FakeMount};
 use crate::catalog::NativeAccessory;
-use crate::vendor::gemini::{self, GeminiFlatPanel, GeminiFocuser};
+use crate::vendor::gemini::{self, GeminiFlatPanel, GeminiFocuser, GeminiPowerHub};
 use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use skotiq_device::*;
 use std::sync::{Arc, Mutex};
@@ -42,6 +42,7 @@ fn gemini_scan() {
     let standard = panel(FakeModel::Rev2);
     let pro = panel(FakeModel::Pro);
     let lite = panel(FakeModel::Lite);
+    let hub = FakeMount::spawn(b'#', gemini_fakes::power_hub(Arc::default()));
     let fakes = [
         ("silent", &silent),
         ("other-device", &other),
@@ -49,6 +50,7 @@ fn gemini_scan() {
         ("panel", &standard),
         ("panel-pro", &pro),
         ("panel-lite", &lite),
+        ("hub", &hub),
     ];
     let found = found(gemini::scan_port_list(scan_list(&fakes)));
     check_transcript("gemini_scan", &scan_transcript(&fakes, found));
@@ -226,4 +228,80 @@ async fn an_old_standard_panel_is_refused() {
         .filter(|line| line.starts_with('>'))
         .collect();
     assert_eq!(sent, ["> >H#", "> >V#"]);
+}
+
+fn hub_on(fake: &FakeMount) -> GeminiPowerHub {
+    GeminiPowerHub::new("Gemini hub".to_string(), fake.path.clone())
+}
+
+/// What the hub is told. It answers only its identity, version and
+/// telemetry questions, so the effect of a write is in
+/// [`a_gemini_hub_reports_what_its_telemetry_says`].
+#[tokio::test]
+async fn gemini_hub_session() {
+    let fake = FakeMount::spawn(b'#', gemini_fakes::power_hub(Arc::default()));
+    let hub = hub_on(&fake);
+    let _ = step!(fake, "connect", hub.connect().await);
+    let count = hub.count().await.expect("count");
+    for index in 0..count {
+        fake.mark(&format!(
+            "  switch {index}: {:?} writable={} range={}..{} step {} state={:?} value={:?}",
+            hub.switch_name(index).await.unwrap(),
+            hub.can_write(index).await.unwrap(),
+            hub.min_value(index).await.unwrap(),
+            hub.max_value(index).await.unwrap(),
+            hub.step(index).await.unwrap(),
+            hub.state(index).await,
+            hub.value(index).await,
+        ));
+    }
+    let _ = step!(fake, "set_state(8, true)", hub.set_state(8, true).await);
+    let _ = step!(fake, "set_state(0, false)", hub.set_state(0, false).await);
+    let _ = step!(fake, "set_value(4, 40)", hub.set_value(4, 40.0).await);
+    let _ = step!(fake, "set_state(4, true)", hub.set_state(4, true).await);
+    let _ = step!(fake, "set_value(12, 1)", hub.set_value(12, 1.0).await);
+    let _ = step!(fake, "set_value(4, 140)", hub.set_value(4, 140.0).await);
+    let _ = step!(fake, "set_value(16, 1)", hub.set_value(16, 1.0).await);
+    let _ = step!(fake, "set_state(23, true)", hub.set_state(23, true).await);
+    let _ = step!(fake, "heartbeat", hub.heartbeat().await);
+    let _ = step!(fake, "disconnect", hub.disconnect().await);
+    let _ = step!(fake, "state(0)", hub.state(0).await);
+    check_transcript("gemini_hub_session", &fake.lines());
+}
+
+/// A hub that keeps sending its telemetry: what it reports is what the
+/// switches read.
+#[tokio::test]
+async fn a_gemini_hub_reports_what_its_telemetry_says() {
+    let state = Arc::new(Mutex::new(HubState::default()));
+    let fake = FakeMount::spawn_ticking(
+        b'#',
+        gemini_fakes::power_hub(state.clone()),
+        Some(Duration::from_millis(200)),
+    );
+    let hub = hub_on(&fake);
+    hub.connect().await.expect("connect");
+    assert!(!hub.state(8).await.unwrap(), "USB C starts off");
+    hub.set_state(8, true).await.unwrap();
+    hub.set_value(4, 40.0).await.unwrap();
+    hub.set_state(4, true).await.unwrap();
+    let started = Instant::now();
+    while !(hub.state(8).await.unwrap() && hub.value(4).await.unwrap() == 40.0) {
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "no frame showed the writes"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(hub.value(14).await.unwrap(), 40.0, "DEW 6 output");
+    state.lock().unwrap().input_voltage_v = 11.8;
+    let started = Instant::now();
+    while hub.value(16).await.unwrap() != 11.8 {
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "the voltage never updated"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(hub.heartbeat().await.is_ok());
 }
