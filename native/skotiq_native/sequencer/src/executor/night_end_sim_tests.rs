@@ -625,6 +625,46 @@ async fn an_operator_stop_never_runs_the_plans_end_steps() {
     }
 }
 
+/// The phone check: an exposure trigger set to Abort fired only after the
+/// burst's last frame though every frame was over its limit, and the run then
+/// ended "Completed" and was offered the end-of-night darks. The trigger acts
+/// after the frame that crossed it, and the run it ends has failed, naming
+/// the trigger. The plan's end steps still run, as for any failed run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_abort_trigger_ends_the_run_failed_at_the_frame_that_crossed_it() {
+    let ops = Arc::new(ScriptedDeviceOps::new());
+    let mut plan = night_plan(node("park", "Park mount", NodeType::Park));
+    let at = plan.nodes.iter().position(|n| n.id == "imaging").unwrap();
+    plan.nodes[at] = node(
+        "imaging",
+        "Imaging",
+        NodeType::TakeExposure(crate::ExposureConfig {
+            duration_secs: 0.01,
+            count: 3,
+            save_to: Some(std::env::temp_dir().to_string_lossy().into_owned()),
+            // Every simulated frame measures 1.5-3.0 px.
+            triggers: vec![crate::ExposureTrigger {
+                condition: crate::TriggerCondition::HfrAbove(1.0),
+                action: crate::TriggerAction::Abort,
+                debounce_secs: 0.0,
+            }],
+            ..Default::default()
+        }),
+    );
+    let executor = start_night(super::SequenceExecutor::new(), ops.clone(), plan).await;
+    let state = wait_until_finished(&executor).await;
+    let calls = ops.calls();
+
+    assert_eq!(state, super::ExecutorState::Failed, "calls={calls:?}");
+    assert_eq!(ops.saved_frames().len(), 1, "calls={calls:?}");
+    let message = executor.get_progress().message.unwrap_or_default();
+    assert!(message.contains("HFR above 1.00 px"), "{message}");
+    assert!(
+        calls.iter().any(|c| c == "mount_park:mount-1"),
+        "calls={calls:?}"
+    );
+}
+
 fn target_plan(end_when: crate::scheduling::TargetTrigger) -> SequenceDefinition {
     let config: crate::TargetHeaderConfig = serde_json::from_value(serde_json::json!({
         "target_name": "NGC0891",

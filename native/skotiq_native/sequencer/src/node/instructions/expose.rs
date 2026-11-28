@@ -1,7 +1,7 @@
 //! TakeExposure instruction node.
 //!
-//! Owns the burst-level integration accounting, exposure-trigger evaluation,
-//! HFR baseline updates, and the final structured ProgressUpdate that carries
+//! Owns the burst-level integration accounting, the per-frame exposure
+//! triggers, HFR baseline updates, and the final structured ProgressUpdate that carries
 //! `completed_exposure_secs` for the executor's global counter.
 
 use crate::frame_naming::{frame_namer, BurstNaming};
@@ -197,11 +197,17 @@ impl InstructionNode for ExposeInstruction {
                 ));
             }
         };
+        let triggers = ExposureTriggers {
+            node_id,
+            config,
+            context,
+        };
         let control = crate::instructions::BurstControl {
             pause: context.pause_gate(),
             status: Some(&status_fn),
             frames_taken,
-            after_frame: None,
+            after_frame: (!config.triggers.is_empty())
+                .then_some(&triggers as &dyn crate::instructions::AfterFrame),
         };
         let burst = {
             let _camera_guard = match camera_lock.as_ref() {
@@ -340,8 +346,6 @@ impl InstructionNode for ExposeInstruction {
                     trigger_state.latches.completed_exposures
                 );
             }
-
-            check_exposure_triggers(node_id, config, &result, context).await;
 
             // Final progress event carries completed_exposure_secs so the
             // executor's progress callback adds it to the global counter
@@ -581,6 +585,23 @@ fn exposure_trigger_name(condition: &TriggerCondition) -> String {
     }
 }
 
+/// What crossed an exposure trigger's limit, when it was measured.
+fn exposure_trigger_measurement(
+    condition: &TriggerCondition,
+    current_hfr: Option<f64>,
+    latest_guiding_rms: Option<f64>,
+) -> Option<String> {
+    match condition {
+        TriggerCondition::HfrAbove(_) => {
+            current_hfr.map(|hfr| format!("the last frame measured {hfr:.2} px"))
+        }
+        TriggerCondition::GuidingRmsAbove(_) => {
+            latest_guiding_rms.map(|rms| format!("guiding measured {rms:.2}\" RMS"))
+        }
+        TriggerCondition::DriftAbove { .. } => None,
+    }
+}
+
 fn notify_exposure_trigger(
     node_id: &str,
     trigger_id: &str,
@@ -590,15 +611,7 @@ fn notify_exposure_trigger(
     context: &ExecutionContext,
 ) {
     let trigger_name = exposure_trigger_name(condition);
-    let measured = match condition {
-        TriggerCondition::HfrAbove(_) => {
-            current_hfr.map(|hfr| format!("the last frame measured {hfr:.2} px"))
-        }
-        TriggerCondition::GuidingRmsAbove(_) => {
-            latest_guiding_rms.map(|rms| format!("guiding measured {rms:.2}\" RMS"))
-        }
-        TriggerCondition::DriftAbove { .. } => None,
-    };
+    let measured = exposure_trigger_measurement(condition, current_hfr, latest_guiding_rms);
     let message = format!(
         "Exposure trigger '{trigger_name}' on node '{node_id}'{}. Imaging continues; you will \
          hear about this trigger again only after it clears and fires again.",
@@ -630,24 +643,35 @@ fn notify_exposure_trigger(
     );
 }
 
-/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) and dispatch
-/// their actions.
+/// A TakeExposure node's exposure triggers, judged after each frame of its
+/// burst, so a trigger acts on the frame that crossed its limit.
+struct ExposureTriggers<'a> {
+    node_id: &'a str,
+    config: &'a ExposureConfig,
+    context: &'a ExecutionContext,
+}
+
+#[async_trait]
+impl crate::instructions::AfterFrame for ExposureTriggers<'_> {
+    async fn after_frame(&self, _frame: u32, hfr: Option<f64>) -> Option<InstructionResult> {
+        check_exposure_triggers(self.node_id, self.config, hfr, self.context).await
+    }
+}
+
+/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) after a frame
+/// that measured `current_hfr`, and dispatch their actions. `Some` ends the
+/// burst: an Abort, or a stop while a trigger held the run.
 pub(crate) async fn check_exposure_triggers(
     node_id: &str,
     config: &ExposureConfig,
-    result: &InstructionResult,
-    context: &mut ExecutionContext,
-) {
+    current_hfr: Option<f64>,
+    context: &ExecutionContext,
+) -> Option<InstructionResult> {
     if config.triggers.is_empty() {
-        return;
+        return None;
     }
 
-    let current_hfr = result.hfr_values.last().copied();
-
-    let trigger_state_lock = match &context.run.trigger_state {
-        Some(lock) => lock.clone(),
-        None => return,
-    };
+    let trigger_state_lock = context.run.trigger_state.clone()?;
 
     let latest_guiding_rms = {
         // Imaging unguided after the guide-star recovery ran out: there is no
@@ -766,7 +790,9 @@ pub(crate) async fn check_exposure_triggers(
                     .await;
                 if !resumed {
                     tracing::info!("Cancelled while paused for trigger");
-                    return;
+                    return Some(InstructionResult::cancelled(
+                        "Exposure cancelled while paused",
+                    ));
                 }
             }
             TriggerAction::Autofocus => {
@@ -837,20 +863,28 @@ pub(crate) async fn check_exposure_triggers(
                 }
             }
             TriggerAction::Abort => {
-                tracing::error!("Aborting sequence due to exposure trigger");
-                context.send_progress(ProgressUpdate::lifecycle(
-                    node_id.to_string(),
-                    NodeStatus::Failure,
-                    format!(
-                        "Trigger fired: {}. Ending the run",
-                        exposure_trigger_name(&trigger.condition)
-                    ),
-                ));
-                context.is_cancelled.store(true, Ordering::Relaxed);
-                return;
+                let trigger_name = exposure_trigger_name(&trigger.condition);
+                tracing::error!("Ending the run: exposure trigger '{trigger_name}' fired");
+                let measured = exposure_trigger_measurement(
+                    &trigger.condition,
+                    current_hfr,
+                    latest_guiding_rms,
+                );
+                let reason = format!(
+                    "The run was ended by its exposure trigger '{trigger_name}'{}",
+                    measured.map(|m| format!(": {m}")).unwrap_or_default(),
+                );
+                match &context.run_control {
+                    Some(control) => control.end_run_failed(reason),
+                    None => context.is_cancelled.store(true, Ordering::Relaxed),
+                }
+                return Some(InstructionResult::failure(format!(
+                    "Trigger fired: {trigger_name}. Ending the run"
+                )));
             }
         }
     }
+    None
 }
 
 #[cfg(test)]

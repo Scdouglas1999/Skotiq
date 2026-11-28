@@ -2738,16 +2738,11 @@ async fn a_failed_exposure_trigger_autofocus_is_a_notice_not_a_failed_run() {
         }],
         ..Default::default()
     };
-    let frame = crate::instructions::InstructionResult {
-        hfr_values: vec![5.0],
-        ..crate::instructions::InstructionResult::success()
-    };
-
     crate::node::instructions::expose::check_exposure_triggers(
         "lights",
         &config,
-        &frame,
-        &mut context,
+        frame_at_hfr(5.0),
+        &context,
     )
     .await;
     wait_for_the_autofocus_gate_to_clear().await;
@@ -2813,11 +2808,9 @@ fn hfr_trigger(action: crate::TriggerAction) -> crate::ExposureConfig {
     }
 }
 
-fn burst_at_hfr(hfr: f64) -> crate::instructions::InstructionResult {
-    crate::instructions::InstructionResult {
-        hfr_values: vec![hfr],
-        ..crate::instructions::InstructionResult::success()
-    }
+/// A frame that measured `hfr`.
+fn frame_at_hfr(hfr: f64) -> Option<f64> {
+    Some(hfr)
 }
 
 /// Owner decision 2026-10-06: an image-quality judgment (HFR, guiding RMS,
@@ -2825,7 +2818,7 @@ fn burst_at_hfr(hfr: f64) -> crate::instructions::InstructionResult {
 /// on. A `Notify` trigger tells once per episode, not once per burst.
 #[tokio::test]
 async fn a_notify_exposure_trigger_tells_once_per_episode_and_never_stops_the_run() {
-    let (mut context, mut events, mut decisions) = exposure_trigger_context();
+    let (context, mut events, mut decisions) = exposure_trigger_context();
     let config = hfr_trigger(crate::TriggerAction::Notify);
 
     // Three soft bursts, a sharp one, then soft again: two episodes.
@@ -2833,8 +2826,8 @@ async fn a_notify_exposure_trigger_tells_once_per_episode_and_never_stops_the_ru
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
             &config,
-            &burst_at_hfr(hfr),
-            &mut context,
+            frame_at_hfr(hfr),
+            &context,
         )
         .await;
         assert!(
@@ -2918,7 +2911,7 @@ async fn an_exposure_trigger_stays_quiet_for_its_debounce_after_it_acts() {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
             config,
-            &burst_at_hfr(hfr),
+            frame_at_hfr(hfr),
             context,
         )
         .await;
@@ -2945,27 +2938,27 @@ async fn an_exposure_trigger_stays_quiet_for_its_debounce_after_it_acts() {
 /// The stop actions stay for the operator who chose them.
 #[tokio::test]
 async fn an_exposure_trigger_set_to_abort_or_pause_still_does_it() {
-    let (mut context, _events, _decisions) = exposure_trigger_context();
+    let (context, _events, _decisions) = exposure_trigger_context();
     crate::node::instructions::expose::check_exposure_triggers(
         "lights",
         &hfr_trigger(crate::TriggerAction::Abort),
-        &burst_at_hfr(5.0),
-        &mut context,
+        frame_at_hfr(5.0),
+        &context,
     )
     .await;
     assert!(context
         .is_cancelled
         .load(std::sync::atomic::Ordering::Relaxed));
 
-    let (mut context, _events, _decisions) = exposure_trigger_context();
+    let (context, _events, _decisions) = exposure_trigger_context();
     let is_paused = context.is_paused.clone();
     let is_cancelled = context.is_cancelled.clone();
     let held = tokio::spawn(async move {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
             &hfr_trigger(crate::TriggerAction::PauseAndRecalibrate),
-            &burst_at_hfr(5.0),
-            &mut context,
+            frame_at_hfr(5.0),
+            &context,
         )
         .await;
     });
@@ -2995,8 +2988,8 @@ async fn a_trigger_pause_says_why_as_the_steps_report() {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
             &hfr_trigger(crate::TriggerAction::PauseAndRecalibrate),
-            &burst_at_hfr(5.0),
-            &mut context,
+            frame_at_hfr(5.0),
+            &context,
         )
         .await;
     });
@@ -3042,8 +3035,8 @@ async fn an_exposure_trigger_pause_is_the_runs_own_pause() {
         crate::node::instructions::expose::check_exposure_triggers(
             "lights",
             &hfr_trigger(crate::TriggerAction::PauseAndRecalibrate),
-            &burst_at_hfr(5.0),
-            &mut context,
+            frame_at_hfr(5.0),
+            &context,
         )
         .await;
     });
@@ -3628,7 +3621,7 @@ async fn while_imaging_unguided_guiding_rms_is_not_judged_and_guiding_coming_bac
 /// its star.
 #[tokio::test]
 async fn a_guiding_rms_exposure_trigger_does_not_act_while_imaging_unguided() {
-    let (mut context, _events, _decisions) = exposure_trigger_context();
+    let (context, _events, _decisions) = exposure_trigger_context();
     {
         let mut state = context.run.trigger_state.as_ref().unwrap().write().await;
         state.update_guiding_rms(9.0);
@@ -3645,8 +3638,8 @@ async fn a_guiding_rms_exposure_trigger_does_not_act_while_imaging_unguided() {
     crate::node::instructions::expose::check_exposure_triggers(
         "lights",
         &config,
-        &burst_at_hfr(2.0),
-        &mut context,
+        frame_at_hfr(2.0),
+        &context,
     )
     .await;
     assert!(!context

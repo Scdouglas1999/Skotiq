@@ -309,6 +309,11 @@ impl ScriptedDeviceOps {
         self.calls.lock().unwrap().clone()
     }
 
+    /// The paths of the frames saved so far, in order.
+    pub(crate) fn saved_frames(&self) -> Vec<String> {
+        self.saved_frames.lock().unwrap().clone()
+    }
+
     pub(crate) fn call_count(&self, prefix: &str) -> usize {
         self.calls
             .lock()
