@@ -478,10 +478,11 @@ class PostSessionHandlers implements RouteSource {
     }
     _logInfo('[API] GET /api/post-session/night-report/$id');
     final recompute = request.url.queryParameters['recompute'] == 'true';
-    final subs = await container
-        .read(databaseProvider)
-        .imagesDao
-        .getImagesForSession(id);
+    final database = container.read(databaseProvider);
+    if (await database.sessionsDao.getSessionById(id) == null) {
+      return jsonNotFound({'error': 'session_not_found', 'sessionId': id});
+    }
+    final subs = await database.imagesDao.getImagesForSession(id);
     final (:report, computed: _) = await container
         .read(nightAnalysisServiceProvider)
         .reportForReview(

@@ -156,4 +156,16 @@ void main() {
     );
     expect(status, HttpStatus.badRequest);
   });
+
+  test(
+    'a session the host does not have is not found and stores nothing',
+    () async {
+      final (status, _, _) = await get(
+        'admin-token',
+        '/api/post-session/night-report/999999',
+      );
+      expect(status, HttpStatus.notFound);
+      expect(await NightReportsDao(db).getForSession(999999), isEmpty);
+    },
+  );
 }
