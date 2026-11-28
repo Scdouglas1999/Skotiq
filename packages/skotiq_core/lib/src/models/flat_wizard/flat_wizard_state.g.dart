@@ -45,8 +45,8 @@ _FlatPanelView _$FlatPanelViewFromJson(Map<String, dynamic> json) =>
       light:
           $enumDecodeNullable(_$CalibratorStatusEnumMap, json['light']) ??
           CalibratorStatus.unknown,
-      brightness: (json['brightness'] as num?)?.toInt() ?? 0,
-      maxBrightness: (json['maxBrightness'] as num?)?.toInt() ?? 0,
+      brightness: (json['brightness'] as num?)?.toInt(),
+      maxBrightness: (json['maxBrightness'] as num?)?.toInt(),
       activity: json['activity'] as String?,
     );
 

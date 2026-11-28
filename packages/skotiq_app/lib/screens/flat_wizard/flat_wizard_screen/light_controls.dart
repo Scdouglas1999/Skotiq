@@ -131,7 +131,8 @@ class _PanelExposurePicker extends StatelessWidget {
       items: [for (final e in choices) '$e'],
       itemLabels: [for (final e in choices) QuantityFormat.exposure(e)],
       onChanged: (picked) {
-        final seconds = double.tryParse(picked ?? '');
+        if (picked == null) return;
+        final seconds = double.tryParse(picked);
         if (seconds != null) onChanged(seconds);
       },
     );
@@ -183,9 +184,11 @@ String _flatPanelLightLabel(FlatPanelView view) => switch (view.light) {
       CalibratorStatus.notPresent => 'No light',
       CalibratorStatus.off => 'Off',
       CalibratorStatus.notReady => 'Settling',
-      CalibratorStatus.ready => view.maxBrightness > 0
-          ? 'On at ${view.brightness} of ${view.maxBrightness}'
-          : 'On at ${view.brightness}',
+      CalibratorStatus.ready => switch ((view.brightness, view.maxBrightness)) {
+          (final int b, final int max) when max > 0 => 'On at $b of $max',
+          (final int b, _) => 'On at $b',
+          _ => 'On',
+        },
       CalibratorStatus.unknown => 'Not known',
       CalibratorStatus.error => 'Error',
     };

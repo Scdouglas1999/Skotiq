@@ -100,8 +100,9 @@ class FlatPanelSession {
   /// The panel as last read.
   FlatPanelView? get view => _view;
 
-  /// The highest brightness the panel accepts.
-  int get maxBrightness => _view?.maxBrightness ?? 0;
+  /// The highest brightness the panel accepts, known once [prepare] has
+  /// accepted the panel.
+  late final int maxBrightness;
 
   /// Read the panel, close its cover when it has one, and leave the light
   /// off. Throws [FlatPanelException] when the panel cannot take flats.
@@ -125,6 +126,7 @@ class FlatPanelSession {
         '${panel.name} did not report a usable brightness range.',
       );
     }
+    maxBrightness = reading.maxBrightness;
     switch (reading.cover) {
       case CoverStatus.notPresent:
       case CoverStatus.closed:
@@ -141,7 +143,7 @@ class FlatPanelSession {
           'Equipment, then start again.',
         );
       case CoverStatus.open:
-        if (cancelled?.call() ?? false) return;
+        if (cancelled != null && cancelled()) return;
         _publish(activity: 'Closing the cover');
         await panel.closeCover();
         _closedCover = true;

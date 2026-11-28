@@ -553,7 +553,8 @@ as DateTime,
 /// @nodoc
 mixin _$FlatPanelView {
 
- String get name; CoverStatus get cover; CalibratorStatus get light; int get brightness; int get maxBrightness;/// The panel step in progress, such as closing the cover.
+ String get name; CoverStatus get cover; CalibratorStatus get light;/// Null until the panel has been read.
+ int? get brightness; int? get maxBrightness;/// The panel step in progress, such as closing the cover.
  String? get activity;
 /// Create a copy of FlatPanelView
 /// with the given fields replaced by the non-null parameter values.
@@ -587,7 +588,7 @@ abstract mixin class $FlatPanelViewCopyWith<$Res>  {
   factory $FlatPanelViewCopyWith(FlatPanelView value, $Res Function(FlatPanelView) _then) = _$FlatPanelViewCopyWithImpl;
 @useResult
 $Res call({
- String name, CoverStatus cover, CalibratorStatus light, int brightness, int maxBrightness, String? activity
+ String name, CoverStatus cover, CalibratorStatus light, int? brightness, int? maxBrightness, String? activity
 });
 
 
@@ -604,14 +605,14 @@ class _$FlatPanelViewCopyWithImpl<$Res>
 
 /// Create a copy of FlatPanelView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = null,Object? maxBrightness = null,Object? activity = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = freezed,Object? maxBrightness = freezed,Object? activity = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
 as CoverStatus,light: null == light ? _self.light : light // ignore: cast_nullable_to_non_nullable
-as CalibratorStatus,brightness: null == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
-as int,maxBrightness: null == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
-as int,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
+as CalibratorStatus,brightness: freezed == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
+as int?,maxBrightness: freezed == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
+as int?,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -697,7 +698,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int? brightness,  int? maxBrightness,  String? activity)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FlatPanelView() when $default != null:
 return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
@@ -718,7 +719,7 @@ return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBri
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CoverStatus cover,  CalibratorStatus light,  int? brightness,  int? maxBrightness,  String? activity)  $default,) {final _that = this;
 switch (_that) {
 case _FlatPanelView():
 return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
@@ -738,7 +739,7 @@ return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBri
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CoverStatus cover,  CalibratorStatus light,  int brightness,  int maxBrightness,  String? activity)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CoverStatus cover,  CalibratorStatus light,  int? brightness,  int? maxBrightness,  String? activity)?  $default,) {final _that = this;
 switch (_that) {
 case _FlatPanelView() when $default != null:
 return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBrightness,_that.activity);case _:
@@ -753,14 +754,15 @@ return $default(_that.name,_that.cover,_that.light,_that.brightness,_that.maxBri
 @JsonSerializable()
 
 class _FlatPanelView implements FlatPanelView {
-  const _FlatPanelView({required this.name, this.cover = CoverStatus.unknown, this.light = CalibratorStatus.unknown, this.brightness = 0, this.maxBrightness = 0, this.activity});
+  const _FlatPanelView({required this.name, this.cover = CoverStatus.unknown, this.light = CalibratorStatus.unknown, this.brightness, this.maxBrightness, this.activity});
   factory _FlatPanelView.fromJson(Map<String, dynamic> json) => _$FlatPanelViewFromJson(json);
 
 @override final  String name;
 @override@JsonKey() final  CoverStatus cover;
 @override@JsonKey() final  CalibratorStatus light;
-@override@JsonKey() final  int brightness;
-@override@JsonKey() final  int maxBrightness;
+/// Null until the panel has been read.
+@override final  int? brightness;
+@override final  int? maxBrightness;
 /// The panel step in progress, such as closing the cover.
 @override final  String? activity;
 
@@ -797,7 +799,7 @@ abstract mixin class _$FlatPanelViewCopyWith<$Res> implements $FlatPanelViewCopy
   factory _$FlatPanelViewCopyWith(_FlatPanelView value, $Res Function(_FlatPanelView) _then) = __$FlatPanelViewCopyWithImpl;
 @override @useResult
 $Res call({
- String name, CoverStatus cover, CalibratorStatus light, int brightness, int maxBrightness, String? activity
+ String name, CoverStatus cover, CalibratorStatus light, int? brightness, int? maxBrightness, String? activity
 });
 
 
@@ -814,14 +816,14 @@ class __$FlatPanelViewCopyWithImpl<$Res>
 
 /// Create a copy of FlatPanelView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = null,Object? maxBrightness = null,Object? activity = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? cover = null,Object? light = null,Object? brightness = freezed,Object? maxBrightness = freezed,Object? activity = freezed,}) {
   return _then(_FlatPanelView(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
 as CoverStatus,light: null == light ? _self.light : light // ignore: cast_nullable_to_non_nullable
-as CalibratorStatus,brightness: null == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
-as int,maxBrightness: null == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
-as int,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
+as CalibratorStatus,brightness: freezed == brightness ? _self.brightness : brightness // ignore: cast_nullable_to_non_nullable
+as int?,maxBrightness: freezed == maxBrightness ? _self.maxBrightness : maxBrightness // ignore: cast_nullable_to_non_nullable
+as int?,activity: freezed == activity ? _self.activity : activity // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
