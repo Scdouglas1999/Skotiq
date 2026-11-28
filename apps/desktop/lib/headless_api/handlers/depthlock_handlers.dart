@@ -31,6 +31,7 @@ class DepthLockHandlers implements RouteSource {
     DepthLockApi.listGoals: handleListGoals,
     DepthLockApi.createGoal: handleCreateGoal,
     DepthLockApi.inspectReference: handleInspectReference,
+    DepthLockApi.anchorRegion: handleAnchorRegion,
     DepthLockApi.skyRectangle: handleSkyRectangle,
     DepthLockApi.checkMeasurement: handleCheckMeasurement,
     DepthLockApi.suggestFloor: handleSuggestFloor,
@@ -317,6 +318,49 @@ class DepthLockHandlers implements RouteSource {
       () => _backend.inspectDepthLockReference(path),
     );
     return jsonOk({'reference': reference.toJson()});
+  }
+
+  /// `POST /api/depthlock/reference/anchor` —
+  /// `{framePath, capturedImageId?, structure, background, drawnOnWidth?,
+  /// drawnOnHeight?, projectId?}`, each rectangle `{x0, y0, x1, y1}` in the
+  /// frame's pixels.
+  ///
+  /// Creates nothing: the answer is the definition the goal editor opens on,
+  /// anchored from this host's own record of the frame, with the masters its
+  /// calibration library matched.
+  Future<Response> handleAnchorRegion(Request request) async {
+    _logInfo('[API] POST /api/depthlock/reference/anchor');
+    final payload = await readJsonObject(request);
+    requireString(payload, 'framePath', maxLength: 4096);
+    _requireObject(payload, 'structure');
+    _requireObject(payload, 'background');
+    final DepthLockAnchorRequest anchorRequest;
+    try {
+      anchorRequest = DepthLockAnchorRequest.fromJson(payload);
+    } on TypeError {
+      throw BadRequestError(
+        field: 'structure',
+        expected: 'object',
+        message:
+            'structure and background need numeric x0, y0, x1 and y1, and '
+            'capturedImageId, drawnOnWidth and drawnOnHeight are integers',
+      );
+    }
+    final anchored = await _translating(() async {
+      try {
+        return await container
+            .read(depthLockAnchorProvider)
+            .anchor(anchorRequest);
+      } on DepthLockAnchorRefusal catch (refusal) {
+        throw HandlerFailure(
+          code: 'depthlock_invalid_request',
+          message: refusal.message,
+          statusCode: 400,
+          details: const {'code': 'depthlock_invalid_request'},
+        );
+      }
+    });
+    return jsonOk({'anchored': anchored.toJson()});
   }
 
   /// `POST /api/depthlock/reference/sky-rectangle` —

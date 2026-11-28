@@ -16,6 +16,12 @@ enum DepthLockApi implements ApiEndpoint {
       resource: ApiResource.sequencer,
     ),
   ),
+  anchorRegion(
+    ApiRoute.post(
+      '/api/depthlock/reference/anchor',
+      resource: ApiResource.sequencer,
+    ),
+  ),
   skyRectangle(
     ApiRoute.post(
       '/api/depthlock/reference/sky-rectangle',

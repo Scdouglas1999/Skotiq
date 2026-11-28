@@ -116,6 +116,7 @@ export 'src/providers/runtime_mirror/channels/session_frames_channel.dart';
 // Hot-plug device-detection event bridge.
 export 'src/providers/hotplug_event_bridge_provider.dart';
 export 'src/providers/depthlock_provider.dart';
+export 'src/providers/depthlock_anchor_provider.dart';
 export 'src/providers/annotation_settings_provider.dart';
 export 'src/providers/filter_offset_provider.dart';
 export 'src/providers/camera_presets_provider.dart';

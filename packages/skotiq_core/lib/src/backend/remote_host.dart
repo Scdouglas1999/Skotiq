@@ -1,4 +1,5 @@
 import 'network_backend.dart';
+import 'network_backend/host_data/remote_depthlock_anchor.dart';
 import 'network_backend/host_data/remote_host_calibration_library.dart';
 import 'network_backend/host_data/remote_notes_journal.dart';
 import 'network_backend/host_data/remote_observation_log.dart';
@@ -9,6 +10,7 @@ import 'disconnected_backend.dart';
 import 'ffi_backend.dart';
 import 'host_place.dart';
 import 'roles/host_data/calibration_library.dart';
+import 'roles/host_data/depthlock_anchor.dart';
 import 'roles/host_data/host_link.dart';
 import 'roles/host_data/notes_journal.dart';
 import '../database/stores/observation_log.dart';
@@ -218,6 +220,8 @@ final class RemoteHost {
 
   late final PhotometricTransforms photometricTransforms =
       RemotePhotometricTransforms(science);
+
+  late final DepthLockAnchor depthLockAnchor = RemoteDepthLockAnchor(_backend);
 }
 
 extension HostDataDispatch on SkotiqBackend {

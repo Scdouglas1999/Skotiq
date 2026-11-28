@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_presets.dart';
+import 'package:skotiq_core/models.dart' show kDepthLockDefaultCoverage;
 
 import 'depthlock_test_doubles.dart';
 

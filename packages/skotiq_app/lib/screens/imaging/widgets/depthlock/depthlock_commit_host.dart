@@ -4,7 +4,6 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:path/path.dart' as p;
 
 import 'depthlock_geometry.dart';
 import 'depthlock_goal_editor.dart';
@@ -115,37 +114,34 @@ class _DepthLockRegionCommitHostState
     ref.read(depthLockRegionBusyProvider.notifier).state = true;
     ref.read(depthLockRegionErrorProvider.notifier).state = null;
     try {
-      final backend = ref.read(depthLockBackendProvider);
-      var definition = await buildDepthLockGoalDefinition(
-        backend: backend,
-        referencePath: selection.referencePath!,
-        structure: structure,
-        background: background,
-        fallbackWcs: selection.wcs,
-        // The rectangles are in the pixels of whatever they were drawn on, so
-        // that is the grid the reference has to be on.
-        drawnOnSize: selection.imageSize,
-        projectId: editTarget?.definition.projectId ??
-            ref.read(activeProjectIdProvider)?.toString() ??
-            '',
-        targetId: editTarget?.definition.targetId ??
-            await _targetId(selection.capturedImageId),
-        profileId: editTarget?.definition.profileId ??
-            ref.read(activeProfileProvider).valueOrNull?.id.toString() ??
-            '',
-        label: editTarget?.definition.label ??
-            p.basenameWithoutExtension(selection.referencePath!),
-      );
-      if (editTarget != null) {
-        definition = depthLockDefinitionWithNewRegion(
-          previous: editTarget.definition,
-          fresh: definition,
-        );
-      }
-      final masters = await _matchMasters(definition);
+      final scope = ref.backendScope();
+      final Size? drawnOn = selection.imageSize;
+      // The host anchors the region from its own record of the frame; this
+      // side names the frame and the rectangles, nothing more.
+      final anchored = await ref.read(depthLockAnchorProvider).anchor(
+            DepthLockAnchorRequest(
+              framePath: selection.referencePath!,
+              capturedImageId: selection.capturedImageId,
+              structure: _pixelRect(structure),
+              background: _pixelRect(background),
+              // The rectangles are in the pixels of whatever they were drawn
+              // on, so that is the grid the reference has to be on.
+              drawnOnWidth: drawnOn?.width.round(),
+              drawnOnHeight: drawnOn?.height.round(),
+              projectId: ref.read(activeProjectIdProvider)?.toString() ?? '',
+            ),
+          );
+      scope.ensureCurrent('the host was anchoring the region');
+      final masters = _masterChoices(anchored);
+      var definition = editTarget == null
+          ? anchored.definition
+          : depthLockDefinitionWithNewRegion(
+              previous: editTarget.definition,
+              fresh: anchored.definition,
+            );
       definition = definition.copyWith(
-        darkPath: masters.dark?.path ?? definition.darkPath,
-        flatPath: masters.flat?.path ?? definition.flatPath,
+        darkPath: masters.dark.path,
+        flatPath: masters.flat.path,
       );
       if (!mounted) return;
       ref.read(depthLockRegionBusyProvider.notifier).state = false;
@@ -170,53 +166,38 @@ class _DepthLockRegionCommitHostState
     }
   }
 
-  /// The target the reference frame was filed under, as the string identity a
-  /// goal stores. Empty when the frame is not attached to one — a goal is
-  /// still legitimate, it just is not tied to a planned target.
-  Future<String> _targetId(int? capturedImageId) async {
-    if (capturedImageId == null) return '';
-    final row = await ref.read(
-      capturedImageByIdProvider(capturedImageId).future,
-    );
-    return row?.targetId?.toString() ?? '';
-  }
-
-  /// What the calibration library matches for this acquisition, described the
-  /// way the editor shows it.
-  Future<({DepthLockMasterChoice? dark, DepthLockMasterChoice? flat})>
-      _matchMasters(DepthLockGoalDefinition definition) async {
-    final acquisition = definition.acquisition;
-    try {
-      final scope = ref.backendScope();
-      final matches = await ref.read(calibrationLibraryProvider).match(
-            LightFrameContext(
-              gain: acquisition.gain,
-              offset: acquisition.offset,
-              exposureSeconds: acquisition.exposureSecs,
-              temperature: acquisition.ccdTempC,
-              filter: acquisition.filter,
-              binX: acquisition.binX,
-              binY: acquisition.binY,
-            ),
-          );
-      scope.ensureCurrent('the calibration library was matching');
-      // The library's own warnings (a hub not consulted, an unverified
-      // dimension) are context, not the reason a master is missing. The
-      // reason the operator needs is which acquisition nothing matched.
-      final String unmatched = _describeUnmatched(acquisition);
-      return (
-        dark: _choice(matches.dark, 'No master dark in the library $unmatched'),
-        flat: _choice(matches.flat, 'No master flat in the library $unmatched'),
+  static DepthLockPixelRect _pixelRect(Rect rect) => DepthLockPixelRect(
+        x0: rect.left,
+        y0: rect.top,
+        x1: rect.right,
+        y1: rect.bottom,
       );
-    } catch (error) {
-      // A library that cannot answer is not a reason to refuse the goal — the
+
+  /// What the host's calibration library matched for the frame, described
+  /// the way the editor shows it.
+  ({DepthLockMasterChoice dark, DepthLockMasterChoice flat}) _masterChoices(
+    DepthLockAnchoredGoal anchored,
+  ) {
+    final CalibrationMatchSet? matches = anchored.masters;
+    if (matches == null) {
+      // A library that cannot answer is not a reason to refuse the goal: the
       // editor asks for the two files instead, and says why it is asking.
-      final reason = userFacingError(error);
+      final reason = anchored.mastersIssue;
       return (
         dark: DepthLockMasterChoice(path: '', unmatchedReason: reason),
         flat: DepthLockMasterChoice(path: '', unmatchedReason: reason),
       );
     }
+    // The library's own warnings (a hub not consulted, an unverified
+    // dimension) are context, not the reason a master is missing. The
+    // reason the operator needs is which acquisition nothing matched.
+    final String unmatched = _describeUnmatched(
+      anchored.definition.acquisition,
+    );
+    return (
+      dark: _choice(matches.dark, 'No master dark in the library $unmatched'),
+      flat: _choice(matches.flat, 'No master flat in the library $unmatched'),
+    );
   }
 
   static String _describeUnmatched(AcquisitionSettings acquisition) {

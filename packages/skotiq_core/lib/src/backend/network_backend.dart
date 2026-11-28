@@ -17,6 +17,7 @@ import '../database/database.dart';
 import '../models/autofocus_progress.dart';
 import '../models/backend/host_runtime_update.dart';
 import '../models/defect_map.dart';
+import '../models/depthlock/depthlock_anchor.dart';
 import '../models/depthlock/depthlock_models.dart';
 import '../models/equipment/guider_for_move.dart';
 import '../models/equipment/known_devices.dart';

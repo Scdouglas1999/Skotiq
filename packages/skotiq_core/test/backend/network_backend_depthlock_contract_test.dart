@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/models/depthlock/depthlock_anchor.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_models.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
 
@@ -260,6 +261,42 @@ void main() {
       // No `goalId` key at all rather than an explicit null: the host reads a
       // missing id as "generate one".
       expect(_bodyOf(fake.requests.single).containsKey('goalId'), isFalse);
+    });
+
+    test('anchoring sends only the frame and the boxes', () async {
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/depthlock/reference/anchor',
+          method: 'POST',
+          body: jsonEncode({
+            'anchored': {'definition': _definition, 'capturedImageId': 41},
+          }),
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+
+      final anchored = await backend.anchorDepthLockRegion(
+        const DepthLockAnchorRequest(
+          framePath: '/host/PhoneCaptures/snapshot_0001.fits',
+          capturedImageId: 41,
+          structure: DepthLockPixelRect(x0: 1, y0: 2, x1: 3, y1: 4),
+          background: DepthLockPixelRect(x0: 5, y0: 6, x1: 7, y1: 8),
+          drawnOnWidth: 4144,
+          drawnOnHeight: 2822,
+        ),
+      );
+
+      expect(anchored.capturedImageId, 41);
+      expect(anchored.masters, isNull);
+      expect(anchored.definition.referencePath, '/data/m42/ref.fits');
+      expect(_bodyOf(fake.requests.single), {
+        'framePath': '/host/PhoneCaptures/snapshot_0001.fits',
+        'capturedImageId': 41,
+        'structure': {'x0': 1.0, 'y0': 2.0, 'x1': 3.0, 'y1': 4.0},
+        'background': {'x0': 5.0, 'y0': 6.0, 'x1': 7.0, 'y1': 8.0},
+        'drawnOnWidth': 4144,
+        'drawnOnHeight': 2822,
+      });
     });
 
     test('ingest, inspection and the geometry helpers decode', () async {

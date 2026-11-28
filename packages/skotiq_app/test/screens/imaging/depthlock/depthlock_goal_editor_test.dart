@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_goal_editor.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_pickers.dart';
-import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_presets.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
