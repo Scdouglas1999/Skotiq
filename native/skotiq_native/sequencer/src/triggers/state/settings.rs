@@ -5,53 +5,50 @@ use super::TriggerState;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-state_part! {
-    /// Operator configuration, carried on the trigger state because the
-    /// instructions already hold that handle. Never reset by a run.
-    pub struct TriggerSettings, checkpointed as SettingsSnapshot {
-        persisted {
-            pub observer_latitude: Option<f64>,
-            pub observer_longitude: Option<f64>,
-        }
-        transient {
-            /// The operator's "Stop the run for quality problems" setting, carried
-            /// here so the trigger monitor and the instructions read one value.
-            ///
-            /// Off by default (owner decision 2026-10-06: only a risk to the hardware
-            /// stops a run by itself). Off, a judgment the software makes about the
-            /// frames, the guiding or the pointing — guiding RMS over the limit, a
-            /// Center that did not converge, a dither that did not settle, a post-flip
-            /// recenter or guiding check that failed — notifies the operator and the
-            /// run keeps imaging. On, each of those stops the run.
-            /// Configuration, not run state: `reset_for_new_run` leaves it alone.
-            pub stop_on_quality_problems: bool,
-            /// The site's altitude floor by azimuth, as the run's settings hold
-            /// it; the altitude-limit trigger compares the target against it in
-            /// the direction the target stands. `None` when the app sent none.
-            pub altitude_floor: Option<crate::scheduling::AltitudeFloor>,
-            /// The maximum Sun altitude (degrees above the horizon) at which an on-sky
-            /// LIGHT capture is allowed, carried here so the native daylight gate in
-            /// `instructions::execute_slew` / `execute_exposure` can read it through the
-            /// shared trigger state. The executor seeds it from
-            /// `RuntimeConfig::max_sun_altitude_degrees`, which the Dart side pushes from
-            /// `SchedulerConfig.maxSunAltitudeDegrees` via
-            /// [`crate::executor::ExecutorCommand::UpdateMaxSunAltitude`]. `None` until
-            /// seeded; the gate then falls back to
-            /// [`crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES`] (-12°). This
-            /// value is not itself a trigger — it carries config to the instruction-layer
-            /// gate.
-            pub max_sun_altitude_degrees: Option<f64>,
-            /// The run's dither settle settings, as last pushed.
-            pub dither_settle: crate::GuiderSettle,
-            /// The operator's guider settle settings (carried on the meridian-flip
-            /// config), when known.
-            pub guiding_settle: Option<crate::GuiderSettle>,
-            /// The run's safety fail mode, copied in by the trigger monitor each tick
-            /// so the weather hold resolves a missing safety reading the same way the
-            /// monitor does.
-            pub safety_fail_mode: crate::SafetyFailMode,
-        }
-    }
+/// Operator configuration, carried on the trigger state because the
+/// instructions already hold that handle. Never reset by a run.
+#[derive(Debug, Clone, Default)]
+pub struct TriggerSettings {
+    /// The run's observing site, as the trigger monitor last read it
+    /// from the host's store ([`crate::executor::RunSite`]).
+    pub observer_latitude: Option<f64>,
+    pub observer_longitude: Option<f64>,
+    /// The operator's "Stop the run for quality problems" setting, carried
+    /// here so the trigger monitor and the instructions read one value.
+    ///
+    /// Off by default (owner decision 2026-10-06: only a risk to the hardware
+    /// stops a run by itself). Off, a judgment the software makes about the
+    /// frames, the guiding or the pointing — guiding RMS over the limit, a
+    /// Center that did not converge, a dither that did not settle, a post-flip
+    /// recenter or guiding check that failed — notifies the operator and the
+    /// run keeps imaging. On, each of those stops the run.
+    /// Configuration, not run state: `reset_for_new_run` leaves it alone.
+    pub stop_on_quality_problems: bool,
+    /// The site's altitude floor by azimuth, as the run's settings hold
+    /// it; the altitude-limit trigger compares the target against it in
+    /// the direction the target stands. `None` when the app sent none.
+    pub altitude_floor: Option<crate::scheduling::AltitudeFloor>,
+    /// The maximum Sun altitude (degrees above the horizon) at which an on-sky
+    /// LIGHT capture is allowed, carried here so the native daylight gate in
+    /// `instructions::execute_slew` / `execute_exposure` can read it through the
+    /// shared trigger state. The executor seeds it from
+    /// `RuntimeConfig::max_sun_altitude_degrees`, which the Dart side pushes from
+    /// `SchedulerConfig.maxSunAltitudeDegrees` via
+    /// [`crate::executor::ExecutorCommand::UpdateMaxSunAltitude`]. `None` until
+    /// seeded; the gate then falls back to
+    /// [`crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES`] (-12°). This
+    /// value is not itself a trigger — it carries config to the instruction-layer
+    /// gate.
+    pub max_sun_altitude_degrees: Option<f64>,
+    /// The run's dither settle settings, as last pushed.
+    pub dither_settle: crate::GuiderSettle,
+    /// The operator's guider settle settings (carried on the meridian-flip
+    /// config), when known.
+    pub guiding_settle: Option<crate::GuiderSettle>,
+    /// The run's safety fail mode, copied in by the trigger monitor each tick
+    /// so the weather hold resolves a missing safety reading the same way the
+    /// monitor does.
+    pub safety_fail_mode: crate::SafetyFailMode,
 }
 
 state_part! {

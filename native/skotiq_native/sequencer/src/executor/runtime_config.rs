@@ -24,12 +24,6 @@ impl SequenceExecutor {
         self.settings.clone()
     }
 
-    /// The observing site, or `None`s when it is not configured.
-    pub fn observer_location(&self) -> (Option<f64>, Option<f64>) {
-        let config = self.settings.read();
-        (config.latitude, config.longitude)
-    }
-
     pub fn decision_logging_enabled(&self) -> bool {
         self.settings.read().decision_logging_enabled
     }

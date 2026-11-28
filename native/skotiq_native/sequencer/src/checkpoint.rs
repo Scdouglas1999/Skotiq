@@ -97,9 +97,6 @@ pub struct SessionCheckpoint {
     pub rotator_id: Option<String>,
     /// Save path for images
     pub save_path: Option<PathBuf>,
-    /// Observer location
-    pub latitude: Option<f64>,
-    pub longitude: Option<f64>,
     /// The site's altitude floor the run was held to.
     #[serde(default)]
     pub altitude_floor: Option<crate::scheduling::AltitudeFloor>,
@@ -208,8 +205,6 @@ impl SessionCheckpoint {
             filterwheel_id: None,
             rotator_id: None,
             save_path: None,
-            latitude: None,
-            longitude: None,
             altitude_floor: None,
             completed_exposures: 0,
             completed_integration_secs: 0.0,
@@ -286,12 +281,6 @@ impl SessionCheckpoint {
         self.focuser_id = focuser;
         self.filterwheel_id = filterwheel;
         self.rotator_id = rotator;
-    }
-
-    /// Set observer location
-    pub fn set_location(&mut self, lat: Option<f64>, lon: Option<f64>) {
-        self.latitude = lat;
-        self.longitude = lon;
     }
 
     pub fn set_save_path(&mut self, path: Option<PathBuf>) {
@@ -933,6 +922,10 @@ mod tests {
             TriggerStateSnapshot::from_state(&original, SafetyFailMode::WarnOnly, offsets.clone());
 
         let json = serde_json::to_string(&snapshot).expect("snapshot must serialize");
+        assert!(
+            !json.contains("observer_l"),
+            "the site is the host's, read again by a restored run: {json}"
+        );
         let restored_snapshot: TriggerStateSnapshot =
             serde_json::from_str(&json).expect("snapshot must deserialize");
         assert_eq!(
@@ -1011,12 +1004,11 @@ mod tests {
         );
         assert_eq!(restored.telemetry.dawn_time, original.telemetry.dawn_time);
         assert_eq!(
-            restored.settings.observer_latitude,
-            original.settings.observer_latitude
-        );
-        assert_eq!(
-            restored.settings.observer_longitude,
-            original.settings.observer_longitude
+            (
+                restored.settings.observer_latitude,
+                restored.settings.observer_longitude
+            ),
+            (None, None)
         );
         assert_eq!(
             restored.latches.completed_exposures,

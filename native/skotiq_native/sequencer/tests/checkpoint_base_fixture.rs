@@ -66,8 +66,13 @@ const TRIGGER_STATE_FIELDS: [&str; 45] = [
 /// of them, so each restores as nothing.
 const FIELDS_ADDED_SINCE: [&str; 1] = ["current_azimuth"];
 
-/// Read and ignored: no checkpoint may turn off dawn or weather parking.
-const IGNORED_FIELD: &str = "triggers_enabled";
+/// Read and ignored: no checkpoint may turn off dawn or weather parking, and
+/// a restored run reads the host's site, not the one its checkpoint holds.
+const IGNORED_FIELDS: [&str; 3] = [
+    "triggers_enabled",
+    "observer_latitude",
+    "observer_longitude",
+];
 
 fn fixture_trigger_state() -> serde_json::Map<String, serde_json::Value> {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
@@ -134,8 +139,6 @@ fn a_base_checkpoint_loads_with_its_run_position() {
     assert_eq!(loaded.focuser_id.as_deref(), Some("sim:focuser"));
     assert_eq!(loaded.filterwheel_id.as_deref(), Some("sim:wheel"));
     assert_eq!(loaded.rotator_id.as_deref(), Some("sim:rotator"));
-    assert_eq!(loaded.latitude, Some(45.5));
-    assert_eq!(loaded.longitude, Some(-122.625));
     assert_eq!(loaded.completed_exposures, 42);
     assert_eq!(loaded.completed_integration_secs, 7560.0);
     assert_eq!(loaded.loop_iterations.get("loop-1"), Some(&3));
@@ -169,12 +172,15 @@ fn every_trigger_state_field_of_a_base_checkpoint_is_restored() {
     let again = again.as_object().unwrap();
 
     let mut expected = fixture_trigger_state();
-    // The fixture turns triggers off; that is read and dropped (see
-    // `TriggerStateSnapshot`), so it does not survive the restore.
-    expected.remove(IGNORED_FIELD);
+    // The fixture turns triggers off and records a site; both are read and
+    // dropped, so they do not survive the restore.
+    for name in IGNORED_FIELDS {
+        expected.remove(name);
+        assert_eq!(again.get(name), None, "'{name}' is written again");
+    }
     for name in TRIGGER_STATE_FIELDS
         .into_iter()
-        .filter(|name| *name != IGNORED_FIELD)
+        .filter(|name| !IGNORED_FIELDS.contains(name))
     {
         assert_eq!(
             again.get(name),

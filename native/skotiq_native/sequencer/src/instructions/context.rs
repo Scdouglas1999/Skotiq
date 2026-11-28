@@ -422,12 +422,15 @@ pub struct RunShared {
     pub device_retry: super::DeviceRetryHandle,
     /// What a frame from a camera that delivers its own file is saved as.
     pub camera_file_saving: crate::CameraFileSaving,
-    /// The run's operator settings. The site, the filter offsets, the frame
-    /// identity, the grading defaults and the camera-file choice above are
-    /// taken from it as each step starts ([`Self::take_settings`]); `None`
-    /// for work outside a run, whose values are set where its context is
-    /// built.
+    /// The run's operator settings. The filter offsets, the frame identity,
+    /// the grading defaults and the camera-file choice above are taken from
+    /// it as each step starts ([`Self::take_settings`]); `None` for work
+    /// outside a run, whose values are set where its context is built.
     pub settings: Option<crate::executor::RunConfigStore>,
+    /// The run's observing site, read into [`RunRig::latitude`] and
+    /// [`RunRig::longitude`] as each step starts; `None` for work outside a
+    /// run, whose site is the device layer's when its context is built.
+    pub site: Option<crate::executor::RunSite>,
     /// The run's clock: the wall clock, or a test's.
     pub clock: Arc<dyn crate::scheduling::Clock>,
 }
@@ -438,12 +441,13 @@ impl RunShared {
     /// recovery's recenter), so a change made during the run reaches its next
     /// step and a step in progress keeps the values it started with.
     pub fn take_settings(&mut self) {
+        if let Some(site) = &self.site {
+            (self.rig.latitude, self.rig.longitude) = site.read().unzip();
+        }
         let Some(store) = &self.settings else {
             return;
         };
         let config = store.read();
-        self.rig.latitude = config.latitude;
-        self.rig.longitude = config.longitude;
         self.rig.filter_focus_offsets = config.filter_focus_offsets.clone();
         self.rig.filter_focus_reference = config.filter_focus_reference.clone();
         let profile = &config.observer_profile;
@@ -502,6 +506,16 @@ impl RunShared {
         )
     }
 
+    /// The observing site as it stands now: the host's store for a run (see
+    /// [`crate::executor::RunSite`]), otherwise the site this context was
+    /// built with.
+    pub fn observer_site(&self) -> Option<(f64, f64)> {
+        match &self.site {
+            Some(site) => site.read(),
+            None => self.rig.latitude.zip(self.rig.longitude),
+        }
+    }
+
     /// This run's shared state for a step starting now; see
     /// [`Self::take_settings`].
     pub fn for_step(&self) -> Self {
@@ -513,7 +527,7 @@ impl RunShared {
     /// The shared state of work that runs outside a sequence run (an
     /// Imaging-tab capture, polar alignment, a test): no trigger state, no
     /// channels, one attempt per device call, nothing graded yet. The site is
-    /// the device layer's; a run replaces it with its settings' at each step.
+    /// the device layer's; a run reads it again at each step.
     pub fn new(device_ops: SharedDeviceOps) -> Self {
         let site = device_ops.get_observer_location();
         Self {
@@ -538,6 +552,7 @@ impl RunShared {
             device_retry: super::DeviceRetryHandle::single_attempt(),
             camera_file_saving: crate::CameraFileSaving::default(),
             settings: None,
+            site: None,
             clock: crate::scheduling::default_clock(),
         }
     }

@@ -50,6 +50,7 @@ pub(super) async fn run_trigger_monitor_poll_loop(
         run_state.events().clone(),
         run.decisions.clone(),
         &run.rig,
+        run.site.clone(),
     );
     let mut frame_watch = frame_watch::FrameWatchStage::new(
         run_state.subscribe(),

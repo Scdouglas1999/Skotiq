@@ -23,6 +23,7 @@ mod lifecycle;
 mod loading;
 mod recovery;
 mod run_config;
+mod run_site;
 mod run_state;
 mod runtime_config;
 mod setup;
@@ -109,6 +110,7 @@ pub use run_config::{
     DEFAULT_CENTERING_TOLERANCE_ARCSEC,
 };
 use run_config::{RunStaging, SkyFeed};
+pub use run_site::RunSite;
 pub(crate) use run_state::{RunCell, RunControl};
 use trigger_context::*;
 pub use types::*;

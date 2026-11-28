@@ -167,8 +167,6 @@ pub struct PersistedTriggerState {
     #[serde(flatten)]
     pub latches: LatchesSnapshot,
     #[serde(flatten)]
-    pub settings: SettingsSnapshot,
-    #[serde(flatten)]
     pub trigger_config: TriggerConfigSnapshot,
     #[serde(flatten)]
     pub meridian: super::MeridianFlipSnapshot,
@@ -189,7 +187,6 @@ impl TriggerState {
             telemetry: self.telemetry.snapshot(),
             target: self.target.snapshot(),
             latches: self.latches.snapshot(),
-            settings: self.settings.snapshot(),
             trigger_config: self.trigger_config.snapshot(),
             meridian: self.meridian.snapshot(),
             guiding: self.guiding.snapshot(),
@@ -204,7 +201,6 @@ impl TriggerState {
         self.telemetry.restore(&persisted.telemetry);
         self.target.restore(&persisted.target);
         self.latches.restore(&persisted.latches);
-        self.settings.restore(&persisted.settings);
         self.trigger_config.restore(&persisted.trigger_config);
         self.meridian.restore(&persisted.meridian);
         self.guiding.restore_snapshot(&persisted.guiding);
