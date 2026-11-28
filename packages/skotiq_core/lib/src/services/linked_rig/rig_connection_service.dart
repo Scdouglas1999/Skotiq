@@ -969,6 +969,22 @@ class RigConnectionService extends ChangeNotifier {
     return false;
   }
 
+  /// Pairs the linked rig with this phone again by a code, so the host
+  /// replaces this phone's pairing with the access the dialog asks for (full
+  /// control unless the operator turns it off), then links with the new
+  /// token. Answers whether the new link is open; when no code came of it the
+  /// link stays as it was.
+  Future<bool> pairAgain() async {
+    final server = _state.connected;
+    if (server == null || _disposed) return false;
+    final token = await _pairWithCode(
+      server.copyWith(clearAuthToken: true),
+      hostChanged: false,
+    );
+    if (token == null || _disposed) return false;
+    return connect(server.copyWith(authToken: token));
+  }
+
   /// Pairs with the code the operator types. Null when no token came of it;
   /// the state then says why.
   Future<String?> _pairWithCode(

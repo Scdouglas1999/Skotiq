@@ -20,6 +20,7 @@ class _Pairing extends RigPairingService {
 
   Object? oneTap;
   final codes = <String>[];
+  final codeFullAccess = <bool>[];
   final oneTapFullAccess = <bool>[];
 
   @override
@@ -42,6 +43,7 @@ class _Pairing extends RigPairingService {
     required bool fullAccess,
   }) async {
     codes.add(code);
+    codeFullAccess.add(fullAccess);
     return const RigPairing(token: 'code-token', scope: 'admin');
   }
 }
@@ -382,6 +384,60 @@ void main() {
     expect(await service.connect(_host(authRequired: true)), isTrue);
     expect(device.pairing.codes, ['STAR-LYRA-1234']);
     expect(session.opened, ['192.168.1.20:8080 code-token']);
+  });
+
+  group('pairing again from a link', () {
+    test('a code pairing replaces the link with the access it asked for, '
+        'never by one tap', () async {
+      device.pairing.oneTap = 'lan-token';
+      final service = build();
+      final host = _host(
+        authRequired: true,
+        lanPairing: true,
+        token: 'control-token',
+      );
+      expect(await service.connect(host), isTrue);
+      device.prompt = const PairingPromptCode(
+        'STAR-LYRA-1234',
+        fullAccess: true,
+      );
+
+      expect(await service.pairAgain(), isTrue);
+
+      expect(device.asked, [false]);
+      expect(device.pairing.codes, ['STAR-LYRA-1234']);
+      expect(device.pairing.codeFullAccess, [true]);
+      expect(device.pairing.oneTapFullAccess, isEmpty);
+      expect(session.opened, [
+        '192.168.1.20:8080 control-token',
+        '192.168.1.20:8080 code-token',
+      ]);
+      expect(service.state.connected?.authToken, 'code-token');
+      expect(savedLast, hasLength(2));
+      expect(device.remembered, hasLength(2));
+    });
+
+    test('a closed dialog keeps the link as it was', () async {
+      final service = build();
+      expect(
+        await service.connect(_host(authRequired: true, token: 'control')),
+        isTrue,
+      );
+      device.prompt = const PairingPromptClosed();
+
+      expect(await service.pairAgain(), isFalse);
+
+      expect(session.opened, ['192.168.1.20:8080 control']);
+      expect(service.state.connected?.authToken, 'control');
+      expect(service.state.unpairedHost, isNull);
+      expect(session.disconnects, 0);
+    });
+
+    test('with no link there is nothing to pair again', () async {
+      final service = build();
+      expect(await service.pairAgain(), isFalse);
+      expect(device.asked, isEmpty);
+    });
   });
 
   test('one tap on the home network needs no code', () async {
