@@ -72,6 +72,28 @@ enum ProfileApi implements ApiEndpoint {
       scope: ApiScope.admin,
     ),
   ),
+  getNotificationTransports(
+    ApiRoute.get(
+      '/api/settings/notification-transports',
+      resource: ApiResource.settings,
+      scope: ApiScope.admin,
+    ),
+  ),
+  updateNotificationTransport(
+    ApiRoute.post(
+      '/api/settings/notification-transports/<kind>',
+      resource: ApiResource.settings,
+      scope: ApiScope.admin,
+    ),
+  ),
+  testNotificationTransport(
+    ApiRoute.post(
+      '/api/settings/notification-transports/<kind>/test',
+      resource: ApiResource.settings,
+      scope: ApiScope.admin,
+      rate: ApiRateTier.control,
+    ),
+  ),
   getLocation(
     ApiRoute.get(
       '/api/settings/location',

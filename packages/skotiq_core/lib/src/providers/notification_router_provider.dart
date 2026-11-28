@@ -49,7 +49,12 @@ import '../services/notification/transports/pushover_transport.dart';
 import '../services/notification/transports/system_push_transport.dart';
 import '../services/notification/transports/telegram_transport.dart';
 import '../services/notification/transports/webhook_transport.dart';
+import '../backend/network_backend.dart' show HostNotifications;
+import '../models/backend/host_mutation_event.dart';
+import '../models/notification/host_transport_config.dart';
 import 'backend_provider.dart';
+import 'host_role.dart';
+import 'host_settings/credential_settings.dart' show credentialSetMarker;
 import 'current_screen_provider.dart';
 import 'database_provider.dart';
 import 'push_notification_provider.dart';
@@ -77,31 +82,6 @@ mixin _SerializedAsyncWrites<T> on AsyncNotifier<T> {
       }
     });
     return completer.future;
-  }
-
-  /// Post-write identity guard shared by every transport save. If the active
-  /// [SettingsDao] — or, where secrets are used, the active [SecretsStore] —
-  /// changed identity while the awaited persistence ran (e.g. the container
-  /// was reconfigured mid-save), the value just written landed in a
-  /// now-detached store and is not published as the live config.
-  /// Mirrors the identity checks already guarding push-config and
-  /// routing-matrix persistence. It does not roll writes back (secure storage
-  /// and SQLite cannot share a transaction); [_persistConfigWithSecrets] keeps
-  /// the secret-rollback semantics for the ordinary write-failure path.
-  void _verifyPersistenceIdentity({
-    required SettingsDao dao,
-    SecretsStore? secrets,
-    required String transport,
-  }) {
-    final daoChanged = ref.scopeOver(settingsDaoProvider, dao).isStale;
-    final secretsChanged =
-        secrets != null && !identical(ref.read(secretsStoreProvider), secrets);
-    if (daoChanged || secretsChanged) {
-      throw StateError(
-        'The settings store changed while saving $transport routing; the '
-        'entered values were not published as the live config.',
-      );
-    }
   }
 }
 
@@ -288,6 +268,7 @@ class TransportStorage<C extends NotificationTransportConfig> {
     required this.withoutSecrets,
     required this.secretsOf,
     required this.withSecrets,
+    required this.withHiddenSecrets,
     this.carriesLegacyCredentials = false,
     this.afterSave,
   });
@@ -314,6 +295,10 @@ class TransportStorage<C extends NotificationTransportConfig> {
 
   /// The stored config with the keyring values of [secretFields] put back.
   final C Function(C base, Map<String, String> secrets) withSecrets;
+
+  /// The stored config as a client of the host sees it: each secret in
+  /// [set] reads as [credentialSetMarker], the rest are empty.
+  final C Function(C base, Set<String> set) withHiddenSecrets;
 
   /// Waits for the pre-router Discord/Pushover carry-over before loading.
   final bool carriesLegacyCredentials;
@@ -354,16 +339,140 @@ class TransportConfigNotifier<C extends NotificationTransportConfig>
   final TransportStorage<C> storage;
 
   @override
-  Future<C> build() async {
+  Future<C> build() =>
+      ref.watch(notificationTransportConfigsProvider).load(storage);
+
+  Future<void> save(C config) async {
+    return serializeWrite(() async {
+      final loaded = state.valueOrNull;
+      if (loaded == null) {
+        throw StateError(
+          '${storage.label} routing config is not loaded; refusing to '
+          'overwrite it with the entered values.',
+        );
+      }
+      final configs = ref.read(notificationTransportConfigsProvider);
+      final saved = await configs.save(storage, config, loaded: loaded);
+      state = AsyncData(saved);
+      await configs.afterPublished(storage, saved);
+    });
+  }
+
+  // What the imaging host shows and takes from a linked client.
+
+  /// The config without its secrets, and which secrets are set.
+  Future<HostTransportConfig> shownToClient() async {
+    final C config;
+    try {
+      config = await future;
+    } on Object catch (error) {
+      return HostTransportConfig(error: '$error');
+    }
+    return HostTransportConfig(
+      config: storage.withoutSecrets(config).toJson(),
+      secretsSet: {
+        for (final MapEntry(:key, :value) in storage.secretsOf(config).entries)
+          if (value.isNotEmpty) key,
+      },
+    );
+  }
+
+  /// Saves [configJson], the config without its secrets, with [secrets]
+  /// replacing the stored secrets they name. Throws [FormatException] when
+  /// the config does not read.
+  Future<void> saveFromClient(
+    Map<String, dynamic> configJson,
+    Map<String, String> secrets,
+  ) async {
+    final stored = storage.secretsOf(await future);
+    final C next;
+    try {
+      next = storage
+          .withSecrets(storage.withoutSecrets(storage.fromJson(configJson)), {
+            for (final field in storage.secretFields)
+              field: secrets[field] ?? stored[field] ?? '',
+          });
+    } on Object catch (error) {
+      throw FormatException('$error');
+    }
+    await save(next);
+  }
+}
+
+/// Where the notification transports' configs are kept and their tests are
+/// sent: this computer's settings rows and keyring, or a linked imaging
+/// host's, over its routes.
+abstract interface class NotificationTransportConfigs {
+  Future<C> load<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+  );
+
+  /// Saves [config] over [loaded], the config [load] gave, and returns the
+  /// config as it now reads.
+  Future<C> save<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C config, {
+    required C loaded,
+  });
+
+  /// Runs once the notifier shows [saved].
+  Future<void> afterPublished<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C saved,
+  );
+
+  /// Sends a test message through the [kind] transport as it is saved.
+  Future<NotificationResult> sendTest(NotificationTransportKind kind);
+
+  /// Sends a test push to the phones paired with the imaging host. Throws
+  /// when it could not be sent.
+  Future<void> sendTestPush();
+}
+
+final notificationTransportConfigsProvider =
+    hostRoleProvider<NotificationTransportConfigs>(
+      here: _LocalTransportConfigs.new,
+      linked: (ref, host) {
+        // Another client, a script or the host itself changed one: read them
+        // again.
+        final changes = host.events.listen((event) {
+          if (event.eventType == hostStateChangedEventType &&
+              event.data['entityType'] == HostMutationEntity.settings &&
+              event.data['namespace'] == notificationTransportsNamespace) {
+            ref.invalidateSelf();
+          }
+        });
+        ref.onDispose(changes.cancel);
+        return _LinkedTransportConfigs(host.notifications);
+      },
+      name: 'notificationTransportConfigsProvider',
+    );
+
+/// The `namespace` of the host mutation a transport save publishes.
+const String notificationTransportsNamespace = 'notification-transports';
+
+/// The configs as this computer keeps them, for a test that wraps them.
+NotificationTransportConfigs localNotificationTransportConfigs(Ref ref) =>
+    _LocalTransportConfigs(ref);
+
+final class _LocalTransportConfigs implements NotificationTransportConfigs {
+  _LocalTransportConfigs(this._ref);
+
+  final Ref _ref;
+
+  @override
+  Future<C> load<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+  ) async {
     // A legacy plaintext blob must have its secrets moved to the keyring
     // before the config is handed to anyone.
     if (storage.carriesLegacyCredentials) {
-      await ref.read(legacyNotificationCredentialsProvider.future);
+      await _ref.read(legacyNotificationCredentialsProvider.future);
     } else {
-      await ref.read(notificationSecretsMigrationProvider.future);
+      await _ref.read(notificationSecretsMigrationProvider.future);
     }
-    final dao = ref.read(settingsDaoProvider);
-    final secrets = ref.read(secretsStoreProvider);
+    final dao = _ref.read(settingsDaoProvider);
+    final secrets = _ref.read(secretsStoreProvider);
     final raw = await dao.read(storage.row);
     final base = raw == null ? storage.empty : storage.decode(raw);
     final values = <String, String>{};
@@ -373,33 +482,140 @@ class TransportConfigNotifier<C extends NotificationTransportConfig>
     return storage.withSecrets(base, values);
   }
 
-  Future<void> save(C config) async {
-    return serializeWrite(() async {
-      if (state.valueOrNull == null) {
-        throw StateError(
-          '${storage.label} routing config is not loaded; refusing to '
-          'overwrite it with the entered values.',
-        );
-      }
-      final dao = ref.read(settingsDaoProvider);
-      final secrets = ref.read(secretsStoreProvider);
-      await _persistConfigWithSecrets(
-        dao: dao,
-        secrets: secrets,
-        row: storage.row,
-        encodedConfig: jsonEncode(storage.withoutSecrets(config).toJson()),
-        secretValues: storage.secretsOf(config),
+  @override
+  Future<C> save<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C config, {
+    required C loaded,
+  }) async {
+    final dao = _ref.read(settingsDaoProvider);
+    final secrets = _ref.read(secretsStoreProvider);
+    await _persistConfigWithSecrets(
+      dao: dao,
+      secrets: secrets,
+      row: storage.row,
+      encodedConfig: jsonEncode(storage.withoutSecrets(config).toJson()),
+      secretValues: storage.secretsOf(config),
+    );
+    _verifyPersistenceIdentity(dao: dao, secrets: secrets, storage: storage);
+    return config;
+  }
+
+  @override
+  Future<void> afterPublished<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C saved,
+  ) async => storage.afterSave?.call(_ref, saved);
+
+  /// Post-write identity guard. If the active [SettingsDao] or [SecretsStore]
+  /// changed identity while the awaited persistence ran (e.g. the container
+  /// was reconfigured mid-save), the value just written landed in a
+  /// now-detached store and is not published as the live config. It does not
+  /// roll writes back (secure storage and SQLite cannot share a transaction);
+  /// [_persistConfigWithSecrets] keeps the secret-rollback semantics for the
+  /// ordinary write-failure path.
+  void _verifyPersistenceIdentity({
+    required SettingsDao dao,
+    required SecretsStore secrets,
+    required TransportStorage<Object?> storage,
+  }) {
+    final daoChanged = _ref.scopeOver(settingsDaoProvider, dao).isStale;
+    final secretsChanged = !identical(_ref.read(secretsStoreProvider), secrets);
+    if (daoChanged || secretsChanged) {
+      throw StateError(
+        'The settings store changed while saving ${storage.identityName} '
+        'routing; the entered values were not published as the live config.',
       );
-      _verifyPersistenceIdentity(
-        dao: dao,
-        secrets: secrets,
-        transport: storage.identityName,
-      );
-      state = AsyncData(config);
-      await storage.afterSave?.call(ref, config);
-    });
+    }
+  }
+
+  @override
+  Future<NotificationResult> sendTest(NotificationTransportKind kind) =>
+      _ref.read(notificationRouterProvider).sendTest(kind);
+
+  @override
+  Future<void> sendTestPush() =>
+      _ref.read(pushNotificationServiceProvider).sendTestNotification();
+}
+
+/// The configs of a linked host. A secret that is set reads as
+/// [credentialSetMarker]; a save sends only the secrets that differ from what
+/// was read, so one left as it read stays on the host as it is.
+final class _LinkedTransportConfigs implements NotificationTransportConfigs {
+  _LinkedTransportConfigs(this._host);
+
+  final HostNotifications _host;
+  Future<Map<NotificationTransportKind, HostTransportConfig>>? _all;
+
+  /// One read serves every transport; a failed read is tried again.
+  Future<Map<NotificationTransportKind, HostTransportConfig>> _read() =>
+      _all ??= _host.getNotificationTransports().catchError((
+        Object error,
+        StackTrace stackTrace,
+      ) {
+        _all = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
+
+  C _shown<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    HostTransportConfig entry,
+  ) {
+    if (entry.error case final error?) throw StateError(error);
+    return storage.withHiddenSecrets(
+      storage.fromJson(entry.config),
+      entry.secretsSet,
+    );
+  }
+
+  @override
+  Future<C> load<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+  ) async {
+    final entry = (await _read())[storage.kind];
+    return entry == null ? storage.empty : _shown(storage, entry);
+  }
+
+  @override
+  Future<C> save<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C config, {
+    required C loaded,
+  }) async {
+    final before = storage.secretsOf(loaded);
+    final saved = await _host.updateNotificationTransport(
+      storage.kind,
+      config: storage.withoutSecrets(config).toJson(),
+      secrets: {
+        for (final MapEntry(:key, :value) in storage.secretsOf(config).entries)
+          if (before[key] != value) key: value,
+      },
+    );
+    return _shown(storage, saved);
+  }
+
+  /// The host ran its own afterwards when it saved.
+  @override
+  Future<void> afterPublished<C extends NotificationTransportConfig>(
+    TransportStorage<C> storage,
+    C saved,
+  ) async {}
+
+  @override
+  Future<NotificationResult> sendTest(NotificationTransportKind kind) =>
+      _host.testNotificationTransport(kind);
+
+  @override
+  Future<void> sendTestPush() async {
+    final result = await _host.sendTestPush();
+    if (!result.success) {
+      throw StateError(result.error ?? 'The test push was not sent.');
+    }
   }
 }
+
+String _hidden(Set<String> set, String field) =>
+    set.contains(field) ? credentialSetMarker : '';
 
 Map<String, String> _decodeWebhookHeaders(String raw) {
   try {
@@ -436,6 +652,8 @@ final _emailStorage = TransportStorage<EmailTransportConfig>(
   secretsOf: (c) => {SecretField.emailPassword: c.password},
   withSecrets: (base, s) =>
       base.copyWith(password: s[SecretField.emailPassword]),
+  withHiddenSecrets: (base, set) =>
+      base.copyWith(password: _hidden(set, SecretField.emailPassword)),
 );
 
 /// The URL and headers are stitched back through `fromJson`, so a malformed
@@ -468,6 +686,12 @@ final _webhookStorage = TransportStorage<WebhookTransportConfig>(
       'headers': headers,
     });
   },
+  withHiddenSecrets: (base, set) => base.copyWith(
+    url: _hidden(set, SecretField.genericWebhookUrl),
+    headers: set.contains(SecretField.genericWebhookHeaders)
+        ? const {credentialSetMarker: credentialSetMarker}
+        : const {},
+  ),
 );
 
 final _pushoverStorage = TransportStorage<PushoverTransportConfig>(
@@ -488,6 +712,10 @@ final _pushoverStorage = TransportStorage<PushoverTransportConfig>(
   withSecrets: (base, s) => base.copyWith(
     apiToken: s[SecretField.pushoverApiToken],
     userKey: s[SecretField.pushoverUserKey],
+  ),
+  withHiddenSecrets: (base, set) => base.copyWith(
+    apiToken: _hidden(set, SecretField.pushoverApiToken),
+    userKey: _hidden(set, SecretField.pushoverUserKey),
   ),
   carriesLegacyCredentials: true,
   afterSave: (ref, config) async {
@@ -520,6 +748,8 @@ final _telegramStorage = TransportStorage<TelegramTransportConfig>(
   secretsOf: (c) => {SecretField.telegramBotToken: c.botToken},
   withSecrets: (base, s) =>
       base.copyWith(botToken: s[SecretField.telegramBotToken]),
+  withHiddenSecrets: (base, set) =>
+      base.copyWith(botToken: _hidden(set, SecretField.telegramBotToken)),
 );
 
 final _discordStorage = TransportStorage<DiscordTransportConfig>(
@@ -535,6 +765,8 @@ final _discordStorage = TransportStorage<DiscordTransportConfig>(
     ...base.toJson(),
     'webhookUrl': s[SecretField.discordWebhookUrl],
   }),
+  withHiddenSecrets: (base, set) =>
+      base.copyWith(webhookUrl: _hidden(set, SecretField.discordWebhookUrl)),
   carriesLegacyCredentials: true,
   afterSave: (ref, config) async {
     final legacy = ref.read(appSettingsProvider).valueOrNull;
@@ -562,6 +794,9 @@ final _mqttStorage = TransportStorage<MqttTransportConfig>(
     final password = s[SecretField.mqttPassword]!;
     return base.copyWith(password: password.isEmpty ? null : password);
   },
+  withHiddenSecrets: (base, set) => set.contains(SecretField.mqttPassword)
+      ? base.copyWith(password: credentialSetMarker)
+      : base.copyWith(clearPassword: true),
 );
 
 class EmailConfigNotifier
