@@ -235,30 +235,16 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
   /// report cannot describe frames that were captured after it was written.
   Future<NightReport?> _loadNightReport({bool forceRecompute = false}) async {
     try {
-      final reports = _ref.read(nightReportsDaoProvider);
-      if (!forceRecompute) {
-        NightReport? stored;
-        if (_scope.isSession) {
-          stored = await reports.latestForSession(_scope.sessionId!);
-        } else if (_scope.targetId != null) {
-          final rows = await reports.getForTarget(_scope.targetId!);
-          stored = rows.isEmpty ? null : rows.first;
-        }
-        if (stored != null &&
-            (_nightReportRecomputed || !_nightReportIsStale(stored))) {
-          return stored;
-        }
-      }
-      _nightReportRecomputed = true;
-      // No usable stored report — compute (and persist) one. AWAITED inside the
-      // try on purpose: `return <future>` completes this function's future from
-      // outside the try, so a detector that throws escaped this catch entirely,
-      // left `loadingSmartData` stuck true (the tail of `loadSmartData` never
-      // ran) and surfaced as an unhandled async error.
-      return await _ref.read(nightAnalysisServiceProvider).computeReport(
-            sessionId: _scope.sessionId,
-            targetId: _scope.targetId ?? state.targetId,
-          );
+      final (:report, :computed) =
+          await _ref.read(nightAnalysisServiceProvider).reportForReview(
+                sessionId: _scope.sessionId,
+                targetId: _scope.targetId ?? state.targetId,
+                subsCapturedAt: [for (final sub in state.subs) sub.capturedAt],
+                forceRecompute: forceRecompute,
+                acceptStale: _nightReportRecomputed,
+              );
+      if (computed) _nightReportRecomputed = true;
+      return report;
     } catch (e) {
       _ref.read(loggingServiceProvider).error(
         'Night Doctor analysis failed',
@@ -278,19 +264,6 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
     }
   }
 
-  /// True when [report] cannot possibly describe the frames now in scope.
-  ///
-  /// The evidence a report is a verdict ON is the sub list; a sub captured at
-  /// or after the report was written was not part of it. Compared against the
-  /// subs already loaded into state, so this costs no query.
-  bool _nightReportIsStale(NightReport report) {
-    final written = report.createdAt.toUtc();
-    for (final sub in state.subs) {
-      if (!sub.capturedAt.toUtc().isBefore(written)) return true;
-    }
-    return false;
-  }
-
   /// Decode the reviewed master's persisted marginal-SNR curve from its
   /// `improvement_curve_json` column (not surfaced on the typed model, so read
   /// directly), together with the ordered sub-path population the curve was
@@ -300,19 +273,9 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
     int masterId,
   ) async {
     try {
-      final json = await _mastersDao.getImprovementCurveJson(masterId);
-      if (json == null || json.trim().isEmpty) return (null, const <String>[]);
-      final decoded = jsonDecode(json);
-      if (decoded is Map<String, dynamic>) {
-        final rawPopulation = decoded['population'];
-        final population = <String>[
-          if (rawPopulation is List)
-            for (final e in rawPopulation)
-              if (e is String) e,
-        ];
-        return (IntegrationCurve.fromJson(decoded), population);
-      }
-      return (null, const <String>[]);
+      return decodeImprovementCurve(
+        await _mastersDao.getImprovementCurveJson(masterId),
+      );
     } catch (e) {
       _logSoftFailure('reading the improvement curve', e);
       return (null, const <String>[]);
@@ -457,35 +420,14 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
   Future<IntegratedMaster?> _resolveReviewedMaster(
     List<IntegratedMaster> library,
     List<DbCapturedImage> subs,
-  ) async {
-    if (subs.isNotEmpty) {
-      try {
-        final scoped = await _mastersDao.masterIdsForImages(
-          subs.map((s) => s.id),
-        );
-        if (scoped.isNotEmpty) {
-          final scopedSet = scoped.toSet();
-          // `library` is newest-first, so the first hit is the newest in-scope
-          // master the library slice knows about.
-          for (final m in library) {
-            if (scopedSet.contains(m.id)) return m;
-          }
-          // In scope but outside the library slice (e.g. a master row with a
-          // NULL target_id while this review resolved a target) — read it.
-          final direct = await _mastersDao.getById(scoped.first);
-          if (direct != null) return direct;
-        }
-      } catch (e) {
-        // A scoping-query failure must not sink the screen; fall through to
-        // the target-scope rule below.
-        _logSoftFailure('finding the reviewed master', e);
-      }
-    }
-    if (!_scope.isSession && _scope.targetId != null) {
-      return library.isNotEmpty ? library.first : null;
-    }
-    return null;
-  }
+  ) =>
+      reviewedMasterOf(
+        masters: _mastersDao,
+        library: library,
+        subIds: subs.map((s) => s.id),
+        targetWide: !_scope.isSession && _scope.targetId != null,
+        onSoftFailure: (e) => _logSoftFailure('finding the reviewed master', e),
+      );
 
   static IntegratedMaster? _masterInListById(
     List<IntegratedMaster> masters,

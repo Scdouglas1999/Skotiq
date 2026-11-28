@@ -39,6 +39,7 @@ export 'src/models/imaging/night_report.dart';
 // types — star photometry (api_detect_stars_photometry), colour calibration
 // (api_color_calibrate), and the annotation layer.
 export 'src/models/imaging/integration_curve.dart';
+export 'src/models/imaging/project_growth.dart';
 export 'src/models/imaging/star_photometry.dart';
 export 'src/models/imaging/color_calibration_result.dart';
 // Mosaic M2: panel-mosaic stitch result (api_stitch_mosaic).
@@ -210,6 +211,7 @@ export 'src/models/flat_wizard/flat_exposure_calculator.dart';
 export 'src/models/site/horizon_profile.dart';
 export 'src/models/notification/home_assistant_discovery_config.dart';
 export 'src/models/notification/home_assistant_host_settings.dart';
+export 'src/models/notification/host_transport_config.dart';
 export 'src/models/backup/restore_mode.dart';
 export 'src/models/disk_space.dart';
 export 'src/models/science/period_analysis_models.dart';

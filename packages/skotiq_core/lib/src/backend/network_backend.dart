@@ -44,6 +44,10 @@ import '../models/site/location_settings.dart';
 import '../models/backup/restore_mode.dart';
 import '../models/notification/home_assistant_discovery_config.dart';
 import '../models/notification/home_assistant_host_settings.dart';
+import '../models/imaging/night_report.dart';
+import '../models/imaging/project_growth.dart' show HostNightReview;
+import '../models/notification/host_transport_config.dart';
+import '../models/notification/notification_categories.dart';
 import '../utils/logging_service.dart';
 import '../utils/resilient_poll_stream.dart' show StandingRefusal;
 import 'phd2_probe.dart';
@@ -137,6 +141,7 @@ part 'network_backend/host_transients.dart';
 part 'network_backend/host_science.dart';
 part 'network_backend/host_updates.dart';
 part 'network_backend/host_notifications.dart';
+part 'network_backend/host_plugins.dart';
 part 'network_backend/host_logs.dart';
 part 'network_backend/host_cloud_sync.dart';
 part 'network_backend/host_catalogs.dart';
@@ -623,6 +628,7 @@ class NetworkBackend extends NetworkBackendTransport
         HostNotes,
         HostNotifications,
         HostPlanningData,
+        HostPlugins,
         HostPointing,
         HostPostSession,
         HostProfiles,

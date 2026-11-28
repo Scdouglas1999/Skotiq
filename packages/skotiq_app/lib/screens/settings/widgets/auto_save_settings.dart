@@ -10,6 +10,7 @@ import '../../../router/app_routes.dart';
 import '../../../router/settings_sections.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import 'admin_only.dart';
 
 /// Auto-save configuration settings page.
 class AutoSaveSettings extends ConsumerStatefulWidget {
@@ -112,22 +113,29 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
     // service the entry point deliberately declined to start for this role.
     final isRemoteClient = ref.watch(isRemoteClientProvider);
 
-    // The host applies its backup schedule when it starts, so a schedule
-    // written from here would wait for its next start; Backup & restore
-    // makes and restores the host's backups from here at once.
     if (isRemoteClient) {
+      // Linked, the schedule is the imaging host's rows, which the running
+      // host follows. Its backups are made and restored in Backup & restore.
+      final linked = ref.watch(hostSettingsStoreProvider) != null;
       return SettingsPage(
         title: 'Automatic backups',
         description: 'Backups run on the imaging host',
         children: [
+          if (linked) const _HostBackupSchedule(),
           SettingsSection(
-            title: 'Host-owned setting',
+            title:
+                linked ? 'Backups of the imaging host' : 'Host-owned setting',
             children: [
               SettingRow(
-                title: 'Configure on the host',
-                subtitle: 'How often the imaging computer backs itself up '
-                    'is set in Skotiq there. Its backups can be made and '
-                    'restored from here, in Backup & restore.',
+                title: linked
+                    ? 'Make or restore a backup'
+                    : 'Configure on the host',
+                subtitle: linked
+                    ? 'The imaging computer keeps its backups. Make one now '
+                        'or restore one in Backup & restore.'
+                    : 'How often the imaging computer backs itself up '
+                        'is set here once this app is linked to it. Its '
+                        'backups can be made and restored in Backup & restore.',
                 stackWhenNarrow: true,
                 trailing: SkotiqButton(
                   key: const ValueKey('autoSave.openBackups'),
@@ -313,6 +321,111 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// The imaging host's backup schedule, edited in its settings rows from a
+/// linked client.
+class _HostBackupSchedule extends ConsumerWidget {
+  const _HostBackupSchedule();
+
+  Future<void> _save(
+    WidgetRef ref,
+    AutoSaveConfig current, {
+    bool? backupEnabled,
+    Duration? backupInterval,
+    int? maxBackups,
+  }) =>
+      saveBackupSchedule(
+        ref.read(settingsDaoProvider),
+        current.copyWith(
+          backupEnabled: backupEnabled,
+          backupInterval: backupInterval,
+          maxBackups: maxBackups,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readOnly = hostRefusesAdminOnly(ref);
+    final async = ref.watch(storedBackupScheduleProvider);
+    final config = async.valueOrNull;
+    if (config == null) {
+      return SettingsSection(
+        title: 'Automatic backups',
+        children: [
+          SettingRow(
+            title: async.hasError
+                ? 'Could not read the schedule of the imaging computer'
+                : 'Reading the schedule of the imaging computer…',
+            subtitle: async.hasError ? userFacingError(async.error!) : null,
+            trailing: async.hasError
+                ? SkotiqButton(
+                    label: 'Retry',
+                    variant: ButtonVariant.secondary,
+                    size: ButtonSize.small,
+                    onPressed: () =>
+                        ref.invalidate(storedBackupScheduleProvider),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
+    return SettingsSection(
+      title: 'Automatic backups',
+      children: [
+        SettingRow(
+          title: 'Enable automatic backups',
+          subtitle: 'The imaging computer backs up its database on a schedule',
+          trailing: AdminOnlyControl(
+            child: SettingsSwitch(
+              value: config.backupEnabled,
+              onChanged: (value) => _save(ref, config, backupEnabled: value),
+            ),
+          ),
+        ),
+        SettingRow(
+          title: 'Backup interval',
+          subtitle: 'How often to create backups (hours)',
+          trailing: AdminOnlyControl(
+            child: SettingsNumberInput(
+              authoritativeValue: config.backupInterval.inHours.toDouble(),
+              suffix: 'hrs',
+              min: 1,
+              max: 168,
+              decimals: 0,
+              onChanged: (value) => _save(
+                ref,
+                config,
+                backupInterval: Duration(hours: value.round()),
+              ),
+            ),
+          ),
+        ),
+        SettingRow(
+          title: 'Maximum backups',
+          subtitle: 'Number of auto-save backups to retain',
+          trailing: AdminOnlyControl(
+            child: SettingsNumberInput(
+              authoritativeValue: config.maxBackups.toDouble(),
+              suffix: '',
+              min: 1,
+              max: 50,
+              decimals: 0,
+              onChanged: (value) =>
+                  _save(ref, config, maxBackups: value.round()),
+            ),
+          ),
+        ),
+        if (readOnly)
+          const SettingRow(
+            title: 'Kept by the imaging computer',
+            trailing: AdminOnlyNotice(),
+            stackWhenNarrow: true,
+          ),
       ],
     );
   }

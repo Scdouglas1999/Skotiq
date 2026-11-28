@@ -11,7 +11,15 @@ enum PushApi implements ApiEndpoint {
   putPreferences(
     ApiRoute.put('/api/push/preferences', resource: ApiResource.system),
   ),
-  getTargets(ApiRoute.get('/api/push/targets', resource: ApiResource.system));
+  getTargets(ApiRoute.get('/api/push/targets', resource: ApiResource.system)),
+  sendTest(
+    ApiRoute.post(
+      '/api/push/test',
+      resource: ApiResource.system,
+      scope: ApiScope.admin,
+      rate: ApiRateTier.control,
+    ),
+  );
 
   const PushApi(this.route);
 

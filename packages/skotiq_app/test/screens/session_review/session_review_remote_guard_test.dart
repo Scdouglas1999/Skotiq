@@ -45,7 +45,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Open this on the imaging host'), findsOneWidget);
+    // The Report is read from the host, whose settings this mock does not
+    // answer.
+    expect(find.text('Could not read the imaging computer'), findsOneWidget);
   });
 
   testWidgets(

@@ -196,4 +196,38 @@ mixin HostPostSession on NetworkBackendTransport {
       body: {'autoIntegrate': enabled},
     );
   }
+
+  /// The Night Doctor report of [sessionId] as the host's Report tab shows
+  /// it; [recompute] has the host compute a fresh one.
+  Future<NightReport> getNightReport(
+    int sessionId, {
+    bool recompute = false,
+  }) async {
+    final response = await _get(
+      PostSessionApi.nightReport,
+      path: {'sessionId': sessionId},
+      query: {if (recompute) 'recompute': 'true'},
+    );
+    final report = response['report'];
+    if (report is! Map<String, dynamic>) {
+      throw const ValidationException(
+        message: 'night-report returned no report',
+        userMessage: 'The host returned an invalid night report.',
+      );
+    }
+    return NightReport.fromJson(report);
+  }
+
+  /// The master, depth curve and growth the host's Report tab shows for
+  /// [sessionId].
+  Future<HostNightReview> getNightReview(int sessionId) async =>
+      HostNightReview.fromJson(
+        await _get(PostSessionApi.nightReview, path: {'sessionId': sessionId}),
+      );
+
+  /// The preview PNG of master [masterId].
+  Future<Uint8List> getMasterPreview(int masterId) => _downloadBytes(
+    PostSessionApi.masterPreview,
+    path: {'masterId': masterId},
+  );
 }

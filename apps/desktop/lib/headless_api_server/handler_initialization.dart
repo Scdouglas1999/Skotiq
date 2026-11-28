@@ -121,6 +121,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       ReplayDebugHandlers(container),
       _equipmentHandlers,
       ProfileHandlers(container, emitEvent: broadcastEvent),
+      NotificationDeliveryHandlers(container),
       SessionHandlers(container, jobManager: _jobManager),
       TargetHandlers(container),
       SequenceManagementHandlers(container),

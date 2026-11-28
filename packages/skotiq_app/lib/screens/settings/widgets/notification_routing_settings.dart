@@ -50,26 +50,47 @@ class NotificationRoutingSettings extends ConsumerWidget {
     final colors = SkotiqColors.of(context);
 
     if (ref.watch(isRemoteClientProvider)) {
-      return const Column(
-        children: [
-          SettingsSection(
-            title: 'Where alerts go',
-            children: [
-              SettingRow(
-                title: 'Set up on the imaging computer',
-                subtitle: 'Email, webhook and Telegram, and which events go '
-                    'to each, are set up in Skotiq on the imaging computer '
-                    'itself. Discord and Pushover are above; the MQTT broker '
-                    'is under Home Assistant below.',
-                trailing: SizedBox.shrink(),
-              ),
-            ],
-          ),
-          // The host serves Home Assistant and its MQTT broker over its own
-          // route, so a controller edits them here.
-          _HomeAssistantSection(),
-        ],
-      );
+      final where = ref.watch(hostSettingsStoreProvider) == null
+          // Not linked: there is no host to ask yet.
+          ? const SettingRow(
+              title: 'Set up on the imaging computer',
+              subtitle: 'Email, webhook and Telegram, and which events go '
+                  'to each, are set here once this app is linked to the '
+                  'imaging computer. Discord and Pushover are above; the '
+                  'MQTT broker is under Home Assistant below.',
+              trailing: SizedBox.shrink(),
+            )
+          : switch (ref.watch(hostAdminAccessProvider)) {
+              // The transports hold the host's credentials.
+              AsyncValue(valueOrNull: false) => const SettingRow(
+                  title: 'Email, webhook and Telegram',
+                  subtitle: 'Where the imaging computer sends alerts, and '
+                      'which events go to each.',
+                  trailing: AdminOnlyNotice(),
+                  stackWhenNarrow: true,
+                ),
+              AsyncValue(valueOrNull: true) => null,
+              AsyncValue(hasError: true) => const SettingRow(
+                  title: 'Could not read the imaging computer',
+                  subtitle: 'Its alert settings show here once it answers.',
+                  trailing: SizedBox.shrink(),
+                ),
+              // The host has not said yet whether this link may read them.
+              _ => const SettingRow(
+                  title: 'Reading the imaging computer…',
+                  trailing: SizedBox.shrink(),
+                ),
+            };
+      if (where != null) {
+        return Column(
+          children: [
+            SettingsSection(title: 'Where alerts go', children: [where]),
+            // The host serves Home Assistant and its MQTT broker over its own
+            // route, so a controller edits them here.
+            const _HomeAssistantSection(),
+          ],
+        );
+      }
     }
     final matrixAsync = ref.watch(notificationRoutingMatrixProvider);
     // The router drops unconfigured transports at send time, so the editor and
@@ -77,6 +98,8 @@ class NotificationRoutingSettings extends ConsumerWidget {
     final configured = ref.watch(configuredNotificationTransportsProvider);
 
     return matrixAsync.when(
+      // A reload (the host's rows changed) keeps the editor on screen.
+      skipLoadingOnReload: true,
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
         child: Center(

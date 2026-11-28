@@ -48,6 +48,36 @@ enum PostSessionApi implements ApiEndpoint {
       '/api/post-session/master-accumulate',
       resource: ApiResource.system,
     ),
+  ),
+
+  /// The Night Doctor report of a session; may compute and store one.
+  nightReport(
+    ApiRoute.get(
+      '/api/post-session/night-report/<sessionId>',
+      resource: ApiResource.system,
+      scope: ApiScope.admin,
+      timeout: ApiTimeout.slowRead,
+    ),
+  ),
+
+  /// The reviewed master, its depth curve and the project growth that a
+  /// session's Report tab shows.
+  nightReview(
+    ApiRoute.get(
+      '/api/post-session/night-report/<sessionId>/review',
+      resource: ApiResource.system,
+      scope: ApiScope.admin,
+      timeout: ApiTimeout.slowRead,
+    ),
+  ),
+
+  /// A master's preview PNG, by the master's id.
+  masterPreview(
+    ApiRoute.get(
+      '/api/post-session/masters/<masterId>/preview',
+      resource: ApiResource.system,
+      scope: ApiScope.admin,
+    ),
   );
 
   const PostSessionApi(this.route);

@@ -40,7 +40,14 @@ import 'package:skotiq_plugins/skotiq_plugins.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'package:skotiq_core/providers.dart' show pluginEnablementProvider;
-import 'package:skotiq_core/providers.dart' show isRemoteClientProvider;
+import 'package:skotiq_core/providers.dart'
+    show
+        hostAdminAccessProvider,
+        hostSettingsStoreProvider,
+        isRemoteClientProvider,
+        linkedHostPluginsProvider;
+import 'package:skotiq_remote_protocol/wire.dart' show RemotePluginManifest;
+import 'widgets/admin_only.dart';
 
 import '../../router/settings_sections.dart';
 import 'widgets/settings_widgets.dart';
@@ -52,6 +59,7 @@ part 'integrations_settings/plugin_enable_switch.dart';
 part 'integrations_settings/pushover_config_dialog.dart';
 part 'integrations_settings/home_assistant_config_dialog.dart';
 part 'integrations_settings/discord_config_dialog.dart';
+part 'integrations_settings/host_plugins_section.dart';
 
 /// Plugin-storage key holding the Discord plugin's default / test webhook URL.
 ///
@@ -91,31 +99,57 @@ class IntegrationsSettings extends ConsumerWidget {
     // sequence. A thin client must not register/configure a second local host
     // and imply those changes affect the remote rig.
     // Discord, Pushover and Home Assistant reach the host through the
-    // Notifications page; turning the bundled plugins on or off has no host
-    // route yet.
+    // Notifications page; an admin link turns the host's plugins on or off
+    // here.
     if (ref.watch(isRemoteClientProvider)) {
-      return const SettingsPage(
+      final linked = ref.watch(hostSettingsStoreProvider) != null;
+      return SettingsPage(
         title: 'Integrations',
         description:
             'Plugin integrations execute on the connected imaging host.',
         children: [
-          _NotificationCrossLinkSection(
+          const _NotificationCrossLinkSection(
             title: 'Discord, Pushover and Home Assistant',
             subtitle: 'Set on the Notifications page, which saves them on '
                 'the imaging computer.',
           ),
-          SettingsSection(
-            title: 'Imaging host',
-            children: [
-              SettingRow(
-                title: 'Managed on the imaging host',
-                subtitle: 'Turning the bundled plugins on or off is done in '
-                    'Skotiq on the imaging computer itself.',
-                trailing: Icon(LucideIcons.lock, size: 16),
-                stackWhenNarrow: true,
-              ),
-            ],
-          ),
+          if (!linked)
+            const SettingsSection(
+              title: 'Imaging host',
+              children: [
+                SettingRow(
+                  title: 'Managed on the imaging host',
+                  subtitle: 'The plugins of the imaging computer show here '
+                      'once this app is linked to it.',
+                  trailing: Icon(LucideIcons.lock, size: 16),
+                  stackWhenNarrow: true,
+                ),
+              ],
+            )
+          else
+            switch (ref.watch(hostAdminAccessProvider).valueOrNull) {
+              true => const _HostPluginsSection(),
+              false => const SettingsSection(
+                  title: 'Plugins on the imaging computer',
+                  children: [
+                    SettingRow(
+                      title: 'Turning plugins on or off',
+                      trailing: AdminOnlyNotice(),
+                      stackWhenNarrow: true,
+                    ),
+                  ],
+                ),
+              // The host has not said yet whether this link may change them.
+              null => const SettingsSection(
+                  title: 'Plugins on the imaging computer',
+                  children: [
+                    SettingRow(
+                      title: 'Reading the imaging computer…',
+                      trailing: SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+            },
         ],
       );
     }

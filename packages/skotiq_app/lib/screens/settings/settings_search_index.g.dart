@@ -275,16 +275,14 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Automatic backups',
     'Backup interval',
     'Backups',
-    'Configure on the host',
     'Database and logs',
     'Enable automatic backups',
     'Enable sequence auto-save',
     'File paths',
     'Files & storage',
-    'Host-owned setting',
-    'How often the imaging computer backs itself up',
     'How often to create backups (hours)',
     'How often to save pending sequence edits',
+    'Kept by the imaging computer',
     'Last backup',
     'Last error',
     'Maximum backups',
@@ -296,6 +294,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Sequence save interval',
     'Status',
     'Storage',
+    'The imaging computer backs up its database on a schedule',
   ],
   'general': [
     'Auto-connect equipment',
@@ -379,17 +378,24 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'integrations': [
     'Application token',
     'Base URL',
+    'Could not read the plugins',
     'Default / test webhook URL',
     'Discord, Pushover and Home Assistant',
     'Imaging host',
     'Integrations',
     'Long-lived access token',
     'Managed on the imaging host',
+    'No plugins',
     'Notifications & events',
     'Plugins',
+    'Plugins on the imaging computer',
+    'Reading the imaging computer…',
+    'Reading the plugins…',
     'Send run events to Discord, Pushover or email',
     'Set on the Notifications page, which saves them on',
-    'Turning the bundled plugins on or off is done in',
+    'The imaging computer has no plugins built in.',
+    'The plugins of the imaging computer show here',
+    'Turning plugins on or off',
     'User / group key',
     'Which events go where is set on the Notifications page.',
   ],
@@ -443,11 +449,13 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Chat ID',
     'Could not load configuration',
     'Could not load the phone settings',
+    'Could not read the imaging computer',
     'Critical problems during a run',
     'Device name',
     'Discord',
     'Discovery prefix',
     'Email (SMTP)',
+    'Email, webhook and Telegram',
     'Email, webhook and Telegram, and which events go',
     'End of the night',
     'Equipment disconnected',
@@ -461,6 +469,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Home Assistant (imaging host)',
     'Host configuration unavailable',
     'Host MQTT broker',
+    'Its alert settings show here once it answers.',
     'Lets HA pause/resume and abort the running sequence.',
     'Loading',
     'Loading host configuration…',
@@ -481,6 +490,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Push to phones',
     'Pushover',
     'QoS',
+    'Reading the imaging computer…',
     'Recommended for ports 25/587',
     'Reconnect to the imaging host and try again.',
     'Retain',
@@ -544,6 +554,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'When the mount flips.',
     'When the weather turns unsafe.',
     'Where alerts go',
+    'Where the imaging computer sends alerts, and',
     'Which events reach phones is set on the',
     'Write-only secret stored on the imaging host.',
     'Your Pushover user or group key.',
@@ -940,13 +951,14 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Without a dark slot in the filter wheel',
   },
   'files-storage': {
-    'How often the imaging computer backs itself up': 'Configure on the host',
     'How often to create backups (hours)': 'Backup interval',
     'How often to save pending sequence edits': 'Sequence save interval',
     'Number of auto-save backups to retain': 'Maximum backups',
     'Periodically create full database backups': 'Enable automatic backups',
     'Persist local sequence edits in the background':
         'Enable sequence auto-save',
+    'The imaging computer backs up its database on a schedule':
+        'Enable automatic backups',
   },
   'general': {
     'Connects the default startup profile on launch, falling back to the':
@@ -1002,7 +1014,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   'integrations': {
     'Set on the Notifications page, which saves them on':
         'Discord, Pushover and Home Assistant',
-    'Turning the bundled plugins on or off is done in':
+    'The imaging computer has no plugins built in.': 'No plugins',
+    'The plugins of the imaging computer show here':
         'Managed on the imaging host',
     'Which events go where is set on the Notifications page.':
         'Send run events to Discord, Pushover or email',
@@ -1025,6 +1038,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Blank = Skotiq Observatory and active profile': 'Device name',
     'Email, webhook and Telegram, and which events go':
         'Set up on the imaging computer',
+    'Its alert settings show here once it answers.':
+        'Could not read the imaging computer',
     'Lets HA pause/resume and abort the running sequence.':
         'Allow control from Home Assistant',
     'Off, no alert goes anywhere: not to the app, phones,': 'Send alerts',
@@ -1062,6 +1077,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'When the guide star stays lost.': 'Guiding lost',
     'When the mount flips.': 'Meridian flip',
     'When the weather turns unsafe.': 'Weather unsafe',
+    'Where the imaging computer sends alerts, and':
+        'Email, webhook and Telegram',
     'Which events reach phones is set on the': 'Set on the imaging computer',
     'Write-only secret stored on the imaging host.': 'Broker password',
     'Your Pushover user or group key.': 'User key',

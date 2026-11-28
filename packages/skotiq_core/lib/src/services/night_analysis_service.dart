@@ -91,6 +91,50 @@ class NightAnalysisService {
     return report;
   }
 
+  /// The report a review shows: the newest stored one for [sessionId] (or,
+  /// without one, [targetId]) while it still describes the subs, else a fresh
+  /// one, computed and stored.
+  ///
+  /// A report is a verdict on the subs it saw, so one written before any of
+  /// [subsCapturedAt] no longer describes the night. [forceRecompute] skips
+  /// the stored report; [acceptStale] takes it even so, for a review that
+  /// already recomputed once and would otherwise recompute on every load.
+  /// `computed` says the report is a fresh one.
+  Future<({NightReport report, bool computed})> reportForReview({
+    int? sessionId,
+    int? targetId,
+    required Iterable<DateTime> subsCapturedAt,
+    bool forceRecompute = false,
+    bool acceptStale = false,
+  }) async {
+    if (!forceRecompute) {
+      NightReport? stored;
+      if (sessionId != null) {
+        stored = await _reports.latestForSession(sessionId);
+      } else if (targetId != null) {
+        final rows = await _reports.getForTarget(targetId);
+        stored = rows.isEmpty ? null : rows.first;
+      }
+      if (stored != null &&
+          (acceptStale || !_writtenBeforeAny(stored, subsCapturedAt))) {
+        return (report: stored, computed: false);
+      }
+    }
+    final report = await computeReport(
+      sessionId: sessionId,
+      targetId: targetId,
+    );
+    return (report: report, computed: true);
+  }
+
+  static bool _writtenBeforeAny(
+    NightReport report,
+    Iterable<DateTime> capturedAt,
+  ) {
+    final written = report.createdAt.toUtc();
+    return capturedAt.any((at) => !at.toUtc().isBefore(written));
+  }
+
   /// Pure analysis over already-loaded [data]. Exposed (rather than only the
   /// DB-bound [computeReport]) so tests can drive the full detector + scoring
   /// pipeline with synthetic series and no database at all.

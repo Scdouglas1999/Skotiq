@@ -6,84 +6,11 @@ import 'package:drift/drift.dart';
 import '../database/database.dart' as db;
 import 'package:skotiq_astro/filters.dart';
 import '../models/imaging/integration_curve.dart';
+import '../models/imaging/project_growth.dart';
+
 import '../models/scheduler/integration_goal.dart';
 import 'scheduler/integration_goal_service.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
-
-/// One point of an integrated master's multi-night growth: cumulative
-/// integration time as of an observing night.
-///
-/// The x-axis is the observing night [date] of the last sub folded that night;
-/// the y-axis is the running [cumulativeIntegrationSeconds] across every sub
-/// folded on or before that night. [framesToDate] is the running accepted-frame
-/// count.
-class IntegrationGrowthPoint {
-  /// The observing night this point covers, as a local date-only DateTime
-  /// (local midnight). See [SmartProjectService.observingNightOf] for the
-  /// noon-to-noon rule that assigns a capture to a night.
-  final DateTime date;
-
-  /// Running cumulative integration time (seconds) through this date.
-  final double cumulativeIntegrationSeconds;
-
-  /// Running accepted-frame count through this date.
-  final int framesToDate;
-
-  const IntegrationGrowthPoint({
-    required this.date,
-    required this.cumulativeIntegrationSeconds,
-    required this.framesToDate,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is IntegrationGrowthPoint &&
-          other.date == date &&
-          other.cumulativeIntegrationSeconds == cumulativeIntegrationSeconds &&
-          other.framesToDate == framesToDate;
-
-  @override
-  int get hashCode =>
-      Object.hash(date, cumulativeIntegrationSeconds, framesToDate);
-}
-
-/// The single best night folded into a master: the observing night whose
-/// accepted subs carried the highest mean integration weight.
-class BestNight {
-  /// The observing night, as a local date-only DateTime (local midnight). See
-  /// [SmartProjectService.observingNightOf].
-  final DateTime date;
-
-  /// Mean integration weight over the night's accepted subs.
-  final double meanWeight;
-
-  /// Number of accepted subs folded that night.
-  final int frameCount;
-
-  /// Total integration seconds contributed that night.
-  final double integrationSeconds;
-
-  const BestNight({
-    required this.date,
-    required this.meanWeight,
-    required this.frameCount,
-    required this.integrationSeconds,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is BestNight &&
-          other.date == date &&
-          other.meanWeight == meanWeight &&
-          other.frameCount == frameCount &&
-          other.integrationSeconds == integrationSeconds;
-
-  @override
-  int get hashCode =>
-      Object.hash(date, meanWeight, frameCount, integrationSeconds);
-}
 
 /// Advisory recommendation to re-reference (re-register) an accumulating master
 /// against a later, higher-quality night.

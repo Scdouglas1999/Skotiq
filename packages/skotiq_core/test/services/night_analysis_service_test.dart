@@ -531,6 +531,50 @@ void main() {
       expect(stored, isEmpty);
     });
 
+    test(
+      'a review takes the stored report until a sub is newer than it',
+      () async {
+        final sessionId = await insertSession();
+        final stored = await svc.computeReport(sessionId: sessionId);
+        final written = stored.createdAt;
+        final before = [written.subtract(const Duration(minutes: 5))];
+        final after = [...before, written.add(const Duration(minutes: 1))];
+
+        final fresh = await svc.reportForReview(
+          sessionId: sessionId,
+          subsCapturedAt: before,
+        );
+        expect(fresh.computed, isFalse);
+        expect(fresh.report.headline, stored.headline);
+
+        final kept = await svc.reportForReview(
+          sessionId: sessionId,
+          subsCapturedAt: after,
+          acceptStale: true,
+        );
+        expect(kept.computed, isFalse);
+
+        final rows = (await NightReportsDao(
+          db,
+        ).getForSession(sessionId)).length;
+        final stale = await svc.reportForReview(
+          sessionId: sessionId,
+          subsCapturedAt: after,
+        );
+        expect(stale.computed, isTrue);
+        final forced = await svc.reportForReview(
+          sessionId: sessionId,
+          subsCapturedAt: before,
+          forceRecompute: true,
+        );
+        expect(forced.computed, isTrue);
+        expect(
+          (await NightReportsDao(db).getForSession(sessionId)).length,
+          rows + 2,
+        );
+      },
+    );
+
     test('defaulted-0.0 science snr rows do NOT fire a false cloud storm', () async {
       // A clean night: flat HFR, flat star count. Science wrote a frame-quality
       // row for every sub, but only filled snr on a handful — the rest carry the
