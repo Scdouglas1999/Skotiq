@@ -226,6 +226,9 @@ impl DeviceManager {
                 };
                 dev.desired_cooler = Some((enabled, target_temp));
             }
+            drop(devices);
+            self.positions
+                .record_cooler(device_id, (enabled, target_temp));
         }
 
         if result.is_ok() {

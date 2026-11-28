@@ -410,9 +410,23 @@ impl DeviceManager {
     ///
     /// The cooler state commanded through Skotiq wins over the last read:
     /// a camera that lost power can read its cooler off before it is
-    /// reopened. A failed restore is reported and does not fail the connect.
+    /// reopened. With nothing held in memory (the first connect since the
+    /// host started, after a crash say) the cooler last commanded on this
+    /// camera is restored from its record
+    /// ([`super::connect_check::positions`]); a cooler last switched off
+    /// stays off. A failed restore is reported and does not fail the connect.
     pub(crate) async fn restore_camera_state(&self, info: &DeviceInfo) -> bool {
         let device_id = &info.id;
+        let identity = self
+            .observed_identities
+            .read()
+            .await
+            .get(device_id)
+            .cloned();
+        self.positions.bind(
+            device_id,
+            super::connect_check::positions::key(info.device_type, device_id, identity.as_ref()),
+        );
         let (commanded, held) = {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
@@ -425,7 +439,10 @@ impl DeviceManager {
         };
         let cooler = match commanded {
             Some((on, target)) => Some((on, target.or(held.target_temp))),
-            None => held.cooler_on.map(|on| (on, held.target_temp)),
+            None => held
+                .cooler_on
+                .map(|on| (on, held.target_temp))
+                .or_else(|| self.positions.last_cooler(device_id)),
         };
 
         let mut failures = Vec::new();

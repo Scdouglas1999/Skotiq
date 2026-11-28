@@ -826,3 +826,100 @@ async fn a_native_serial_mount_reconnects_after_a_heartbeat_loss() {
         reconnect
     );
 }
+
+/// A manager that keeps its device records in `file`, as the app's keeps
+/// them under the data root.
+fn manager_keeping_records_in(file: &std::path::Path) -> Arc<DeviceManager> {
+    let manager = build_device_manager();
+    manager.positions.keep_in_file(file.to_path_buf());
+    manager
+}
+
+fn scratch_records_file(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("skotiq-cooler-{name}-{}", std::process::id()));
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).expect("clear the scratch directory");
+    }
+    dir.join("device_positions.json")
+}
+
+async fn connect_sim_camera_reading_cooler_off(manager: &DeviceManager, device_id: &str) {
+    {
+        let mut cam = crate::simulator::camera::get_sim_camera().write().await;
+        cam.status.cooler_on = Some(false);
+        cam.status.target_temp = None;
+    }
+    manager
+        .register_device(build_sim_info(device_id, DeviceType::Camera), false)
+        .await;
+    manager.connect_device(device_id).await.expect("connect");
+}
+
+/// A cooler the operator set by hand (no Cool step) outlives a host crash:
+/// the host that starts next puts it back when the camera connects.
+#[tokio::test]
+async fn a_hand_set_cooler_comes_back_after_a_host_crash() {
+    use crate::simulator::camera::get_sim_camera;
+
+    let _guard = simulator_singleton_test_lock().lock().await;
+    let file = scratch_records_file("crash");
+    let device_id = "sim_camera_crash";
+    {
+        let crashed = manager_keeping_records_in(&file);
+        connect_sim_camera_reading_cooler_off(&crashed, device_id).await;
+        crashed
+            .camera_set_cooler(device_id, true, Some(-10.0))
+            .await
+            .expect("set the cooler");
+        // The host dies here: no disconnect, nothing switched off.
+    }
+
+    let next = manager_keeping_records_in(&file);
+    connect_sim_camera_reading_cooler_off(&next, device_id).await;
+
+    {
+        let cam = get_sim_camera().read().await;
+        assert_eq!(cam.status.cooler_on, Some(true), "the cooler is on again");
+        assert_eq!(
+            cam.status.target_temp,
+            Some(-10.0),
+            "at the set-point it had"
+        );
+    }
+    get_sim_camera().write().await.status.connected = false;
+    let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}
+
+/// A cooler switched off (a Warm step, or the app's own disconnect) stays
+/// off when the next host connects the camera.
+#[tokio::test]
+async fn a_cooler_switched_off_stays_off_on_the_next_host() {
+    use crate::simulator::camera::get_sim_camera;
+
+    let _guard = simulator_singleton_test_lock().lock().await;
+    let file = scratch_records_file("off");
+    let device_id = "sim_camera_off";
+    {
+        let first = manager_keeping_records_in(&file);
+        connect_sim_camera_reading_cooler_off(&first, device_id).await;
+        first
+            .camera_set_cooler(device_id, true, Some(-10.0))
+            .await
+            .expect("set the cooler");
+        first
+            .camera_set_cooler(device_id, false, None)
+            .await
+            .expect("switch the cooler off");
+    }
+
+    let next = manager_keeping_records_in(&file);
+    connect_sim_camera_reading_cooler_off(&next, device_id).await;
+
+    assert_eq!(
+        get_sim_camera().read().await.status.cooler_on,
+        Some(false),
+        "a cooler switched off is not switched on by a later connect"
+    );
+    get_sim_camera().write().await.status.connected = false;
+    let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}
