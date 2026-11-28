@@ -25,8 +25,8 @@
 //! this module fails the build if a third path is ever added.
 
 use crate::simulator::frame::{
-    sim_frame_dimensions, sim_sky_field_radius_deg, synthesize_sim_frame, SimFrameRequest,
-    SimSkyView, SIM_SKY_STAR_LIMIT,
+    sim_frame_dimensions, sim_sky_field_radius_deg, synthesize_sim_frame, SimFlatLight,
+    SimFrameRequest, SimSkyView, SIM_SKY_STAR_LIMIT,
 };
 use skotiq_device::FrameType;
 
@@ -249,6 +249,22 @@ pub(crate) struct SimCaptureFrame {
     pub height: u32,
 }
 
+/// What lights a flat frame now: the simulated panel while it is connected, lit
+/// and not swung open, else the sky.
+async fn sim_flat_light() -> SimFlatLight {
+    use crate::device::CoverState;
+    use crate::simulator::cover_calibrator as cc;
+    cc::advance_sim_cover_calibrator().await;
+    let panel = cc::get_sim_cover_calibrator().read().await;
+    if panel.connected && panel.calibrator_on && panel.cover_state() != CoverState::Open {
+        SimFlatLight::Panel {
+            brightness_fraction: panel.brightness / f64::from(cc::SIM_CALIBRATOR_MAX_BRIGHTNESS),
+        }
+    } else {
+        SimFlatLight::Sky
+    }
+}
+
 /// Render one simulated frame of the sky the rig is currently pointing at.
 ///
 /// THE simulated-capture entry point. Reads focuser defocus, guide/tracking
@@ -328,6 +344,7 @@ pub(crate) async fn render_sim_frame(request: SimCaptureRequest) -> SimCaptureFr
         max_adu: request.max_adu,
         seed,
         sky,
+        flat_light: sim_flat_light().await,
     };
     let (width, height) = sim_frame_dimensions(&frame_request);
     let data = synthesize_sim_frame(&frame_request);
@@ -621,5 +638,47 @@ mod guard_tests {
                 "{func} installs NullDeviceOps before checking the release gate"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod flat_light_tests {
+    use super::*;
+    use crate::simulator::cover_calibrator::{
+        get_sim_cover_calibrator, reset_sim_cover_calibrator,
+    };
+
+    /// The simulated panel lights a flat only while it is connected, on and in
+    /// front of the optics; otherwise the flat sees the sky as before.
+    #[tokio::test]
+    async fn the_flat_light_is_the_panel_only_while_it_is_lit_in_front() {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        reset_sim_cover_calibrator().await;
+        assert_eq!(sim_flat_light().await, SimFlatLight::Sky, "disconnected");
+
+        {
+            let mut panel = get_sim_cover_calibrator().write().await;
+            panel.connected = true;
+            panel.calibrator_on = true;
+            panel.brightness = 51.0;
+        }
+        assert_eq!(
+            sim_flat_light().await,
+            SimFlatLight::Panel {
+                brightness_fraction: 0.2
+            },
+            "lit with the cover closed"
+        );
+
+        get_sim_cover_calibrator().write().await.cover_position = 1.0;
+        assert_eq!(sim_flat_light().await, SimFlatLight::Sky, "cover open");
+
+        {
+            let mut panel = get_sim_cover_calibrator().write().await;
+            panel.cover_position = 0.0;
+            panel.calibrator_on = false;
+        }
+        assert_eq!(sim_flat_light().await, SimFlatLight::Sky, "light off");
+        reset_sim_cover_calibrator().await;
     }
 }

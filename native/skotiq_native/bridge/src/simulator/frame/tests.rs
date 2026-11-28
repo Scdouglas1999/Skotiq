@@ -952,3 +952,35 @@ fn a_star_near_focus_stays_gaussian_behind_an_obstruction() {
     let psf = SimPsf::new(sim_star_sigma(Some(SIM_TRUE_FOCUS)), Some(0.35), 3.0);
     assert!(!psf.is_donut());
 }
+
+/// A panel flat's level follows the panel's brightness, so a brightness search
+/// has something true to converge on; the sky level plays no part in it.
+#[test]
+fn a_panel_flat_follows_the_panel_brightness() {
+    let lit = |fraction: f64| {
+        mean(&frame(&SimFrameRequest {
+            frame_type: FrameType::Flat,
+            exposure_secs: 1.0,
+            flat_light: SimFlatLight::Panel {
+                brightness_fraction: fraction,
+            },
+            ..Default::default()
+        }))
+    };
+    let pedestal = mean(&frame(&SimFrameRequest {
+        frame_type: FrameType::Bias,
+        exposure_secs: 0.0,
+        ..Default::default()
+    }));
+    let quarter = lit(0.25) - pedestal;
+    let half = lit(0.5) - pedestal;
+    assert!(
+        (half / quarter - 2.0).abs() < 0.1,
+        "twice the brightness should give twice the signal; got {quarter:.0} -> {half:.0} ADU"
+    );
+    let dark = lit(0.0) - pedestal;
+    assert!(
+        dark < 5.0,
+        "an unlit panel leaves only dark current, got {dark:.1} ADU"
+    );
+}
