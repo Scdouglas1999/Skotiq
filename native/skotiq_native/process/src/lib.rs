@@ -15,10 +15,12 @@
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(unix)]
 use std::sync::mpsc;
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The relay: runs its arguments with stdin from /dev/null, then writes the
 /// exit code to its own stdin, which is the status pipe.
@@ -38,6 +40,8 @@ pub enum Finished {
     Exited(Output),
     /// It outlived the limit, and it and everything it started were killed.
     TimedOut,
+    /// It was told to stop, and it and everything it started were killed.
+    Stopped,
 }
 
 impl Program {
@@ -110,17 +114,15 @@ impl Program {
                     Ok(_) => text.trim().parse::<i32>().ok(),
                     Err(_) => None,
                 };
-                let _ = tx.send(code);
+                if tx.send(code).is_err() {
+                    tracing::debug!("A program's exit code arrived after its waiter gave up");
+                }
             });
-            rx
-        };
-        #[cfg(not(unix))]
-        let exit = {
-            let (_tx, rx) = mpsc::channel();
             rx
         };
         Ok(Running {
             child,
+            #[cfg(unix)]
             exit,
             stdout,
             stderr,
@@ -131,7 +133,9 @@ impl Program {
     pub fn output(self) -> io::Result<Output> {
         match self.spawn()?.wait(None)? {
             Finished::Exited(output) => Ok(output),
-            Finished::TimedOut => Err(io::Error::other("a run with no time limit timed out")),
+            Finished::TimedOut | Finished::Stopped => Err(io::Error::other(
+                "a run with no time limit and no stop ended early",
+            )),
         }
     }
 
@@ -145,6 +149,7 @@ impl Program {
 pub struct Running {
     child: Child,
     /// The exit code the relay reports; `None` when it ended without one.
+    #[cfg(unix)]
     exit: mpsc::Receiver<Option<i32>>,
     stdout: JoinHandle<Vec<u8>>,
     stderr: JoinHandle<Vec<u8>>,
@@ -159,49 +164,33 @@ impl Running {
 
     /// Wait for it to exit, up to `limit` when given. A program a signal
     /// ended reads as exit code 128 + the signal, as a shell reports it.
-    pub fn wait(mut self, limit: Option<Duration>) -> io::Result<Finished> {
-        #[cfg(unix)]
-        let code = match limit {
-            None => self.exit.recv().ok().flatten(),
-            Some(limit) => match self.exit.recv_timeout(limit) {
-                Ok(code) => code,
-                Err(mpsc::RecvTimeoutError::Disconnected) => None,
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    kill_group(self.child.id());
-                    reap(&mut self.child);
-                    // The readers are not joined: something the program
-                    // started may still hold a copy of its pipes.
-                    return Ok(Finished::TimedOut);
-                }
-            },
-        };
-        #[cfg(unix)]
-        let status = {
-            use std::os::unix::process::ExitStatusExt;
-            reap(&mut self.child);
-            match code {
-                Some(code) => std::process::ExitStatus::from_raw((code & 0xff) << 8),
-                None => {
-                    return Err(io::Error::other(
-                        "the program's relay ended without reporting an exit code",
-                    ))
-                }
+    pub fn wait(self, limit: Option<Duration>) -> io::Result<Finished> {
+        self.wait_or_stop(limit, &AtomicBool::new(false))
+    }
+
+    /// [`Running::wait`], also killing the program once `stop` is set.
+    pub fn wait_or_stop(
+        mut self,
+        limit: Option<Duration>,
+        stop: &AtomicBool,
+    ) -> io::Result<Finished> {
+        let deadline = limit.map(|limit| Instant::now() + limit);
+        let status = loop {
+            if let Some(status) = self.exited()? {
+                break status;
             }
-        };
-        #[cfg(not(unix))]
-        let status = {
-            let _ = &self.exit;
-            let deadline = limit.map(|limit| std::time::Instant::now() + limit);
-            loop {
-                if let Some(status) = self.child.try_wait()? {
-                    break status;
-                }
-                if deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
-                    let _ = self.child.kill();
-                    let _ = self.child.wait();
-                    return Ok(Finished::TimedOut);
-                }
-                std::thread::sleep(Duration::from_millis(25));
+            let ended = if stop.load(Ordering::Relaxed) {
+                Some(Finished::Stopped)
+            } else if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                Some(Finished::TimedOut)
+            } else {
+                None
+            };
+            if let Some(ended) = ended {
+                self.kill();
+                // The output readers are not joined: something the program
+                // started may still hold a copy of its pipes.
+                return Ok(ended);
             }
         };
         Ok(Finished::Exited(Output {
@@ -210,11 +199,59 @@ impl Running {
             stderr: self.stderr.join().unwrap_or_else(|_| Vec::new()),
         }))
     }
+
+    /// Its exit status once it has one, waiting up to one poll interval.
+    #[cfg(unix)]
+    fn exited(&mut self) -> io::Result<Option<ExitStatus>> {
+        use std::os::unix::process::ExitStatusExt;
+        let code = match self.exit.recv_timeout(POLL) {
+            Err(mpsc::RecvTimeoutError::Timeout) => return Ok(None),
+            Ok(code) => code,
+            Err(mpsc::RecvTimeoutError::Disconnected) => None,
+        };
+        reap(&mut self.child);
+        match code {
+            Some(code) => Ok(Some(ExitStatus::from_raw((code & 0xff) << 8))),
+            None => Err(io::Error::other(
+                "the program's relay ended without reporting an exit code",
+            )),
+        }
+    }
+
+    #[cfg(not(unix))]
+    fn exited(&mut self) -> io::Result<Option<ExitStatus>> {
+        let status = self.child.try_wait()?;
+        if status.is_none() {
+            std::thread::sleep(POLL);
+        }
+        Ok(status)
+    }
+
+    /// Kill the program and everything it started, then collect the relay.
+    #[cfg(unix)]
+    fn kill(&mut self) {
+        kill_group(self.child.id());
+        reap(&mut self.child);
+    }
+
+    /// Kill the program, then collect it.
+    #[cfg(not(unix))]
+    fn kill(&mut self) {
+        if let Err(error) = self.child.kill() {
+            tracing::warn!("Killing pid {} failed: {error}", self.child.id());
+        }
+        if let Err(error) = self.child.wait() {
+            tracing::warn!("Collecting pid {} failed: {error}", self.child.id());
+        }
+    }
 }
+
+/// How often a wait looks at its time limit and its stop flag.
+const POLL: Duration = Duration::from_millis(25);
 
 /// Kill the process group `group`, the relay and all the program started.
 #[cfg(unix)]
-pub fn kill_group(group: u32) {
+fn kill_group(group: u32) {
     let Ok(group) = libc::pid_t::try_from(group) else {
         return;
     };
@@ -239,7 +276,9 @@ fn drain(pipe: Option<impl Read + Send + 'static>) -> JoinHandle<Vec<u8>> {
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
         if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
+            if let Err(error) = pipe.read_to_end(&mut bytes) {
+                tracing::debug!("Reading a program's output stopped early: {error}");
+            }
         }
         bytes
     })

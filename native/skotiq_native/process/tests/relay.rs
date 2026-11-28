@@ -57,3 +57,23 @@ fn a_program_that_is_not_installed_is_not_found() {
         .expect("not found");
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
 }
+
+#[test]
+fn a_program_told_to_stop_is_killed_with_what_it_started() {
+    let running = shell("sleep 30 & sleep 30").spawn().expect("spawn");
+    let group = running.process_group() as libc::pid_t;
+    let stop = std::sync::atomic::AtomicBool::new(true);
+
+    let finished = running.wait_or_stop(None, &stop).expect("wait");
+
+    assert!(matches!(finished, Finished::Stopped));
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    // SAFETY: signal 0 only asks whether any process of the group exists.
+    while unsafe { libc::kill(-group, 0) } == 0 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the program's group outlived its stop"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
