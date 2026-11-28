@@ -47,6 +47,7 @@ class PostSessionHandlers implements RouteSource {
     PostSessionApi.detectStars: handleDetectStars,
     PostSessionApi.extractBackground: handleExtractBackground,
     PostSessionApi.masterAccumulate: handleMasterAccumulate,
+    PostSessionApi.nightReport: handleNightReport,
   };
 
   static const _autoIntegrateSettingKey = 'post_session.auto_integrate';
@@ -463,5 +464,34 @@ class PostSessionHandlers implements RouteSource {
       JobOperation.postSessionMasterAccumulate,
       () => pipeline.run(PostSessionOp.masterAccumulate, argsJson),
     );
+  }
+
+  /// GET `/api/post-session/night-report/<sessionId>?recompute=true`
+  ///
+  /// The report the session's Report tab shows: the stored one while no sub
+  /// is newer than it, else a fresh one, computed and stored. `recompute`
+  /// is the Refresh that always computes.
+  Future<Response> handleNightReport(Request request, String sessionId) async {
+    final id = int.tryParse(sessionId);
+    if (id == null) {
+      throw BadRequestError(field: 'sessionId', expected: 'integer');
+    }
+    _logInfo('[API] GET /api/post-session/night-report/$id');
+    final recompute = request.url.queryParameters['recompute'] == 'true';
+    final subs = await container
+        .read(databaseProvider)
+        .imagesDao
+        .getImagesForSession(id);
+    final (:report, computed: _) = await container
+        .read(nightAnalysisServiceProvider)
+        .reportForReview(
+          sessionId: id,
+          targetId: subs
+              .map((sub) => sub.targetId)
+              .firstWhere((targetId) => targetId != null, orElse: () => null),
+          subsCapturedAt: [for (final sub in subs) sub.capturedAt],
+          forceRecompute: recompute,
+        );
+    return jsonOk({'report': report.toJson()});
   }
 }
