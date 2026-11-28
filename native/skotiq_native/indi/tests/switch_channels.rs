@@ -53,6 +53,19 @@ async fn listing(hub: &IndiSwitchDevice) -> Vec<(String, String)> {
     out
 }
 
+#[tokio::test]
+async fn the_connection_settings_of_the_driver_are_not_switches() {
+    let hub = hub().await;
+    for (description, name) in listing(&hub).await {
+        for setting in ["CONNECTION_MODE", "DEVICE_BAUD_RATE", "DEVICE_AUTO_SEARCH"] {
+            assert!(
+                !description.starts_with(setting),
+                "{setting} is offered as switch {name:?}"
+            );
+        }
+    }
+}
+
 /// Switches are addressed by index, so every reading of the device must
 /// number them the same way.
 #[tokio::test]

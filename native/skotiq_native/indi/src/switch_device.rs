@@ -174,7 +174,10 @@ impl IndiSwitchDevice {
 }
 
 /// Check if a switch property is an internal INDI property that should be hidden
-/// from the user-facing switch list.
+/// from the user-facing switch list. The `DEVICE_` properties and the
+/// connection modes are how the driver reaches its device (port, baud rate,
+/// port search): setting one of those from a switch list cuts the link.
+/// `USEJOYSTICK` hands the device to a joystick driver.
 fn is_internal_switch_property(name: &str) -> bool {
     matches!(
         name,
@@ -188,7 +191,11 @@ fn is_internal_switch_property(name: &str) -> bool {
             | UPLOAD_MODE
             | LOG_OUTPUT
             | LOG_LEVEL
-    ) || name.starts_with("TELESCOPE_")
+            | CONNECTION_MODE
+            | CONNECTION_TYPE
+            | USEJOYSTICK
+    ) || name.starts_with("DEVICE_")
+        || name.starts_with("TELESCOPE_")
         || name.starts_with("CCD_")
         || name.starts_with("FILTER_")
         || name.starts_with("FOCUS_")

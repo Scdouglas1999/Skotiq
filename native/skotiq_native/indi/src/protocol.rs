@@ -23,6 +23,9 @@ pub mod names {
     pub const DEBUG_LEVEL: &str = "DEBUG_LEVEL";
     pub const DEVICE_PORT: &str = "DEVICE_PORT";
     pub const DEVICE_PORT_SCAN: &str = "DEVICE_PORT_SCAN";
+    pub const CONNECTION_MODE: &str = "CONNECTION_MODE";
+    pub const CONNECTION_TYPE: &str = "CONNECTION_TYPE";
+    pub const USEJOYSTICK: &str = "USEJOYSTICK";
     pub const DISCONNECT: &str = "DISCONNECT";
     pub const DRIVER_INFO: &str = "DRIVER_INFO";
     pub const DRIVER_INTERFACE: &str = "DRIVER_INTERFACE";
