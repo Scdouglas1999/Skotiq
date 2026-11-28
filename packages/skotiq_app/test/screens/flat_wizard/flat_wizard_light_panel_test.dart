@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/flat_wizard/flat_wizard_screen.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 
@@ -86,6 +87,39 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a lit panel not yet read says only that it is on',
+      (tester) async {
+    final handle = await _pump(tester);
+    final notifier = handle.container.read(flatWizardProvider.notifier);
+    notifier.state = notifier.state.copyWith(
+      panel: const FlatPanelView(
+        name: 'Gemini FlatPanel',
+        light: CalibratorStatus.ready,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('On'), findsOneWidget);
+    expect(find.textContaining('On at'), findsNothing);
+  });
+
+  testWidgets('the light settings are fixed while a run captures',
+      (tester) async {
+    final handle = await _pump(tester);
+    final notifier = handle.container.read(flatWizardProvider.notifier);
+    notifier.state = notifier.state.copyWith(isCapturing: true);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    for (final key in const [
+      'flat-light-source',
+      'flat-panel-exposure',
+      'flat-after-flats',
+    ]) {
+      final dropdown = tester.widget<SkotiqDropdown>(find.byKey(ValueKey(key)));
+      expect(dropdown.onChanged, isNull, reason: key);
+    }
   });
 
   testWidgets('choosing a light already on hides the panel settings',

@@ -16,6 +16,9 @@ class _LightPanel extends ConsumerWidget {
     final source = ref.watch(flatLightSourceProvider);
     final available = ref.watch(flatPanelAvailableProvider);
     final usePanel = source == FlatLightSource.panel;
+    // A run reads these when it starts.
+    final capturing =
+        ref.watch(flatWizardProvider.select((s) => s.isCapturing));
 
     return FlatWizardPanel(
       title: 'Light',
@@ -42,10 +45,13 @@ class _LightPanel extends ConsumerWidget {
                 itemLabels: [
                   for (final s in FlatLightSource.values) _lightSourceLabel(s),
                 ],
-                onChanged: (picked) {
-                  final chosen = FlatLightSource.values.asNameMap()[picked];
-                  if (chosen != null) notifier.setLightSource(chosen);
-                },
+                onChanged: capturing
+                    ? null
+                    : (picked) {
+                        final chosen =
+                            FlatLightSource.values.asNameMap()[picked];
+                        if (chosen != null) notifier.setLightSource(chosen);
+                      },
               ),
             ),
           ),
@@ -68,7 +74,7 @@ class _LightPanel extends ConsumerWidget {
                 value: settings.panelExposure,
                 min: settings.minExposure,
                 max: settings.maxExposure,
-                onChanged: notifier.setPanelExposure,
+                onChanged: capturing ? null : notifier.setPanelExposure,
               ),
             ),
             const SizedBox(height: FormRow.rowGap),
@@ -88,8 +94,10 @@ class _LightPanel extends ConsumerWidget {
                   value: settings.leaveCoverClosed ? 'closed' : 'open',
                   items: const ['open', 'closed'],
                   itemLabels: const ['Open the cover', 'Leave it closed'],
-                  onChanged: (picked) =>
-                      notifier.setLeaveCoverClosed(picked == 'closed'),
+                  onChanged: capturing
+                      ? null
+                      : (picked) =>
+                          notifier.setLeaveCoverClosed(picked == 'closed'),
                 ),
               ),
             ),
@@ -113,7 +121,7 @@ class _PanelExposurePicker extends StatelessWidget {
   final double value;
   final double min;
   final double max;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -130,33 +138,39 @@ class _PanelExposurePicker extends StatelessWidget {
       value: '$value',
       items: [for (final e in choices) '$e'],
       itemLabels: [for (final e in choices) QuantityFormat.exposure(e)],
-      onChanged: (picked) {
-        if (picked == null) return;
-        final seconds = double.tryParse(picked);
-        if (seconds != null) onChanged(seconds);
+      onChanged: switch (onChanged) {
+        final change? => (picked) {
+            if (picked == null) return;
+            final seconds = double.tryParse(picked);
+            if (seconds != null) change(seconds);
+          },
+        null => null,
       },
     );
   }
 }
 
-/// The panel as the run last read it, or as Equipment knows it before a run.
+/// The panel as a run reads it while it captures, otherwise as Equipment
+/// knows it, else as the last run left it.
 class _PanelStatus extends ConsumerWidget {
   const _PanelStatus();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final run = ref.watch(flatWizardProvider.select((s) => s.panel));
+    final (run, capturing) = ref.watch(
+      flatWizardProvider.select((s) => (s.panel, s.isCapturing)),
+    );
     final device = ref.watch(coverCalibratorStateProvider);
-    final view = run ??
-        (device.connectionState == DeviceConnectionState.connected
-            ? FlatPanelView(
-                name: device.deviceName ?? 'Flat panel',
-                cover: device.coverStatus,
-                light: device.calibratorStatus,
-                brightness: device.brightness,
-                maxBrightness: device.maxBrightness,
-              )
-            : null);
+    final live = device.connectionState == DeviceConnectionState.connected
+        ? FlatPanelView(
+            name: device.deviceName ?? 'Flat panel',
+            cover: device.coverStatus,
+            light: device.calibratorStatus,
+            brightness: device.brightness,
+            maxBrightness: device.maxBrightness,
+          )
+        : null;
+    final view = capturing ? (run ?? live) : (live ?? run);
     if (view == null) return const SizedBox.shrink();
     return KeyValueList(
       rows: [
