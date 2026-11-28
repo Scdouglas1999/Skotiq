@@ -8,6 +8,8 @@ import 'constellation_provider.dart';
 import 'replay_debug_provider.dart';
 import 'sky_atlas_provider.dart';
 import 'database_provider.dart';
+import 'host_settings/host_settings_providers.dart'
+    show settingsRowChangesProvider;
 import 'sequence_provider.dart';
 import '../services/sequence_repository.dart';
 import '../services/backup_service.dart';
@@ -287,6 +289,52 @@ class AutoSaveService {
       'AutoSaveService: Configuration updated',
       source: 'AutoSaveService',
     );
+  }
+
+  /// Take on [stored], the schedule as the settings store now holds it, on a
+  /// running service. Only a timer whose own fields changed is re-armed, so a
+  /// settings write that leaves the schedule as it is moves no timer. Unlike
+  /// [updateConfig] nothing is written back and nothing is flushed.
+  void adoptStoredConfig(AutoSaveConfig stored) {
+    _validateConfig(stored);
+    final previous = _config;
+    _config = stored;
+    if (!_started) return;
+    final sequenceChanged =
+        previous.sequenceEnabled != stored.sequenceEnabled ||
+        previous.sequenceInterval != stored.sequenceInterval;
+    final backupChanged =
+        previous.backupEnabled != stored.backupEnabled ||
+        previous.backupInterval != stored.backupInterval;
+    if (sequenceChanged) {
+      _sequenceTimer?.cancel();
+      _sequenceTimer = stored.sequenceEnabled
+          ? Timer.periodic(stored.sequenceInterval, (_) {
+              _autoSaveSequences();
+            })
+          : null;
+    }
+    if (backupChanged) {
+      _backupTimer?.cancel();
+      _backupTimer = stored.backupEnabled
+          ? Timer.periodic(stored.backupInterval, (_) {
+              _autoBackup();
+            })
+          : null;
+      if (!stored.backupEnabled) {
+        _initialBackupCheckTimer?.cancel();
+        _initialBackupCheckTimer = null;
+      }
+    }
+    if (sequenceChanged || backupChanged) {
+      Log.info(
+        'AutoSaveService: Took on the stored schedule (backups '
+        '${stored.backupEnabled ? 'every ${stored.backupInterval.inHours} hours' : 'off'}, '
+        'sequence auto-save '
+        '${stored.sequenceEnabled ? 'every ${stored.sequenceInterval.inMinutes} min' : 'off'})',
+        source: 'AutoSaveService',
+      );
+    }
   }
 
   void markSequenceChanged(Sequence sequence) {
@@ -793,21 +841,62 @@ final autoSaveLifecycleProvider = FutureProvider<AutoSaveService>((ref) async {
     });
   });
 
-  final dao = ref.watch(settingsDaoProvider);
+  // The database, not the settings DAO: the DAO is rebuilt on every settings
+  // write, and each rebuild would drop the subscription below until something
+  // read this provider again.
+  ref.watch(databaseProvider);
+  final dao = ref.read(settingsDaoProvider);
   final config = await _loadAutoSaveConfig(dao);
   final lastBackupRaw = await dao.getSetting(_lastBackupKey);
   final lastBackup = lastBackupRaw == null
       ? null
       : DateTime.tryParse(lastBackupRaw)?.toLocal();
-  service.start(config, lastBackup);
+  // Already running (the database changed under it): only the schedule is
+  // taken on.
+  service
+    ..start(config, lastBackup)
+    ..adoptStoredConfig(config);
+
+  // A linked client or a script changes the schedule by writing the rows; the
+  // running service takes it on from them. Nothing else re-reads this
+  // provider on a host without a window.
+  final changes = ref.read(settingsRowChangesProvider).stream.listen((keys) {
+    if (!keys.any(_autoSaveConfigKeys.contains)) return;
+    unawaited(_adoptStoredAutoSaveConfig(ref, service));
+  });
+  ref.onDispose(changes.cancel);
   return service;
 });
+
+Future<void> _adoptStoredAutoSaveConfig(
+  Ref ref,
+  AutoSaveService service,
+) async {
+  try {
+    service.adoptStoredConfig(
+      await _loadAutoSaveConfig(ref.read(settingsDaoProvider)),
+    );
+  } catch (e) {
+    Log.warning(
+      'AutoSaveService: Could not take on the stored schedule: $e',
+      source: 'AutoSaveService',
+      error: e,
+    );
+  }
+}
 
 const _sequenceEnabledKey = 'autosave.sequence_enabled';
 const _sequenceMinutesKey = 'autosave.sequence_interval_minutes';
 const _backupEnabledKey = 'autosave.backup_enabled';
 const _backupHoursKey = 'autosave.backup_interval_hours';
 const _maxBackupsKey = 'autosave.max_backups';
+const _autoSaveConfigKeys = {
+  _sequenceEnabledKey,
+  _sequenceMinutesKey,
+  _backupEnabledKey,
+  _backupHoursKey,
+  _maxBackupsKey,
+};
 
 /// Same key [BackupService] writes on every successful backup, manual or
 /// scheduled — one owner, so the displayed "Last Full Backup" cannot disagree
