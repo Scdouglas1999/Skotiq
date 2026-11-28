@@ -13146,6 +13146,9 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                 return crate::event::sequencer::SequencerNotice::AutofocusContinued;
             }
             1 => {
+                return crate::event::sequencer::SequencerNotice::GuidingResumed;
+            }
+            2 => {
                 let mut var_consecutiveRejects = <u32>::sse_decode(deserializer);
                 let mut var_reason = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerNotice::RejectStreak {
@@ -13153,7 +13156,7 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                     reason: var_reason,
                 };
             }
-            2 => {
+            3 => {
                 let mut var_source = <String>::sse_decode(deserializer);
                 let mut var_problem = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerNotice::ProblemNoticed {
@@ -18347,17 +18350,18 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerNotice 
             crate::event::sequencer::SequencerNotice::AutofocusContinued => {
                 [0.into_dart()].into_dart()
             }
+            crate::event::sequencer::SequencerNotice::GuidingResumed => [1.into_dart()].into_dart(),
             crate::event::sequencer::SequencerNotice::RejectStreak {
                 consecutive_rejects,
                 reason,
             } => [
-                1.into_dart(),
+                2.into_dart(),
                 consecutive_rejects.into_into_dart().into_dart(),
                 reason.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::sequencer::SequencerNotice::ProblemNoticed { source, problem } => [
-                2.into_dart(),
+                3.into_dart(),
                 source.into_into_dart().into_dart(),
                 problem.into_into_dart().into_dart(),
             ]
@@ -23115,16 +23119,19 @@ impl SseEncode for crate::event::sequencer::SequencerNotice {
             crate::event::sequencer::SequencerNotice::AutofocusContinued => {
                 <i32>::sse_encode(0, serializer);
             }
+            crate::event::sequencer::SequencerNotice::GuidingResumed => {
+                <i32>::sse_encode(1, serializer);
+            }
             crate::event::sequencer::SequencerNotice::RejectStreak {
                 consecutive_rejects,
                 reason,
             } => {
-                <i32>::sse_encode(1, serializer);
+                <i32>::sse_encode(2, serializer);
                 <u32>::sse_encode(consecutive_rejects, serializer);
                 <String>::sse_encode(reason, serializer);
             }
             crate::event::sequencer::SequencerNotice::ProblemNoticed { source, problem } => {
-                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(source, serializer);
                 <String>::sse_encode(problem, serializer);
             }
@@ -27528,14 +27535,15 @@ mod io {
         fn cst_decode(self) -> crate::event::sequencer::SequencerNotice {
             match self.tag {
                 0 => crate::event::sequencer::SequencerNotice::AutofocusContinued,
-                1 => {
+                1 => crate::event::sequencer::SequencerNotice::GuidingResumed,
+                2 => {
                     let ans = unsafe { self.kind.RejectStreak };
                     crate::event::sequencer::SequencerNotice::RejectStreak {
                         consecutive_rejects: ans.consecutive_rejects.cst_decode(),
                         reason: ans.reason.cst_decode(),
                     }
                 }
-                2 => {
+                3 => {
                     let ans = unsafe { self.kind.ProblemNoticed };
                     crate::event::sequencer::SequencerNotice::ProblemNoticed {
                         source: ans.source.cst_decode(),

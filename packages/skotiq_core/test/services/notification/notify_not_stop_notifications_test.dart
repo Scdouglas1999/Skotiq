@@ -118,6 +118,24 @@ void main() {
     expect(classified?.category, NotificationCategory.autofocusContinued);
   });
 
+  // An unguided run whose guiding came back was told as "Problem noticed:
+  // the run continues" (a warning, pushed); it is a recovery.
+  test('guiding that is running again is told as a recovery', () {
+    final classified = NotificationEventClassifier.classify(
+      _sequencer(
+        'DecisionLogged',
+        data: const {
+          'category': 'system_event',
+          'summary': 'Guiding resumed',
+          'details_json': '{"source":"Resume guiding","node_id":"light"}',
+          'notice': 'guiding_resumed',
+        },
+      ),
+    );
+    expect(classified?.category, NotificationCategory.guidingRecovered);
+    expect(classified?.severity, EventSeverity.info);
+  });
+
   test('the continuing notice in the warnings feed is not a failed run', () {
     final classified = NotificationEventClassifier.classify(
       _sequencer(

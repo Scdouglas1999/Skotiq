@@ -121,6 +121,9 @@ pub enum RunNotice {
         /// Why the latest frame of the streak was rejected.
         reason: String,
     },
+    /// A run imaging unguided since its guide star was lost is guided
+    /// again. A recovery, not a problem: it carries no warning line.
+    GuidingResumed,
     /// A quality problem the operator has not asked to stop the run for.
     ProblemNoticed {
         /// What noticed it ("Center 'M31'", "Post-flip recenter").

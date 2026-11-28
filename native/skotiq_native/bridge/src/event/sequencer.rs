@@ -90,6 +90,8 @@ impl SequencerPauseCause {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SequencerNotice {
     AutofocusContinued,
+    /// A run imaging unguided is guided again: a recovery, told as one.
+    GuidingResumed,
     RejectStreak {
         consecutive_rejects: u32,
         /// Why the latest frame of the streak was rejected.
@@ -107,6 +109,7 @@ impl From<skotiq_sequencer::RunNotice> for SequencerNotice {
     fn from(notice: skotiq_sequencer::RunNotice) -> Self {
         match notice {
             skotiq_sequencer::RunNotice::AutofocusContinued => Self::AutofocusContinued,
+            skotiq_sequencer::RunNotice::GuidingResumed => Self::GuidingResumed,
             skotiq_sequencer::RunNotice::RejectStreak {
                 consecutive_rejects,
                 reason,

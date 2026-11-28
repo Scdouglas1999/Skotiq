@@ -7565,10 +7565,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.tag = 0;
       return;
     }
+    if (apiObj is SequencerNotice_GuidingResumed) {
+      wireObj.tag = 1;
+      return;
+    }
     if (apiObj is SequencerNotice_RejectStreak) {
       var pre_consecutive_rejects = cst_encode_u_32(apiObj.consecutiveRejects);
       var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 1;
+      wireObj.tag = 2;
       wireObj.kind.RejectStreak.consecutive_rejects = pre_consecutive_rejects;
       wireObj.kind.RejectStreak.reason = pre_reason;
       return;
@@ -7576,7 +7580,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     if (apiObj is SequencerNotice_ProblemNoticed) {
       var pre_source = cst_encode_String(apiObj.source);
       var pre_problem = cst_encode_String(apiObj.problem);
-      wireObj.tag = 2;
+      wireObj.tag = 3;
       wireObj.kind.ProblemNoticed.source = pre_source;
       wireObj.kind.ProblemNoticed.problem = pre_problem;
       return;

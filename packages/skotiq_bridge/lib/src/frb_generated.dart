@@ -14846,11 +14846,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return SequencerNotice_AutofocusContinued();
       case 1:
+        return SequencerNotice_GuidingResumed();
+      case 2:
         return SequencerNotice_RejectStreak(
           consecutiveRejects: dco_decode_u_32(raw[1]),
           reason: dco_decode_String(raw[2]),
         );
-      case 2:
+      case 3:
         return SequencerNotice_ProblemNoticed(
           source: dco_decode_String(raw[1]),
           problem: dco_decode_String(raw[2]),
@@ -20766,13 +20768,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return SequencerNotice_AutofocusContinued();
       case 1:
+        return SequencerNotice_GuidingResumed();
+      case 2:
         var var_consecutiveRejects = sse_decode_u_32(deserializer);
         var var_reason = sse_decode_String(deserializer);
         return SequencerNotice_RejectStreak(
           consecutiveRejects: var_consecutiveRejects,
           reason: var_reason,
         );
-      case 2:
+      case 3:
         var var_source = sse_decode_String(deserializer);
         var var_problem = sse_decode_String(deserializer);
         return SequencerNotice_ProblemNoticed(
@@ -26114,18 +26118,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     switch (self) {
       case SequencerNotice_AutofocusContinued():
         sse_encode_i_32(0, serializer);
+      case SequencerNotice_GuidingResumed():
+        sse_encode_i_32(1, serializer);
       case SequencerNotice_RejectStreak(
         consecutiveRejects: final consecutiveRejects,
         reason: final reason,
       ):
-        sse_encode_i_32(1, serializer);
+        sse_encode_i_32(2, serializer);
         sse_encode_u_32(consecutiveRejects, serializer);
         sse_encode_String(reason, serializer);
       case SequencerNotice_ProblemNoticed(
         source: final source,
         problem: final problem,
       ):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(3, serializer);
         sse_encode_String(source, serializer);
         sse_encode_String(problem, serializer);
     }

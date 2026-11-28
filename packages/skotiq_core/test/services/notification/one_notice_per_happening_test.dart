@@ -162,6 +162,38 @@ void main() {
     });
   }
 
+  // A run imaging unguided writes only a row when guiding comes back, and no
+  // Warning: it is told once, as a recovery.
+  test('guiding that is running again is one recovery notice', () {
+    final row = _encoded(
+      EventSeverity.info,
+      const SequencerEvent.decisionLogged(
+        timestampIso: '2026-11-13T03:00:00Z',
+        category: 'system_event',
+        summary: 'Guiding resumed',
+        detailsJson: '{"source":"Resume guiding","node_id":"light"}',
+        sequenceRunId: 7,
+        notice: SequencerNotice.guidingResumed(),
+      ),
+    );
+    fakeAsync((async) {
+      final inApp = _RecordingTransport();
+      final router = NotificationRouter(
+        transports: [inApp],
+        matrix: NotificationRoutingMatrix.defaults(),
+        clock: () => DateTime(2026, 11, 12, 1).add(async.elapsed),
+      );
+      router.attachEventStream(Stream.value(row));
+      async.elapse(const Duration(seconds: 5));
+
+      expect(inApp.sent, hasLength(1), reason: '${inApp.sent}');
+      expect(inApp.sent.single.category, NotificationCategory.guidingRecovered);
+      expect(inApp.sent.single.title, 'Guiding recovered');
+      router.dispose();
+      async.elapse(const Duration(seconds: 1));
+    });
+  });
+
   test('a row without a notice raises nothing, whatever its summary', () {
     expect(
       NotificationEventClassifier.classify(

@@ -813,6 +813,10 @@ sealed class SequencerNotice with _$SequencerNotice {
 
   const factory SequencerNotice.autofocusContinued() =
       SequencerNotice_AutofocusContinued;
+
+  /// A run imaging unguided is guided again: a recovery, told as one.
+  const factory SequencerNotice.guidingResumed() =
+      SequencerNotice_GuidingResumed;
   const factory SequencerNotice.rejectStreak({
     required int consecutiveRejects,
 

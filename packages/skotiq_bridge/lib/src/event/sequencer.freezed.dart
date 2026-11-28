@@ -3244,11 +3244,12 @@ extension SequencerNoticePatterns on SequencerNotice {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
-return autofocusContinued(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
+return autofocusContinued(_that);case SequencerNotice_GuidingResumed() when guidingResumed != null:
+return guidingResumed(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
 return problemNoticed(_that);case _:
   return orElse();
@@ -3268,11 +3269,12 @@ return problemNoticed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerNotice_AutofocusContinued value)  autofocusContinued,required TResult Function( SequencerNotice_RejectStreak value)  rejectStreak,required TResult Function( SequencerNotice_ProblemNoticed value)  problemNoticed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SequencerNotice_AutofocusContinued value)  autofocusContinued,required TResult Function( SequencerNotice_GuidingResumed value)  guidingResumed,required TResult Function( SequencerNotice_RejectStreak value)  rejectStreak,required TResult Function( SequencerNotice_ProblemNoticed value)  problemNoticed,}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued():
-return autofocusContinued(_that);case SequencerNotice_RejectStreak():
+return autofocusContinued(_that);case SequencerNotice_GuidingResumed():
+return guidingResumed(_that);case SequencerNotice_RejectStreak():
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed():
 return problemNoticed(_that);}
 }
@@ -3288,11 +3290,12 @@ return problemNoticed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult? Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult? Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SequencerNotice_AutofocusContinued value)?  autofocusContinued,TResult? Function( SequencerNotice_GuidingResumed value)?  guidingResumed,TResult? Function( SequencerNotice_RejectStreak value)?  rejectStreak,TResult? Function( SequencerNotice_ProblemNoticed value)?  problemNoticed,}){
 final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
-return autofocusContinued(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
+return autofocusContinued(_that);case SequencerNotice_GuidingResumed() when guidingResumed != null:
+return guidingResumed(_that);case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
 return problemNoticed(_that);case _:
   return null;
@@ -3311,10 +3314,11 @@ return problemNoticed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  autofocusContinued,TResult Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult Function( String source,  String problem)?  problemNoticed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  autofocusContinued,TResult Function()?  guidingResumed,TResult Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult Function( String source,  String problem)?  problemNoticed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
-return autofocusContinued();case SequencerNotice_RejectStreak() when rejectStreak != null:
+return autofocusContinued();case SequencerNotice_GuidingResumed() when guidingResumed != null:
+return guidingResumed();case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
 return problemNoticed(_that.source,_that.problem);case _:
   return orElse();
@@ -3334,10 +3338,11 @@ return problemNoticed(_that.source,_that.problem);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  autofocusContinued,required TResult Function( int consecutiveRejects,  String reason)  rejectStreak,required TResult Function( String source,  String problem)  problemNoticed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  autofocusContinued,required TResult Function()  guidingResumed,required TResult Function( int consecutiveRejects,  String reason)  rejectStreak,required TResult Function( String source,  String problem)  problemNoticed,}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued():
-return autofocusContinued();case SequencerNotice_RejectStreak():
+return autofocusContinued();case SequencerNotice_GuidingResumed():
+return guidingResumed();case SequencerNotice_RejectStreak():
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed():
 return problemNoticed(_that.source,_that.problem);}
 }
@@ -3353,10 +3358,11 @@ return problemNoticed(_that.source,_that.problem);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  autofocusContinued,TResult? Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult? Function( String source,  String problem)?  problemNoticed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  autofocusContinued,TResult? Function()?  guidingResumed,TResult? Function( int consecutiveRejects,  String reason)?  rejectStreak,TResult? Function( String source,  String problem)?  problemNoticed,}) {final _that = this;
 switch (_that) {
 case SequencerNotice_AutofocusContinued() when autofocusContinued != null:
-return autofocusContinued();case SequencerNotice_RejectStreak() when rejectStreak != null:
+return autofocusContinued();case SequencerNotice_GuidingResumed() when guidingResumed != null:
+return guidingResumed();case SequencerNotice_RejectStreak() when rejectStreak != null:
 return rejectStreak(_that.consecutiveRejects,_that.reason);case SequencerNotice_ProblemNoticed() when problemNoticed != null:
 return problemNoticed(_that.source,_that.problem);case _:
   return null;
@@ -3390,6 +3396,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
   return 'SequencerNotice.autofocusContinued()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SequencerNotice_GuidingResumed extends SequencerNotice {
+  const SequencerNotice_GuidingResumed(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SequencerNotice_GuidingResumed);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'SequencerNotice.guidingResumed()';
 }
 
 

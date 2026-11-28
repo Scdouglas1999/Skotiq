@@ -546,10 +546,7 @@ pub(crate) async fn resume_guiding_after_motion(
                         }
                         record_settled_guiding(ctx, false).await;
                         if restart == GuidingRestart::WhileUnguided {
-                            ctx.notify_quality_problem_continuing(
-                                "Resume guiding",
-                                "Guiding is running again; dithers and guiding checks resume.",
-                            );
+                            ctx.notify_guiding_resumed();
                         }
                         return None;
                     }

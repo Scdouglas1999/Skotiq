@@ -22,12 +22,14 @@ extension SequencerNoticeWire on SequencerNotice {
   /// The value of the event's `notice` field.
   String get wireName => switch (this) {
     SequencerNotice_AutofocusContinued() => 'autofocus_continued',
+    SequencerNotice_GuidingResumed() => 'guiding_resumed',
     SequencerNotice_RejectStreak() => 'reject_streak',
     SequencerNotice_ProblemNoticed() => 'problem_noticed',
   };
 
   Map<String, Object?> get _wireFields => switch (this) {
     SequencerNotice_AutofocusContinued() => const {},
+    SequencerNotice_GuidingResumed() => const {},
     SequencerNotice_RejectStreak(:final consecutiveRejects, :final reason) => {
       'consecutive_rejects': consecutiveRejects,
       'reason': reason,
@@ -49,6 +51,7 @@ Map<String, Object?> _encodeNotice(SequencerNotice? notice) => {
 SequencerNotice? _noticeNamed(Object? name, Map<String, Object?> fields) =>
     switch (name) {
       'autofocus_continued' => const SequencerNotice.autofocusContinued(),
+      'guiding_resumed' => const SequencerNotice.guidingResumed(),
       'reject_streak' => SequencerNotice.rejectStreak(
         consecutiveRejects: wireInt(fields, 'consecutive_rejects'),
         reason: wireString(fields, 'reason'),

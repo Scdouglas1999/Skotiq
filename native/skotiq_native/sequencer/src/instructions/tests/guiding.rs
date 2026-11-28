@@ -592,11 +592,13 @@ async fn guiding_is_not_restarted_on_a_mount_that_is_not_tracking() {
 
 /// A night whose guiding was lost does not stay unguided: before a light
 /// frame the run tries again every ten minutes, and says so when guiding is
-/// back.
+/// back: as a recovery, never as a problem or a warning.
 #[tokio::test(start_paused = true)]
 async fn an_unguided_run_tries_guiding_again_every_ten_minutes() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
-    let (ctx, trigger_state, mut events) = restart_ctx(ops.clone()).await;
+    let (mut ctx, trigger_state, mut events) = restart_ctx(ops.clone()).await;
+    let (decision_tx, mut decisions) = tokio::sync::broadcast::channel(16);
+    ctx.run.decision_tx = Some(decision_tx);
     trigger_state.write().await.guiding.give_up_guiding();
 
     assert!(resume_guiding_after_motion(&ctx).await.is_none());
@@ -616,10 +618,14 @@ async fn an_unguided_run_tries_guiding_again_every_ten_minutes() {
     drop(state);
     let warnings = drain_warnings(&mut events);
     assert!(
-        warnings
-            .iter()
-            .any(|w| w.contains("Guiding is running again")),
-        "{warnings:?}"
+        warnings.is_empty(),
+        "a recovery is not a warning: {warnings:?}"
+    );
+    let decision = decisions.try_recv().expect("the recovery is told");
+    assert_eq!(
+        decision.notice,
+        Some(crate::decision::RunNotice::GuidingResumed),
+        "{decision:?}"
     );
 }
 
