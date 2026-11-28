@@ -21,9 +21,8 @@
 //      read that slot.
 //   3. Migration is one-way: on first read of `SavedServersService` we
 //      look at `loadLastServer()` and ensure its record exists in the
-//      list. Removing a saved server only removes it from the list — the
-//      "current/last" slot stays untouched until the user explicitly
-//      disconnects.
+//      list. Removing a saved server also clears the "current/last" slot
+//      when it names the same host, so the removed pairing is forgotten.
 //
 // Auth tokens are sensitive — the desktop's PairingService issues bearer
 // tokens that are equivalent to a password against the headless API.
@@ -905,12 +904,22 @@ class SavedServersService {
 
   Future<void> _removeByIdUnqueued(String id) async {
     final all = await loadAll();
-    final next = all.where((s) => s.id != id).toList(growable: false);
-    if (next.length == all.length) return;
-    await _persistList(next);
+    final removed = all.where((s) => s.id == id).firstOrNull;
+    if (removed == null) return;
+    await _persistList(all.where((s) => s.id != id).toList(growable: false));
     await _secureStorage.delete(
       key: '${SavedServersStorageKeys.tokenKeyPrefix}$id',
     );
+    // The start-up search tries the last linked rig with its own copy of the
+    // token; a removed pairing must not come back through it.
+    final last = await EnhancedSkotiqDiscovery.loadLastServer();
+    if (last != null &&
+        !removed.isRelay &&
+        last.host == removed.host &&
+        last.webPort == removed.port &&
+        last.scheme == removed.scheme) {
+      await EnhancedSkotiqDiscovery.clearLastServer();
+    }
   }
 
   /// Drop the bearer token for [id] without removing the row. Useful
