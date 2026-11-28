@@ -970,7 +970,6 @@ native/skotiq_native/native/src/vendor/zwo/focuser.rs	discover_focusers	rust_let
 native/skotiq_native/phd2/src/lib.rs	close_transport	rust_let_underscore	1	V0056	let _ = stream.shutdown(std::net::Shutdown::Both);
 native/skotiq_native/phd2/src/lib.rs	settle_after_read_recovery	rust_let_underscore	1	V0056	let _ = reader.read_line(&mut end);
 native/skotiq_native/phd2/src/lib.rs	settle_after_read_recovery	rust_let_underscore	1	V0056	let _ = writeln!(
-native/skotiq_native/phd2/src/lib.rs	is_phd2_installed	unwrap_or_literal	1	V0056	.unwrap_or(false)
 native/skotiq_native/phd2/src/lib.rs	parse_phd2_event	unwrap_or_literal	2	V0056	.unwrap_or(0) as i32;
 native/skotiq_native/phd2/src/lib.rs	parse_phd2_event	unwrap_or_literal	2	V0056	.unwrap_or(0) as u32;
 native/skotiq_native/phd2/src/lib.rs	parse_phd2_event	unwrap_or_literal	1	V0056	.unwrap_or(0.0);
@@ -1013,26 +1012,14 @@ native/skotiq_native/platesolve/src/lib.rs	parse_wcs_populates_field_size_and_ce
 native/skotiq_native/platesolve/src/lib.rs	reclaim_new_artifacts	rust_let_underscore	1	V0057	let _ = fs::remove_file(entry.path());
 native/skotiq_native/platesolve/src/lib.rs	reclaim_only_touches_known_solver_extensions	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
 native/skotiq_native/platesolve/src/lib.rs	reclaim_spares_files_that_merely_share_the_stem_as_a_prefix	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
-native/skotiq_native/platesolve/src/lib.rs	run_solver_command	rust_let_underscore	1	V0057	let _ = child.kill();
-native/skotiq_native/platesolve/src/lib.rs	run_solver_command	rust_let_underscore	1	V0057	let _ = child.wait();
-native/skotiq_native/platesolve/src/lib.rs	run_solver_command	rust_let_underscore	2	V0057	let _ = pipe.read_to_end(&mut bytes);
 native/skotiq_native/platesolve/src/lib.rs	set_solver_preference_makes_default_config_resolve_configured_path	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(&fake_catalog);
 native/skotiq_native/platesolve/src/lib.rs	set_solver_preference_makes_default_config_resolve_configured_path	rust_let_underscore	1	V0057	let _ = std::fs::remove_file(&fake_astap);
-native/skotiq_native/platesolve/src/lib.rs	solve	rust_let_underscore	1	V0057	let _ = child.kill();
-native/skotiq_native/platesolve/src/lib.rs	solve	rust_let_underscore	1	V0057	let _ = child.wait();
-native/skotiq_native/platesolve/src/lib.rs	solve	rust_let_underscore	2	V0057	let _ = pipe.read_to_end(&mut bytes);
 native/skotiq_native/platesolve/src/lib.rs	timed_out_astap_is_terminated_before_it_can_write_late_output	rust_let_underscore	1	V0057	let _ = std::fs::remove_dir_all(dir);
-native/skotiq_native/platesolve/src/lib.rs	wait_gives_up_on_a_solver_that_outlives_the_timeout	rust_let_underscore	1	V0057	let _ = child.kill();
-native/skotiq_native/platesolve/src/lib.rs	wait_gives_up_on_a_solver_that_outlives_the_timeout	rust_let_underscore	1	V0057	let _ = child.wait();
 native/skotiq_native/platesolve/src/lib.rs	explicit_astrometry_choice_does_not_run_available_astap	unwrap_or_default	1	V0057	.unwrap_or_default()
 native/skotiq_native/platesolve/src/lib.rs	explicit_astrometry_choice_does_not_run_available_astap	unwrap_or_default	1	V0057	let combined = auto_result.error.unwrap_or_default();
 native/skotiq_native/platesolve/src/lib.rs	in_place_fallback_reclaims_only_this_solve_s_artifacts	unwrap_or_default	1	V0057	.unwrap_or_default()
 native/skotiq_native/platesolve/src/lib.rs	reclaim_only_touches_known_solver_extensions	unwrap_or_default	1	V0057	.unwrap_or_default()
 native/skotiq_native/platesolve/src/lib.rs	reclaim_spares_files_that_merely_share_the_stem_as_a_prefix	unwrap_or_default	1	V0057	.unwrap_or_default()
-native/skotiq_native/platesolve/src/lib.rs	run_solver_command	unwrap_or_default	1	V0057	stderr: stderr_reader.join().unwrap_or_default(),
-native/skotiq_native/platesolve/src/lib.rs	run_solver_command	unwrap_or_default	1	V0057	stdout: stdout_reader.join().unwrap_or_default(),
-native/skotiq_native/platesolve/src/lib.rs	solve	unwrap_or_default	1	V0057	let stderr_bytes = stderr_reader.join().unwrap_or_default();
-native/skotiq_native/platesolve/src/lib.rs	solve	unwrap_or_default	1	V0057	let stdout_bytes = stdout_reader.join().unwrap_or_default();
 native/skotiq_native/platesolve/src/lib.rs	timed_out_astap_is_terminated_before_it_can_write_late_output	unwrap_or_default	1	V0057	.unwrap_or_default()
 native/skotiq_native/platesolve/src/lib.rs	-	unwrap_or_literal	1	V0057	//! * `crota.unwrap_or(0.0)` — `CROTA2` is optional in the FITS WCS standard;
 native/skotiq_native/platesolve/src/lib.rs	-	unwrap_or_literal	1	V0057	//! * `output.status.code().unwrap_or(-1)` — on POSIX a subprocess killed by
