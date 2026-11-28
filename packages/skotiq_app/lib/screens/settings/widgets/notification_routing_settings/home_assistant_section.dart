@@ -50,6 +50,7 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
     final brokerConfigured = (mqttCfg?.host ?? '').isNotEmpty;
 
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) => const SkotiqBanner(
         title: 'Could not load Home Assistant routing configuration.',
@@ -151,6 +152,7 @@ class _RemoteHomeAssistantSection extends ConsumerWidget {
     }
     final hostAsync = ref.watch(remoteHomeAssistantHostSettingsProvider);
     return hostAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SettingsSection(
         title: 'Home Assistant (imaging host)',
         children: [

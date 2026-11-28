@@ -27,6 +27,7 @@ class _TelegramTransportSectionState
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(telegramTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         _initialized = false;

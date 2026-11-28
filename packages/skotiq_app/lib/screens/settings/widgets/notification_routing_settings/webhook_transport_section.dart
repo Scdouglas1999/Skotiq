@@ -29,6 +29,7 @@ class _WebhookTransportSectionState
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(webhookTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         _initialized = false;

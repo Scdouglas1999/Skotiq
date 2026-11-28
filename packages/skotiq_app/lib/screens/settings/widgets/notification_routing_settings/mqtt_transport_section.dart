@@ -36,6 +36,7 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(mqttTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         _initialized = false;

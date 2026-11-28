@@ -2,6 +2,7 @@
 // email, webhook and Telegram transports through its routes, write-only for
 // their secrets, and which events go to each.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -79,10 +80,14 @@ class _HostTransports extends Mock implements HostNotifications {
 
   int reads = 0;
 
+  /// While set, a read waits for it, as a read over the network does.
+  Completer<void>? answer;
+
   @override
   Future<Map<NotificationTransportKind, HostTransportConfig>>
       getNotificationTransports() async {
     reads++;
+    await answer?.future;
     return Map.of(transports);
   }
 
@@ -330,5 +335,33 @@ void main() {
       ).enabled,
       isFalse,
     );
+  });
+
+  testWidgets(
+      'reading the host transports again keeps every section on screen, '
+      'so a save does not jump the page', (tester) async {
+    final linked = await pumpLinked(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NotificationRoutingSettings)),
+    );
+    final telegramTop = tester.getTopLeft(find.text('Bot token')).dy;
+    final reads = linked.host.reads;
+
+    // What the host's announcement of a transport save does on a link.
+    linked.host.answer = Completer<void>();
+    container.invalidate(notificationTransportConfigsProvider);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('SMTP host'), findsOneWidget);
+    expect(find.text('Body template'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Bot token')).dy, telegramTop);
+
+    linked.host.answer!.complete();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(linked.host.reads, greaterThan(reads));
+    expect(tester.getTopLeft(find.text('Bot token')).dy, telegramTop);
   });
 }
