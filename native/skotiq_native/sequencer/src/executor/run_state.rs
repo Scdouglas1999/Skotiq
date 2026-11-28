@@ -53,6 +53,66 @@ pub struct HoldReleased {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldByAction;
 
+/// Why a run paused: who asked, or what inside the run paused it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PauseCause {
+    /// A person asked: a pause command with no origin, or `"operator"`.
+    Operator,
+    /// Another part of the app asked and named why ("weather turned
+    /// unsafe", "Camera disconnected").
+    Requested(String),
+    /// A run trigger with a pause action fired, or `repeated`ly fired past
+    /// the firings it is allowed.
+    Trigger {
+        trigger_name: String,
+        repeated: bool,
+    },
+    /// The run paused itself and says why in its own words (a mount fault,
+    /// a tracking-limit hold).
+    Run(String),
+    /// The run paused itself and gives no words (a recovery's pause).
+    Unstated,
+    /// A manual action's hold.
+    ManualAction,
+}
+
+impl PauseCause {
+    /// The cause of a pause command, as the app names its origin.
+    pub fn from_origin(origin: Option<&str>) -> Self {
+        match origin {
+            None | Some("operator") => Self::Operator,
+            Some(origin) => Self::Requested(origin.to_string()),
+        }
+    }
+
+    /// The run's status message for the pause, when it has one.
+    fn banner(&self) -> Option<String> {
+        match self {
+            Self::Trigger {
+                trigger_name,
+                repeated,
+            } => Some(if *repeated {
+                format!("Paused: {trigger_name} kept firing")
+            } else {
+                format!("Paused: {trigger_name} fired")
+            }),
+            Self::Run(message) => Some(message.clone()),
+            Self::Operator | Self::Requested(_) | Self::Unstated | Self::ManualAction => None,
+        }
+    }
+
+    /// What paused the run, in the words a refused resume gives ("The run
+    /// is still paused: ...").
+    fn paused_by(&self) -> String {
+        match self {
+            Self::Operator => "it was paused again".to_string(),
+            Self::Requested(origin) => origin.clone(),
+            Self::Trigger { .. } | Self::Run(_) => self.banner().unwrap_or_default(),
+            Self::Unstated | Self::ManualAction => "a run trigger paused it".to_string(),
+        }
+    }
+}
+
 /// A state that has been stored and not yet announced. Sites that publish
 /// other events between the two (a terminal state is announced last) hold
 /// this until the `StateChanged` is due.
@@ -352,16 +412,19 @@ impl RunControl {
     /// Pause the run from inside it (a trigger, a recovery), with `reason`
     /// as the status banner when given.
     pub(crate) fn pause(&self, reason: Option<String>) {
-        self.state
-            .note_pause_over_hold(reason.as_deref().unwrap_or("a run trigger paused it"));
-        self.pause_run(reason);
+        self.pause_for(reason.map_or(PauseCause::Unstated, PauseCause::Run));
     }
 
     /// Pause the run on a command from outside it; `origin` names who asked.
     pub(crate) fn pause_from(&self, origin: Option<&str>) {
-        self.state
-            .note_pause_over_hold(origin.unwrap_or("it was paused again"));
-        self.pause_run(None);
+        self.pause_for(PauseCause::from_origin(origin));
+    }
+
+    /// Pause the run for `cause`, which gives the status banner and, while a
+    /// manual action holds the run, what outlives the hold.
+    pub(crate) fn pause_for(&self, cause: PauseCause) {
+        self.state.note_pause_over_hold(&cause.paused_by());
+        self.pause_run(cause.banner());
     }
 
     /// The pause a manual action's hold makes for itself. The hold records
