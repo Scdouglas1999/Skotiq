@@ -115,7 +115,7 @@ void main() {
       (tester) async {
     await pumpPlanner(tester, locale: const Locale('es'));
 
-    expect(find.text('Por que se eligio NGC 6015'), findsOneWidget);
+    expect(find.text('Por qué se eligió NGC 6015'), findsOneWidget);
     expect(find.textContaining('was chosen'), findsNothing);
   });
 }
