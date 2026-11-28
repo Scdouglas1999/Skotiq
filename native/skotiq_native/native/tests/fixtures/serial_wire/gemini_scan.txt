@@ -1,0 +1,18 @@
+== port silent ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> :03#
+> :03#
+> :03#
+(scan over)
+== port other-device ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> :03#
+< E#
+(scan over)
+== port focuser ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> :03#
+< F310#
+(scan over)
+== found ==
+port=<focuser> kind=Focuser name="Gemini focuser (<focuser>)" firmware=Some("310") baud=9600

@@ -121,6 +121,13 @@ impl Family {
         format!("{}:{}:{}", ID_PREFIX, self.token(), address)
     }
 
+    /// Whether the family's devices are reached over a serial port, whose
+    /// name is then the first segment of the address: every mount and the
+    /// Gemini accessories.
+    pub fn reached_over_serial(&self) -> bool {
+        self.kind == DeviceKind::Mount || self.base == "gemini"
+    }
+
     fn answers_to(&self, token: &str) -> bool {
         token == self.token()
             || (self.subtype.is_some() && token == self.base)
@@ -1028,7 +1035,54 @@ pub static FAMILIES: &[Family] = &[
         discover: Discover::ByAnotherFamily,
         open: Open::Now(|r| open_lx200(r, Lx200MountType::TenMicron)),
     },
+    Family {
+        base: "gemini",
+        subtype: Some("focuser"),
+        aliases: &[],
+        kind: DeviceKind::Focuser,
+        vendor: crate::vendor::gemini::vendor,
+        label: "Gemini",
+        subtype_label: Some("Focuser"),
+        noun: "Gemini focuser",
+        sdk_present: None,
+        discover: Discover::SerialPorts(|ports_in_use| {
+            Box::pin(async { gemini_found(ports_in_use).await })
+        }),
+        open: Open::Now(|r| {
+            let (port, _) = port_and_baud(r.address)?;
+            Ok(NativeHandle::Focuser(Box::new(
+                crate::vendor::gemini::GeminiFocuser::new(
+                    format!("{ID_PREFIX}:gemini_focuser:{}", r.address),
+                    r.name.to_string(),
+                    port,
+                ),
+            )))
+        }),
+    },
 ];
+
+/// One scan finds every Gemini device; each is reported under its own
+/// family.
+async fn gemini_found(ports_in_use: Vec<String>) -> Result<Vec<Found>, DriverError> {
+    use crate::vendor::gemini::GeminiKind;
+    Ok(crate::vendor::gemini::discover(ports_in_use)
+        .await?
+        .into_iter()
+        .map(|d| {
+            let (kind, subtype) = match d.kind {
+                GeminiKind::Focuser => (DeviceKind::Focuser, "focuser"),
+            };
+            let family = FAMILIES
+                .iter()
+                .find(|f| f.kind == kind && f.base == "gemini" && f.subtype == Some(subtype))
+                .expect("every Gemini device has a catalog row");
+            Found {
+                family: Some(family),
+                ..serial_found(&d.port, d.baud_rate, d.name, d.firmware)
+            }
+        })
+        .collect())
+}
 
 /// The Fujifilm X Acquire SDK ships for Windows only.
 #[cfg(not(target_os = "windows"))]
@@ -1178,6 +1232,7 @@ mod tests {
             "native:pegasus:0",
             "native:losmandy:0",
             "native:10micron:0",
+            "native:gemini_focuser:0",
         ];
         assert_eq!(ids, expected);
     }

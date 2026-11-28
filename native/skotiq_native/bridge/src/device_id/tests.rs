@@ -544,6 +544,17 @@ fn native_lx200_family_serial_mounts() {
 }
 
 #[test]
+fn native_gemini_serial_accessories() {
+    for vendor in ["gemini_focuser"] {
+        let raw = format!("native:{vendor}:_dev_ttyUSB0:9600");
+        assert_native_roundtrip(&raw, vendor);
+        let parsed = ParsedDeviceId::parse(&raw).unwrap();
+        let (_, dev, _) = parsed.native_info().unwrap();
+        assert_eq!(dev, "_dev_ttyUSB0:9600");
+    }
+}
+
+#[test]
 fn native_builtin_guider_3part() {
     // `bridge/src/builtin_guider.rs` exposes
     // `native:builtin_guider:multi_star`.

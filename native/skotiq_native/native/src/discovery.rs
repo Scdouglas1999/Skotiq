@@ -140,11 +140,12 @@ impl DiscoveryScope {
     }
 }
 
-/// The serial port a native device id names, as ids write it: every native
-/// mount is reached over one, and nothing else is.
+/// The serial port a native device id names, as ids write it, for the
+/// families reached over one ([`Family::reached_over_serial`]).
 pub fn serial_port_of_id(device_id: &str) -> Option<String> {
     let (family, address) = crate::catalog::family_of_id(device_id)?;
-    (family.kind == DeviceKind::Mount)
+    family
+        .reached_over_serial()
         .then(|| address.split(':').next().unwrap_or(address).to_string())
 }
 
@@ -391,11 +392,16 @@ mod tests {
     }
 
     #[test]
-    fn only_a_mount_id_names_a_serial_port() {
+    fn mount_and_gemini_ids_name_a_serial_port() {
         assert_eq!(
             serial_port_of_id("native:ioptron:_dev_ttyUSB0:115200").as_deref(),
             Some("_dev_ttyUSB0")
         );
+        assert_eq!(
+            serial_port_of_id("native:gemini_focuser:_dev_ttyUSB1:9600").as_deref(),
+            Some("_dev_ttyUSB1")
+        );
         assert_eq!(serial_port_of_id("native:zwo:1"), None);
+        assert_eq!(serial_port_of_id("native:zwo_eaf:0"), None);
     }
 }

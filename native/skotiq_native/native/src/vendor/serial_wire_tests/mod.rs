@@ -32,6 +32,7 @@ macro_rules! step {
 mod fakes;
 mod gemini_fakes;
 mod gemini_harness;
+mod gemini_sessions;
 mod ioptron_documented;
 mod sessions;
 mod skywatcher_independent;
