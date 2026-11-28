@@ -108,9 +108,10 @@ class MobileSequenceHooks {
       (previous, next) => _handleProgressUpdate(previous, next),
     );
 
-    // A manual action's hold starts and ends without a progress change.
+    // A manual action's hold, or the host's pause reason, comes and goes
+    // without a progress change.
     _ref.listen<String?>(
-      _ongoingHoldProvider,
+      ongoingPausedForProvider,
       (_, _) =>
           _handleProgressUpdate(null, _ref.read(sequenceProgressProvider)),
     );
@@ -402,7 +403,7 @@ class MobileSequenceHooks {
       _foregroundService.updateProgress(
         exec,
         progress,
-        heldFor: _ref.read(_ongoingHoldProvider),
+        pausedFor: _ref.read(ongoingPausedForProvider),
       );
     }
   }
@@ -483,7 +484,7 @@ class MobileSequenceHooks {
       _foregroundService.updateProgress(
         _ref.read(sequenceExecutionStateProvider),
         next,
-        heldFor: _ref.read(_ongoingHoldProvider),
+        pausedFor: _ref.read(ongoingPausedForProvider),
       );
     }
   }
@@ -682,14 +683,17 @@ ImagingSessionChange imagingSessionChange({
   };
 }
 
-/// What holds the run, for the ongoing notification; null unless a manual
-/// action holds it paused.
-final _ongoingHoldProvider = Provider<String?>(
-  (ref) => ongoingHoldText(
-    held:
-        ref.watch(sequenceExecutionStateProvider) ==
-            SequenceExecutionState.paused &&
-        ref.watch(runHeldByActionProvider),
-    action: ref.watch(runActionStateProvider.select((s) => s.active)),
-  ),
-);
+/// What a paused run is paused for, for the ongoing notification: the manual
+/// action that holds it, else why it paused in the host's words, as the run
+/// band shows it. Null while the run is not paused.
+final ongoingPausedForProvider = Provider<String?>((ref) {
+  if (ref.watch(sequenceExecutionStateProvider) !=
+      SequenceExecutionState.paused) {
+    return null;
+  }
+  return ongoingHoldText(
+        held: ref.watch(runHeldByActionProvider),
+        action: ref.watch(runActionStateProvider.select((s) => s.active)),
+      ) ??
+      ref.watch(runPauseReasonProvider);
+});
