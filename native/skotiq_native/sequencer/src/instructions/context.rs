@@ -796,6 +796,25 @@ impl InstructionContext {
     /// the decision row the app's "Problem noticed — the run continues"
     /// notification is raised from, and a Warning in the run's feed. A Warning,
     /// not an Error: every sequencer Error is reported as a failed sequence.
+    /// Tell the operator a run imaging unguided is guided again: told once
+    /// from its decision row, and never as a problem or a warning.
+    pub fn notify_guiding_resumed(&self) {
+        let message = "Guiding is running again; dithers and guiding checks resume.";
+        tracing::info!("[GUIDING] {message}");
+        self.run.emit_decision(
+            crate::decision::DecisionEvent::new(
+                crate::decision::DecisionCategory::SystemEvent,
+                "Guiding resumed",
+                serde_json::json!({
+                    "source": "Resume guiding",
+                    "message": message,
+                    "node_id": self.node_id,
+                }),
+            )
+            .with_notice(crate::decision::RunNotice::GuidingResumed),
+        );
+    }
+
     pub fn notify_quality_problem_continuing(&self, source: &str, problem: &str) {
         let continuation = crate::executor::quality_problem_continuation(
             source,

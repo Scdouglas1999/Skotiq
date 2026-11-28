@@ -1383,6 +1383,14 @@ async fn dither_in_burst(
                 config.count
             );
         }
+        DitherOutcome::Skipped(DitherSkip::StoppedOnRequest(reason)) => {
+            tracing::info!(
+                "Dither after frame {}/{} cut short: {}",
+                frame,
+                config.count,
+                reason.describe()
+            );
+        }
         // A burst dithers at random, so there is no grid center.
         DitherOutcome::Skipped(DitherSkip::GridCenter) => {}
         DitherOutcome::Skipped(DitherSkip::NoGuider) => {

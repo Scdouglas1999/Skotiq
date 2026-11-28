@@ -444,8 +444,8 @@ async fn a_failed_run_stops_the_guiding_it_started() {
         "calls={calls:?}"
     );
     assert!(
-        calls.iter().any(|c| c == "guider_stop_reason:run_stopped"),
-        "calls={calls:?}"
+        calls.iter().any(|c| c == "guider_stop_reason:run_failed"),
+        "the guider says the run failed, not that it was stopped: calls={calls:?}"
     );
 }
 

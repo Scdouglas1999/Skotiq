@@ -333,6 +333,12 @@ class NotificationEventClassifier {
             NotificationCategory.autofocusContinued,
             _none,
           ),
+          // A run imaging unguided is guided again: a recovery, told as
+          // good news.
+          typed.SequencerNotice_GuidingResumed() => (
+            NotificationCategory.guidingRecovered,
+            _none,
+          ),
           // A streak of rejected frames reached the operator's limit; told
           // once per streak.
           typed.SequencerNotice_RejectStreak(

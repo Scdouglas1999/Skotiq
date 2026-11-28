@@ -1577,6 +1577,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeGuideHeld_dither_settle': 'Guiding is settling after a dither',
     'nightScopeGuideHeld_run_stopped':
         'Guiding stopped because the run was stopped',
+    'nightScopeGuideHeld_run_failed': 'Guiding stopped because the run failed',
     'nightScopeGuideHeld_operator': 'Guiding stopped from the guider controls',
     'nightScopeGuideHeld_mount_fault':
         'Guiding stopped: the mount moved on its own',
@@ -3437,6 +3438,7 @@ final Map<String, Map<String, String>> _localizedValues = {
         'El guiado se estabiliza tras un dither',
     'nightScopeGuideHeld_run_stopped':
         'Guiado detenido porque se detuvo la sesión',
+    'nightScopeGuideHeld_run_failed': 'Guiado detenido porque la sesión falló',
     'nightScopeGuideHeld_operator':
         'Guiado detenido desde los controles del guiador',
     'nightScopeGuideHeld_mount_fault':

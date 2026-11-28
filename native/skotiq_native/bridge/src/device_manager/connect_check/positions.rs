@@ -1,13 +1,16 @@
 //! The last position Skotiq recorded for each focuser, filter wheel and
-//! rotator, kept across app starts in `<data root>/device_positions.json`
-//! (a file of its own: no database schema change). A connect compares what
-//! the device reports with it.
+//! rotator, and the cooler it last commanded on each camera, kept across app
+//! starts in `<data root>/device_positions.json` (a file of its own: no
+//! database schema change). A connect compares what a positioner reports
+//! with its record; a camera connected with nothing held in memory (the
+//! host was restarted, or crashed) gets its cooler back
+//! ([`crate::device_manager::DeviceManager::restore_camera_state`]).
 //!
 //! A position is recorded from every end-of-move event (a command's, and an
 //! outside move the backstop poll caught) and from the read at each
-//! connect. A device is keyed by its model and serial when the driver names
-//! both, so a device that comes back at another id keeps its record, and by
-//! its id otherwise.
+//! connect; a cooler from every cooler command that succeeded. A device is
+//! keyed by its model and serial when the driver names both, so a device
+//! that comes back at another id keeps its record, and by its id otherwise.
 
 use crate::device::DeviceType;
 use crate::device_manager::identity::DeviceIdentity;
@@ -25,6 +28,11 @@ enum Recorded {
     Focuser(i32),
     Filter(i32),
     Rotator(f64),
+    /// The cooler as last commanded: on or off, and its set-point in C.
+    Cooler {
+        on: bool,
+        target_c: Option<f64>,
+    },
 }
 
 impl From<Reading> for Recorded {
@@ -37,12 +45,13 @@ impl From<Reading> for Recorded {
     }
 }
 
-impl From<Recorded> for Reading {
-    fn from(recorded: Recorded) -> Self {
-        match recorded {
-            Recorded::Focuser(steps) => Self::Focuser(steps),
-            Recorded::Filter(slot) => Self::Filter(slot),
-            Recorded::Rotator(angle) => Self::Rotator(angle),
+impl Recorded {
+    fn position(self) -> Option<Reading> {
+        match self {
+            Self::Focuser(steps) => Some(Reading::Focuser(steps)),
+            Self::Filter(slot) => Some(Reading::Filter(slot)),
+            Self::Rotator(angle) => Some(Reading::Rotator(angle)),
+            Self::Cooler { .. } => None,
         }
     }
 }
@@ -119,6 +128,15 @@ impl Positions {
         Self::keeping(Keep::At(file))
     }
 
+    /// From now on, kept in `file` (a test's manager standing in for the
+    /// app's).
+    #[cfg(test)]
+    pub(crate) fn keep_in_file(&self, file: PathBuf) {
+        let mut inner = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        inner.keep = Keep::At(file);
+        inner.loaded = false;
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         let mut inner = self.0.lock().unwrap_or_else(|p| p.into_inner());
         inner.load();
@@ -132,9 +150,7 @@ impl Positions {
 
     /// The position last recorded for `device_id`.
     pub(crate) fn last(&self, device_id: &str) -> Option<Reading> {
-        let inner = self.lock();
-        let key = inner.key_for(device_id)?;
-        inner.by_key.get(&key).copied().map(Reading::from)
+        self.recorded(device_id).and_then(Recorded::position)
     }
 
     /// Record where `device_id` is now. Written to the file only when it
@@ -143,11 +159,33 @@ impl Positions {
         if matches!(reading, Reading::Filter(slot) if slot < 0) {
             return;
         }
+        self.put(device_id, Recorded::from(reading));
+    }
+
+    /// The cooler last commanded on `device_id`: `(on, set-point C)`.
+    pub(crate) fn last_cooler(&self, device_id: &str) -> Option<(bool, Option<f64>)> {
+        match self.recorded(device_id)? {
+            Recorded::Cooler { on, target_c } => Some((on, target_c)),
+            _ => None,
+        }
+    }
+
+    /// Record the cooler just commanded on `device_id`.
+    pub(crate) fn record_cooler(&self, device_id: &str, (on, target_c): (bool, Option<f64>)) {
+        self.put(device_id, Recorded::Cooler { on, target_c });
+    }
+
+    fn recorded(&self, device_id: &str) -> Option<Recorded> {
+        let inner = self.lock();
+        let key = inner.key_for(device_id)?;
+        inner.by_key.get(&key).copied()
+    }
+
+    fn put(&self, device_id: &str, recorded: Recorded) {
         let mut inner = self.lock();
         let Some(key) = inner.key_for(device_id) else {
             return;
         };
-        let recorded = Recorded::from(reading);
         if inner.by_key.get(&key) == Some(&recorded) {
             return;
         }

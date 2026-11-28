@@ -834,6 +834,9 @@ class SequenceSerializer {
       // node it emits `PluginNodeRequested`, which the Dart-side
       // `pluginNodeDispatcherProvider` routes through
       // `PluginNodeExecutor` (in skotiq_plugins).
+      // A native step the app has no node for goes back as it came.
+      case PluginInstructionNode n when n.isNativeStep:
+        return (jsonDecode(n.configJson) as Map).cast<String, dynamic>();
       case PluginInstructionNode n:
         return {
           'type': 'PluginNode',

@@ -390,8 +390,9 @@ impl TriggerState {
     /// only on a fresh one, because a resumed run carries on the target its
     /// checkpoint recorded. Settings and telemetry belong to the rig and are
     /// left alone. A resumed run judges tracking and guiding from its own
-    /// readings, as a fresh one does: the rig may have been parked and the
-    /// guider stopped since the checkpoint.
+    /// readings, as a fresh one does, and the dome shutter from the dome's:
+    /// the rig may have been parked, the guider stopped and the shutter
+    /// closed since the checkpoint.
     pub fn reset_for_new_run(&mut self) {
         self.latches = RunLatches {
             // Not reset: the HFR sample counter only ever grows, and the grid
@@ -412,12 +413,15 @@ impl TriggerState {
         self.tracking.clear_lost();
         self.tracking.clear_limit_detection();
         self.telemetry.mount_is_tracking = None;
+        // Only this run's Open Dome, or for a resumed run the dome's own
+        // reading, makes the run expect an open shutter: a shutter left open
+        // before may have been closed since.
+        self.telemetry.dome_shutter_open_owed =
+            resumed && self.telemetry.dome_shutter_open_expected;
+        self.telemetry.dome_shutter_open_expected = false;
         if resumed {
             return;
         }
-        // Only this run's Open Dome makes the run expect an open shutter; a
-        // shutter left open by the last run may have been closed since.
-        self.telemetry.dome_shutter_open_expected = false;
         self.clear_target_state();
     }
 
@@ -713,12 +717,22 @@ impl TriggerState {
         self.tracking.set_expected(expected);
     }
 
+    /// Record what the dome reads. A resumed run owed an open shutter (see
+    /// [`Self::reset_for_new_run`]) expects it open from the first reading
+    /// that says so.
     pub fn update_dome_status(&mut self, status: String) {
+        if self.telemetry.dome_shutter_open_owed && status == "Open" {
+            tracing::info!("The dome shutter reads open; the resumed run watches it again");
+            self.telemetry.dome_shutter_open_owed = false;
+            self.telemetry.dome_shutter_open_expected = true;
+        }
         self.telemetry.dome_shutter_status = Some(status);
     }
 
-    /// Set dome shutter open expected state
+    /// Set whether the shutter should be open from here on (the run's Open
+    /// Dome, Close Dome and Park Dome steps).
     pub fn set_dome_shutter_expected(&mut self, expected: bool) {
+        self.telemetry.dome_shutter_open_owed = false;
         self.telemetry.dome_shutter_open_expected = expected;
     }
 
@@ -912,8 +926,8 @@ mod tests {
         assert_eq!(state.target.last_plate_solve_ra, Some(35.6));
         assert_eq!(state.telemetry.mount_is_tracking, None);
         assert!(
-            state.telemetry.dome_shutter_open_expected,
-            "a resumed run goes on behind the shutter it opened"
+            !state.telemetry.dome_shutter_open_expected,
+            "a resumed run does not assume the shutter it opened before is still open"
         );
         assert!(!state.tracking.is_expected());
         assert!(!state.tracking.is_lost());
@@ -925,6 +939,49 @@ mod tests {
         );
         assert!(!state.restored_from_checkpoint, "the flag is consumed");
         assert_rig_parts_untouched(&state);
+    }
+
+    /// A resumed run whose checkpoint had opened the shutter expects it open
+    /// only once the dome itself reads open during this run: a shutter
+    /// closed since the restart is not the run's to judge, and the run never
+    /// opens it again (a finished Open Dome is not re-run on resume).
+    #[test]
+    fn a_resumed_run_expects_the_shutter_open_once_the_dome_reads_open() {
+        let mut state = used_state();
+        state.update_dome_status("Open".into());
+        state.restored_from_checkpoint = true;
+        state.reset_for_new_run();
+
+        state.update_dome_status("Closed".into());
+        assert!(
+            !state.telemetry.dome_shutter_open_expected,
+            "a shutter that reads closed after the restart is not expected open"
+        );
+        state.update_dome_status("Open".into());
+        assert!(state.telemetry.dome_shutter_open_expected);
+        state.update_dome_status("Closed".into());
+        assert!(
+            state.telemetry.dome_shutter_open_expected,
+            "once read open, a shutter that closes is the trigger's to report"
+        );
+    }
+
+    /// Only a resumed run that had opened the shutter is owed the
+    /// expectation: a fresh run, or a resumed one whose Close Dome ran, is
+    /// not armed by an open reading.
+    #[test]
+    fn an_open_reading_arms_only_what_the_checkpoint_owed() {
+        let mut fresh = used_state();
+        fresh.reset_for_new_run();
+        fresh.update_dome_status("Open".into());
+        assert!(!fresh.telemetry.dome_shutter_open_expected);
+
+        let mut closed_since = used_state();
+        closed_since.restored_from_checkpoint = true;
+        closed_since.reset_for_new_run();
+        closed_since.set_dome_shutter_expected(false);
+        closed_since.update_dome_status("Open".into());
+        assert!(!closed_since.telemetry.dome_shutter_open_expected);
     }
 
     #[test]

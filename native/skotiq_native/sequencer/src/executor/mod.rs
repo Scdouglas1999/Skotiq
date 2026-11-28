@@ -111,6 +111,7 @@ pub use run_config::{
 };
 use run_config::{RunStaging, SkyFeed};
 pub use run_site::RunSite;
+pub use run_state::PauseCause;
 pub(crate) use run_state::{RunCell, RunControl};
 use trigger_context::*;
 pub use types::*;

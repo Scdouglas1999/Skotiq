@@ -43,6 +43,33 @@ void main() {
     expect(container.read(runHeldByActionProvider), isFalse);
   });
 
+  // An operator's pause read only "Paused", whatever the run was doing
+  // before; the host now says who or what paused it.
+  test('a pause says why the run paused', () {
+    final run = container.read(runRecordProvider.notifier);
+    for (final (cause, detail, words) in [
+      ('operator', null, 'Paused by request'),
+      ('requested', 'weather turned unsafe', 'Paused: weather turned unsafe'),
+      ('trigger', 'Guide Star Lost', 'Paused: Guide Star Lost fired'),
+      ('trigger_repeated', 'HFR Degraded', 'Paused: HFR Degraded kept firing'),
+    ]) {
+      run.updateProgress(message: 'Exposing Ha 300 s');
+      apply(_event('Paused', {'pause_cause': cause, 'pause_detail': detail}));
+      expect(container.read(sequenceProgressProvider).message, words);
+    }
+  });
+
+  test('a pause with no words of its own leaves the line as it is', () {
+    container
+        .read(runRecordProvider.notifier)
+        .updateProgress(message: 'Exposing Ha 300 s');
+    apply(_event('Paused', {'pause_cause': 'unstated'}));
+    expect(
+      container.read(sequenceProgressProvider).message,
+      'Exposing Ha 300 s',
+    );
+  });
+
   group('NodeCompleted carries a status STRING, not a success bool', () {
     test('status=success records success (was recorded as failure)', () {
       apply(_event('NodeStarted', {'node_id': 'n1', 'node_type': 'Exposure'}));

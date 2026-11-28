@@ -7791,6 +7791,21 @@ impl CstDecode<crate::event::sequencer::SequencerNightEnd> for i32 {
         }
     }
 }
+impl CstDecode<crate::event::sequencer::SequencerPauseCause> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::event::sequencer::SequencerPauseCause {
+        match self {
+            0 => crate::event::sequencer::SequencerPauseCause::Operator,
+            1 => crate::event::sequencer::SequencerPauseCause::Requested,
+            2 => crate::event::sequencer::SequencerPauseCause::Trigger,
+            3 => crate::event::sequencer::SequencerPauseCause::TriggerRepeated,
+            4 => crate::event::sequencer::SequencerPauseCause::Run,
+            5 => crate::event::sequencer::SequencerPauseCause::Unstated,
+            6 => crate::event::sequencer::SequencerPauseCause::ManualAction,
+            _ => unreachable!("Invalid variant for SequencerPauseCause: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::event::sequencer::SequencerTriggerAction> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::event::sequencer::SequencerTriggerAction {
@@ -11819,6 +11834,19 @@ impl SseDecode for Option<crate::event::sequencer::SequencerNotice> {
     }
 }
 
+impl SseDecode for Option<crate::event::sequencer::SequencerPauseCause> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::event::sequencer::SequencerPauseCause>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::event::sequencer::SequencerStop> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -12564,7 +12592,15 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                 };
             }
             1 => {
-                return crate::event::sequencer::SequencerEvent::Paused;
+                let mut var_pauseCause =
+                    <Option<crate::event::sequencer::SequencerPauseCause>>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_pauseDetail = <Option<String>>::sse_decode(deserializer);
+                return crate::event::sequencer::SequencerEvent::Paused {
+                    pause_cause: var_pauseCause,
+                    pause_detail: var_pauseDetail,
+                };
             }
             2 => {
                 return crate::event::sequencer::SequencerEvent::Resumed;
@@ -13110,6 +13146,9 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                 return crate::event::sequencer::SequencerNotice::AutofocusContinued;
             }
             1 => {
+                return crate::event::sequencer::SequencerNotice::GuidingResumed;
+            }
+            2 => {
                 let mut var_consecutiveRejects = <u32>::sse_decode(deserializer);
                 let mut var_reason = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerNotice::RejectStreak {
@@ -13117,7 +13156,7 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                     reason: var_reason,
                 };
             }
-            2 => {
+            3 => {
                 let mut var_source = <String>::sse_decode(deserializer);
                 let mut var_problem = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerNotice::ProblemNoticed {
@@ -13129,6 +13168,23 @@ impl SseDecode for crate::event::sequencer::SequencerNotice {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::event::sequencer::SequencerPauseCause {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::event::sequencer::SequencerPauseCause::Operator,
+            1 => crate::event::sequencer::SequencerPauseCause::Requested,
+            2 => crate::event::sequencer::SequencerPauseCause::Trigger,
+            3 => crate::event::sequencer::SequencerPauseCause::TriggerRepeated,
+            4 => crate::event::sequencer::SequencerPauseCause::Run,
+            5 => crate::event::sequencer::SequencerPauseCause::Unstated,
+            6 => crate::event::sequencer::SequencerPauseCause::ManualAction,
+            _ => unreachable!("Invalid variant for SequencerPauseCause: {}", inner),
+        };
     }
 }
 
@@ -17731,7 +17787,15 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 calibration_only.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::event::sequencer::SequencerEvent::Paused => [1.into_dart()].into_dart(),
+            crate::event::sequencer::SequencerEvent::Paused {
+                pause_cause,
+                pause_detail,
+            } => [
+                1.into_dart(),
+                pause_cause.into_into_dart().into_dart(),
+                pause_detail.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             crate::event::sequencer::SequencerEvent::Resumed => [2.into_dart()].into_dart(),
             crate::event::sequencer::SequencerEvent::ActionHold { held } => {
                 [3.into_dart(), held.into_into_dart().into_dart()].into_dart()
@@ -18286,17 +18350,18 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerNotice 
             crate::event::sequencer::SequencerNotice::AutofocusContinued => {
                 [0.into_dart()].into_dart()
             }
+            crate::event::sequencer::SequencerNotice::GuidingResumed => [1.into_dart()].into_dart(),
             crate::event::sequencer::SequencerNotice::RejectStreak {
                 consecutive_rejects,
                 reason,
             } => [
-                1.into_dart(),
+                2.into_dart(),
                 consecutive_rejects.into_into_dart().into_dart(),
                 reason.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::sequencer::SequencerNotice::ProblemNoticed { source, problem } => [
-                2.into_dart(),
+                3.into_dart(),
                 source.into_into_dart().into_dart(),
                 problem.into_into_dart().into_dart(),
             ]
@@ -18315,6 +18380,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::sequencer::SequencerNotice>
     for crate::event::sequencer::SequencerNotice
 {
     fn into_into_dart(self) -> crate::event::sequencer::SequencerNotice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerPauseCause {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Operator => 0.into_dart(),
+            Self::Requested => 1.into_dart(),
+            Self::Trigger => 2.into_dart(),
+            Self::TriggerRepeated => 3.into_dart(),
+            Self::Run => 4.into_dart(),
+            Self::Unstated => 5.into_dart(),
+            Self::ManualAction => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::event::sequencer::SequencerPauseCause
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::event::sequencer::SequencerPauseCause>
+    for crate::event::sequencer::SequencerPauseCause
+{
+    fn into_into_dart(self) -> crate::event::sequencer::SequencerPauseCause {
         self
     }
 }
@@ -21946,6 +22037,16 @@ impl SseEncode for Option<crate::event::sequencer::SequencerNotice> {
     }
 }
 
+impl SseEncode for Option<crate::event::sequencer::SequencerPauseCause> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::event::sequencer::SequencerPauseCause>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::event::sequencer::SequencerStop> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22484,8 +22585,16 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 <String>::sse_encode(sequence_name, serializer);
                 <bool>::sse_encode(calibration_only, serializer);
             }
-            crate::event::sequencer::SequencerEvent::Paused => {
+            crate::event::sequencer::SequencerEvent::Paused {
+                pause_cause,
+                pause_detail,
+            } => {
                 <i32>::sse_encode(1, serializer);
+                <Option<crate::event::sequencer::SequencerPauseCause>>::sse_encode(
+                    pause_cause,
+                    serializer,
+                );
+                <Option<String>>::sse_encode(pause_detail, serializer);
             }
             crate::event::sequencer::SequencerEvent::Resumed => {
                 <i32>::sse_encode(2, serializer);
@@ -23010,16 +23119,19 @@ impl SseEncode for crate::event::sequencer::SequencerNotice {
             crate::event::sequencer::SequencerNotice::AutofocusContinued => {
                 <i32>::sse_encode(0, serializer);
             }
+            crate::event::sequencer::SequencerNotice::GuidingResumed => {
+                <i32>::sse_encode(1, serializer);
+            }
             crate::event::sequencer::SequencerNotice::RejectStreak {
                 consecutive_rejects,
                 reason,
             } => {
-                <i32>::sse_encode(1, serializer);
+                <i32>::sse_encode(2, serializer);
                 <u32>::sse_encode(consecutive_rejects, serializer);
                 <String>::sse_encode(reason, serializer);
             }
             crate::event::sequencer::SequencerNotice::ProblemNoticed { source, problem } => {
-                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(source, serializer);
                 <String>::sse_encode(problem, serializer);
             }
@@ -23027,6 +23139,27 @@ impl SseEncode for crate::event::sequencer::SequencerNotice {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::event::sequencer::SequencerPauseCause {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::event::sequencer::SequencerPauseCause::Operator => 0,
+                crate::event::sequencer::SequencerPauseCause::Requested => 1,
+                crate::event::sequencer::SequencerPauseCause::Trigger => 2,
+                crate::event::sequencer::SequencerPauseCause::TriggerRepeated => 3,
+                crate::event::sequencer::SequencerPauseCause::Run => 4,
+                crate::event::sequencer::SequencerPauseCause::Unstated => 5,
+                crate::event::sequencer::SequencerPauseCause::ManualAction => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -24716,6 +24849,13 @@ mod io {
         fn cst_decode(self) -> crate::event::sequencer::SequencerNotice {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::event::sequencer::SequencerNotice>::cst_decode(*wrap).into()
+        }
+    }
+    impl CstDecode<crate::event::sequencer::SequencerPauseCause> for *mut i32 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::event::sequencer::SequencerPauseCause {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::event::sequencer::SequencerPauseCause>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::event::sequencer::SequencerStop> for *mut wire_cst_sequencer_stop {
@@ -27029,7 +27169,13 @@ mod io {
                         calibration_only: ans.calibration_only.cst_decode(),
                     }
                 }
-                1 => crate::event::sequencer::SequencerEvent::Paused,
+                1 => {
+                    let ans = unsafe { self.kind.Paused };
+                    crate::event::sequencer::SequencerEvent::Paused {
+                        pause_cause: ans.pause_cause.cst_decode(),
+                        pause_detail: ans.pause_detail.cst_decode(),
+                    }
+                }
                 2 => crate::event::sequencer::SequencerEvent::Resumed,
                 3 => {
                     let ans = unsafe { self.kind.ActionHold };
@@ -27389,14 +27535,15 @@ mod io {
         fn cst_decode(self) -> crate::event::sequencer::SequencerNotice {
             match self.tag {
                 0 => crate::event::sequencer::SequencerNotice::AutofocusContinued,
-                1 => {
+                1 => crate::event::sequencer::SequencerNotice::GuidingResumed,
+                2 => {
                     let ans = unsafe { self.kind.RejectStreak };
                     crate::event::sequencer::SequencerNotice::RejectStreak {
                         consecutive_rejects: ans.consecutive_rejects.cst_decode(),
                         reason: ans.reason.cst_decode(),
                     }
                 }
-                2 => {
+                3 => {
                     let ans = unsafe { self.kind.ProblemNoticed };
                     crate::event::sequencer::SequencerNotice::ProblemNoticed {
                         source: ans.source.cst_decode(),
@@ -33524,6 +33671,13 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause(
+        value: i32,
+    ) -> *mut i32 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop(
     ) -> *mut wire_cst_sequencer_stop {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
@@ -36394,6 +36548,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub union SequencerEventKind {
         Started: wire_cst_SequencerEvent_Started,
+        Paused: wire_cst_SequencerEvent_Paused,
         ActionHold: wire_cst_SequencerEvent_ActionHold,
         Stopped: wire_cst_SequencerEvent_Stopped,
         Failed: wire_cst_SequencerEvent_Failed,
@@ -36433,6 +36588,12 @@ mod io {
     pub struct wire_cst_SequencerEvent_Started {
         sequence_name: *mut wire_cst_list_prim_u_8_strict,
         calibration_only: bool,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_SequencerEvent_Paused {
+        pause_cause: *mut i32,
+        pause_detail: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

@@ -211,7 +211,13 @@ sealed class SequencerEvent with _$SequencerEvent {
     /// such a run alone.
     required bool calibrationOnly,
   }) = SequencerEvent_Started;
-  const factory SequencerEvent.paused() = SequencerEvent_Paused;
+  const factory SequencerEvent.paused({
+    /// Why the run paused, when the executor knows.
+    SequencerPauseCause? pauseCause,
+
+    /// The words that go with the cause (see [`SequencerPauseCause`]).
+    String? pauseDetail,
+  }) = SequencerEvent_Paused;
   const factory SequencerEvent.resumed() = SequencerEvent_Resumed;
 
   /// A manual action started or stopped holding the paused run. While one
@@ -807,6 +813,10 @@ sealed class SequencerNotice with _$SequencerNotice {
 
   const factory SequencerNotice.autofocusContinued() =
       SequencerNotice_AutofocusContinued;
+
+  /// A run imaging unguided is guided again: a recovery, told as one.
+  const factory SequencerNotice.guidingResumed() =
+      SequencerNotice_GuidingResumed;
   const factory SequencerNotice.rejectStreak({
     required int consecutiveRejects,
 
@@ -820,6 +830,32 @@ sealed class SequencerNotice with _$SequencerNotice {
     /// What it found.
     required String problem,
   }) = SequencerNotice_ProblemNoticed;
+}
+
+/// Why a run paused (mirrors `skotiq_sequencer::PauseCause`); the event's
+/// `pause_detail` carries the words that go with it.
+enum SequencerPauseCause {
+  /// A person asked.
+  operator_,
+
+  /// Another part of the app asked; the detail names why.
+  requested,
+
+  /// A run trigger with a pause action fired; the detail is its name.
+  trigger,
+
+  /// A run trigger fired past the firings it is allowed; the detail is its
+  /// name.
+  triggerRepeated,
+
+  /// The run paused itself; the detail is its own words.
+  run,
+
+  /// The run paused itself without words (a recovery's pause).
+  unstated,
+
+  /// A manual action's hold.
+  manualAction,
 }
 
 @freezed

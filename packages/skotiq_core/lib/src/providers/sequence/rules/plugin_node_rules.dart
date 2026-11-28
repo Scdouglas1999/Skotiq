@@ -31,6 +31,8 @@ class PluginNodeAvailabilityRule implements RefAwareSequenceValidator {
     final issues = <ValidationIssue>[];
     for (final node in sequence.enabledNodes) {
       if (node is! PluginInstructionNode) continue;
+      // The native sequencer runs a native step itself.
+      if (node.isNativeStep) continue;
       if (node.pluginId.trim().isEmpty || node.nodeTypeId.trim().isEmpty) {
         // The pure configuration rule provides the more specific identity
         // repair message for this case.

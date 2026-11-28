@@ -120,6 +120,13 @@ class SequencerHandlers implements RouteSource {
   /// later client write can tell whether it replaces edits made on this host.
   String? _lastPeerEditorFingerprint;
 
+  /// The app's reading of the plan `POST /api/sequencer/load` loaded, as it
+  /// sits in the editor, serialized. While the editor holds that plan a start
+  /// runs the tree the caller loaded, not the app's reading of it; any other
+  /// plan in the editor (an edit, another plan opened) forgets it.
+  String? _loadedWirePlanFingerprint;
+  ProviderSubscription<Sequence?>? _loadedWirePlanWatch;
+
   // Routed entry points. Each forwards to the implementation in the part
   // file named above; the public method must live on the class itself
   // because the handlers are also called from other libraries, where a

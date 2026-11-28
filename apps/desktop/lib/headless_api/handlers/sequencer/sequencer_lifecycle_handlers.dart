@@ -298,8 +298,12 @@ extension _SequencerLifecycle on SequencerHandlers {
     );
     // Editor sequences use the Dart executor and lifecycle hooks. Headless
     // sequences are validated by handleSequencerLoad before entering the native
-    // executor, so this branch may start the already-loaded tree directly.
-    final hasInEditorSequence = container.read(currentSequenceProvider) != null;
+    // executor, so this branch may start the already-loaded tree directly. The
+    // editor shows a loaded tree as the app reads it; while it still does, the
+    // loaded tree is what starts.
+    final inEditor = container.read(currentSequenceProvider);
+    final hasInEditorSequence =
+        inEditor != null && !_editorHoldsLoadedWirePlan(inEditor);
     // A restored checkpoint is continued by the executor even when no tree
     // could be recovered into the editor: the native executor holds it.
     final continuesRestore = container
@@ -806,6 +810,7 @@ extension _SequencerLifecycle on SequencerHandlers {
     // label a run with — a `load` that fails on a missing field followed by a
     // `start` would open a session named after the previous sequence.
     _lastLoadedWire = null;
+    _forgetLoadedWirePlan();
 
     final rejection = _rejectInvalidWireSequence(json);
     if (rejection != null) return rejection;
@@ -834,7 +839,74 @@ extension _SequencerLifecycle on SequencerHandlers {
         'guider/dome/cover pre-flight has no role list to check.',
       ),
     );
+    _showLoadedWirePlan(json);
     return jsonOk({'status': 'loaded'});
+  }
+
+  /// Put the plan just loaded into the native executor in the editor, so the
+  /// Sequencer, Tonight and linked clients show it. The load has already
+  /// succeeded, so a plan the app cannot read or an editor a run holds only
+  /// leaves the editor as it was.
+  void _showLoadedWirePlan(String wireJson) {
+    final Sequence plan;
+    try {
+      plan = NativePlanReader(
+        container.read(sequenceFileServiceProvider),
+      ).read(wireJson, now: container.read(clockProvider).nowUtc());
+    } catch (e) {
+      _logWarning(
+        '[API] POST /api/sequencer/load: the app could not read the loaded '
+        'plan ($e). The native executor holds it and can run it; the '
+        'Sequencer does not show it.',
+      );
+      return;
+    }
+    final editor = container.read(currentSequenceProvider.notifier);
+    if (!editor.isEditableNow) {
+      _logWarning(
+        '[API] POST /api/sequencer/load: a run holds the editor, so the '
+        'loaded plan is not shown in it.',
+      );
+      return;
+    }
+    final replacesLocalEdits = editor.isDirty;
+    editor.applyPeerEdit(plan, dirty: false);
+    final fingerprint = _editorFingerprint(
+      container.read(currentSequenceProvider),
+    );
+    if (fingerprint == null) return;
+    _loadedWirePlanFingerprint = fingerprint;
+    _loadedWirePlanWatch = container.listen<Sequence?>(
+      currentSequenceProvider,
+      (_, next) {
+        if (next == null || !_editorHoldsLoadedWirePlan(next)) {
+          _forgetLoadedWirePlan();
+        }
+      },
+    );
+    _logInfo(
+      '[API] POST /api/sequencer/load: "${plan.name}" is open in the editor',
+    );
+    if (replacesLocalEdits) {
+      container
+          .read(uiNotificationProvider.notifier)
+          .showWarning(
+            'A plan loaded over the API replaced the unsaved edits made '
+            'here.',
+            title: 'Plan loaded remotely',
+          );
+    }
+  }
+
+  bool _editorHoldsLoadedWirePlan(Sequence sequence) {
+    final loaded = _loadedWirePlanFingerprint;
+    return loaded != null && _editorFingerprint(sequence) == loaded;
+  }
+
+  void _forgetLoadedWirePlan() {
+    _loadedWirePlanWatch?.close();
+    _loadedWirePlanWatch = null;
+    _loadedWirePlanFingerprint = null;
   }
 
   /// Load a persisted sequence through the canonical Dart editor and start it.

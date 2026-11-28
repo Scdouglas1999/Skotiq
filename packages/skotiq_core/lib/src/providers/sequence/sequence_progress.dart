@@ -224,6 +224,7 @@ void foldRunEvent(
 
     case SequencerEvent_Paused():
       if (!executorOwnsRun) run.setLifecycle(SequenceExecutionState.paused);
+      if (event.reason case final reason?) run.updateProgress(message: reason);
 
     case SequencerEvent_Resumed():
       if (!executorOwnsRun) run.setLifecycle(SequenceExecutionState.running);

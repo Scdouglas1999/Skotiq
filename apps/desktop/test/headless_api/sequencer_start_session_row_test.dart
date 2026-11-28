@@ -256,6 +256,84 @@ void main() {
       },
     );
 
+    Future<Map<String, dynamic>> editorSequence() async {
+      final response = await translateHandlerErrors(
+        handlers.handleSequencerEditorSequence(
+          Request(
+            'GET',
+            Uri.parse('http://localhost/api/sequencer/editor-sequence'),
+          ),
+        ),
+      );
+      return jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+    }
+
+    Future<Response> putEditorSequence(Sequence sequence) =>
+        translateHandlerErrors(
+          handlers.handleSequencerPutEditorSequence(
+            Request(
+              'PUT',
+              Uri.parse('http://localhost/api/sequencer/editor-sequence'),
+              body: jsonEncode({
+                'open': true,
+                'isDirty': false,
+                'sequence': container
+                    .read(sequenceFileServiceProvider)
+                    .sequenceToMap(sequence),
+              }),
+            ),
+          ),
+        );
+
+    test('a loaded plan is the plan the app shows, step for step', () async {
+      expect((await load(_wireSequence())).statusCode, 200);
+
+      final shown = await editorSequence();
+      expect(shown['open'], isTrue, reason: '$shown');
+      final plan = container.read(currentSequenceProvider)!;
+      expect(plan.name, 'M42 Overnight');
+      expect(plan.rootNodeId, 'target-1');
+      expect(
+        plan.nodes.keys,
+        unorderedEquals(['target-1', 'loop-1', 'expose-1']),
+      );
+      final exposure = plan.nodes['expose-1']! as ExposureNode;
+      expect((exposure.count, exposure.filter), (5, 'Lum'));
+      expect(container.read(currentSequenceProvider.notifier).isDirty, isFalse);
+    });
+
+    test('a loaded plan a client writes back still starts as loaded', () async {
+      await load(_wireSequence());
+      final echo = container.read(currentSequenceProvider)!;
+      expect((await putEditorSequence(echo)).statusCode, 200);
+
+      expect((await start()).statusCode, 200);
+      verify(() => sequencer.sequencerLoadJson(any())).called(1);
+      verify(() => sequencer.sequencerStart()).called(1);
+      expect(container.read(sessionStateProvider).targetName, 'M42 Overnight');
+    });
+
+    test('an edited loaded plan is no longer the loaded tree', () async {
+      await load(_wireSequence());
+      final edited = container.read(currentSequenceProvider)!;
+      await putEditorSequence(edited.copyWith(name: 'M42 edited'));
+
+      await start();
+      verifyNever(() => sequencer.sequencerStart());
+    });
+
+    test('a step the app has no node for still loads and shows', () async {
+      expect(
+        (await load(_wireWith('FlatWizard', name: 'Dusk flats'))).statusCode,
+        200,
+      );
+
+      final step = container.read(currentSequenceProvider)!.nodes['step-1'];
+      expect(step, isA<PluginInstructionNode>());
+      expect((step! as PluginInstructionNode).isNativeStep, isTrue);
+      expect(step.name, 'Dusk flats');
+    });
+
     test('the planned frame count applies the loop multiplier', () async {
       await load(_wireSequence());
       await start();

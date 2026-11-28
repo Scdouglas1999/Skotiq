@@ -792,6 +792,50 @@ async fn a_stop_during_a_dither_keeps_its_reason_after_the_dither() {
     }
 }
 
+/// A guider stop someone asked for while a dither settles (a center, the
+/// operator) cuts the dither short. That is not a failed dither: it is not
+/// reported as one and does not count toward the failure streak, for a
+/// burst's dither-every and for a Dither step alike.
+#[tokio::test]
+async fn a_stop_someone_asked_for_during_a_dither_is_not_a_failed_dither() {
+    for reason in [
+        crate::GuidingStopReason::MountMove,
+        crate::GuidingStopReason::Operator,
+    ] {
+        let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guider_stopped_during_dither(reason));
+        let mut ctx = expose_ctx(ops.clone(), None, live_sun_alt() + 5.0).await;
+        let (decision_tx, mut decisions) = tokio::sync::broadcast::channel(64);
+        ctx.run.decision_tx = Some(decision_tx);
+        let config = ExposureConfig {
+            duration_secs: 0.01,
+            count: 2,
+            frame_type: crate::FrameType::Light,
+            dither_every: Some(1),
+            ..ExposureConfig::default()
+        };
+
+        let result = expose_burst(&config, &ctx, |_, _, _| {}).await;
+        assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+
+        let dither = execute_dither(&crate::DitherConfig::default(), &ctx, None).await;
+        let message = dither.message.clone().unwrap_or_default();
+        assert!(
+            !message.contains("Dither failed"),
+            "{reason:?}: the Dither step reads as failed: {message}"
+        );
+
+        let state = ctx.run.trigger_state.as_ref().unwrap().read().await;
+        assert_eq!(
+            state.latches.consecutive_dither_failures, 0,
+            "{reason:?} counted toward the dither failure streak"
+        );
+        assert!(
+            decisions.try_recv().is_err(),
+            "{reason:?}: the operator was told of a quality problem"
+        );
+    }
+}
+
 /// What counts as a dither is an open owner question, so each caller keeps
 /// its own rule (see `DitherCounts`): a settle that runs out while the guider
 /// holds the star counts for a Dither node and not for a burst.

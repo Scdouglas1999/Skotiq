@@ -318,6 +318,16 @@ abstract class TransparencyBackupPlan with _$TransparencyBackupPlan {
 /// }
 /// ```
 class PluginInstructionNode extends SequenceNode {
+  /// The [pluginId] of a step the native sequencer runs that the app has no
+  /// node for (a plan loaded over the API with a Flat Wizard step, say). Its
+  /// [nodeTypeId] is the native type and its [configJson] the native step,
+  /// which the executor serializer sends back unchanged.
+  static const String nativeStepPluginId = 'skotiq.native';
+
+  /// Whether this is a native step shown as a plugin node; see
+  /// [nativeStepPluginId].
+  bool get isNativeStep => pluginId == nativeStepPluginId;
+
   /// Stable plugin identifier the host registered the owning plugin under
   /// (e.g. `com.example.pushover`).
   final String pluginId;

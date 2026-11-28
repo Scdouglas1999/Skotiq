@@ -430,12 +430,11 @@ class RunWatchHandlers implements RouteSource {
   /// Target block for a run whose name the server knows and whose pointing it
   /// does not.
   ///
-  /// `POST /api/sequencer/load` hands the wire JSON straight to the native
-  /// executor and never populates `currentSequenceProvider` (see
-  /// `_handleSequencerLoad` — it keeps only a `_WireSequenceSummary` for the
-  /// session row). So on a headless appliance the editor-derived block below
-  /// is always null, and the phone's whole Active-target card renders `--`
-  /// during a live run whose target the same snapshot names in
+  /// The editor can hold no plan while the native executor runs one: a plan
+  /// loaded over the API the app could not read, or one loaded while the
+  /// editor was held. The editor-derived block below is then null, and the
+  /// phone's whole Active-target card would render `--` during a live run
+  /// whose target the same snapshot names in
   /// `sequencer.progress.currentTarget`. Report the name the server has and
   /// mark the sky stats as unknown rather than reporting nothing at all.
   Map<String, Object?> _nameOnlyTargetJson(String name) => {

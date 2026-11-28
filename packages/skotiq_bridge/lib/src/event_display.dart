@@ -490,9 +490,33 @@ String _sequencerTitle(SequencerEvent v) {
   };
 }
 
+extension SequencerPausedReason on SequencerEvent_Paused {
+  /// Why the run paused, in words for its status line ("Paused by
+  /// request", "Paused: Guide Star Lost fired"); null when the cause gives
+  /// none of its own (a recovery's pause, a manual action's hold, whose words
+  /// come from the hold).
+  String? get reason => switch (pauseCause) {
+    SequencerPauseCause.operator_ => 'Paused by request',
+    SequencerPauseCause.requested => _pausedFor(pauseDetail, (d) => d),
+    SequencerPauseCause.trigger => _pausedFor(pauseDetail, (d) => '$d fired'),
+    SequencerPauseCause.triggerRepeated => _pausedFor(
+      pauseDetail,
+      (d) => '$d kept firing',
+    ),
+    SequencerPauseCause.run => pauseDetail,
+    SequencerPauseCause.unstated ||
+    SequencerPauseCause.manualAction ||
+    null => null,
+  };
+}
+
+String? _pausedFor(String? detail, String Function(String) words) =>
+    detail == null || detail.isEmpty ? null : 'Paused: ${words(detail)}';
+
 String _sequencerDetail(SequencerEvent v) {
   return switch (v) {
     SequencerEvent_Started(sequenceName: final n) => n,
+    SequencerEvent_Paused(reason: final String reason) => reason,
     SequencerEvent_Paused() => '',
     SequencerEvent_Resumed() => '',
     SequencerEvent_ActionHold() => '',

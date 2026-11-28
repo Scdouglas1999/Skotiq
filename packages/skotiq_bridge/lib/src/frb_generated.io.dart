@@ -405,6 +405,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SequencerNotice dco_decode_box_autoadd_sequencer_notice(dynamic raw);
 
   @protected
+  SequencerPauseCause dco_decode_box_autoadd_sequencer_pause_cause(dynamic raw);
+
+  @protected
   SequencerStop dco_decode_box_autoadd_sequencer_stop(dynamic raw);
 
   @protected
@@ -862,6 +865,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SequencerNotice? dco_decode_opt_box_autoadd_sequencer_notice(dynamic raw);
 
   @protected
+  SequencerPauseCause? dco_decode_opt_box_autoadd_sequencer_pause_cause(
+    dynamic raw,
+  );
+
+  @protected
   SequencerStop? dco_decode_opt_box_autoadd_sequencer_stop(dynamic raw);
 
   @protected
@@ -994,6 +1002,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerNotice dco_decode_sequencer_notice(dynamic raw);
+
+  @protected
+  SequencerPauseCause dco_decode_sequencer_pause_cause(dynamic raw);
 
   @protected
   SequencerState dco_decode_sequencer_state(dynamic raw);
@@ -1498,6 +1509,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerNotice sse_decode_box_autoadd_sequencer_notice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SequencerPauseCause sse_decode_box_autoadd_sequencer_pause_cause(
     SseDeserializer deserializer,
   );
 
@@ -2063,6 +2079,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SequencerPauseCause? sse_decode_opt_box_autoadd_sequencer_pause_cause(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SequencerStop? sse_decode_opt_box_autoadd_sequencer_stop(
     SseDeserializer deserializer,
   );
@@ -2237,6 +2258,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerNotice sse_decode_sequencer_notice(SseDeserializer deserializer);
+
+  @protected
+  SequencerPauseCause sse_decode_sequencer_pause_cause(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SequencerState sse_decode_sequencer_state(SseDeserializer deserializer);
@@ -2894,6 +2920,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_sequencer_notice();
     cst_api_fill_to_wire_sequencer_notice(raw, ptr.ref);
     return ptr;
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_sequencer_pause_cause(
+      cst_encode_sequencer_pause_cause(raw),
+    );
   }
 
   @protected
@@ -3657,6 +3693,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     return raw == null
         ? ffi.nullptr
         : cst_encode_box_autoadd_sequencer_notice(raw);
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause? raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null
+        ? ffi.nullptr
+        : cst_encode_box_autoadd_sequencer_pause_cause(raw);
   }
 
   @protected
@@ -6918,7 +6964,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       return;
     }
     if (apiObj is SequencerEvent_Paused) {
+      var pre_pause_cause = cst_encode_opt_box_autoadd_sequencer_pause_cause(
+        apiObj.pauseCause,
+      );
+      var pre_pause_detail = cst_encode_opt_String(apiObj.pauseDetail);
       wireObj.tag = 1;
+      wireObj.kind.Paused.pause_cause = pre_pause_cause;
+      wireObj.kind.Paused.pause_detail = pre_pause_detail;
       return;
     }
     if (apiObj is SequencerEvent_Resumed) {
@@ -7513,10 +7565,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.tag = 0;
       return;
     }
+    if (apiObj is SequencerNotice_GuidingResumed) {
+      wireObj.tag = 1;
+      return;
+    }
     if (apiObj is SequencerNotice_RejectStreak) {
       var pre_consecutive_rejects = cst_encode_u_32(apiObj.consecutiveRejects);
       var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 1;
+      wireObj.tag = 2;
       wireObj.kind.RejectStreak.consecutive_rejects = pre_consecutive_rejects;
       wireObj.kind.RejectStreak.reason = pre_reason;
       return;
@@ -7524,7 +7580,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     if (apiObj is SequencerNotice_ProblemNoticed) {
       var pre_source = cst_encode_String(apiObj.source);
       var pre_problem = cst_encode_String(apiObj.problem);
-      wireObj.tag = 2;
+      wireObj.tag = 3;
       wireObj.kind.ProblemNoticed.source = pre_source;
       wireObj.kind.ProblemNoticed.problem = pre_problem;
       return;
@@ -8147,6 +8203,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_sequencer_night_end(SequencerNightEnd raw);
 
   @protected
+  int cst_encode_sequencer_pause_cause(SequencerPauseCause raw);
+
+  @protected
   int cst_encode_sequencer_trigger_action(SequencerTriggerAction raw);
 
   @protected
@@ -8716,6 +8775,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_sequencer_notice(
     SequencerNotice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause self,
     SseSerializer serializer,
   );
 
@@ -9461,6 +9526,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sequencer_pause_cause(
+    SequencerPauseCause? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_sequencer_stop(
     SequencerStop? self,
     SseSerializer serializer,
@@ -9679,6 +9750,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_sequencer_notice(
     SequencerNotice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sequencer_pause_cause(
+    SequencerPauseCause self,
     SseSerializer serializer,
   );
 
@@ -18537,6 +18614,18 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_sequencer_noticePtr
           .asFunction<ffi.Pointer<wire_cst_sequencer_notice> Function()>();
 
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_sequencer_pause_cause(int value) {
+    return _cst_new_box_autoadd_sequencer_pause_cause(value);
+  }
+
+  late final _cst_new_box_autoadd_sequencer_pause_causePtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause',
+      );
+  late final _cst_new_box_autoadd_sequencer_pause_cause =
+      _cst_new_box_autoadd_sequencer_pause_causePtr
+          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
+
   ffi.Pointer<wire_cst_sequencer_stop> cst_new_box_autoadd_sequencer_stop() {
     return _cst_new_box_autoadd_sequencer_stop();
   }
@@ -21374,6 +21463,12 @@ final class wire_cst_SequencerEvent_Started extends ffi.Struct {
   external bool calibration_only;
 }
 
+final class wire_cst_SequencerEvent_Paused extends ffi.Struct {
+  external ffi.Pointer<ffi.Int32> pause_cause;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> pause_detail;
+}
+
 final class wire_cst_SequencerEvent_ActionHold extends ffi.Struct {
   @ffi.Bool()
   external bool held;
@@ -21958,6 +22053,8 @@ final class wire_cst_SequencerEvent_DecisionLogged extends ffi.Struct {
 
 final class SequencerEventKind extends ffi.Union {
   external wire_cst_SequencerEvent_Started Started;
+
+  external wire_cst_SequencerEvent_Paused Paused;
 
   external wire_cst_SequencerEvent_ActionHold ActionHold;
 

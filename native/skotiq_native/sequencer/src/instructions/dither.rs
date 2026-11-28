@@ -42,6 +42,10 @@ pub(crate) enum DitherSkip {
     GuiderHeld(&'static str),
     /// The grid's center cell is the target position: no move is needed.
     GridCenter,
+    /// Someone stopped the guider while the dither settled (a center, the
+    /// operator): the dither was cut short on request, which is not a
+    /// failure and counts toward no streak.
+    StoppedOnRequest(crate::GuidingStopReason),
 }
 
 /// How one dither ended.
@@ -112,6 +116,11 @@ pub(crate) async fn dither_once(
         }
         other => other,
     };
+    if result.is_err() {
+        if let Some(reason) = stop_asked_for(ctx).await {
+            return DitherOutcome::Skipped(DitherSkip::StoppedOnRequest(reason));
+        }
+    }
 
     let trigger_state = ctx.run.trigger_state.as_ref();
     match result {
@@ -137,6 +146,15 @@ pub(crate) async fn dither_once(
             DitherOutcome::Failed { error, streak }
         }
     }
+}
+
+/// The reason someone gave for stopping the guider, when the guider is
+/// stopped on request (see [`crate::GuidingStopReason::stops_guiding`]).
+async fn stop_asked_for(ctx: &InstructionContext) -> Option<crate::GuidingStopReason> {
+    let status = ctx.run.device_ops.guider_get_status().await.ok()?;
+    status
+        .stop_reason
+        .filter(|reason| !status.is_guiding && reason.stops_guiding())
 }
 
 /// The offset to dither by, or `None` for the grid's center cell.
@@ -241,7 +259,10 @@ pub async fn execute_dither(
     let skipped = matches!(
         outcome,
         DitherOutcome::Skipped(
-            DitherSkip::NoGuider | DitherSkip::Unguided | DitherSkip::GuiderHeld(_)
+            DitherSkip::NoGuider
+                | DitherSkip::Unguided
+                | DitherSkip::GuiderHeld(_)
+                | DitherSkip::StoppedOnRequest(_)
         )
     );
     let (detail, message) = match outcome {
@@ -275,6 +296,13 @@ pub async fn execute_dither(
             (
                 "Dither skipped: guiding is held",
                 format!("Dither skipped: {why}"),
+            )
+        }
+        DitherOutcome::Skipped(DitherSkip::StoppedOnRequest(reason)) => {
+            tracing::info!("Dither cut short: {}", reason.describe());
+            (
+                "Dither cut short: guiding was stopped",
+                format!("Dither cut short: {}", reason.describe()),
             )
         }
         DitherOutcome::Skipped(DitherSkip::GridCenter) => {
