@@ -755,9 +755,12 @@ impl Run {
                 "The guider is still guiding: it was started outside this run.".to_string()
             });
         }
-        let stopped = ops
-            .guider_stop_for(crate::GuidingStopReason::RunStopped)
-            .await;
+        let reason = if result == NodeStatus::Failure {
+            crate::GuidingStopReason::RunFailed
+        } else {
+            crate::GuidingStopReason::RunStopped
+        };
+        let stopped = ops.guider_stop_for(reason).await;
         {
             let mut state = trigger_state.write().await;
             state.set_guiding_enabled(false);

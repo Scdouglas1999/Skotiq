@@ -26,6 +26,8 @@ pub enum GuidingStopReason {
     /// The guider is settling after a dither.
     DitherSettle,
     RunStopped,
+    /// The run failed and ended the guiding it started.
+    RunFailed,
     /// Someone stopped guiding from the guider controls.
     Operator,
     /// The mount moved on its own or lost its position, and the run is held
@@ -34,7 +36,7 @@ pub enum GuidingStopReason {
 }
 
 impl GuidingStopReason {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Autofocus,
         Self::MeridianFlip,
         Self::TrackingLimitHold,
@@ -43,6 +45,7 @@ impl GuidingStopReason {
         Self::SequenceStep,
         Self::DitherSettle,
         Self::RunStopped,
+        Self::RunFailed,
         Self::Operator,
         Self::MountFault,
     ];
@@ -58,6 +61,7 @@ impl GuidingStopReason {
             Self::SequenceStep => "sequence_step",
             Self::DitherSettle => "dither_settle",
             Self::RunStopped => "run_stopped",
+            Self::RunFailed => "run_failed",
             Self::Operator => "operator",
             Self::MountFault => "mount_fault",
         }
@@ -65,7 +69,7 @@ impl GuidingStopReason {
 
     /// Whether the reason is a hold of the run's that guiding resumes from
     /// (autofocus, a flip, a mount move, a dither settling), as opposed to
-    /// one that says why guiding stopped (the run's stop, the operator's, the
+    /// one that says why guiding stopped (the run's stop or failure, the operator's, the
     /// Stop Guiding step, a mount fault).
     pub fn is_hold(self) -> bool {
         match self {
@@ -75,7 +79,11 @@ impl GuidingStopReason {
             | Self::MountMove
             | Self::PreMeridianHold
             | Self::DitherSettle => true,
-            Self::SequenceStep | Self::RunStopped | Self::Operator | Self::MountFault => false,
+            Self::SequenceStep
+            | Self::RunStopped
+            | Self::RunFailed
+            | Self::Operator
+            | Self::MountFault => false,
         }
     }
 
@@ -105,6 +113,7 @@ impl GuidingStopReason {
             Self::SequenceStep => "Guiding stopped by the sequence's Stop Guiding step",
             Self::DitherSettle => "Guiding is settling after a dither",
             Self::RunStopped => "Guiding stopped because the run was stopped",
+            Self::RunFailed => "Guiding stopped because the run failed",
             Self::Operator => "Guiding stopped from the guider controls",
             Self::MountFault => "Guiding stopped: the mount moved on its own",
         }
@@ -449,6 +458,7 @@ mod all_list_tests {
                 super::GuidingStopReason::SequenceStep,
                 super::GuidingStopReason::DitherSettle,
                 super::GuidingStopReason::RunStopped,
+                super::GuidingStopReason::RunFailed,
                 super::GuidingStopReason::Operator,
                 super::GuidingStopReason::MountFault
             ]

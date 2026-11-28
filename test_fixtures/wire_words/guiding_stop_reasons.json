@@ -7,6 +7,7 @@
   "sequence_step": "Guiding stopped by the sequence's Stop Guiding step",
   "dither_settle": "Guiding is settling after a dither",
   "run_stopped": "Guiding stopped because the run was stopped",
+  "run_failed": "Guiding stopped because the run failed",
   "operator": "Guiding stopped from the guider controls",
   "mount_fault": "Guiding stopped: the mount moved on its own"
 }

@@ -792,6 +792,7 @@ bool _saysWhyGuidingStopped(String reason) =>
     switch (GuidingStopReason.fromWire(reason)) {
       GuidingStopReason.sequenceStep ||
       GuidingStopReason.runStopped ||
+      GuidingStopReason.runFailed ||
       GuidingStopReason.operator ||
       GuidingStopReason.mountFault =>
         true,
