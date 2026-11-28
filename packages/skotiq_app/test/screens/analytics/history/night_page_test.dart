@@ -315,7 +315,9 @@ void main() {
     });
   });
 
-  testWidgets('the Report is refused on a linked client, where it is opened',
+  // The host builds the Report for a linked client; this one's host does
+  // not answer.
+  testWidgets('the Report on a linked client is read from the imaging host',
       (tester) async {
     await open(
       tester,
@@ -323,7 +325,7 @@ void main() {
       backend: _MockNetworkBackend(),
     );
 
-    expect(find.text('Open this on the imaging host'), findsOneWidget);
+    expect(find.text('Could not read the imaging computer'), findsOneWidget);
     expect(find.byKey(const ValueKey('night_review_build')), findsNothing);
   });
 

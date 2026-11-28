@@ -6,6 +6,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../utils/darkroom_navigation.dart';
 import '../../../session_review/narrative_view.dart';
+import 'linked_night_report.dart';
 import '../../../session_review/session_review_controller.dart';
 import '../../../session_review/widgets/build_in_darkroom_button.dart';
 import '../../../session_review/workbench_view.dart';
@@ -68,8 +69,9 @@ class NightReviewActions extends ConsumerWidget {
 /// what the night achieved) or the Workbench (culling, integration and the
 /// master library). Both read the same review of the session.
 ///
-/// Full-resolution subs and masters live on the imaging host, so a linked
-/// client is told to open the night there.
+/// Full-resolution subs and masters live on the imaging host: a linked client
+/// shows the night report the host builds, and is told to open the Workbench
+/// there.
 class NightReviewView extends ConsumerStatefulWidget {
   const NightReviewView({
     super.key,
@@ -94,6 +96,11 @@ class _NightReviewViewState extends ConsumerState<NightReviewView> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(isRemoteClientProvider)) {
+      // The host builds the night's report for a linked client; the subs and
+      // masters the Workbench edits stay on the host.
+      if (!widget.workbench && ref.watch(hostSettingsStoreProvider) != null) {
+        return LinkedNightReport(sessionId: widget.sessionId);
+      }
       return const EmptyState(
         icon: SkotiqIcons.device,
         title: 'Open this on the imaging host',
