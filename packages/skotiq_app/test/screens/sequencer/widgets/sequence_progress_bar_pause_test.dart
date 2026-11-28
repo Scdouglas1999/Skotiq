@@ -17,6 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_progress_bar.dart';
+import 'package:skotiq_app/services/night_actions/night_action_api.dart';
+import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -41,6 +43,8 @@ Widget _harness({
   required SequenceExecutionState execState,
   SequenceProgress? progress,
   String? pauseReason,
+  bool heldByAction = false,
+  ManualActionState? action,
 }) {
   return ProviderScope(
     overrides: [
@@ -51,9 +55,11 @@ Widget _harness({
             lifecycle: execState,
             progress: progress ?? const SequenceProgress(),
             pauseReason: pauseReason,
+            heldByAction: heldByAction,
           ),
         ),
       ),
+      if (action != null) nightActionStateProvider.overrideWithValue(action),
     ],
     child: MaterialApp(
       theme: SkotiqTheme.dark,
@@ -94,6 +100,36 @@ void main() {
     expect(find.text(why), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in const <double>[390, 1200]) {
+    testWidgets('a run an autofocus holds says so on the run band at $width px',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_harness(
+        execState: SequenceExecutionState.paused,
+        heldByAction: true,
+        action: const ManualActionState(
+          phase: ManualActionPhase.running,
+          active: ManualActionId.autofocus,
+          startedRunPause: true,
+        ),
+        progress: const SequenceProgress(
+          state: SequenceExecutionState.paused,
+          currentNodeName: 'R 10s guided',
+          message: 'Exposure: Frame 10/90',
+          messageIsFrameCount: true,
+          totalExposures: 90,
+          completedExposures: 10,
+        ),
+      ));
+      await tester.pump();
+
+      expect(find.text('Paused for autofocus'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   group('SequenceProgressBar pause animation', () {
     testWidgets(

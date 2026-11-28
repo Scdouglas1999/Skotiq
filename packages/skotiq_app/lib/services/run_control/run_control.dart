@@ -177,6 +177,17 @@ String runHeldForKey(ManualActionId? action) => switch (action) {
       ManualActionId.cooler => 'nightCtlPausedForCooler',
     };
 
+/// The words key for what holds a run a manual action paused, or null when
+/// no manual action holds the run. Every run surface names the hold with it.
+final runHeldForKeyProvider = Provider<String?>((ref) {
+  if (ref.watch(sequenceExecutionStateProvider) !=
+          SequenceExecutionState.paused ||
+      !ref.watch(runHeldByActionProvider)) {
+    return null;
+  }
+  return runHeldForKey(ref.watch(runActionStateProvider).active);
+});
+
 /// A rule a surface's run controls follow beyond the run's own state.
 enum RunGate {
   /// The backend can carry a command: a remote viewer whose host went away

@@ -6,6 +6,9 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../localization/skotiq_localizations.dart';
+import '../../../services/run_control/run_control.dart'
+    show runHeldForKeyProvider;
 import '../../../services/run_control/run_timing.dart';
 
 class SequenceProgressBar extends ConsumerStatefulWidget {
@@ -152,8 +155,12 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
     final executionState = ref.watch(sequenceExecutionStateProvider);
     final isPaused = executionState == SequenceExecutionState.paused;
     // The step in flight goes on rewriting the message after a pause; why
-    // the run paused is kept apart from it.
-    final pauseReason = ref.watch(runPauseReasonProvider);
+    // the run paused is kept apart from it. A manual action holding the run
+    // names itself first, as the mini bar and Tonight's header do.
+    final heldFor = ref.watch(runHeldForKeyProvider);
+    final pauseReason = heldFor != null
+        ? context.l10n.text(heldFor)
+        : ref.watch(runPauseReasonProvider);
     final message = pauseReason ?? progress.message;
 
     _syncElapsedTicker(
