@@ -39,6 +39,7 @@ export 'src/models/imaging/night_report.dart';
 // types — star photometry (api_detect_stars_photometry), colour calibration
 // (api_color_calibrate), and the annotation layer.
 export 'src/models/imaging/integration_curve.dart';
+export 'src/models/imaging/project_growth.dart';
 export 'src/models/imaging/star_photometry.dart';
 export 'src/models/imaging/color_calibration_result.dart';
 // Mosaic M2: panel-mosaic stitch result (api_stitch_mosaic).

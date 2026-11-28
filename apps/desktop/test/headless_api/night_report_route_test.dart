@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -112,6 +113,60 @@ void main() {
     );
   }
 
+  Future<(int, Uint8List)> getBytes(String token, String path) async {
+    final request = await client.getUrl(
+      Uri.parse('http://127.0.0.1:${server.actualPort}$path'),
+    );
+    request.headers.set('x-skotiq-version', '6.0.0');
+    request.headers.set('Authorization', 'Bearer $token');
+    final response = await request.close();
+    final bytes = await response.fold<BytesBuilder>(
+      BytesBuilder(),
+      (b, chunk) => b..add(chunk),
+    );
+    return (response.statusCode, bytes.takeBytes());
+  }
+
+  /// A finished master that folded every sub of the session, with its
+  /// preview on disk and a depth curve.
+  Future<(int, String)> addMaster() async {
+    final dir = await Directory.systemTemp.createTemp('night_review');
+    addTearDown(() => dir.delete(recursive: true));
+    final preview = File('${dir.path}/master_preview.png');
+    await preview.writeAsBytes(_png);
+    final masters = IntegratedMastersDao(db);
+    final masterId = await masters.insertMaster(
+      name: 'M31 L',
+      previewPngPath: preview.path,
+      status: IntegratedMasterStatus.finalized,
+      accumulationMode: AccumulationMode.batch,
+    );
+    for (final sub in await db.imagesDao.getImagesForSession(sessionId)) {
+      await masters.recordFoldedFrame(
+        masterId: masterId,
+        imageId: sub.id,
+        weight: 1.0,
+      );
+    }
+    await masters.updateSmartFields(
+      masterId,
+      improvementCurveJson: jsonEncode(
+        IntegrationCurve(
+          points: const [
+            IntegrationCurvePoint(
+              n: 12,
+              snr: 20.0,
+              fwhm: 2.0,
+              cumulativeIntegrationS: 1440.0,
+            ),
+          ],
+          recommendation: IntegrationCurve.empty.recommendation,
+        ).toJson(),
+      ),
+    );
+    return (masterId, preview.path);
+  }
+
   Future<int> storedReports() async =>
       (await NightReportsDao(db).getForSession(sessionId)).length;
 
@@ -168,4 +223,131 @@ void main() {
       expect(await NightReportsDao(db).getForSession(999999), isEmpty);
     },
   );
+
+  test('the review gives the master by id, its curve and the growth', () async {
+    final (masterId, previewPath) = await addMaster();
+
+    final (status, body, text) = await get(
+      'admin-token',
+      '/api/post-session/night-report/$sessionId/review',
+    );
+    expect(status, HttpStatus.ok);
+    expect(text, isNot(contains(previewPath)), reason: 'no host file path');
+    expect(text, isNot(contains('/lights/')));
+    final review = HostNightReview.fromJson(body);
+    expect(review.masterId, masterId);
+    expect(review.hasPreview, isTrue);
+    expect(review.curve!.points.single.snr, 20.0);
+    expect(review.growth, isNotEmpty);
+    expect(review.growth.last.framesToDate, 12);
+
+    final (previewStatus, bytes) = await getBytes(
+      'admin-token',
+      '/api/post-session/masters/$masterId/preview',
+    );
+    expect(previewStatus, HttpStatus.ok);
+    expect(bytes, _png);
+  });
+
+  test(
+    'a night with no master has none, and a lesser link gets neither',
+    () async {
+      final (status, body, _) = await get(
+        'admin-token',
+        '/api/post-session/night-report/$sessionId/review',
+      );
+      expect(status, HttpStatus.ok);
+      expect(HostNightReview.fromJson(body).masterId, isNull);
+      final (missing, _) = await getBytes(
+        'admin-token',
+        '/api/post-session/masters/999/preview',
+      );
+      expect(missing, HttpStatus.notFound);
+
+      final (masterId, _) = await addMaster();
+      for (final token in const ['control-token', 'view-token']) {
+        final (review, _, _) = await get(
+          token,
+          '/api/post-session/night-report/$sessionId/review',
+        );
+        expect(review, HttpStatus.forbidden);
+        final (preview, _) = await getBytes(
+          token,
+          '/api/post-session/masters/$masterId/preview',
+        );
+        expect(preview, HttpStatus.forbidden);
+      }
+    },
+  );
 }
+
+/// A 1x1 PNG.
+final _png = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0x0D,
+  0x0A,
+  0x2D,
+  0xB4,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4E,
+  0x44,
+  0xAE,
+  0x42,
+  0x60,
+  0x82,
+]);

@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:shelf/shelf.dart';
@@ -48,6 +50,8 @@ class PostSessionHandlers implements RouteSource {
     PostSessionApi.extractBackground: handleExtractBackground,
     PostSessionApi.masterAccumulate: handleMasterAccumulate,
     PostSessionApi.nightReport: handleNightReport,
+    PostSessionApi.nightReview: handleNightReview,
+    PostSessionApi.masterPreview: handleMasterPreview,
   };
 
   static const _autoIntegrateSettingKey = 'post_session.auto_integrate';
@@ -494,5 +498,94 @@ class PostSessionHandlers implements RouteSource {
           forceRecompute: recompute,
         );
     return jsonOk({'report': report.toJson()});
+  }
+
+  /// GET `/api/post-session/night-report/<sessionId>/review`
+  ///
+  /// The master the session's Report tab reviews (the newest that folded one
+  /// of its subs), its depth curve and the project's growth. Each part is
+  /// left out when it cannot be read, as on the host's own Report tab.
+  Future<Response> handleNightReview(Request request, String sessionId) async {
+    final id = int.tryParse(sessionId);
+    if (id == null) {
+      throw BadRequestError(field: 'sessionId', expected: 'integer');
+    }
+    _logInfo('[API] GET /api/post-session/night-report/$id/review');
+    final database = container.read(databaseProvider);
+    if (await database.sessionsDao.getSessionById(id) == null) {
+      return jsonNotFound({'error': 'session_not_found', 'sessionId': id});
+    }
+    final masters = container.read(integratedMastersDaoProvider);
+    final subIds = {
+      for (final sub in await database.imagesDao.getImagesForSession(id))
+        sub.id,
+    };
+    void soft(String what, Object error) => _logger.warning(
+      'Night review: $what failed: $error',
+      source: 'PostSessionHandlers',
+    );
+    final library = await darkroomMastersOfFrames(
+      database,
+      masters,
+      await installedDsoDesignations(_logger),
+      subIds,
+    );
+    final master = await reviewedMasterOf(
+      masters: masters,
+      library: library,
+      subIds: subIds,
+      targetWide: false,
+      onSoftFailure: (e) => soft('finding the reviewed master', e),
+    );
+    if (master == null) return jsonOk(const HostNightReview().toJson());
+    IntegrationCurve? curve;
+    try {
+      (curve, _) = decodeImprovementCurve(
+        await masters.getImprovementCurveJson(master.id),
+      );
+    } catch (e) {
+      soft('reading the improvement curve', e);
+    }
+    var growth = const <IntegrationGrowthPoint>[];
+    BestNight? best;
+    try {
+      final smart = container.read(smartProjectServiceProvider);
+      growth = await smart.growthCurve(master.id);
+      best = await smart.bestNight(master.id);
+    } catch (e) {
+      soft('reading the project growth', e);
+    }
+    final preview = master.previewPngPath;
+    return jsonOk(
+      HostNightReview(
+        masterId: master.id,
+        hasPreview: preview != null && await File(preview).exists(),
+        curve: curve,
+        growth: growth,
+        bestNight: best,
+      ).toJson(),
+    );
+  }
+
+  /// GET `/api/post-session/masters/<masterId>/preview`: the PNG, never its
+  /// path.
+  Future<Response> handleMasterPreview(Request request, String masterId) async {
+    final id = int.tryParse(masterId);
+    if (id == null) {
+      throw BadRequestError(field: 'masterId', expected: 'integer');
+    }
+    final master = await container
+        .read(integratedMastersDaoProvider)
+        .getById(id);
+    final path = master?.previewPngPath;
+    if (path == null || !await File(path).exists()) {
+      return jsonNotFound({'error': 'preview_not_found', 'masterId': id});
+    }
+    final bytes = await File(path).readAsBytes();
+    return contentResponse(
+      bytes,
+      contentType: 'image/png',
+      contentLength: bytes.length,
+    );
   }
 }

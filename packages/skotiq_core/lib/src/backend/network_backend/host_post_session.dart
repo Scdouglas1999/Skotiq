@@ -217,4 +217,17 @@ mixin HostPostSession on NetworkBackendTransport {
     }
     return NightReport.fromJson(report);
   }
+
+  /// The master, depth curve and growth the host's Report tab shows for
+  /// [sessionId].
+  Future<HostNightReview> getNightReview(int sessionId) async =>
+      HostNightReview.fromJson(
+        await _get(PostSessionApi.nightReview, path: {'sessionId': sessionId}),
+      );
+
+  /// The preview PNG of master [masterId].
+  Future<Uint8List> getMasterPreview(int masterId) => _downloadBytes(
+    PostSessionApi.masterPreview,
+    path: {'masterId': masterId},
+  );
 }

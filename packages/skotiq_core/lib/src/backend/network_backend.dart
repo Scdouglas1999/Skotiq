@@ -45,6 +45,7 @@ import '../models/backup/restore_mode.dart';
 import '../models/notification/home_assistant_discovery_config.dart';
 import '../models/notification/home_assistant_host_settings.dart';
 import '../models/imaging/night_report.dart';
+import '../models/imaging/project_growth.dart' show HostNightReview;
 import '../models/notification/host_transport_config.dart';
 import '../models/notification/notification_categories.dart';
 import '../utils/logging_service.dart';
