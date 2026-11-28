@@ -503,7 +503,7 @@ class _DepthLockGoalDetailState extends ConsumerState<DepthLockGoalDetail> {
   }
 
   Future<void> _ingest() async {
-    final paths = await ref.read(depthLockFramesPickerProvider)();
+    final paths = await ref.read(depthLockFramesPickerProvider)(context);
     if (paths.isEmpty || !mounted) return;
     final outcomes = <String>[];
     await _run(() async {

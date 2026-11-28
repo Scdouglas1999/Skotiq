@@ -124,4 +124,81 @@ void main() {
       ),
     ).called(1);
   });
+
+  testWidgets('offering frames browses the host and answers host paths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.reset);
+
+    final backend = _MockNetworkBackend();
+    when(
+      () => backend.browseRemoteDirectories(
+        path: any(named: 'path'),
+        frameFiles: any(named: 'frameFiles'),
+      ),
+    ).thenAnswer(
+      (_) async => const RemoteDirectoryListing(
+        currentPath: '/host/out/lights',
+        parentPath: null,
+        directories: [],
+        files: [
+          RemoteDirectoryEntry(
+              name: 'm51_0001.fits', path: '/host/out/lights/m51_0001.fits'),
+          RemoteDirectoryEntry(
+              name: 'm51_0002.fits', path: '/host/out/lights/m51_0002.fits'),
+          RemoteDirectoryEntry(
+              name: 'm51_0003.fits', path: '/host/out/lights/m51_0003.fits'),
+        ],
+      ),
+    );
+
+    final picked = <List<String>>[];
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        backendProvider.overrideWith(
+          (ref) => _PinnedBackendNotifier(ref, backend),
+        ),
+        linkedHostFilesProvider.overrideWithValue(backend),
+        hostFoldersProvider.overrideWithValue(LinkedHostFolders(backend)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => ElevatedButton(
+                onPressed: () async => picked.add(
+                  await ref.read(depthLockFramesPickerProvider)(context),
+                ),
+                child: const Text('offer'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('offer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('m51_0001.fits'));
+    await tester.pump();
+    await tester.tap(find.text('m51_0003.fits'));
+    await tester.pump();
+    await tester.tap(find.text('Use 2 frames'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(picked, [
+      ['/host/out/lights/m51_0001.fits', '/host/out/lights/m51_0003.fits'],
+    ]);
+  });
 }

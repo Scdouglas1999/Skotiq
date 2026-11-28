@@ -129,6 +129,13 @@ abstract class HostFolders {
     String? initialPath,
   });
 
+  /// Any number of frame files on the side these folders are on, as that
+  /// side names them; empty when none were chosen.
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
+  });
+
   /// Whether [path] can take files.
   Future<FolderCheck> check(String path);
 
@@ -248,6 +255,22 @@ class LocalFolders extends HostFolders {
   }
 
   @override
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
+  }) async {
+    final files = await file_selector.openFiles(
+      acceptedTypeGroups: const [
+        file_selector.XTypeGroup(
+          label: 'FITS, XISF and camera raw frames',
+          extensions: FrameFiles.all,
+        ),
+      ],
+    );
+    return [for (final file in files) file.path];
+  }
+
+  @override
   Future<FolderCheck> check(String path) async {
     final folder = path.trim();
     if (folder.isEmpty) return const FolderRefused('Enter a folder.');
@@ -355,6 +378,17 @@ class LinkedHostFolders extends HostFolders {
         title: title,
         initialPath: initialPath,
       );
+
+  @override
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
+  }) async =>
+      await RemoteDirectoryPickerDialog.showFrameFiles(
+        context,
+        title: title,
+      ) ??
+      const <String>[];
 
   /// The host's folder browser checks a folder before it closes.
   @override

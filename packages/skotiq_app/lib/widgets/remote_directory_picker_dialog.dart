@@ -18,11 +18,16 @@ class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
   /// path. The folder on screen is never the answer, and no folder is made.
   final bool pickFrameFile;
 
+  /// With [pickFrameFile]: a tap selects or clears a file, from any folder,
+  /// and the dialog answers the list of host paths chosen.
+  final bool multipleFiles;
+
   const RemoteDirectoryPickerDialog({
     super.key,
     required this.title,
     this.initialPath,
     this.pickFrameFile = false,
+    this.multipleFiles = false,
   });
 
   static Future<String?> show(
@@ -55,6 +60,24 @@ class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
     );
   }
 
+  /// Any number of frame files on the imaging host, as the host names them;
+  /// null when the dialog was cancelled.
+  static Future<List<String>?> showFrameFiles(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) {
+    return showDialog<List<String>>(
+      context: context,
+      builder: (_) => RemoteDirectoryPickerDialog(
+        title: title,
+        initialPath: initialPath,
+        pickFrameFile: true,
+        multipleFiles: true,
+      ),
+    );
+  }
+
   @override
   ConsumerState<RemoteDirectoryPickerDialog> createState() =>
       _RemoteDirectoryPickerDialogState();
@@ -70,6 +93,9 @@ class _RemoteDirectoryPickerDialogState
 
   RemoteDirectoryListing? _listing;
   String? _selectedPath;
+
+  /// The files chosen so far when picking several, in the order chosen.
+  final List<String> _chosenFiles = <String>[];
 
   /// Browse failure — replaces the folder list with an actionable Retry.
   String? _loadError;
@@ -268,7 +294,7 @@ class _RemoteDirectoryPickerDialogState
     if (!mounted) return;
     final path = typed?.trim();
     if (path == null || path.isEmpty) return;
-    Navigator.of(context).pop(path);
+    Navigator.of(context).pop(widget.multipleFiles ? <String>[path] : path);
   }
 
   /// The end of a long path: the folder's own name is the part that tells
@@ -358,6 +384,19 @@ class _RemoteDirectoryPickerDialogState
           onPressed: _validating ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        if (widget.multipleFiles)
+          FilledButton(
+            onPressed: _chosenFiles.isEmpty
+                ? null
+                : () => Navigator.of(
+                      context,
+                    ).pop(List<String>.of(_chosenFiles)),
+            child: Text(
+              _chosenFiles.length == 1
+                  ? 'Use 1 frame'
+                  : 'Use ${_chosenFiles.length} frames',
+            ),
+          ),
         if (!widget.pickFrameFile)
           FilledButton(
             onPressed: _loading || _validating || _selectedPath == null
@@ -458,6 +497,21 @@ class _RemoteDirectoryPickerDialogState
                     if (index >= listing.directories.length) {
                       final file =
                           listing.files[index - listing.directories.length];
+                      if (widget.multipleFiles) {
+                        final chosen = _chosenFiles.contains(file.path);
+                        return CheckboxListTile(
+                          dense: true,
+                          value: chosen,
+                          secondary:
+                              const Icon(LucideIcons.fileImage, size: 20),
+                          title: Text(file.name),
+                          onChanged: (_) => setState(() {
+                            chosen
+                                ? _chosenFiles.remove(file.path)
+                                : _chosenFiles.add(file.path);
+                          }),
+                        );
+                      }
                       return ListTile(
                         dense: true,
                         leading: const Icon(LucideIcons.fileImage, size: 20),
