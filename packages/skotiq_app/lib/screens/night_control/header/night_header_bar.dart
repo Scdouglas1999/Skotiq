@@ -714,7 +714,8 @@ class _RunPill extends StatelessWidget {
       NightRunPhase.ready => l10n.text('nightCtlPillReady'),
       NightRunPhase.armed => l10n.text('nightCtlPillArmed'),
       NightRunPhase.running => l10n.text('nightCtlPillRunning'),
-      NightRunPhase.pausedByUser => l10n.text('nightCtlPillPaused'),
+      NightRunPhase.pausedByUser =>
+        header.pauseReason ?? l10n.text('nightCtlPillPaused'),
       NightRunPhase.pausedForAction =>
         l10n.text(runHeldForKey(header.pausedFor)),
       NightRunPhase.stopping => l10n.text('nightCtlPillStopping'),

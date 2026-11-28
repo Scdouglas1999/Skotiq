@@ -42,6 +42,36 @@ Future<void> _pump(WidgetTester tester, ManualActionState action) async {
 }
 
 void main() {
+  testWidgets('a run a trigger paused says why, at phone width',
+      (tester) async {
+    const why = 'Paused: Mount Tracking Lost fired';
+    await pumpAppScreen(
+      tester,
+      const RunningSequenceMiniBar(currentLocation: '/weather'),
+      size: const Size(390, 400),
+      settle: false,
+      extraOverrides: [
+        runRecordProvider.overrideWith(
+          (ref) => RunRecordNotifier(
+            ref,
+            const RunRecord(
+              lifecycle: SequenceExecutionState.paused,
+              pauseReason: why,
+              progress: SequenceProgress(
+                state: SequenceExecutionState.paused,
+                message: 'Exposure: Frame 8/90',
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text(why), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an autofocus this window runs is named', (tester) async {
     await _pump(
       tester,

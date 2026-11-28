@@ -40,6 +40,7 @@ AnimationController _pulseControllerOf(WidgetTester tester) {
 Widget _harness({
   required SequenceExecutionState execState,
   SequenceProgress? progress,
+  String? pauseReason,
 }) {
   return ProviderScope(
     overrides: [
@@ -49,6 +50,7 @@ Widget _harness({
           RunRecord(
             lifecycle: execState,
             progress: progress ?? const SequenceProgress(),
+            pauseReason: pauseReason,
           ),
         ),
       ),
@@ -68,6 +70,31 @@ Widget _harness({
 }
 
 void main() {
+  testWidgets(
+      'a phone\'s run band says why a trigger paused the run, not '
+      'the frame the step went on to report', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const why = 'Paused: Mount Tracking Lost fired';
+    await tester.pumpWidget(_harness(
+      execState: SequenceExecutionState.paused,
+      pauseReason: why,
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.paused,
+        currentNodeName: 'R 10s guided',
+        message: 'Exposure: Frame 8/90',
+        messageIsFrameCount: true,
+        totalExposures: 90,
+        completedExposures: 8,
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.text(why), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('SequenceProgressBar pause animation', () {
     testWidgets(
       'pulse controller stops when execution state flips to paused',

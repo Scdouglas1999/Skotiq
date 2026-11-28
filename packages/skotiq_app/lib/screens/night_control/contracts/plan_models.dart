@@ -12,6 +12,7 @@ class NightHeaderVm {
   const NightHeaderVm({
     required this.phase,
     this.pausedFor,
+    this.pauseReason,
     this.actionUnderWay,
     this.runStartedAt,
     this.armedStartAt,
@@ -48,6 +49,11 @@ class NightHeaderVm {
   /// The manual action holding the run, for "Paused for autofocus". Set
   /// only in [NightRunPhase.pausedForAction].
   final ManualActionId? pausedFor;
+
+  /// Why the run paused, in the host's words ("Paused: Mount Tracking Lost
+  /// fired"). Set only in [NightRunPhase.pausedByUser], and only when the
+  /// pause's cause gave words of its own.
+  final String? pauseReason;
 
   /// A manual action under way while no run is live ("Autofocus is
   /// running" in place of "Not set up"); null during a run, whose pill
@@ -96,6 +102,7 @@ class NightHeaderVm {
       other is NightHeaderVm &&
       other.phase == phase &&
       other.pausedFor == pausedFor &&
+      other.pauseReason == pauseReason &&
       other.actionUnderWay == actionUnderWay &&
       other.runStartedAt == runStartedAt &&
       other.armedStartAt == armedStartAt &&
@@ -122,6 +129,7 @@ class NightHeaderVm {
   int get hashCode => Object.hashAll(<Object?>[
         phase,
         pausedFor,
+        pauseReason,
         actionUnderWay,
         runStartedAt,
         armedStartAt,
@@ -149,6 +157,7 @@ class NightHeaderVm {
   NightHeaderVm withEnding(NightRunEnding? ending) => NightHeaderVm(
         phase: phase,
         pausedFor: pausedFor,
+        pauseReason: pauseReason,
         actionUnderWay: actionUnderWay,
         runStartedAt: runStartedAt,
         armedStartAt: armedStartAt,

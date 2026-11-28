@@ -29,12 +29,15 @@ class SequenceStatusVisuals {
   /// still finishing reads as pausing, so the operator waits before touching
   /// the rig. [heldFor] names what holds a run a manual action paused
   /// (`runHeldForKey`); the rig that action moves is not a step finishing.
+  /// [pausedBecause] is why the run paused in the host's words
+  /// (`runPauseReasonProvider`), shown in place of a bare "Paused".
   static SequenceStatusVisuals of(
     SequenceExecutionState state,
     SkotiqColors colors,
     SkotiqLocalizations l10n, {
     bool? pausedIdle,
     String? heldFor,
+    String? pausedBecause,
   }) {
     switch (state) {
       case SequenceExecutionState.paused when heldFor != null:
@@ -50,6 +53,13 @@ class SequenceStatusVisuals {
           label: l10n.text('sequencePausingStepFinishing'),
           icon: LucideIcons.pauseCircle,
           variant: StatusDotVariant.attention,
+        );
+      case SequenceExecutionState.paused when pausedBecause != null:
+        return SequenceStatusVisuals(
+          color: colors.warning,
+          label: pausedBecause,
+          icon: LucideIcons.pauseCircle,
+          variant: StatusDotVariant.static,
         );
       case SequenceExecutionState.idle:
         return SequenceStatusVisuals(
