@@ -98,6 +98,27 @@ async fn settle(focuser: &IndiFocuser) {
     panic!("the focuser never stopped");
 }
 
+/// The driver reports the stop before its next position read (it reads the
+/// position once a second), so the position it published with the stop can
+/// be up to a second old. Waits for the position to come up to `target`.
+async fn arrive(focuser: &IndiFocuser, target: i32) -> i32 {
+    settle(focuser).await;
+    let stopped_at = FocuserDriver::get_position(focuser)
+        .await
+        .expect("position");
+    for _ in 0..30 {
+        if FocuserDriver::get_position(focuser)
+            .await
+            .expect("position")
+            == target
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    stopped_at
+}
+
 #[tokio::test]
 #[ignore = "needs the Gemini fakes and an indiserver; see the module header"]
 async fn focuser() {
@@ -142,17 +163,17 @@ async fn focuser() {
         .await
         .expect("move to 7000");
     assert!(FocuserDriver::is_moving(&focuser).await.expect("motion"));
-    settle(&focuser).await;
+    let stopped_at = arrive(&focuser, 7000).await;
     let moved = FocuserDriver::get_position(&focuser)
         .await
         .expect("position");
-    println!("focuser: after move_to(7000) at {moved}");
+    println!("focuser: move_to(7000) read {stopped_at} as it stopped, then {moved}");
     assert_eq!(moved, 7000);
 
     FocuserDriver::move_relative(&mut focuser, -1500)
         .await
         .expect("move in 1500");
-    settle(&focuser).await;
+    arrive(&focuser, 5500).await;
     assert_eq!(
         FocuserDriver::get_position(&focuser)
             .await
@@ -209,14 +230,29 @@ async fn flat_panel() {
     })
     .await;
 
+    let first = CoverCalibratorDriver::status(&panel).await.expect("status");
+    wait_for("the panel's first status poll", 5, || async {
+        CoverCalibratorDriver::cover_status(&panel)
+            .await
+            .expect("cover")
+            != CoverStatus::Unknown
+    })
+    .await;
     let state = CoverCalibratorDriver::status(&panel).await.expect("status");
-    println!("panel: connected, {state:?}");
+    println!("panel: connected, first read {first:?}, then {state:?}");
     assert_eq!(state.cover, CoverStatus::Closed);
     assert_eq!(state.calibrator, CalibratorStatus::Off);
 
     CoverCalibratorDriver::calibrator_on(&panel, 128)
         .await
         .expect("light on at 128");
+    wait_for("the light to come on", 5, || async {
+        CoverCalibratorDriver::calibrator_status(&panel)
+            .await
+            .expect("calibrator")
+            == CalibratorStatus::Ready
+    })
+    .await;
     let lit = CoverCalibratorDriver::status(&panel).await.expect("status");
     println!("panel: after calibrator_on(128) {lit:?}");
     assert_eq!(lit.calibrator, CalibratorStatus::Ready);
@@ -225,31 +261,36 @@ async fn flat_panel() {
     CoverCalibratorDriver::calibrator_off(&panel)
         .await
         .expect("light off");
-    assert_eq!(
+    wait_for("the light to go off", 5, || async {
         CoverCalibratorDriver::calibrator_status(&panel)
             .await
-            .expect("calibrator status"),
-        CalibratorStatus::Off
-    );
+            .expect("calibrator")
+            == CalibratorStatus::Off
+    })
+    .await;
 
-    CoverCalibratorDriver::open_cover(&panel)
-        .await
-        .expect("open the cover");
-    let opened = CoverCalibratorDriver::cover_status(&panel)
-        .await
-        .expect("cover status");
-    println!("panel: after open_cover {opened:?}");
-    assert_eq!(opened, CoverStatus::Open);
-
-    CoverCalibratorDriver::close_cover(&panel)
-        .await
-        .expect("close the cover");
-    assert_eq!(
-        CoverCalibratorDriver::cover_status(&panel)
+    for (open, arrived) in [(true, CoverStatus::Open), (false, CoverStatus::Closed)] {
+        if open {
+            CoverCalibratorDriver::open_cover(&panel)
+                .await
+                .expect("open the cover");
+        } else {
+            CoverCalibratorDriver::close_cover(&panel)
+                .await
+                .expect("close the cover");
+        }
+        let first = CoverCalibratorDriver::cover_status(&panel)
             .await
-            .expect("cover status"),
-        CoverStatus::Closed
-    );
+            .expect("cover status");
+        wait_for("the cover to arrive", 10, || async {
+            CoverCalibratorDriver::cover_status(&panel)
+                .await
+                .expect("cover")
+                == arrived
+        })
+        .await;
+        println!("panel: cover {first:?} right after the command, then {arrived:?}");
+    }
 
     panel.disconnect().await.expect("the panel disconnects");
 }
@@ -283,6 +324,43 @@ async fn power_hub() {
             hub.step(index).await,
         );
     }
+
+    let at = |wanted: &'static str| {
+        let hub = &hub;
+        async move {
+            for index in 0..hub.count().await.expect("count") {
+                if hub.switch_name(index).await.expect("name") == wanted {
+                    return index;
+                }
+            }
+            panic!("the hub has no {wanted}");
+        }
+    };
+    let usb_c = at("USB C").await;
+    let dew_6 = at("DEW 6").await;
+    let dew_6_output = at("Current Output: DEW 6 Current Output (%)").await;
+    let voltage = at("Sensors: Voltage (V)").await;
+    assert!((hub.value(voltage).await.expect("voltage") - 12.4).abs() < 1e-9);
+
+    hub.set_state(usb_c, true).await.expect("USB C on");
+    hub.set_value(dew_6, 40.0).await.expect("DEW 6 at 40 %");
+    hub.set_state(dew_6, true).await.expect("DEW 6 on");
+    wait_for("the hub to report the new outputs", 20, || async {
+        hub.state(usb_c).await.expect("USB C")
+            && hub.state(dew_6).await.expect("DEW 6")
+            && hub.value(dew_6_output).await.expect("DEW 6 output") == 40.0
+    })
+    .await;
+    println!(
+        "hub: USB C on, DEW 6 at {:?} with output {:?}",
+        hub.value(dew_6).await,
+        hub.value(dew_6_output).await
+    );
+    hub.set_state(usb_c, false).await.expect("USB C off");
+    wait_for("USB C to go off", 20, || async {
+        !hub.state(usb_c).await.expect("USB C")
+    })
+    .await;
 
     hub.disconnect().await.expect("the hub disconnects");
 }
