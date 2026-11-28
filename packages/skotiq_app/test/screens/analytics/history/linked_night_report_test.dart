@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/analytics/history/night_views/review_view.dart';
 import 'package:skotiq_app/screens/session_review/session_review_controller.dart';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:skotiq_app/screens/session_review/widgets/growth_curve_panel.dart';
@@ -41,6 +42,12 @@ class _HostStore extends Mock implements HostRigSettings {
 class _HostReports extends Mock implements HostPostSession {
   final asked = <({int sessionId, bool recompute})>[];
   final previews = <int>[];
+
+  /// A recompute that finds the night as it was.
+  bool sameAgain = false;
+
+  /// While set, a recompute waits for it.
+  Completer<void>? recomputing;
 
   @override
   Future<HostNightReview> getNightReview(int sessionId) async =>
@@ -79,10 +86,11 @@ class _HostReports extends Mock implements HostPostSession {
     bool recompute = false,
   }) async {
     asked.add((sessionId: sessionId, recompute: recompute));
+    if (recompute) await recomputing?.future;
     return NightReport(
       sessionId: sessionId,
       score: 41,
-      headline: recompute
+      headline: recompute && !sameAgain
           ? 'Analyzed again: dew took the second half'
           : 'Rough night: the optics dewed over',
       findings: const [
@@ -343,5 +351,27 @@ void main() {
     );
     expect(viewer.frames.map((f) => f.frame.imageId), [7, 8]);
     expect(viewer.frames[viewer.initialIndex].frame.imageId, 8);
+  });
+
+  testWidgets('Analyze again shows it is running and says when nothing changed',
+      (tester) async {
+    final reports = await pumpLinked(tester, adminAccess: true);
+    reports
+      ..sameAgain = true
+      ..recomputing = Completer<void>();
+
+    final again = find.widgetWithText(SkotiqButton, 'Analyze again');
+    await tester.ensureVisible(again);
+    await tester.tap(again);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<SkotiqButton>(again).isLoading, isTrue);
+
+    reports.recomputing!.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.widget<SkotiqButton>(again).isLoading, isFalse);
+    expect(find.text('Analyzed again. Nothing changed.'), findsOneWidget);
+    expect(find.text('Rough night: the optics dewed over'), findsOneWidget);
   });
 }

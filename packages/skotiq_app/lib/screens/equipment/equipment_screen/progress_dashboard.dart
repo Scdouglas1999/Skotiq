@@ -11,7 +11,10 @@ part of '../equipment_screen.dart';
 /// visible until [DeviceConnectionProgressNotifier.clear] is called, so the
 /// user can review what failed without having to re-run "Connect All".
 class _ConnectAllProgressStrip extends ConsumerWidget {
-  const _ConnectAllProgressStrip();
+  const _ConnectAllProgressStrip({this.inset = EdgeInsets.zero});
+
+  /// Space around the strip, kept only while it shows.
+  final EdgeInsets inset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,21 +42,12 @@ class _ConnectAllProgressStrip extends ConsumerWidget {
     final failed = state.failures;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: SkotiqTokens.spaceLg),
+      padding: inset.add(const EdgeInsets.only(bottom: SkotiqTokens.spaceLg)),
       child: SkotiqPanel(
         head: PanelHead(
           label: 'Last connect sweep',
           icon: LucideIcons.plugZap,
           trailing: [
-            if (!state.isSweeping && failed.isNotEmpty)
-              SkotiqButton(
-                label: 'Retry failed',
-                icon: LucideIcons.refreshCw,
-                size: ButtonSize.small,
-                variant: ButtonVariant.secondary,
-                onPressed: () =>
-                    ref.read(deviceServiceProvider).retryFailedConnects(),
-              ),
             if (!state.isSweeping)
               SkotiqButton(
                 label: 'Clear',
@@ -95,6 +89,23 @@ class _ConnectAllProgressStrip extends ConsumerWidget {
                   '${event.deviceType.substring(1)}: '
                   '${ConnectAllFailure.fromProgress(event).detail}',
                   style: SkotiqTypography.bodySm.copyWith(color: colors.error),
+                ),
+              ),
+            // Under the reasons rather than in the head, where it did not fit
+            // beside the title in a 360 px list.
+            if (!state.isSweeping && failed.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: SkotiqTokens.spaceSm),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkotiqButton(
+                    label: 'Retry failed',
+                    icon: LucideIcons.refreshCw,
+                    size: ButtonSize.small,
+                    variant: ButtonVariant.secondary,
+                    onPressed: () =>
+                        ref.read(deviceServiceProvider).retryFailedConnects(),
+                  ),
                 ),
               ),
           ],

@@ -16,6 +16,7 @@ import '../../connection/link_status.dart';
 import '../../connection/rig_connect_entry.dart';
 import '../../connection/work_locally.dart';
 import '../../../widgets/indi_server_dialog.dart';
+import 'admin_only.dart';
 import 'connection_settings_alpaca_dialog.dart';
 import 'settings_scope_notice.dart';
 import 'settings_widgets.dart';
@@ -72,6 +73,10 @@ class ConnectionSettings extends ConsumerWidget {
       statusColor = colors.primary;
     }
 
+    // A link without admin access can ask the host for full control here.
+    final fullControl =
+        hostRefusesAdminOnly(ref) ? relinkWithAdminAccess(context, ref) : null;
+
     return SettingsPage(
       key: TourTarget.settingsConnection.key,
       title: l10n.text('settingsConnection'),
@@ -110,6 +115,20 @@ class ConnectionSettings extends ConsumerWidget {
                   style: SkotiqTypography.readoutXs.copyWith(
                     color: colors.textPrimary,
                   ),
+                ),
+              ),
+            if (fullControl != null)
+              SettingRow(
+                title: l10n.text('connectionFullControl'),
+                subtitle: l10n.text('connectionFullControlDesc'),
+                stackWhenNarrow: true,
+                trailing: SkotiqButton(
+                  key: const ValueKey('connection.askFullControl'),
+                  label: l10n.text('connectionFullControlAsk'),
+                  icon: LucideIcons.keyRound,
+                  variant: ButtonVariant.secondary,
+                  size: ButtonSize.small,
+                  onPressed: fullControl,
                 ),
               ),
             SettingRow(

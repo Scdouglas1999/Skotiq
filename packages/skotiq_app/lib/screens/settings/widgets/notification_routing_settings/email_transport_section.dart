@@ -35,6 +35,7 @@ class _EmailTransportSectionState
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(emailTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         // Re-seed the controllers on the next successful load in case a retry

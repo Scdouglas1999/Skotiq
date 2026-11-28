@@ -25,9 +25,10 @@ use skotiq_imaging::{read_frame, ImageData, PixelType};
 use skotiq_sequencer::depth_goal::{
     DepthGoalBinding, DepthGoalCompletion, DepthGoalOps, DepthGoalVerdict,
 };
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tokio::sync::{mpsc, oneshot};
 
@@ -100,6 +101,9 @@ pub struct DepthLockService {
     jobs: mpsc::Sender<Job>,
     sink: EventSink,
     pub stats: Stats,
+    /// The sequence run frames come from, and the goals that have already
+    /// recorded a refusal during it.
+    refused_this_run: Mutex<(Option<i64>, HashSet<String>)>,
 }
 
 impl DepthLockService {
@@ -117,6 +121,7 @@ impl DepthLockService {
             jobs,
             sink,
             stats: Stats::default(),
+            refused_this_run: Mutex::new((None, HashSet::new())),
         });
         service.repair_uncommitted_analyses();
         // The worker holds only a weak handle: the service owns the queue's
@@ -172,6 +177,18 @@ impl DepthLockService {
                     record.revision
                 ),
             }
+        }
+    }
+
+    /// The sequence run the next frames come from. A new run starts the
+    /// warnings over, so each night warns once about a goal's problem.
+    pub fn note_run(&self, run: Option<i64>) {
+        let mut refused = self
+            .refused_this_run
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if refused.0 != run {
+            *refused = (run, HashSet::new());
         }
     }
 
@@ -533,8 +550,24 @@ impl DepthLockService {
         Ok(committed)
     }
 
+    /// Record why [goal] could not use the frame at [path]. A goal offered a
+    /// run's lights it cannot use refuses each one for the same reason, so
+    /// only a problem other than the goal's last one in this run is a
+    /// warning; a repeat is published as information and stays on the goal
+    /// as its last issue.
     fn reject(&self, goal: &GoalRecord, path: &str, reason: &str) {
         self.stats.evidence_rejected.fetch_add(1, Ordering::Relaxed);
+        let refused_before = !self
+            .refused_this_run
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .1
+            .insert(goal.id.clone());
+        let repeated = refused_before
+            && goal
+                .last_issue
+                .as_deref()
+                .is_some_and(|last| problem_kind(last) == problem_kind(reason));
         if let Err(e) = self
             .store
             .record_issue(&goal.id, goal.revision, reason.to_string())
@@ -542,7 +575,11 @@ impl DepthLockService {
             tracing::debug!("DepthLock goal {}: issue not recorded: {e}", goal.id);
         }
         self.publish(
-            EventSeverity::Warning,
+            if repeated {
+                EventSeverity::Info
+            } else {
+                EventSeverity::Warning
+            },
             DepthLockEvent::EvidenceRejected {
                 goal_id: goal.id.clone(),
                 revision: goal.revision,
@@ -779,4 +816,10 @@ fn provenance_digest(
     bytes.extend_from_slice(&dark_digest.to_le_bytes());
     bytes.extend_from_slice(&flat_digest.to_le_bytes());
     format!("v{ESTIMATOR_VERSION}:{:016x}", fnv1a64(bytes))
+}
+
+/// What a refusal is about, without the numbers that differ from frame to
+/// frame: the text before its first colon ("Exposure differs").
+fn problem_kind(reason: &str) -> &str {
+    reason.split_once(':').map_or(reason, |(kind, _)| kind)
 }

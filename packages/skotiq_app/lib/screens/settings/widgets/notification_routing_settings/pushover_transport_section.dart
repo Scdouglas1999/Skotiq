@@ -29,6 +29,7 @@ class _PushoverRoutingSectionState
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(pushoverTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         _initialized = false;

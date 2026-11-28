@@ -260,6 +260,9 @@ void main() {
     await tester.tap(find.text('offer'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // A file is being picked, so the line asks for a file's path.
+    expect(find.textContaining('Type the file path instead'), findsOneWidget);
+    expect(find.textContaining('folder path'), findsNothing);
     await tester.tap(find.text('Type the host path'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

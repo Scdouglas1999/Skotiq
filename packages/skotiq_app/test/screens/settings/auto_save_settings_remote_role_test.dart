@@ -12,7 +12,7 @@
 // settings screen, the very service the entry point had declined to start for
 // this role.
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/settings/widgets/auto_save_settings.dart';
@@ -36,6 +36,7 @@ class _HostStore extends Mock implements HostRigSettings {
 
   final bool adminAccess;
   final Map<String, String> rows = {'autosave.backup_interval_hours': '24'};
+  final List<Map<String, String>> writes = [];
 
   @override
   Future<HostSettingsRows> getSettingsStore() async =>
@@ -46,6 +47,7 @@ class _HostStore extends Mock implements HostRigSettings {
     Map<String, String> settings, {
     List<String> remove = const [],
   }) async {
+    writes.add(Map.of(settings));
     rows.addAll(settings);
   }
 }
@@ -240,5 +242,96 @@ void main() {
     expect(find.text('Enable automatic backups'), findsOneWidget);
     expect(find.byType(SettingsSwitch), findsNothing);
     expect(find.byKey(const ValueKey('adminOnly.notice')), findsWidgets);
+  });
+
+  Future<void> commitNumber(
+      WidgetTester tester, String title, String text) async {
+    final row = find.ancestor(
+      of: find.text(title),
+      matching: find.byType(SettingRow),
+    );
+    final field = find.descendant(of: row, matching: find.byType(TextField));
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await tester.pump();
+    await tester.enterText(field, text);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('each backup field saves only itself, so an earlier save stays',
+      (tester) async {
+    final database = mockDatabase();
+    addTearDown(database.close);
+    final host = _HostStore();
+    host.rows['autosave.max_backups'] = '7';
+    await pumpLinked(tester, host, database);
+
+    await commitNumber(tester, 'Backup interval', '6');
+    expect(host.rows['autosave.backup_interval_hours'], '6');
+
+    await commitNumber(tester, 'Maximum backups', '3');
+    expect(host.rows['autosave.max_backups'], '3');
+    expect(host.rows['autosave.backup_interval_hours'], '6',
+        reason: 'saving the count must not send the interval read at open');
+
+    await commitNumber(tester, 'Backup interval', '12');
+    expect(host.rows['autosave.backup_interval_hours'], '12');
+    expect(host.rows['autosave.max_backups'], '3');
+    expect(host.writes.last.keys, ['autosave.backup_interval_hours'],
+        reason: 'a save sends the one field that changed');
+  });
+
+  testWidgets('opening the page reads the host schedule again', (tester) async {
+    final database = mockDatabase();
+    addTearDown(database.close);
+    final host = _HostStore();
+    final remote = _MockNetworkBackend();
+    when(() => remote.eventStream).thenAnswer((_) => const Stream.empty());
+    final store = HostSettingsStore(
+      host,
+      () => const Stream.empty(),
+      minRefreshInterval: Duration.zero,
+    );
+    addTearDown(store.dispose);
+    final service = _service();
+    addTearDown(service.dispose);
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await pumpAppScreen(
+      tester,
+      ValueListenableBuilder<bool>(
+        valueListenable: open,
+        builder: (_, isOpen, __) =>
+            isOpen ? const AutoSaveSettings() : const SizedBox.shrink(),
+      ),
+      database: database,
+      settle: false,
+      extraOverrides: [
+        autoSaveServiceProvider.overrideWithValue(service),
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        backendProvider.overrideWith((ref) => TestBackendNotifier(ref, remote)),
+        hostSettingsStoreProvider.overrideWithValue(store),
+      ],
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle();
+    expect(find.widgetWithText(TextField, '24'), findsOneWidget);
+
+    open.value = false;
+    await settle();
+    host.rows['autosave.backup_interval_hours'] = '12';
+    open.value = true;
+    await settle();
+
+    expect(find.widgetWithText(TextField, '12'), findsOneWidget,
+        reason: 'the host holds 12 h now; the page must not show 24 h');
   });
 }

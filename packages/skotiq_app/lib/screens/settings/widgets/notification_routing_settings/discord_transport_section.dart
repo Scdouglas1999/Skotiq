@@ -26,6 +26,7 @@ class _DiscordRoutingSectionState
   Widget build(BuildContext context) {
     final cfgAsync = ref.watch(discordTransportConfigProvider);
     return cfgAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (e, _) {
         _initialized = false;

@@ -449,7 +449,15 @@ void main() {
     // goal's reference path describe the same frame.
     expect(inspected, [reference]);
     expect(solved, [reference]);
-    expect(anchored.definition.label, 'liveview_sim_camera');
+    // Named for what was on screen, not the scratch file the live view
+    // reuses for every frame.
+    final marked = _liveFrameAt.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    expect(
+      anchored.definition.label,
+      '${anchored.definition.filterName} live view at '
+      '${two(marked.hour)}:${two(marked.minute)}',
+    );
   });
 
   group('the seed aperture scale', () {

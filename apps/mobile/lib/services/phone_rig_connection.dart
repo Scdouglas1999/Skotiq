@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_app/screens/connection/rig_connect_entry.dart';
 import 'package:skotiq_app/screens/connection/rig_pairing_text.dart';
 import 'package:skotiq_core/backend.dart';
@@ -25,6 +26,11 @@ final List<Override> phoneConnectionOverrides = [
     final device = PhoneRigConnectionDevice(
       connection: () => ref.read(rigConnectionProvider),
       savedServers: () => ref.read(savedServersServiceProvider),
+      appContext: () => ref
+          .read(appRouterProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext,
     );
     ref.onDispose(device.dispose);
     return device;
@@ -53,11 +59,17 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
   PhoneRigConnectionDevice({
     required RigConnectionService Function() connection,
     required SavedServersService Function() savedServers,
+    BuildContext? Function()? appContext,
   }) : _connection = connection,
-       _savedServers = savedServers;
+       _savedServers = savedServers,
+       _appContext = appContext ?? (() => null);
 
   final RigConnectionService Function() _connection;
   final SavedServersService Function() _savedServers;
+
+  /// The linked app's navigator, where a prompt opens while the connection
+  /// screen is not up (pairing again from Settings > Connection).
+  final BuildContext? Function() _appContext;
 
   /// Registers this device's push token (APNs on iOS, FCM on Android) with
   /// the linked host. Created on first use so its channel handler is attached
@@ -79,8 +91,10 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
     DiscoveredServer server, {
     bool hostChanged = false,
   }) async {
-    final uiContext = phoneConnectionUiContext();
-    if (uiContext == null) return const PairingPromptNotReady();
+    final uiContext = phoneConnectionUiContext() ?? _appContext();
+    if (uiContext == null || !uiContext.mounted) {
+      return const PairingPromptNotReady();
+    }
     // The dialog owns its TextEditingController (see PairingCodeDialog),
     // because the route outlives showDialog's future.
     final answer = await showDialog<PairingDialogResult>(

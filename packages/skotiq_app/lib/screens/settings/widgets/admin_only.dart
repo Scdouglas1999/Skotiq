@@ -6,7 +6,10 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import 'package:skotiq_core/services.dart' show ConnectPairingFailed;
+
 import '../../connection/link_rig_dialog.dart';
+import '../../../utils/snackbar_helper.dart';
 
 /// What a linked client says where the imaging host lets only a link with
 /// admin access act: credentials, the programs it runs, backups, plugins,
@@ -60,7 +63,7 @@ class AdminOnlyNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = SkotiqColors.of(context);
-    final relink = _relinkWithAdminAccess(context, ref);
+    final relink = relinkWithAdminAccess(context, ref);
     final style = SkotiqTypography.caption.copyWith(
       color: colors.textSecondary,
     );
@@ -134,7 +137,7 @@ class AdminOnlyBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final relink = _relinkWithAdminAccess(context, ref);
+    final relink = relinkWithAdminAccess(context, ref);
     return SkotiqBanner(
       key: const ValueKey('adminOnly.banner'),
       title: title,
@@ -155,16 +158,30 @@ class AdminOnlyBanner extends ConsumerWidget {
 }
 
 /// Opens the code pairing that grants admin access, where this app linked to
-/// the host itself. A phone, or a launch linked by flags, has no remembered
-/// link to repair here.
-VoidCallback? _relinkWithAdminAccess(BuildContext context, WidgetRef ref) {
+/// the host itself: a desktop repairs its remembered link, a phone pairs the
+/// rig it is linked to again. A launch linked by flags has nothing to repair
+/// here.
+VoidCallback? relinkWithAdminAccess(BuildContext context, WidgetRef ref) {
   final rig = ref.watch(launchLinkedRigProvider);
-  if (rig == null) return null;
-  return () => unawaited(
-        showLinkRigDialog(
-          context,
-          request:
-              LinkRigRequest.repair(rig, preferCode: true, fullAccess: true),
-        ),
-      );
+  if (rig != null) {
+    return () => unawaited(
+          showLinkRigDialog(
+            context,
+            request:
+                LinkRigRequest.repair(rig, preferCode: true, fullAccess: true),
+          ),
+        );
+  }
+  final phoneLinked = ref.watch(launchRoleProvider) == LaunchRole.mobile &&
+      ref.watch(linkedHostLinkProvider) != null;
+  if (!phoneLinked) return null;
+  return () => unawaited(_pairPhoneAgain(context, ref));
+}
+
+Future<void> _pairPhoneAgain(BuildContext context, WidgetRef ref) async {
+  final connection = ref.read(rigConnectionProvider);
+  if (await connection.pairAgain() || !context.mounted) return;
+  if (connection.state.problem case ConnectPairingFailed(:final failure)) {
+    context.showErrorSnackBar('Pairing did not finish: ${failure.message}');
+  }
 }

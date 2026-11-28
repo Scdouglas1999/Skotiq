@@ -328,27 +328,39 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
 
 /// The imaging host's backup schedule, edited in its settings rows from a
 /// linked client.
-class _HostBackupSchedule extends ConsumerWidget {
+class _HostBackupSchedule extends ConsumerStatefulWidget {
   const _HostBackupSchedule();
 
-  Future<void> _save(
-    WidgetRef ref,
-    AutoSaveConfig current, {
+  @override
+  ConsumerState<_HostBackupSchedule> createState() =>
+      _HostBackupScheduleState();
+}
+
+class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
+  @override
+  void initState() {
+    super.initState();
+    // The rows are a snapshot of the host's; fetch them again so the page
+    // opens on what the host holds now.
+    ref.read(hostSettingsStoreProvider)?.refresh();
+  }
+
+  Future<void> _save({
     bool? backupEnabled,
     Duration? backupInterval,
     int? maxBackups,
-  }) =>
-      saveBackupSchedule(
-        ref.read(settingsDaoProvider),
-        current.copyWith(
-          backupEnabled: backupEnabled,
-          backupInterval: backupInterval,
-          maxBackups: maxBackups,
-        ),
-      );
+  }) async {
+    await saveBackupSchedule(
+      ref.read(settingsDaoProvider),
+      backupEnabled: backupEnabled,
+      backupInterval: backupInterval,
+      maxBackups: maxBackups,
+    );
+    ref.invalidate(storedBackupScheduleProvider);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final readOnly = hostRefusesAdminOnly(ref);
     final async = ref.watch(storedBackupScheduleProvider);
     final config = async.valueOrNull;
@@ -383,7 +395,7 @@ class _HostBackupSchedule extends ConsumerWidget {
           trailing: AdminOnlyControl(
             child: SettingsSwitch(
               value: config.backupEnabled,
-              onChanged: (value) => _save(ref, config, backupEnabled: value),
+              onChanged: (value) => _save(backupEnabled: value),
             ),
           ),
         ),
@@ -398,8 +410,6 @@ class _HostBackupSchedule extends ConsumerWidget {
               max: 168,
               decimals: 0,
               onChanged: (value) => _save(
-                ref,
-                config,
                 backupInterval: Duration(hours: value.round()),
               ),
             ),
@@ -415,8 +425,7 @@ class _HostBackupSchedule extends ConsumerWidget {
               min: 1,
               max: 50,
               decimals: 0,
-              onChanged: (value) =>
-                  _save(ref, config, maxBackups: value.round()),
+              onChanged: (value) => _save(maxBackups: value.round()),
             ),
           ),
         ),

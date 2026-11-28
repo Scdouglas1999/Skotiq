@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart';
@@ -245,6 +246,71 @@ void main() {
       final body = fake.requests.single.body!;
       expect(body, contains('filePath'));
       expect(body, contains('/host/light.fits'));
+    });
+
+    test('reading a frame\'s solve again sees a solve the host kept since, '
+        'and so does a host change to its frames', () async {
+      fake.setResponse(
+        '/api/images/12',
+        body: jsonEncode({
+          'image': {..._imageRow(12), 'isPlateSolved': false},
+        }),
+      );
+      final container = ProviderContainer(
+        overrides: [imagingRecordsProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(capturedImageWcsProvider(12), (_, _) {});
+      addTearDown(sub.close);
+      expect(
+        (await container.read(
+          capturedImageWcsProvider(12).future,
+        ))!.isPlateSolved,
+        isFalse,
+      );
+
+      // The host plate-solved the frame while anchoring a region on it.
+      fake.setResponse(
+        '/api/images/12',
+        body: jsonEncode({
+          'image': {
+            ..._imageRow(12),
+            'isPlateSolved': true,
+            'solvedRa': 5.5,
+            'solvedDec': 24.1,
+          },
+        }),
+      );
+      container.invalidate(capturedImageWcsProvider(12));
+      final solved = await container.read(capturedImageWcsProvider(12).future);
+      expect(solved!.isPlateSolved, isTrue);
+      expect(solved.solvedRaHours, 5.5);
+
+      fake.setResponse(
+        '/api/images/12',
+        body: jsonEncode({
+          'image': {
+            ..._imageRow(12),
+            'isPlateSolved': true,
+            'solvedRa': 6.0,
+            'solvedDec': 24.1,
+          },
+        }),
+      );
+      applyHostLocalSyncEvent(
+        container,
+        buildHostMutationEvent(
+          entityType: HostMutationEntity.capturedImage,
+          action: HostMutationAction.updated,
+          entityId: '12',
+        ),
+      );
+      expect(
+        (await container.read(
+          capturedImageWcsProvider(12).future,
+        ))!.solvedRaHours,
+        6.0,
+      );
     });
 
     test('a solved host image keeps its CD matrix and SIP', () async {

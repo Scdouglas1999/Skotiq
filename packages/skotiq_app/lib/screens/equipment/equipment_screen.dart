@@ -255,7 +255,20 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen>
           const MountGuardBanner(),
           Expanded(
             child: switch (tabIndex) {
-              1 => const ProfilesManager(tutorialTargets: true),
+              // Connect all is pressed here too, so what it left failed,
+              // and why, shows here as well as on Devices. It scrolls with
+              // the profiles, so a phone reads it in full.
+              1 => const ProfilesManager(
+                  tutorialTargets: true,
+                  listHeader: _ConnectAllProgressStrip(
+                    inset: EdgeInsets.fromLTRB(
+                      SkotiqTokens.spaceMd,
+                      SkotiqTokens.spaceSm,
+                      SkotiqTokens.spaceMd,
+                      0,
+                    ),
+                  ),
+                ),
               // First run owns the Devices tab only. The discovery drawer
               // is mounted BENEATH the empty state so the header's "Scan
               // for devices" has something to expand.

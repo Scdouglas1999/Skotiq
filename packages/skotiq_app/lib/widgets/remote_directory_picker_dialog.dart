@@ -86,10 +86,10 @@ class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
 class _RemoteDirectoryPickerDialogState
     extends ConsumerState<RemoteDirectoryPickerDialog> {
   /// The imaging host shows its folders only to a link with admin access.
-  static const String _needsAdminAccess =
+  String get _needsAdminAccess =>
       'Only a link with admin access can browse the imaging host\'s folders. '
-      'Type the folder path instead, choose it on the imaging computer, or '
-      'link with admin access.';
+      'Type the ${widget.pickFrameFile ? 'file' : 'folder'} path instead, '
+      'choose it on the imaging computer, or link with admin access.';
 
   RemoteDirectoryListing? _listing;
   String? _selectedPath;

@@ -7,6 +7,7 @@ import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/models/imaging/night_report.dart';
 import 'package:skotiq_core/src/models/site/location_settings.dart';
 import 'package:skotiq_core/src/services/night_analysis_service.dart';
+import 'package:skotiq_core/src/services/optical_train_diagnostics_service.dart';
 
 /// Build a synthetic per-sub series. Each index `i` is one sub captured
 /// [cadence] apart starting at [start]; the per-metric closures let a test dial
@@ -110,6 +111,34 @@ void main() {
         final f = _finding(svc.analyze(night(null)), 'moon_gradient');
         expect(f?.severity, NightFindingSeverity.info);
       });
+    });
+
+    test('a tilt or collimation finding names no second score beside the '
+        'night\'s', () {
+      final report = svc.analyze(
+        NightData(
+          _series(count: 6, hfr: (i) => 2.0, starCount: (i) => 1200),
+          opticalDiagnostics: const OpticalTrainDiagnostics(
+            tiltScore: 35,
+            collimationScore: 43,
+            dominantTiltDirection: 'the top-left corner',
+            issues: [],
+          ),
+        ),
+      );
+      expect(report.findings.map((f) => f.id), [
+        'field_tilt',
+        'collimation_spacing',
+      ]);
+      expect(report.headline, isNot(contains('/100')));
+      for (final f in report.findings) {
+        expect(f.title, isNot(contains('score')), reason: f.title);
+      }
+      expect(
+        _finding(report, 'collimation_spacing')!.explanation,
+        contains('43'),
+        reason: 'the measured index stays in the finding\'s explanation',
+      );
     });
 
     test('focus-drift fires on a monotone HFR climb tracking temperature', () {

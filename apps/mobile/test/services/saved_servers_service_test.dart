@@ -13,6 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/services/saved_servers_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
 
 void main() {
   // Deterministic RNG so generated ids are stable across runs — a
@@ -332,6 +333,60 @@ void main() {
         expect(await service.tokenFor(b.id), 'token-b');
       },
     );
+
+    test('removing the rig this phone linked to last also forgets the token '
+        'the start-up search reconnects with', () async {
+      final service = SavedServersService(random: fixedRandom());
+      // The migration reads the last slot once; let it run before the link.
+      await service.loadAll();
+      final linked = DiscoveredServer(
+        host: '10.0.0.1',
+        webPort: 8080,
+        name: 'NYX',
+        authRequired: true,
+        authToken: 'control-token',
+      );
+      await EnhancedSkotiqDiscovery.saveLastServer(linked);
+      final row = await service.upsert(
+        displayName: 'NYX',
+        host: '10.0.0.1',
+        port: 8080,
+        authToken: 'control-token',
+      );
+
+      await service.removeById(row.id);
+
+      expect(
+        await EnhancedSkotiqDiscovery.loadLastServer(),
+        isNull,
+        reason: 'Search again must not relink with the removed pairing',
+      );
+    });
+
+    test('removing another rig keeps the last one', () async {
+      final service = SavedServersService(random: fixedRandom());
+      await service.loadAll();
+      await EnhancedSkotiqDiscovery.saveLastServer(
+        DiscoveredServer(
+          host: '10.0.0.2',
+          webPort: 8080,
+          name: 'Backyard',
+          authToken: 'token-b',
+        ),
+      );
+      final other = await service.add(
+        displayName: 'A',
+        host: '10.0.0.1',
+        port: 8080,
+        authToken: 'token-a',
+      );
+
+      await service.removeById(other.id);
+
+      final last = await EnhancedSkotiqDiscovery.loadLastServer();
+      expect(last?.host, '10.0.0.2');
+      expect(last?.authToken, 'token-b');
+    });
 
     test('removeToken keeps the row but clears the stored secret', () async {
       final service = SavedServersService(random: fixedRandom());
