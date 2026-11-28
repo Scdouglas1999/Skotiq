@@ -2019,8 +2019,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'settingsScience': 'Ciencia',
     'settingsSequencer': 'Secuenciador',
     'settingsLogs': 'Registros',
-    'settingsObservationLog': 'Registro de observacion',
-    'settingsObservingLists': 'Listas de observacion',
+    'settingsObservationLog': 'Registro de observación',
+    'settingsObservingLists': 'Listas de observación',
     'settingsTitle': 'Ajustes',
     'settingsWeatherSafety': 'Seguridad meteorol\u00F3gica',
     'share': 'Compartir',
@@ -2148,13 +2148,13 @@ final Map<String, Map<String, String>> _localizedValues = {
     'remoteAccessPortDesc':
         'El puerto en el que se sirve el panel. Un cambio se aplica al momento.',
     'remoteAccessServerStatus': 'Estado del servidor',
-    'remoteAccessRunning': 'En ejecucion',
+    'remoteAccessRunning': 'En ejecución',
     'remoteAccessStopped': 'Detenido',
     'routeNotFoundBack': 'Ir a Esta noche',
     'routeNotFoundBody':
         'Skotiq no tiene ninguna página en {location}. Puede que el enlace sea de otra versión.',
     'routeNotFoundTitle': 'Página no encontrada',
-    'remoteAccessAuth': 'Autenticacion',
+    'remoteAccessAuth': 'Autenticación',
     'remoteAccessAuthRequired':
         'Se requieren dispositivos emparejados remotamente',
     'remoteAccessAuthNotRequired': 'No requerida',
@@ -2164,18 +2164,18 @@ final Map<String, Map<String, String>> _localizedValues = {
     'remoteAccessDashboard': 'Archivos del panel',
     'remoteAccessDashboardServing': 'Instalados, en servicio',
     'remoteAccessDashboardIdle': 'Instalados, sin servir (servidor detenido)',
-    'remoteAccessDashboardMissing': 'Faltan archivos estaticos',
+    'remoteAccessDashboardMissing': 'Faltan archivos estáticos',
     'remoteAccessActiveViewers': 'Visores activos',
-    'remoteAccessLastError': 'Ultimo error',
+    'remoteAccessLastError': 'Último error',
     'remoteAccessNoErrors': 'Ninguno',
     'remoteAccessFingerprint': 'Huella',
     'remoteAccessQrNoLanIp':
-        'No se detecto una IP LAN en este PC. El QR necesita la direccion Wi-Fi (p. ej. 192.168.x.x). Revisa la red y reinicia el acceso remoto.',
-    'remoteAccessCopiedUrl': 'Se copio {url} al portapapeles',
-    'remoteAccessInvalidPort': 'Introduce un puerto valido entre 1024 y 65535.',
+        'No se detectó una IP LAN en este PC. El QR necesita la dirección Wi-Fi (p. ej. 192.168.x.x). Revisa la red y reinicia el acceso remoto.',
+    'remoteAccessCopiedUrl': 'Se copió {url} al portapapeles',
+    'remoteAccessInvalidPort': 'Introduce un puerto válido entre 1024 y 65535.',
     'remoteAccessSavePortFailed':
-        'No se pudo guardar el puerto. Se restauro el valor anterior.',
-    'remoteAccessIssueTitle': 'El acceso remoto necesita atencion',
+        'No se pudo guardar el puerto. Se restauró el valor anterior.',
+    'remoteAccessIssueTitle': 'El acceso remoto necesita atención',
     'remoteAccessIssueBody':
         'Si otro programa usa el puerto, elige un puerto distinto arriba.',
     'remoteAccessLocalActionTitle': 'Abrir en este equipo',
@@ -2184,29 +2184,28 @@ final Map<String, Map<String, String>> _localizedValues = {
         'Comparte este enlace con un dispositivo emparejado en tu red local.',
     'remoteAccessLanActionBodyOpen':
         'Comparte este enlace con otro dispositivo en tu red local.',
-    'remoteAccessDisabledTitle': 'El acceso remoto esta apagado',
+    'remoteAccessDisabledTitle': 'El acceso remoto está apagado',
     'remoteAccessDisabledBody':
-        'Activalo cuando quieras abrir el panel localmente o compartirlo en tu red.',
+        'Actívalo cuando quieras abrir el panel localmente o compartirlo en tu red.',
     'remoteAccessStartingTitle': 'Iniciando acceso remoto',
     'remoteAccessStartingBody':
-        'Skotiq esta poniendo el panel en linea. Los enlaces local y LAN apareceran aqui cuando este listo.',
-    'remoteAccessHostActiveTitle': 'El acceso remoto esta activo en tu host',
+        'Skotiq está poniendo el panel en línea. Los enlaces local y LAN aparecerán aquí cuando esté listo.',
+    'remoteAccessHostActiveTitle': 'El acceso remoto está activo en tu host',
     'remoteAccessHostActiveBody':
-        'Este dispositivo esta conectado a traves del servidor de acceso remoto del host. Los ajustes de arriba aplican al host; su panel web esta disponible en la misma direccion que usa esta app.',
-    'remoteAccessDetailsTitle': 'Detalles de conexion',
+        'Este dispositivo está conectado a través del servidor de acceso remoto del host. Los ajustes de arriba aplican al host; su panel web está disponible en la misma dirección que usa esta app.',
+    'remoteAccessDetailsTitle': 'Detalles de conexión',
     'remoteAccessOpenLocal': 'Abrir',
     'remoteAccessCopyLink': 'Copiar enlace',
     'remoteAccessCopyLan': 'Copiar enlace',
     'remoteAccessOpenLink': 'Abrir',
     'remoteAccessOpenFailed':
-        'Skotiq no pudo abrir el enlace, asi que lo copio.',
-    // TODO(l10n): copied from English, needs a translation.
+        'Skotiq no pudo abrir el enlace, así que lo copió.',
     'pairingStartDesc':
         'Muestra un código válido durante 5 minutos. Un teléfono escanea su código QR; un navegador pide el código.',
     'pairingStartButton': 'Iniciar emparejamiento',
-    'pairingEnterCode': 'Introduce este codigo en tu dispositivo:',
-    'pairingCopyCode': 'Copiar codigo',
-    'pairingCodeCopied': 'Codigo copiado al portapapeles',
+    'pairingEnterCode': 'Introduce este código en tu dispositivo:',
+    'pairingCopyCode': 'Copiar código',
+    'pairingCodeCopied': 'Código copiado al portapapeles',
     'pairingExpiresIn': 'Caduca en {minutes}:{seconds}',
     'pairingCancel': 'Cancelar emparejamiento',
     'pairingDevicesTitle': 'Dispositivos emparejados',
@@ -2215,7 +2214,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'pairingNoDevicesDesc':
         'Empareja arriba un teléfono, una tableta o un navegador.',
     'pairingPairedAt': 'Emparejado: {time}',
-    'pairingLastConnected': 'Ultima conexion: {time}',
+    'pairingLastConnected': 'Última conexión: {time}',
     'pairingJustNow': 'Ahora mismo',
     'pairingMinutesAgo': 'hace {count}m',
     'pairingHoursAgo': 'hace {count}h',
@@ -2225,53 +2224,53 @@ final Map<String, Map<String, String>> _localizedValues = {
     'pairingRenameDevice': 'Renombrar dispositivo',
     'pairingRenameTitle': 'Renombrar dispositivo',
     'pairingRenameBody':
-        'Todos los telefonos se emparejan con el mismo nombre, asi que ponle uno que reconozcas mas adelante. Solo cambia la etiqueta: el dispositivo sigue conectado.',
+        'Todos los teléfonos se emparejan con el mismo nombre, así que ponle uno que reconozcas más adelante. Solo cambia la etiqueta: el dispositivo sigue conectado.',
     'pairingRenameLabel': 'Nombre del dispositivo',
     'pairingErrorRename': 'Skotiq no pudo renombrar ese dispositivo.',
     'pairingRevokeTitle': 'Revocar acceso del dispositivo',
     'pairingRevokeBody':
-        '¿Seguro que quieres revocar el acceso de "{name}"? Este dispositivo no podra conectarse hasta que vuelva a emparejarse.',
+        '¿Seguro que quieres revocar el acceso de "{name}"? Este dispositivo no podrá conectarse hasta que vuelva a emparejarse.',
     'pairingRevokeAllButton': 'Revocar todo',
     'pairingRevokeAllTitle': 'Revocar todos los dispositivos emparejados',
     'pairingRevokeAllBody':
-        '¿Revocar el acceso de los {count} dispositivos emparejados? Cada telefono, tableta y navegador perdera la conexion de inmediato y tendra que emparejarse de nuevo para alcanzar este equipo.',
+        '¿Revocar el acceso de los {count} dispositivos emparejados? Cada teléfono, tableta y navegador perderá la conexión de inmediato y tendrá que emparejarse de nuevo para alcanzar este equipo.',
     'pairingRevokeAllConfirm': 'Revocar todo el acceso',
     'pairingDeleteTitle': 'Eliminar dispositivo',
     'pairingDeleteBody':
-        '¿Seguro que quieres eliminar permanentemente "{name}"? Esta accion no se puede deshacer.',
+        '¿Seguro que quieres eliminar permanentemente "{name}"? Esta acción no se puede deshacer.',
     'pairingErrorStart':
-        'Skotiq no pudo iniciar el modo de emparejamiento. Intentalo de nuevo.',
+        'Skotiq no pudo iniciar el modo de emparejamiento. Inténtalo de nuevo.',
     'pairingErrorCancel':
-        'Skotiq no pudo cancelar el emparejamiento. El codigo sigue activo; intentalo de nuevo.',
+        'Skotiq no pudo cancelar el emparejamiento. El código sigue activo; inténtalo de nuevo.',
     'pairingErrorLoad': 'Skotiq no pudo cargar tus dispositivos emparejados.',
     'pairingErrorRevoke':
         'Skotiq no pudo revocar el acceso de ese dispositivo.',
     'pairingErrorRevokeAll':
         'Skotiq no pudo revocar el acceso de todos los dispositivos. Revisa la lista: puede que algunos sigan emparejados.',
     'pairingErrorDelete': 'Skotiq no pudo eliminar ese dispositivo emparejado.',
-    'plannerRationaleSubtitleNamed': 'Por que se eligio {target}',
+    'plannerRationaleSubtitleNamed': 'Por qué se eligió {target}',
     'plannerDraftCreated':
-        'Plan para {target} creado: {exposure}. Esta cargado en Esta noche.',
+        'Plan para {target} creado: {exposure}. Está cargado en Esta noche.',
     'plannerPlanFailedTitle': 'No se pudo generar el plan',
     'plannerPlanFailedBody':
-        'Skotiq no pudo generar el plan de esta noche. Intentalo de nuevo o revisa tus ajustes y objetivos guardados.',
+        'Skotiq no pudo generar el plan de esta noche. Inténtalo de nuevo o revisa tus ajustes y objetivos guardados.',
     'plannerOpenPlanetarium': 'Abrir planetario',
     'diagnosticsNoSessionTitle':
-        'Selecciona una sesion de imagen para analizar',
+        'Selecciona una sesión de imagen para analizar',
     'diagnosticsNoSessionBody':
-        'El diagnostico optico requiere imagenes resueltas con datos de PSF y residuales.',
-    'diagnosticsFailedTitle': 'Diagnostico no disponible',
+        'El diagnóstico óptico requiere imágenes resueltas con datos de PSF y residuales.',
+    'diagnosticsFailedTitle': 'Diagnóstico no disponible',
     'diagnosticsFailedBody':
-        'Skotiq no pudo calcular el diagnostico para esta sesion.',
+        'Skotiq no pudo calcular el diagnóstico para esta sesión.',
     'diagnosticsRetry': 'Reintentar',
-    'diagnosticsTilt': 'Inclinacion',
-    'diagnosticsCollimation': 'Colimacion',
+    'diagnosticsTilt': 'Inclinación',
+    'diagnosticsCollimation': 'Colimación',
     'diagnosticsLowHfr': 'HFR bajo',
     'diagnosticsMedium': 'Medio',
     'diagnosticsHighHfr': 'HFR alto',
     'diagnosticsMean': 'Media',
-    'diagnosticsMin': 'Min',
-    'diagnosticsMax': 'Max',
+    'diagnosticsMin': 'Mín',
+    'diagnosticsMax': 'Máx',
     // Common buttons / verbs (shared across dialogs, snackbars, wizards).
     'commonNext': 'Siguiente',
     'commonBack': 'Atrás',

@@ -103,4 +103,23 @@ void main() {
     // Unknown key falls back to the key itself.
     expect(es.text('___definitely_missing___'), '___definitely_missing___');
   });
+
+  // Words that are never right without their accent. Singular nouns in
+  // -ción/-sión always carry it; the rest are common words written plain by
+  // mistake.
+  test('Spanish words keep their accents', () {
+    final unaccented = RegExp(
+      r'\b(\w+(cion|sion)|codigo|telefonos?|conexion|direccion|sesion|'
+      r'ultim[oa]|asi|aqui|linea|traves|valido|diagnostico|optico|imagenes|'
+      r'estaticos?|podra|tendra|perdera|apareceran|intentalo|activalo|'
+      r'detecto|copio|restauro|eligio)\b',
+      caseSensitive: false,
+    );
+    final offenders = [
+      for (final entry in values['es']!.entries)
+        for (final match in unaccented.allMatches(entry.value))
+          '${entry.key}: ${match.group(0)}',
+    ];
+    expect(offenders, isEmpty);
+  });
 }
