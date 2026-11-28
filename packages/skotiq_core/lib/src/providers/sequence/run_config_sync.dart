@@ -139,10 +139,6 @@ class RunConfigSync {
         AutofocusRun.fromSettings(autofocus),
       ),
       'autofocus_interval_frames': defaults.autofocusIntervalFrames,
-      // No site is sent when none is configured: (0, 0) is a real place, and
-      // the executor keeps the site it has (a resumed run's).
-      'latitude': settings.hasObserverLocation ? settings.latitude : null,
-      'longitude': settings.hasObserverLocation ? settings.longitude : null,
       // How high a target must stand, by azimuth: the property horizon when
       // one is set, otherwise the minimum altitude.
       'altitude_floor': _ref.read(altitudeFloorProvider).toWire(),

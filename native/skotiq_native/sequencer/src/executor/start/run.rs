@@ -317,6 +317,7 @@ pub(crate) struct Run {
     pub plugin_node_pending: Arc<RwLock<HashMap<NodeId, oneshot::Sender<PluginNodeReply>>>>,
     pub rig: RunRig,
     pub config: RunConfigStore,
+    pub site: crate::executor::RunSite,
     pub sky: SkyFeed,
     pub shared: ExecutorShared,
     pub device_ops: SharedDeviceOps,
@@ -362,6 +363,7 @@ impl Run {
         // One id per start, so `SK-SESID` names this run and no other.
         shared.identity.session_id = uuid::Uuid::new_v4().to_string();
         shared.settings = Some(self.config.clone());
+        shared.site = Some(self.site.clone());
         shared.take_settings();
         shared.conditions.sky_brightness_mag = self.sky.sky_brightness_mag.clone();
         shared.conditions.cloud_motion = self.sky.cloud_motion.clone();
@@ -955,6 +957,7 @@ impl Run {
             skip_to_node: Arc::default(),
             plugin_node_pending: Arc::default(),
             rig: RunRig::default(),
+            site: crate::executor::RunSite::new(device_ops.clone()),
             sky: SkyFeed::new(),
             shared: ExecutorShared {
                 depth_goal_ops: None,

@@ -736,8 +736,11 @@ mod resume_short_circuit_tests {
     #[tokio::test]
     async fn the_next_step_takes_settings_changed_during_the_run() {
         let executor = crate::executor::SequenceExecutor::new();
+        let ops = Arc::new(crate::executor::scenario_sim_tests::ScriptedDeviceOps::new());
+        *ops.observer_location.lock().unwrap() = Some((41.0, -74.0));
         let mut ctx = ExecutionContext::new_for_test("root".to_string());
         ctx.run.settings = Some(executor.run_config_store());
+        ctx.run.site = Some(crate::executor::RunSite::new(ops.clone()));
 
         let mut first = delay_node("first", 0.0);
         first.execute(&mut ctx).await;
@@ -748,12 +751,15 @@ mod resume_short_circuit_tests {
             .update_run_config(|config| {
                 config.filter_focus_offsets =
                     std::collections::HashMap::from([("Ha".to_string(), 120)]);
-                config.latitude = Some(46.0);
-                config.longitude = Some(7.0);
             })
             .await
             .expect("the settings apply");
+        *ops.observer_location.lock().unwrap() = Some((46.0, 7.0));
         assert!(during_first.filter_focus_offsets.is_empty());
+        assert_eq!(
+            (during_first.latitude, during_first.longitude),
+            (Some(41.0), Some(-74.0))
+        );
 
         let mut next = delay_node("next", 0.0);
         next.execute(&mut ctx).await;

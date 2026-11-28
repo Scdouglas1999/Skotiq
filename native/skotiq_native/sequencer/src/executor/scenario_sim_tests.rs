@@ -3029,12 +3029,12 @@ async fn turning_weather_parking_off_mid_run_takes_effect() {
     assert!(!parked_or_closed(&calls), "calls={calls:?}");
 }
 
-/// Force the Dawn Approaching trigger: a site and a dawn ten minutes away.
+/// Force the Dawn Approaching trigger: a dawn ten minutes away. The site, if
+/// any, is the rig's; with none the monitor leaves the dawn as set here.
 pub(crate) async fn bring_dawn_near(executor: &super::SequenceExecutor) {
     executor
         .handle()
         .update_trigger_state(|ts| {
-            ts.set_observer_location(Some(45.0), Some(-75.0));
             ts.telemetry.dawn_time = Some(chrono::Utc::now().timestamp() + 600);
         })
         .await;
@@ -4056,7 +4056,6 @@ async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
     let mut decisions = executor.handle().subscribe_decisions();
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
-    assert_eq!(executor.observer_location(), (None, None));
     {
         let manager = executor.trigger_manager.read().await;
         manager.state().write().await.set_target(150.0, 20.0);
@@ -4099,14 +4098,7 @@ async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
         None
     );
 
-    executor
-        .handle()
-        .update_run_config(|config| {
-            config.latitude = Some(40.0);
-            config.longitude = Some(-75.0);
-        })
-        .await
-        .expect("the site is accepted");
+    *ops.observer_location.lock().unwrap() = Some((40.0, -75.0));
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
     let mut altitude = None;
     while altitude.is_none() && tokio::time::Instant::now() < deadline {

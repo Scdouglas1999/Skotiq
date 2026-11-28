@@ -61,6 +61,7 @@ impl Harness {
     async fn with_plan_and_rows(plan: SequenceDefinition, frames: Vec<Row>) -> Self {
         let ops = Arc::new(ScriptedDeviceOps::new());
         *ops.pointing.lock().unwrap() = Some((TARGET_RA_DEG / 15.0, TARGET_DEC_DEG));
+        *ops.observer_location.lock().unwrap() = Some((SITE_LAT, SITE_LON));
         let mut manager = TriggerManager::new();
         manager.create_standard_triggers();
         {
@@ -73,11 +74,6 @@ impl Harness {
         let (events, seen) = broadcast::channel(4096);
         let (decisions, _) = broadcast::channel(4096);
         let (requests, _recovery) = mpsc::channel(4);
-        let runtime_config = RunConfig {
-            latitude: Some(SITE_LAT),
-            longitude: Some(SITE_LON),
-            ..RunConfig::default()
-        };
         // Each frame is "measured" from the night's logged solve.
         let solves: HashMap<String, Row> = frames
             .into_iter()
@@ -104,7 +100,6 @@ impl Harness {
             RunCell::starting_in(events.clone(), ExecutorState::Running),
         );
         run.decisions.tx = decisions;
-        run.config = RunConfigStore::new(runtime_config);
         run.plan.sequence = Some(plan);
         run.triggers = Arc::new(RwLock::new(manager));
         run.rig = RunRig {

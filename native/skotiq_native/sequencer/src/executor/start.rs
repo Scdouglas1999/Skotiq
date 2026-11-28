@@ -91,6 +91,16 @@ impl SequenceExecutor {
         self.run_state.transition(ExecutorState::Running);
 
         self.prepare_run_triggers().await;
+        let site = RunSite::new(device_ops.clone());
+        {
+            let (latitude, longitude) = site.read().unzip();
+            let manager = self.trigger_manager.read().await;
+            manager
+                .state()
+                .write()
+                .await
+                .set_observer_location(latitude, longitude);
+        }
         // A checkpoint's node states belong to the resume that
         // `resume_from_checkpoint` prepared, and to no later start.
         let checkpoint_to_restore = if std::mem::take(&mut self.resume_prepared) {
@@ -123,6 +133,7 @@ impl SequenceExecutor {
 
         let run = self.build_run(
             device_ops,
+            site,
             &*root_node,
             custom_recovery_branches,
             unreachable_instruction_names,
@@ -145,12 +156,14 @@ impl SequenceExecutor {
     fn build_run(
         &self,
         device_ops: SharedDeviceOps,
+        site: RunSite,
         root_node: &dyn Node,
         custom_recovery_branches: HashMap<String, NodeId>,
         unreachable_instruction_names: Vec<String>,
         frames: crate::node::resume::BurstFrames,
     ) -> Run {
         let config = self.settings.snapshot();
+        let (latitude, longitude) = site.read().unzip();
         let control = RunControl {
             state: self.run_state.clone(),
             is_cancelled: self.is_cancelled.clone(),
@@ -174,8 +187,8 @@ impl SequenceExecutor {
             dome_id,
             cover_calibrator_id,
             save_path: self.save_path.clone(),
-            latitude: config.latitude,
-            longitude: config.longitude,
+            latitude,
+            longitude,
             filter_focus_offsets: config.filter_focus_offsets,
             filter_focus_reference: config.filter_focus_reference,
         };
@@ -217,6 +230,7 @@ impl SequenceExecutor {
             plugin_node_pending: Arc::new(RwLock::new(HashMap::new())),
             rig,
             config: self.settings.clone(),
+            site,
             sky: self.sky.clone(),
             shared: ExecutorShared {
                 depth_goal_ops: self.depth_goal_ops.clone(),

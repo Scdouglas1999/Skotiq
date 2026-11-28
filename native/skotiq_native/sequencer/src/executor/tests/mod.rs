@@ -13,6 +13,7 @@ mod loop_integration_tests;
 mod recovery_tests;
 mod resume_tests;
 mod runtime_tests;
+mod site_tests;
 mod unattended_drop_tests;
 
 /// The record a trigger-fired autofocus writes through
@@ -1840,14 +1841,12 @@ async fn a_run_failed_by_its_meridian_flip_names_the_flip() {
 
     let mut executor = SequenceExecutor::new();
     // No mount: the flip trigger fires and reports it cannot flip.
-    executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
+    let ops = Arc::new(crate::executor::scenario_sim_tests::ScriptedDeviceOps::new());
+    *ops.observer_location.lock().unwrap() = Some((latitude, longitude));
+    executor.set_device_ops(ops);
     executor.load_sequence(sequence).expect("sequence loads");
     let mut events = executor.handle().subscribe();
     executor.start().await.expect("run starts");
-    executor
-        .handle()
-        .update_trigger_state(move |ts| ts.set_observer_location(Some(latitude), Some(longitude)))
-        .await;
 
     for _ in 0..600 {
         if matches!(
@@ -1879,39 +1878,6 @@ async fn a_run_failed_by_its_meridian_flip_names_the_flip() {
     assert!(
         reason.contains("Meridian flip"),
         "the run failed because its flip could not be done, and must say so; got: {reason}"
-    );
-}
-
-#[tokio::test]
-async fn a_site_change_after_a_run_reaches_the_dawn_trigger() {
-    let executor = SequenceExecutor::new();
-    executor
-        .handle()
-        .update_trigger_state(|ts| {
-            ts.set_observer_location(Some(37.97), Some(23.72));
-            ts.telemetry.dawn_time = Some(chrono::Utc::now().timestamp() + 600);
-        })
-        .await;
-    let (tx, rx) = tokio::sync::mpsc::channel(1);
-    drop(rx);
-    executor.commands.set(Some(tx));
-
-    executor
-        .handle()
-        .update_run_config(|config| {
-            config.latitude = Some(39.97);
-            config.longitude = Some(-75.36);
-        })
-        .await
-        .unwrap();
-
-    let manager = executor.trigger_manager.read().await;
-    let state = manager.state();
-    let state = state.read().await;
-    assert_eq!(state.settings.observer_latitude, Some(39.97));
-    assert_eq!(
-        state.telemetry.dawn_time, None,
-        "the old site's dawn must not survive"
     );
 }
 

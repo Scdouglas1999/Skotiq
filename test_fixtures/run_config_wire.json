@@ -30,8 +30,6 @@
     "max_duration_secs": 600.0
   },
   "autofocus_interval_frames": 25,
-  "latitude": null,
-  "longitude": null,
   "altitude_floor": {
     "samples": [
       {

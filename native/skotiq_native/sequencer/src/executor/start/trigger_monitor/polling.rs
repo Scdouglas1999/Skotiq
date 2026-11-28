@@ -10,6 +10,7 @@ pub(super) struct DevicePoller {
     trigger_manager: Arc<RwLock<TriggerManager>>,
     runtime_config: RunConfigStore,
     events: broadcast::Sender<ExecutorEvent>,
+    site: crate::executor::RunSite,
     mount_id: Option<String>,
     focuser_id: Option<String>,
     /// The dome assigned to the run, if any; see `run_dome_id`.
@@ -40,12 +41,14 @@ impl DevicePoller {
         events: broadcast::Sender<ExecutorEvent>,
         decisions: super::super::run::DecisionLog,
         rig: &RunRig,
+        site: crate::executor::RunSite,
     ) -> Self {
         Self {
             device_ops,
             trigger_manager,
             runtime_config,
             events,
+            site,
             mount_id: rig.mount_id.clone(),
             focuser_id: rig.focuser_id.clone(),
             assigned_dome_id: rig.dome_id.clone(),
@@ -220,7 +223,7 @@ impl DevicePoller {
         }
     }
 
-    /// Publish the safety verdict, guiding RMS and humidity, seed the site and
+    /// Publish the safety verdict, guiding RMS and humidity, read the site and
     /// dawn, and compute where the target is. Returns whether a pushed UNSAFE
     /// weather verdict has gone stale, which is checked every tick so a dead
     /// feed is noticed between safety polls.
@@ -265,6 +268,19 @@ impl DevicePoller {
                 tracing::trace!("weather_get_humidity error: {} (trigger state retained)", e);
             }
             Some(Ok(None)) | None => {}
+        }
+
+        // The site as the host's store holds it now; an edit lands here and
+        // invalidates the cached dawn.
+        let site = self.site.read();
+        if site
+            != state
+                .settings
+                .observer_latitude
+                .zip(state.settings.observer_longitude)
+        {
+            let (latitude, longitude) = site.unzip();
+            state.set_observer_location(latitude, longitude);
         }
 
         // Keep an upcoming dawn cached whenever a site is known, so a

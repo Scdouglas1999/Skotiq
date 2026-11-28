@@ -24,8 +24,7 @@ impl FrameStoreOps for UnifiedDeviceOps {
         // and re-open the gap this whole path exists to close — two reads of a
         // moving mount, taken at different instants, disagreeing about one
         // frame. What such a frame CAN still be missing is the derived
-        // altitude, which app settings can supply even when the sequencer's own
-        // location seed could not.
+        // altitude, which the host's site supplies here.
         // The horizon frame is evaluated at the EXPOSURE MIDPOINT, not at save
         // time: this runs after readout, so `Utc::now()` here dated the
         // altitude — and therefore AIRMASS — by the whole exposure plus

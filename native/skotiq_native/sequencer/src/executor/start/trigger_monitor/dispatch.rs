@@ -564,8 +564,10 @@ mod tests {
     #[tokio::test]
     async fn a_trigger_action_runs_against_the_runs_own_context() {
         let (events, _) = broadcast::channel(16);
+        let ops = Arc::new(crate::executor::scenario_sim_tests::ScriptedDeviceOps::new());
+        *ops.observer_location.lock().unwrap() = Some((45.0, -122.0));
         let mut run = Run::detached(
-            Arc::new(crate::device_ops::NullDeviceOps),
+            ops.clone(),
             RunCell::starting_in(events, ExecutorState::Running),
         );
         run.rig = RunRig {
@@ -576,8 +578,6 @@ mod tests {
             ..RunRig::default()
         };
         run.config = crate::executor::RunConfigStore::new(crate::executor::RunConfig {
-            latitude: Some(45.0),
-            longitude: Some(-122.0),
             filter_focus_offsets: HashMap::from([("Ha".to_string(), 42)]),
             ..crate::executor::RunConfig::default()
         });
@@ -625,10 +625,10 @@ mod tests {
         run.config
             .update(&run.triggers, &run.control.state, |config| {
                 config.filter_focus_offsets = HashMap::from([("Ha".to_string(), 120)]);
-                config.latitude = Some(46.0);
             })
             .await
             .expect("the settings apply");
+        *ops.observer_location.lock().unwrap() = Some((46.0, -122.0));
         let next = dispatcher.rig.instruction_context(
             TargetSnapshot {
                 name: Some("M31".into()),

@@ -621,14 +621,7 @@ impl FrameWatchStage {
     ) -> Result<bool, String> {
         let rig = &dispatcher.rig;
         let run = &dispatcher.run;
-        let (lat, lon) = {
-            let rc = rig.runtime_config.read();
-            (
-                rc.latitude.or(rig.devices().latitude),
-                rc.longitude.or(rig.devices().longitude),
-            )
-        };
-        let (Some(lat), Some(lon)) = (lat, lon) else {
+        let Some((lat, lon)) = rig.shared.observer_site() else {
             return Err("no observer location is set".to_string());
         };
         let altitude = (onset.altitude_deg + PROBE_ALTITUDE_GAIN_DEG).min(PROBE_MAX_ALTITUDE_DEG);
@@ -743,16 +736,10 @@ impl FrameWatchStage {
                 .notify_obstruction(dispatcher, obs, onset, learned, claim)
                 .await;
         }
-        let (lat, lon, floor) = {
-            let rc = dispatcher.rig.runtime_config.read();
-            (
-                rc.latitude.or(dispatcher.rig.devices().latitude),
-                rc.longitude.or(dispatcher.rig.devices().longitude),
-                rc.altitude_floor.clone(),
-            )
-        };
-        let next = match (lat, lon) {
-            (Some(lat), Some(lon)) => after_obstruction(
+        let floor = dispatcher.rig.runtime_config.read().altitude_floor.clone();
+        let site = dispatcher.rig.shared.observer_site();
+        let next = match site {
+            Some((lat, lon)) => after_obstruction(
                 self.sequence.as_ref(),
                 obs.target_name.as_deref(),
                 self.watch.config(),
@@ -761,7 +748,7 @@ impl FrameWatchStage {
                 lon,
                 chrono::Utc::now(),
             ),
-            _ => AfterObstruction::NextTarget(None),
+            None => AfterObstruction::NextTarget(None),
         };
         // Ending the night on one probe could be a gap in passing cloud.
         // Unless an earlier night saw this obstruction, it is checked again
@@ -860,8 +847,8 @@ impl FrameWatchStage {
                 altitude_deg: onset.altitude_deg,
                 azimuth_deg: onset.azimuth_deg,
                 target_name: obs.target_name.clone(),
-                latitude: lat,
-                longitude: lon,
+                latitude: site.map(|(latitude, _)| latitude),
+                longitude: site.map(|(_, longitude)| longitude),
                 verdict: "obstruction".to_string(),
                 action: action.to_string(),
                 message,

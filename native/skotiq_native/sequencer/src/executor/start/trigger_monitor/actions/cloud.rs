@@ -24,14 +24,7 @@ pub(in super::super) async fn slew_to_gap(
         return ActionFlow::Finished;
     };
 
-    let (lat, lon) = {
-        let rc = rig.runtime_config.read();
-        (rc.latitude, rc.longitude)
-    };
-    let (Some(lat), Some(lon)) = (
-        lat.or(rig.devices().latitude),
-        lon.or(rig.devices().longitude),
-    ) else {
+    let Some((lat, lon)) = rig.shared.observer_site() else {
         tracing::error!("[CLOUD] SlewToGapAndContinue cannot proceed: observer location not set");
         run.held(
             "SlewToGapAndContinue requested but observer location is not configured. Sequence paused.".to_string(),

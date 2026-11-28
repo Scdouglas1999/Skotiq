@@ -37,49 +37,12 @@ pub async fn api_sequencer_load_json(json: String) -> Result<(), SkotiqError> {
     Ok(())
 }
 
-/// Seed the executor's observing site from app settings when nothing has
-/// pushed one yet.
-///
-/// The executor's `latitude`/`longitude` is what every frame's `OBJCTALT` /
-/// `AIRMASS` cards and the `captured_images.mount_altitude` column are derived
-/// from. Without this seed a run that starts before the app's run-config push
-/// lands writes frames whose FITS header carries
-/// AIRMASS — the writer falls back to app settings, see
-/// `sequencer_ops::context_altitude_pointing` — while the database row for the
-/// same frame has a NULL altitude, because the row is stamped from the
-/// sequencer's context and nothing folds the writer's fallback back into it. The
-/// AAVSO exporter reads the row, and submits `na` in the AMASS column for frames
-/// whose own header knows the answer.
-///
-/// Fills in rather than overwrites: a location explicitly pushed for this run
-/// stays authoritative.
-pub(crate) async fn seed_executor_site_from_settings(
-    executor: &skotiq_sequencer::SequenceExecutor,
-) {
-    if let (Some(_), Some(_)) = executor.observer_location() {
-        return;
-    }
-    if let Ok(Some(site)) = get_state().get_observer_location() {
-        let seeded = executor
-            .handle()
-            .update_run_config(|config| {
-                config.latitude = Some(site.latitude);
-                config.longitude = Some(site.longitude);
-            })
-            .await;
-        if let Err(e) = seeded {
-            tracing::warn!("The observing site from app settings was not applied: {e}");
-        }
-    }
-}
-
 /// Start the sequence executor
 pub async fn api_sequencer_start() -> Result<(), SkotiqError> {
     let _start_guard = acquire_run_start_guard()?;
     tracing::info!("Starting sequence execution");
 
     let mut executor = skotiq_sequencer::get_executor().write().await;
-    seed_executor_site_from_settings(&executor).await;
     executor.start().await.map_err(start_refused)?;
 
     // A run starts only with a plan loaded.
@@ -395,20 +358,10 @@ pub async fn api_sequencer_resume_from_checkpoint() -> Result<(), SkotiqError> {
     let ops = create_unified_device_ops();
     executor.set_device_ops(ops);
 
-    restore_from_checkpoint(&mut executor)
+    executor
+        .resume_from_checkpoint()
         .await
         .map_err(SkotiqError::OperationFailed)
-}
-
-/// Restore `executor` from its checkpoint with the observing site in force. A
-/// checkpoint written with no site leaves the restored run without one; it
-/// takes the app's, as a start does.
-async fn restore_from_checkpoint(
-    executor: &mut skotiq_sequencer::SequenceExecutor,
-) -> Result<(), String> {
-    executor.resume_from_checkpoint().await?;
-    seed_executor_site_from_settings(executor).await;
-    Ok(())
 }
 
 /// Ask the RUNNING sequence to flip at its next safe point.
@@ -638,10 +591,9 @@ mod start_refusal_tests {
 }
 
 #[cfg(test)]
-mod executor_site_tests {
+mod run_lifecycle_tests {
     use crate::api::sequencer::lifecycle::api_sequencer_start;
     use crate::state::get_state;
-    use crate::storage::ObserverLocation;
 
     #[tokio::test]
     async fn standalone_flip_ownership_rejects_competing_sequence_and_flip() {
@@ -669,87 +621,6 @@ mod executor_site_tests {
         assert!(flip.contains("already in progress"), "{flip}");
         drop(guard);
         assert!(super::acquire_run_start_guard().is_ok());
-    }
-
-    /// A run must not be able to start without the site the app already knows.
-    ///
-    /// The executor's latitude/longitude is the ONLY input to the altitude
-    /// stamped on every frame's `captured_images` row. A run started before the
-    /// app's run-config push produced files with AIRMASS (the FITS writer has
-    /// its own fallback to app settings) and rows without it, and the AAVSO
-    /// exporter reads the row, so it submitted `na` for frames whose own
-    /// header knew the answer. A fresh executor stands in for the process's:
-    /// once that one holds a site no push takes it away.
-    #[tokio::test]
-    async fn starting_a_run_seeds_the_site_from_app_settings() {
-        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
-        get_state()
-            .set_observer_location(Some(ObserverLocation {
-                latitude: 41.5,
-                longitude: -71.25,
-                elevation: 30.0,
-            }))
-            .expect("test site should be settable");
-
-        let executor = skotiq_sequencer::SequenceExecutor::new();
-        assert_eq!(executor.observer_location(), (None, None));
-        super::seed_executor_site_from_settings(&executor).await;
-
-        assert_eq!(
-            executor.observer_location(),
-            (Some(41.5), Some(-71.25)),
-            "the run started with no observing site even though app settings had one"
-        );
-    }
-
-    /// A run restored from a checkpoint that recorded no site takes the app's
-    /// site, as a started run does; without one its altitude floor and its
-    /// meridian flip are off.
-    #[tokio::test]
-    async fn restoring_a_checkpoint_seeds_the_site_from_app_settings() {
-        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
-        get_state()
-            .set_observer_location(Some(ObserverLocation {
-                latitude: 41.5,
-                longitude: -71.25,
-                elevation: 30.0,
-            }))
-            .expect("test site should be settable");
-
-        let dir = tempfile::tempdir().expect("a scratch folder");
-        let mut sequence = skotiq_sequencer::SequenceDefinition::new("Interrupted".to_string());
-        sequence.nodes.push(skotiq_sequencer::NodeDefinition {
-            id: "wait".to_string(),
-            name: "Wait".to_string(),
-            node_type: skotiq_sequencer::NodeType::Delay(skotiq_sequencer::DelayConfig {
-                seconds: 0.01,
-            }),
-            enabled: true,
-            children: vec![],
-        });
-        sequence.root_node_id = Some("wait".to_string());
-        let mut checkpoint = skotiq_sequencer::SessionCheckpoint::new(sequence);
-        checkpoint.is_active = true;
-        checkpoint.executor_state = skotiq_sequencer::ExecutorState::Running;
-        assert_eq!((checkpoint.latitude, checkpoint.longitude), (None, None));
-        skotiq_sequencer::CheckpointManager::new(dir.path())
-            .save(&checkpoint)
-            .expect("the checkpoint saves");
-
-        let mut executor = skotiq_sequencer::SequenceExecutor::new();
-        executor.set_checkpoint_dir(dir.path());
-        executor.set_device_ops(std::sync::Arc::new(
-            skotiq_sequencer::device_ops::NullDeviceOps,
-        ));
-        super::restore_from_checkpoint(&mut executor)
-            .await
-            .expect("the checkpoint restores");
-
-        assert_eq!(
-            executor.observer_location(),
-            (Some(41.5), Some(-71.25)),
-            "the restored run has no observing site even though app settings had one"
-        );
     }
 
     /// The run's start names the plan it runs (the app shows "Started

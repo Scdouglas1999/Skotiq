@@ -47,10 +47,6 @@ pub struct RunConfig {
     /// Cadence of the standard autofocus-interval trigger. `None` keeps the
     /// trigger's own value.
     pub autofocus_interval_frames: Option<u32>,
-    /// Observer location in degrees. `None` means not configured; (0, 0) is
-    /// how an unset site arrives and is stored as `None`.
-    pub latitude: Option<f64>,
-    pub longitude: Option<f64>,
     /// How high a target must stand at the site, by azimuth: the property
     /// horizon when the operator set one, otherwise the minimum altitude.
     /// `None` means the app has not sent one; nothing is then held to a
@@ -228,8 +224,6 @@ impl Default for RunConfig {
             dither: crate::DitherConfig::default(),
             autofocus: None,
             autofocus_interval_frames: None,
-            latitude: None,
-            longitude: None,
             altitude_floor: None,
             max_sun_altitude_degrees: None,
             filter_focus_offsets: HashMap::new(),
@@ -352,12 +346,9 @@ impl RunConfig {
         }
     }
 
-    /// The value as it is stored: an unset site as `None`, the safety poll
-    /// cadence and the retry counts inside their limits, and blank names and
-    /// folders as unset.
+    /// The value as it is stored: the safety poll cadence and the retry
+    /// counts inside their limits, and blank names and folders as unset.
     fn sanitized(mut self) -> Self {
-        (self.latitude, self.longitude) =
-            crate::node::context::normalized_observer_location(self.latitude, self.longitude);
         if self.safety_check_interval_secs != 0 {
             self.safety_check_interval_secs =
                 super::effective_safety_check_interval_secs(self.safety_check_interval_secs);
@@ -393,7 +384,6 @@ pub(crate) enum Section {
     Dither,
     Autofocus,
     AutofocusInterval,
-    Location,
     AltitudeFloor,
     MaxSunAltitude,
     FilterOffsets,
@@ -418,11 +408,10 @@ pub(crate) enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 25] = [
+    const ALL: [Section; 24] = [
         Section::Dither,
         Section::Autofocus,
         Section::AutofocusInterval,
-        Section::Location,
         Section::AltitudeFloor,
         Section::MaxSunAltitude,
         Section::FilterOffsets,
@@ -453,7 +442,6 @@ impl Section {
             Section::Dither => "dither",
             Section::Autofocus => "autofocus",
             Section::AutofocusInterval => "autofocus_interval",
-            Section::Location => "location",
             Section::AltitudeFloor => "altitude_floor",
             Section::MaxSunAltitude => "max_sun_altitude",
             Section::FilterOffsets => "filter_offsets",
@@ -486,8 +474,6 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         dither,
         autofocus,
         autofocus_interval_frames,
-        latitude,
-        longitude,
         altitude_floor,
         max_sun_altitude_degrees,
         filter_focus_offsets,
@@ -517,10 +503,6 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         (
             Section::AutofocusInterval,
             *autofocus_interval_frames != old.autofocus_interval_frames,
-        ),
-        (
-            Section::Location,
-            *latitude != old.latitude || *longitude != old.longitude,
         ),
         (
             Section::AltitudeFloor,
@@ -752,15 +734,8 @@ impl RunConfigStore {
         run: &RunCell,
     ) -> Result<(), String> {
         new.validate()?;
-        let mut new = new.sanitized();
-        let changed = {
-            let current = self.inner.config.read();
-            if new.latitude.is_none() && new.longitude.is_none() {
-                new.latitude = current.latitude;
-                new.longitude = current.longitude;
-            }
-            changed_sections(&current, &new)
-        };
+        let new = new.sanitized();
+        let changed = changed_sections(&self.inner.config.read(), &new);
         if changed.is_empty() {
             return Ok(());
         }
@@ -865,13 +840,6 @@ fn project_onto_trigger_state(
     for section in sections {
         match section {
             Section::Dither => state.settings.dither_settle = GuiderSettle::from(&config.dither),
-            Section::Location => {
-                // A start with no site configured keeps the site the trigger
-                // state holds (a resumed run's, restored from its checkpoint).
-                if config.latitude.is_some() && config.longitude.is_some() {
-                    state.set_observer_location(config.latitude, config.longitude);
-                }
-            }
             Section::AltitudeFloor => state.settings.altitude_floor = config.altitude_floor.clone(),
             Section::MaxSunAltitude => {
                 state.set_max_sun_altitude_degrees(config.max_sun_altitude())
@@ -1023,15 +991,14 @@ mod tests {
     async fn one_apply_announces_each_changed_section() {
         let mut rig = rig();
         let mut config = rig.store.snapshot();
-        config.latitude = Some(41.5);
-        config.longitude = Some(-71.25);
+        config.max_sun_altitude_degrees = Some(-15.0);
         config.park_policy.park_before_dawn = false;
         rig.store
             .apply(config, &rig.triggers, &rig.run)
             .await
             .expect("the settings apply");
 
-        assert_eq!(rig.announced(), vec!["location", "park_policy"]);
+        assert_eq!(rig.announced(), vec!["max_sun_altitude", "park_policy"]);
     }
 
     #[tokio::test]
@@ -1165,53 +1132,6 @@ mod tests {
         let floor = config.altitude_floor.expect("a floor");
         assert_eq!(floor.at_azimuth(90.0), 40.0);
         assert_eq!(floor.at_azimuth(45.0), 20.0);
-    }
-
-    #[tokio::test]
-    async fn a_start_keeps_the_trigger_states_site_when_none_is_configured() {
-        let rig = rig();
-        {
-            let mut manager = rig.triggers.write().await;
-            manager
-                .state()
-                .write()
-                .await
-                .set_observer_location(Some(45.5), Some(-122.6));
-            rig.store.project_at_start(&mut manager).await;
-        }
-        assert_eq!(
-            rig.trigger_state(|state| (
-                state.settings.observer_latitude,
-                state.settings.observer_longitude
-            ))
-            .await,
-            (Some(45.5), Some(-122.6))
-        );
-
-        // The app sends no site when none is configured; the site the
-        // executor holds stays.
-        rig.update(|config| {
-            config.latitude = Some(10.0);
-            config.longitude = Some(20.0);
-        })
-        .await;
-        rig.update(|config| {
-            config.latitude = None;
-            config.longitude = None;
-        })
-        .await;
-        assert_eq!(
-            (rig.store.read().latitude, rig.store.read().longitude),
-            (Some(10.0), Some(20.0))
-        );
-        assert_eq!(
-            rig.trigger_state(|state| (
-                state.settings.observer_latitude,
-                state.settings.observer_longitude
-            ))
-            .await,
-            (Some(10.0), Some(20.0))
-        );
     }
 
     #[tokio::test]
@@ -1368,14 +1288,12 @@ mod tests {
     }
 
     /// The trigger monitor's altitude, dawn and meridian computations read
-    /// the trigger state, which takes a saved site, sun limit, park policy or
-    /// flip setting at once: safety limits do not wait for a step.
+    /// the trigger state, which takes a saved sun limit, park policy or flip
+    /// setting at once: safety limits do not wait for a step.
     #[tokio::test]
-    async fn a_saved_site_and_limit_reach_the_next_trigger_computation_at_once() {
+    async fn a_saved_limit_reaches_the_next_trigger_computation_at_once() {
         let rig = rig();
         rig.update(|config| {
-            config.latitude = Some(-33.9);
-            config.longitude = Some(18.4);
             config.max_sun_altitude_degrees = Some(-15.0);
             config.meridian_flip = Some(MeridianFlipConfig {
                 minutes_past_meridian: 12.0,
@@ -1383,18 +1301,9 @@ mod tests {
             });
         })
         .await;
-        let (site, sun) = rig
-            .trigger_state(|state| {
-                (
-                    (
-                        state.settings.observer_latitude,
-                        state.settings.observer_longitude,
-                    ),
-                    state.settings.max_sun_altitude_degrees,
-                )
-            })
+        let sun = rig
+            .trigger_state(|state| state.settings.max_sun_altitude_degrees)
             .await;
-        assert_eq!(site, (Some(-33.9), Some(18.4)));
         assert_eq!(sun, Some(-15.0));
         assert_eq!(
             rig.triggers
@@ -1435,16 +1344,16 @@ mod tests {
     #[test]
     fn a_config_with_missing_fields_loads_with_defaults() {
         let partial: RunConfig = serde_json::from_str(
-            r#"{"latitude": 41.5, "park_policy": {"park_before_dawn": false}}"#,
+            r#"{"autofocus_interval_frames": 12, "park_policy": {"park_before_dawn": false}}"#,
         )
         .expect("a partial config loads");
-        assert_eq!(partial.latitude, Some(41.5));
+        assert_eq!(partial.autofocus_interval_frames, Some(12));
         assert!(!partial.park_policy.park_before_dawn);
         assert!(partial.park_policy.park_on_unsafe_weather);
         assert!(partial.decision_logging_enabled);
         assert_eq!(
             RunConfig {
-                latitude: None,
+                autofocus_interval_frames: None,
                 park_policy: ParkPolicy::default(),
                 ..partial
             },
@@ -1458,8 +1367,6 @@ mod tests {
     #[test]
     fn a_config_survives_a_round_trip() {
         let config = RunConfig {
-            latitude: Some(41.5),
-            longitude: Some(-71.25),
             max_sun_altitude_degrees: Some(-8.0),
             filter_focus_offsets: HashMap::from([("Ha".to_string(), 250)]),
             safety_fail_mode: SafetyFailMode::FailOpen,
@@ -1490,7 +1397,6 @@ mod all_list_tests {
                 super::Section::Dither,
                 super::Section::Autofocus,
                 super::Section::AutofocusInterval,
-                super::Section::Location,
                 super::Section::AltitudeFloor,
                 super::Section::MaxSunAltitude,
                 super::Section::FilterOffsets,

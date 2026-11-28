@@ -219,8 +219,6 @@ void main() {
   test('settings worked out from more than one value', () async {
     container = build(
       settings: const AppSettingsState().copyWith(
-        latitude: 0,
-        longitude: 0,
         parkOnUnsafeWeather: true,
         recoveryDefaultRetryIntervalMins: 2,
         recoveryDefaultMaxDurationMins: 30,
@@ -233,9 +231,6 @@ void main() {
     await settle();
     final config = container.read(runConfigSyncProvider).build();
 
-    // (0, 0) is how an unset site is stored; none is sent.
-    expect(config['latitude'], isNull);
-    expect(config['longitude'], isNull);
     // With weather safety off the poll must not fail closed.
     expect(config['safety_fail_mode'], 'FailOpen');
     expect(
@@ -322,6 +317,17 @@ void main() {
     // pattern; the host names a sequence frame from the run config.
     expect(frameFormat['format'], 'XISF');
     expect(container.read(namingPatternProvider).format.extension, 'xisf');
+  });
+
+  test('the run is not sent a site: it reads the host\'s own', () async {
+    container = build(
+      settings: const AppSettingsState().copyWith(latitude: 40, longitude: -75),
+    );
+    await settle();
+    final config = container.read(runConfigSyncProvider).build();
+
+    expect(config.containsKey('latitude'), isFalse);
+    expect(config.containsKey('longitude'), isFalse);
   });
 
   test('the run is sent the altitude floor by azimuth, and again when the '
