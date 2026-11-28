@@ -177,14 +177,23 @@ impl IndiSwitchDevice {
         Ok(channel)
     }
 
-    async fn switch_on(&self, (property, element): &Element) -> bool {
+    async fn switch_on(
+        &self,
+        (property, element): &Element,
+    ) -> Result<bool, skotiq_device::DriverError> {
         self.client
             .read()
             .await
             .get_switch(&self.device_name, property, element)
             .await
-            // A defined element whose value has not arrived yet reads off.
-            .unwrap_or(false)
+            .ok_or_else(|| self.no_value(property, element))
+    }
+
+    fn no_value(&self, property: &str, element: &str) -> skotiq_device::DriverError {
+        skotiq_device::DriverError::InvalidParameter(format!(
+            "INDI device '{}' has no value for {property}.{element}",
+            self.device_name
+        ))
     }
 
     async fn set_switch(&self, (property, element): &Element, on: bool) -> IndiResult<()> {
@@ -195,31 +204,45 @@ impl IndiSwitchDevice {
             .await
     }
 
-    async fn level(&self, channel: &Channel) -> Option<f64> {
-        let (property, element) = channel.level.as_ref()?;
+    /// The channel's level, `None` for a channel that has none.
+    async fn level(&self, channel: &Channel) -> Result<Option<f64>, skotiq_device::DriverError> {
+        let Some((property, element)) = channel.level.as_ref() else {
+            return Ok(None);
+        };
         self.client
             .read()
             .await
             .get_number(&self.device_name, property, element)
             .await
+            .map(Some)
+            .ok_or_else(|| self.no_value(property, element))
     }
 
-    /// `(min, max, step)` of a channel's value.
-    async fn range(&self, channel: &Channel) -> (f64, f64, f64) {
+    /// `(min, max, step)` of a channel's value. A number INDI gives no
+    /// range (equal limits) is offered as 0 to 100; one with step 0, which
+    /// takes any value, as step 1.
+    async fn range(
+        &self,
+        channel: &Channel,
+    ) -> Result<(f64, f64, f64), skotiq_device::DriverError> {
         let Some((property, element)) = &channel.level else {
-            return (0.0, 1.0, 1.0);
+            return Ok((0.0, 1.0, 1.0));
         };
         let limits = self
             .client
             .read()
             .await
             .get_number_limits(&self.device_name, property, element)
-            .await
-            .unwrap_or_default();
-        let min = limits.min.unwrap_or(0.0);
-        let max = limits.max.filter(|max| *max > min).unwrap_or(100.0);
-        let step = limits.step.filter(|step| *step > 0.0).unwrap_or(1.0);
-        (min, max, step)
+            .await;
+        let Some((min, max, step)) = limits.and_then(|l| Some((l.min?, l.max?, l.step?))) else {
+            return Err(skotiq_device::DriverError::InvalidParameter(format!(
+                "INDI device '{}' defined {property}.{element} without its limits",
+                self.device_name
+            )));
+        };
+        let (min, max) = if max > min { (min, max) } else { (0.0, 100.0) };
+        let step = if step > 0.0 { step } else { 1.0 };
+        Ok((min, max, step))
     }
 }
 
@@ -279,8 +302,12 @@ impl skotiq_device::SwitchDriver for IndiSwitchDevice {
     async fn state(&self, index: i32) -> Result<bool, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
         match &channel.toggle {
-            Some(toggle) => Ok(self.switch_on(toggle).await),
-            None => Ok(self.level(&channel).await.unwrap_or(0.0) > self.range(&channel).await.0),
+            Some(toggle) => self.switch_on(toggle).await,
+            None => {
+                let level = self.level(&channel).await?;
+                let min = self.range(&channel).await?.0;
+                Ok(level.is_some_and(|level| level > min))
+            }
         }
     }
 
@@ -298,11 +325,11 @@ impl skotiq_device::SwitchDriver for IndiSwitchDevice {
     /// A channel without a level reads 1.0 when on and 0.0 when off.
     async fn value(&self, index: i32) -> Result<f64, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        if let Some(level) = self.level(&channel).await {
+        if let Some(level) = self.level(&channel).await? {
             return Ok(level);
         }
         let on = match &channel.toggle {
-            Some(toggle) => self.switch_on(toggle).await,
+            Some(toggle) => self.switch_on(toggle).await?,
             None => false,
         };
         Ok(if on { 1.0 } else { 0.0 })
@@ -331,17 +358,17 @@ impl skotiq_device::SwitchDriver for IndiSwitchDevice {
 
     async fn min_value(&self, index: i32) -> Result<f64, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        Ok(self.range(&channel).await.0)
+        Ok(self.range(&channel).await?.0)
     }
 
     async fn max_value(&self, index: i32) -> Result<f64, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        Ok(self.range(&channel).await.1)
+        Ok(self.range(&channel).await?.1)
     }
 
     async fn step(&self, index: i32) -> Result<f64, skotiq_device::DriverError> {
         let channel = self.channel(index).await?;
-        Ok(self.range(&channel).await.2)
+        Ok(self.range(&channel).await?.2)
     }
 }
 
