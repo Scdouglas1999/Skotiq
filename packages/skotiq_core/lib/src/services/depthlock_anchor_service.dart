@@ -145,7 +145,11 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
       masters: masters.set,
       mastersIssue: masters.issue,
       definition: DepthLockGoalDefinition(
-        label: p.basenameWithoutExtension(request.framePath),
+        label: _defaultLabel(
+          request,
+          pinned: path != request.framePath,
+          filter: acquisition.filter,
+        ),
         projectId: depthLockSpecText(request.projectId),
         targetId: depthLockSpecText(row?.targetId),
         profileId: depthLockSpecText(await _activeProfileId()),
@@ -173,6 +177,22 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
         automaticCompletion: false,
       ),
     );
+  }
+
+  /// What a new goal is called until the operator names it: a saved frame's
+  /// file name, or for a live-view frame, which has only the scratch file the
+  /// live view reuses, the filter and the time the frame was taken.
+  static String _defaultLabel(
+    DepthLockAnchorRequest request, {
+    required bool pinned,
+    required String filter,
+  }) {
+    final DateTime? marked = request.frameCapturedAt?.toLocal();
+    if (!pinned || marked == null) {
+      return p.basenameWithoutExtension(request.framePath);
+    }
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '$filter live view at ${two(marked.hour)}:${two(marked.minute)}';
   }
 
   /// The frame's row: the one the client named, else the newest recorded at
