@@ -734,6 +734,78 @@ async fn incompatible_and_recalibrated_frames_are_refused_with_reasons() {
     assert_eq!(service.stats().evidence_rejected, 5);
 }
 
+/// A goal that cannot use a run's lights warns once, not on every frame: the
+/// same problem again is recorded on the goal and published as information;
+/// a different problem, or the first one after an accepted frame, warns again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repeated_refusal_warns_once() {
+    use crate::event::equipment::EventSeverity;
+    let night = synthetic_night("refuse-once", 3, 12.0);
+    let (service, events) = open(&night.dir.join("store"));
+    service
+        .store()
+        .create("faint", definition(&night), selected_at_ms())
+        .unwrap();
+    let stars = star_field(Sensor::SMALL);
+    let offer = |name: &str, index: usize, filter: &str, exposure: f64| {
+        let file = night.dir.join(name);
+        write(
+            &file,
+            &render_light(Sensor::SMALL, 2, 12.0, &stars),
+            &light_header(index, filter, exposure),
+        );
+        service.ingest_now("faint", &path(&file)).unwrap()
+    };
+    for (i, name) in ["s1.fits", "s2.fits", "s3.fits"].iter().enumerate() {
+        assert!(matches!(
+            offer(name, 10 + i, "L", 60.0),
+            IngestOutcome::Rejected(_)
+        ));
+    }
+    assert!(matches!(
+        offer("ha.fits", 20, "Ha", 120.0),
+        IngestOutcome::Rejected(_)
+    ));
+    assert!(matches!(
+        service
+            .ingest_now("faint", &path(&night.frames[1]))
+            .unwrap(),
+        IngestOutcome::Added { .. }
+    ));
+    assert!(matches!(
+        offer("s4.fits", 30, "L", 60.0),
+        IngestOutcome::Rejected(_)
+    ));
+
+    let severities: Vec<EventSeverity> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.payload,
+                EventPayload::DepthLock(DepthLockEvent::EvidenceRejected { .. })
+            )
+        })
+        .map(|e| e.severity)
+        .collect();
+    assert_eq!(
+        severities,
+        vec![
+            EventSeverity::Warning,
+            EventSeverity::Info,
+            EventSeverity::Info,
+            EventSeverity::Warning,
+            EventSeverity::Warning,
+        ]
+    );
+    let record = service.store().get("faint").unwrap();
+    assert!(record
+        .last_issue
+        .as_deref()
+        .is_some_and(|issue| issue.contains("Exposure differs")));
+}
+
 /// Scenario 6: the queue is bounded and sheds with an explanation instead
 /// of blocking the capture path; the worker itself is never starved by the
 /// producer. A current-thread runtime never polls the worker until the

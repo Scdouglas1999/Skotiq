@@ -533,8 +533,16 @@ impl DepthLockService {
         Ok(committed)
     }
 
+    /// Record why [goal] could not use the frame at [path]. A goal offered a
+    /// run's lights it cannot use refuses each one for the same reason, so
+    /// only a problem other than the goal's last one is a warning; a repeat
+    /// is published as information and stays on the goal as its last issue.
     fn reject(&self, goal: &GoalRecord, path: &str, reason: &str) {
         self.stats.evidence_rejected.fetch_add(1, Ordering::Relaxed);
+        let repeated = goal
+            .last_issue
+            .as_deref()
+            .is_some_and(|last| problem_kind(last) == problem_kind(reason));
         if let Err(e) = self
             .store
             .record_issue(&goal.id, goal.revision, reason.to_string())
@@ -542,7 +550,11 @@ impl DepthLockService {
             tracing::debug!("DepthLock goal {}: issue not recorded: {e}", goal.id);
         }
         self.publish(
-            EventSeverity::Warning,
+            if repeated {
+                EventSeverity::Info
+            } else {
+                EventSeverity::Warning
+            },
             DepthLockEvent::EvidenceRejected {
                 goal_id: goal.id.clone(),
                 revision: goal.revision,
@@ -779,4 +791,10 @@ fn provenance_digest(
     bytes.extend_from_slice(&dark_digest.to_le_bytes());
     bytes.extend_from_slice(&flat_digest.to_le_bytes());
     format!("v{ESTIMATOR_VERSION}:{:016x}", fnv1a64(bytes))
+}
+
+/// What a refusal is about, without the numbers that differ from frame to
+/// frame: the text before its first colon ("Exposure differs").
+fn problem_kind(reason: &str) -> &str {
+    reason.split_once(':').map_or(reason, |(kind, _)| kind)
 }
