@@ -904,7 +904,9 @@ const _autoSaveConfigKeys = {
 const _lastBackupKey = BackupService.lastBackupSettingKey;
 
 Future<AutoSaveConfig> _loadAutoSaveConfig(SettingsDao dao) async {
-  final values = await dao.getAllSettings();
+  final values = <String, String?>{
+    for (final key in _autoSaveConfigKeys) key: await dao.getSetting(key),
+  };
   int positiveInt(String key, int fallback) {
     final parsed = int.tryParse(values[key] ?? '');
     return parsed != null && parsed > 0 ? parsed : fallback;
