@@ -41,12 +41,54 @@ class _LinkedNightReportState extends ConsumerState<LinkedNightReport> {
   Future<HostNightReview>? _fetchReview() =>
       ref.read(linkedHostPostSessionProvider)?.getNightReview(widget.sessionId);
 
-  void _load({bool recompute = false}) {
+  void _load() {
     setState(() {
-      _report = _fetch(recompute: recompute);
+      _report = _fetch();
       _review = _fetchReview();
     });
   }
+
+  bool _analyzing = false;
+
+  /// Has the host analyze the night again and says what came of it: the
+  /// report on screen stays until the new one is in.
+  Future<void> _analyzeAgain() async {
+    final pending = _fetch(recompute: true);
+    if (pending == null || _analyzing) return;
+    final NightReport? before = await _report?.then<NightReport?>(
+      (r) => r,
+      onError: (Object _) => null,
+    );
+    setState(() => _analyzing = true);
+    try {
+      final after = await pending;
+      if (!mounted) return;
+      setState(() {
+        _analyzing = false;
+        _report = Future.value(after);
+        _review = _fetchReview();
+      });
+      context.showInfoSnackBar(
+        before != null && _sameReport(before, after)
+            ? 'Analyzed again. Nothing changed.'
+            : 'Analyzed again. The report is updated.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _analyzing = false);
+      context.showErrorSnackBar('Could not analyze the night again: $e');
+    }
+  }
+
+  static bool _sameReport(NightReport a, NightReport b) =>
+      a.score == b.score &&
+      a.headline == b.headline &&
+      a.findings.length == b.findings.length &&
+      [
+        for (var i = 0; i < a.findings.length; i++)
+          a.findings[i].id == b.findings[i].id &&
+              a.findings[i].title == b.findings[i].title,
+      ].every((same) => same);
 
   /// Opens the frames of the finding that blamed [imageId], at that frame.
   Future<void> _openEvidence(NightReport report, int imageId) async {
@@ -213,7 +255,8 @@ class _LinkedNightReportState extends ConsumerState<LinkedNightReport> {
                   label: 'Analyze again',
                   variant: ButtonVariant.secondary,
                   size: ButtonSize.small,
-                  onPressed: () => _load(recompute: true),
+                  isLoading: _analyzing,
+                  onPressed: _analyzing ? null : _analyzeAgain,
                 ),
               ),
             ],
