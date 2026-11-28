@@ -110,14 +110,20 @@ void main() {
   test('Spanish words keep their accents', () {
     final unaccented = RegExp(
       r'\b(\w+(cion|sion)|codigo|telefonos?|conexion|direccion|sesion|'
-      r'ultim[oa]|asi|aqui|linea|traves|valido|diagnostico|optico|imagenes|'
+      r'ultim[oa]|aqui|linea|traves|valido|diagnostico|optico|imagenes|'
       r'estaticos?|podra|tendra|perdera|apareceran|intentalo|activalo|'
       r'detecto|copio|restauro|eligio)\b',
       caseSensitive: false,
     );
+    // "asi" only in lower case: "ASI" names a camera line.
+    final asi = RegExp(r'\basi\b');
+    final placeholder = RegExp(r'\{\w+\}');
     final offenders = [
       for (final entry in values['es']!.entries)
-        for (final match in unaccented.allMatches(entry.value))
+        for (final match in [
+          ...unaccented.allMatches(entry.value.replaceAll(placeholder, '')),
+          ...asi.allMatches(entry.value.replaceAll(placeholder, '')),
+        ])
           '${entry.key}: ${match.group(0)}',
     ];
     expect(offenders, isEmpty);
