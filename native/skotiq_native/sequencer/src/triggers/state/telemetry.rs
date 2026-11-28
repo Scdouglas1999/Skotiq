@@ -7,10 +7,11 @@ use std::time::Instant;
 state_part! {
     /// What the rig and the sky read right now: mount status, weather, cloud
     /// motion, transparency. A property of the rig, not of a run, so starting
-    /// a run does not reset it. Two exceptions, forgotten when a fresh (not
-    /// resumed) run starts: `mount_is_tracking`, so that run arms its tracking
-    /// baseline from its own readings, and `dome_shutter_open_expected`, which
-    /// only that run's Open Dome step sets.
+    /// a run does not reset it. Two exceptions, forgotten when a run starts:
+    /// `mount_is_tracking`, so the run arms its tracking baseline from its
+    /// own readings, and `dome_shutter_open_expected`, which only the run's
+    /// own Open Dome step sets, or, for a resumed run whose checkpoint had
+    /// the shutter open, the dome reading open during the run.
     pub struct RigTelemetry, checkpointed as TelemetrySnapshot {
         persisted {
             /// Current pier side of the mount
@@ -38,6 +39,10 @@ state_part! {
             pub dawn_time: Option<i64>,
         }
         transient {
+            /// A resumed run whose checkpoint expected the shutter open: the
+            /// expectation comes back once the dome reads open during this
+            /// run, never from the checkpoint alone.
+            pub dome_shutter_open_owed: bool,
             /// Defense-in-depth: the Dart-side `weatherSafetyProvider` overall verdict,
             /// composed from the user's configured thresholds + API/cloud sources (which
             /// the hardware `weather_safe` poll knows nothing about). `Some(true)` means
