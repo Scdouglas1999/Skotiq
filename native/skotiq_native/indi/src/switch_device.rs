@@ -220,7 +220,8 @@ impl IndiSwitchDevice {
 
     /// `(min, max, step)` of a channel's value. A number INDI gives no
     /// range (equal limits) is offered as 0 to 100; one with step 0, which
-    /// takes any value, as step 1.
+    /// takes any value, as step 1; one defined without its limits answers
+    /// `NotSupported`.
     async fn range(
         &self,
         channel: &Channel,
@@ -235,10 +236,10 @@ impl IndiSwitchDevice {
             .get_number_limits(&self.device_name, property, element)
             .await;
         let Some((min, max, step)) = limits.and_then(|l| Some((l.min?, l.max?, l.step?))) else {
-            return Err(skotiq_device::DriverError::InvalidParameter(format!(
-                "INDI device '{}' defined {property}.{element} without its limits",
-                self.device_name
-            )));
+            // A number defined without its limits has no range to offer;
+            // callers take the switch defaults, as for any driver that does
+            // not say.
+            return Err(skotiq_device::DriverError::NotSupported);
         };
         let (min, max) = if max > min { (min, max) } else { (0.0, 100.0) };
         let step = if step > 0.0 { step } else { 1.0 };

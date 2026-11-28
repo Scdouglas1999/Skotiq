@@ -26,9 +26,16 @@ async fn hub() -> IndiSwitchDevice {
 
 /// The hub and every line the client sent the server.
 async fn hub_recording() -> (IndiSwitchDevice, Arc<std::sync::Mutex<Vec<String>>>) {
+    hub_defined_by(fixture("gemini_pbh.after.xml")).await
+}
+
+/// A switch device on a server that answers `definitions`, and every line
+/// the client sent.
+async fn hub_defined_by(
+    definitions: String,
+) -> (IndiSwitchDevice, Arc<std::sync::Mutex<Vec<String>>>) {
     let sent = Arc::new(std::sync::Mutex::new(Vec::new()));
     let server_sent = sent.clone();
-    let definitions = fixture("gemini_pbh.after.xml");
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let port = listener.local_addr().expect("address").port();
     tokio::spawn(async move {
@@ -186,4 +193,29 @@ async fn the_readings_are_read_only_switches() {
     }
     let voltage = at("Sensors: Voltage (V)");
     assert_eq!(hub.max_value(voltage).await.expect("max"), 999.0);
+}
+
+/// A number defined without its limits leaves the range to the caller's
+/// defaults; the other switches still read.
+#[tokio::test]
+async fn a_reading_without_limits_reports_no_range() {
+    let definitions = format!(
+        "{}<defNumberVector device=\"{HUB}\" name=\"BARE\" label=\"Bare\" group=\"Main\" \
+         state=\"Ok\" perm=\"ro\" timeout=\"0\">\
+         <defNumber name=\"LEVEL\" label=\"Level\" format=\"%.1f\">4.5</defNumber>\
+         </defNumberVector>\n",
+        fixture("gemini_pbh.after.xml")
+    );
+    let (hub, _) = hub_defined_by(definitions).await;
+    let names = listing(&hub).await;
+    let bare = names
+        .iter()
+        .position(|(_, name)| name == "Bare: Level")
+        .unwrap_or_else(|| panic!("no bare reading in {names:?}")) as i32;
+    assert_eq!(hub.value(bare).await.expect("value"), 4.5);
+    assert!(matches!(
+        hub.min_value(bare).await,
+        Err(skotiq_device::DriverError::NotSupported)
+    ));
+    assert_eq!(hub.max_value(4).await.expect("DEW 6 max"), 100.0);
 }
