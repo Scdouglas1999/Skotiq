@@ -9,6 +9,7 @@ description = "Runs the external plate solvers (ASTAP, astrometry.net) and reads
 
 [dependencies]
 skotiq_imaging = { path = "../imaging" }
+skotiq_process = { path = "../process" }
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true

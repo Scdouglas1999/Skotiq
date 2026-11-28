@@ -1,0 +1,17 @@
+[package]
+name = "skotiq_process"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+description = "Runs a program to its exit status inside a host whose runtime reaps every child"
+
+[dependencies]
+tracing.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+libc = "0.2"
