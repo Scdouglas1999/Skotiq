@@ -584,6 +584,41 @@ async fn final_frames_all_finish_solving_without_starting_a_recenter() {
     );
 }
 
+/// The phone check: the run's end waited two minutes for the last frames'
+/// plate solves while the phone showed the run still Running and the host
+/// logged nothing. The run says what its end waits for, only while frames
+/// are still being solved.
+#[tokio::test(start_paused = true)]
+async fn the_run_end_says_it_waits_for_the_last_frames_plate_solves() {
+    let frames: Vec<Row> = rows().into_iter().take(2).collect();
+    let mut h = Harness::with_plan_and_rows(plan(), frames.clone()).await;
+    assert!(
+        h.stage.finish_tick(&h.dispatcher).await,
+        "nothing to wait for"
+    );
+    assert_eq!(h.dispatcher.run.state.progress().message, None);
+
+    for row in &frames {
+        h.save(row).await;
+    }
+    let mut done = false;
+    for _ in 0..200 {
+        if h.stage.finish_tick(&h.dispatcher).await {
+            done = true;
+            break;
+        }
+        tokio::task::yield_now().await;
+    }
+    assert!(done, "the last frames must drain");
+    assert_eq!(
+        h.dispatcher.run.state.progress().message.as_deref(),
+        Some(
+            "Ending the run: finishing the plate solves of the last 2 frames \
+             (up to 120 s)"
+        )
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_late_drift_result_does_not_recenter_the_previous_target() {
     let mut h = Harness::new().await;

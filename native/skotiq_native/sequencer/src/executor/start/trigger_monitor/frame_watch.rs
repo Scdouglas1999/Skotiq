@@ -97,6 +97,8 @@ pub(super) struct FrameWatchStage {
     recenters_without_success: u32,
     recenter_limit_told: bool,
     pending_frames: usize,
+    /// The run's end was told it waits for the last frames' solves.
+    finish_told: bool,
     autofocus_hold_told: bool,
     /// Each target id's name and coordinates, as they were while it was
     /// current.
@@ -170,6 +172,7 @@ impl FrameWatchStage {
             recenters_without_success: 0,
             recenter_limit_told: false,
             pending_frames: 0,
+            finish_told: false,
             autofocus_hold_told: false,
             frame_targets: std::collections::HashMap::new(),
             verified_pointing: None,
@@ -222,6 +225,19 @@ impl FrameWatchStage {
             self.pending_frames -= 1;
             let verdict = self.watch.observe(&observation);
             self.report(dispatcher, &observation, &verdict);
+        }
+        if self.pending_frames > 0 && !self.finish_told {
+            self.finish_told = true;
+            let frames = match self.pending_frames {
+                1 => "frame".to_string(),
+                n => format!("{n} frames"),
+            };
+            let message = format!(
+                "Ending the run: finishing the plate solves of the last {frames} (up to {} s)",
+                super::super::run::FINAL_FRAME_ASSESSMENT_SECS
+            );
+            tracing::info!("[FRAME_WATCH] {message}");
+            dispatcher.run.state.set_message(message);
         }
         self.pending_frames == 0
     }

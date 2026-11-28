@@ -16,7 +16,7 @@ use crate::scheduling::BudgetRegistrySnapshot;
 use std::sync::atomic::AtomicU64;
 
 /// How long the last frames' plate solves may take after the plan finished.
-const FINAL_FRAME_ASSESSMENT_SECS: u64 = 120;
+pub(super) const FINAL_FRAME_ASSESSMENT_SECS: u64 = 120;
 
 /// The run's decision log. Every row is stamped with the run id.
 #[derive(Clone)]
