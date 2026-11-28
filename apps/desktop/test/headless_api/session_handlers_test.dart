@@ -418,6 +418,99 @@ void main() {
       expect(rows.single.frameType, 'darkflat');
     });
 
+    Future<Response> postFrame({
+      required String path,
+      required DateTime capturedAt,
+      bool isAccepted = true,
+    }) => translateHandlerErrors(
+      handlers.handleCreateImage(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/api/images'),
+          body: jsonEncode({
+            'filePath': path,
+            'fileName': path.split('/').last,
+            'frameType': 'light',
+            'exposureDuration': 2,
+            'capturedAt': capturedAt.toUtc().toIso8601String(),
+            'isAccepted': isAccepted,
+          }),
+        ),
+      ),
+    );
+
+    test(
+      'a kept frame a client registers tonight joins the host session list',
+      () async {
+        final earlier = DateTime.now().subtract(const Duration(seconds: 1));
+        container
+            .read(sessionImagesProvider.notifier)
+            .addImage(
+              CapturedImage(
+                id: '900',
+                filePath: '/captures/M1_R_0001.fits',
+                capturedAt: earlier,
+                settings: const ExposureSettings(
+                  exposureTime: 2,
+                  gain: 100,
+                  offset: 50,
+                ),
+                stats: const ImageStats(),
+              ),
+            );
+
+        final response = await postFrame(
+          path: '/captures/untargeted_R_0002.fits',
+          capturedAt: DateTime.now(),
+        );
+        expect(response.statusCode, HttpStatus.ok);
+        final row = (await db.select(db.capturedImages).get()).single;
+
+        expect(container.read(sessionImagesProvider).map((image) => image.id), [
+          '900',
+          '${row.id}',
+        ]);
+        expect(
+          container.read(sessionImagesProvider).last.filePath,
+          '/captures/untargeted_R_0002.fits',
+        );
+      },
+    );
+
+    test('a rejected frame or one from another night leaves the session list '
+        'alone', () async {
+      final now = DateTime.now();
+      container
+          .read(sessionImagesProvider.notifier)
+          .addImage(
+            CapturedImage(
+              id: '900',
+              filePath: '/captures/M1_R_0001.fits',
+              capturedAt: now,
+              settings: const ExposureSettings(
+                exposureTime: 2,
+                gain: 100,
+                offset: 50,
+              ),
+              stats: const ImageStats(),
+            ),
+          );
+
+      await postFrame(
+        path: '/captures/rejected.fits',
+        capturedAt: now,
+        isAccepted: false,
+      );
+      await postFrame(
+        path: '/captures/last_week.fits',
+        capturedAt: now.subtract(const Duration(days: 7)),
+      );
+
+      expect(container.read(sessionImagesProvider).map((image) => image.id), [
+        '900',
+      ]);
+    });
+
     test('a name that is no frame type record is refused', () async {
       for (final name in ['lights', 'Light', 'darkFlat']) {
         final response = await post(name);

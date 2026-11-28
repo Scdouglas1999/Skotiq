@@ -281,6 +281,20 @@ class SessionHandlers implements RouteSource {
     return jsonOk({'image': image.toJson()});
   }
 
+  /// A kept frame of tonight that a client registers here was captured by
+  /// this host's camera, so it joins this host's session list, as the host's
+  /// own captures do and as the startup seed would add it.
+  Future<void> _addToSessionFrames(SkotiqDatabase database, int id) async {
+    final row = await database.imagesDao.getImageById(id);
+    if (row == null || !row.isAccepted) return;
+    if (observingNight(row.capturedAt) != observingNight(DateTime.now())) {
+      return;
+    }
+    container
+        .read(sessionImagesProvider.notifier)
+        .addImage(capturedImageFromDbRow(row));
+  }
+
   Future<Response> handleCreateImage(Request request) async {
     _logInfo('[API] POST /api/images');
     final payload = await readJsonObject(request);
@@ -400,6 +414,8 @@ class SessionHandlers implements RouteSource {
         eccentricity: optionalDouble(payload, 'eccentricity'),
       );
     }
+
+    await _addToSessionFrames(database, id);
 
     // schedule fire-and-forget sidecar generation for the new row.
     // Skips when filePath is empty (no FITS to encode) or the file isn't
