@@ -75,7 +75,7 @@ impl GeminiFocuser {
     }
 
     fn ask_firmware(&self) -> Result<u32, DriverError> {
-        let mut last = None;
+        let mut last = String::from("no answer");
         for _ in 0..FIRMWARE_ATTEMPTS {
             match self
                 .link
@@ -83,15 +83,14 @@ impl GeminiFocuser {
             {
                 Ok(reply) => match firmware_of(&reply) {
                     Some(firmware) => return Ok(firmware),
-                    None => last = Some(format!("answered {reply:?}")),
+                    None => last = format!("answered {reply:?}"),
                 },
-                Err(e) => last = Some(e.to_string()),
+                Err(e) => last = e.to_string(),
             }
         }
         Err(DriverError::SdkError(format!(
             "No Gemini focuser answered on {}: {}",
-            self.port_name,
-            last.unwrap_or_default()
+            self.port_name, last
         )))
     }
 

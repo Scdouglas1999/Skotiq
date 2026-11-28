@@ -56,6 +56,7 @@ fn gemini_harness() {
         ("panel_lite", &lite),
         ("hub", &hub),
     ] {
-        let _ = std::fs::write(format!("{out}.{name}.log"), fake.lines().join("\n"));
+        std::fs::write(format!("{out}.{name}.log"), fake.lines().join("\n"))
+            .expect("write the transcript");
     }
 }

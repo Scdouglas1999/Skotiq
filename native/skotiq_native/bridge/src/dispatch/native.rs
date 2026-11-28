@@ -173,8 +173,15 @@ impl DeviceManager {
                 // The previous instance's disconnect only closes its port:
                 // a reconnect leaves the light and the cover as they are.
                 if let Some(old) = self.handles.remove(&info.id) {
-                    let _ = old.disconnect().await;
-                    tracing::info!("Closed the previous native flat panel for {}", info.id);
+                    match old.disconnect().await {
+                        Ok(()) => {
+                            tracing::info!("Closed the previous native flat panel for {}", info.id)
+                        }
+                        Err(e) => tracing::warn!(
+                            "Closing the previous native flat panel for {} reported {e}",
+                            info.id
+                        ),
+                    }
                 }
                 panel.connect().await.map_err(ConnectError::from_driver)?;
                 let panel: Arc<dyn skotiq_device::CoverCalibratorDriver> = panel;
@@ -185,8 +192,15 @@ impl DeviceManager {
             (NativeHandle::Switch(switch), _) => {
                 // As the panel: every output stays as it is.
                 if let Some(old) = self.handles.remove(&info.id) {
-                    let _ = old.disconnect().await;
-                    tracing::info!("Closed the previous native switch for {}", info.id);
+                    match old.disconnect().await {
+                        Ok(()) => {
+                            tracing::info!("Closed the previous native switch for {}", info.id)
+                        }
+                        Err(e) => tracing::warn!(
+                            "Closing the previous native switch for {} reported {e}",
+                            info.id
+                        ),
+                    }
                 }
                 switch.connect().await.map_err(ConnectError::from_driver)?;
                 let switch: Arc<dyn skotiq_device::SwitchDriver> = switch;

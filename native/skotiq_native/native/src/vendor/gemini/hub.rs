@@ -71,7 +71,8 @@ pub(super) fn parse_frame(payload: &str) -> Option<Frame> {
         Some(std::array::from_fn(|i| bytes[i] == b'1'))
     }
     let flag = |field: &str| bits::<1>(field).map(|[on]| on);
-    let number = |field: &str| field.parse::<f64>().ok();
+    // A field that is not a number makes the whole frame unreadable.
+    let number = |field: &str| -> Option<f64> { field.parse().ok() };
     let mode = |field: &str| field.parse::<u8>().ok().filter(|m| *m <= 2);
     Some(Frame {
         dc: bits(fields[0])?,
