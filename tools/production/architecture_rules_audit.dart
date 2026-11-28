@@ -220,6 +220,9 @@ const _rustCrates = <String, Set<String>>{
   'skotiq_frame': {},
   'skotiq_device': {'skotiq_frame'},
   'skotiq_imaging': {'skotiq_frame'},
+  // Runs a program to its exit status in a host whose runtime collects
+  // every child process.
+  'skotiq_process': {},
   'skotiq_phd2': {},
   'skotiq_updater': {},
   'skotiq_platesolve': {'skotiq_imaging'},

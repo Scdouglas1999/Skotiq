@@ -2237,6 +2237,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "skotiq_process"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "tracing",
+]
+
+[[package]]
 name = "skotiq_processing"
 version = "0.1.0"
 dependencies = [
