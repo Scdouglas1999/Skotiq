@@ -86,6 +86,32 @@ void main() {
         File('lib/src/backend/skotiq_backend.dart'),
       ];
       final implementation = readSource();
+      final roleSources = {
+        for (final source in sources) source.path: source.readAsStringSync(),
+      };
+
+      // Only the interfaces this backend implements reach its noSuchMethod;
+      // an optional capability it does not implement (callers test for it
+      // with `is`) is never called on it.
+      final header = RegExp(
+        r'class (\w+)\b[^{;]*?\bimplements\b([^{]*)\{',
+        dotAll: true,
+      );
+      Iterable<String> implementedBy(String text, String name) => [
+        for (final match in header.allMatches(text))
+          if (match.group(1) == name)
+            ...RegExp(r'\w+').allMatches(match.group(2)!).map((m) => m[0]!),
+      ];
+      final implemented = <String>{};
+      final pending = implementedBy(implementation, backendName).toList();
+      while (pending.isNotEmpty) {
+        final name = pending.removeLast();
+        if (!implemented.add(name)) continue;
+        for (final text in roleSources.values) {
+          pending.addAll(implementedBy(text, name));
+        }
+      }
+      expect(implemented, contains('SkotiqBackend'));
 
       // An abstract member: a declaration at class-member indent that ends
       // in `;` with no body. Fields and constructors of the data classes
@@ -97,13 +123,13 @@ void main() {
       );
       final missing = <String>[];
       var abstractMembers = 0;
-      for (final source in sources) {
-        final text = source.readAsStringSync();
+      for (final text in roleSources.values) {
         for (final interface in RegExp(
           r'abstract (?:interface )?class (\w+)[^{]*\{(.*?)^\}',
           multiLine: true,
           dotAll: true,
         ).allMatches(text)) {
+          if (!implemented.contains(interface.group(1))) continue;
           for (final match in member.allMatches(interface.group(2)!)) {
             final returnType = match.group(1)!.trim();
             final name = match.group(2)!;
