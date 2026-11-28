@@ -832,8 +832,10 @@ class RoutingMatrixNotifier extends AsyncNotifier<NotificationRoutingMatrix>
     with _SerializedAsyncWrites<NotificationRoutingMatrix> {
   @override
   Future<NotificationRoutingMatrix> build() async {
+    // Watched: a linked client or a script that writes the row over the API
+    // changes the routing the host sends with.
+    final dao = ref.watch(settingsDaoProvider);
     await ref.read(legacyNotificationCredentialsProvider.future);
-    final dao = ref.read(settingsDaoProvider);
     final raw = await dao.read(StoreSettings.notificationRouting);
     if (raw == null) return NotificationRoutingMatrix.defaults();
     try {
