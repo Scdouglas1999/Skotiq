@@ -705,9 +705,11 @@ void main() {
       expect(response.statusCode, 400);
       final body = await bodyOf(response);
       expect(body['code'], 'depthlock_invalid_request');
+      // No header solution, no recorded solve, and this host's solver cannot
+      // run: the refusal names the frame and the solver's reason.
       expect(
-        body['message'] ?? body['error'],
-        contains('DepthLock requires a celestial TAN reference'),
+        body['message'],
+        contains('could not plate-solve x.fits to anchor the region'),
       );
     });
 

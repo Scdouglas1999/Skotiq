@@ -132,6 +132,12 @@ class _DepthLockRegionCommitHostState
             ),
           );
       scope.ensureCurrent('the host was anchoring the region');
+      final int? solvedRow = anchored.capturedImageId;
+      // The host may have just solved the frame and kept the solve on its
+      // row; the overlay reads that row to draw saved goals over the frame.
+      if (solvedRow != null) {
+        ref.invalidate(capturedImageWcsProvider(solvedRow));
+      }
       final masters = _masterChoices(anchored);
       var definition = editTarget == null
           ? anchored.definition

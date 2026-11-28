@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
+import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
 import '../backend/roles/depthlock_backend.dart';
 import '../backend/roles/host_data/calibration_library.dart';
@@ -10,22 +13,26 @@ import '../models/calibration/calibration_library_models.dart';
 import '../models/depthlock/depthlock_anchor.dart';
 import '../models/depthlock/depthlock_models.dart';
 import '../models/imaging/gnomonic_projection.dart';
-import 'wcs/plate_solve_data_from_result.dart' show solvedWcsFromStored;
+import 'wcs/plate_solve_data_from_result.dart'
+    show solvedWcsFromResult, solvedWcsFromStored;
 
 /// The imaging host's side of [DepthLockAnchor]: anchors a region on a frame
 /// from this process's own record of it.
 ///
 /// The reference geometry comes from the file's own header when it carries an
 /// undistorted TAN solution, which is the frame's own statement about where
-/// it was pointing, and from the plate solve recorded on the frame's
-/// `captured_images` row when the header has none.
+/// it was pointing, then from the plate solve recorded on the frame's
+/// `captured_images` row, and when neither exists the host plate-solves the
+/// frame itself (the solve is kept on the frame's row when it has one).
 final class LocalDepthLockAnchor implements DepthLockAnchor {
   LocalDepthLockAnchor({
     required DepthLockBackend Function() backend,
     required ImagesDao Function() images,
     required CalibrationLibrary Function() calibrationLibrary,
     required Future<String> Function() activeProfileId,
-  }) : _backend = backend,
+    required Future<PlateSolveResult?> Function(String path) solveFrame,
+  }) : _solveFrame = solveFrame,
+       _backend = backend,
        _images = images,
        _calibrationLibrary = calibrationLibrary,
        _activeProfileId = activeProfileId;
@@ -37,9 +44,13 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   /// The active equipment profile's id, or empty.
   final Future<String> Function() _activeProfileId;
 
+  /// Plate-solves a frame on this host. Null when the solve was given up
+  /// before it started.
+  final Future<PlateSolveResult?> Function(String path) _solveFrame;
+
   @override
   Future<DepthLockAnchoredGoal> anchor(DepthLockAnchorRequest request) async {
-    final String path = request.framePath;
+    final String path = await _pinnedFrame(request.framePath);
     final backend = _backend();
     final DepthLockReferenceInfo info = await backend.inspectDepthLockReference(
       path,
@@ -67,16 +78,10 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
     }
 
     final DbCapturedImage? row = await _row(request);
-    final ReferenceGeometry? geometry =
+    final ReferenceGeometry geometry =
         info.geometry ??
-        await _recordedGeometry(row, width: info.width, height: info.height);
-    if (geometry == null) {
-      throw DepthLockAnchorRefusal(
-        info.geometryIssue ??
-            'This frame carries no usable astrometry, so the region cannot be '
-                'anchored on the sky. Plate-solve the sub and try again.',
-      );
-    }
+        await _recordedGeometry(row, width: info.width, height: info.height) ??
+        await _solvedGeometry(path, width: info.width, height: info.height);
     final AcquisitionSettings? acquisition = info.acquisition;
     if (info.acquisitionIssue != null || acquisition == null) {
       throw DepthLockAnchorRefusal(
@@ -103,7 +108,7 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
       masters: masters.set,
       mastersIssue: masters.issue,
       definition: DepthLockGoalDefinition(
-        label: p.basenameWithoutExtension(path),
+        label: p.basenameWithoutExtension(request.framePath),
         projectId: request.projectId,
         targetId: row?.targetId?.toString() ?? '',
         profileId: await _activeProfileId(),
@@ -166,6 +171,75 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
       sip: distortion?.sip,
     );
     return wcs == null ? null : depthLockReferenceFromSolvedWcs(wcs);
+  }
+
+  /// The frame's own plate solve, made now on this host.
+  Future<ReferenceGeometry> _solvedGeometry(
+    String path, {
+    required int width,
+    required int height,
+  }) async {
+    final String name = p.basename(path);
+    final PlateSolveResult? result;
+    try {
+      result = await _solveFrame(path);
+    } catch (error) {
+      throw DepthLockAnchorRefusal(
+        'The imaging host could not plate-solve $name to anchor the region: '
+        '${userFacingError(error)}',
+      );
+    }
+    if (result == null) {
+      throw DepthLockAnchorRefusal(
+        'The plate solve of $name was given up before it started. Mark the '
+        'region again.',
+      );
+    }
+    if (!result.success) {
+      throw DepthLockAnchorRefusal(
+        'The imaging host could not plate-solve $name to anchor the region: '
+        '${result.error ?? 'the solver found no solution.'}',
+      );
+    }
+    final SolvedWcs? wcs = solvedWcsFromResult(
+      result,
+      imageWidth: width,
+      imageHeight: height,
+    );
+    final ReferenceGeometry? geometry = wcs == null
+        ? null
+        : depthLockReferenceFromSolvedWcs(wcs);
+    if (geometry == null) {
+      throw DepthLockAnchorRefusal(
+        'The plate solve of $name gives no usable sky geometry (a field '
+        'within 5° of a celestial pole cannot anchor a goal).',
+      );
+    }
+    return geometry;
+  }
+
+  /// The live view writes every frame over one file per camera, so a goal
+  /// anchored on it would name a file that changes under it. That frame is
+  /// copied first, beside the scratch frames, and the copy is the reference.
+  static Future<String> _pinnedFrame(String path) async {
+    final String folder = p.dirname(path);
+    final String name = p.basename(path);
+    if (p.basename(folder) != 'scratch_frames' ||
+        !name.startsWith('liveview_')) {
+      return path;
+    }
+    final pinned = Directory(p.join(p.dirname(folder), 'depthlock_references'));
+    await pinned.create(recursive: true);
+    final String stamp = DateTime.now()
+        .toUtc()
+        .millisecondsSinceEpoch
+        .toString();
+    final String copy = p.join(
+      pinned.path,
+      '${p.basenameWithoutExtension(name)}_$stamp${p.extension(name)}',
+    );
+    await File(path).copy(copy);
+    return copy;
   }
 
   static Future<SkyRectangle> _sky(

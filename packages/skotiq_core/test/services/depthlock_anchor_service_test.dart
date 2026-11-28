@@ -2,6 +2,9 @@
 // record of the frame: the header's TAN solution first, else the plate solve
 // recorded on the frame's row. A client names only the frame and the boxes.
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +22,30 @@ class _MockCalibrationLibrary extends Mock implements CalibrationLibrary {}
 
 const _structure = DepthLockPixelRect(x0: 100, y0: 100, x1: 900, y1: 700);
 const _background = DepthLockPixelRect(x0: 1000, y0: 100, x1: 1400, y1: 400);
+
+PlateSolveResult _solve({bool success = true}) => PlateSolveResult(
+  success: success,
+  ra: success ? 83.82 : 0,
+  dec: success ? -5.39 : 0,
+  rotation: 0,
+  pixelScale: success ? 0.72 : 0,
+  fieldWidth: 0.8,
+  fieldHeight: 0.6,
+  solveTimeSecs: 2,
+  error: success ? null : 'The solver found no solution.',
+  cd11: 0,
+  cd12: 0,
+  cd21: 0,
+  cd22: 0,
+  sipAOrder: 0,
+  sipBOrder: 0,
+  sipACoeffs: Float64List(0),
+  sipBCoeffs: Float64List(0),
+  sipApOrder: 0,
+  sipBpOrder: 0,
+  sipApCoeffs: Float64List(0),
+  sipBpCoeffs: Float64List(0),
+);
 
 DepthLockReferenceInfo _info({
   ReferenceGeometry? geometry,
@@ -44,6 +71,8 @@ void main() {
   late _MockCalibrationLibrary library;
   late ProviderContainer container;
   final referenced = <ReferenceGeometry>[];
+  final solved = <String>[];
+  late PlateSolveResult? solveAnswer;
 
   setUpAll(() {
     registerFallbackValue(depthLockDefinitionFixture().reference);
@@ -57,6 +86,8 @@ void main() {
     backend = _MockDepthLockBackend();
     library = _MockCalibrationLibrary();
     referenced.clear();
+    solved.clear();
+    solveAnswer = _solve();
     when(
       () => backend.depthLockSkyRectangle(
         reference: any(named: 'reference'),
@@ -92,6 +123,10 @@ void main() {
         depthLockBackendProvider.overrideWithValue(backend),
         calibrationLibraryProvider.overrideWithValue(library),
         activeProfileProvider.overrideWith((ref) => Stream.value(null)),
+        depthLockFrameSolverProvider.overrideWithValue((path) async {
+          solved.add(path);
+          return solveAnswer;
+        }),
       ],
     );
     addTearDown(() async {
@@ -274,5 +309,103 @@ void main() {
       decoded.masters?.dark?.record.filePath,
       '/host/masters/dark_300s.fits',
     );
+  });
+
+  test('a saved frame nobody solved is solved on the host and anchors on '
+      'that solve', () async {
+    const path = '/host/PhoneCaptures/snapshot_0004.fits';
+    final id = await insertFrame(path);
+    when(
+      () => backend.inspectDepthLockReference(path),
+    ).thenAnswer((_) async => _info());
+
+    final anchored = await anchor(path);
+
+    expect(solved, [path]);
+    expect(anchored.capturedImageId, id);
+    expect(anchored.definition.reference.crval1, closeTo(83.82, 1e-9));
+    expect(anchored.definition.reference.crval2, closeTo(-5.39, 1e-9));
+    expect(anchored.definition.reference.pixelScaleArcsec, closeTo(0.72, 1e-6));
+  });
+
+  test('a scratch frame with no row is solved on the host too', () async {
+    const path = '/host/data/scratch_frames/capture_1795752000000.fits';
+    when(
+      () => backend.inspectDepthLockReference(path),
+    ).thenAnswer((_) async => _info());
+
+    final anchored = await anchor(path);
+
+    expect(solved, [path]);
+    expect(anchored.capturedImageId, isNull);
+    expect(anchored.definition.reference.crval1, closeTo(83.82, 1e-9));
+  });
+
+  test('a frame the host cannot solve says why', () async {
+    solveAnswer = _solve(success: false);
+    when(
+      () => backend.inspectDepthLockReference(any()),
+    ).thenAnswer((_) async => _info());
+
+    await expectLater(
+      anchor('/host/data/scratch_frames/capture_1.fits'),
+      throwsA(
+        isA<DepthLockAnchorRefusal>().having(
+          (r) => r.message,
+          'message',
+          allOf(
+            contains('capture_1.fits'),
+            contains('The solver found no solution.'),
+          ),
+        ),
+      ),
+    );
+  });
+
+  test('a solved row is not solved again', () async {
+    const path = '/host/lights/solved.fits';
+    final id = await insertFrame(path);
+    await db.imagesDao.updatePlateSolveResult(
+      id,
+      solvedRa: 1,
+      solvedDec: 20,
+      solvedRotation: 0,
+      solvedPixelScale: 1.1,
+    );
+    when(
+      () => backend.inspectDepthLockReference(path),
+    ).thenAnswer((_) async => _info());
+    await anchor(path);
+    expect(solved, isEmpty);
+  });
+
+  test('the reused live-view frame is copied before it is anchored', () async {
+    final root = await Directory.systemTemp.createTemp('depthlock_anchor_');
+    addTearDown(() => root.delete(recursive: true));
+    final scratch = Directory('${root.path}/scratch_frames')..createSync();
+    final live = File('${scratch.path}/liveview_sim_camera.fits')
+      ..writeAsBytesSync([1, 2, 3, 4]);
+    final inspected = <String>[];
+    when(() => backend.inspectDepthLockReference(any())).thenAnswer((
+      invocation,
+    ) async {
+      inspected.add(invocation.positionalArguments.first as String);
+      return _info();
+    });
+
+    final anchored = await anchor(live.path);
+
+    final reference = anchored.definition.referencePath;
+    expect(reference, isNot(live.path));
+    expect(
+      reference,
+      startsWith('${root.path}/depthlock_references/liveview_sim_camera_'),
+    );
+    expect(File(reference).readAsBytesSync(), [1, 2, 3, 4]);
+    // The copy is what was read and solved, so the frozen geometry and the
+    // goal's reference path describe the same frame.
+    expect(inspected, [reference]);
+    expect(solved, [reference]);
+    expect(anchored.definition.label, 'liveview_sim_camera');
   });
 }

@@ -132,14 +132,13 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
                 'marked here is the one the stack is accumulating.'
             : null)
         : isStackReference
-            // The exact frame the stack is registered to, and the exact remedy.
             ? 'The live stack\'s reference sub ${p.basename(path)} has no plate '
-                'solve; solve it or open a solved sub. DepthLock will still use '
-                'the WCS in the file\'s own header if it carries one.'
-            : 'Skotiq has no plate solve on record for this frame. DepthLock '
-                'will use the WCS in the file\'s own header if it has one; '
-                'otherwise plate-solve the sub first. Saved goals are only drawn '
-                'over a solved frame.',
+                'solve on record yet. When you mark a region, the imaging host '
+                'uses the file\'s own header solution or plate-solves the sub.'
+            : 'Skotiq has no plate solve on record for this frame yet. When you '
+                'mark a region, the imaging host uses the file\'s own header '
+                'solution or plate-solves the frame. Saved goals are drawn over '
+                'a solved frame.',
   );
 });
 
@@ -350,8 +349,9 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
             '${p.basename(referencePath)}, the sub the stack is aligned to'
             '${wcs == null ? ', through its own header solution' : ''}.'
         : 'Neither Skotiq nor the file\'s header has a plate solve for '
-            'the stack\'s reference sub ${p.basename(referencePath)}, so '
-            'a region cannot be anchored yet. Solve that sub.',
+            'the stack\'s reference sub ${p.basename(referencePath)} yet. '
+            'When you mark a region, the imaging host plate-solves that sub '
+            'to anchor it.',
   );
 });
 
