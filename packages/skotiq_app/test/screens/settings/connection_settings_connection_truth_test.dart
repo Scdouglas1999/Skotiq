@@ -258,7 +258,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.widgetWithText(SkotiqButton, 'Disconnect').first);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Desconectar').first);
     await tester.pumpAndSettle();
 
     expect(find.text('\u00BFDesconectar del servidor?'), findsOneWidget);

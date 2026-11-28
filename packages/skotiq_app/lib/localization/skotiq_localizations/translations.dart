@@ -220,6 +220,70 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDisconnectTitle': 'Disconnect from Server?',
     'connectionDisconnectBody':
         'You will return to the connection screen where you can connect to a different server.',
+    'connectionDescription': 'Server connection settings',
+    'connectionNotLinkedDemo': 'Not linked: simulated equipment on this phone',
+    'connectionNotConnected': 'Not connected',
+    'connectionLocal': 'Local',
+    'connectionLocalMode': 'Local Mode',
+    'connectionServerStatus': 'Server status',
+    'connectionStatusRow': 'Connection status',
+    'connectionServerAddress': 'Server address',
+    'connectionServerAddressDesc':
+        'Current host and port for this Skotiq server',
+    'connectionConnectToServer': 'Connect to Server',
+    'connectionDisconnectDesc':
+        'Return to connection screen to connect to a different server',
+    'connectionConnectDesc': 'Open connection screen to connect to a server',
+    'connectionDisconnectBlocked': 'Disconnect blocked: {error}',
+    'connectionWorkLocally': 'Work locally',
+    'connectionWorkLocallyDesc':
+        'Drive the equipment attached to this computer instead of a remote server',
+    'connectionDiscovery': 'Discovery',
+    'connectionConfigure': 'Configure',
+    'connectionIndiAddress': 'INDI server address',
+    'connectionIndiAddressDesc':
+        'host and port used for INDI discovery',
+    'connectionIndiOnStartup': 'Query INDI on startup',
+    'connectionIndiOnStartupDesc':
+        'Include the configured INDI server in automatic startup discovery',
+    'connectionAlpacaAddress': 'Alpaca server address',
+    'connectionAlpacaAddressDesc':
+        'host and port used for Alpaca discovery',
+    'connectionAlpacaOnStartup': 'Query Alpaca on startup',
+    'connectionAlpacaOnStartupDesc':
+        'Include the configured Alpaca server in automatic startup discovery',
+    'connectionQhy': 'Look for QHY cameras',
+    'connectionQhyLinked':
+        'Set on the imaging host. Turn off if its device scan crashes or hangs in the QHY SDK.',
+    'connectionQhyNoSdk':
+        'The QHY SDK is not installed on this computer, so scans find no QHY devices either way.',
+    'connectionQhyDesc':
+        'Turn off if a device scan crashes or hangs in the QHY SDK. QHY cameras and filter wheels then stay out of scans.',
+    'connectionRemoteFeatures': 'Remote features',
+    'connectionRefreshHost': 'Refresh host settings',
+    'connectionRefreshHostDesc':
+        'Reload this screen from the connected Skotiq host',
+    'connectionRefreshingHost': 'Refreshing the host settings…',
+    'connectionHostRefreshed': 'Host settings refreshed',
+    'connectionRefreshFailed': 'Refresh failed: {error}',
+    'connectionThisDeviceCapabilities': 'This device capabilities',
+    'connectionPlatformCapabilities': 'Platform capabilities',
+    'connectionThisDevicePlatform':
+        'This device: {platform} (not the imaging host)',
+    'connectionCurrentPlatform': 'Current platform: {platform}',
+    'connectionDriverSupportNote':
+        'Driver support shown is for this device. The imaging host may support different drivers.',
+    'connectionDriverAvailable': 'Available',
+    'connectionDriverGated': 'Capability-gated',
+    'connectionDriverUnsupported': 'Unsupported',
+    'linkStatusConnected': 'Connected',
+    'linkStatusNotAnswering': 'Not answering',
+    'linkStatusConnecting': 'Connecting...',
+    'linkStatusReconnecting': 'Reconnecting...',
+    'linkStatusServerOffline': 'Server unreachable',
+    'linkStatusError': 'Connection error',
+    'linkStatusDisconnected': 'Disconnected',
+    'linkStatusDemoRig': 'Demo rig',
     'settingsAbout': 'About',
     'settingsAnnotations': 'Annotations',
     'settingsAppearance': 'Appearance',
@@ -1979,6 +2043,73 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDisconnectTitle': '\u00BFDesconectar del servidor?',
     'connectionDisconnectBody':
         'Volver\u00E1s a la pantalla de conexi\u00F3n, donde puedes conectarte a otro servidor.',
+    'connectionDescription': 'Ajustes de la conexión con el servidor',
+    'connectionNotLinkedDemo': 'Sin vincular: equipo simulado en este teléfono',
+    'connectionNotConnected': 'Sin conexión',
+    'connectionLocal': 'Local',
+    'connectionLocalMode': 'Modo local',
+    'connectionServerStatus': 'Estado del servidor',
+    'connectionStatusRow': 'Estado de la conexión',
+    'connectionServerAddress': 'Dirección del servidor',
+    'connectionServerAddressDesc':
+        'Equipo y puerto actuales de este servidor de Skotiq',
+    'connectionConnectToServer': 'Conectar con un servidor',
+    'connectionDisconnectDesc':
+        'Vuelve a la pantalla de conexión para conectar con otro servidor',
+    'connectionConnectDesc':
+        'Abre la pantalla de conexión para conectar con un servidor',
+    'connectionDisconnectBlocked': 'No se pudo desconectar: {error}',
+    'connectionWorkLocally': 'Trabajar en local',
+    'connectionWorkLocallyDesc':
+        'Controla el equipo conectado a este ordenador en lugar de un servidor remoto',
+    'connectionDiscovery': 'Descubrimiento',
+    'connectionConfigure': 'Configurar',
+    'connectionIndiAddress': 'Dirección del servidor INDI',
+    'connectionIndiAddressDesc':
+        'equipo y puerto para descubrir dispositivos INDI',
+    'connectionIndiOnStartup': 'Consultar INDI al iniciar',
+    'connectionIndiOnStartupDesc':
+        'Incluye el servidor INDI configurado en el descubrimiento automático al iniciar',
+    'connectionAlpacaAddress': 'Dirección del servidor Alpaca',
+    'connectionAlpacaAddressDesc':
+        'equipo y puerto para descubrir dispositivos Alpaca',
+    'connectionAlpacaOnStartup': 'Consultar Alpaca al iniciar',
+    'connectionAlpacaOnStartupDesc':
+        'Incluye el servidor Alpaca configurado en el descubrimiento automático al iniciar',
+    'connectionQhy': 'Buscar cámaras QHY',
+    'connectionQhyLinked':
+        'Se ajusta en el ordenador de captura. Desactívalo si su búsqueda de dispositivos se bloquea o falla en el SDK de QHY.',
+    'connectionQhyNoSdk':
+        'El SDK de QHY no está instalado en este ordenador, así que las búsquedas no encuentran dispositivos QHY de ninguna forma.',
+    'connectionQhyDesc':
+        'Desactívalo si una búsqueda de dispositivos se bloquea o falla en el SDK de QHY. Las cámaras y ruedas de filtros QHY quedan entonces fuera de las búsquedas.',
+    'connectionRemoteFeatures': 'Funciones remotas',
+    'connectionRefreshHost': 'Actualizar los ajustes del ordenador de captura',
+    'connectionRefreshHostDesc':
+        'Vuelve a cargar esta pantalla desde el ordenador de captura conectado',
+    'connectionRefreshingHost':
+        'Actualizando los ajustes del ordenador de captura\u2026',
+    'connectionHostRefreshed':
+        'Ajustes del ordenador de captura actualizados',
+    'connectionRefreshFailed': 'No se pudo actualizar: {error}',
+    'connectionThisDeviceCapabilities': 'Funciones de este dispositivo',
+    'connectionPlatformCapabilities': 'Funciones de la plataforma',
+    'connectionThisDevicePlatform':
+        'Este dispositivo: {platform} (no el ordenador de captura)',
+    'connectionCurrentPlatform': 'Plataforma actual: {platform}',
+    'connectionDriverSupportNote':
+        'La compatibilidad de controladores es la de este dispositivo. El ordenador de captura puede admitir otros.',
+    'connectionDriverAvailable': 'Disponible',
+    'connectionDriverGated': 'Según capacidad',
+    'connectionDriverUnsupported': 'No compatible',
+    'linkStatusConnected': 'Conectado',
+    'linkStatusNotAnswering': 'Sin respuesta',
+    'linkStatusConnecting': 'Conectando...',
+    'linkStatusReconnecting': 'Reconectando...',
+    'linkStatusServerOffline': 'Servidor inaccesible',
+    'linkStatusError': 'Error de conexión',
+    'linkStatusDisconnected': 'Desconectado',
+    'linkStatusDemoRig': 'Equipo de demostración',
     'settingsAbout': 'Acerca de',
     'settingsAnnotations': 'Anotaciones',
     'settingsAppearance': 'Apariencia',

@@ -205,7 +205,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Connection status',
     'Current host and port for this Skotiq server',
     'Discovery',
-    'Drive the equipment attached to this computer instead of',
+    'Drive the equipment attached to this computer instead of a remote server',
     'Include the configured Alpaca server in automatic startup discovery',
     'Include the configured INDI server in automatic startup discovery',
     'INDI server address',
@@ -914,7 +914,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   },
   'connection': {
     'Current host and port for this Skotiq server': 'Server address',
-    'Drive the equipment attached to this computer instead of': 'Work locally',
+    'Drive the equipment attached to this computer instead of a remote server':
+        'Work locally',
     'Include the configured Alpaca server in automatic startup discovery':
         'Query Alpaca on startup',
     'Include the configured INDI server in automatic startup discovery':
