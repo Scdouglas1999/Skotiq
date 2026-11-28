@@ -146,6 +146,18 @@ void main() {
     },
   );
 
+  test(
+    'a search out of attempts reports the last brightness it measured',
+    () async {
+      final panel = _Panel(aduPerBrightnessSecond: 180);
+      final result = await _run(panel, startBrightness: 40, maxIterations: 1);
+
+      expect(result.success, isFalse);
+      expect(result.panelBrightness, 40);
+      expect(result.adu, closeTo(500 + 180 * 40, 1));
+    },
+  );
+
   test('a panel that fails to light stops the run', () async {
     final panel = _Panel(aduPerBrightnessSecond: 180);
     final result = await panel.calibrateFilterWithPanel(

@@ -45,12 +45,16 @@ extension FlatWizardPanelCalibration on FlatWizardService {
     var brightAbove = top + 1;
     final readings = <int, double>{};
     var used = 0;
+    // The last brightness measured and its level, for a search that runs out
+    // of attempts.
+    late int lastBrightness;
+    late double lastAdu;
 
     FlatResult stopped(FlatResult base) =>
         base.copyWith(panelBrightness: brightness);
 
     while (used < attempts) {
-      if (cancelToken?.isCancelled ?? false) {
+      if (cancelToken != null && cancelToken.isCancelled) {
         return stopped(_cancelledResult(filter, exposure, used));
       }
       try {
@@ -81,13 +85,15 @@ extension FlatWizardPanelCalibration on FlatWizardService {
       final failure = _testFrameFailure(filter, exposure, used, adu, outcome);
       if (failure != null) {
         return stopped(
-          failure.cancelled || (cancelToken?.isCancelled ?? false)
+          failure.cancelled || (cancelToken != null && cancelToken.isCancelled)
               ? _cancelledResult(filter, exposure, used)
               : failure,
         );
       }
       final measured = adu!;
       readings[brightness] = measured;
+      lastBrightness = brightness;
+      lastAdu = measured;
       onProgress?.call(used, exposure, measured, brightness);
 
       final error = ((measured - targetAdu).abs() / targetAdu) * 100;
@@ -224,10 +230,10 @@ extension FlatWizardPanelCalibration on FlatWizardService {
     return FlatResult(
       filter: filter,
       exposure: exposure,
-      adu: readings[brightness] ?? 0,
+      adu: lastAdu,
       success: false,
       iterations: used,
-      panelBrightness: brightness,
+      panelBrightness: lastBrightness,
       errorMessage: FlatWizardService.notConvergedMessage(attempts),
     );
   }
