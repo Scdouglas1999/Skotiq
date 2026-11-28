@@ -595,6 +595,38 @@ mod run_lifecycle_tests {
     use crate::api::sequencer::lifecycle::api_sequencer_start;
     use crate::state::get_state;
 
+    /// A run reads the host's site through the device layer, as each step
+    /// starts, so a frame's database row and its FITS header get the same
+    /// altitude; a clear leaves the run on the last site it had.
+    #[tokio::test]
+    async fn a_run_reads_the_hosts_site_through_the_device_layer() {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let previous = get_state().get_observer_location().ok().flatten();
+        let site = |latitude, longitude| {
+            Some(crate::storage::ObserverLocation {
+                latitude,
+                longitude,
+                elevation: 30.0,
+            })
+        };
+        get_state()
+            .set_observer_location(site(41.5, -71.25))
+            .expect("test site should be settable");
+
+        let run_site = skotiq_sequencer::RunSite::new(super::create_unified_device_ops());
+        assert_eq!(run_site.read(), Some((41.5, -71.25)));
+
+        get_state()
+            .set_observer_location(site(-33.9, 18.4))
+            .expect("test site should be settable");
+        assert_eq!(run_site.read(), Some((-33.9, 18.4)));
+
+        get_state().set_observer_location(None).expect("clears");
+        assert_eq!(run_site.read(), Some((-33.9, 18.4)));
+
+        let _ = get_state().set_observer_location(previous);
+    }
+
     #[tokio::test]
     async fn standalone_flip_ownership_rejects_competing_sequence_and_flip() {
         let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
