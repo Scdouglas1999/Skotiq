@@ -64,8 +64,13 @@ extension FlatWizardRemoteOps on FlatWizardNotifier {
     _pendingHostStart = request;
     _cancelToken = null;
     try {
+      // The host runs what this screen shows, so the light source travels
+      // as chosen here, never left for the host to work out.
+      final draft = state.copyWith(
+        globalSettings: state.globalSettings.copyWith(lightSource: lightSource),
+      );
       final snapshot = await host.startFlatWizardRun(
-        flatWizardStateWire(state),
+        flatWizardStateWire(draft),
       );
       if (!mounted || !identical(_pendingHostStart, request)) return;
       if (_hostSnapshotRevision == revision) {

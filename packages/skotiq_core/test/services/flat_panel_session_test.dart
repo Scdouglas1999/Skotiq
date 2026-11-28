@@ -7,12 +7,12 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 
 class _FakePanel implements FlatPanel {
-  _FakePanel({this.cover = CoverStatus.open, this.readsToSettle = 2});
+  _FakePanel({this.cover = CoverStatus.open});
 
   CoverStatus cover;
   CalibratorStatus light = CalibratorStatus.off;
   int brightness = 0;
-  final int readsToSettle;
+  static const int readsToSettle = 2;
   final List<String> commands = [];
   CoverStatus? _coverTarget;
   CalibratorStatus? _lightTarget;

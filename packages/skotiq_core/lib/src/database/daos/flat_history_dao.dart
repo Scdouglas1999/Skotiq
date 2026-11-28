@@ -28,18 +28,27 @@ class FlatHistoryDao extends DatabaseAccessor<SkotiqDatabase>
     return query.get();
   }
 
-  /// Get suggested starting exposure based on historical data
-  /// Returns average of last N successful calibrations for this filter
+  /// How many recent calibrations a suggested exposure averages.
+  static const int suggestionSampleSize = 5;
+
+  /// Suggested starting exposure: the average of the last few calibrations
+  /// for this filter taken without the driven panel. Panel rows hold the
+  /// panel's own exposure and are read with [findMostRecentMatch].
   Future<double?> getSuggestedExposure({
     required String filterName,
     int? equipmentProfileId,
-    int sampleSize = 5,
+    int sampleSize = suggestionSampleSize,
   }) async {
-    final entries = await getRecentCalibrations(
-      filterName: filterName,
-      equipmentProfileId: equipmentProfileId,
-      limit: sampleSize,
-    );
+    final query = select(flatHistory)
+      ..where(
+        (t) => t.filterName.equals(filterName) & t.panelBrightness.isNull(),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
+      ..limit(sampleSize);
+    if (equipmentProfileId != null) {
+      query.where((t) => t.equipmentProfileId.equals(equipmentProfileId));
+    }
+    final entries = await query.get();
 
     if (entries.isEmpty) return null;
 

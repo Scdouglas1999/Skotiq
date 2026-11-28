@@ -52,6 +52,8 @@ extension FlatWizardRun on FlatWizardNotifier {
     _running = true;
     final cancelToken = FlatCancelToken();
     _cancelToken = cancelToken;
+    FlatPanelSession? panelSession;
+    var leaveCoverClosed = false;
 
     try {
       // Snapshot the global settings ONCE. The settings panel stays editable
@@ -149,6 +151,24 @@ extension FlatWizardRun on FlatWizardNotifier {
       final runMode = state.mode;
       final runTwilightMode = state.twilightMode;
 
+      // Quick and batch flats are lit by the light source; sky flats by the
+      // sky, and they never touch the panel.
+      final FlatPanel? panel;
+      if (runMode != FlatWizardMode.skyFlats &&
+          lightSource == FlatLightSource.panel) {
+        panel = ref.read(flatPanelProvider);
+        if (panel == null) {
+          setErrorMessage(
+            'No flat panel is connected. Connect it in Equipment, or choose '
+            '"Light already on".',
+          );
+          return;
+        }
+      } else {
+        panel = null;
+      }
+      leaveCoverClosed = runSettings.leaveCoverClosed;
+
       // Resolve camera defaults once, then validate every filter override before
       // any capture. Each immutable result drives tuning, capture and metadata.
       final baseConfig = await ref
@@ -206,6 +226,7 @@ extension FlatWizardRun on FlatWizardNotifier {
         statusMessage: 'Initializing...',
         aduHistory: const [],
         currentFrameIndex: 0,
+        panel: panel == null ? null : FlatPanelView(name: panel.name),
       );
 
       // Base save path with optional date subfolder.
@@ -230,7 +251,24 @@ extension FlatWizardRun on FlatWizardNotifier {
       // message surfaced to the operator.
       String? haltError;
 
+      if (panel != null) {
+        final session = FlatPanelSession(
+          panel,
+          onChanged: (view) {
+            if (mounted) state = state.copyWith(panel: view);
+          },
+        );
+        panelSession = session;
+        setStatusMessage('Preparing ${panel.name}...');
+        try {
+          await session.prepare(cancelled: () => cancelToken.isCancelled);
+        } on FlatPanelException catch (e) {
+          haltError = '${e.message} Run stopped.';
+        }
+      }
+
       for (final queued in queue) {
+        if (haltError != null) break;
         if (cancelToken.isCancelled) {
           cancelled = true;
           break;
@@ -289,7 +327,45 @@ extension FlatWizardRun on FlatWizardNotifier {
             filterSetting.maxExposureOverride ?? runSettings.maxExposure;
 
         final FlatResult calibration;
-        if (runMode == FlatWizardMode.skyFlats) {
+        if (panelSession != null) {
+          calibration = await flatService.calibrateFilterWithPanel(
+            deviceId: cameraId,
+            filter: filterSetting.label,
+            gain: config.gain,
+            offset: config.offset,
+            targetAdu: targetAdu,
+            tolerance: tolerance,
+            minExposure: minExp,
+            maxExposure: maxExp,
+            panelExposure: runSettings.panelExposure,
+            maxBrightness: panelSession.maxBrightness,
+            startBrightness: _learnedBrightness(
+              filterSetting,
+              runSettings.panelExposure,
+            ),
+            setBrightness: panelSession.setBrightness,
+            binX: config.binX,
+            binY: config.binY,
+            cancelToken: cancelToken,
+            onProgress: (iteration, exposure, adu, brightness) {
+              addAduMeasurement(exposure, adu);
+              updateFilterCalibration(idx, exposure, adu);
+              updateFilterPanelResult(idx, brightness: brightness);
+              setStatusMessage(
+                '${filterSetting.label}: brightness $brightness, '
+                '${QuantityFormat.exposure(exposure, space: false)}, '
+                'ADU ${adu.toStringAsFixed(0)}',
+              );
+            },
+          );
+          updateFilterPanelResult(
+            idx,
+            brightness: calibration.panelBrightness,
+            note: calibration.success
+                ? calibration.note
+                : calibration.errorMessage,
+          );
+        } else if (runMode == FlatWizardMode.skyFlats) {
           calibration = await flatService.calibrateFilterWithRateTracking(
             deviceId: cameraId,
             filter: filterSetting.label,
@@ -623,6 +699,8 @@ extension FlatWizardRun on FlatWizardNotifier {
             exposure: calibration.exposure,
             adu: calibration.adu,
             gain: historyGain,
+            binning: config.binX,
+            panelBrightness: calibration.panelBrightness,
             brightnessTracker: brightnessTracker,
             runMode: runMode,
             runTwilightMode: runTwilightMode,
@@ -665,6 +743,25 @@ extension FlatWizardRun on FlatWizardNotifier {
       setErrorMessage('Capture failed: ${userFacingError(e)}');
       setStatusMessage('Capture failed.');
     } finally {
+      // The light goes off and the cover goes back however the run ended.
+      final session = panelSession;
+      if (session != null) {
+        try {
+          final problems = await session.finish(
+            leaveCoverClosed: leaveCoverClosed,
+          );
+          if (problems.isNotEmpty && mounted) {
+            setWarningMessage('${session.panel.name}: ${problems.join(' ')}');
+          }
+        } on Object catch (e, st) {
+          Log.error(
+            'FlatWizard: panel teardown failed: $e',
+            source: 'FlatWizardNotifier',
+            error: e,
+            stackTrace: st,
+          );
+        }
+      }
       // Persist the final status message (do NOT clear it) — the run's outcome
       // stays visible until a deliberate next start or reset. Only the
       // transient capture/exposing flags are cleared and the latch released.
@@ -742,6 +839,18 @@ extension FlatWizardRun on FlatWizardNotifier {
     }
   }
 
+  /// Where a filter's brightness search starts: its last panel brightness,
+  /// scaled to the exposure this run holds.
+  int? _learnedBrightness(FlatFilterSettings filter, double panelExposure) {
+    final brightness = filter.suggestedPanelBrightness;
+    if (brightness == null) return null;
+    final exposure = filter.suggestedPanelExposure;
+    if (exposure == null || exposure <= 0 || panelExposure <= 0) {
+      return brightness;
+    }
+    return (brightness * exposure / panelExposure).round();
+  }
+
   /// Build the ordered list of filters to capture, each paired with its STABLE
   /// index into `filterSettings`.
   ///
@@ -778,6 +887,8 @@ extension FlatWizardRun on FlatWizardNotifier {
         capturedCount: 0,
         calibratedExposure: null,
         currentAdu: null,
+        panelBrightness: null,
+        note: null,
       );
     }
     state = state.copyWith(filterSettings: updated);
@@ -978,6 +1089,8 @@ extension FlatWizardRun on FlatWizardNotifier {
     required double exposure,
     required double adu,
     required int gain,
+    required int binning,
+    required int? panelBrightness,
     required SkyBrightnessTracker brightnessTracker,
     required FlatWizardMode runMode,
     required TwilightMode runTwilightMode,
@@ -998,6 +1111,8 @@ extension FlatWizardRun on FlatWizardNotifier {
           adu: adu.toInt(),
           histogramTarget: histogramTarget,
           gain: gain,
+          binning: binning,
+          panelBrightness: panelBrightness,
           skyAduRate: skyAduRate,
           twilightPhase: twilightPhase,
           equipmentProfileId: profileId,
@@ -1009,6 +1124,8 @@ extension FlatWizardRun on FlatWizardNotifier {
           histogramTarget: histogramTarget,
           actualAdu: adu.toInt(),
           gain: gain,
+          binning: binning,
+          panelBrightness: panelBrightness,
           equipmentProfileId: profileId,
           skyAduRate: skyAduRate,
           twilightPhase: twilightPhase,
