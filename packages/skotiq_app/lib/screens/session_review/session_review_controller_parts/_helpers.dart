@@ -273,19 +273,9 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
     int masterId,
   ) async {
     try {
-      final json = await _mastersDao.getImprovementCurveJson(masterId);
-      if (json == null || json.trim().isEmpty) return (null, const <String>[]);
-      final decoded = jsonDecode(json);
-      if (decoded is Map<String, dynamic>) {
-        final rawPopulation = decoded['population'];
-        final population = <String>[
-          if (rawPopulation is List)
-            for (final e in rawPopulation)
-              if (e is String) e,
-        ];
-        return (IntegrationCurve.fromJson(decoded), population);
-      }
-      return (null, const <String>[]);
+      return decodeImprovementCurve(
+        await _mastersDao.getImprovementCurveJson(masterId),
+      );
     } catch (e) {
       _logSoftFailure('reading the improvement curve', e);
       return (null, const <String>[]);
@@ -430,35 +420,14 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
   Future<IntegratedMaster?> _resolveReviewedMaster(
     List<IntegratedMaster> library,
     List<DbCapturedImage> subs,
-  ) async {
-    if (subs.isNotEmpty) {
-      try {
-        final scoped = await _mastersDao.masterIdsForImages(
-          subs.map((s) => s.id),
-        );
-        if (scoped.isNotEmpty) {
-          final scopedSet = scoped.toSet();
-          // `library` is newest-first, so the first hit is the newest in-scope
-          // master the library slice knows about.
-          for (final m in library) {
-            if (scopedSet.contains(m.id)) return m;
-          }
-          // In scope but outside the library slice (e.g. a master row with a
-          // NULL target_id while this review resolved a target) — read it.
-          final direct = await _mastersDao.getById(scoped.first);
-          if (direct != null) return direct;
-        }
-      } catch (e) {
-        // A scoping-query failure must not sink the screen; fall through to
-        // the target-scope rule below.
-        _logSoftFailure('finding the reviewed master', e);
-      }
-    }
-    if (!_scope.isSession && _scope.targetId != null) {
-      return library.isNotEmpty ? library.first : null;
-    }
-    return null;
-  }
+  ) =>
+      reviewedMasterOf(
+        masters: _mastersDao,
+        library: library,
+        subIds: subs.map((s) => s.id),
+        targetWide: !_scope.isSession && _scope.targetId != null,
+        onSoftFailure: (e) => _logSoftFailure('finding the reviewed master', e),
+      );
 
   static IntegratedMaster? _masterInListById(
     List<IntegratedMaster> masters,
