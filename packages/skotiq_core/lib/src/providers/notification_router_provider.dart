@@ -165,8 +165,10 @@ const _legacySenderRows = [
 /// A failure is logged and retried on the next launch; it must not take the
 /// transport configs down with it.
 final legacyNotificationCredentialsProvider = FutureProvider<void>((ref) async {
-  await ref.read(notificationSecretsMigrationProvider.future);
+  // A linked client's settings rows are the host's and its keyring is its
+  // own: neither migration is its to run.
   if (ref.read(isRemoteModeProvider)) return;
+  await ref.read(notificationSecretsMigrationProvider.future);
   final dao = ref.read(settingsDaoProvider);
   final secrets = ref.read(secretsStoreProvider);
   try {

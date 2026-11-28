@@ -31,6 +31,7 @@ class _HostStore extends Mock implements HostRigSettings {
 
   final bool adminAccess;
   final Map<String, String> rows = {};
+  final writes = <Map<String, String>>[];
 
   @override
   Future<HostSettingsRows> getSettingsStore() async =>
@@ -41,6 +42,7 @@ class _HostStore extends Mock implements HostRigSettings {
     Map<String, String> settings, {
     List<String> remove = const [],
   }) async {
+    writes.add(settings);
     rows.addAll(settings);
   }
 }
@@ -114,9 +116,15 @@ class _HostTransports extends Mock implements HostNotifications {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<({_HostTransports host, SecretsStore phoneKeyring})> pumpLinked(
+  Future<
+      ({
+        _HostTransports host,
+        SecretsStore phoneKeyring,
+        _HostStore hostStore
+      })> pumpLinked(
     WidgetTester tester, {
     bool adminAccess = true,
+    Map<String, String> hostRows = const {},
   }) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1;
@@ -126,10 +134,9 @@ void main() {
     });
     final remote = _MockNetworkBackend();
     when(() => remote.eventStream).thenAnswer((_) => const Stream.empty());
-    final store = HostSettingsStore(
-      _HostStore(adminAccess: adminAccess),
-      () => const Stream.empty(),
-    );
+    final hostStore = _HostStore(adminAccess: adminAccess)
+      ..rows.addAll(hostRows);
+    final store = HostSettingsStore(hostStore, () => const Stream.empty());
     addTearDown(store.dispose);
     final host = _HostTransports();
     final phoneKeyring = SecretsStore(InMemorySecureKeyValueStore());
@@ -155,7 +162,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    return (host: host, phoneKeyring: phoneKeyring);
+    return (host: host, phoneKeyring: phoneKeyring, hostStore: hostStore);
   }
 
   Finder rowNamed(String title) => find.ancestor(
@@ -282,5 +289,46 @@ void main() {
     expect(find.text('SMTP host'), findsNothing);
     expect(find.text('Send alerts'), findsNothing);
     expect(linked.host.reads, 0);
+  });
+
+  testWidgets('the phone never moves a secret out of the host settings rows', (
+    tester,
+  ) async {
+    // A row as a build older than the keyring left it on the host, with the
+    // password inline.
+    final oldEmail = jsonEncode({
+      ...const EmailTransportConfig(smtpHost: 'smtp.example.com').toJson(),
+      'password': 'inline-pass',
+    });
+    final linked = await pumpLinked(
+      tester,
+      hostRows: {'notification_transport_email': oldEmail},
+    );
+
+    expect(find.text('Send alerts'), findsOneWidget);
+    expect(linked.hostStore.writes, isEmpty);
+    expect(linked.hostStore.rows['notification_transport_email'], oldEmail);
+    expect(await linked.phoneKeyring.read(SecretField.emailPassword), '');
+  });
+
+  testWidgets('a routing edit is saved in the host rows', (tester) async {
+    final linked = await pumpLinked(tester);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NotificationRoutingSettings)),
+    );
+    await container
+        .read(notificationRoutingMatrixProvider.notifier)
+        .setEnabled(false);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final written = linked.hostStore.rows['notification_routing_matrix'];
+    expect(written, isNotNull);
+    expect(
+      NotificationRoutingMatrix.fromJson(
+        jsonDecode(written!) as Map<String, dynamic>,
+      ).enabled,
+      isFalse,
+    );
   });
 }
