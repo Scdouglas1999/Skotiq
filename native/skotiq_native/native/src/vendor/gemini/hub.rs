@@ -9,6 +9,7 @@
 use super::{ask, REPLY};
 use crate::catalog::NativeAccessory;
 use crate::vendor::serial_link::{self, open_port, SerialLink};
+use crate::vendor::serial_link::{Exchange, ReplyRule};
 use async_trait::async_trait;
 use skotiq_device::*;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -341,7 +342,7 @@ impl GeminiPowerHub {
         for _ in 0..3 {
             match self
                 .link
-                .exchange(|io| ask(io, IDENTIFY, Duration::from_secs(2)))
+                .exchange(|io| ask_past_telemetry(io, IDENTIFY, Duration::from_secs(2)))
             {
                 Ok(reply) => {
                     identity = Some(reply);
@@ -361,7 +362,7 @@ impl GeminiPowerHub {
         }
         let version = self
             .link
-            .exchange(|io| ask(io, ">V#\r\n", COMMAND_DEADLINE))?;
+            .exchange(|io| ask_past_telemetry(io, ">V#\r\n", COMMAND_DEADLINE))?;
         let firmware: u32 = super::value_after(version.trim(), "*V")?;
         if firmware < OLDEST_FIRMWARE {
             return Err(DriverError::SdkError(format!(
@@ -396,6 +397,25 @@ impl GeminiPowerHub {
         }
         Ok(channel)
     }
+}
+
+/// As [`ask`], passing over telemetry frames: a hub keeps sending them after
+/// a disconnect, so a reconnect meets them.
+fn ask_past_telemetry(
+    io: &mut Exchange<'_>,
+    command: &str,
+    deadline: Duration,
+) -> Result<String, DriverError> {
+    let started = Instant::now();
+    let mut reply = ask(io, command, deadline)?;
+    while reply.trim().starts_with("*G") || !reply.trim().starts_with('*') {
+        let left = deadline.saturating_sub(started.elapsed());
+        reply = io.read_reply(&ReplyRule {
+            deadline: left,
+            ..REPLY
+        })?;
+    }
+    Ok(reply)
 }
 
 #[async_trait]

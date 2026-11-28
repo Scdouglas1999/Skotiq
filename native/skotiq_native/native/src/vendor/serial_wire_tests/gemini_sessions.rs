@@ -305,3 +305,75 @@ async fn a_gemini_hub_reports_what_its_telemetry_says() {
     }
     assert!(hub.heartbeat().await.is_ok());
 }
+
+/// A hub left sending telemetry (a disconnect does not stop it) is still
+/// found by the scan and connects.
+#[tokio::test]
+async fn a_hub_already_sending_telemetry_is_found_and_connects() {
+    let state = Arc::new(Mutex::new(HubState {
+        streaming: true,
+        ..HubState::default()
+    }));
+    let fake = FakeMount::spawn_ticking(
+        b'#',
+        gemini_fakes::power_hub(state),
+        Some(Duration::from_millis(20)),
+    );
+    let ports = vec![serialport::SerialPortInfo {
+        port_name: fake.path.clone(),
+        port_type: serialport::SerialPortType::Unknown,
+    }];
+    let found = tokio::task::spawn_blocking(move || gemini::scan_port_list(ports))
+        .await
+        .unwrap();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].kind, gemini::GeminiKind::PowerHub);
+    assert_eq!(found[0].baud_rate, 19200);
+    let hub = hub_on(&fake);
+    hub.connect().await.expect("connect to a streaming hub");
+    assert!(hub.state(0).await.expect("DC 2"));
+}
+
+/// Each Gemini family opens the device its id names and connects to it.
+#[tokio::test]
+async fn every_gemini_family_opens_the_port_its_id_names() {
+    use crate::catalog::{family, NativeHandle, OpenRequest};
+    let focuser = FakeMount::spawn(b'#', gemini_fakes::focuser(Arc::default()));
+    let panel = FakeMount::spawn(
+        b'#',
+        gemini_fakes::flat_panel(Arc::new(Mutex::new(PanelState::new(FakeModel::Pro)))),
+    );
+    let hub = FakeMount::spawn(b'#', gemini_fakes::power_hub(Arc::default()));
+    for (token, kind, fake, baud) in [
+        ("gemini_focuser", DeviceKind::Focuser, &focuser, 9600),
+        ("gemini_panel", DeviceKind::CoverCalibrator, &panel, 9600),
+        ("gemini_hub", DeviceKind::Switch, &hub, 19200),
+    ] {
+        let address = format!("{}:{baud}", fake.path);
+        let handle = family(token, kind)
+            .unwrap_or_else(|| panic!("{token} has a family"))
+            .open(OpenRequest {
+                address: &address,
+                name: token,
+                site: Arc::new(|| None),
+                data_root: None,
+            })
+            .await
+            .unwrap_or_else(|e| panic!("{token}: {e}"));
+        match handle {
+            NativeHandle::Focuser(mut focuser) => {
+                focuser.connect().await.expect("focuser connects");
+                assert_eq!(focuser.get_position().await.unwrap(), 5000);
+            }
+            NativeHandle::CoverCalibrator(panel) => {
+                panel.connect().await.expect("panel connects");
+                assert_eq!(panel.max_brightness().await.unwrap(), 255);
+            }
+            NativeHandle::Switch(hub) => {
+                hub.connect().await.expect("hub connects");
+                assert_eq!(hub.count().await.unwrap(), 23);
+            }
+            _ => panic!("{token} opened another kind of device"),
+        }
+    }
+}

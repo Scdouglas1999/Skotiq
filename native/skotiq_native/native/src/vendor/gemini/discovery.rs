@@ -71,6 +71,8 @@ pub async fn discover(ports_in_use: Vec<String>) -> Result<Vec<GeminiInfo>, Driv
 /// The same scan over `ports` as given, without the USB bridge filter.
 pub(crate) fn scan_port_list(ports: Vec<serialport::SerialPortInfo>) -> Vec<GeminiInfo> {
     let mut answered_otherwise = HashSet::new();
+    // A hub already sending telemetry may be opened mid-frame: the tail of
+    // that frame is text too, so one strange answer is not enough.
     serial_link::scan_port_list(&SCAN_PLAN, ports, |port| {
         identify(port, &mut answered_otherwise)
     })
@@ -97,6 +99,7 @@ fn identify(
         hub::BAUD_RATE => &[hub::IDENTIFY],
         _ => &[],
     };
+    let mut strange_answers = 0;
     for _ in 0..ROUNDS {
         for question in questions {
             let Some(reply) = port.ask(&probe(question)).filter(|r| !r.is_empty()) else {
@@ -117,12 +120,16 @@ fn identify(
                     );
                     return Some(found);
                 }
-                // Text is a device answering at this rate: not a Gemini
-                // one, and it is asked nothing more. Other bytes are what
-                // a device makes of a question at a rate it does not use.
+                // Text twice is a device answering at this rate: not a
+                // Gemini one, and it is asked nothing more. Other bytes are
+                // what a device makes of a question at a rate it does not
+                // use.
                 None if is_text(&reply) => {
-                    answered_otherwise.insert(port.name.to_string());
-                    return None;
+                    strange_answers += 1;
+                    if strange_answers >= 2 {
+                        answered_otherwise.insert(port.name.to_string());
+                        return None;
+                    }
                 }
                 None => {}
             }
@@ -137,10 +144,22 @@ fn is_text(reply: &str) -> bool {
         .all(|c| c.is_ascii_graphic() || c.is_ascii_whitespace())
 }
 
+/// The Gemini device one of the `#`-ended messages in `reply` names. A hub
+/// already sending telemetry is known by its frames.
 fn recognize(port: &ProbedPort<'_>, reply: &str) -> Option<GeminiInfo> {
-    let reply = reply.trim();
-    let reply = reply.strip_suffix('#').unwrap_or(reply);
-    let (kind, name, firmware) = if reply == hub::IDENTITY {
+    reply
+        .split('#')
+        .map(str::trim)
+        .filter(|message| !message.is_empty())
+        .find_map(|message| recognize_message(port, message))
+}
+
+fn recognize_message(port: &ProbedPort<'_>, reply: &str) -> Option<GeminiInfo> {
+    let is_hub = reply == hub::IDENTITY
+        || reply
+            .strip_prefix("*G")
+            .is_some_and(|payload| hub::parse_frame(payload).is_some());
+    let (kind, name, firmware) = if is_hub {
         (
             GeminiKind::PowerHub,
             "Gemini Power Box Hub Advanced v3".to_string(),
