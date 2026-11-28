@@ -870,10 +870,12 @@ pub(crate) async fn check_exposure_triggers(
                     current_hfr,
                     latest_guiding_rms,
                 );
-                let reason = format!(
-                    "The run was ended by its exposure trigger '{trigger_name}'{}",
-                    measured.map(|m| format!(": {m}")).unwrap_or_default(),
-                );
+                let reason = match measured {
+                    Some(measured) => format!(
+                        "The run was ended by its exposure trigger '{trigger_name}': {measured}"
+                    ),
+                    None => format!("The run was ended by its exposure trigger '{trigger_name}'"),
+                };
                 match &context.run_control {
                     Some(control) => control.end_run_failed(reason),
                     None => context.is_cancelled.store(true, Ordering::Relaxed),

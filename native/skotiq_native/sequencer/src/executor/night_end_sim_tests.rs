@@ -657,7 +657,10 @@ async fn an_abort_trigger_ends_the_run_failed_at_the_frame_that_crossed_it() {
 
     assert_eq!(state, super::ExecutorState::Failed, "calls={calls:?}");
     assert_eq!(ops.saved_frames().len(), 1, "calls={calls:?}");
-    let message = executor.get_progress().message.unwrap_or_default();
+    let message = executor
+        .get_progress()
+        .message
+        .expect("a failed run says why it ended");
     assert!(message.contains("HFR above 1.00 px"), "{message}");
     assert!(
         calls.iter().any(|c| c == "mount_park:mount-1"),
