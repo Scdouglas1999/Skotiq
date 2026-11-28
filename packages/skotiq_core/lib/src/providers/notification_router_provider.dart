@@ -380,8 +380,8 @@ class TransportConfigNotifier<C extends NotificationTransportConfig>
   }
 
   /// Saves [configJson], the config without its secrets, with [secrets]
-  /// replacing the stored secrets they name. Throws [FormatException] when
-  /// the config does not read.
+  /// replacing the stored secrets they name; [secrets] names only fields of
+  /// [storage]. Throws [FormatException] when the config does not read.
   Future<void> saveFromClient(
     Map<String, dynamic> configJson,
     Map<String, String> secrets,
@@ -389,11 +389,10 @@ class TransportConfigNotifier<C extends NotificationTransportConfig>
     final stored = storage.secretsOf(await future);
     final C next;
     try {
-      next = storage
-          .withSecrets(storage.withoutSecrets(storage.fromJson(configJson)), {
-            for (final field in storage.secretFields)
-              field: secrets[field] ?? stored[field] ?? '',
-          });
+      next = storage.withSecrets(
+        storage.withoutSecrets(storage.fromJson(configJson)),
+        {...stored, ...secrets},
+      );
     } on Object catch (error) {
       throw FormatException('$error');
     }
