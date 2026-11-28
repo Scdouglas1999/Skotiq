@@ -48,6 +48,8 @@ impl DeviceManager {
             skotiq_device::DeviceKind::Focuser => "focuser ",
             skotiq_device::DeviceKind::FilterWheel => "filter wheel ",
             skotiq_device::DeviceKind::Mount => "mount ",
+            skotiq_device::DeviceKind::CoverCalibrator => "flat panel ",
+            skotiq_device::DeviceKind::Switch => "switch ",
             _ => "",
         };
         let family = catalog::family(vendor, kind)
@@ -166,6 +168,30 @@ impl DeviceManager {
                     DeviceHandle::Mount(Arc::new(DriverMount::vendor(&info.id, mount))),
                 );
                 tracing::info!("Connected to native mount: {}", info.name);
+            }
+            (NativeHandle::CoverCalibrator(panel), _) => {
+                // The previous instance's disconnect only closes its port:
+                // a reconnect leaves the light and the cover as they are.
+                if let Some(old) = self.handles.remove(&info.id) {
+                    let _ = old.disconnect().await;
+                    tracing::info!("Closed the previous native flat panel for {}", info.id);
+                }
+                panel.connect().await.map_err(ConnectError::from_driver)?;
+                let panel: Arc<dyn skotiq_device::CoverCalibratorDriver> = panel;
+                self.handles
+                    .insert(&info.id, DeviceHandle::CoverCalibrator(panel));
+                tracing::info!("Connected to native flat panel: {}", info.name);
+            }
+            (NativeHandle::Switch(switch), _) => {
+                // As the panel: every output stays as it is.
+                if let Some(old) = self.handles.remove(&info.id) {
+                    let _ = old.disconnect().await;
+                    tracing::info!("Closed the previous native switch for {}", info.id);
+                }
+                switch.connect().await.map_err(ConnectError::from_driver)?;
+                let switch: Arc<dyn skotiq_device::SwitchDriver> = switch;
+                self.handles.insert(&info.id, DeviceHandle::Switch(switch));
+                tracing::info!("Connected to native switch: {}", info.name);
             }
             // A camera registered as another kind of device (a guide camera
             // as a guider) is held as a camera, so its heartbeat reads the

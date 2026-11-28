@@ -309,6 +309,7 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
         DeviceType::CoverCalibrator => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
+            DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
@@ -316,10 +317,11 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
         // INDI guiders also fall under (Guider, Indi).
         DeviceType::Guider => vec![DriverType::Native, DriverType::Indi],
         // ASCOM exposes a Switch interface; Alpaca and INDI do too (INDI via
-        // generic switch properties). Native vendor SDKs do not ship switches.
+        // generic switch properties), and native serial power boxes.
         DeviceType::Switch => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
+            DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],

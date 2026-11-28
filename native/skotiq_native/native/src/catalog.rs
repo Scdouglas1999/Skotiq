@@ -10,8 +10,8 @@
 use crate::vendor::lx200::Lx200MountType;
 use crate::vendor::serial_link::sanitize_port_name;
 use skotiq_device::{
-    CameraDriver, DeviceKind, DriverError, FilterWheelDriver, FocuserDriver, MountDriver,
-    SiteSource, Vendor,
+    CameraDriver, CoverCalibratorDriver, DeviceKind, DriverError, FilterWheelDriver, FocuserDriver,
+    MountDriver, SiteSource, SwitchDriver, Vendor,
 };
 use std::future::Future;
 use std::pin::Pin;
@@ -69,7 +69,24 @@ pub enum NativeHandle {
     Mount(Box<dyn MountDriver + Send + Sync>),
     Focuser(Box<dyn FocuserDriver + Send + Sync>),
     FilterWheel(Box<dyn FilterWheelDriver + Send + Sync>),
+    CoverCalibrator(std::sync::Arc<dyn NativeCoverCalibrator>),
+    Switch(std::sync::Arc<dyn NativeSwitch>),
 }
+
+/// How an accessory driver of this crate is connected before it is held.
+/// The accessory traits close and probe a device but do not open one.
+#[async_trait::async_trait]
+pub trait NativeAccessory: Send + Sync {
+    /// Opens the device and reads its state. Sends no command that moves,
+    /// lights or powers anything.
+    async fn connect(&self) -> Result<(), DriverError>;
+}
+
+pub trait NativeCoverCalibrator: NativeAccessory + CoverCalibratorDriver {}
+impl<T: NativeAccessory + CoverCalibratorDriver> NativeCoverCalibrator for T {}
+
+pub trait NativeSwitch: NativeAccessory + SwitchDriver {}
+impl<T: NativeAccessory + SwitchDriver> NativeSwitch for T {}
 
 /// The address in a device id does not name a device of this family. The
 /// text is shown to the user as is.
@@ -190,9 +207,12 @@ pub fn family_of_id(id: &str) -> Option<(&'static Family, &str)> {
 /// guider) are served by the camera family of the same token.
 pub fn family(token: &str, kind: DeviceKind) -> Option<&'static Family> {
     let wanted = match kind {
-        DeviceKind::Camera | DeviceKind::Mount | DeviceKind::Focuser | DeviceKind::FilterWheel => {
-            kind
-        }
+        DeviceKind::Camera
+        | DeviceKind::Mount
+        | DeviceKind::Focuser
+        | DeviceKind::FilterWheel
+        | DeviceKind::CoverCalibrator
+        | DeviceKind::Switch => kind,
         _ => DeviceKind::Camera,
     };
     FAMILIES
