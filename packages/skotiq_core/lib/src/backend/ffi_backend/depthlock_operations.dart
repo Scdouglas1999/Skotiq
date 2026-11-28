@@ -61,6 +61,9 @@ mixin _FfiDepthLockOperations on _FfiBackendBase {
     required int expectedRevision,
     required DepthLockGoalDefinition definition,
   }) async {
+    final String previous = (await getDepthLockGoal(
+      goalId,
+    )).definition.referencePath;
     final goal = await _native(
       'apiDepthlockReviseGoal',
       () => bridge.apiDepthlockReviseGoal(
@@ -69,7 +72,20 @@ mixin _FfiDepthLockOperations on _FfiBackendBase {
         definition: _toBridgeDepthGoalDefinition(definition),
       ),
     );
+    await _releaseReferenceCopy(previous);
     return _fromBridgeDepthGoal(goal);
+  }
+
+  /// Deletes the live-view copy a goal was anchored on once no goal names it.
+  /// Every removal and revision on this host passes here, whichever client
+  /// asked for it.
+  Future<void> _releaseReferenceCopy(String path) async {
+    final goals = await listDepthLockGoals();
+    await releaseDepthLockReferenceCopies(
+      folder: await resolveSkotiqDepthLockReferencesDirectory(),
+      released: [path],
+      stillNamed: [for (final goal in goals) goal.definition.referencePath],
+    );
   }
 
   @override
@@ -96,6 +112,9 @@ mixin _FfiDepthLockOperations on _FfiBackendBase {
     required String goalId,
     required int expectedRevision,
   }) async {
+    final String reference = (await getDepthLockGoal(
+      goalId,
+    )).definition.referencePath;
     await _native(
       'apiDepthlockRemoveGoal',
       () => bridge.apiDepthlockRemoveGoal(
@@ -103,6 +122,7 @@ mixin _FfiDepthLockOperations on _FfiBackendBase {
         expectedRevision: BigInt.from(expectedRevision),
       ),
     );
+    await _releaseReferenceCopy(reference);
   }
 
   @override

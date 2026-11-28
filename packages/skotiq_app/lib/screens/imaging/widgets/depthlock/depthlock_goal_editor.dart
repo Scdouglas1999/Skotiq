@@ -332,6 +332,7 @@ class _DepthLockGoalEditorState extends ConsumerState<DepthLockGoalEditor> {
   Future<void> _pickMaster({required bool dark}) async {
     final picker = ref.read(depthLockFilePickerProvider);
     final path = await picker(
+      context,
       dark ? 'Select master dark' : 'Select master flat',
     );
     if (path == null || path.isEmpty || !mounted) return;

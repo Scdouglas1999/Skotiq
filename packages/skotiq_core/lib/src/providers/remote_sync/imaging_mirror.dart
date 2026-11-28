@@ -187,6 +187,33 @@ class HostFrameHint {
   final int? purposeSteps;
 }
 
+/// The instant and host path a fetched frame of [width] × [height] is shown
+/// by. The host's [record] served with the pixels names them best; else the
+/// frame the host announced is shown by the host's instant for it. Either is
+/// the instant the host recorded when it saved the frame: what a live-view
+/// region names its frame by. A host path comes only with such an instant,
+/// never with the camera's own timestamp ([cameraTime]), so no region can
+/// name a host frame by a time the host does not know it by.
+({DateTime capturedAt, String? filePath}) hostFrameIdentity({
+  required HostFrameHint? hint,
+  ({String path, DateTime capturedAt})? record,
+  required int width,
+  required int height,
+  required DateTime cameraTime,
+}) {
+  if (record != null) {
+    return (capturedAt: record.capturedAt, filePath: record.path);
+  }
+  final DateTime? hostAt = hint?.capturedAt;
+  if (hint == null ||
+      hostAt == null ||
+      hint.width != width ||
+      hint.height != height) {
+    return (capturedAt: cameraTime, filePath: null);
+  }
+  return (capturedAt: hostAt, filePath: hint.filePath);
+}
+
 final _remoteFrameFetchStateProvider = Provider<_RemoteFrameFetchState>(
   (ref) => _RemoteFrameFetchState(),
 );
@@ -264,7 +291,14 @@ Future<void> _publishRemoteCurrentFrame(
         hint != null &&
         hint.width == result.width &&
         hint.height == result.height;
-    if (hinted && hint.capturedAt != null) capturedAt = hint.capturedAt!;
+    final identity = hostFrameIdentity(
+      hint: hint,
+      record: result.hostFrame,
+      width: result.width,
+      height: result.height,
+      cameraTime: capturedAt,
+    );
+    capturedAt = identity.capturedAt;
     // With no capture event to go by (the app just opened), the host's own
     // record of the frame says what it was.
     final recorded = hinted && hint.settings != null
@@ -279,7 +313,7 @@ Future<void> _publishRemoteCurrentFrame(
           : recorded ?? settings,
       capturedAt: capturedAt,
       targetName: hinted ? hint.targetName : null,
-      filePath: hinted ? hint.filePath : null,
+      filePath: identity.filePath,
       previewSource: CapturePreviewSource.remote,
       purpose: hinted ? hint.purpose : FramePurpose.capture,
       purposeStep: hinted ? hint.purposeStep : null,

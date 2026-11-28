@@ -1,18 +1,13 @@
-import 'dart:math' as math;
-import 'dart:ui' show Rect, Size;
+import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-
-import 'depthlock_geometry.dart';
-import 'depthlock_presets.dart';
 
 /// What the imaging screen can offer DepthLock right now: which file the
 /// displayed frame is, what anchors it to the sky, and what — if anything —
@@ -28,19 +23,21 @@ class DepthLockSelection {
     this.blocker,
     this.advisory,
     this.isLiveStackReference = false,
+    this.frameCapturedAt,
   });
 
-  /// The displayed frame's file on disk. DepthLock reads its header itself,
-  /// so this is the only thing the create path strictly needs.
+  /// The displayed frame's file on the imaging host. The host anchors a
+  /// region from its own record of this file, so it is the only thing the
+  /// create path strictly needs.
   final String? referencePath;
 
   /// The `captured_images` row id for that file, when the session knows it.
-  /// The goal's target identity and the overlay's astrometry both hang off it.
+  /// The host finds the frame's record by it; the overlay's astrometry hangs
+  /// off it too.
   final int? capturedImageId;
 
   /// The frame's plate solve as Skotiq recorded it. Needed to DRAW saved
-  /// goals over this frame, and used as the geometry fallback when the file's
-  /// own header carries no TAN solution.
+  /// goals over this frame.
   final SolvedWcs? wcs;
 
   /// The TAN solution saved goals are DRAWN through: Skotiq's plate solve
@@ -50,6 +47,11 @@ class DepthLockSelection {
   final ReferenceGeometry? geometry;
 
   final Size? imageSize;
+
+  /// When the frame on screen was captured (its exposure start): the
+  /// identity the host checks a live-view frame by, since the live view
+  /// writes every frame over one file.
+  final DateTime? frameCapturedAt;
 
   /// One sentence saying why a region cannot be marked at all, or null.
   final String? blocker;
@@ -126,6 +128,7 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
   return DepthLockSelection(
     referencePath: path,
     capturedImageId: imageId,
+    frameCapturedAt: image.capturedAt,
     wcs: wcs,
     geometry: wcs == null ? null : depthLockReferenceFromSolvedWcs(wcs),
     imageSize: size,
@@ -136,14 +139,13 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
                 'marked here is the one the stack is accumulating.'
             : null)
         : isStackReference
-            // The exact frame the stack is registered to, and the exact remedy.
             ? 'The live stack\'s reference sub ${p.basename(path)} has no plate '
-                'solve; solve it or open a solved sub. DepthLock will still use '
-                'the WCS in the file\'s own header if it carries one.'
-            : 'Skotiq has no plate solve on record for this frame. DepthLock '
-                'will use the WCS in the file\'s own header if it has one; '
-                'otherwise plate-solve the sub first. Saved goals are only drawn '
-                'over a solved frame.',
+                'solve on record yet. When you mark a region, the imaging host '
+                'uses the file\'s own header solution or plate-solves the sub.'
+            : 'Skotiq has no plate solve on record for this frame yet. When you '
+                'mark a region, the imaging host uses the file\'s own header '
+                'solution or plate-solves the frame. Saved goals are drawn over '
+                'a solved frame.',
   );
 });
 
@@ -179,180 +181,6 @@ String _normalisePath(String value) => value
 
 SolvedWcs? _solvedWcs(CapturedImageWcsData? data, Size size) =>
     data?.solvedWcs(width: size.width.round(), height: size.height.round());
-
-/// A refusal the create path can explain to the operator in one sentence.
-class DepthLockSelectionException implements Exception {
-  const DepthLockSelectionException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// An aperture side that is legal for both the sampler and the grid.
-///
-/// The native limits pull in opposite directions: the sampler wants an
-/// aperture of 4–64 native pixels, and the grid wants 16–256 whole apertures
-/// inside the region. This picks a scale near a hundred apertures and then
-/// pulls it inside whichever bound it broke, so the editor opens on something
-/// the validator accepts instead of on an error the operator did not cause.
-double depthLockProposedScaleArcsec({
-  required double regionWidthArcsec,
-  required double regionHeightArcsec,
-  required double pixelScaleArcsec,
-}) {
-  final double lower = math.max(2.0, 4.0 * pixelScaleArcsec);
-  final double upper = math.max(lower, 64.0 * pixelScaleArcsec);
-  final double shortSide = math.min(regionWidthArcsec, regionHeightArcsec);
-  double scale = shortSide <= 0 ? lower : shortSide / 10.0;
-  scale = scale.clamp(lower, upper);
-
-  int cells(double side) {
-    final int columns = (regionWidthArcsec / side).floor();
-    final int rows = (regionHeightArcsec / side).floor();
-    return columns <= 0 || rows <= 0 ? 0 : columns * rows;
-  }
-
-  // Coarsen while the grid is too fine, then refine while it is too coarse.
-  // Both loops are bounded by the sampler's own limits, so neither can run
-  // away on a degenerate region.
-  var guard = 0;
-  while (cells(scale) > 256 && scale < upper && guard++ < 32) {
-    scale = math.min(upper, scale * 1.25);
-  }
-  guard = 0;
-  while (cells(scale) < 16 && scale > lower && guard++ < 32) {
-    scale = math.max(lower, scale / 1.25);
-  }
-  return double.parse(scale.toStringAsFixed(2));
-}
-
-/// Assemble the definition a new goal opens its editor on.
-///
-/// The reference geometry comes from the file's own header when it carries an
-/// undistorted TAN solution — that is the frame's own statement about where it
-/// was pointing — and falls back to Skotiq's plate solve for the same
-/// frame only when the header has none.
-Future<DepthLockGoalDefinition> buildDepthLockGoalDefinition({
-  required DepthLockBackend backend,
-  required String referencePath,
-  required Rect structure,
-  required Rect background,
-  required SolvedWcs? fallbackWcs,
-  required String projectId,
-  required String targetId,
-  required String profileId,
-  required String label,
-  String? darkPath,
-  String? flatPath,
-  double temperatureToleranceC = 1.0,
-  Size? drawnOnSize,
-}) async {
-  final DepthLockReferenceInfo info =
-      await backend.inspectDepthLockReference(referencePath);
-  // The rectangles are in the pixels of whatever was on screen. If that is not
-  // the same grid as the reference frame — a stack that does not match the sub
-  // it claims to be registered to — the region would land somewhere else
-  // entirely, and no later check would notice.
-  if (drawnOnSize != null &&
-      (info.width != drawnOnSize.width.round() ||
-          info.height != drawnOnSize.height.round())) {
-    throw DepthLockSelectionException(
-      'The image the region was drawn on is '
-      '${drawnOnSize.width.round()} × ${drawnOnSize.height.round()}, but '
-      '${p.basename(referencePath)} is ${info.width} × ${info.height}. They '
-      'have to be the same grid for the region to mean anything.',
-    );
-  }
-  if (!info.monochrome) {
-    throw const DepthLockSelectionException(
-      'DepthLock measures monochrome 16-bit data. This file is not a mono '
-      'sub, so it cannot anchor a goal.',
-    );
-  }
-  final ReferenceGeometry? geometry = info.geometry ??
-      (fallbackWcs == null
-          ? null
-          : depthLockReferenceFromSolvedWcs(fallbackWcs));
-  if (geometry == null) {
-    throw DepthLockSelectionException(
-      info.geometryIssue ??
-          'This frame carries no usable astrometry, so the region cannot be '
-              'anchored on the sky. Plate-solve the sub and try again.',
-    );
-  }
-  if (info.acquisitionIssue != null || info.acquisition == null) {
-    throw DepthLockSelectionException(
-      info.acquisitionIssue ??
-          'This frame\'s header does not say how it was acquired, so a goal '
-              'cannot record the setup later frames must match.',
-    );
-  }
-
-  final SkyRectangle region = await backend.depthLockSkyRectangle(
-    reference: geometry,
-    x0: structure.left,
-    y0: structure.top,
-    x1: structure.right,
-    y1: structure.bottom,
-  );
-  final SkyRectangle backgroundSky = await backend.depthLockSkyRectangle(
-    reference: geometry,
-    x0: background.left,
-    y0: background.top,
-    x1: background.right,
-    y1: background.bottom,
-  );
-
-  // A new goal opens on the Faint preset, which is what an operator who just
-  // drew a box around something they can see is asking for. A small region
-  // cannot hold sixteen whole apertures at that scale, so it falls back to the
-  // finest scale the region and the sampler both allow rather than opening the
-  // editor on a definition the validator refuses.
-  final double presetScale = depthLockPresetScale(
-    DepthLockPreset.faint,
-    pixelScaleArcsec: geometry.pixelScaleArcsec,
-  );
-  final int presetCells = (region.widthArcsec / presetScale).floor() *
-      (region.heightArcsec / presetScale).floor();
-  final double scale = presetCells >= 16
-      ? presetScale
-      : depthLockProposedScaleArcsec(
-          regionWidthArcsec: region.widthArcsec,
-          regionHeightArcsec: region.heightArcsec,
-          pixelScaleArcsec: geometry.pixelScaleArcsec,
-        );
-
-  return DepthLockGoalDefinition(
-    label: label,
-    projectId: projectId,
-    targetId: targetId,
-    profileId: profileId,
-    filterName: info.acquisition!.filter,
-    filterIndex: null,
-    referencePath: referencePath,
-    reference: geometry,
-    acquisition: info.acquisition!,
-    temperatureToleranceC: temperatureToleranceC,
-    darkPath: darkPath ?? '',
-    flatPath: flatPath ?? '',
-    measurement: DepthLockMeasurement(
-      region: region,
-      background: backgroundSky,
-      scaleArcsec: scale,
-      threshold: DepthLockPreset.faint.threshold,
-      minCoverage: kDepthLockDefaultCoverage,
-      systematicFloorAdu: kDepthLockSeedFloorAdu,
-      systematicFloorSource: kDepthLockSeedFloorSource,
-    ),
-    enabled: true,
-    // Automation is off until the operator turns it on, deliberately: a goal
-    // that could end a filter early the moment it is created is not something
-    // to opt out of after the fact.
-    automaticCompletion: false,
-  );
-}
 
 /// A goal re-anchored on the frame its region was just re-drawn on.
 ///
@@ -528,8 +356,9 @@ final depthLockStackSelectionProvider = Provider<DepthLockSelection>((ref) {
             '${p.basename(referencePath)}, the sub the stack is aligned to'
             '${wcs == null ? ', through its own header solution' : ''}.'
         : 'Neither Skotiq nor the file\'s header has a plate solve for '
-            'the stack\'s reference sub ${p.basename(referencePath)}, so '
-            'a region cannot be anchored yet. Solve that sub.',
+            'the stack\'s reference sub ${p.basename(referencePath)} yet. '
+            'When you mark a region, the imaging host plate-solves that sub '
+            'to anchor it.',
   );
 });
 

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:skotiq_core/models.dart';
 
 /// How deep a goal is asking to go, in the terms an observer thinks in.
@@ -26,14 +24,14 @@ enum DepthLockPreset {
   /// The aperture side this preset asks for, in arcseconds, before the
   /// sampler's pixel limits are applied.
   double get scaleArcsec => switch (this) {
-        DepthLockPreset.faint => 10,
+        DepthLockPreset.faint => kDepthLockSeedScaleArcsec,
         DepthLockPreset.veryFaint => 20,
         DepthLockPreset.extreme => 40,
       };
 
   /// The depth score this preset asks the region to reach.
   double get threshold => switch (this) {
-        DepthLockPreset.faint => 5,
+        DepthLockPreset.faint => kDepthLockSeedThreshold,
         DepthLockPreset.veryFaint => 4,
         DepthLockPreset.extreme => 3,
       };
@@ -69,29 +67,16 @@ enum DepthLockPreset {
       'doubling the number needs about four times the integration.';
 }
 
-/// The coverage a new goal starts on: nine apertures in ten must stay
-/// measurable. It is the loosest the native estimator accepts, which is the
-/// right default for a region an operator drew by hand around real structure.
-const double kDepthLockDefaultCoverage = 0.9;
-
 /// [preset]'s aperture side, pulled inside the sampler's limits for a frame at
-/// [pixelScaleArcsec].
-///
-/// The sampler refuses an aperture narrower than 4 or wider than 64 native
-/// pixels, and the measurement definition refuses anything under 2″. A preset
-/// is a nominal angular size, so on a very long or very short focal length it
-/// has to give way to the instrument rather than produce a definition the
-/// validator rejects.
+/// [pixelScaleArcsec] ([depthLockClampedScaleArcsec]).
 double depthLockPresetScale(
   DepthLockPreset preset, {
   required double pixelScaleArcsec,
-}) {
-  if (pixelScaleArcsec <= 0) return preset.scaleArcsec;
-  final double lower = math.max(2.0, 4.0 * pixelScaleArcsec);
-  final double upper = math.max(lower, 64.0 * pixelScaleArcsec);
-  final double clamped = preset.scaleArcsec.clamp(lower, upper).toDouble();
-  return double.parse(clamped.toStringAsFixed(2));
-}
+}) =>
+    depthLockClampedScaleArcsec(
+      preset.scaleArcsec,
+      pixelScaleArcsec: pixelScaleArcsec,
+    );
 
 /// The preset [measurement] currently corresponds to, or null when its
 /// numbers have been moved off every preset.
@@ -127,16 +112,3 @@ DepthLockMeasurement depthLockApplyPreset(
           depthLockPresetScale(preset, pixelScaleArcsec: pixelScaleArcsec),
       threshold: preset.threshold,
     );
-
-/// The error floor a freshly built definition carries until the editor has
-/// derived one from the operator's masters.
-///
-/// It exists only because the native validator refuses a floor of zero, so a
-/// definition has to hold *something* to be checkable at all. Its source note
-/// says exactly that, so a goal can never be saved with a number nobody chose:
-/// the editor replaces both the moment `suggestDepthLockFloor` answers, and
-/// refuses to save while neither a derived nor a typed floor exists.
-const double kDepthLockSeedFloorAdu = 0.5;
-
-/// The source note that ships with [kDepthLockSeedFloorAdu].
-const String kDepthLockSeedFloorSource = 'Not yet derived from your masters';

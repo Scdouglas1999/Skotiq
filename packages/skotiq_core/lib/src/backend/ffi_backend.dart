@@ -37,7 +37,10 @@ import 'bridge_event_codec.dart';
 import 'ip_geolocation.dart';
 import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart';
+import '../utils/depthlock_reference_copies.dart';
+import '../utils/scratch_frame_ledger.dart';
 import '../utils/skotiq_data_directory.dart';
+import '../utils/utc_timestamp.dart' show tryParseUtcTimestamp;
 
 part 'ffi_backend/native_runtime.dart';
 part 'ffi_backend/type_mappers.dart';
@@ -277,7 +280,8 @@ class FfiBackend extends _FfiBackendBase
         DomeStatusBackend,
         DeviceQuirksBackend,
         VendorSdkBackend,
-        MountGuardBackend {
+        MountGuardBackend,
+        ScratchFrameRecords {
   /// [thumbnailSidecars] is a seam for tests that need to observe or stub
   /// thumbnail generation without a live Rust bridge; production leaves it
   /// null and gets the default service. [nativeEvents] stands in for the Rust

@@ -6,14 +6,28 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import 'remote_host_path_dialog.dart';
+
+/// The imaging host's folders, browsed from a linked client: a folder picker,
+/// or with [pickFrameFile] a picker of one frame file on the host.
 class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
   final String title;
   final String? initialPath;
+
+  /// Lists the frame files in each folder; a tap on one answers its host
+  /// path. The folder on screen is never the answer, and no folder is made.
+  final bool pickFrameFile;
+
+  /// With [pickFrameFile]: a tap selects or clears a file, from any folder,
+  /// and the dialog answers the list of host paths chosen.
+  final bool multipleFiles;
 
   const RemoteDirectoryPickerDialog({
     super.key,
     required this.title,
     this.initialPath,
+    this.pickFrameFile = false,
+    this.multipleFiles = false,
   });
 
   static Future<String?> show(
@@ -26,6 +40,40 @@ class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
       builder: (_) => RemoteDirectoryPickerDialog(
         title: title,
         initialPath: initialPath,
+      ),
+    );
+  }
+
+  /// One frame file on the imaging host, as the host names it.
+  static Future<String?> showFrameFile(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => RemoteDirectoryPickerDialog(
+        title: title,
+        initialPath: initialPath,
+        pickFrameFile: true,
+      ),
+    );
+  }
+
+  /// Any number of frame files on the imaging host, as the host names them;
+  /// null when the dialog was cancelled.
+  static Future<List<String>?> showFrameFiles(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) {
+    return showDialog<List<String>>(
+      context: context,
+      builder: (_) => RemoteDirectoryPickerDialog(
+        title: title,
+        initialPath: initialPath,
+        pickFrameFile: true,
+        multipleFiles: true,
       ),
     );
   }
@@ -45,6 +93,9 @@ class _RemoteDirectoryPickerDialogState
 
   RemoteDirectoryListing? _listing;
   String? _selectedPath;
+
+  /// The files chosen so far when picking several, in the order chosen.
+  final List<String> _chosenFiles = <String>[];
 
   /// Browse failure — replaces the folder list with an actionable Retry.
   String? _loadError;
@@ -97,7 +148,12 @@ class _RemoteDirectoryPickerDialogState
     });
 
     try {
-      final listing = await hostFiles.browseRemoteDirectories(path: path);
+      final listing = widget.pickFrameFile
+          ? await hostFiles.browseRemoteDirectories(
+              path: path,
+              frameFiles: true,
+            )
+          : await hostFiles.browseRemoteDirectories(path: path);
       // A host change has already said so on screen (see build).
       if (scope.isStale) return;
       setState(() {
@@ -225,6 +281,22 @@ class _RemoteDirectoryPickerDialogState
     }
   }
 
+  /// A link without admin access cannot browse the host, but can still name
+  /// a file there by its host path.
+  Future<void> _typeHostPath() async {
+    final typed = await RemoteHostPathDialog.show(
+      context,
+      title: widget.title,
+      initialPath: widget.initialPath,
+      hintText: '/home/you/Astro/masters/master_dark.fits',
+      submitLabel: 'Use this file',
+    );
+    if (!mounted) return;
+    final path = typed?.trim();
+    if (path == null || path.isEmpty) return;
+    Navigator.of(context).pop(widget.multipleFiles ? <String>[path] : path);
+  }
+
   /// The end of a long path: the folder's own name is the part that tells
   /// folders apart, so the shared start gives way.
   static String? _tail(String? path) {
@@ -288,7 +360,7 @@ class _RemoteDirectoryPickerDialogState
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (_listing?.currentPath != null)
+                    if (_listing?.currentPath != null && !widget.pickFrameFile)
                       TextButton.icon(
                         onPressed:
                             _loading || _validating ? null : _createFolder,
@@ -312,18 +384,32 @@ class _RemoteDirectoryPickerDialogState
           onPressed: _validating ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _loading || _validating || _selectedPath == null
-              ? null
-              : _selectCurrentDirectory,
-          child: _validating
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: SkotiqSpinner(size: 18, color: colors.primary),
-                )
-              : const Text('Use this folder'),
-        ),
+        if (widget.multipleFiles)
+          FilledButton(
+            onPressed: _chosenFiles.isEmpty
+                ? null
+                : () => Navigator.of(
+                      context,
+                    ).pop(List<String>.of(_chosenFiles)),
+            child: Text(
+              _chosenFiles.length == 1
+                  ? 'Use 1 frame'
+                  : 'Use ${_chosenFiles.length} frames',
+            ),
+          ),
+        if (!widget.pickFrameFile)
+          FilledButton(
+            onPressed: _loading || _validating || _selectedPath == null
+                ? null
+                : _selectCurrentDirectory,
+            child: _validating
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: SkotiqSpinner(size: 18, color: colors.primary),
+                  )
+                : const Text('Use this folder'),
+          ),
       ],
     );
     return PopScope(canPop: !_validating, child: dialog);
@@ -344,6 +430,14 @@ class _RemoteDirectoryPickerDialogState
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.error),
             ),
+            if (_loadError == _needsAdminAccess && widget.pickFrameFile) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _typeHostPath,
+                icon: const Icon(LucideIcons.keyboard, size: 16),
+                label: const Text('Type the host path'),
+              ),
+            ],
             // Trying again cannot change the link's access.
             if (_loadError != _needsAdminAccess) ...[
               const SizedBox(height: 16),
@@ -381,23 +475,50 @@ class _RemoteDirectoryPickerDialogState
             onTap: () => _load(null),
           ),
         Expanded(
-          child: listing.directories.isEmpty
+          child: listing.directories.isEmpty && listing.files.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
                     child: Text(
                       listing.currentPath == null
                           ? 'The imaging host offers no folders to this link.'
-                          : 'No folders inside this one. Use it, or make a '
-                              'new folder here.',
+                          : widget.pickFrameFile
+                              ? 'No folders or frame files inside this one.'
+                              : 'No folders inside this one. Use it, or make '
+                                  'a new folder here.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors.textSecondary),
                     ),
                   ),
                 )
               : ListView.builder(
-                  itemCount: listing.directories.length,
+                  itemCount: listing.directories.length + listing.files.length,
                   itemBuilder: (context, index) {
+                    if (index >= listing.directories.length) {
+                      final file =
+                          listing.files[index - listing.directories.length];
+                      if (widget.multipleFiles) {
+                        final chosen = _chosenFiles.contains(file.path);
+                        return CheckboxListTile(
+                          dense: true,
+                          value: chosen,
+                          secondary:
+                              const Icon(LucideIcons.fileImage, size: 20),
+                          title: Text(file.name),
+                          onChanged: (_) => setState(() {
+                            chosen
+                                ? _chosenFiles.remove(file.path)
+                                : _chosenFiles.add(file.path);
+                          }),
+                        );
+                      }
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(LucideIcons.fileImage, size: 20),
+                        title: Text(file.name),
+                        onTap: () => Navigator.of(context).pop(file.path),
+                      );
+                    }
                     final directory = listing.directories[index];
                     // A tap opens the folder, as in any file browser; the
                     // folder on screen is the one used.

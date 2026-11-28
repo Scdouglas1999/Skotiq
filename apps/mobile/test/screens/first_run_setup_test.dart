@@ -867,8 +867,10 @@ class _NoAdminBackend extends NetworkBackend {
   );
 
   @override
-  Future<RemoteDirectoryListing> browseRemoteDirectories({String? path}) =>
-      Future.error(_refused);
+  Future<RemoteDirectoryListing> browseRemoteDirectories({
+    String? path,
+    bool frameFiles = false,
+  }) => Future.error(_refused);
 
   @override
   Future<RemoteJob> downloadCatalog(String name) => Future.error(_refused);

@@ -111,6 +111,21 @@ mixin _NetworkBackendDepthLockOperations on NetworkBackendTransport {
     );
   }
 
+  /// Has the host anchor a region marked on one of its frames. The host may
+  /// plate-solve the frame first, so this waits longer than a plain read.
+  Future<DepthLockAnchoredGoal> anchorDepthLockRegion(
+    DepthLockAnchorRequest request,
+  ) async {
+    final response = await _post(
+      DepthLockApi.anchorRegion,
+      body: request.toJson(),
+      timeout: const Duration(minutes: 5),
+    );
+    return DepthLockAnchoredGoal.fromJson(
+      _depthLockObject(response, 'anchored'),
+    );
+  }
+
   @override
   Future<DepthLockReferenceInfo> inspectDepthLockReference(String path) async {
     final response = await _post(

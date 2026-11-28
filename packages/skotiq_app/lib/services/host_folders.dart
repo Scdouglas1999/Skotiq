@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart' show FrameFiles;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
 
@@ -59,7 +60,8 @@ typedef PickedFolder = ({String path, FolderCheck verdict});
 
 /// One path a screen asks for on the machine that owns the data, as each side
 /// asks for it: this computer's system picker, or the dialog a linked client
-/// types a host path into (the host's files cannot be browsed from here).
+/// types a host path into. A frame file on the host is picked with
+/// [HostFolders.pickFrameFile] instead, which browses the host.
 class HostPathRequest {
   const HostPathRequest({
     required this.hostTitle,
@@ -117,6 +119,21 @@ abstract class HostFolders {
     BuildContext context,
     HostPathRequest request, {
     String? currentPath,
+  });
+
+  /// One frame file (FITS, XISF or camera raw) on the side these folders are
+  /// on, as that side names it.
+  Future<String?> pickFrameFile(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  });
+
+  /// Any number of frame files on the side these folders are on, as that
+  /// side names them; empty when none were chosen.
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
   });
 
   /// Whether [path] can take files.
@@ -218,6 +235,42 @@ class LocalFolders extends HostFolders {
   }
 
   @override
+  Future<String?> pickFrameFile(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) async {
+    final start = initialPath?.trim();
+    final file = await file_selector.openFile(
+      acceptedTypeGroups: const [
+        file_selector.XTypeGroup(
+          label: 'FITS, XISF and camera raw frames',
+          extensions: FrameFiles.all,
+        ),
+      ],
+      initialDirectory: start == null || start.isEmpty ? null : start,
+      confirmButtonText: 'Select',
+    );
+    return file?.path;
+  }
+
+  @override
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
+  }) async {
+    final files = await file_selector.openFiles(
+      acceptedTypeGroups: const [
+        file_selector.XTypeGroup(
+          label: 'FITS, XISF and camera raw frames',
+          extensions: FrameFiles.all,
+        ),
+      ],
+    );
+    return [for (final file in files) file.path];
+  }
+
+  @override
   Future<FolderCheck> check(String path) async {
     final folder = path.trim();
     if (folder.isEmpty) return const FolderRefused('Enter a folder.');
@@ -313,6 +366,29 @@ class LinkedHostFolders extends HostFolders {
         submitLabel: request.hostSubmitLabel,
         clearLabel: request.hostClearLabel,
       );
+
+  @override
+  Future<String?> pickFrameFile(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) =>
+      RemoteDirectoryPickerDialog.showFrameFile(
+        context,
+        title: title,
+        initialPath: initialPath,
+      );
+
+  @override
+  Future<List<String>> pickFrameFiles(
+    BuildContext context, {
+    required String title,
+  }) async =>
+      await RemoteDirectoryPickerDialog.showFrameFiles(
+        context,
+        title: title,
+      ) ??
+      const <String>[];
 
   /// The host's folder browser checks a folder before it closes.
   @override

@@ -563,11 +563,22 @@ extension CameraDeviceHandlers on DeviceHandlers {
     }
 
     final timestamp = capturedImageTimestampUtc(image.timestamp);
+    // The host's own name for this capture, when a scratch file holds it: a
+    // client shows the frame by it, so a region marked there names a frame
+    // this host knows.
+    final hostFrame = switch (backend) {
+      final ScratchFrameRecords records => records.scratchFrameOfCapture(
+        deviceId,
+        image.timestamp,
+      ),
+      _ => null,
+    };
     return contentResponse(
       encoded.bytes,
       contentType: 'image/jpeg',
       contentLength: encoded.bytes.length,
       headers: {
+        if (hostFrame != null) ...frameHostHeaders(hostFrame),
         'cache-control': 'no-store, no-cache, must-revalidate',
         'x-image-width': encoded.sourceWidth.toString(),
         'x-image-height': encoded.sourceHeight.toString(),

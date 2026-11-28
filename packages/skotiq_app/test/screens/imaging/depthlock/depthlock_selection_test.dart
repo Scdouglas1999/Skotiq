@@ -112,16 +112,17 @@ void main() {
         ),
       ).read(depthLockSelectionProvider);
 
-      // Marking is allowed: the file's own header may carry a TAN solution
-      // even when Skotiq has no plate-solve row for it.
+      // Marking is allowed: the host anchors it from the file's own header
+      // solution, or plate-solves the sub when it has none.
       expect(selection.canSelect, isTrue);
       expect(selection.isLiveStackReference, isTrue);
       expect(selection.referencePath, '/data/M51/L_0001.fits');
       expect(
         selection.advisory,
         contains(
-          'The live stack\'s reference sub L_0001.fits has no plate solve; '
-          'solve it or open a solved sub',
+          'The live stack\'s reference sub L_0001.fits has no plate solve on '
+          'record yet. When you mark a region, the imaging host uses the '
+          'file\'s own header solution or plate-solves the sub.',
         ),
       );
     },

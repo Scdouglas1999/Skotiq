@@ -283,6 +283,7 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
   @override
   Future<CapturedImageResult?> cameraGetLastImage(String deviceId) async {
     final bridgeImage = await bridge.apiGetLastImage(deviceId: deviceId);
+    _scratchFrames.noteCapture(deviceId, bridgeImage.timestamp);
 
     return CapturedImageResult(
       width: bridgeImage.width,
@@ -329,12 +330,29 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
       throw ArgumentError.value(name, 'name', 'not a plain file name');
     }
     final folder = await resolveSkotiqScratchFramesDirectory();
-    return saveFitsFromLastCapture(
+    final String path = '${folder.path}${Platform.pathSeparator}$name';
+    // While the file is being written it holds no frame anyone can name.
+    _scratchFrames.beginWrite(path);
+    final String saved = await saveFitsFromLastCapture(
       deviceId: deviceId,
-      filePath: '${folder.path}${Platform.pathSeparator}$name',
+      filePath: path,
       headerData: headerData,
     );
+    final DateTime? started = tryParseUtcTimestamp(headerData.captureTimestamp);
+    if (started != null) _scratchFrames.saved(deviceId, saved, started);
+    return saved;
   }
+
+  /// Which frame each scratch path holds, by the capture start its saver
+  /// gave it, and which camera capture that is.
+  final ScratchFrameLedger _scratchFrames = ScratchFrameLedger();
+
+  DateTime? scratchFrameAt(String path) => _scratchFrames.frameAt(path);
+
+  ({String path, DateTime capturedAt})? scratchFrameOfCapture(
+    String deviceId,
+    String cameraTimestamp,
+  ) => _scratchFrames.frameOfCapture(deviceId, cameraTimestamp);
 
   @override
   Future<void> updateFrameCards(

@@ -94,11 +94,12 @@ Future<bool> writeFrameSolveToRow(
   return true;
 }
 
-/// Keeps the background plate solve of a frame on screen with the frame's
-/// `captured_images` row, so a sequence frame's solve outlives the preview.
-/// Written straight to the row (not through the records repository, whose
-/// solve write also folds the frame into the sky atlas). A no-op on a linked
-/// client, whose database is not the host's.
+/// Keeps a plate solve of a saved frame with the frame's `captured_images`
+/// row: the background solve of the frame on screen, and every solve the
+/// plate-solve service makes, so a frame's solve outlives the preview and the
+/// client that asked for it. Written straight to the row (not through the
+/// records repository, whose solve write also folds the frame into the sky
+/// atlas). A no-op on a linked client, whose database is not the host's.
 typedef BackgroundSolveRecorder =
     Future<void> Function(String filePath, bridge.PlateSolveResult result);
 

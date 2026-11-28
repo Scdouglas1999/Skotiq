@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/models.dart' show FrameFiles;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:path/path.dart' as p;
@@ -48,6 +49,17 @@ class FileSystemHandlers implements RouteSource {
 
   Future<Response> handleBrowseDirectories(Request request) async {
     final requestedPath = request.url.queryParameters['path'];
+    // `files=frames` also lists the frame files in the folder, for a file
+    // picker on a linked client. The host decides which files those are.
+    final fileKind = request.url.queryParameters['files'];
+    if (fileKind != null && fileKind != 'frames') {
+      throw BadRequestError(
+        field: 'files',
+        expected: '"frames"',
+        message: 'files must be "frames", got "$fileKind"',
+      );
+    }
+    final bool listFrames = fileKind == 'frames';
 
     try {
       // Compute the allow-listed roots once per request. Roots that don't
@@ -98,17 +110,20 @@ class FileSystemHandlers implements RouteSource {
         return jsonNotFound({'error': 'Directory not found'});
       }
 
-      final entries = await directory
-          .list(followLinks: false)
-          .where((entity) => entity is Directory)
-          .cast<Directory>()
-          .toList();
-      entries.sort(
-        (a, b) => p
-            .basename(a.path)
-            .toLowerCase()
-            .compareTo(p.basename(b.path).toLowerCase()),
-      );
+      final listed = await directory.list(followLinks: false).toList();
+      int byName(FileSystemEntity a, FileSystemEntity b) => p
+          .basename(a.path)
+          .toLowerCase()
+          .compareTo(p.basename(b.path).toLowerCase());
+      final entries = listed.whereType<Directory>().toList()..sort(byName);
+      // A link is never listed as a file: its target may be anywhere.
+      final frameFiles = listFrames
+          ? (listed
+                .whereType<File>()
+                .where((file) => FrameFiles.isFrame(file.path))
+                .toList()
+              ..sort(byName))
+          : const <File>[];
 
       // Use the canonicalized path so the client sees the same shape we
       // verified against the allow-list, not whatever they passed in.
@@ -140,6 +155,13 @@ class FileSystemHandlers implements RouteSource {
           currentPath: normalizedPath,
           parentPath: parentAllowed ? parentCanonical : null,
           directories: children,
+          files: [
+            for (final file in frameFiles)
+              RemoteDirectoryEntry(
+                name: p.basename(file.path),
+                path: p.join(normalizedPath, p.basename(file.path)),
+              ),
+          ],
         ).toJson(),
       );
     } catch (e) {

@@ -310,6 +310,9 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
     );
   }
 
+  /// The TAN solution the inspected file's header carries, or null.
+  ReferenceGeometry? headerGeometry = definition().reference;
+
   @override
   Future<DepthLockReferenceInfo> inspectDepthLockReference(String path) async =>
       DepthLockReferenceInfo(
@@ -317,8 +320,11 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
         height: 2822,
         pixelType: 'u16',
         monochrome: true,
-        geometry: definition().reference,
-        pixelScaleArcsec: 0.72,
+        geometry: headerGeometry,
+        geometryIssue: headerGeometry == null
+            ? 'DepthLock requires a celestial TAN reference'
+            : null,
+        pixelScaleArcsec: headerGeometry == null ? null : 0.72,
         acquisition: definition().acquisition,
       );
 
@@ -353,10 +359,15 @@ void main() {
 
   setUp(() {
     backend = _FakeDepthLockBackend();
+    final references = Directory.systemTemp.createTempSync('depthlock_refs_');
+    addTearDown(() => references.delete(recursive: true));
     container = createHeadlessTestContainer(
       overrides: [
         backendProvider.overrideWith(
           (ref) => _TestBackendNotifier(ref, backend),
+        ),
+        depthLockReferencesFolderProvider.overrideWithValue(
+          () async => references,
         ),
       ],
     );
@@ -645,6 +656,82 @@ void main() {
     });
   });
 
+  group('anchoring a marked region', () {
+    Map<String, Object> anchorBody(String framePath) => {
+      'framePath': framePath,
+      'structure': {'x0': 100, 'y0': 100, 'x1': 900, 'y1': 700},
+      'background': {'x0': 1000, 'y0': 100, 'x1': 1400, 'y1': 400},
+      'drawnOnWidth': 4144,
+      'drawnOnHeight': 2822,
+    };
+
+    test('the host anchors a frame from its own recorded solve', () async {
+      const path = '/host/PhoneCaptures/snapshot_0001.fits';
+      final database = container.read(databaseProvider);
+      final id = await database.imagesDao.insertSequenceFrame(
+        filePath: path,
+        fileName: 'snapshot_0001.fits',
+        fileFormat: 'fits',
+        exposureDuration: 300,
+        capturedAt: DateTime.utc(2026, 11, 27, 4),
+        isAccepted: true,
+        producingNodeId: 'snapshot',
+      );
+      await database.imagesDao.updatePlateSolveResult(
+        id,
+        solvedRa: 83.82 / 15,
+        solvedDec: -5.39,
+        solvedRotation: 0,
+        solvedPixelScale: 0.72,
+      );
+      backend.headerGeometry = null;
+
+      final response = await handlers.handleAnchorRegion(
+        post('/api/depthlock/reference/anchor', anchorBody(path)),
+      );
+
+      expect(response.statusCode, 200);
+      final anchored = DepthLockAnchoredGoal.fromJson(
+        (await bodyOf(response))['anchored'] as Map<String, dynamic>,
+      );
+      expect(anchored.capturedImageId, id);
+      expect(anchored.definition.referencePath, path);
+      expect(anchored.definition.reference.crval1, closeTo(83.82, 1e-9));
+      expect(anchored.definition.filterName, 'Ha');
+    });
+
+    test('a frame the host cannot anchor is a 400 that says why', () async {
+      backend.headerGeometry = null;
+      final response = await translateHandlerErrors(
+        handlers.handleAnchorRegion(
+          post('/api/depthlock/reference/anchor', anchorBody('/host/x.fits')),
+        ),
+      );
+      expect(response.statusCode, 400);
+      final body = await bodyOf(response);
+      expect(body['code'], 'depthlock_invalid_request');
+      // No header solution, no recorded solve, and this host's solver cannot
+      // run: the refusal names the frame and the solver's reason.
+      expect(
+        body['message'],
+        contains('could not plate-solve x.fits to anchor the region'),
+      );
+    });
+
+    test('a rectangle without its corners names the field', () async {
+      final response = await translateHandlerErrors(
+        handlers.handleAnchorRegion(
+          post('/api/depthlock/reference/anchor', {
+            'framePath': '/host/x.fits',
+            'structure': {'x0': 1},
+            'background': {'x0': 1, 'y0': 1, 'x1': 2, 'y1': 2},
+          }),
+        ),
+      );
+      expect(response.statusCode, 400);
+    });
+  });
+
   group('refusals name what happened', () {
     test('an unknown goal is a 404 carrying the native reason', () async {
       final response = await translateHandlerErrors(
@@ -824,6 +911,7 @@ void main() {
         ('POST', '/api/depthlock/goals/<goalId>/ingest'),
         ('POST', '/api/depthlock/goals/<goalId>/replay'),
         ('POST', '/api/depthlock/measurement/suggest-floor'),
+        ('POST', '/api/depthlock/reference/anchor'),
       ]) {
         expect(
           allowsPath(
@@ -861,6 +949,7 @@ void main() {
           'POST /api/depthlock/goals/<goalId>/ingest',
           'POST /api/depthlock/goals/<goalId>/replay',
           'POST /api/depthlock/reference/inspect',
+          'POST /api/depthlock/reference/anchor',
           'POST /api/depthlock/reference/sky-rectangle',
           'POST /api/depthlock/measurement/check',
           'POST /api/depthlock/measurement/suggest-floor',

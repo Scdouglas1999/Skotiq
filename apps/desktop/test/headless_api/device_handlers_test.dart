@@ -14,6 +14,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/headless_api/handlers/device_handlers.dart';
+import 'package:skotiq_remote_protocol/wire.dart'
+    show kFrameHostAtHeader, kFrameHostPathHeader;
 import 'package:skotiq_desktop/headless_api/validation.dart';
 import 'package:shelf/shelf.dart';
 
@@ -61,6 +63,47 @@ class _EmptyPreviewBackend implements DeviceBackend {
     if (error != null) throw error;
     return null;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Serves one live-view capture and keeps the host's record of it, as the
+/// imaging host's backend does.
+class _ServingPreviewBackend implements DeviceBackend, ScratchFrameRecords {
+  _ServingPreviewBackend(this.record);
+
+  static const capture = '2026-11-28T04:12:14.502Z';
+  final ({String path, DateTime capturedAt})? record;
+
+  @override
+  Future<CapturedImageResult?> cameraGetLastImage(String deviceId) async =>
+      CapturedImageResult(
+        width: 4,
+        height: 4,
+        displayData: List<int>.filled(4 * 4 * 4, 128),
+        histogram: List<int>.filled(256, 0),
+        stats: const ImageStatsResult(
+          min: 0,
+          max: 255,
+          mean: 128,
+          median: 128,
+          stdDev: 1,
+          starCount: 0,
+        ),
+        exposureTime: 2,
+        timestamp: capture,
+      );
+
+  @override
+  DateTime? scratchFrameAt(String path) =>
+      path == record?.path ? record?.capturedAt : null;
+
+  @override
+  ({String path, DateTime capturedAt})? scratchFrameOfCapture(
+    String deviceId,
+    String cameraTimestamp,
+  ) => deviceId == 'cam-1' && cameraTimestamp == capture ? record : null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -751,6 +794,55 @@ void main() {
           expect(body['message'], contains('not connected'));
         },
       );
+    });
+
+    group('the last image names the host frame it is', () {
+      Future<Response> lastImageJpeg(_ServingPreviewBackend backend) {
+        container.dispose();
+        container = ProviderContainer(
+          overrides: [
+            loggingServiceProvider.overrideWithValue(logger),
+            databaseProvider.overrideWithValue(db),
+            deviceBackendProvider.overrideWithValue(backend),
+          ],
+        );
+        handlers = DeviceHandlers(
+          container,
+          jobManager: JobManager(emitEvent: (_) {}),
+        );
+        return handlers.handleCameraGetLastImageJpeg(
+          Request(
+            'GET',
+            Uri.parse(
+              'http://localhost/api/camera/last-image/jpeg?deviceId=cam-1',
+            ),
+          ),
+        );
+      }
+
+      test('a live-view capture carries the host path and instant', () async {
+        const live = '/host/data/scratch_frames/liveview_cam 1.fits';
+        final at = DateTime.utc(2026, 11, 28, 4, 12, 9, 431);
+        final response = await lastImageJpeg(
+          _ServingPreviewBackend((path: live, capturedAt: at)),
+        );
+        expect(response.statusCode, HttpStatus.ok);
+        expect(
+          Uri.decodeComponent(response.headers[kFrameHostPathHeader]!),
+          live,
+        );
+        expect(
+          response.headers[kFrameHostAtHeader],
+          '${at.millisecondsSinceEpoch}',
+        );
+      });
+
+      test('a capture the host has no record of carries neither', () async {
+        final response = await lastImageJpeg(_ServingPreviewBackend(null));
+        expect(response.statusCode, HttpStatus.ok);
+        expect(response.headers[kFrameHostPathHeader], isNull);
+        expect(response.headers[kFrameHostAtHeader], isNull);
+      });
     });
 
     test('last image jpeg missing deviceId returns bad request', () async {

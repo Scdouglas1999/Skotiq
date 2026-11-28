@@ -10,6 +10,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../../utils/preview_transform.dart';
 import 'depthlock_geometry.dart';
 import 'depthlock_presentation.dart';
+import 'depthlock_selection.dart' show depthLockActiveSelectionProvider;
 
 /// Which rectangle the region tool is waiting for.
 enum DepthLockRegionStep {
@@ -35,10 +36,19 @@ enum DepthLockRectKind { structure, background }
 /// there is exactly one place where the projection convention can be wrong.
 @immutable
 class DepthLockRegionDraft {
-  const DepthLockRegionDraft({this.structure, this.background});
+  const DepthLockRegionDraft({
+    this.structure,
+    this.background,
+    this.frameCapturedAt,
+  });
 
   final Rect? structure;
   final Rect? background;
+
+  /// When the frame the first box was drawn on was captured. The live view
+  /// replaces the frame on screen while the operator draws; the region is
+  /// the first frame's.
+  final DateTime? frameCapturedAt;
 
   bool get isEmpty => structure == null && background == null;
 
@@ -53,17 +63,26 @@ class DepthLockRegionDraft {
 
   DepthLockRegionDraft withRect(DepthLockRectKind kind, Rect rect) =>
       kind == DepthLockRectKind.structure
-          ? DepthLockRegionDraft(structure: rect, background: background)
-          : DepthLockRegionDraft(structure: structure, background: rect);
+          ? DepthLockRegionDraft(
+              structure: rect,
+              background: background,
+              frameCapturedAt: frameCapturedAt,
+            )
+          : DepthLockRegionDraft(
+              structure: structure,
+              background: rect,
+              frameCapturedAt: frameCapturedAt,
+            );
 
   @override
   bool operator ==(Object other) =>
       other is DepthLockRegionDraft &&
       other.structure == structure &&
-      other.background == background;
+      other.background == background &&
+      other.frameCapturedAt == frameCapturedAt;
 
   @override
-  int get hashCode => Object.hash(structure, background);
+  int get hashCode => Object.hash(structure, background, frameCapturedAt);
 }
 
 /// Holds the draft rectangles while the tool is in use.
@@ -74,10 +93,20 @@ class DepthLockRegionDraftNotifier extends StateNotifier<DepthLockRegionDraft> {
   /// is the structure, the second the background; a third replaces the
   /// background, so a badly-placed second rectangle is redrawn rather than
   /// requiring a reset.
-  void commit(Rect rect) {
+  ///
+  /// [frameCapturedAt] is the capture start of the frame on screen; only the
+  /// first box's is kept.
+  void commit(Rect rect, {DateTime? frameCapturedAt}) {
     state = state.structure == null
-        ? DepthLockRegionDraft(structure: rect)
-        : DepthLockRegionDraft(structure: state.structure, background: rect);
+        ? DepthLockRegionDraft(
+            structure: rect,
+            frameCapturedAt: frameCapturedAt,
+          )
+        : DepthLockRegionDraft(
+            structure: state.structure,
+            background: rect,
+            frameCapturedAt: state.frameCapturedAt,
+          );
   }
 
   /// Replace one rectangle in place — what a move or a resize does.
@@ -85,16 +114,24 @@ class DepthLockRegionDraftNotifier extends StateNotifier<DepthLockRegionDraft> {
       state = state.withRect(kind, rect);
 
   /// Load an existing goal's rectangles for adjustment.
-  void load({required Rect structure, required Rect background}) =>
+  void load({
+    required Rect structure,
+    required Rect background,
+    DateTime? frameCapturedAt,
+  }) =>
       state = DepthLockRegionDraft(
         structure: structure,
         background: background,
+        frameCapturedAt: frameCapturedAt,
       );
 
   /// Drop the most recent rectangle.
   void undo() {
     state = state.background != null
-        ? DepthLockRegionDraft(structure: state.structure)
+        ? DepthLockRegionDraft(
+            structure: state.structure,
+            frameCapturedAt: state.frameCapturedAt,
+          )
         : const DepthLockRegionDraft();
   }
 
@@ -319,7 +356,11 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
     // misfire, and committing it would leave a zero-width rectangle the
     // native validator refuses with a message about grid cells.
     if (!_isBigEnough(rect)) return;
-    ref.read(depthLockRegionDraftProvider.notifier).commit(rect);
+    ref.read(depthLockRegionDraftProvider.notifier).commit(
+          rect,
+          frameCapturedAt:
+              ref.read(depthLockActiveSelectionProvider).frameCapturedAt,
+        );
   }
 
   bool _isBigEnough(Rect rect) =>
