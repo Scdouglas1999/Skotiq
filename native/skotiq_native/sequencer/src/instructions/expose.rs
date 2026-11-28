@@ -78,12 +78,22 @@ pub struct BurstControl<'a> {
     pub after_frame: Option<&'a dyn AfterFrame>,
 }
 
+/// A frame a burst saved, as the hook after it sees it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SavedFrame {
+    /// 1-based in the burst.
+    pub number: u32,
+    /// The frame's measured HFR.
+    pub hfr: Option<f64>,
+    /// No frame of the burst follows it.
+    pub last_of_burst: bool,
+}
+
 /// What a burst does after each frame it saved, before the next one starts:
 /// a run's exposure triggers. `Some` ends the burst there with that result.
 #[async_trait::async_trait]
 pub trait AfterFrame: Send + Sync {
-    /// `frame` is 1-based in the burst; `hfr` is the frame's measured HFR.
-    async fn after_frame(&self, frame: u32, hfr: Option<f64>) -> Option<InstructionResult>;
+    async fn after_frame(&self, frame: SavedFrame) -> Option<InstructionResult>;
 }
 
 impl BurstControl<'_> {
@@ -929,7 +939,12 @@ async fn take_burst(
         progress_callback(frame, config.count, recorded_secs);
 
         if let Some(after_frame) = control.after_frame {
-            if let Some(end) = after_frame.after_frame(frame, measured_hfr).await {
+            let saved = SavedFrame {
+                number: frame,
+                hfr: measured_hfr,
+                last_of_burst: frame >= config.count,
+            };
+            if let Some(end) = after_frame.after_frame(saved).await {
                 return end;
             }
         }

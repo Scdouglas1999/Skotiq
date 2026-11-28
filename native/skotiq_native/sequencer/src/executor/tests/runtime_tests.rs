@@ -2809,8 +2809,12 @@ fn hfr_trigger(action: crate::TriggerAction) -> crate::ExposureConfig {
 }
 
 /// A frame that measured `hfr`.
-fn frame_at_hfr(hfr: f64) -> Option<f64> {
-    Some(hfr)
+fn frame_at_hfr(hfr: f64) -> crate::instructions::SavedFrame {
+    crate::instructions::SavedFrame {
+        number: 1,
+        hfr: Some(hfr),
+        last_of_burst: false,
+    }
 }
 
 /// Owner decision 2026-10-06: an image-quality judgment (HFR, guiding RMS,

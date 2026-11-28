@@ -653,20 +653,24 @@ struct ExposureTriggers<'a> {
 
 #[async_trait]
 impl crate::instructions::AfterFrame for ExposureTriggers<'_> {
-    async fn after_frame(&self, _frame: u32, hfr: Option<f64>) -> Option<InstructionResult> {
-        check_exposure_triggers(self.node_id, self.config, hfr, self.context).await
+    async fn after_frame(
+        &self,
+        frame: crate::instructions::SavedFrame,
+    ) -> Option<InstructionResult> {
+        check_exposure_triggers(self.node_id, self.config, frame, self.context).await
     }
 }
 
-/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) after a frame
-/// that measured `current_hfr`, and dispatch their actions. `Some` ends the
+/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) after `frame`,
+/// and dispatch their actions. `Some` ends the
 /// burst: an Abort, or a stop while a trigger held the run.
 pub(crate) async fn check_exposure_triggers(
     node_id: &str,
     config: &ExposureConfig,
-    current_hfr: Option<f64>,
+    frame: crate::instructions::SavedFrame,
     context: &ExecutionContext,
 ) -> Option<InstructionResult> {
+    let current_hfr = frame.hfr;
     if config.triggers.is_empty() {
         return None;
     }
