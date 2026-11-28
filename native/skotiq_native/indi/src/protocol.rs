@@ -26,6 +26,18 @@ pub mod names {
     pub const CONNECTION_MODE: &str = "CONNECTION_MODE";
     pub const CONNECTION_TYPE: &str = "CONNECTION_TYPE";
     pub const USEJOYSTICK: &str = "USEJOYSTICK";
+
+    // Power interface (libindi `PowerInterface`)
+    pub const POWER_CHANNELS: &str = "POWER_CHANNELS";
+    pub const POWER_LABELS: &str = "POWER_LABELS";
+    pub const DEW_CHANNELS: &str = "DEW_CHANNELS";
+    pub const DEW_LABELS: &str = "DEW_LABELS";
+    pub const DEW_DUTY_CYCLES: &str = "DEW_DUTY_CYCLES";
+    pub const USB_PORTS: &str = "USB_PORTS";
+    pub const USB_LABELS: &str = "USB_LABELS";
+    pub const VARIABLE_CHANNELS: &str = "VARIABLE_CHANNELS";
+    pub const VARIABLE_LABELS: &str = "VARIABLE_LABELS";
+    pub const VARIABLE_VOLTAGES: &str = "VARIABLE_VOLTAGES";
     pub const DISCONNECT: &str = "DISCONNECT";
     pub const DRIVER_INFO: &str = "DRIVER_INFO";
     pub const DRIVER_INTERFACE: &str = "DRIVER_INTERFACE";

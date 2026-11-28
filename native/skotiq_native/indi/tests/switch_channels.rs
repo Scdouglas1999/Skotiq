@@ -21,6 +21,13 @@ fn fixture(name: &str) -> String {
 }
 
 async fn hub() -> IndiSwitchDevice {
+    hub_recording().await.0
+}
+
+/// The hub and every line the client sent the server.
+async fn hub_recording() -> (IndiSwitchDevice, Arc<std::sync::Mutex<Vec<String>>>) {
+    let sent = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let server_sent = sent.clone();
     let definitions = fixture("gemini_pbh.after.xml");
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let port = listener.local_addr().expect("address").port();
@@ -29,6 +36,7 @@ async fn hub() -> IndiSwitchDevice {
         let (reader, mut writer) = socket.into_split();
         let mut lines = BufReader::new(reader).lines();
         while let Ok(Some(line)) = lines.next_line().await {
+            server_sent.lock().unwrap().push(line.clone());
             if line.contains("<getProperties") {
                 let _ = writer.write_all(definitions.as_bytes()).await;
             }
@@ -38,7 +46,7 @@ async fn hub() -> IndiSwitchDevice {
     client.connect().await.expect("connect");
     let client = RwLock::new(client);
     wait_for_definitions(&client, Duration::from_secs(5)).await;
-    IndiSwitchDevice::new(Arc::new(client), HUB)
+    (IndiSwitchDevice::new(Arc::new(client), HUB), sent)
 }
 
 /// `(description, name)` of every switch, in index order.
@@ -74,4 +82,74 @@ async fn every_client_numbers_the_switches_the_same_way() {
     for _ in 0..4 {
         assert_eq!(listing(&hub().await).await, first);
     }
+}
+
+/// The outputs come first, under the names the driver gives them, then the
+/// driver's other settings.
+#[tokio::test]
+async fn the_outputs_are_named_as_the_driver_names_them() {
+    let names: Vec<String> = listing(&hub().await)
+        .await
+        .into_iter()
+        .map(|(_, name)| name)
+        .collect();
+    assert_eq!(
+        &names[..12],
+        [
+            "DC 2", "DC 3", "DC 4", "DC 5", "DEW 6", "DEW 7", "USB A", "USB B", "USB C", "USB D",
+            "USB E", "USB F"
+        ]
+    );
+    assert_eq!(
+        &names[12..18],
+        [
+            "DEW 6 Mode: Auto",
+            "DEW 6 Mode: Manual PWM",
+            "DEW 6 Mode: Switch",
+            "DEW 7 Mode: Auto",
+            "DEW 7 Mode: Manual PWM",
+            "DEW 7 Mode: Switch",
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_dew_channel_is_set_by_its_duty_cycle() {
+    let (hub, sent) = hub_recording().await;
+    let dew = 4;
+    assert_eq!(hub.switch_name(dew).await.expect("name"), "DEW 6");
+    assert_eq!(hub.min_value(dew).await.expect("min"), 0.0);
+    assert_eq!(hub.max_value(dew).await.expect("max"), 100.0);
+    assert_eq!(hub.step(dew).await.expect("step"), 10.0);
+    assert_eq!(hub.value(dew).await.expect("value"), 0.0);
+    assert!(!hub.state(dew).await.expect("state"));
+
+    hub.set_value(dew, 40.0).await.expect("set the duty cycle");
+    hub.set_state(dew, true).await.expect("turn the channel on");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let sent = sent.lock().unwrap().join("\n");
+    assert!(
+        sent.contains("name=\"DEW_DUTY_CYCLES\"") && sent.contains("name=\"DEW_CHANNEL_1\">40"),
+        "the duty cycle went to DEW_DUTY_CYCLES: {sent}"
+    );
+    assert!(
+        sent.contains("name=\"DEW_CHANNELS\""),
+        "the toggle went to DEW_CHANNELS: {sent}"
+    );
+}
+
+/// A plain output takes a value as on or off.
+#[tokio::test]
+async fn a_value_turns_a_plain_output_on() {
+    let (hub, sent) = hub_recording().await;
+    let usb_c = 8;
+    assert_eq!(hub.switch_name(usb_c).await.expect("name"), "USB C");
+    assert_eq!(hub.max_value(usb_c).await.expect("max"), 1.0);
+    hub.set_value(usb_c, 1.0).await.expect("turn it on");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let sent = sent.lock().unwrap().join("\n");
+    assert!(
+        sent.contains("name=\"USB_PORTS\"") && sent.contains("name=\"USB_PORT_3\">On"),
+        "USB C went on through USB_PORTS: {sent}"
+    );
 }

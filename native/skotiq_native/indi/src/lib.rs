@@ -152,7 +152,7 @@ pub use mount::IndiMount;
 pub use protocol::{names, CcdFrameType, INDI_PROTOCOL_VERSION};
 pub use rotator::IndiRotator;
 pub use safetymonitor::IndiSafetyMonitor;
-pub use switch_device::{IndiSwitchDevice, IndiSwitchInfo};
+pub use switch_device::IndiSwitchDevice;
 pub use weather::{IndiWeather, IndiWeatherStatus, DEFAULT_WEATHER_STALE_MS};
 
 /// Default INDI server port
