@@ -409,7 +409,7 @@ impl IndiClient {
     pub async fn connect_and_confirm(&mut self, device: &str) -> IndiResult<()> {
         let before = self.get_property_last_update_ms(device, CONNECTION).await;
         self.connect_device(device).await?;
-        let deadline = tokio::time::Instant::now() + DEVICE_CONFIRM_TIMEOUT;
+        let deadline = tokio::time::Instant::now() + DEVICE_CONNECT_TIMEOUT;
         let mut last_write = tokio::time::Instant::now();
         loop {
             let after = self.get_property_last_update_ms(device, CONNECTION).await;
@@ -445,7 +445,7 @@ impl IndiClient {
     /// readback can have its connect undone by the pending disconnect.
     pub async fn disconnect_and_confirm(&mut self, device: &str) -> IndiResult<()> {
         self.disconnect_device(device).await?;
-        self.wait_until_device_disconnected(device, DEVICE_CONFIRM_TIMEOUT)
+        self.wait_until_device_disconnected(device, DEVICE_DISCONNECT_TIMEOUT)
             .await
     }
 

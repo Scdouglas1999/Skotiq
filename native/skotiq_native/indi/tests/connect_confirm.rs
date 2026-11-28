@@ -80,6 +80,19 @@ async fn server(
     (client, connects)
 }
 
+/// The Gemini flat panel driver tries the first-revision ping before the
+/// current one and gives it 10 s, so a current panel answers CONNECT after
+/// about 10 s.
+#[tokio::test]
+async fn a_driver_whose_handshake_takes_ten_seconds_connects() {
+    let (mut client, _) = server(Duration::from_secs(10), "Ok", true).await;
+    client
+        .connect_and_confirm(DEVICE)
+        .await
+        .expect("the connect waits out the handshake");
+    assert!(client.is_device_connected(DEVICE).await);
+}
+
 /// A driver that answers Alert with the device still disconnected has tried
 /// and failed. Asking again only starts another handshake on the device.
 #[tokio::test]
