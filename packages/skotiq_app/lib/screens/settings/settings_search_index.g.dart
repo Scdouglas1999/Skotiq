@@ -378,17 +378,24 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'integrations': [
     'Application token',
     'Base URL',
+    'Could not read the plugins',
     'Default / test webhook URL',
     'Discord, Pushover and Home Assistant',
     'Imaging host',
     'Integrations',
     'Long-lived access token',
     'Managed on the imaging host',
+    'No plugins',
     'Notifications & events',
     'Plugins',
+    'Plugins on the imaging computer',
+    'Reading the imaging computer…',
+    'Reading the plugins…',
     'Send run events to Discord, Pushover or email',
     'Set on the Notifications page, which saves them on',
-    'Turning the bundled plugins on or off is done in',
+    'The imaging computer has no plugins built in.',
+    'The plugins of the imaging computer show here',
+    'Turning plugins on or off',
     'User / group key',
     'Which events go where is set on the Notifications page.',
   ],
@@ -998,7 +1005,8 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
   'integrations': {
     'Set on the Notifications page, which saves them on':
         'Discord, Pushover and Home Assistant',
-    'Turning the bundled plugins on or off is done in':
+    'The imaging computer has no plugins built in.': 'No plugins',
+    'The plugins of the imaging computer show here':
         'Managed on the imaging host',
     'Which events go where is set on the Notifications page.':
         'Send run events to Discord, Pushover or email',

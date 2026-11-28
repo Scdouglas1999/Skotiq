@@ -152,6 +152,8 @@ final class RemoteHost {
 
   HostNotifications get notifications => _backend;
 
+  HostPlugins get plugins => _backend;
+
   HostUpdates get updates => _backend;
 
   HostScience get science => _backend;

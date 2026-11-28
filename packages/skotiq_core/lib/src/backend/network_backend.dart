@@ -139,6 +139,7 @@ part 'network_backend/host_transients.dart';
 part 'network_backend/host_science.dart';
 part 'network_backend/host_updates.dart';
 part 'network_backend/host_notifications.dart';
+part 'network_backend/host_plugins.dart';
 part 'network_backend/host_logs.dart';
 part 'network_backend/host_cloud_sync.dart';
 part 'network_backend/host_catalogs.dart';
@@ -625,6 +626,7 @@ class NetworkBackend extends NetworkBackendTransport
         HostNotes,
         HostNotifications,
         HostPlanningData,
+        HostPlugins,
         HostPointing,
         HostPostSession,
         HostProfiles,

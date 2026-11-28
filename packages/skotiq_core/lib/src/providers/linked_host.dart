@@ -50,6 +50,8 @@ final linkedHostNotificationsProvider = linkedOnlyProvider(
   (host) => host.notifications,
 );
 
+final linkedHostPluginsProvider = linkedOnlyProvider((host) => host.plugins);
+
 final linkedHostUpdatesProvider = linkedOnlyProvider((host) => host.updates);
 
 final linkedHostTransientsProvider = linkedOnlyProvider(
