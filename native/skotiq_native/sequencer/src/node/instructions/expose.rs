@@ -201,6 +201,7 @@ impl InstructionNode for ExposeInstruction {
             pause: context.pause_gate(),
             status: Some(&status_fn),
             frames_taken,
+            after_frame: None,
         };
         let burst = {
             let _camera_guard = match camera_lock.as_ref() {

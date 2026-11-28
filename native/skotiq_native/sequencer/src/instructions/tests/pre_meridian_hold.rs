@@ -155,6 +155,7 @@ async fn a_frame_ending_inside_the_window_holds_with_tracking_off_until_the_flip
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: Some(&status),
+        after_frame: None,
     };
     let mut ctx = ec.to_instruction_context("hold-node").await;
     ctx.target_name = Some("NGC 891".to_string());
@@ -236,6 +237,7 @@ async fn a_run_that_starts_inside_the_window_holds_at_once() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let ctx = ec.to_instruction_context("hold-node").await;
     let cancel = ctx.cancellation_token.clone();
@@ -312,6 +314,7 @@ async fn a_run_cancelled_during_the_hold_ends_it_cleanly() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: Some(&status),
+        after_frame: None,
     };
     let ctx = ec.to_instruction_context("hold-node").await;
     let cancel = ctx.cancellation_token.clone();
