@@ -7,7 +7,8 @@ const double _panelGap = SkotiqTokens.spaceLg;
 const double _formLabelWidth = 136;
 
 /// The settings of the mode on show, as a column of panels: what the last run
-/// left to say or do, then the filters, the exposure search and the camera.
+/// left to say or do, then the light, the filters, the exposure search and
+/// the camera.
 class _ControlsColumn extends ConsumerWidget {
   const _ControlsColumn();
 
@@ -18,11 +19,14 @@ class _ControlsColumn extends ConsumerWidget {
     final isCapturing =
         ref.watch(flatWizardProvider.select((s) => s.isCapturing));
     final hasRunOutput = !ref.watch(flatRunOutputProvider).isEmpty;
+    final skyFlats = ref.watch(
+        flatWizardProvider.select((s) => s.mode == FlatWizardMode.skyFlats));
 
     final panels = <Widget>[
       if (hasMessage) const _RunBanners(),
       // The run's finish: its flats become masters in the library.
       if (!isCapturing && hasRunOutput) const FlatBuildMasterStep(),
+      if (!skyFlats) const _LightPanel(),
       const _PerFilterPanel(),
       const _ExposurePanel(),
       const _CameraPanel(),

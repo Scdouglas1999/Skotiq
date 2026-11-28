@@ -52,14 +52,14 @@ void main() {
     expect(primaries, hasLength(1), reason: 'one primary per page');
   });
 
-  testWidgets('the settings are three panels in a 520 px column',
+  testWidgets('the settings are four panels in a 520 px column',
       (tester) async {
     await _pump(tester, const Size(1600, 900));
 
     final panels = find.byType(FlatWizardPanel);
     expect(
       tester.widgetList<FlatWizardPanel>(panels).map((p) => p.title),
-      ['Per filter', 'Exposure', 'Camera'],
+      ['Light', 'Per filter', 'Exposure', 'Camera'],
     );
     for (final panel in panels.evaluate()) {
       expect(panel.size!.width, FlatWizardSplitView.controlsWidth);
