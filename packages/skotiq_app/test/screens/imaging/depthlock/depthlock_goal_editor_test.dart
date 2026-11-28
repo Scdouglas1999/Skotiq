@@ -36,7 +36,9 @@ Future<void> _openEditor(
           const Stream<SkotiqEvent>.empty(),
         ),
         if (filePicker != null)
-          depthLockFilePickerProvider.overrideWithValue(filePicker),
+          depthLockFilePickerProvider.overrideWithValue(
+            (context, title) => filePicker(title),
+          ),
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,

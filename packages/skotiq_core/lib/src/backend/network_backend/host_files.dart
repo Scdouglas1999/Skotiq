@@ -3,10 +3,19 @@ part of '../network_backend.dart';
 /// The file system of a linked imaging host: the folders it will write to and
 /// the files it can send to this device.
 mixin HostFiles on NetworkBackendTransport {
-  Future<RemoteDirectoryListing> browseRemoteDirectories({String? path}) async {
+  /// One folder on the host, or its top-level folders when [path] is
+  /// empty. [frameFiles] also lists the frame files in it.
+  Future<RemoteDirectoryListing> browseRemoteDirectories({
+    String? path,
+    bool frameFiles = false,
+  }) async {
+    final query = {
+      if (path != null && path.isNotEmpty) 'path': path,
+      if (frameFiles) 'files': 'frames',
+    };
     final response = await _get(
       FileSystemApi.browseDirectories,
-      query: path == null || path.isEmpty ? null : {'path': path},
+      query: query.isEmpty ? null : query,
     );
     return RemoteDirectoryListing.fromJson(response);
   }
