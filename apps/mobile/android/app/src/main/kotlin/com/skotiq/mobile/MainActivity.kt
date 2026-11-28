@@ -115,6 +115,17 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    /**
+     * Back at the app's root (Tonight) puts Skotiq in the background instead
+     * of finishing the activity, as Android does for a launcher activity's
+     * root: the link to the imaging computer and the screen state stay, so
+     * coming back needs no reconnect.
+     */
+    override fun popSystemNavigator(): Boolean {
+        moveTaskToBack(true)
+        return true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Warm-start path: app was already running, Assistant fired a
