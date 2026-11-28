@@ -227,6 +227,40 @@ void main() {
     expect(find.text('Observatory PC · 192.168.1.32'), findsOneWidget);
   });
 
+  for (final hostChanged in [true, false]) {
+    testWidgets('says the host changed only when it did ($hostChanged)', (
+      tester,
+    ) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showDialog<PairingDialogResult>(
+          context: ctx,
+          builder: (_) => PairingCodeDialog(
+            host: '192.168.1.32',
+            port: 8080,
+            hostChanged: hostChanged,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('is not the one this phone paired with'),
+        hostChanged ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets('the code field is announced as Pairing code', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pumpDialog(tester);

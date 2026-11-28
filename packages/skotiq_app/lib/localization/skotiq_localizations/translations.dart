@@ -105,6 +105,8 @@ final Map<String, Map<String, String>> _localizedValues = {
         'No screen on the imaging computer? Ask it for a code, then read the code where it says it put it.',
     'mobilePairGetCode': 'Get a code',
     'mobilePairGetNewCode': 'Get a new code',
+    'mobilePairHostChanged':
+        'The computer at this address is not the one this phone paired with, so its saved pairing was not used. Pair again with a code from it.',
     'tailscaleConnectDetail': 'Your own private network across the internet',
     'relayConnectDetail': 'Through a relay server, no VPN or port forwarding',
     'mobileErrorLoadingApp': 'Error Loading App',
@@ -1862,6 +1864,8 @@ final Map<String, Map<String, String>> _localizedValues = {
         '\u00BFEl ordenador de captura no tiene pantalla? P\u00EDdele un c\u00F3digo y l\u00E9elo donde diga que lo dej\u00F3.',
     'mobilePairGetCode': 'Pedir un c\u00F3digo',
     'mobilePairGetNewCode': 'Pedir un c\u00F3digo nuevo',
+    'mobilePairHostChanged':
+        'El ordenador de esta direcci\u00F3n no es el que se vincul\u00F3 con este tel\u00E9fono, as\u00ED que no se us\u00F3 su vinculaci\u00F3n guardada. Vuelve a vincularlo con un c\u00F3digo suyo.',
     'tailscaleConnectDetail': 'Tu propia red privada a trav\u00E9s de internet',
     'relayConnectDetail':
         'A trav\u00E9s de un servidor de retransmisi\u00F3n, sin VPN ni redirecci\u00F3n de puertos',

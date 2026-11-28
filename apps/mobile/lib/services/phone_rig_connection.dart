@@ -89,6 +89,7 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
         host: server.host,
         port: server.webPort,
         serverName: server.name,
+        hostChanged: hostChanged,
         requestCode: hostHasNoScreen(server)
             ? () => pairing.requestCode(server)
             : null,

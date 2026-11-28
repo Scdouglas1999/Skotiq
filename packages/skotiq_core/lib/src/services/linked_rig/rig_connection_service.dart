@@ -493,7 +493,10 @@ class RigConnectionService extends ChangeNotifier {
   }
 
   /// Links to an address the operator typed; [authority] is how it is shown.
-  Future<void> connectAddress({
+  /// With no typed token, a pairing this device saved for the address is
+  /// reused when the host there shows the fingerprint it was paired with.
+  /// Answers whether the phone is now linked.
+  Future<bool> connectAddress({
     required String host,
     required int port,
     required String scheme,
@@ -528,11 +531,14 @@ class RigConnectionService extends ChangeNotifier {
           problem: () => ConnectHostProblem(problem),
         ),
       );
-      return;
+      return false;
     }
+    final saved = authToken == null
+        ? await device.savedPairingFor(host: host, port: port, scheme: scheme)
+        : null;
     // connect pairs when the host needs it: one tap on the home network,
     // else the code dialog, the same as for a host found by searching.
-    await connect(read.server);
+    return connect(read.server, savedPairing: saved);
   }
 
   // ----------------------------------------------------------------- relay
@@ -690,7 +696,17 @@ class RigConnectionService extends ChangeNotifier {
   /// link watch and push registration. Answers whether the phone is now
   /// linked to it. [savedServerId] names the Saved Servers row the operator
   /// picked, which keeps its own name and address.
-  Future<bool> connect(DiscoveredServer server, {String? savedServerId}) async {
+  ///
+  /// [savedPairing] is a pairing saved for [server]'s address. [server] then
+  /// carries no token: the host is asked who it is first, and the saved token
+  /// is attached only when the host shows the fingerprint it was paired with.
+  /// Any other answer drops the token and asks for a code, saying the host
+  /// changed.
+  Future<bool> connect(
+    DiscoveredServer server, {
+    String? savedServerId,
+    SavedPairing? savedPairing,
+  }) async {
     if (_disposed) return false;
     final operation = ++_operation;
     _update(
@@ -710,6 +726,23 @@ class RigConnectionService extends ChangeNotifier {
       // A saved row is shown by the name the operator gave it.
       if (savedServerId != null) {
         enrichedServer = enrichedServer.copyWith(name: server.name);
+      }
+      var hostChanged = false;
+      if (savedPairing != null) {
+        if (savedPairing.isSameHost(enrichedServer.fingerprint)) {
+          savedServerId ??= savedPairing.savedServerId;
+          enrichedServer = enrichedServer.copyWith(
+            name: savedPairing.name,
+            authToken: savedPairing.token,
+          );
+        } else {
+          hostChanged = true;
+          Log.warning(
+            '${enrichedServer.host}:${enrichedServer.webPort} does not show '
+            'the fingerprint it was paired with; asking for a new code',
+            source: 'Discovery',
+          );
+        }
       }
       final problem = read.problem;
       if (problem != null) {
@@ -736,8 +769,9 @@ class RigConnectionService extends ChangeNotifier {
         // mints a token for a request from a trusted private-LAN source with
         // no code. The pinned fingerprint is checked before the minted token
         // is trusted. A host that wants a code (or was reached over a tailnet
-        // or relay) falls through to the code dialog.
-        if (enrichedServer.lanPairing) {
+        // or relay) falls through to the code dialog, and so does a host that
+        // is not the one this device paired with at this address.
+        if (enrichedServer.lanPairing && !hostChanged) {
           try {
             final paired = await device.pairing.pairOneTap(
               enrichedServer,
@@ -785,7 +819,10 @@ class RigConnectionService extends ChangeNotifier {
         if (!_isCurrentOperation(operation)) return false;
 
         if (authToken == null || authToken.isEmpty) {
-          final pairedToken = await _pairWithCode(enrichedServer);
+          final pairedToken = await _pairWithCode(
+            enrichedServer,
+            hostChanged: hostChanged,
+          );
           if (!_isCurrentOperation(operation)) return false;
           if (pairedToken == null) {
             if (!_disposed) {
@@ -934,8 +971,14 @@ class RigConnectionService extends ChangeNotifier {
 
   /// Pairs with the code the operator types. Null when no token came of it;
   /// the state then says why.
-  Future<String?> _pairWithCode(DiscoveredServer server) async {
-    final answer = await device.askPairingCode(server);
+  Future<String?> _pairWithCode(
+    DiscoveredServer server, {
+    required bool hostChanged,
+  }) async {
+    final answer = await device.askPairingCode(
+      server,
+      hostChanged: hostChanged,
+    );
     switch (answer) {
       case PairingPromptNotReady():
         _update(
