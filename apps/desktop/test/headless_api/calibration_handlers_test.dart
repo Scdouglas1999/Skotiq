@@ -749,6 +749,26 @@ void main() {
       expect((listBody['flats'] as List), hasLength(1));
     });
 
+    test('POST flats keeps a brightness on the panel\'s own scale', () async {
+      final response = await translateHandlerErrors(
+        handlers.handleRecordFlat(
+          Request(
+            'POST',
+            Uri.parse('http://localhost/api/calibration/flats'),
+            body: jsonEncode({
+              'filter': 'L',
+              'exposureDuration': 1.0,
+              'adu': 32000,
+              'panelBrightness': 1023,
+            }),
+          ),
+        ),
+      );
+      expect(response.statusCode, HttpStatus.created);
+      final flat = (jsonDecode(await response.readAsString()) as Map)['flat'];
+      expect((flat as Map)['panelBrightness'], 1023);
+    });
+
     test('DELETE flats removes the row', () async {
       final id = await db.flatHistoryDao.recordCalibration(
         filterName: 'L',

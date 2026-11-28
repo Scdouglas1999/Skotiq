@@ -28,7 +28,8 @@ class FlatHistory extends Table {
   /// Actual ADU value achieved
   IntColumn get actualAdu => integer()();
 
-  /// Panel brightness used (0-255, null for sky flats)
+  /// Panel brightness used, on the panel's own scale; null when the wizard
+  /// did not drive a panel
   IntColumn get panelBrightness => integer().nullable()();
 
   /// For sky flats: ADU change rate (ADU/second)
