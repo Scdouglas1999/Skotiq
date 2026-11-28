@@ -43,9 +43,9 @@ final depthLockAnchorProvider = hostRoleProvider<DepthLockAnchor>(
         final profile = await ref
             .read(activeProfileProvider.future)
             .timeout(const Duration(seconds: 5));
-        return profile?.id.toString() ?? '';
+        return profile?.id;
       } on TimeoutException {
-        return '';
+        return null;
       }
     },
   ),

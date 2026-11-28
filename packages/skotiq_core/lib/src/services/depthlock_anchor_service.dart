@@ -29,7 +29,7 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
     required DepthLockBackend Function() backend,
     required ImagesDao Function() images,
     required CalibrationLibrary Function() calibrationLibrary,
-    required Future<String> Function() activeProfileId,
+    required Future<int?> Function() activeProfileId,
     required Future<PlateSolveResult?> Function(String path) solveFrame,
   }) : _solveFrame = solveFrame,
        _backend = backend,
@@ -41,8 +41,8 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   final ImagesDao Function() _images;
   final CalibrationLibrary Function() _calibrationLibrary;
 
-  /// The active equipment profile's id, or empty.
-  final Future<String> Function() _activeProfileId;
+  /// The active equipment profile's id, if one is loaded.
+  final Future<int?> Function() _activeProfileId;
 
   /// Plate-solves a frame on this host. Null when the solve was given up
   /// before it started.
@@ -109,17 +109,17 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
       mastersIssue: masters.issue,
       definition: DepthLockGoalDefinition(
         label: p.basenameWithoutExtension(request.framePath),
-        projectId: request.projectId,
-        targetId: row?.targetId?.toString() ?? '',
-        profileId: await _activeProfileId(),
+        projectId: depthLockSpecText(request.projectId),
+        targetId: depthLockSpecText(row?.targetId),
+        profileId: depthLockSpecText(await _activeProfileId()),
         filterName: acquisition.filter,
         filterIndex: null,
         referencePath: path,
         reference: geometry,
         acquisition: acquisition,
         temperatureToleranceC: 1.0,
-        darkPath: masters.set?.dark?.record.filePath ?? '',
-        flatPath: masters.set?.flat?.record.filePath ?? '',
+        darkPath: depthLockSpecText(masters.set?.dark?.record.filePath),
+        flatPath: depthLockSpecText(masters.set?.flat?.record.filePath),
         measurement: DepthLockMeasurement(
           region: region,
           background: background,

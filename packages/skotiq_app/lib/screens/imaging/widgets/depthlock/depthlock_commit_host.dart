@@ -128,7 +128,7 @@ class _DepthLockRegionCommitHostState
               // on, so that is the grid the reference has to be on.
               drawnOnWidth: drawnOn?.width.round(),
               drawnOnHeight: drawnOn?.height.round(),
-              projectId: ref.read(activeProjectIdProvider)?.toString() ?? '',
+              projectId: ref.read(activeProjectIdProvider)?.toString(),
             ),
           );
       scope.ensureCurrent('the host was anchoring the region');

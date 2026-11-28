@@ -52,7 +52,7 @@ class DepthLockAnchorRequest {
     required this.background,
     this.drawnOnWidth,
     this.drawnOnHeight,
-    this.projectId = '',
+    this.projectId,
   });
 
   /// The frame's path on the imaging host.
@@ -70,8 +70,8 @@ class DepthLockAnchorRequest {
   final int? drawnOnWidth;
   final int? drawnOnHeight;
 
-  /// The project the operator has open on the client, or empty.
-  final String projectId;
+  /// The project the operator has open on the client, if any.
+  final String? projectId;
 
   factory DepthLockAnchorRequest.fromJson(Map<String, dynamic> json) =>
       DepthLockAnchorRequest(
@@ -85,7 +85,7 @@ class DepthLockAnchorRequest {
         ),
         drawnOnWidth: (json['drawnOnWidth'] as num?)?.toInt(),
         drawnOnHeight: (json['drawnOnHeight'] as num?)?.toInt(),
-        projectId: json['projectId'] as String? ?? '',
+        projectId: json['projectId'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -95,7 +95,7 @@ class DepthLockAnchorRequest {
     'background': background.toJson(),
     if (drawnOnWidth != null) 'drawnOnWidth': drawnOnWidth,
     if (drawnOnHeight != null) 'drawnOnHeight': drawnOnHeight,
-    if (projectId.isNotEmpty) 'projectId': projectId,
+    if (projectId != null) 'projectId': projectId,
   };
 }
 
@@ -156,6 +156,13 @@ class DepthLockAnchorRefusal implements Exception {
   @override
   String toString() => message;
 }
+
+/// The goal spec's text for an id or a file path a goal does not have.
+///
+/// The native spec takes plain strings, not options, so "no project", "no
+/// target", "no profile" and "no master" are each the empty string; the native
+/// side refuses a non-empty master path that does not resolve.
+String depthLockSpecText(Object? value) => value == null ? '' : '$value';
 
 /// The aperture side a new goal opens on, in arcseconds: the Faint preset.
 const double kDepthLockSeedScaleArcsec = 10;
