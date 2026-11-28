@@ -52,6 +52,7 @@ abstract class FlatPanelView with _$FlatPanelView {
     required String name,
     @Default(CoverStatus.unknown) CoverStatus cover,
     @Default(CalibratorStatus.unknown) CalibratorStatus light,
+
     /// Null until the panel has been read.
     int? brightness,
     int? maxBrightness,
