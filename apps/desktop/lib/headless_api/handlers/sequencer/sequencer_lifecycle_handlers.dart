@@ -852,7 +852,7 @@ extension _SequencerLifecycle on SequencerHandlers {
     try {
       plan = NativePlanReader(
         container.read(sequenceFileServiceProvider),
-      ).read(wireJson);
+      ).read(wireJson, now: container.read(clockProvider).nowUtc());
     } catch (e) {
       _logWarning(
         '[API] POST /api/sequencer/load: the app could not read the loaded '

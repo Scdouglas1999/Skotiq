@@ -16,6 +16,8 @@ import 'package:skotiq_core/src/database/database.dart' as db;
 
 import 'node_codec_goldens/node_fixtures.dart';
 
+final _now = DateTime.utc(2026, 11, 28, 3);
+
 const _goldens = 'test/services/node_codec_goldens/goldens';
 
 /// What the native form never carries, by node type: the comment on every
@@ -78,7 +80,8 @@ String _plan(List<Map<String, dynamic>> nodes, {String? root}) => jsonEncode({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final files = SequenceFileService();
-  final reader = NativePlanReader(files);
+  final native = NativePlanReader(files);
+  Sequence readPlan(String json) => native.read(json, now: _now);
 
   for (final (label, nodes) in [
     ('full', fullNodes()),
@@ -92,7 +95,7 @@ void main() {
               as Map<String, dynamic>;
       for (final node in nodes) {
         final written = (wire[node.id] as Map).cast<String, dynamic>();
-        final read = reader.read(_plan([written])).nodes[node.id];
+        final read = readPlan(_plan([written])).nodes[node.id];
         // A one-pass loop is how an instruction set is written.
         final expected =
             node is LoopNode &&
@@ -124,19 +127,17 @@ void main() {
       'TargetGroup': {'target_name': 'M1', 'ra_hours': 5.5, 'dec_degrees': 22},
     };
     for (final tag in tags) {
-      final read = reader
-          .read(
-            _plan([
-              {
-                'id': 'step',
-                'name': 'A $tag step',
-                'node_type': {'type': tag, ...?required[tag]},
-                'enabled': true,
-                'children': <String>[],
-              },
-            ]),
-          )
-          .nodes['step']!;
+      final read = readPlan(
+        _plan([
+          {
+            'id': 'step',
+            'name': 'A $tag step',
+            'node_type': {'type': tag, ...?required[tag]},
+            'enabled': true,
+            'children': <String>[],
+          },
+        ]),
+      ).nodes['step']!;
       final nativeStep = read is PluginInstructionNode && read.isNativeStep;
       expect(nativeStep, hostOnly.contains(tag), reason: tag);
       expect(read.name, 'A $tag step', reason: tag);
@@ -144,7 +145,7 @@ void main() {
   });
 
   test('a plan keeps its tree, ids and order', () {
-    final plan = reader.read(
+    final plan = readPlan(
       _plan([
         {
           'id': 'root',
@@ -212,17 +213,15 @@ void main() {
   });
 
   test('a step whose fields will not read is kept as a host step', () {
-    final step = reader
-        .read(
-          _plan([
-            {
-              'id': 'odd',
-              'name': 'Odd exposure',
-              'node_type': {'type': 'TakeExposure', 'count': 'twenty'},
-            },
-          ]),
-        )
-        .nodes['odd']!;
+    final step = readPlan(
+      _plan([
+        {
+          'id': 'odd',
+          'name': 'Odd exposure',
+          'node_type': {'type': 'TakeExposure', 'count': 'twenty'},
+        },
+      ]),
+    ).nodes['odd']!;
     expect(step, isA<PluginInstructionNode>());
     expect((step as PluginInstructionNode).isNativeStep, isTrue);
     expect(jsonDecode(step.configJson), {
@@ -248,7 +247,7 @@ void main() {
       'target_adu': 30000,
       'max_iterations': 12,
     };
-    final plan = reader.read(
+    final plan = readPlan(
       _plan([
         {
           'id': 'root',
@@ -272,7 +271,7 @@ void main() {
   });
 
   test('a document that is not a plan is refused', () {
-    expect(() => reader.read('[]'), throwsFormatException);
-    expect(() => reader.read('{"name": "x"}'), throwsFormatException);
+    expect(() => readPlan('[]'), throwsFormatException);
+    expect(() => readPlan('{"name": "x"}'), throwsFormatException);
   });
 }

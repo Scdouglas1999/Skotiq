@@ -19,9 +19,10 @@ class NativePlanReader {
 
   final SequenceFileService _files;
 
-  /// [wireJson] as a [Sequence]. Throws [FormatException] when the document
-  /// itself (not one of its steps) cannot be read.
-  Sequence read(String wireJson, {DateTime? now}) {
+  /// [wireJson] as a [Sequence] created and modified at [now]. Throws
+  /// [FormatException] when the document itself (not one of its steps)
+  /// cannot be read.
+  Sequence read(String wireJson, {required DateTime now}) {
     final decoded = jsonDecode(wireJson);
     if (decoded is! Map) {
       throw const FormatException('A native plan is a JSON object');
@@ -38,19 +39,26 @@ class NativePlanReader {
       if (id is! String || id.isEmpty) continue;
       wireNodes[id] = raw.cast<String, dynamic>();
     }
-    final parents = <String, (String, int)>{};
+    // Each node's parent and index there; a node no other node lists as a
+    // child (the root) has neither.
+    final places = <String, (String?, int)>{
+      for (final id in wireNodes.keys) id: (null, 0),
+    };
+    final placed = <String>{};
     for (final MapEntry(key: id, value: node) in wireNodes.entries) {
       for (final (i, child) in _children(node).indexed) {
-        parents.putIfAbsent(child, () => (id, i));
+        if (places.containsKey(child) && placed.add(child)) {
+          places[child] = (id, i);
+        }
       }
     }
     final nodes = <String, SequenceNode>{
       for (final MapEntry(key: id, value: node) in wireNodes.entries)
-        id: _node(node, parents[id]),
+        id: _node(node, places[id]!),
     };
     // Whole seconds, so the plan's documents compare equal after a trip
     // through a client that keeps no finer time.
-    final clock = (now ?? DateTime.now()).toUtc();
+    final clock = now.toUtc();
     final stamp = clock.subtract(
       Duration(microseconds: clock.microsecondsSinceEpoch % 1000000),
     );
@@ -73,7 +81,8 @@ class NativePlanReader {
       if (child is String) child,
   ];
 
-  SequenceNode _node(Map<String, dynamic> wire, (String, int)? parent) {
+  SequenceNode _node(Map<String, dynamic> wire, (String?, int) place) {
+    final (parentId, orderIndex) = place;
     final id = wire['id'] as String;
     final config = wire['node_type'] is Map
         ? (wire['node_type'] as Map).cast<String, dynamic>()
@@ -83,9 +92,9 @@ class NativePlanReader {
     final common = <String, dynamic>{
       'id': id,
       'name': ?name,
-      'parentId': parent?.$1,
+      'parentId': parentId,
       'childIds': _children(wire),
-      'orderIndex': parent?.$2 ?? 0,
+      'orderIndex': orderIndex,
       'isEnabled': wire['enabled'] is bool ? wire['enabled'] as bool : true,
     };
     final fields = _documentFields(type, config, name);
@@ -105,9 +114,9 @@ class NativePlanReader {
     ).copyWith(
       id: id,
       name: name ?? _spaced(type),
-      parentId: parent?.$1,
+      parentId: parentId,
       childIds: _children(wire),
-      orderIndex: parent?.$2 ?? 0,
+      orderIndex: orderIndex,
       isEnabled: common['isEnabled'] as bool,
     );
   }
