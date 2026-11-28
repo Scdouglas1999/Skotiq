@@ -335,7 +335,7 @@ fn focuser_defs(device: &str) -> String {
             Some("OneOfMany"),
             "Ok",
             "rw",
-            &[("FOCUS_IN", true), ("FOCUS_OUT", false)],
+            &[("FOCUS_INWARD", true), ("FOCUS_OUTWARD", false)],
         ),
         number_def(
             device,

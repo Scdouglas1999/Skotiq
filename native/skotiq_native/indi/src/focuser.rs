@@ -131,7 +131,11 @@ impl IndiFocuser {
     pub async fn move_relative(&self, steps: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        let direction = if steps > 0 { FOCUS_OUT } else { FOCUS_IN };
+        let direction = if steps > 0 {
+            FOCUS_OUTWARD
+        } else {
+            FOCUS_INWARD
+        };
         let abs_steps = steps.abs();
 
         client

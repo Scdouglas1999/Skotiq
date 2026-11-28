@@ -166,11 +166,11 @@ pub mod names {
     pub const FOCUS_BACKLASH_STEPS: &str = "FOCUS_BACKLASH_STEPS";
     pub const FOCUS_BACKLASH_TOGGLE: &str = "FOCUS_BACKLASH_TOGGLE";
     pub const FOCUS_BACKLASH_VALUE: &str = "FOCUS_BACKLASH_VALUE";
-    pub const FOCUS_IN: &str = "FOCUS_IN";
+    pub const FOCUS_INWARD: &str = "FOCUS_INWARD";
     pub const FOCUS_MAX: &str = "FOCUS_MAX";
     pub const FOCUS_MAX_VALUE: &str = "FOCUS_MAX_VALUE";
     pub const FOCUS_MOTION: &str = "FOCUS_MOTION";
-    pub const FOCUS_OUT: &str = "FOCUS_OUT";
+    pub const FOCUS_OUTWARD: &str = "FOCUS_OUTWARD";
     pub const FOCUS_RELATIVE_POSITION: &str = "FOCUS_RELATIVE_POSITION";
     pub const FOCUS_SPEED: &str = "FOCUS_SPEED";
     pub const FOCUS_STEP: &str = "FOCUS_STEP";
