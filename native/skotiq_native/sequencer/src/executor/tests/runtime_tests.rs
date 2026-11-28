@@ -3075,6 +3075,54 @@ async fn an_exposure_trigger_pause_is_the_runs_own_pause() {
         .expect("no panic");
 }
 
+/// The phone recheck: a pause trigger on the step's last frame paused the
+/// run with nothing of the step left to hold, and it waited for Resume.
+/// Like the dither, which is skipped after a burst's last frame, the pause
+/// holds only a frame of its own step that is still to come: on the last one
+/// the trigger tells the operator and the run goes on.
+#[tokio::test]
+async fn a_pause_trigger_on_the_steps_last_frame_tells_and_does_not_pause() {
+    let (mut context, mut events, _decisions) = exposure_trigger_context();
+    let (state_tx, _states) = broadcast::channel(16);
+    let control = crate::executor::RunControl {
+        state: crate::executor::RunCell::starting_in(state_tx, ExecutorState::Running),
+        is_cancelled: context.is_cancelled.clone(),
+        is_paused: context.is_paused.clone(),
+    };
+    context.run_control = Some(control.clone());
+    let last_frame = crate::instructions::SavedFrame {
+        last_of_burst: true,
+        ..frame_at_hfr(5.0)
+    };
+
+    let outcome = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        crate::node::instructions::expose::check_exposure_triggers(
+            "lights",
+            &hfr_trigger(crate::TriggerAction::PauseAndRecalibrate),
+            last_frame,
+            &context,
+        ),
+    )
+    .await
+    .expect("the trigger does not hold the run after the step's last frame");
+
+    assert!(outcome.is_none());
+    assert_eq!(control.state.get(), ExecutorState::Running);
+    let mut warnings = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let ExecutorEvent::Warning { message } = event {
+            warnings.push(message);
+        }
+    }
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.contains("HFR above 3.00 px") && w.contains("last frame")),
+        "{warnings:?}"
+    );
+}
+
 /// What a run did while the Guiding Failure trigger's condition held.
 struct GuidingFailureRun {
     fired: Vec<String>,

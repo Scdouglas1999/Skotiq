@@ -1793,7 +1793,8 @@ pub enum TriggerCondition {
 /// operator who picks them.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum TriggerAction {
-    /// Hold the run until the operator resumes it.
+    /// Hold the run before the step's next frame until the operator resumes
+    /// it. On the step's last frame there is none to hold: it only tells.
     PauseAndRecalibrate,
     Autofocus,
     /// End the run as failed, after the frame that crossed the limit.
