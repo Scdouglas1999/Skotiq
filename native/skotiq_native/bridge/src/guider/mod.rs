@@ -90,11 +90,18 @@ pub(crate) const PARKED_MOUNT_REFUSAL: &str =
     "The mount is parked. Unpark it and start tracking before guiding: guiding \
      calibrates and corrects by moving the mount.";
 
-/// A guider calibrates and guides by moving the mount, and a parked mount
-/// neither tracks nor should move. Only a connected mount that reports parked
-/// refuses the start: with no mount, or one whose state cannot be read, the
-/// start is left to the guider.
-async fn refuse_on_a_parked_mount() -> Result<(), SkotiqError> {
+/// Why a start of guiding is refused on a mount that is not tracking.
+pub(crate) const UNTRACKED_MOUNT_REFUSAL: &str =
+    "The mount is not tracking. Start tracking before guiding: guiding corrects \
+     a tracking mount, and on one that does not track it only chases the \
+     drifting stars.";
+
+/// A guider calibrates and guides by moving a tracking mount: a parked mount
+/// neither tracks nor should move, and on a mount that does not track the
+/// guider chases the drifting stars. Only a connected mount that reports
+/// parked or not tracking refuses the start: with no mount, or one whose
+/// state cannot be read, the start is left to the guider.
+async fn refuse_unless_the_mount_tracks() -> Result<(), SkotiqError> {
     let manager = get_device_manager();
     let connected: Vec<String> = manager
         .get_connected_device_infos()
@@ -114,6 +121,12 @@ async fn refuse_on_a_parked_mount() -> Result<(), SkotiqError> {
         Ok(status) if status.parked => {
             tracing::warn!("[GUIDING] Start refused: mount {mount} is parked");
             Err(SkotiqError::InvalidState(PARKED_MOUNT_REFUSAL.to_string()))
+        }
+        Ok(status) if !status.tracking => {
+            tracing::warn!("[GUIDING] Start refused: mount {mount} is not tracking");
+            Err(SkotiqError::InvalidState(
+                UNTRACKED_MOUNT_REFUSAL.to_string(),
+            ))
         }
         _ => Ok(()),
     }
@@ -196,7 +209,7 @@ impl Guider {
         settle_time: f64,
         settle_timeout: f64,
     ) -> Result<(), SkotiqError> {
-        refuse_on_a_parked_mount().await?;
+        refuse_unless_the_mount_tracks().await?;
         match self {
             Self::Phd2 => phd2::start_guiding(settle_pixels, settle_time, settle_timeout).await,
             Self::Builtin => {
@@ -398,11 +411,9 @@ mod tests {
 
     use super::*;
 
-    /// The phone check started the built-in guider on a parked simulated
-    /// mount: it calibrated at the pole and guided. A parked mount refuses
-    /// the start, and the guider is never asked.
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn a_parked_mount_refuses_the_start_of_guiding() {
+    /// Start guiding with the simulated mount connected, parked and tracking
+    /// as given.
+    async fn start_on_the_sim_mount(parked: bool, tracking: bool) -> Result<(), SkotiqError> {
         use crate::device::{DeviceInfo, DriverType};
         let _sims = crate::simulator::sim_singleton_test_lock().lock().await;
         let manager = get_device_manager();
@@ -426,23 +437,43 @@ mod tests {
             .connect_device("sim_mount_1")
             .await
             .expect("connect simulator");
-        crate::simulator::mount::get_sim_mount()
-            .write()
-            .await
-            .status
-            .parked = true;
+        {
+            let mut mount = crate::simulator::mount::get_sim_mount().write().await;
+            mount.status.parked = parked;
+            mount.status.tracking = tracking;
+        }
 
-        let refused = Guider::Builtin.start(1.5, 2.0, 10.0).await;
+        let started = Guider::Builtin.start(1.5, 2.0, 10.0).await;
         manager
             .disconnect_device("sim_mount_1")
             .await
             .expect("disconnect simulator");
+        started
+    }
 
-        match refused {
+    /// The phone check started the built-in guider on a parked simulated
+    /// mount: it calibrated at the pole and guided. A parked mount refuses
+    /// the start, and the guider is never asked.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_parked_mount_refuses_the_start_of_guiding() {
+        match start_on_the_sim_mount(true, false).await {
             Err(SkotiqError::InvalidState(message)) => {
                 assert_eq!(message, PARKED_MOUNT_REFUSAL)
             }
             other => panic!("a start on a parked mount was not refused: {other:?}"),
+        }
+    }
+
+    /// The phone check: Start unparked the mount and left it not tracking,
+    /// then the run's Start Guiding "confirmed" guiding on it. A mount that
+    /// reports it is not tracking refuses the start, like a parked one.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_mount_that_is_not_tracking_refuses_the_start_of_guiding() {
+        match start_on_the_sim_mount(false, false).await {
+            Err(SkotiqError::InvalidState(message)) => {
+                assert_eq!(message, UNTRACKED_MOUNT_REFUSAL)
+            }
+            other => panic!("a start on an untracked mount was not refused: {other:?}"),
         }
     }
 
