@@ -383,6 +383,25 @@ void main() {
     expect(solved, isEmpty);
   });
 
+  test('a refused live-view anchor leaves no copy behind', () async {
+    final root = await Directory.systemTemp.createTemp('depthlock_anchor_');
+    addTearDown(() => root.delete(recursive: true));
+    final scratch = Directory('${root.path}/scratch_frames')..createSync();
+    final live = File('${scratch.path}/liveview_sim_camera.fits')
+      ..writeAsBytesSync([1, 2, 3, 4]);
+    when(
+      () => backend.inspectDepthLockReference(any()),
+    ).thenAnswer((_) async => _info(monochrome: false));
+
+    await expectLater(
+      anchor(live.path),
+      throwsA(isA<DepthLockAnchorRefusal>()),
+    );
+
+    final pinned = Directory('${root.path}/depthlock_references');
+    expect(pinned.existsSync() ? pinned.listSync() : const [], isEmpty);
+  });
+
   test('the reused live-view frame is copied before it is anchored', () async {
     final root = await Directory.systemTemp.createTemp('depthlock_anchor_');
     addTearDown(() => root.delete(recursive: true));

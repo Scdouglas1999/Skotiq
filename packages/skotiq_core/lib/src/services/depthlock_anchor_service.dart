@@ -51,6 +51,22 @@ final class LocalDepthLockAnchor implements DepthLockAnchor {
   @override
   Future<DepthLockAnchoredGoal> anchor(DepthLockAnchorRequest request) async {
     final String path = await _pinnedFrame(request.framePath);
+    var anchored = false;
+    try {
+      final DepthLockAnchoredGoal goal = await _anchorOn(path, request);
+      anchored = true;
+      return goal;
+    } finally {
+      // A pinned copy belongs to the goal it was made for; a refused region
+      // has no goal, so its copy goes too.
+      if (!anchored && path != request.framePath) await File(path).delete();
+    }
+  }
+
+  Future<DepthLockAnchoredGoal> _anchorOn(
+    String path,
+    DepthLockAnchorRequest request,
+  ) async {
     final backend = _backend();
     final DepthLockReferenceInfo info = await backend.inspectDepthLockReference(
       path,
