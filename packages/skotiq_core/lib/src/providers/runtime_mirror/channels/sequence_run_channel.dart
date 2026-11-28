@@ -15,6 +15,7 @@ typedef SequenceRunSnapshot = ({
   Map<String, NodeExposureTally> tally,
   SessionState session,
   bool heldByAction,
+  String? pauseReason,
 });
 
 final _sequenceRunSnapshotProvider = Provider<SequenceRunSnapshot>(
@@ -23,6 +24,7 @@ final _sequenceRunSnapshotProvider = Provider<SequenceRunSnapshot>(
     tally: ref.watch(nodeExposureTallyProvider),
     session: ref.watch(sessionStateProvider),
     heldByAction: ref.watch(runHeldByActionProvider),
+    pauseReason: ref.watch(runPauseReasonProvider),
   ),
 );
 
@@ -90,6 +92,7 @@ class SequenceRunChannel extends RuntimeMirrorChannel<SequenceRunSnapshot> {
         'nodeLatestReport': _reportsJson(p.nodeLatestReport, running),
       },
       'heldByAction': value.heldByAction,
+      'pauseReason': value.pauseReason,
       'tally': {
         for (final e in value.tally.entries)
           e.key: [e.value.captured, e.value.planned],
@@ -196,6 +199,10 @@ class SequenceRunChannel extends RuntimeMirrorChannel<SequenceRunSnapshot> {
     context
         .read(runRecordProvider.notifier)
         .setHeldByAction(value['heldByAction'] == true);
+    final pauseReason = value['pauseReason'];
+    context
+        .read(runRecordProvider.notifier)
+        .setPauseReason(pauseReason is String ? pauseReason : null);
 
     final tally = value['tally'];
     if (tally is Map) {
