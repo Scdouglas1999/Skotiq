@@ -241,14 +241,12 @@ final Map<String, Map<String, String>> _localizedValues = {
     'connectionDiscovery': 'Discovery',
     'connectionConfigure': 'Configure',
     'connectionIndiAddress': 'INDI server address',
-    'connectionIndiAddressDesc':
-        'host and port used for INDI discovery',
+    'connectionIndiAddressDesc': 'host and port used for INDI discovery',
     'connectionIndiOnStartup': 'Query INDI on startup',
     'connectionIndiOnStartupDesc':
         'Include the configured INDI server in automatic startup discovery',
     'connectionAlpacaAddress': 'Alpaca server address',
-    'connectionAlpacaAddressDesc':
-        'host and port used for Alpaca discovery',
+    'connectionAlpacaAddressDesc': 'host and port used for Alpaca discovery',
     'connectionAlpacaOnStartup': 'Query Alpaca on startup',
     'connectionAlpacaOnStartupDesc':
         'Include the configured Alpaca server in automatic startup discovery',
@@ -2097,8 +2095,7 @@ final Map<String, Map<String, String>> _localizedValues = {
         'Vuelve a cargar esta pantalla desde el ordenador de captura conectado',
     'connectionRefreshingHost':
         'Actualizando los ajustes del ordenador de captura\u2026',
-    'connectionHostRefreshed':
-        'Ajustes del ordenador de captura actualizados',
+    'connectionHostRefreshed': 'Ajustes del ordenador de captura actualizados',
     'connectionRefreshFailed': 'No se pudo actualizar: {error}',
     'connectionThisDeviceCapabilities': 'Funciones de este dispositivo',
     'connectionPlatformCapabilities': 'Funciones de la plataforma',
