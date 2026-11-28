@@ -97,6 +97,78 @@ void main() {
       );
     });
 
+    group('listing frame files for a host file picker', () {
+      Future<Map> browse(String query) async {
+        final response = await translateHandlerErrors(
+          handlers.handleBrowseDirectories(
+            Request(
+              'GET',
+              Uri.parse(
+                'http://localhost/api/files/browse?path='
+                '${Uri.encodeQueryComponent(envBrowseRoot.path)}$query',
+              ),
+            ),
+          ),
+        );
+        expect(response.statusCode, HttpStatus.ok);
+        return jsonDecode(await response.readAsString()) as Map;
+      }
+
+      setUp(() async {
+        final root = envBrowseRoot.path;
+        final sep = Platform.pathSeparator;
+        await Directory('$root${sep}masters').create();
+        await File('$root${sep}master_dark.fits').writeAsString('x');
+        await File('$root${sep}Master_Flat.XISF').writeAsString('x');
+        await File('$root${sep}notes.txt').writeAsString('x');
+        final outside = await Directory.systemTemp.createTemp('skotiq_out_');
+        addTearDown(() => outside.delete(recursive: true));
+        final secret = await File(
+          '${outside.path}${sep}secret.fits',
+        ).writeAsString('x');
+        await Link('$root${sep}linked.fits').create(secret.path);
+      });
+
+      test(
+        'lists the frame files beside the folders, and nothing else',
+        () async {
+          final body = await browse('&files=frames');
+          final real = envBrowseRoot.resolveSymbolicLinksSync();
+          final sep = Platform.pathSeparator;
+          final files = (body['files'] as List).cast<Map>();
+          expect(files.map((file) => file['name']), [
+            'master_dark.fits',
+            'Master_Flat.XISF',
+          ]);
+          expect(files.first['path'], '$real${sep}master_dark.fits');
+          expect(
+            (body['directories'] as List).cast<Map>().map((d) => d['name']),
+            ['masters'],
+          );
+        },
+      );
+
+      test('a folder browse lists no files', () async {
+        final body = await browse('');
+        expect(body['files'] ?? const [], isEmpty);
+      });
+
+      test('refuses a file kind it does not know', () async {
+        final response = await translateHandlerErrors(
+          handlers.handleBrowseDirectories(
+            Request(
+              'GET',
+              Uri.parse(
+                'http://localhost/api/files/browse?path='
+                '${Uri.encodeQueryComponent(envBrowseRoot.path)}&files=txt',
+              ),
+            ),
+          ),
+        );
+        expect(response.statusCode, HttpStatus.badRequest);
+      });
+    });
+
     test(
       'browse rejects existing directories outside configured roots',
       () async {

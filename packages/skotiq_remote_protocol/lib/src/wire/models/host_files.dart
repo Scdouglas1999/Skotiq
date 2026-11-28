@@ -92,10 +92,15 @@ class RemoteDirectoryListing {
   final String? parentPath;
   final List<RemoteDirectoryEntry> directories;
 
+  /// The frame files in the folder, when the browse asked for them: what a
+  /// file picker on a linked client chooses from.
+  final List<RemoteDirectoryEntry> files;
+
   const RemoteDirectoryListing({
     required this.currentPath,
     required this.parentPath,
     required this.directories,
+    this.files = const [],
   });
 
   factory RemoteDirectoryListing.fromJson(Map<String, dynamic> json) {
@@ -105,10 +110,22 @@ class RemoteDirectoryListing {
     // `directories`, a numeric `currentPath`, etc. degrade to empty/null so a
     // partially-malformed frame still renders the well-formed folders. Root
     // listings legitimately carry a null `currentPath`/`parentPath`.
-    final rawDirectories = json['directories'];
+    return RemoteDirectoryListing(
+      currentPath: json['currentPath'] is String
+          ? json['currentPath'] as String
+          : null,
+      parentPath: json['parentPath'] is String
+          ? json['parentPath'] as String
+          : null,
+      directories: _entries(json['directories']),
+      files: _entries(json['files']),
+    );
+  }
+
+  static List<RemoteDirectoryEntry> _entries(Object? raw) {
     final directories = <RemoteDirectoryEntry>[];
-    if (rawDirectories is List) {
-      for (final entry in rawDirectories) {
+    if (raw is List) {
+      for (final entry in raw) {
         if (entry is Map) {
           final name = entry['name'];
           final path = entry['path'];
@@ -124,21 +141,14 @@ class RemoteDirectoryListing {
         }
       }
     }
-    return RemoteDirectoryListing(
-      currentPath: json['currentPath'] is String
-          ? json['currentPath'] as String
-          : null,
-      parentPath: json['parentPath'] is String
-          ? json['parentPath'] as String
-          : null,
-      directories: directories,
-    );
+    return directories;
   }
 
   Map<String, dynamic> toJson() => {
     'currentPath': currentPath,
     'parentPath': parentPath,
     'directories': [for (final entry in directories) entry.toJson()],
+    if (files.isNotEmpty) 'files': [for (final entry in files) entry.toJson()],
   };
 }
 
