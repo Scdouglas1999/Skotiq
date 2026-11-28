@@ -126,11 +126,12 @@ impl IndiFocuser {
             })
     }
 
-    /// Move relative (inward/outward)
+    /// Move by `steps`: positive steps go outward, to higher positions, as
+    /// on every other focuser driver.
     pub async fn move_relative(&self, steps: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        let direction = if steps > 0 { FOCUS_IN } else { FOCUS_OUT };
+        let direction = if steps > 0 { FOCUS_OUT } else { FOCUS_IN };
         let abs_steps = steps.abs();
 
         client
