@@ -50,6 +50,7 @@ class RunRecord {
     this.calibrationOnly = false,
     this.heldByAction = false,
     this.pauseReason,
+    this.endNote,
   });
 
   /// Where the run stands. The only lifecycle value; [progress] carries a copy
@@ -122,6 +123,12 @@ class RunRecord {
   /// run.
   final String? pauseReason;
 
+  /// What the run's end is doing or did, in the host's words ("Ending the
+  /// run: finishing the plate solves of the last 8 frames", "Guiding stopped
+  /// because the run failed"); null until the run starts ending. Cleared when
+  /// the next run starts.
+  final String? endNote;
+
   RunRecord copyWith({
     SequenceExecutionState? lifecycle,
     bool? launching,
@@ -141,6 +148,7 @@ class RunRecord {
     bool? calibrationOnly,
     bool? heldByAction,
     Object? pauseReason = _keep,
+    Object? endNote = _keep,
   }) {
     T? pick<T>(Object? value, T? current) =>
         identical(value, _keep) ? current : value as T?;
@@ -164,6 +172,7 @@ class RunRecord {
       calibrationOnly: calibrationOnly ?? this.calibrationOnly,
       heldByAction: heldByAction ?? this.heldByAction,
       pauseReason: pick(pauseReason, this.pauseReason),
+      endNote: pick(endNote, this.endNote),
     );
   }
 }
@@ -551,6 +560,14 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
   void setPauseReason(String? reason) {
     if (state.pauseReason != reason) {
       state = state.copyWith(pauseReason: reason);
+    }
+  }
+
+  /// What the run's end is doing or did: from the host's own run events on a
+  /// host, from the host's record on a linked client.
+  void setEndNote(String? note) {
+    if (state.endNote != note) {
+      state = state.copyWith(endNote: note);
     }
   }
 

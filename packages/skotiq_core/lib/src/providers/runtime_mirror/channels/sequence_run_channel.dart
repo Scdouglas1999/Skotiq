@@ -16,6 +16,7 @@ typedef SequenceRunSnapshot = ({
   SessionState session,
   bool heldByAction,
   String? pauseReason,
+  String? endNote,
 });
 
 final _sequenceRunSnapshotProvider = Provider<SequenceRunSnapshot>(
@@ -25,6 +26,7 @@ final _sequenceRunSnapshotProvider = Provider<SequenceRunSnapshot>(
     session: ref.watch(sessionStateProvider),
     heldByAction: ref.watch(runHeldByActionProvider),
     pauseReason: ref.watch(runPauseReasonProvider),
+    endNote: ref.watch(runEndNoteProvider),
   ),
 );
 
@@ -93,6 +95,7 @@ class SequenceRunChannel extends RuntimeMirrorChannel<SequenceRunSnapshot> {
       },
       'heldByAction': value.heldByAction,
       'pauseReason': value.pauseReason,
+      'endNote': value.endNote,
       'tally': {
         for (final e in value.tally.entries)
           e.key: [e.value.captured, e.value.planned],
@@ -203,6 +206,9 @@ class SequenceRunChannel extends RuntimeMirrorChannel<SequenceRunSnapshot> {
     context
         .read(runRecordProvider.notifier)
         .setPauseReason(pauseReason is String ? pauseReason : null);
+    context
+        .read(runRecordProvider.notifier)
+        .setEndNote(jsonString(value['endNote']));
 
     final tally = value['tally'];
     if (tally is Map) {

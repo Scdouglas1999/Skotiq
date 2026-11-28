@@ -508,6 +508,11 @@ impl RunControl {
     pub(crate) fn held(&self, message: String) {
         self.send(ExecutorEvent::RunHeld { message });
     }
+
+    /// What the run's end is doing or did ([`ExecutorEvent::RunEnding`]).
+    pub(crate) fn ending(&self, note: String) {
+        self.send(ExecutorEvent::RunEnding { note });
+    }
 }
 
 #[cfg(test)]

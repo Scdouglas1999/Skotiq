@@ -220,6 +220,12 @@ sealed class SequencerEvent with _$SequencerEvent {
   }) = SequencerEvent_Paused;
   const factory SequencerEvent.resumed() = SequencerEvent_Resumed;
 
+  /// What the run's end is doing or did, in words its surfaces show: the
+  /// plate solves the end waits for, the guiding it stopped. The run's
+  /// outcome is its terminal event.
+  const factory SequencerEvent.runEnding({required String note}) =
+      SequencerEvent_RunEnding;
+
   /// A manual action started or stopped holding the paused run. While one
   /// holds it, only the action's own release resumes or skips it.
   const factory SequencerEvent.actionHold({required bool held}) =

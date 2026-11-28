@@ -154,7 +154,9 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
     // The step in flight goes on rewriting the message after a pause; why
     // the run paused is kept apart from it.
     final pauseReason = ref.watch(runPauseReasonProvider);
-    final message = pauseReason ?? progress.message;
+    // What the run's end waits for outlives the last frame's count too.
+    final endNote = ref.watch(runEndNoteProvider);
+    final message = pauseReason ?? endNote ?? progress.message;
 
     _syncElapsedTicker(
       isRunning: executionState == SequenceExecutionState.running,
@@ -460,7 +462,9 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                 // The frame count repeats the count beside it; a wait or a
                 // retry says something the count does not.
                 final saysMore = message != null &&
-                    (pauseReason != null || !progress.messageIsFrameCount);
+                    (pauseReason != null ||
+                        endNote != null ||
+                        !progress.messageIsFrameCount);
                 return Container(
                   padding: const EdgeInsets.fromLTRB(
                     SkotiqTokens.spaceLg,

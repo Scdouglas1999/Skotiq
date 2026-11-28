@@ -372,6 +372,9 @@ class NotificationEventClassifier {
       // The pause it holds is told by Paused.
       case typed.SequencerEvent_ActionHold():
         return null;
+      // Shown on the run's surfaces; how the run ended is its terminal event.
+      case typed.SequencerEvent_RunEnding():
+        return null;
       case typed.SequencerEvent_TargetCompleted(:final targetName):
         return (
           NotificationCategory.targetCompleted,

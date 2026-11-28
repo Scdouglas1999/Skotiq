@@ -285,6 +285,12 @@ pub enum SequencerEvent {
         pause_detail: Option<String>,
     },
     Resumed,
+    /// What the run's end is doing or did, in words its surfaces show: the
+    /// plate solves the end waits for, the guiding it stopped. The run's
+    /// outcome is its terminal event.
+    RunEnding {
+        note: String,
+    },
     /// A manual action started or stopped holding the paused run. While one
     /// holds it, only the action's own release resumes or skips it.
     ActionHold {

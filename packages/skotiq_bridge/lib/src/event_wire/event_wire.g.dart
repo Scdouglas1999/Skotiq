@@ -805,6 +805,10 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
     },
   ),
   SequencerEvent_Resumed() => ('Resumed', <String, Object?>{}),
+  SequencerEvent_RunEnding() => (
+    'RunEnding',
+    <String, Object?>{'note': event.note},
+  ),
   SequencerEvent_ActionHold() => (
     'ActionHold',
     <String, Object?>{'held': event.held},
@@ -1144,6 +1148,8 @@ SequencerEvent? _decodeSequencerEvent(
       );
     case 'Resumed':
       return const SequencerEvent.resumed();
+    case 'RunEnding':
+      return SequencerEvent.runEnding(note: wireString(d, 'note'));
     case 'ActionHold':
       return SequencerEvent.actionHold(held: wireBool(d, 'held'));
     case 'Stopped':
@@ -1994,6 +2000,7 @@ const Map<EventCategory, List<String>> eventWireTypes = {
     'Started',
     'Paused',
     'Resumed',
+    'RunEnding',
     'ActionHold',
     'Stopped',
     'Completed',

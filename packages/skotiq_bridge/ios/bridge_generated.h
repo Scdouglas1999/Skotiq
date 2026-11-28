@@ -1228,6 +1228,10 @@ typedef struct wire_cst_SequencerEvent_Paused {
   struct wire_cst_list_prim_u_8_strict *pause_detail;
 } wire_cst_SequencerEvent_Paused;
 
+typedef struct wire_cst_SequencerEvent_RunEnding {
+  struct wire_cst_list_prim_u_8_strict *note;
+} wire_cst_SequencerEvent_RunEnding;
+
 typedef struct wire_cst_SequencerEvent_ActionHold {
   bool held;
 } wire_cst_SequencerEvent_ActionHold;
@@ -1568,6 +1572,7 @@ typedef struct wire_cst_SequencerEvent_DecisionLogged {
 typedef union SequencerEventKind {
   struct wire_cst_SequencerEvent_Started Started;
   struct wire_cst_SequencerEvent_Paused Paused;
+  struct wire_cst_SequencerEvent_RunEnding RunEnding;
   struct wire_cst_SequencerEvent_ActionHold ActionHold;
   struct wire_cst_SequencerEvent_Stopped Stopped;
   struct wire_cst_SequencerEvent_Failed Failed;
