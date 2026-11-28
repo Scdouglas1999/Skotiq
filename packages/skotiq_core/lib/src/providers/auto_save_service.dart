@@ -929,19 +929,26 @@ Future<AutoSaveConfig> _loadAutoSaveConfig(SettingsDao dao) async {
 }
 
 /// The backup schedule as the settings rows hold it: on a linked client, the
-/// imaging host's rows, which the running host follows.
-final storedBackupScheduleProvider = FutureProvider<AutoSaveConfig>(
+/// imaging host's rows, which the running host follows. Read again each time a
+/// page starts watching it.
+final storedBackupScheduleProvider = FutureProvider.autoDispose<AutoSaveConfig>(
   (ref) => _loadAutoSaveConfig(ref.watch(settingsDaoProvider)),
 );
 
-/// Write the backup half of [config] (on, how often, how many kept) to
-/// [dao]'s rows, leaving the sequence auto-save rows alone.
-Future<void> saveBackupSchedule(SettingsDao dao, AutoSaveConfig config) =>
-    dao.setSettings(<String, String>{
-      _backupEnabledKey: config.backupEnabled.toString(),
-      _backupHoursKey: config.backupInterval.inHours.toString(),
-      _maxBackupsKey: config.maxBackups.toString(),
-    });
+/// Write the given parts of the backup schedule (on, how often, how many
+/// kept) to [dao]'s rows. A part left null keeps its stored row, so a field
+/// saved earlier is never overwritten with a value read before it.
+Future<void> saveBackupSchedule(
+  SettingsDao dao, {
+  bool? backupEnabled,
+  Duration? backupInterval,
+  int? maxBackups,
+}) => dao.setSettings(<String, String>{
+  if (backupEnabled != null) _backupEnabledKey: backupEnabled.toString(),
+  if (backupInterval != null)
+    _backupHoursKey: backupInterval.inHours.toString(),
+  if (maxBackups != null) _maxBackupsKey: maxBackups.toString(),
+});
 
 Future<void> _persistAutoSaveConfig(SettingsDao dao, AutoSaveConfig config) =>
     dao.setSettings(<String, String>{
