@@ -1303,6 +1303,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightCtlStop': 'Stop',
     'nightCtlStopHold': 'Hold to stop',
     'nightCtlStopSemantics': 'Stop the run',
+    'runBarSkip': 'Skip',
+    'runBarStopSemantics': 'Stop the sequence',
+    'skipEndsNightTitle': 'Skip the last imaging step?',
+    'skipEndsNightNothingAfter':
+        'Nothing comes after this step: skipping it ends the run.',
+    'skipEndsNightClosingAfter':
+        'Nothing but the closing steps comes after this one, so skipping it ends the night now: {steps}.',
+    'skipEndsNightConfirm': 'Skip and end the night',
     'nightCtlEditPlan': 'Edit plan',
     'nightCtlStartNow': 'Start now',
     'nightCtlCancelArmedHint': 'Cancels Start at dark',
@@ -3141,6 +3149,14 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightCtlStop': 'Detener',
     'nightCtlStopHold': 'Mantén para detener',
     'nightCtlStopSemantics': 'Detener la sesión',
+    'runBarSkip': 'Saltar',
+    'runBarStopSemantics': 'Detener la secuencia',
+    'skipEndsNightTitle': '\u00BFSaltar el \u00FAltimo paso de captura?',
+    'skipEndsNightNothingAfter':
+        'No hay nada despu\u00E9s de este paso: saltarlo termina la sesi\u00F3n.',
+    'skipEndsNightClosingAfter':
+        'Despu\u00E9s de este paso solo quedan los pasos de cierre, as\u00ED que saltarlo termina la noche ahora: {steps}.',
+    'skipEndsNightConfirm': 'Saltar y terminar la noche',
     'nightCtlEditPlan': 'Editar plan',
     'nightCtlStartNow': 'Empezar ahora',
     'nightCtlCancelArmedHint': 'Cancela el inicio al oscurecer',

@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/night_plan_inputs.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/plan_steps_provider.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/mobile_playback_bar.dart';
@@ -127,6 +128,56 @@ void main() {
     expect(actions.skips, 0);
 
     await tester.tap(find.text('Skip and end the night'));
+    await tester.pumpAndSettle();
+    expect(actions.skips, 1);
+  });
+
+  testWidgets('in Spanish the bar and its Skip question read in Spanish', (
+    tester,
+  ) async {
+    final tree = buildNightPlanTree(_plan());
+    final actions = _Actions();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          nightPlanTreeProvider.overrideWithValue(tree),
+          nightActiveStepProvider.overrideWithValue(_step(tree, 'lights')),
+          sequenceActionServiceProvider.overrideWithValue(actions),
+          sequencerRunTransportProvider.overrideWithValue(
+            const RunTransport(
+              phase: NightRunPhase.running,
+              pauseResume: RunControl.enabled(),
+              skip: RunControl.enabled(),
+              stop: RunControl.enabled(),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          locale: const Locale('es'),
+          localizationsDelegates: SkotiqLocalizations.localizationsDelegates,
+          supportedLocales: SkotiqLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  MobilePlaybackBar(colors: context.skotiqColors),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Pausar'), findsOneWidget);
+    expect(find.byTooltip('Detener'), findsOneWidget);
+    await tester.tap(find.byTooltip('Saltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('\u00BFSaltar el \u00FAltimo paso de captura?'),
+        findsOneWidget);
+    expect(find.text('Skip the last imaging step?'), findsNothing);
+    expect(find.text('Cancelar'), findsOneWidget);
+
+    await tester.tap(find.text('Saltar y terminar la noche'));
     await tester.pumpAndSettle();
     expect(actions.skips, 1);
   });
