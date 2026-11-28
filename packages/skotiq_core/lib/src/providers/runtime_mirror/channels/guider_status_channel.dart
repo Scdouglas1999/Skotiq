@@ -257,7 +257,13 @@ class GuiderStatusChannel extends RuntimeMirrorChannel<HostGuiderStatus?> {
 
   @override
   void apply(RuntimeApplyContext context, Map<String, dynamic>? value) {
-    if (context.networkBackend == null || value == null) return;
+    if (context.networkBackend == null) return;
+    // The host's guider status owns the client's stop reason: a host with no
+    // guider connected has none to give.
+    if (value == null) {
+      context.read(guidingStopReasonProvider.notifier).state = null;
+      return;
+    }
     final guider = context.read(guiderStateProvider.notifier);
     final name = jsonString(value['state']);
     final state = Phd2State.values
@@ -267,12 +273,9 @@ class GuiderStatusChannel extends RuntimeMirrorChannel<HostGuiderStatus?> {
       context.read(phd2StateProvider.notifier).state = state;
       guider.setGuiding(state == Phd2State.guiding);
     }
-    // Only a reason is applied: the run status, which the host always sends,
-    // is what clears it.
     final stopReason = jsonString(value['stopReason']);
-    if (stopReason != null && stopReason.isNotEmpty) {
-      context.read(guidingStopReasonProvider.notifier).state = stopReason;
-    }
+    context.read(guidingStopReasonProvider.notifier).state =
+        stopReason == null || stopReason.isEmpty ? null : stopReason;
     final rmsTotal = jsonDouble(value['rmsTotal']);
     if (rmsTotal != null && rmsTotal > 0) {
       guider.updateRms(

@@ -6977,9 +6977,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.tag = 2;
       return;
     }
+    if (apiObj is SequencerEvent_RunEnding) {
+      var pre_note = cst_encode_String(apiObj.note);
+      wireObj.tag = 3;
+      wireObj.kind.RunEnding.note = pre_note;
+      return;
+    }
     if (apiObj is SequencerEvent_ActionHold) {
       var pre_held = cst_encode_bool(apiObj.held);
-      wireObj.tag = 3;
+      wireObj.tag = 4;
       wireObj.kind.ActionHold.held = pre_held;
       return;
     }
@@ -6987,17 +6993,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_sequence_run_id = cst_encode_opt_box_autoadd_i_64(
         apiObj.sequenceRunId,
       );
-      wireObj.tag = 4;
+      wireObj.tag = 5;
       wireObj.kind.Stopped.sequence_run_id = pre_sequence_run_id;
       return;
     }
     if (apiObj is SequencerEvent_Completed) {
-      wireObj.tag = 5;
+      wireObj.tag = 6;
       return;
     }
     if (apiObj is SequencerEvent_Failed) {
       var pre_error = cst_encode_String(apiObj.error);
-      wireObj.tag = 6;
+      wireObj.tag = 7;
       wireObj.kind.Failed.error = pre_error;
       return;
     }
@@ -7005,7 +7011,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_node_id = cst_encode_String(apiObj.nodeId);
       var pre_node_type = cst_encode_String(apiObj.nodeType);
       var pre_frame_type = cst_encode_opt_String(apiObj.frameType);
-      wireObj.tag = 7;
+      wireObj.tag = 8;
       wireObj.kind.NodeStarted.node_id = pre_node_id;
       wireObj.kind.NodeStarted.node_type = pre_node_type;
       wireObj.kind.NodeStarted.frame_type = pre_frame_type;
@@ -7014,7 +7020,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     if (apiObj is SequencerEvent_NodeCompleted) {
       var pre_node_id = cst_encode_String(apiObj.nodeId);
       var pre_status = cst_encode_String(apiObj.status);
-      wireObj.tag = 8;
+      wireObj.tag = 9;
       wireObj.kind.NodeCompleted.node_id = pre_node_id;
       wireObj.kind.NodeCompleted.status = pre_status;
       return;
@@ -7022,7 +7028,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     if (apiObj is SequencerEvent_Progress) {
       var pre_current = cst_encode_u_32(apiObj.current);
       var pre_total = cst_encode_u_32(apiObj.total);
-      wireObj.tag = 9;
+      wireObj.tag = 10;
       wireObj.kind.Progress.current = pre_current;
       wireObj.kind.Progress.total = pre_total;
       return;
@@ -7031,7 +7037,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_target_name = cst_encode_String(apiObj.targetName);
       var pre_ra = cst_encode_opt_box_autoadd_f_64(apiObj.ra);
       var pre_dec = cst_encode_opt_box_autoadd_f_64(apiObj.dec);
-      wireObj.tag = 10;
+      wireObj.tag = 11;
       wireObj.kind.TargetChanged.target_name = pre_target_name;
       wireObj.kind.TargetChanged.ra = pre_ra;
       wireObj.kind.TargetChanged.dec = pre_dec;
@@ -7039,7 +7045,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     }
     if (apiObj is SequencerEvent_TargetCompleted) {
       var pre_target_name = cst_encode_String(apiObj.targetName);
-      wireObj.tag = 11;
+      wireObj.tag = 12;
       wireObj.kind.TargetCompleted.target_name = pre_target_name;
       return;
     }
@@ -7048,7 +7054,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_total = cst_encode_u_32(apiObj.total);
       var pre_filter = cst_encode_opt_String(apiObj.filter);
       var pre_duration_secs = cst_encode_f_64(apiObj.durationSecs);
-      wireObj.tag = 12;
+      wireObj.tag = 13;
       wireObj.kind.ExposureStarted.frame = pre_frame;
       wireObj.kind.ExposureStarted.total = pre_total;
       wireObj.kind.ExposureStarted.filter = pre_filter;
@@ -7059,7 +7065,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_frame = cst_encode_u_32(apiObj.frame);
       var pre_total = cst_encode_u_32(apiObj.total);
       var pre_duration_secs = cst_encode_f_64(apiObj.durationSecs);
-      wireObj.tag = 13;
+      wireObj.tag = 14;
       wireObj.kind.ExposureCompleted.frame = pre_frame;
       wireObj.kind.ExposureCompleted.total = pre_total;
       wireObj.kind.ExposureCompleted.duration_secs = pre_duration_secs;
@@ -7071,7 +7077,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_notice = cst_encode_opt_box_autoadd_sequencer_notice(
         apiObj.notice,
       );
-      wireObj.tag = 14;
+      wireObj.tag = 15;
       wireObj.kind.Error.message = pre_message;
       wireObj.kind.Error.kind = pre_kind;
       wireObj.kind.Error.notice = pre_notice;
@@ -7086,7 +7092,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_failed_steps = cst_encode_list_String(apiObj.failedSteps);
       var pre_error = cst_encode_opt_String(apiObj.error);
       var pre_action_taken = cst_encode_opt_String(apiObj.actionTaken);
-      wireObj.tag = 15;
+      wireObj.tag = 16;
       wireObj.kind.MeridianFlipOutcome.outcome = pre_outcome;
       wireObj.kind.MeridianFlipOutcome.target_name = pre_target_name;
       wireObj.kind.MeridianFlipOutcome.new_pier_side = pre_new_pier_side;
@@ -7104,7 +7110,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_night_end = cst_encode_opt_box_autoadd_sequencer_night_end(
         apiObj.nightEnd,
       );
-      wireObj.tag = 16;
+      wireObj.tag = 17;
       wireObj.kind.TriggerFired.trigger_id = pre_trigger_id;
       wireObj.kind.TriggerFired.trigger_name = pre_trigger_name;
       wireObj.kind.TriggerFired.action = pre_action;
@@ -7118,7 +7124,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_detail = cst_encode_String(apiObj.detail);
       var pre_detail_kind = cst_encode_String(apiObj.detailKind);
       var pre_detail_json = cst_encode_String(apiObj.detailJson);
-      wireObj.tag = 17;
+      wireObj.tag = 18;
       wireObj.kind.InstructionProgress.node_id = pre_node_id;
       wireObj.kind.InstructionProgress.instruction = pre_instruction;
       wireObj.kind.InstructionProgress.progress_percent = pre_progress_percent;
@@ -7129,14 +7135,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     }
     if (apiObj is SequencerEvent_DitherPerformed) {
       var pre_node_id = cst_encode_opt_String(apiObj.nodeId);
-      wireObj.tag = 18;
+      wireObj.tag = 19;
       wireObj.kind.DitherPerformed.node_id = pre_node_id;
       return;
     }
     if (apiObj is SequencerEvent_FrameWatchReport) {
       var pre_kind = cst_encode_String(apiObj.kind);
       var pre_payload_json = cst_encode_String(apiObj.payloadJson);
-      wireObj.tag = 19;
+      wireObj.tag = 20;
       wireObj.kind.FrameWatchReport.kind = pre_kind;
       wireObj.kind.FrameWatchReport.payload_json = pre_payload_json;
       return;
@@ -7150,7 +7156,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_confirmation_frames = cst_encode_u_32(apiObj.confirmationFrames);
       var pre_score = cst_encode_f_64(apiObj.score);
       var pre_threshold = cst_encode_f_64(apiObj.threshold);
-      wireObj.tag = 20;
+      wireObj.tag = 21;
       wireObj.kind.DepthGoalCompleted.node_id = pre_node_id;
       wireObj.kind.DepthGoalCompleted.filter_name = pre_filter_name;
       wireObj.kind.DepthGoalCompleted.goal_id = pre_goal_id;
@@ -7177,7 +7183,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_capture = cst_encode_box_autoadd_frame_capture_metadata(
         apiObj.capture,
       );
-      wireObj.tag = 21;
+      wireObj.tag = 22;
       wireObj.kind.FrameAccepted.node_id = pre_node_id;
       wireObj.kind.FrameAccepted.frame = pre_frame;
       wireObj.kind.FrameAccepted.total = pre_total;
@@ -7226,7 +7232,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_capture = cst_encode_box_autoadd_frame_capture_metadata(
         apiObj.capture,
       );
-      wireObj.tag = 22;
+      wireObj.tag = 23;
       wireObj.kind.FrameRejected.node_id = pre_node_id;
       wireObj.kind.FrameRejected.frame = pre_frame;
       wireObj.kind.FrameRejected.total = pre_total;
@@ -7263,7 +7269,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
         apiObj.pickedScore,
       );
       var pre_scores = cst_encode_list_scheduler_score_entry(apiObj.scores);
-      wireObj.tag = 23;
+      wireObj.tag = 24;
       wireObj.kind.SchedulerDecision.node_id = pre_node_id;
       wireObj.kind.SchedulerDecision.decision_counter = pre_decision_counter;
       wireObj.kind.SchedulerDecision.picked_target_id = pre_picked_target_id;
@@ -7280,7 +7286,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_budget_secs = cst_encode_f_64(apiObj.budgetSecs);
       var pre_fraction = cst_encode_f_64(apiObj.fraction);
       var pre_budget_met = cst_encode_bool(apiObj.budgetMet);
-      wireObj.tag = 24;
+      wireObj.tag = 25;
       wireObj.kind.IntegrationBudget.target_id = pre_target_id;
       wireObj.kind.IntegrationBudget.filter = pre_filter;
       wireObj.kind.IntegrationBudget.completed_secs = pre_completed_secs;
@@ -7299,7 +7305,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_filter = cst_encode_opt_String(apiObj.filter);
       var pre_reason = cst_encode_String(apiObj.reason);
       var pre_unchanged = cst_encode_bool(apiObj.unchanged);
-      wireObj.tag = 25;
+      wireObj.tag = 26;
       wireObj.kind.ExposureAdjusted.node_id = pre_node_id;
       wireObj.kind.ExposureAdjusted.adapted_secs = pre_adapted_secs;
       wireObj.kind.ExposureAdjusted.nominal_secs = pre_nominal_secs;
@@ -7326,7 +7332,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_reject_reason = cst_encode_opt_String(apiObj.rejectReason);
       var pre_reduce_live = cst_encode_bool(apiObj.reduceLive);
       var pre_apply_differential = cst_encode_bool(apiObj.applyDifferential);
-      wireObj.tag = 26;
+      wireObj.tag = 27;
       wireObj.kind.PhotometryFrame.node_id = pre_node_id;
       wireObj.kind.PhotometryFrame.target_designation = pre_target_designation;
       wireObj.kind.PhotometryFrame.reference_stars = pre_reference_stars;
@@ -7352,7 +7358,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_gap_secs = cst_encode_f_64(apiObj.gapSecs);
       var pre_max_gap_secs = cst_encode_f_64(apiObj.maxGapSecs);
       var pre_cadence_breaks = cst_encode_u_32(apiObj.cadenceBreaks);
-      wireObj.tag = 27;
+      wireObj.tag = 28;
       wireObj.kind.PhotometryCadenceBroken.node_id = pre_node_id;
       wireObj.kind.PhotometryCadenceBroken.frame = pre_frame;
       wireObj.kind.PhotometryCadenceBroken.total = pre_total;
@@ -7370,7 +7376,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_last_reject_reason = cst_encode_opt_String(
         apiObj.lastRejectReason,
       );
-      wireObj.tag = 28;
+      wireObj.tag = 29;
       wireObj.kind.PhotometrySummary.node_id = pre_node_id;
       wireObj.kind.PhotometrySummary.target_designation =
           pre_target_designation;
@@ -7396,7 +7402,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
       var pre_phase = cst_encode_String(apiObj.phase);
       var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      wireObj.tag = 29;
+      wireObj.tag = 30;
       wireObj.kind.RecoveryStarted.started_at_iso = pre_started_at_iso;
       wireObj.kind.RecoveryStarted.cause_kind = pre_cause_kind;
       wireObj.kind.RecoveryStarted.cause_custom_label = pre_cause_custom_label;
@@ -7426,7 +7432,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
       var pre_phase = cst_encode_String(apiObj.phase);
       var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      wireObj.tag = 30;
+      wireObj.tag = 31;
       wireObj.kind.RecoveryProgress.started_at_iso = pre_started_at_iso;
       wireObj.kind.RecoveryProgress.cause_kind = pre_cause_kind;
       wireObj.kind.RecoveryProgress.cause_custom_label = pre_cause_custom_label;
@@ -7456,7 +7462,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
       var pre_phase = cst_encode_String(apiObj.phase);
       var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      wireObj.tag = 31;
+      wireObj.tag = 32;
       wireObj.kind.RecoveryCompleted.started_at_iso = pre_started_at_iso;
       wireObj.kind.RecoveryCompleted.cause_kind = pre_cause_kind;
       wireObj.kind.RecoveryCompleted.cause_custom_label =
@@ -7488,7 +7494,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_phase = cst_encode_String(apiObj.phase);
       var pre_last_error = cst_encode_opt_String(apiObj.lastError);
       var pre_aborted_by_user = cst_encode_bool(apiObj.abortedByUser);
-      wireObj.tag = 32;
+      wireObj.tag = 33;
       wireObj.kind.RecoveryGaveUp.started_at_iso = pre_started_at_iso;
       wireObj.kind.RecoveryGaveUp.cause_kind = pre_cause_kind;
       wireObj.kind.RecoveryGaveUp.cause_custom_label = pre_cause_custom_label;
@@ -7509,7 +7515,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_config_json = cst_encode_String(apiObj.configJson);
       var pre_display_name = cst_encode_opt_String(apiObj.displayName);
       var pre_timeout_secs = cst_encode_u_32(apiObj.timeoutSecs);
-      wireObj.tag = 33;
+      wireObj.tag = 34;
       wireObj.kind.PluginNodeRequested.node_id = pre_node_id;
       wireObj.kind.PluginNodeRequested.plugin_id = pre_plugin_id;
       wireObj.kind.PluginNodeRequested.node_type_id = pre_node_type_id;
@@ -7523,7 +7529,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_plugin_id = cst_encode_String(apiObj.pluginId);
       var pre_node_type_id = cst_encode_String(apiObj.nodeTypeId);
       var pre_detail_json = cst_encode_String(apiObj.detailJson);
-      wireObj.tag = 34;
+      wireObj.tag = 35;
       wireObj.kind.PluginNodeProgress.node_id = pre_node_id;
       wireObj.kind.PluginNodeProgress.plugin_id = pre_plugin_id;
       wireObj.kind.PluginNodeProgress.node_type_id = pre_node_type_id;
@@ -7543,7 +7549,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
         apiObj.notice,
       );
       var pre_stop = cst_encode_opt_box_autoadd_sequencer_stop(apiObj.stop);
-      wireObj.tag = 35;
+      wireObj.tag = 36;
       wireObj.kind.DecisionLogged.timestamp_iso = pre_timestamp_iso;
       wireObj.kind.DecisionLogged.category = pre_category;
       wireObj.kind.DecisionLogged.summary = pre_summary;
@@ -21469,6 +21475,10 @@ final class wire_cst_SequencerEvent_Paused extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> pause_detail;
 }
 
+final class wire_cst_SequencerEvent_RunEnding extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note;
+}
+
 final class wire_cst_SequencerEvent_ActionHold extends ffi.Struct {
   @ffi.Bool()
   external bool held;
@@ -22055,6 +22065,8 @@ final class SequencerEventKind extends ffi.Union {
   external wire_cst_SequencerEvent_Started Started;
 
   external wire_cst_SequencerEvent_Paused Paused;
+
+  external wire_cst_SequencerEvent_RunEnding RunEnding;
 
   external wire_cst_SequencerEvent_ActionHold ActionHold;
 

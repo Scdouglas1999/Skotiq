@@ -1,10 +1,14 @@
 // The ongoing "Imaging" notification says, in one line, what the run is doing
 // now and how many frames it has, never the step's status paragraph.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/services/night_actions/night_action_api.dart'
     show ManualActionId;
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_mobile/services/foreground_service.dart';
+import 'package:skotiq_mobile/services/mobile_sequence_hooks.dart'
+    show ongoingPausedForProvider;
 
 void main() {
   SequenceProgress at(
@@ -118,7 +122,10 @@ void main() {
       ongoingRunText(
         SequenceExecutionState.paused,
         at('Smart Exposure', done: 5),
-        heldFor: ongoingHoldText(held: true, action: ManualActionId.autofocus),
+        pausedFor: ongoingHoldText(
+          held: true,
+          action: ManualActionId.autofocus,
+        ),
       ),
       'Paused for autofocus · 5/75 exposures (7%)',
     );
@@ -127,5 +134,37 @@ void main() {
       'Paused for a manual action',
     );
     expect(ongoingHoldText(held: false, action: ManualActionId.center), isNull);
+  });
+
+  test("a paused run's line says why the host paused it, as the run band "
+      'does', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final words = <String?>[];
+    container.listen(
+      ongoingPausedForProvider,
+      (_, next) => words.add(next),
+      fireImmediately: true,
+    );
+    container.read(runRecordProvider.notifier)
+      ..setLifecycle(SequenceExecutionState.paused)
+      ..setPauseReason('Paused by request');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(words.last, 'Paused by request');
+    expect(
+      ongoingRunText(
+        SequenceExecutionState.paused,
+        at('R 5s', done: 1, total: 10),
+        pausedFor: words.last,
+      ),
+      'Paused by request · 1/10 exposures (10%)',
+    );
+
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.running);
+    await Future<void>.delayed(Duration.zero);
+    expect(words.last, isNull);
   });
 }

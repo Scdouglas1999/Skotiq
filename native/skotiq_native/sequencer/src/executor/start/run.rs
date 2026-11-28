@@ -775,7 +775,11 @@ impl Run {
             state.guiding.set_resume_pending(false);
         }
         match stopped {
-            Ok(()) | Err(crate::device_ops::DeviceError::NO_GUIDER) => None,
+            Ok(()) => {
+                self.control.ending(reason.describe().to_string());
+                None
+            }
+            Err(crate::device_ops::DeviceError::NO_GUIDER) => None,
             Err(error) => {
                 tracing::warn!("[GUIDING] The guider did not stop with the run: {error}");
                 Some(format!(

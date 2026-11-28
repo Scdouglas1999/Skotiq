@@ -419,6 +419,11 @@ pub(crate) async fn run_sequencer_event_loop(
                     message.clone(),
                     None,
                 )),
+                ExecutorEvent::RunEnding { note } => Some(create_event_auto_id(
+                    EventSeverity::Info,
+                    EventCategory::Sequencer,
+                    EventPayload::Sequencer(SequencerEvent::RunEnding { note: note.clone() }),
+                )),
                 ExecutorEvent::RunHeld { message } => Some(run_error_event(
                     SequencerErrorKind::RunHeld,
                     message.clone(),
@@ -898,7 +903,8 @@ mod terminal_announcement_tests {
     use crate::state::get_state;
     use skotiq_sequencer::{ExecutorEvent, ExecutorState};
 
-    /// Sequencer lifecycle events the bridge publishes for `sent`, in order.
+    /// Sequencer lifecycle events and end notes the bridge publishes for
+    /// `sent`, in order.
     async fn published_for(sent: Vec<ExecutorEvent>) -> Vec<SequencerEvent> {
         let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
         let mut published = get_state().event_bus.subscribe();
@@ -915,7 +921,8 @@ mod terminal_announcement_tests {
                 e @ (SequencerEvent::Completed
                 | SequencerEvent::Failed { .. }
                 | SequencerEvent::Paused { .. }
-                | SequencerEvent::Stopped { .. }),
+                | SequencerEvent::Stopped { .. }
+                | SequencerEvent::RunEnding { .. }),
             ) = event.payload
             {
                 out.push(e);
@@ -935,6 +942,24 @@ mod terminal_announcement_tests {
         .await;
         assert!(
             matches!(published.as_slice(), [SequencerEvent::Completed]),
+            "{published:?}"
+        );
+    }
+
+    /// What the run's end waits for or did reaches every client as its own
+    /// event, not only the host's log.
+    #[tokio::test]
+    async fn the_runs_end_note_is_published() {
+        let published = published_for(vec![ExecutorEvent::RunEnding {
+            note: "Guiding stopped because the run failed".into(),
+        }])
+        .await;
+        assert!(
+            matches!(
+                published.as_slice(),
+                [SequencerEvent::RunEnding { note }]
+                    if note == "Guiding stopped because the run failed"
+            ),
             "{published:?}"
         );
     }

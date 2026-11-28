@@ -141,12 +141,12 @@ class ImagingForegroundService {
   void updateProgress(
     SequenceExecutionState exec,
     SequenceProgress progress, {
-    String? heldFor,
+    String? pausedFor,
   }) {
     if (!_isRunning) return;
 
     _completedExposures = progress.completedExposures;
-    final text = ongoingRunText(exec, progress, heldFor: heldFor);
+    final text = ongoingRunText(exec, progress, pausedFor: pausedFor);
     if (text == _shownText) return;
     _shownText = text;
     FlutterForegroundTask.updateService(
@@ -181,16 +181,16 @@ class ImagingForegroundService {
 }
 
 /// The ongoing notification's line: what the run is doing now, then its
-/// frame count, out of the plan's total when the plan has one. [heldFor]
-/// says what holds a paused run ([ongoingHoldText]).
+/// frame count, out of the plan's total when the plan has one. [pausedFor]
+/// says what a paused run is paused for (`ongoingPausedForProvider`).
 String ongoingRunText(
   SequenceExecutionState exec,
   SequenceProgress progress, {
-  String? heldFor,
+  String? pausedFor,
 }) {
   final step = switch (exec) {
     SequenceExecutionState.running => _runningStepText(progress),
-    SequenceExecutionState.paused => heldFor ?? 'Paused',
+    SequenceExecutionState.paused => pausedFor ?? 'Paused',
     SequenceExecutionState.recovering => 'Recovering',
     SequenceExecutionState.stopping ||
     SequenceExecutionState.finalizing ||

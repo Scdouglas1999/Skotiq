@@ -355,6 +355,9 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
             ) ??
             ref.watch(sequenceProgressProvider).message
         : null;
+    // What the failed run's end did (the guiding it stopped), in the host's
+    // words.
+    final endNote = failed ? ref.watch(runEndNoteProvider) : null;
 
     // The inspector's session memory of last-known per-node progress must
     // fold every progress update whether or not the panel is open — the
@@ -508,9 +511,12 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
                     padding: SkotiqTokens.paddingMd,
                     child: SkotiqBanner(
                       title: 'Sequence failed',
-                      message: failure == null
-                          ? 'Analytics > History has the recorded outcome.'
-                          : userFacingError(failure),
+                      message: [
+                        failure == null
+                            ? 'Analytics > History has the recorded outcome.'
+                            : userFacingError(failure),
+                        if (endNote != null) endNote,
+                      ].join('\n'),
                       tone: BannerTone.error,
                       action: SkotiqButton(
                         label: 'See details',

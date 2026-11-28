@@ -352,14 +352,13 @@ class Phd2Controller {
             );
             ref.read(guideStatsProvider.notifier).updateStarData(snr, starMass);
             break;
-          case GuidingEvent_StopReason(:final reason):
-            ref.read(guidingStopReasonProvider.notifier).state = reason;
+          // The reason is followed by `guidingStopReasonProvider` itself.
+          case GuidingEvent_StopReason():
             break;
           case GuidingEvent_SettleTimedOut(:final error):
             _handleSettleTimedOut(error);
             break;
           case GuidingEvent_GuidingStarted():
-            ref.read(guidingStopReasonProvider.notifier).state = null;
             guiderNotifier.setGuiding(true);
             unawaited(_refreshPixelScale());
             break;

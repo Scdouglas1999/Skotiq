@@ -105,6 +105,10 @@ final runPauseReasonProvider = runRecordProvider.select(
       : null,
 );
 
+/// What the run's end is doing or did, in the host's words; null before the
+/// run starts ending.
+final runEndNoteProvider = runRecordProvider.select((record) => record.endNote);
+
 /// Whether a pause has to be sent to a run in [state] that a manual action
 /// may hold ([held]): a held run is paused already, but a pause that reaches
 /// it outlives the hold, so the action's end does not resume the run. A run
@@ -221,6 +225,7 @@ void foldRunEvent(
       // A new run answers for itself: the previous run's stop cause must not
       // be read as this one's.
       run.setStopEvidence(null);
+      run.setEndNote(null);
       run.setCalibrationOnly(calibrationOnly);
       if (!executorOwnsRun) {
         // With no executor, nothing else clears the previous run's accounting;
@@ -237,6 +242,9 @@ void foldRunEvent(
 
     case SequencerEvent_Resumed():
       if (!executorOwnsRun) run.setLifecycle(SequenceExecutionState.running);
+
+    case SequencerEvent_RunEnding(:final note):
+      run.setEndNote(note);
 
     case SequencerEvent_ActionHold(:final held):
       run.setHeldByAction(held);

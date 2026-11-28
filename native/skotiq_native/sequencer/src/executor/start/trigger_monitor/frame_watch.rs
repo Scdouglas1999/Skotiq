@@ -234,7 +234,8 @@ impl FrameWatchStage {
                 super::super::run::FINAL_FRAME_ASSESSMENT_SECS
             );
             tracing::info!("[FRAME_WATCH] {message}");
-            dispatcher.run.state.set_message(message);
+            dispatcher.run.state.set_message(message.clone());
+            dispatcher.run.ending(message);
         }
         self.pending_frames == 0
     }

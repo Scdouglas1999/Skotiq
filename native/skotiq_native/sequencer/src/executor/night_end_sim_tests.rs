@@ -430,11 +430,23 @@ async fn a_failed_run_stops_the_guiding_it_started() {
             n.id = "imaging".into();
         }
     }
-    let executor = start_night(super::SequenceExecutor::new(), ops.clone(), plan).await;
+    let executor = super::SequenceExecutor::new();
+    let mut events = executor.handle().subscribe();
+    let executor = start_night(executor, ops.clone(), plan).await;
     let state = wait_until_finished(&executor).await;
     let calls = ops.calls();
 
     assert_eq!(state, super::ExecutorState::Failed, "calls={calls:?}");
+    // The run's surfaces say so, not only the host's log.
+    let mut told = Vec::new();
+    loop {
+        match events.try_recv() {
+            Ok(super::ExecutorEvent::RunEnding { note }) => told.push(note),
+            Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+            Err(_) => break,
+        }
+    }
+    assert_eq!(told, ["Guiding stopped because the run failed"]);
     let started = calls
         .iter()
         .position(|c| c == "guider_start")

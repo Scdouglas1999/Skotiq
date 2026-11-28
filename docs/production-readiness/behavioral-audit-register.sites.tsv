@@ -1030,7 +1030,6 @@ native/skotiq_native/platesolve/src/lib.rs	detect_astap_catalog_honours_configur
 native/skotiq_native/platesolve/src/lib.rs	parse_astap_ini_inner	unwrap_or_literal	1	V0057	let crota = crota.unwrap_or(0.0);
 native/skotiq_native/platesolve/src/lib.rs	reclaim_new_artifacts	unwrap_or_literal	1	V0057	.unwrap_or(false)
 native/skotiq_native/platesolve/src/lib.rs	solve	unwrap_or_literal	1	V0057	let exit_code = status.code().unwrap_or(-1);
-native/skotiq_native/platesolve/src/lib.rs	verify_solver_with_timeout	unwrap_or_literal	1	V0057	status: output.status.code().unwrap_or(-1),
 native/skotiq_native/platesolve/src/wcs_conformance_tests.rs	card_split_matches_the_fixture	unwrap_or_literal	1	V0536	let max_len = cards.iter().map(|c| c.len()).max().unwrap_or(0);
 native/skotiq_native/processing/src/darkroom/composite.rs	plan	unwrap_or_literal	1	V0778	.unwrap_or(0.0);
 native/skotiq_native/processing/src/darkroom/composite_tests.rs	drafted_background	unwrap_or_default	1	V0779	.unwrap_or_default();

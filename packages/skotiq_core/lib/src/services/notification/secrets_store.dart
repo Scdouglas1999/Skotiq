@@ -27,6 +27,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../database/daos/settings_dao.dart';
@@ -102,6 +104,34 @@ abstract class SecretField {
     cloudSyncS3SecretKey,
     tnsApiKey,
   ];
+}
+
+/// The computer has no keyring the app can reach or unlock: a headless Linux
+/// host or a Pi without a Secret Service, or a keyring that stays locked.
+/// Not the same thing as an absent secret.
+class SecretsUnavailableException implements Exception {
+  const SecretsUnavailableException(this.cause);
+
+  /// What the platform keyring answered.
+  final Object cause;
+
+  /// What the operator reads.
+  static const message =
+      'This imaging computer has no keyring Skotiq can unlock, so passwords '
+      'and tokens cannot be stored or read on it. Set up or unlock a Secret '
+      'Service keyring there (GNOME Keyring or KWallet), then try again.';
+
+  @override
+  String toString() => message;
+}
+
+/// A keyring failure as [SecretsUnavailableException]; anything else as it
+/// came.
+Never _rethrowKeyringFailure(Object error, StackTrace stackTrace) {
+  if (error is PlatformException || error is MissingPluginException) {
+    Error.throwWithStackTrace(SecretsUnavailableException(error), stackTrace);
+  }
+  Error.throwWithStackTrace(error, stackTrace);
 }
 
 /// Minimal interface for the backing secure-storage implementation.
@@ -203,16 +233,15 @@ class SecretsStore {
       await _ensureLegacyNamespaceMigrated();
       final v = await _store.read(key: _keyFor(field));
       return v ?? '';
-    } catch (e) {
+    } catch (e, stackTrace) {
       Log.warning(
         '[SecretsStore] read($field) failed: $e',
         source: 'SecretsStore',
         error: e,
       );
-      // An unavailable keyring is not the same thing as an absent secret.
       // Propagate the failure so config providers fail closed and the UI can
       // offer Retry instead of publishing a manufactured empty credential.
-      rethrow;
+      _rethrowKeyringFailure(e, stackTrace);
     }
   }
 
@@ -227,7 +256,7 @@ class SecretsStore {
       } else {
         await _store.write(key: key, value: value);
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       // Errors writing to the secure store are NOT swallowed silently.
       // Re-throwing so the UI surface (Save button) reports the failure.
       Log.error(
@@ -235,7 +264,7 @@ class SecretsStore {
         source: 'SecretsStore',
         error: e,
       );
-      rethrow;
+      _rethrowKeyringFailure(e, stackTrace);
     }
   }
 
@@ -243,13 +272,13 @@ class SecretsStore {
     try {
       await _ensureLegacyNamespaceMigrated();
       await _store.delete(key: _keyFor(field));
-    } catch (e) {
+    } catch (e, stackTrace) {
       Log.warning(
         '[SecretsStore] delete($field) failed: $e',
         source: 'SecretsStore',
         error: e,
       );
-      rethrow;
+      _rethrowKeyringFailure(e, stackTrace);
     }
   }
 

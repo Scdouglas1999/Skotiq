@@ -426,6 +426,7 @@ String _sequencerTitle(SequencerEvent v) {
     SequencerEvent_Started() => 'Sequence started',
     SequencerEvent_Paused() => 'Sequence paused',
     SequencerEvent_Resumed() => 'Sequence resumed',
+    SequencerEvent_RunEnding() => 'Run ending',
     SequencerEvent_ActionHold(held: final held) =>
       held ? 'Run held by a manual action' : 'Manual action released the run',
     SequencerEvent_Stopped() => 'Sequence stopped',
@@ -519,6 +520,7 @@ String _sequencerDetail(SequencerEvent v) {
     SequencerEvent_Paused(reason: final String reason) => reason,
     SequencerEvent_Paused() => '',
     SequencerEvent_Resumed() => '',
+    SequencerEvent_RunEnding(note: final n) => n,
     SequencerEvent_ActionHold() => '',
     SequencerEvent_Stopped() => '',
     SequencerEvent_Completed() => '',

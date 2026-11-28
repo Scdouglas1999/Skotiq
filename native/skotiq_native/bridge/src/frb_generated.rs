@@ -12606,23 +12606,27 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                 return crate::event::sequencer::SequencerEvent::Resumed;
             }
             3 => {
+                let mut var_note = <String>::sse_decode(deserializer);
+                return crate::event::sequencer::SequencerEvent::RunEnding { note: var_note };
+            }
+            4 => {
                 let mut var_held = <bool>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::ActionHold { held: var_held };
             }
-            4 => {
+            5 => {
                 let mut var_sequenceRunId = <Option<i64>>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::Stopped {
                     sequence_run_id: var_sequenceRunId,
                 };
             }
-            5 => {
+            6 => {
                 return crate::event::sequencer::SequencerEvent::Completed;
             }
-            6 => {
+            7 => {
                 let mut var_error = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::Failed { error: var_error };
             }
-            7 => {
+            8 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_nodeType = <String>::sse_decode(deserializer);
                 let mut var_frameType = <Option<String>>::sse_decode(deserializer);
@@ -12632,7 +12636,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     frame_type: var_frameType,
                 };
             }
-            8 => {
+            9 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_status = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::NodeCompleted {
@@ -12640,7 +12644,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     status: var_status,
                 };
             }
-            9 => {
+            10 => {
                 let mut var_current = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::Progress {
@@ -12648,7 +12652,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     total: var_total,
                 };
             }
-            10 => {
+            11 => {
                 let mut var_targetName = <String>::sse_decode(deserializer);
                 let mut var_ra = <Option<f64>>::sse_decode(deserializer);
                 let mut var_dec = <Option<f64>>::sse_decode(deserializer);
@@ -12658,13 +12662,13 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     dec: var_dec,
                 };
             }
-            11 => {
+            12 => {
                 let mut var_targetName = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::TargetCompleted {
                     target_name: var_targetName,
                 };
             }
-            12 => {
+            13 => {
                 let mut var_frame = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
                 let mut var_filter = <Option<String>>::sse_decode(deserializer);
@@ -12676,7 +12680,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     duration_secs: var_durationSecs,
                 };
             }
-            13 => {
+            14 => {
                 let mut var_frame = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
                 let mut var_durationSecs = <f64>::sse_decode(deserializer);
@@ -12686,7 +12690,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     duration_secs: var_durationSecs,
                 };
             }
-            14 => {
+            15 => {
                 let mut var_message = <String>::sse_decode(deserializer);
                 let mut var_kind =
                     <crate::event::sequencer::SequencerErrorKind>::sse_decode(deserializer);
@@ -12698,7 +12702,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     notice: var_notice,
                 };
             }
-            15 => {
+            16 => {
                 let mut var_outcome =
                     <crate::event::sequencer::FlipOutcome>::sse_decode(deserializer);
                 let mut var_targetName = <String>::sse_decode(deserializer);
@@ -12719,7 +12723,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     action_taken: var_actionTaken,
                 };
             }
-            16 => {
+            17 => {
                 let mut var_triggerId = <String>::sse_decode(deserializer);
                 let mut var_triggerName = <String>::sse_decode(deserializer);
                 let mut var_action =
@@ -12733,7 +12737,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     night_end: var_nightEnd,
                 };
             }
-            17 => {
+            18 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_instruction = <String>::sse_decode(deserializer);
                 let mut var_progressPercent = <f64>::sse_decode(deserializer);
@@ -12749,13 +12753,13 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     detail_json: var_detailJson,
                 };
             }
-            18 => {
+            19 => {
                 let mut var_nodeId = <Option<String>>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::DitherPerformed {
                     node_id: var_nodeId,
                 };
             }
-            19 => {
+            20 => {
                 let mut var_kind = <String>::sse_decode(deserializer);
                 let mut var_payloadJson = <String>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::FrameWatchReport {
@@ -12763,7 +12767,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     payload_json: var_payloadJson,
                 };
             }
-            20 => {
+            21 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_filterName = <String>::sse_decode(deserializer);
                 let mut var_goalId = <String>::sse_decode(deserializer);
@@ -12783,7 +12787,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     threshold: var_threshold,
                 };
             }
-            21 => {
+            22 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_frame = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
@@ -12808,7 +12812,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     capture: var_capture,
                 };
             }
-            22 => {
+            23 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_frame = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
@@ -12851,7 +12855,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     capture: var_capture,
                 };
             }
-            23 => {
+            24 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_decisionCounter = <u32>::sse_decode(deserializer);
                 let mut var_pickedTargetId = <Option<String>>::sse_decode(deserializer);
@@ -12868,7 +12872,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     scores: var_scores,
                 };
             }
-            24 => {
+            25 => {
                 let mut var_targetId = <String>::sse_decode(deserializer);
                 let mut var_filter = <String>::sse_decode(deserializer);
                 let mut var_completedSecs = <f64>::sse_decode(deserializer);
@@ -12884,7 +12888,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     budget_met: var_budgetMet,
                 };
             }
-            25 => {
+            26 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_adaptedSecs = <f64>::sse_decode(deserializer);
                 let mut var_nominalSecs = <f64>::sse_decode(deserializer);
@@ -12902,7 +12906,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     unchanged: var_unchanged,
                 };
             }
-            26 => {
+            27 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_targetDesignation = <String>::sse_decode(deserializer);
                 let mut var_referenceStars = <Vec<String>>::sse_decode(deserializer);
@@ -12938,7 +12942,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     apply_differential: var_applyDifferential,
                 };
             }
-            27 => {
+            28 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_frame = <u32>::sse_decode(deserializer);
                 let mut var_total = <u32>::sse_decode(deserializer);
@@ -12954,7 +12958,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     cadence_breaks: var_cadenceBreaks,
                 };
             }
-            28 => {
+            29 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_targetDesignation = <String>::sse_decode(deserializer);
                 let mut var_filter = <String>::sse_decode(deserializer);
@@ -12970,7 +12974,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     last_reject_reason: var_lastRejectReason,
                 };
             }
-            29 => {
+            30 => {
                 let mut var_startedAtIso = <String>::sse_decode(deserializer);
                 let mut var_causeKind = <String>::sse_decode(deserializer);
                 let mut var_causeCustomLabel = <Option<String>>::sse_decode(deserializer);
@@ -12994,7 +12998,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     last_error: var_lastError,
                 };
             }
-            30 => {
+            31 => {
                 let mut var_startedAtIso = <String>::sse_decode(deserializer);
                 let mut var_causeKind = <String>::sse_decode(deserializer);
                 let mut var_causeCustomLabel = <Option<String>>::sse_decode(deserializer);
@@ -13018,7 +13022,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     last_error: var_lastError,
                 };
             }
-            31 => {
+            32 => {
                 let mut var_startedAtIso = <String>::sse_decode(deserializer);
                 let mut var_causeKind = <String>::sse_decode(deserializer);
                 let mut var_causeCustomLabel = <Option<String>>::sse_decode(deserializer);
@@ -13042,7 +13046,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     last_error: var_lastError,
                 };
             }
-            32 => {
+            33 => {
                 let mut var_startedAtIso = <String>::sse_decode(deserializer);
                 let mut var_causeKind = <String>::sse_decode(deserializer);
                 let mut var_causeCustomLabel = <Option<String>>::sse_decode(deserializer);
@@ -13068,7 +13072,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     aborted_by_user: var_abortedByUser,
                 };
             }
-            33 => {
+            34 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_pluginId = <String>::sse_decode(deserializer);
                 let mut var_nodeTypeId = <String>::sse_decode(deserializer);
@@ -13084,7 +13088,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     timeout_secs: var_timeoutSecs,
                 };
             }
-            34 => {
+            35 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
                 let mut var_pluginId = <String>::sse_decode(deserializer);
                 let mut var_nodeTypeId = <String>::sse_decode(deserializer);
@@ -13096,7 +13100,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                     detail_json: var_detailJson,
                 };
             }
-            35 => {
+            36 => {
                 let mut var_timestampIso = <String>::sse_decode(deserializer);
                 let mut var_category = <String>::sse_decode(deserializer);
                 let mut var_summary = <String>::sse_decode(deserializer);
@@ -17797,35 +17801,38 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::Resumed => [2.into_dart()].into_dart(),
+            crate::event::sequencer::SequencerEvent::RunEnding { note } => {
+                [3.into_dart(), note.into_into_dart().into_dart()].into_dart()
+            }
             crate::event::sequencer::SequencerEvent::ActionHold { held } => {
-                [3.into_dart(), held.into_into_dart().into_dart()].into_dart()
+                [4.into_dart(), held.into_into_dart().into_dart()].into_dart()
             }
             crate::event::sequencer::SequencerEvent::Stopped { sequence_run_id } => {
-                [4.into_dart(), sequence_run_id.into_into_dart().into_dart()].into_dart()
+                [5.into_dart(), sequence_run_id.into_into_dart().into_dart()].into_dart()
             }
-            crate::event::sequencer::SequencerEvent::Completed => [5.into_dart()].into_dart(),
+            crate::event::sequencer::SequencerEvent::Completed => [6.into_dart()].into_dart(),
             crate::event::sequencer::SequencerEvent::Failed { error } => {
-                [6.into_dart(), error.into_into_dart().into_dart()].into_dart()
+                [7.into_dart(), error.into_into_dart().into_dart()].into_dart()
             }
             crate::event::sequencer::SequencerEvent::NodeStarted {
                 node_id,
                 node_type,
                 frame_type,
             } => [
-                7.into_dart(),
+                8.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 node_type.into_into_dart().into_dart(),
                 frame_type.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::NodeCompleted { node_id, status } => [
-                8.into_dart(),
+                9.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 status.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::Progress { current, total } => [
-                9.into_dart(),
+                10.into_dart(),
                 current.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
             ]
@@ -17835,14 +17842,14 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 ra,
                 dec,
             } => [
-                10.into_dart(),
+                11.into_dart(),
                 target_name.into_into_dart().into_dart(),
                 ra.into_into_dart().into_dart(),
                 dec.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::TargetCompleted { target_name } => {
-                [11.into_dart(), target_name.into_into_dart().into_dart()].into_dart()
+                [12.into_dart(), target_name.into_into_dart().into_dart()].into_dart()
             }
             crate::event::sequencer::SequencerEvent::ExposureStarted {
                 frame,
@@ -17850,7 +17857,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 filter,
                 duration_secs,
             } => [
-                12.into_dart(),
+                13.into_dart(),
                 frame.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
                 filter.into_into_dart().into_dart(),
@@ -17862,7 +17869,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 total,
                 duration_secs,
             } => [
-                13.into_dart(),
+                14.into_dart(),
                 frame.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
                 duration_secs.into_into_dart().into_dart(),
@@ -17873,7 +17880,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 kind,
                 notice,
             } => [
-                14.into_dart(),
+                15.into_dart(),
                 message.into_into_dart().into_dart(),
                 kind.into_into_dart().into_dart(),
                 notice.into_into_dart().into_dart(),
@@ -17889,7 +17896,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 error,
                 action_taken,
             } => [
-                15.into_dart(),
+                16.into_dart(),
                 outcome.into_into_dart().into_dart(),
                 target_name.into_into_dart().into_dart(),
                 new_pier_side.into_into_dart().into_dart(),
@@ -17906,7 +17913,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 action,
                 night_end,
             } => [
-                16.into_dart(),
+                17.into_dart(),
                 trigger_id.into_into_dart().into_dart(),
                 trigger_name.into_into_dart().into_dart(),
                 action.into_into_dart().into_dart(),
@@ -17921,7 +17928,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 detail_kind,
                 detail_json,
             } => [
-                17.into_dart(),
+                18.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 instruction.into_into_dart().into_dart(),
                 progress_percent.into_into_dart().into_dart(),
@@ -17931,10 +17938,10 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::DitherPerformed { node_id } => {
-                [18.into_dart(), node_id.into_into_dart().into_dart()].into_dart()
+                [19.into_dart(), node_id.into_into_dart().into_dart()].into_dart()
             }
             crate::event::sequencer::SequencerEvent::FrameWatchReport { kind, payload_json } => [
-                19.into_dart(),
+                20.into_dart(),
                 kind.into_into_dart().into_dart(),
                 payload_json.into_into_dart().into_dart(),
             ]
@@ -17949,7 +17956,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 score,
                 threshold,
             } => [
-                20.into_dart(),
+                21.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 filter_name.into_into_dart().into_dart(),
                 goal_id.into_into_dart().into_dart(),
@@ -17972,7 +17979,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 save_path,
                 capture,
             } => [
-                21.into_dart(),
+                22.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 frame.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
@@ -18006,7 +18013,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 sensor_temp_at_capture,
                 capture,
             } => [
-                22.into_dart(),
+                23.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 frame.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
@@ -18036,7 +18043,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 picked_score,
                 scores,
             } => [
-                23.into_dart(),
+                24.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 decision_counter.into_into_dart().into_dart(),
                 picked_target_id.into_into_dart().into_dart(),
@@ -18053,7 +18060,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 fraction,
                 budget_met,
             } => [
-                24.into_dart(),
+                25.into_dart(),
                 target_id.into_into_dart().into_dart(),
                 filter.into_into_dart().into_dart(),
                 completed_secs.into_into_dart().into_dart(),
@@ -18071,7 +18078,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 reason,
                 unchanged,
             } => [
-                25.into_dart(),
+                26.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 adapted_secs.into_into_dart().into_dart(),
                 nominal_secs.into_into_dart().into_dart(),
@@ -18099,7 +18106,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 reduce_live,
                 apply_differential,
             } => [
-                26.into_dart(),
+                27.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 target_designation.into_into_dart().into_dart(),
                 reference_stars.into_into_dart().into_dart(),
@@ -18126,7 +18133,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 max_gap_secs,
                 cadence_breaks,
             } => [
-                27.into_dart(),
+                28.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 frame.into_into_dart().into_dart(),
                 total.into_into_dart().into_dart(),
@@ -18143,7 +18150,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 cadence_breaks,
                 last_reject_reason,
             } => [
-                28.into_dart(),
+                29.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 target_designation.into_into_dart().into_dart(),
                 filter.into_into_dart().into_dart(),
@@ -18153,31 +18160,6 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             ]
             .into_dart(),
             crate::event::sequencer::SequencerEvent::RecoveryStarted {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
-            } => [
-                29.into_dart(),
-                started_at_iso.into_into_dart().into_dart(),
-                cause_kind.into_into_dart().into_dart(),
-                cause_custom_label.into_into_dart().into_dart(),
-                last_attempt_at_iso.into_into_dart().into_dart(),
-                attempt_count.into_into_dart().into_dart(),
-                max_attempts.into_into_dart().into_dart(),
-                retry_interval_secs.into_into_dart().into_dart(),
-                max_duration_secs.into_into_dart().into_dart(),
-                phase.into_into_dart().into_dart(),
-                last_error.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::event::sequencer::SequencerEvent::RecoveryProgress {
                 started_at_iso,
                 cause_kind,
                 cause_custom_label,
@@ -18202,7 +18184,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 last_error.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::event::sequencer::SequencerEvent::RecoveryCompleted {
+            crate::event::sequencer::SequencerEvent::RecoveryProgress {
                 started_at_iso,
                 cause_kind,
                 cause_custom_label,
@@ -18215,6 +18197,31 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 last_error,
             } => [
                 31.into_dart(),
+                started_at_iso.into_into_dart().into_dart(),
+                cause_kind.into_into_dart().into_dart(),
+                cause_custom_label.into_into_dart().into_dart(),
+                last_attempt_at_iso.into_into_dart().into_dart(),
+                attempt_count.into_into_dart().into_dart(),
+                max_attempts.into_into_dart().into_dart(),
+                retry_interval_secs.into_into_dart().into_dart(),
+                max_duration_secs.into_into_dart().into_dart(),
+                phase.into_into_dart().into_dart(),
+                last_error.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::event::sequencer::SequencerEvent::RecoveryCompleted {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+            } => [
+                32.into_dart(),
                 started_at_iso.into_into_dart().into_dart(),
                 cause_kind.into_into_dart().into_dart(),
                 cause_custom_label.into_into_dart().into_dart(),
@@ -18240,7 +18247,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 last_error,
                 aborted_by_user,
             } => [
-                32.into_dart(),
+                33.into_dart(),
                 started_at_iso.into_into_dart().into_dart(),
                 cause_kind.into_into_dart().into_dart(),
                 cause_custom_label.into_into_dart().into_dart(),
@@ -18262,7 +18269,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 display_name,
                 timeout_secs,
             } => [
-                33.into_dart(),
+                34.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 plugin_id.into_into_dart().into_dart(),
                 node_type_id.into_into_dart().into_dart(),
@@ -18277,7 +18284,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 node_type_id,
                 detail_json,
             } => [
-                34.into_dart(),
+                35.into_dart(),
                 node_id.into_into_dart().into_dart(),
                 plugin_id.into_into_dart().into_dart(),
                 node_type_id.into_into_dart().into_dart(),
@@ -18294,7 +18301,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
                 notice,
                 stop,
             } => [
-                35.into_dart(),
+                36.into_dart(),
                 timestamp_iso.into_into_dart().into_dart(),
                 category.into_into_dart().into_dart(),
                 summary.into_into_dart().into_dart(),
@@ -22599,19 +22606,23 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             crate::event::sequencer::SequencerEvent::Resumed => {
                 <i32>::sse_encode(2, serializer);
             }
-            crate::event::sequencer::SequencerEvent::ActionHold { held } => {
+            crate::event::sequencer::SequencerEvent::RunEnding { note } => {
                 <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(note, serializer);
+            }
+            crate::event::sequencer::SequencerEvent::ActionHold { held } => {
+                <i32>::sse_encode(4, serializer);
                 <bool>::sse_encode(held, serializer);
             }
             crate::event::sequencer::SequencerEvent::Stopped { sequence_run_id } => {
-                <i32>::sse_encode(4, serializer);
+                <i32>::sse_encode(5, serializer);
                 <Option<i64>>::sse_encode(sequence_run_id, serializer);
             }
             crate::event::sequencer::SequencerEvent::Completed => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
             }
             crate::event::sequencer::SequencerEvent::Failed { error } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(error, serializer);
             }
             crate::event::sequencer::SequencerEvent::NodeStarted {
@@ -22619,18 +22630,18 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 node_type,
                 frame_type,
             } => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(8, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(node_type, serializer);
                 <Option<String>>::sse_encode(frame_type, serializer);
             }
             crate::event::sequencer::SequencerEvent::NodeCompleted { node_id, status } => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(status, serializer);
             }
             crate::event::sequencer::SequencerEvent::Progress { current, total } => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
                 <u32>::sse_encode(current, serializer);
                 <u32>::sse_encode(total, serializer);
             }
@@ -22639,13 +22650,13 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 ra,
                 dec,
             } => {
-                <i32>::sse_encode(10, serializer);
+                <i32>::sse_encode(11, serializer);
                 <String>::sse_encode(target_name, serializer);
                 <Option<f64>>::sse_encode(ra, serializer);
                 <Option<f64>>::sse_encode(dec, serializer);
             }
             crate::event::sequencer::SequencerEvent::TargetCompleted { target_name } => {
-                <i32>::sse_encode(11, serializer);
+                <i32>::sse_encode(12, serializer);
                 <String>::sse_encode(target_name, serializer);
             }
             crate::event::sequencer::SequencerEvent::ExposureStarted {
@@ -22654,7 +22665,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 filter,
                 duration_secs,
             } => {
-                <i32>::sse_encode(12, serializer);
+                <i32>::sse_encode(13, serializer);
                 <u32>::sse_encode(frame, serializer);
                 <u32>::sse_encode(total, serializer);
                 <Option<String>>::sse_encode(filter, serializer);
@@ -22665,7 +22676,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 total,
                 duration_secs,
             } => {
-                <i32>::sse_encode(13, serializer);
+                <i32>::sse_encode(14, serializer);
                 <u32>::sse_encode(frame, serializer);
                 <u32>::sse_encode(total, serializer);
                 <f64>::sse_encode(duration_secs, serializer);
@@ -22675,7 +22686,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 kind,
                 notice,
             } => {
-                <i32>::sse_encode(14, serializer);
+                <i32>::sse_encode(15, serializer);
                 <String>::sse_encode(message, serializer);
                 <crate::event::sequencer::SequencerErrorKind>::sse_encode(kind, serializer);
                 <Option<crate::event::sequencer::SequencerNotice>>::sse_encode(notice, serializer);
@@ -22690,7 +22701,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 error,
                 action_taken,
             } => {
-                <i32>::sse_encode(15, serializer);
+                <i32>::sse_encode(16, serializer);
                 <crate::event::sequencer::FlipOutcome>::sse_encode(outcome, serializer);
                 <String>::sse_encode(target_name, serializer);
                 <String>::sse_encode(new_pier_side, serializer);
@@ -22706,7 +22717,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 action,
                 night_end,
             } => {
-                <i32>::sse_encode(16, serializer);
+                <i32>::sse_encode(17, serializer);
                 <String>::sse_encode(trigger_id, serializer);
                 <String>::sse_encode(trigger_name, serializer);
                 <crate::event::sequencer::SequencerTriggerAction>::sse_encode(action, serializer);
@@ -22722,7 +22733,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 detail_kind,
                 detail_json,
             } => {
-                <i32>::sse_encode(17, serializer);
+                <i32>::sse_encode(18, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(instruction, serializer);
                 <f64>::sse_encode(progress_percent, serializer);
@@ -22731,11 +22742,11 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 <String>::sse_encode(detail_json, serializer);
             }
             crate::event::sequencer::SequencerEvent::DitherPerformed { node_id } => {
-                <i32>::sse_encode(18, serializer);
+                <i32>::sse_encode(19, serializer);
                 <Option<String>>::sse_encode(node_id, serializer);
             }
             crate::event::sequencer::SequencerEvent::FrameWatchReport { kind, payload_json } => {
-                <i32>::sse_encode(19, serializer);
+                <i32>::sse_encode(20, serializer);
                 <String>::sse_encode(kind, serializer);
                 <String>::sse_encode(payload_json, serializer);
             }
@@ -22749,7 +22760,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 score,
                 threshold,
             } => {
-                <i32>::sse_encode(20, serializer);
+                <i32>::sse_encode(21, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(filter_name, serializer);
                 <String>::sse_encode(goal_id, serializer);
@@ -22771,7 +22782,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 save_path,
                 capture,
             } => {
-                <i32>::sse_encode(21, serializer);
+                <i32>::sse_encode(22, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <u32>::sse_encode(frame, serializer);
                 <u32>::sse_encode(total, serializer);
@@ -22804,7 +22815,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 sensor_temp_at_capture,
                 capture,
             } => {
-                <i32>::sse_encode(22, serializer);
+                <i32>::sse_encode(23, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <u32>::sse_encode(frame, serializer);
                 <u32>::sse_encode(total, serializer);
@@ -22833,7 +22844,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 picked_score,
                 scores,
             } => {
-                <i32>::sse_encode(23, serializer);
+                <i32>::sse_encode(24, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <u32>::sse_encode(decision_counter, serializer);
                 <Option<String>>::sse_encode(picked_target_id, serializer);
@@ -22849,7 +22860,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 fraction,
                 budget_met,
             } => {
-                <i32>::sse_encode(24, serializer);
+                <i32>::sse_encode(25, serializer);
                 <String>::sse_encode(target_id, serializer);
                 <String>::sse_encode(filter, serializer);
                 <f64>::sse_encode(completed_secs, serializer);
@@ -22866,7 +22877,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 reason,
                 unchanged,
             } => {
-                <i32>::sse_encode(25, serializer);
+                <i32>::sse_encode(26, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <f64>::sse_encode(adapted_secs, serializer);
                 <f64>::sse_encode(nominal_secs, serializer);
@@ -22893,7 +22904,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 reduce_live,
                 apply_differential,
             } => {
-                <i32>::sse_encode(26, serializer);
+                <i32>::sse_encode(27, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(target_designation, serializer);
                 <Vec<String>>::sse_encode(reference_stars, serializer);
@@ -22919,7 +22930,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 max_gap_secs,
                 cadence_breaks,
             } => {
-                <i32>::sse_encode(27, serializer);
+                <i32>::sse_encode(28, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <u32>::sse_encode(frame, serializer);
                 <u32>::sse_encode(total, serializer);
@@ -22935,7 +22946,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 cadence_breaks,
                 last_reject_reason,
             } => {
-                <i32>::sse_encode(28, serializer);
+                <i32>::sse_encode(29, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(target_designation, serializer);
                 <String>::sse_encode(filter, serializer);
@@ -22944,30 +22955,6 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 <Option<String>>::sse_encode(last_reject_reason, serializer);
             }
             crate::event::sequencer::SequencerEvent::RecoveryStarted {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
-            } => {
-                <i32>::sse_encode(29, serializer);
-                <String>::sse_encode(started_at_iso, serializer);
-                <String>::sse_encode(cause_kind, serializer);
-                <Option<String>>::sse_encode(cause_custom_label, serializer);
-                <Option<String>>::sse_encode(last_attempt_at_iso, serializer);
-                <u32>::sse_encode(attempt_count, serializer);
-                <u32>::sse_encode(max_attempts, serializer);
-                <f64>::sse_encode(retry_interval_secs, serializer);
-                <f64>::sse_encode(max_duration_secs, serializer);
-                <String>::sse_encode(phase, serializer);
-                <Option<String>>::sse_encode(last_error, serializer);
-            }
-            crate::event::sequencer::SequencerEvent::RecoveryProgress {
                 started_at_iso,
                 cause_kind,
                 cause_custom_label,
@@ -22991,7 +22978,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 <String>::sse_encode(phase, serializer);
                 <Option<String>>::sse_encode(last_error, serializer);
             }
-            crate::event::sequencer::SequencerEvent::RecoveryCompleted {
+            crate::event::sequencer::SequencerEvent::RecoveryProgress {
                 started_at_iso,
                 cause_kind,
                 cause_custom_label,
@@ -23004,6 +22991,30 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 last_error,
             } => {
                 <i32>::sse_encode(31, serializer);
+                <String>::sse_encode(started_at_iso, serializer);
+                <String>::sse_encode(cause_kind, serializer);
+                <Option<String>>::sse_encode(cause_custom_label, serializer);
+                <Option<String>>::sse_encode(last_attempt_at_iso, serializer);
+                <u32>::sse_encode(attempt_count, serializer);
+                <u32>::sse_encode(max_attempts, serializer);
+                <f64>::sse_encode(retry_interval_secs, serializer);
+                <f64>::sse_encode(max_duration_secs, serializer);
+                <String>::sse_encode(phase, serializer);
+                <Option<String>>::sse_encode(last_error, serializer);
+            }
+            crate::event::sequencer::SequencerEvent::RecoveryCompleted {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+            } => {
+                <i32>::sse_encode(32, serializer);
                 <String>::sse_encode(started_at_iso, serializer);
                 <String>::sse_encode(cause_kind, serializer);
                 <Option<String>>::sse_encode(cause_custom_label, serializer);
@@ -23028,7 +23039,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 last_error,
                 aborted_by_user,
             } => {
-                <i32>::sse_encode(32, serializer);
+                <i32>::sse_encode(33, serializer);
                 <String>::sse_encode(started_at_iso, serializer);
                 <String>::sse_encode(cause_kind, serializer);
                 <Option<String>>::sse_encode(cause_custom_label, serializer);
@@ -23049,7 +23060,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 display_name,
                 timeout_secs,
             } => {
-                <i32>::sse_encode(33, serializer);
+                <i32>::sse_encode(34, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(plugin_id, serializer);
                 <String>::sse_encode(node_type_id, serializer);
@@ -23063,7 +23074,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 node_type_id,
                 detail_json,
             } => {
-                <i32>::sse_encode(34, serializer);
+                <i32>::sse_encode(35, serializer);
                 <String>::sse_encode(node_id, serializer);
                 <String>::sse_encode(plugin_id, serializer);
                 <String>::sse_encode(node_type_id, serializer);
@@ -23079,7 +23090,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
                 notice,
                 stop,
             } => {
-                <i32>::sse_encode(35, serializer);
+                <i32>::sse_encode(36, serializer);
                 <String>::sse_encode(timestamp_iso, serializer);
                 <String>::sse_encode(category, serializer);
                 <String>::sse_encode(summary, serializer);
@@ -27178,25 +27189,31 @@ mod io {
                 }
                 2 => crate::event::sequencer::SequencerEvent::Resumed,
                 3 => {
+                    let ans = unsafe { self.kind.RunEnding };
+                    crate::event::sequencer::SequencerEvent::RunEnding {
+                        note: ans.note.cst_decode(),
+                    }
+                }
+                4 => {
                     let ans = unsafe { self.kind.ActionHold };
                     crate::event::sequencer::SequencerEvent::ActionHold {
                         held: ans.held.cst_decode(),
                     }
                 }
-                4 => {
+                5 => {
                     let ans = unsafe { self.kind.Stopped };
                     crate::event::sequencer::SequencerEvent::Stopped {
                         sequence_run_id: ans.sequence_run_id.cst_decode(),
                     }
                 }
-                5 => crate::event::sequencer::SequencerEvent::Completed,
-                6 => {
+                6 => crate::event::sequencer::SequencerEvent::Completed,
+                7 => {
                     let ans = unsafe { self.kind.Failed };
                     crate::event::sequencer::SequencerEvent::Failed {
                         error: ans.error.cst_decode(),
                     }
                 }
-                7 => {
+                8 => {
                     let ans = unsafe { self.kind.NodeStarted };
                     crate::event::sequencer::SequencerEvent::NodeStarted {
                         node_id: ans.node_id.cst_decode(),
@@ -27204,21 +27221,21 @@ mod io {
                         frame_type: ans.frame_type.cst_decode(),
                     }
                 }
-                8 => {
+                9 => {
                     let ans = unsafe { self.kind.NodeCompleted };
                     crate::event::sequencer::SequencerEvent::NodeCompleted {
                         node_id: ans.node_id.cst_decode(),
                         status: ans.status.cst_decode(),
                     }
                 }
-                9 => {
+                10 => {
                     let ans = unsafe { self.kind.Progress };
                     crate::event::sequencer::SequencerEvent::Progress {
                         current: ans.current.cst_decode(),
                         total: ans.total.cst_decode(),
                     }
                 }
-                10 => {
+                11 => {
                     let ans = unsafe { self.kind.TargetChanged };
                     crate::event::sequencer::SequencerEvent::TargetChanged {
                         target_name: ans.target_name.cst_decode(),
@@ -27226,13 +27243,13 @@ mod io {
                         dec: ans.dec.cst_decode(),
                     }
                 }
-                11 => {
+                12 => {
                     let ans = unsafe { self.kind.TargetCompleted };
                     crate::event::sequencer::SequencerEvent::TargetCompleted {
                         target_name: ans.target_name.cst_decode(),
                     }
                 }
-                12 => {
+                13 => {
                     let ans = unsafe { self.kind.ExposureStarted };
                     crate::event::sequencer::SequencerEvent::ExposureStarted {
                         frame: ans.frame.cst_decode(),
@@ -27241,7 +27258,7 @@ mod io {
                         duration_secs: ans.duration_secs.cst_decode(),
                     }
                 }
-                13 => {
+                14 => {
                     let ans = unsafe { self.kind.ExposureCompleted };
                     crate::event::sequencer::SequencerEvent::ExposureCompleted {
                         frame: ans.frame.cst_decode(),
@@ -27249,7 +27266,7 @@ mod io {
                         duration_secs: ans.duration_secs.cst_decode(),
                     }
                 }
-                14 => {
+                15 => {
                     let ans = unsafe { self.kind.Error };
                     crate::event::sequencer::SequencerEvent::Error {
                         message: ans.message.cst_decode(),
@@ -27257,7 +27274,7 @@ mod io {
                         notice: ans.notice.cst_decode(),
                     }
                 }
-                15 => {
+                16 => {
                     let ans = unsafe { self.kind.MeridianFlipOutcome };
                     crate::event::sequencer::SequencerEvent::MeridianFlipOutcome {
                         outcome: ans.outcome.cst_decode(),
@@ -27270,7 +27287,7 @@ mod io {
                         action_taken: ans.action_taken.cst_decode(),
                     }
                 }
-                16 => {
+                17 => {
                     let ans = unsafe { self.kind.TriggerFired };
                     crate::event::sequencer::SequencerEvent::TriggerFired {
                         trigger_id: ans.trigger_id.cst_decode(),
@@ -27279,7 +27296,7 @@ mod io {
                         night_end: ans.night_end.cst_decode(),
                     }
                 }
-                17 => {
+                18 => {
                     let ans = unsafe { self.kind.InstructionProgress };
                     crate::event::sequencer::SequencerEvent::InstructionProgress {
                         node_id: ans.node_id.cst_decode(),
@@ -27290,20 +27307,20 @@ mod io {
                         detail_json: ans.detail_json.cst_decode(),
                     }
                 }
-                18 => {
+                19 => {
                     let ans = unsafe { self.kind.DitherPerformed };
                     crate::event::sequencer::SequencerEvent::DitherPerformed {
                         node_id: ans.node_id.cst_decode(),
                     }
                 }
-                19 => {
+                20 => {
                     let ans = unsafe { self.kind.FrameWatchReport };
                     crate::event::sequencer::SequencerEvent::FrameWatchReport {
                         kind: ans.kind.cst_decode(),
                         payload_json: ans.payload_json.cst_decode(),
                     }
                 }
-                20 => {
+                21 => {
                     let ans = unsafe { self.kind.DepthGoalCompleted };
                     crate::event::sequencer::SequencerEvent::DepthGoalCompleted {
                         node_id: ans.node_id.cst_decode(),
@@ -27316,7 +27333,7 @@ mod io {
                         threshold: ans.threshold.cst_decode(),
                     }
                 }
-                21 => {
+                22 => {
                     let ans = unsafe { self.kind.FrameAccepted };
                     crate::event::sequencer::SequencerEvent::FrameAccepted {
                         node_id: ans.node_id.cst_decode(),
@@ -27331,7 +27348,7 @@ mod io {
                         capture: ans.capture.cst_decode(),
                     }
                 }
-                22 => {
+                23 => {
                     let ans = unsafe { self.kind.FrameRejected };
                     crate::event::sequencer::SequencerEvent::FrameRejected {
                         node_id: ans.node_id.cst_decode(),
@@ -27355,7 +27372,7 @@ mod io {
                         capture: ans.capture.cst_decode(),
                     }
                 }
-                23 => {
+                24 => {
                     let ans = unsafe { self.kind.SchedulerDecision };
                     crate::event::sequencer::SequencerEvent::SchedulerDecision {
                         node_id: ans.node_id.cst_decode(),
@@ -27366,7 +27383,7 @@ mod io {
                         scores: ans.scores.cst_decode(),
                     }
                 }
-                24 => {
+                25 => {
                     let ans = unsafe { self.kind.IntegrationBudget };
                     crate::event::sequencer::SequencerEvent::IntegrationBudget {
                         target_id: ans.target_id.cst_decode(),
@@ -27377,7 +27394,7 @@ mod io {
                         budget_met: ans.budget_met.cst_decode(),
                     }
                 }
-                25 => {
+                26 => {
                     let ans = unsafe { self.kind.ExposureAdjusted };
                     crate::event::sequencer::SequencerEvent::ExposureAdjusted {
                         node_id: ans.node_id.cst_decode(),
@@ -27389,7 +27406,7 @@ mod io {
                         unchanged: ans.unchanged.cst_decode(),
                     }
                 }
-                26 => {
+                27 => {
                     let ans = unsafe { self.kind.PhotometryFrame };
                     crate::event::sequencer::SequencerEvent::PhotometryFrame {
                         node_id: ans.node_id.cst_decode(),
@@ -27410,7 +27427,7 @@ mod io {
                         apply_differential: ans.apply_differential.cst_decode(),
                     }
                 }
-                27 => {
+                28 => {
                     let ans = unsafe { self.kind.PhotometryCadenceBroken };
                     crate::event::sequencer::SequencerEvent::PhotometryCadenceBroken {
                         node_id: ans.node_id.cst_decode(),
@@ -27421,7 +27438,7 @@ mod io {
                         cadence_breaks: ans.cadence_breaks.cst_decode(),
                     }
                 }
-                28 => {
+                29 => {
                     let ans = unsafe { self.kind.PhotometrySummary };
                     crate::event::sequencer::SequencerEvent::PhotometrySummary {
                         node_id: ans.node_id.cst_decode(),
@@ -27432,7 +27449,7 @@ mod io {
                         last_reject_reason: ans.last_reject_reason.cst_decode(),
                     }
                 }
-                29 => {
+                30 => {
                     let ans = unsafe { self.kind.RecoveryStarted };
                     crate::event::sequencer::SequencerEvent::RecoveryStarted {
                         started_at_iso: ans.started_at_iso.cst_decode(),
@@ -27447,7 +27464,7 @@ mod io {
                         last_error: ans.last_error.cst_decode(),
                     }
                 }
-                30 => {
+                31 => {
                     let ans = unsafe { self.kind.RecoveryProgress };
                     crate::event::sequencer::SequencerEvent::RecoveryProgress {
                         started_at_iso: ans.started_at_iso.cst_decode(),
@@ -27462,7 +27479,7 @@ mod io {
                         last_error: ans.last_error.cst_decode(),
                     }
                 }
-                31 => {
+                32 => {
                     let ans = unsafe { self.kind.RecoveryCompleted };
                     crate::event::sequencer::SequencerEvent::RecoveryCompleted {
                         started_at_iso: ans.started_at_iso.cst_decode(),
@@ -27477,7 +27494,7 @@ mod io {
                         last_error: ans.last_error.cst_decode(),
                     }
                 }
-                32 => {
+                33 => {
                     let ans = unsafe { self.kind.RecoveryGaveUp };
                     crate::event::sequencer::SequencerEvent::RecoveryGaveUp {
                         started_at_iso: ans.started_at_iso.cst_decode(),
@@ -27493,7 +27510,7 @@ mod io {
                         aborted_by_user: ans.aborted_by_user.cst_decode(),
                     }
                 }
-                33 => {
+                34 => {
                     let ans = unsafe { self.kind.PluginNodeRequested };
                     crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                         node_id: ans.node_id.cst_decode(),
@@ -27504,7 +27521,7 @@ mod io {
                         timeout_secs: ans.timeout_secs.cst_decode(),
                     }
                 }
-                34 => {
+                35 => {
                     let ans = unsafe { self.kind.PluginNodeProgress };
                     crate::event::sequencer::SequencerEvent::PluginNodeProgress {
                         node_id: ans.node_id.cst_decode(),
@@ -27513,7 +27530,7 @@ mod io {
                         detail_json: ans.detail_json.cst_decode(),
                     }
                 }
-                35 => {
+                36 => {
                     let ans = unsafe { self.kind.DecisionLogged };
                     crate::event::sequencer::SequencerEvent::DecisionLogged {
                         timestamp_iso: ans.timestamp_iso.cst_decode(),
@@ -36549,6 +36566,7 @@ mod io {
     pub union SequencerEventKind {
         Started: wire_cst_SequencerEvent_Started,
         Paused: wire_cst_SequencerEvent_Paused,
+        RunEnding: wire_cst_SequencerEvent_RunEnding,
         ActionHold: wire_cst_SequencerEvent_ActionHold,
         Stopped: wire_cst_SequencerEvent_Stopped,
         Failed: wire_cst_SequencerEvent_Failed,
@@ -36594,6 +36612,11 @@ mod io {
     pub struct wire_cst_SequencerEvent_Paused {
         pause_cause: *mut i32,
         pause_detail: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_SequencerEvent_RunEnding {
+        note: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

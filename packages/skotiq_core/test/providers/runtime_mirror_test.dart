@@ -653,6 +653,19 @@ void main() {
       );
     });
 
+    test("a client reads what the host run's end waits for", () async {
+      const note =
+          'Ending the run: finishing the plate solves of the last 8 frames '
+          '(up to 120 s)';
+      final client = await roundTrip((host) {
+        host.read(runRecordProvider.notifier)
+          ..setLifecycle(SequenceExecutionState.running)
+          ..setEndNote(note);
+      }, 'sequenceRun');
+
+      expect(client.read(runEndNoteProvider), note);
+    });
+
     test("a client's run progress is the host's, phase and step detail "
         'included', () async {
       final client = await roundTrip((host) {

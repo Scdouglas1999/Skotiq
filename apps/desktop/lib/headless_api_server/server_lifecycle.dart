@@ -66,15 +66,19 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     final bindAddress = bindLocalOnly
         ? InternetAddress.loopbackIPv4
         : InternetAddress.anyIPv4;
-    // when a TLS SecurityContext is supplied, bind HTTPS instead of
-    // HTTP. shelf_io.serve transparently upgrades the WebSocket layer to
-    // WSS for us because the underlying HttpServer is secure.
-    _server = await shelf_io.serve(
-      handler,
-      bindAddress,
-      port,
-      securityContext: tlsContext,
-    );
+    // With a TLS SecurityContext the server binds HTTPS, and the WebSocket
+    // layer is WSS because the underlying HttpServer is secure.
+    final tls = tlsContext;
+    final server = tls == null
+        ? await HttpServer.bind(bindAddress, port)
+        : await HttpServer.bindSecure(bindAddress, port, tls);
+    // Requests are handled in the error zone the server starts in, the one
+    // the host's providers were built in. shelf_io.serve would handle them in
+    // a guarded zone of its own, and a provider future that failed in the
+    // host's zone never completes for an await in another error zone: the
+    // request then hangs until its time budget runs out.
+    server.listen((request) => shelf_io.handleRequest(request, handler));
+    _server = server;
     final scheme = tlsContext != null ? 'https' : 'http';
     _logInfo(
       'Headless API server running on $scheme://${_server!.address.host}:${_server!.port}',

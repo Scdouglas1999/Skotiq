@@ -140,6 +140,8 @@ String _reaction(_Start start, SkotiqEvent event) {
     );
     try {
       container.read(phd2ControllerProvider);
+      // Held for the app's life on a host (an always-on service).
+      container.listen(guidingStopReasonProvider, (_, _) {});
       container.read(guideStatsProvider);
       container.read(guideGraphProvider);
       container.read(targetDisplayHistoryProvider);
@@ -297,7 +299,7 @@ const Map<_Start, Map<String, String>> _expected = {
     'settleTimedOut':
         'stopped conn=disconnected guiding=false rms=null stop=null settleTimeout=false lost=false snr=0.0 mass=0.0 statsRms=0.000 loop=0 graph=0 history=0 lock=null calibrated=false calls= later=',
     'stopReason':
-        'stopped conn=disconnected guiding=false rms=null stop=user settleTimeout=false lost=false snr=0.0 mass=0.0 statsRms=0.000 loop=0 graph=0 history=0 lock=null calibrated=false calls= later=',
+        'stopped conn=disconnected guiding=false rms=null stop=null settleTimeout=false lost=false snr=0.0 mass=0.0 statsRms=0.000 loop=0 graph=0 history=0 lock=null calibrated=false calls= later=',
     'stopReason none':
         'stopped conn=disconnected guiding=false rms=null stop=null settleTimeout=false lost=false snr=0.0 mass=0.0 statsRms=0.000 loop=0 graph=0 history=0 lock=null calibrated=false calls= later=',
     'ditherStarted':
@@ -359,7 +361,7 @@ const Map<_Start, Map<String, String>> _expected = {
     'settleTimedOut':
         'guiding conn=connected guiding=true rms=null stop=null settleTimeout=true lost=false snr=5.0 mass=100.0 statsRms=0.000 loop=0 graph=1 history=1 lock=1.0,1.0 calibrated=false calls= later=',
     'stopReason':
-        'guiding conn=connected guiding=true rms=null stop=user settleTimeout=false lost=false snr=5.0 mass=100.0 statsRms=0.000 loop=0 graph=1 history=1 lock=1.0,1.0 calibrated=false calls= later=',
+        'guiding conn=connected guiding=true rms=null stop=null settleTimeout=false lost=false snr=5.0 mass=100.0 statsRms=0.000 loop=0 graph=1 history=1 lock=1.0,1.0 calibrated=false calls= later=',
     'stopReason none':
         'guiding conn=connected guiding=true rms=null stop=null settleTimeout=false lost=false snr=5.0 mass=100.0 statsRms=0.000 loop=0 graph=1 history=1 lock=1.0,1.0 calibrated=false calls= later=',
     'ditherStarted':

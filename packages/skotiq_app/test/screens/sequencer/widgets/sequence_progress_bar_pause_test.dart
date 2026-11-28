@@ -45,6 +45,7 @@ Widget _harness({
   String? pauseReason,
   bool heldByAction = false,
   ManualActionState? action,
+  String? endNote,
 }) {
   return ProviderScope(
     overrides: [
@@ -56,6 +57,7 @@ Widget _harness({
             progress: progress ?? const SequenceProgress(),
             pauseReason: pauseReason,
             heldByAction: heldByAction,
+            endNote: endNote,
           ),
         ),
       ),
@@ -130,6 +132,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets(
+      "a phone's run band says what the run's end waits for, not the "
+      'last frame count', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const waits = 'Ending the run: finishing the plate solves of the last 8 '
+        'frames (up to 120 s)';
+    await tester.pumpWidget(_harness(
+      execState: SequenceExecutionState.running,
+      endNote: waits,
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.running,
+        currentNodeName: 'R 1s short',
+        message: 'Exposure: Frame 8/8',
+        messageIsFrameCount: true,
+        totalExposures: 8,
+        completedExposures: 8,
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.text(waits), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   group('SequenceProgressBar pause animation', () {
     testWidgets(

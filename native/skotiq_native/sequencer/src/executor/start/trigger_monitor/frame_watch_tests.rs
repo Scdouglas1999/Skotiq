@@ -668,13 +668,22 @@ async fn the_run_end_says_it_waits_for_the_last_frames_plate_solves() {
         tokio::task::yield_now().await;
     }
     assert!(done, "the last frames must drain");
+    let waits = "Ending the run: finishing the plate solves of the last 2 frames (up to 120 s)";
     assert_eq!(
         h.dispatcher.run.state.progress().message.as_deref(),
-        Some(
-            "Ending the run: finishing the plate solves of the last 2 frames \
-             (up to 120 s)"
-        )
+        Some(waits)
     );
+    // The progress message reaches no client; the run's event does.
+    let mut log = Vec::new();
+    h.drain(&mut log);
+    let told: Vec<_> = log
+        .iter()
+        .filter_map(|event| match event {
+            ExecutorEvent::RunEnding { note } => Some(note.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told, [waits], "told once");
 }
 
 #[tokio::test(start_paused = true)]

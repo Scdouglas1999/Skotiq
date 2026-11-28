@@ -601,6 +601,22 @@ void main() {
     },
   );
 
+  test('another run starting ends the wait for a cap and leaves the camera '
+      'to it', () async {
+    rig.wheel = null;
+    final done = service.run(reason: 'dawn', forceWarmUp: true);
+    await pumpUntil(() => service.waitingForCap);
+    service.endCapWaitForAnotherRun();
+    final report = await done;
+    expect(report.phase, EonPhase.skipped);
+    expect(report.summary, contains('another run started'));
+    expect(service.waitingForCap, isFalse);
+    expect(service.state.capDeadline, isNull);
+    expect(rig.calls, isNot(contains('run')));
+    expect(rig.calls, isNot(contains('warmUp')));
+    expect(service.confirmCapped(), isFalse);
+  });
+
   test('the cap request says when the darks are skipped', () async {
     rig.wheel = null;
     final done = service.run(reason: 'manual');

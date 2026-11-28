@@ -177,6 +177,7 @@ fn forward_event(state: &SharedAppState, event: ExecutorEvent) {
         | ExecutorEvent::TriggerFired { .. }
         | ExecutorEvent::Cancelled
         | ExecutorEvent::ActionHoldChanged { .. }
+        | ExecutorEvent::RunEnding { .. }
         | ExecutorEvent::MeridianFlipProgress { .. }
         | ExecutorEvent::MeridianFlipOutcome { .. }
         | ExecutorEvent::RuntimeConfigUpdated { .. }

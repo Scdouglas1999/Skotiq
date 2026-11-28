@@ -295,6 +295,29 @@ void main() {
       );
     });
 
+    test(
+      'a run started while the step waits for a cap ends the wait',
+      () async {
+        await enable(true);
+        rig.wheel = null;
+        await recordRunFrame(7, FrameType.light);
+        finishRun(1, 7, SequenceRunStatus.completed);
+        await settle();
+        expect(
+          container.read(endOfNightCalibrationProvider.notifier).waitingForCap,
+          isTrue,
+        );
+        container
+            .read(runRecordProvider.notifier)
+            .setLifecycle(SequenceExecutionState.running);
+        await settle();
+        final status = container.read(endOfNightCalibrationProvider);
+        expect(status.phase, EonPhase.skipped);
+        expect(status.message, contains('another run started'));
+        expect(rig.calls, isNot(contains('run')));
+      },
+    );
+
     test('nothing starts while the setting is off', () async {
       await enable(false);
       await recordRunFrame(7, FrameType.light);

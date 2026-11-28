@@ -463,6 +463,12 @@ pub enum ExecutorEvent {
     RunHeld {
         message: String,
     },
+    /// What the run's end is doing or did, in words its surfaces show: the
+    /// plate solves the end waits for, the guiding it stopped. Not a warning;
+    /// the run's outcome is its terminal event.
+    RunEnding {
+        note: String,
+    },
     /// A manual action started or stopped holding the run. While one holds
     /// it, a resume or skip that is not the action's own release is refused.
     ActionHoldChanged {

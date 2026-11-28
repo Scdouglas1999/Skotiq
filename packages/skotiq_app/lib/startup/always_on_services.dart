@@ -234,6 +234,15 @@ final List<AlwaysOnService> alwaysOnServices = [
     'the meridian alert outside a sequence (off until enabled)',
   ),
 
+  // Guiding.
+  AlwaysOnService(
+    'guider stop reason',
+    guidingStopReasonProvider,
+    _hosts,
+    'why the guider is stopped, for the run status and linked clients, '
+        'with no guiding screen built',
+  ),
+
   // Run and session.
   AlwaysOnService(
     'session frames seed',

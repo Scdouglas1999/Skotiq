@@ -602,6 +602,15 @@ fn exposure_trigger_measurement(
     }
 }
 
+/// What the run does after a trigger that only tells.
+const NOTIFY_GOES_ON: &str = "Imaging continues; you will hear about this trigger again only \
+                              after it clears and fires again.";
+
+/// What the run does after a pause trigger on its step's last frame.
+const LAST_FRAME_GOES_ON: &str =
+    "It fired on the step's last frame, so there is no frame of the step left to hold; the \
+     run is not paused and goes on.";
+
 fn notify_exposure_trigger(
     node_id: &str,
     trigger_id: &str,
@@ -609,12 +618,12 @@ fn notify_exposure_trigger(
     current_hfr: Option<f64>,
     latest_guiding_rms: Option<f64>,
     context: &ExecutionContext,
+    goes_on: &str,
 ) {
     let trigger_name = exposure_trigger_name(condition);
     let measured = exposure_trigger_measurement(condition, current_hfr, latest_guiding_rms);
     let message = format!(
-        "Exposure trigger '{trigger_name}' on node '{node_id}'{}. Imaging continues; you will \
-         hear about this trigger again only after it clears and fires again.",
+        "Exposure trigger '{trigger_name}' on node '{node_id}'{}. {goes_on}",
         measured.map(|m| format!(": {m}")).unwrap_or_default(),
     );
     tracing::warn!("{}", message);
@@ -653,20 +662,24 @@ struct ExposureTriggers<'a> {
 
 #[async_trait]
 impl crate::instructions::AfterFrame for ExposureTriggers<'_> {
-    async fn after_frame(&self, _frame: u32, hfr: Option<f64>) -> Option<InstructionResult> {
-        check_exposure_triggers(self.node_id, self.config, hfr, self.context).await
+    async fn after_frame(
+        &self,
+        frame: crate::instructions::SavedFrame,
+    ) -> Option<InstructionResult> {
+        check_exposure_triggers(self.node_id, self.config, frame, self.context).await
     }
 }
 
-/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) after a frame
-/// that measured `current_hfr`, and dispatch their actions. `Some` ends the
+/// Evaluate per-exposure triggers (HFR, guiding-RMS, drift) after `frame`,
+/// and dispatch their actions. `Some` ends the
 /// burst: an Abort, or a stop while a trigger held the run.
 pub(crate) async fn check_exposure_triggers(
     node_id: &str,
     config: &ExposureConfig,
-    current_hfr: Option<f64>,
+    frame: crate::instructions::SavedFrame,
     context: &ExecutionContext,
 ) -> Option<InstructionResult> {
+    let current_hfr = frame.hfr;
     if config.triggers.is_empty() {
         return None;
     }
@@ -767,6 +780,20 @@ pub(crate) async fn check_exposure_triggers(
                     current_hfr,
                     latest_guiding_rms,
                     context,
+                    NOTIFY_GOES_ON,
+                );
+            }
+            // A pause holds the step's next frame, as a dither goes before
+            // it; after the step's last frame there is none to hold.
+            TriggerAction::PauseAndRecalibrate if frame.last_of_burst => {
+                notify_exposure_trigger(
+                    node_id,
+                    &episode_key,
+                    &trigger.condition,
+                    current_hfr,
+                    latest_guiding_rms,
+                    context,
+                    LAST_FRAME_GOES_ON,
                 );
             }
             TriggerAction::PauseAndRecalibrate => {
