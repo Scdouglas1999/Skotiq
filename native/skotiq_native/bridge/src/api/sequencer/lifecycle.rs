@@ -624,7 +624,9 @@ mod run_lifecycle_tests {
         get_state().set_observer_location(None).expect("clears");
         assert_eq!(run_site.read(), Some((-33.9, 18.4)));
 
-        let _ = get_state().set_observer_location(previous);
+        get_state()
+            .set_observer_location(previous)
+            .expect("the previous site should be restorable");
     }
 
     #[tokio::test]

@@ -453,7 +453,7 @@ void main() {
   group('E. a failed mid-run push reaches the operator', () {
     test('a refused settings change becomes a run warning', () async {
       final settings = _MutableSettingsNotifier(
-        const AppSettingsState(latitude: 40.0, longitude: -74.0),
+        const AppSettingsState(observerName: 'Ada'),
       );
       final c = buildContainer(settings: () => settings);
       c.read(currentSequenceProvider.notifier).loadSequence(_buildSequence());
@@ -462,12 +462,11 @@ void main() {
       // Refused only after start: a refusal there aborts start() instead.
       await executor.start();
       runConfigRefused = true;
-      settings.push(const AppSettingsState(latitude: 41.0, longitude: -75.0));
+      settings.push(const AppSettingsState(observerName: 'Grace'));
       await pumpEvents();
 
       // A failed send during the run must reach the operator through the
-      // run's warnings: the run goes on using the stale location for its
-      // altitude and flip maths.
+      // run's warnings: the run goes on with the previous settings.
       expect(
         c.read(liveSequenceStatsProvider)!.warningMessages,
         contains(
@@ -483,14 +482,14 @@ void main() {
 
     test('a push that succeeds raises no warning', () async {
       final settings = _MutableSettingsNotifier(
-        const AppSettingsState(latitude: 40.0, longitude: -74.0),
+        const AppSettingsState(observerName: 'Ada'),
       );
       final c = buildContainer(settings: () => settings);
       c.read(currentSequenceProvider.notifier).loadSequence(_buildSequence());
       final executor = c.read(sequenceExecutorProvider);
 
       await executor.start();
-      settings.push(const AppSettingsState(latitude: 41.0, longitude: -75.0));
+      settings.push(const AppSettingsState(observerName: 'Grace'));
       await pumpEvents();
 
       expect(

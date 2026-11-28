@@ -8,7 +8,7 @@ import '../../frb_generated.dart';
 import '../sequencer.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acquire_run_start_guard`, `restore_from_checkpoint`, `run_command_refused`, `seed_executor_site_from_settings`, `start_refused`
+// These functions are ignored because they are not marked as `pub`: `acquire_run_start_guard`, `run_command_refused`, `start_refused`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
 
 /// Load a sequence from JSON

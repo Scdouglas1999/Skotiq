@@ -313,14 +313,14 @@ void main() {
       final repository = _MockSequenceRepository();
       when(() => repository.saveSequence(any())).thenAnswer((_) async => 1);
       final settingsDao = _MockSettingsDao();
-      when(settingsDao.getAllSettings).thenAnswer(
-        (_) async => <String, String>{
-          'autosave.sequence_enabled': 'true',
-          'autosave.sequence_interval_minutes': '2',
-          'autosave.backup_enabled': 'false',
-        },
-      );
-      when(() => settingsDao.getSetting(any())).thenAnswer((_) async => null);
+      const stored = <String, String>{
+        'autosave.sequence_enabled': 'true',
+        'autosave.sequence_interval_minutes': '2',
+        'autosave.backup_enabled': 'false',
+      };
+      when(
+        () => settingsDao.getSetting(any()),
+      ).thenAnswer((inv) async => stored[inv.positionalArguments.first]);
       final service = AutoSaveService(
         sequenceRepository: repository,
         backupService: _MockBackupService(),
