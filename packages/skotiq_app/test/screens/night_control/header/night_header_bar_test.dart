@@ -191,6 +191,29 @@ void main() {
       expect(_says('Paused'), findsOneWidget);
     });
 
+    testWidgets('paused by a trigger: the pill says why, on a phone too',
+        (tester) async {
+      final base = headerFor(NightRunPhase.pausedByUser);
+      const why = 'Paused: Mount Tracking Lost fired';
+      await _pumpHeader(
+        tester,
+        NightRunPhase.pausedByUser,
+        width: 390,
+        mode: NightControlMode.singleColumn,
+        header: NightHeaderVm(
+          phase: base.phase,
+          pauseReason: why,
+          runStartedAt: base.runStartedAt,
+          planName: base.planName,
+          pauseResume: base.pauseResume,
+          skipStep: base.skipStep,
+          stop: base.stop,
+        ),
+      );
+      expect(_says(why), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('paused for autofocus: Resume and Skip are the action\'s',
         (tester) async {
       await _pumpHeader(

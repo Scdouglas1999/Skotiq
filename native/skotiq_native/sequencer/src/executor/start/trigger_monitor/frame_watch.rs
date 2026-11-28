@@ -69,12 +69,11 @@ const MAX_RECENTERS_WITHOUT_SUCCESS: u32 = 3;
 /// led up to it.
 const RECENT_FRAMES: usize = 16;
 
-/// Reads back and measures a saved frame: (path, hint RA, hint Dec), degrees.
+/// Reads back and measures a saved frame at a path, solving it as told.
 pub(super) type Measurer = Arc<
     dyn Fn(
             String,
-            Option<f64>,
-            Option<f64>,
+            assess::FrameSolve,
         ) -> futures::future::BoxFuture<'static, Result<assess::MeasuredFrame, String>>
         + Send
         + Sync,
@@ -83,6 +82,7 @@ pub(super) type Measurer = Arc<
 /// A saved frame waiting to be measured.
 struct FrameJob {
     observation: FrameObservation,
+    solve: assess::FrameSolve,
 }
 
 pub(super) struct FrameWatchStage {
@@ -97,6 +97,10 @@ pub(super) struct FrameWatchStage {
     recenters_without_success: u32,
     recenter_limit_told: bool,
     pending_frames: usize,
+    /// The run's end was told it waits for the last frames' solves.
+    finish_told: bool,
+    /// Targets whose frames were said to go unsolved for the mount's pointing.
+    unsolved_told: std::collections::HashSet<Option<String>>,
     autofocus_hold_told: bool,
     /// Each target id's name and coordinates, as they were while it was
     /// current.
@@ -115,9 +119,9 @@ impl FrameWatchStage {
         device_ops: SharedDeviceOps,
         sequence: Option<SequenceDefinition>,
     ) -> Self {
-        let measurer: Measurer = Arc::new(move |path, ra, dec| {
+        let measurer: Measurer = Arc::new(move |path, solve| {
             let device_ops = device_ops.clone();
-            Box::pin(async move { assess::measure_saved_frame(&device_ops, &path, ra, dec).await })
+            Box::pin(async move { assess::measure_saved_frame(&device_ops, &path, solve).await })
         });
         Self::with_measurer(events, measurer, sequence)
     }
@@ -136,13 +140,7 @@ impl FrameWatchStage {
         tokio::spawn(async move {
             while let Some(job) = job_rx.recv().await {
                 let mut observation = job.observation;
-                match measurer(
-                    observation.save_path.clone(),
-                    observation.target_ra_deg,
-                    observation.target_dec_deg,
-                )
-                .await
-                {
+                match measurer(observation.save_path.clone(), job.solve).await {
                     Ok(measured) => {
                         observation.solve = measured.solve;
                         observation.background_adu = measured.background_adu;
@@ -170,6 +168,8 @@ impl FrameWatchStage {
             recenters_without_success: 0,
             recenter_limit_told: false,
             pending_frames: 0,
+            finish_told: false,
+            unsolved_told: std::collections::HashSet::new(),
             autofocus_hold_told: false,
             frame_targets: std::collections::HashMap::new(),
             verified_pointing: None,
@@ -222,6 +222,19 @@ impl FrameWatchStage {
             self.pending_frames -= 1;
             let verdict = self.watch.observe(&observation);
             self.report(dispatcher, &observation, &verdict);
+        }
+        if self.pending_frames > 0 && !self.finish_told {
+            self.finish_told = true;
+            let frames = match self.pending_frames {
+                1 => "frame".to_string(),
+                n => format!("{n} frames"),
+            };
+            let message = format!(
+                "Ending the run: finishing the plate solves of the last {frames} (up to {} s)",
+                super::super::run::FINAL_FRAME_ASSESSMENT_SECS
+            );
+            tracing::info!("[FRAME_WATCH] {message}");
+            dispatcher.run.state.set_message(message);
         }
         self.pending_frames == 0
     }
@@ -330,7 +343,24 @@ impl FrameWatchStage {
                     .latches
                     .autofocus_hold = Some(reason);
             }
-            if self.jobs.send(FrameJob { observation }).is_ok() {
+            let solve = assess::FrameSolve::for_frame(
+                observation.target_ra_deg.zip(observation.target_dec_deg),
+                capture
+                    .mount_ra_hours
+                    .map(|hours| hours * 15.0)
+                    .zip(capture.mount_dec_degrees),
+            );
+            if solve == assess::FrameSolve::Skip
+                && self.unsolved_told.insert(observation.target_id.clone())
+            {
+                tracing::info!(
+                    "[FRAME_WATCH] Frames of {} are not plate solved: the mount reports \
+                     pointing more than {:.0}° from the target",
+                    observation.target_name.as_deref().unwrap_or("this target"),
+                    assess::FRAME_SOLVE_REACH_DEG
+                );
+            }
+            if self.jobs.send(FrameJob { observation, solve }).is_ok() {
                 self.pending_frames += 1;
             }
         }

@@ -194,6 +194,7 @@ async fn run_steps(
     let mut context = base.clone();
     context.is_cancelled = Arc::new(AtomicBool::new(false));
     context.is_paused = Arc::new(AtomicBool::new(false));
+    context.run_control = None;
     context.skip_to_next_target = Arc::new(AtomicBool::new(false));
 
     notify(

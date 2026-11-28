@@ -171,6 +171,10 @@ pub struct ExecutionContext {
     pub is_cancelled: Arc<AtomicBool>,
     /// Pause flag - set by recovery nodes, cleared by executor on resume
     pub is_paused: Arc<AtomicBool>,
+    /// The run's state and pause, so a pause a node asks for is the run's
+    /// pause like any other: the run reads paused, with its cause. `None`
+    /// outside a run, where a pause only holds the node tree.
+    pub(crate) run_control: Option<crate::executor::RunControl>,
     /// Monotonic count of COMPLETED device-disconnect recovery cycles.
     ///
     /// `is_paused` alone cannot tell an instruction whether recovery happened:
@@ -460,6 +464,7 @@ impl ExecutionContext {
             current_binning: crate::Binning::One,
             is_cancelled: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
+            run_control: None,
             recovery_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             skip_to_next_target: Arc::new(AtomicBool::new(false)),
             skip_current_step: Arc::new(AtomicBool::new(false)),
@@ -567,10 +572,15 @@ impl ExecutionContext {
         self.is_paused.load(Ordering::Relaxed)
     }
 
-    /// Request pause and wait for resume
-    /// Returns false if cancelled while waiting
-    pub async fn pause_and_wait_for_resume(&self) -> bool {
-        self.is_paused.store(true, Ordering::Relaxed);
+    /// Pause the run for `cause` and wait for it to be resumed. In a run this
+    /// is the run's own pause (state, cause and banner, resumed like any
+    /// pause); outside one it holds the node tree. Returns false if
+    /// cancelled while waiting.
+    pub async fn pause_and_wait_for_resume(&self, cause: crate::executor::PauseCause) -> bool {
+        match &self.run_control {
+            Some(control) => control.pause_for(cause),
+            None => self.is_paused.store(true, Ordering::Relaxed),
+        }
         tracing::info!("Execution paused, waiting for resume...");
 
         loop {

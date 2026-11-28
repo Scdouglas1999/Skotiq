@@ -49,6 +49,7 @@ class RunRecord {
     this.completedImagingRun,
     this.calibrationOnly = false,
     this.heldByAction = false,
+    this.pauseReason,
   });
 
   /// Where the run stands. The only lifecycle value; [progress] carries a copy
@@ -114,6 +115,13 @@ class RunRecord {
   /// client runs the action.
   final bool heldByAction;
 
+  /// Why the run last paused, in the host's words ("Paused: Guide Star Lost
+  /// fired"); null when its cause gave none. Kept apart from the progress
+  /// message, which the step in flight goes on rewriting after the pause.
+  /// Read it through `runPauseReasonProvider`, which keeps it to a paused
+  /// run.
+  final String? pauseReason;
+
   RunRecord copyWith({
     SequenceExecutionState? lifecycle,
     bool? launching,
@@ -132,6 +140,7 @@ class RunRecord {
     Object? completedImagingRun = _keep,
     bool? calibrationOnly,
     bool? heldByAction,
+    Object? pauseReason = _keep,
   }) {
     T? pick<T>(Object? value, T? current) =>
         identical(value, _keep) ? current : value as T?;
@@ -154,6 +163,7 @@ class RunRecord {
       completedImagingRun: pick(completedImagingRun, this.completedImagingRun),
       calibrationOnly: calibrationOnly ?? this.calibrationOnly,
       heldByAction: heldByAction ?? this.heldByAction,
+      pauseReason: pick(pauseReason, this.pauseReason),
     );
   }
 }
@@ -533,6 +543,14 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
   void setHeldByAction(bool held) {
     if (state.heldByAction != held) {
       state = state.copyWith(heldByAction: held);
+    }
+  }
+
+  /// Why the run paused: from the host's own pause event on a host, from the
+  /// host's record on a linked client.
+  void setPauseReason(String? reason) {
+    if (state.pauseReason != reason) {
+      state = state.copyWith(pauseReason: reason);
     }
   }
 

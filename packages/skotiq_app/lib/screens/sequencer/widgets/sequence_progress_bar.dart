@@ -151,6 +151,10 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
     final progress = ref.watch(sequenceProgressProvider);
     final executionState = ref.watch(sequenceExecutionStateProvider);
     final isPaused = executionState == SequenceExecutionState.paused;
+    // The step in flight goes on rewriting the message after a pause; why
+    // the run paused is kept apart from it.
+    final pauseReason = ref.watch(runPauseReasonProvider);
+    final message = pauseReason ?? progress.message;
 
     _syncElapsedTicker(
       isRunning: executionState == SequenceExecutionState.running,
@@ -238,9 +242,9 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (progress.message != null)
+                        if (message != null)
                           Text(
-                            progress.message!,
+                            message,
                             style: TextStyle(
                               fontSize: SkotiqTypography.fontSize11,
                               color: widget.colors.textMuted,
@@ -453,11 +457,10 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
               // sliver.
               if (constraints.maxWidth < SkotiqTokens.breakpointMobile ||
                   ShellLayout.of(context).isPhone) {
-                final message = progress.message;
                 // The frame count repeats the count beside it; a wait or a
                 // retry says something the count does not.
-                final saysMore =
-                    message != null && !progress.messageIsFrameCount;
+                final saysMore = message != null &&
+                    (pauseReason != null || !progress.messageIsFrameCount);
                 return Container(
                   padding: const EdgeInsets.fromLTRB(
                     SkotiqTokens.spaceLg,

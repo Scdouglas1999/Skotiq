@@ -43,10 +43,12 @@ use thiserror::Error;
 /// Wait for a solver process to exit, giving up after `timeout`.
 ///
 /// Polls `try_wait` instead of using a SIGCHLD-driven wait: the Dart VM that
-/// hosts this library reaps its own subprocesses with `waitpid(-1)`, so on
-/// Unix it can collect the solver before this code does. A SIGCHLD waiter
-/// panics on that and takes the whole app down; here the solver is then
-/// treated as exited, and the files it wrote decide the result.
+/// hosts this library reaps its own subprocesses with `waitpid(-1)` for as
+/// long as one of them runs, and the app usually keeps one running all
+/// session (the avahi mDNS publisher), so on Linux it collects most solvers
+/// before this code does. A SIGCHLD waiter panics on that and takes the whole app down; here
+/// the solver is then treated as exited, and the files it wrote decide the
+/// result. That is the normal case on a Linux host, not a fault.
 fn wait_child_with_timeout(
     child: &mut Child,
     timeout: Duration,
@@ -59,8 +61,8 @@ fn wait_child_with_timeout(
             #[cfg(unix)]
             Err(error) if error.raw_os_error() == Some(libc_echild()) => {
                 use std::os::unix::process::ExitStatusExt;
-                tracing::warn!(
-                    "Solver pid {} was reaped by another part of the process; \
+                tracing::debug!(
+                    "Solver pid {} was reaped by the host's own process reaper; \
                      reading its output files for the result",
                     child.id()
                 );

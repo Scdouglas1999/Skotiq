@@ -639,6 +639,20 @@ void main() {
       },
     );
 
+    test('a client reads why the host run paused', () async {
+      final client = await roundTrip((host) {
+        host.read(runRecordProvider.notifier)
+          ..setLifecycle(SequenceExecutionState.paused)
+          ..setPauseReason('Paused: Mount Tracking Lost fired')
+          ..updateProgress(message: 'Exposure: Frame 8/90');
+      }, 'sequenceRun');
+
+      expect(
+        client.read(runPauseReasonProvider),
+        'Paused: Mount Tracking Lost fired',
+      );
+    });
+
     test("a client's run progress is the host's, phase and step detail "
         'included', () async {
       final client = await roundTrip((host) {

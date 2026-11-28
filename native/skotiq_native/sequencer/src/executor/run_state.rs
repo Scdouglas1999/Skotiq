@@ -28,6 +28,9 @@ struct Inner {
     action_hold: Mutex<Option<ActionHold>>,
     /// The cause of the pause that last turned the run paused.
     pause_cause: Mutex<Option<PauseCause>>,
+    /// Why the run ended itself as failed (an exposure trigger set to end
+    /// the run fired). Read by the run's verdict.
+    ended_failed: Mutex<Option<String>>,
 }
 
 struct ActionHold {
@@ -147,6 +150,7 @@ impl RunCell {
                 stopped_by_operator: AtomicBool::new(false),
                 action_hold: Mutex::new(None),
                 pause_cause: Mutex::new(None),
+                ended_failed: Mutex::new(None),
             }),
         }
     }
@@ -316,11 +320,17 @@ impl RunCell {
         self.inner.stopped_by_operator.load(Ordering::Acquire)
     }
 
+    /// Why the run ended itself as failed, when it did.
+    pub(crate) fn ended_failed(&self) -> Option<String> {
+        self.inner.ended_failed.lock().clone()
+    }
+
     /// A new run starts with no stop recorded and no hold.
     pub(crate) fn clear_stop(&self) {
         self.inner
             .stopped_by_operator
             .store(false, Ordering::Release);
+        *self.inner.ended_failed.lock() = None;
         self.end_action_hold();
     }
 
@@ -459,6 +469,13 @@ impl RunControl {
         if let Some(paused) = self.state.pause(cause) {
             paused.announce();
         }
+    }
+
+    /// End the run from inside it as failed, for `reason`: the node tree is
+    /// cancelled and the run's verdict is a failure that gives `reason`.
+    pub(crate) fn end_run_failed(&self, reason: String) {
+        self.state.inner.ended_failed.lock().get_or_insert(reason);
+        self.is_cancelled.store(true, Ordering::Relaxed);
     }
 
     /// Freeze the node tree without the rest of a pause.

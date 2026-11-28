@@ -16,7 +16,7 @@ use crate::scheduling::BudgetRegistrySnapshot;
 use std::sync::atomic::AtomicU64;
 
 /// How long the last frames' plate solves may take after the plan finished.
-const FINAL_FRAME_ASSESSMENT_SECS: u64 = 120;
+pub(super) const FINAL_FRAME_ASSESSMENT_SECS: u64 = 120;
 
 /// The run's decision log. Every row is stamped with the run id.
 #[derive(Clone)]
@@ -387,6 +387,7 @@ impl Run {
 
         context.is_cancelled = self.control.is_cancelled.clone();
         context.is_paused = self.control.is_paused.clone();
+        context.run_control = Some(self.control.clone());
         context.resume_notify = self.resume_notify.clone();
         context.skip_current_step = self.skip_current_step.clone();
         context.skip_to_next_target = self.skip_to_next_target.clone();
@@ -656,6 +657,11 @@ impl Run {
     fn verdict(&self, tree_result: NodeStatus) -> (NodeStatus, Option<String>) {
         let mut result = tree_result;
 
+        // A run that ended itself as failed cancelled its tree to stop it.
+        if self.control.state.ended_failed().is_some() {
+            result = NodeStatus::Failure;
+        }
+
         // A give-up cancels the tree, which would read as a plain cancel.
         if self
             .outside_failures
@@ -827,6 +833,9 @@ impl Run {
                 // The reason is the structural refusal if there is one, else
                 // the FIRST fault, never a cancelled cleanup step: see
                 // `executor::failure_cause`.
+                if let Some(reason) = self.control.state.ended_failed() {
+                    failure.cause = Some(reason);
+                }
                 if failure.cause.is_none() && self.outside_failures.meridian_flip.is_latched() {
                     failure.cause = self.outside_failures.meridian_flip.message();
                 }
@@ -997,6 +1006,22 @@ impl Run {
 mod tests {
     use super::*;
     use crate::executor::scenario_sim_tests::ScriptedDeviceOps;
+
+    /// A run that ends itself as failed (an exposure trigger set to end the
+    /// run) cancels its tree to stop it, and a tree that walks on after a
+    /// failed target (the target scheduler) then returns Cancelled. The run
+    /// has failed either way.
+    #[test]
+    fn a_run_that_ended_itself_failed_is_a_failure_whatever_its_tree_returned() {
+        let (event_tx, _events) = broadcast::channel(64);
+        let state = RunCell::starting_in(event_tx, ExecutorState::Running);
+        let run = Run::detached(Arc::new(ScriptedDeviceOps::new()), state);
+        run.control.end_run_failed("the trigger fired".into());
+
+        assert!(run.control.is_cancelled());
+        let (result, _) = run.verdict(NodeStatus::Cancelled);
+        assert_eq!(result, NodeStatus::Failure);
+    }
 
     /// F41: a Stop after a flip that had failed earlier made the run's
     /// verdict a failure, and a failed run put the rig away, so that Stop

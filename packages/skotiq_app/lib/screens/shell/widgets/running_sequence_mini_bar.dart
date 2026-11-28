@@ -67,6 +67,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
       heldFor: transport.phase == NightRunPhase.pausedForAction
           ? runHeldForKey(ref.watch(runActionStateProvider).active)
           : null,
+      pausedBecause: ref.watch(runPauseReasonProvider),
     );
 
     Future<void> stopSequence() async {

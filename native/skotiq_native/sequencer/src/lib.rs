@@ -1784,7 +1784,7 @@ pub enum TriggerCondition {
     DriftAbove { ra_px: f64, dec_px: f64 },
 }
 
-/// What an exposure trigger does when its condition holds after a burst.
+/// What an exposure trigger does when its condition holds after a frame.
 ///
 /// HFR, guiding RMS and drift are the software's judgment of the frames, and
 /// that judgment can be wrong, so the action the node editor gives a new
@@ -1796,9 +1796,9 @@ pub enum TriggerAction {
     /// Hold the run until the operator resumes it.
     PauseAndRecalibrate,
     Autofocus,
-    /// End the run.
+    /// End the run as failed, after the frame that crossed the limit.
     Abort,
-    /// Tell the operator once per episode (the first burst the condition
+    /// Tell the operator once per episode (the first frame the condition
     /// holds after one where it did not) and keep imaging.
     Notify,
 }

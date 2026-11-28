@@ -48,6 +48,9 @@ final nightHeaderProvider = Provider<NightHeaderVm>((ref) {
   return NightHeaderVm(
     phase: phase,
     pausedFor: phase == NightRunPhase.pausedForAction ? action.active : null,
+    pauseReason: phase == NightRunPhase.pausedByUser
+        ? ref.watch(runPauseReasonProvider)
+        : null,
     actionUnderWay: live || phase == NightRunPhase.armed
         ? null
         : action.isBusy

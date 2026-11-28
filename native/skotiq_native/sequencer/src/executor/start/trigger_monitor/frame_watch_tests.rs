@@ -51,6 +51,8 @@ struct Harness {
     ops: Arc<ScriptedDeviceOps>,
     /// The target id the capture loop stamps on each frame.
     target_id: Option<String>,
+    /// Where the mount reports it pointed for each frame (RA, Dec degrees).
+    mount_pointing: Option<(f64, f64)>,
 }
 
 impl Harness {
@@ -59,6 +61,29 @@ impl Harness {
     }
 
     async fn with_plan_and_rows(plan: SequenceDefinition, frames: Vec<Row>) -> Self {
+        // Each frame is "measured" from the night's logged solve.
+        let solves: HashMap<String, Row> = frames
+            .into_iter()
+            .map(|r| (format!("row-{}.fits", r.id), r))
+            .collect();
+        let measurer: Measurer = Arc::new(move |path: String, _| {
+            let row = solves.get(&path).cloned();
+            Box::pin(async move {
+                let row = row.ok_or_else(|| format!("no such frame {path}"))?;
+                let solved = matches!(row.solve, crate::frame_watch::SolveOutcome::Solved { .. });
+                Ok(MeasuredFrame {
+                    width: 4656,
+                    height: 3520,
+                    background_adu: None,
+                    solve: row.solve,
+                    field_short_side_arcmin: solved.then_some(FIELD_SHORT_SIDE_ARCMIN),
+                })
+            })
+        });
+        Self::with_plan_and_measurer(plan, measurer).await
+    }
+
+    async fn with_plan_and_measurer(plan: SequenceDefinition, measurer: Measurer) -> Self {
         let ops = Arc::new(ScriptedDeviceOps::new());
         *ops.pointing.lock().unwrap() = Some((TARGET_RA_DEG / 15.0, TARGET_DEC_DEG));
         *ops.observer_location.lock().unwrap() = Some((SITE_LAT, SITE_LON));
@@ -74,25 +99,6 @@ impl Harness {
         let (events, seen) = broadcast::channel(4096);
         let (decisions, _) = broadcast::channel(4096);
         let (requests, _recovery) = mpsc::channel(4);
-        // Each frame is "measured" from the night's logged solve.
-        let solves: HashMap<String, Row> = frames
-            .into_iter()
-            .map(|r| (format!("row-{}.fits", r.id), r))
-            .collect();
-        let measurer: Measurer = Arc::new(move |path: String, _, _| {
-            let row = solves.get(&path).cloned();
-            Box::pin(async move {
-                let row = row.ok_or_else(|| format!("no such frame {path}"))?;
-                let solved = matches!(row.solve, crate::frame_watch::SolveOutcome::Solved { .. });
-                Ok(MeasuredFrame {
-                    width: 4656,
-                    height: 3520,
-                    background_adu: None,
-                    solve: row.solve,
-                    field_short_side_arcmin: solved.then_some(FIELD_SHORT_SIDE_ARCMIN),
-                })
-            })
-        });
         let stage =
             FrameWatchStage::with_measurer(events.subscribe(), measurer, Some(plan.clone()));
         let mut run = Run::detached(
@@ -124,6 +130,7 @@ impl Harness {
             seen,
             ops,
             target_id: None,
+            mount_pointing: None,
         }
     }
 
@@ -137,6 +144,8 @@ impl Harness {
             .await
             .set_filter(row.filter.clone());
         let capture = crate::scheduling::FrameCaptureMetadata {
+            mount_ra_hours: self.mount_pointing.map(|(ra_deg, _)| ra_deg / 15.0),
+            mount_dec_degrees: self.mount_pointing.map(|(_, dec_deg)| dec_deg),
             mount_altitude_deg: Some(row.alt),
             mount_azimuth_deg: Some(row.az),
             pier_side: Some(row.pier.clone()),
@@ -581,6 +590,90 @@ async fn final_frames_all_finish_solving_without_starting_a_recenter() {
             .iter()
             .any(|c| c.starts_with("plate_solve") || c.starts_with("mount_slew")),
         "finishing measurements must not move the rig or take more exposures"
+    );
+}
+
+/// The phone check: a plan with no slew imaged with the mount far from its
+/// target, and the frame watch solved every frame near the target, failed,
+/// widened and then solved blind for the full 30 s, while frames came every
+/// 10 s: a growing queue that held every other solve behind it. A frame the
+/// mount reports pointed beyond the widest hinted search from its target is
+/// not on it, and is measured without a solve; a frame near it is solved
+/// near the target as before.
+#[tokio::test(start_paused = true)]
+async fn a_frame_the_mount_pointed_far_from_its_target_is_not_solved() {
+    use crate::frame_watch::assess::FrameSolve;
+    let asked: Arc<std::sync::Mutex<Vec<FrameSolve>>> = Arc::default();
+    let record = asked.clone();
+    let measurer: Measurer = Arc::new(move |_path: String, solve| {
+        record.lock().unwrap().push(solve);
+        Box::pin(async move {
+            Ok(MeasuredFrame {
+                width: 4656,
+                height: 3520,
+                background_adu: Some(900.0),
+                solve: crate::frame_watch::SolveOutcome::NotAttempted,
+                field_short_side_arcmin: None,
+            })
+        })
+    });
+    let mut h = Harness::with_plan_and_measurer(plan(), measurer).await;
+    let row = rows().into_iter().next().unwrap();
+    h.mount_pointing = Some((TARGET_RA_DEG + 84.0, 0.0));
+    h.save(&row).await;
+    h.mount_pointing = Some((TARGET_RA_DEG + 0.2, TARGET_DEC_DEG));
+    h.save(&row).await;
+    for _ in 0..200 {
+        if h.stage.finish_tick(&h.dispatcher).await {
+            break;
+        }
+        tokio::task::yield_now().await;
+    }
+
+    assert_eq!(
+        *asked.lock().unwrap(),
+        vec![
+            FrameSolve::Skip,
+            FrameSolve::Near {
+                ra_deg: TARGET_RA_DEG,
+                dec_deg: TARGET_DEC_DEG
+            },
+        ]
+    );
+}
+
+/// The phone check: the run's end waited two minutes for the last frames'
+/// plate solves while the phone showed the run still Running and the host
+/// logged nothing. The run says what its end waits for, only while frames
+/// are still being solved.
+#[tokio::test(start_paused = true)]
+async fn the_run_end_says_it_waits_for_the_last_frames_plate_solves() {
+    let frames: Vec<Row> = rows().into_iter().take(2).collect();
+    let mut h = Harness::with_plan_and_rows(plan(), frames.clone()).await;
+    assert!(
+        h.stage.finish_tick(&h.dispatcher).await,
+        "nothing to wait for"
+    );
+    assert_eq!(h.dispatcher.run.state.progress().message, None);
+
+    for row in &frames {
+        h.save(row).await;
+    }
+    let mut done = false;
+    for _ in 0..200 {
+        if h.stage.finish_tick(&h.dispatcher).await {
+            done = true;
+            break;
+        }
+        tokio::task::yield_now().await;
+    }
+    assert!(done, "the last frames must drain");
+    assert_eq!(
+        h.dispatcher.run.state.progress().message.as_deref(),
+        Some(
+            "Ending the run: finishing the plate solves of the last 2 frames \
+             (up to 120 s)"
+        )
     );
 }
 

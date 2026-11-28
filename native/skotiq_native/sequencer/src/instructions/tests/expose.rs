@@ -25,6 +25,7 @@ async fn pause_stops_the_burst_before_the_next_frame_starts() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     // Calibration frames so the burst is not daylight-gated or graded.
     let config = ExposureConfig {
@@ -441,6 +442,7 @@ mod light_frame_grading {
             frames_taken: 0,
             pause: ec.pause_gate(),
             status: None,
+            after_frame: None,
         };
         let config = ExposureConfig {
             duration_secs: 0.01,
@@ -952,6 +954,7 @@ async fn tracking_hold_blocks_pending_guide_restart_before_exposure() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let config = ExposureConfig {
         count: 1,
@@ -1000,6 +1003,7 @@ async fn a_frame_exposing_when_tracking_stops_is_rejected_with_the_reason() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let config = ExposureConfig {
         count: 1,
@@ -1061,6 +1065,7 @@ async fn a_frame_that_loses_tracking_halfway_through_is_rejected_with_the_reason
             frames_taken: 0,
             pause: ec.pause_gate(),
             status: None,
+            after_frame: None,
         };
         let config = ExposureConfig {
             count: 1,
@@ -1144,6 +1149,7 @@ async fn a_pending_guide_restart_waits_for_the_mount_to_track() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let config = ExposureConfig {
         count: 1,
@@ -1196,6 +1202,7 @@ async fn an_unguided_run_retries_guiding_before_a_light_frame() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let config = ExposureConfig {
         count: 1,
@@ -1244,6 +1251,7 @@ async fn a_pending_guide_restart_waits_when_the_mount_itself_reads_not_tracking(
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let config = ExposureConfig {
         count: 1,

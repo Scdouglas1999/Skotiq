@@ -117,6 +117,7 @@ async fn overdue_meridian_flip_does_not_stall_the_exposure_burst() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let mut ctx = ec.to_instruction_context("overdue-node").await;
     // Pin the target nine hours WEST of the meridian relative to the
@@ -213,6 +214,7 @@ async fn gate_does_not_hold_when_the_mount_cannot_make_the_trigger_fire() {
         frames_taken: 0,
         pause: ec.pause_gate(),
         status: None,
+        after_frame: None,
     };
     let mut ctx = ec.to_instruction_context("nofire-node").await;
     // 12 minutes west of the meridian: past the 5-minute threshold, so the

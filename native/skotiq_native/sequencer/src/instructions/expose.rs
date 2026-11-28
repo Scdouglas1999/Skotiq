@@ -74,6 +74,16 @@ pub struct BurstControl<'a> {
     /// Frames of this burst taken before a stop; the burst continues with
     /// the next one.
     pub frames_taken: u32,
+    /// Asked after each saved frame, before the next one starts.
+    pub after_frame: Option<&'a dyn AfterFrame>,
+}
+
+/// What a burst does after each frame it saved, before the next one starts:
+/// a run's exposure triggers. `Some` ends the burst there with that result.
+#[async_trait::async_trait]
+pub trait AfterFrame: Send + Sync {
+    /// `frame` is 1-based in the burst; `hfr` is the frame's measured HFR.
+    async fn after_frame(&self, frame: u32, hfr: Option<f64>) -> Option<InstructionResult>;
 }
 
 impl BurstControl<'_> {
@@ -917,6 +927,12 @@ async fn take_burst(
             image_data.metadata.exposure_time,
         );
         progress_callback(frame, config.count, recorded_secs);
+
+        if let Some(after_frame) = control.after_frame {
+            if let Some(end) = after_frame.after_frame(frame, measured_hfr).await {
+                return end;
+            }
+        }
 
         // `frame < config.count` skips the dither after the final frame:
         // dithering after the last exposure of a burst leaves the mount

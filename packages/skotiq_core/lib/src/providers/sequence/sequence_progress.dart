@@ -97,6 +97,14 @@ final runHeldByActionProvider = runRecordProvider.select(
   (record) => record.heldByAction,
 );
 
+/// Why the run is paused, in the host's words; null while it runs, and for a
+/// pause whose cause gave no words of its own.
+final runPauseReasonProvider = runRecordProvider.select(
+  (record) => record.lifecycle == SequenceExecutionState.paused
+      ? record.pauseReason
+      : null,
+);
+
 /// Whether a pause has to be sent to a run in [state] that a manual action
 /// may hold ([held]): a held run is paused already, but a pause that reaches
 /// it outlives the hold, so the action's end does not resume the run. A run
@@ -224,6 +232,7 @@ void foldRunEvent(
 
     case SequencerEvent_Paused():
       if (!executorOwnsRun) run.setLifecycle(SequenceExecutionState.paused);
+      run.setPauseReason(event.reason);
       if (event.reason case final reason?) run.updateProgress(message: reason);
 
     case SequencerEvent_Resumed():

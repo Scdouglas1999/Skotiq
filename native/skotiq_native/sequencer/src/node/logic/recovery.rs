@@ -232,7 +232,11 @@ pub async fn execute_recovery(
             }
             RecoveryAction::Pause => {
                 tracing::info!("Pausing for manual intervention...");
-                if !context.pause_and_wait_for_resume().await {
+                let cause = crate::executor::PauseCause::Run(format!(
+                    "Paused: {} is waiting for you to resume",
+                    node.name()
+                ));
+                if !context.pause_and_wait_for_resume(cause).await {
                     return NodeStatus::Cancelled;
                 }
                 tracing::info!("Resumed after pause, retrying...");
