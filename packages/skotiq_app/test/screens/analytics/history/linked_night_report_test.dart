@@ -7,7 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/analytics/history/night_views/review_view.dart';
 import 'package:skotiq_app/screens/session_review/session_review_controller.dart';
+import 'dart:typed_data';
+
+import 'package:skotiq_app/screens/session_review/widgets/growth_curve_panel.dart';
+import 'package:skotiq_app/screens/session_review/widgets/improvement_curve_panel.dart';
+import 'package:skotiq_app/widgets/saved_frame/saved_frame_viewer.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/services.dart' show imagingRecordsProvider;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -33,6 +40,38 @@ class _HostStore extends Mock implements HostRigSettings {
 /// The host's night-report route.
 class _HostReports extends Mock implements HostPostSession {
   final asked = <({int sessionId, bool recompute})>[];
+  final previews = <int>[];
+
+  @override
+  Future<HostNightReview> getNightReview(int sessionId) async =>
+      HostNightReview(
+        masterId: 9,
+        hasPreview: true,
+        curve: IntegrationCurve(
+          points: const [
+            IntegrationCurvePoint(
+              n: 12,
+              snr: 20,
+              fwhm: 2,
+              cumulativeIntegrationS: 1440,
+            ),
+          ],
+          recommendation: IntegrationCurve.empty.recommendation,
+        ),
+        growth: [
+          IntegrationGrowthPoint(
+            date: DateTime(2026, 6, 7),
+            cumulativeIntegrationSeconds: 1440,
+            framesToDate: 12,
+          ),
+        ],
+      );
+
+  @override
+  Future<Uint8List> getMasterPreview(int masterId) async {
+    previews.add(masterId);
+    return _png;
+  }
 
   @override
   Future<NightReport> getNightReport(
@@ -60,6 +99,100 @@ class _HostReports extends Mock implements HostPostSession {
     );
   }
 }
+
+/// The host's frames of the session.
+class _HostFrames extends Mock implements ImagingRecords {
+  @override
+  Future<List<DbCapturedImage>> getImagesForSession(int sessionId) async => [
+        for (final id in [7, 8, 9]) _frame(id),
+      ];
+}
+
+DbCapturedImage _frame(int id) => DbCapturedImage(
+      id: id,
+      filePath: '/lights/sub_$id.fits',
+      fileName: 'sub_$id.fits',
+      fileFormat: 'fits',
+      sessionId: 42,
+      frameType: 'light',
+      exposureDuration: 120,
+      binX: 1,
+      binY: 1,
+      capturedAt: DateTime.utc(2026, 6, 7, 22, id),
+      createdAt: DateTime.utc(2026, 6, 7, 22, id),
+      isAccepted: true,
+      isPlateSolved: false,
+    );
+
+final _png = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0x0D,
+  0x0A,
+  0x2D,
+  0xB4,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4E,
+  0x44,
+  0xAE,
+  0x42,
+  0x60,
+  0x82,
+]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,6 +227,7 @@ void main() {
           ),
           hostSettingsStoreProvider.overrideWithValue(store),
           linkedHostPostSessionProvider.overrideWithValue(reports),
+          imagingRecordsProvider.overrideWith((ref) => _HostFrames()),
           sessionReviewControllerProvider(
             const SessionReviewScope.session(42),
           ).overrideWith(
@@ -173,5 +307,41 @@ void main() {
     }
 
     expect(reports.asked.last, (sessionId: 43, recompute: false));
+  });
+
+  testWidgets('the host master, its curves and the growth are shown', (
+    tester,
+  ) async {
+    final reports = await pumpLinked(tester, adminAccess: true);
+
+    expect(reports.previews, [9], reason: 'the preview is asked for by id');
+    expect(
+        find.byKey(const ValueKey('linkedNightReport.hero')), findsOneWidget);
+    final curve = tester.widget<ImprovementCurvePanel>(
+      find.byType(ImprovementCurvePanel),
+    );
+    expect(curve.curve!.points.single.snr, 20);
+    final growth =
+        tester.widget<GrowthCurvePanel>(find.byType(GrowthCurvePanel));
+    expect(growth.points.single.framesToDate, 12);
+  });
+
+  testWidgets('tapping a finding frame opens it in the saved-frame viewer', (
+    tester,
+  ) async {
+    await pumpLinked(tester, adminAccess: true);
+
+    final chip = find.text('sub 8');
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    final viewer = tester.widget<SavedFrameViewer>(
+      find.byType(SavedFrameViewer),
+    );
+    expect(viewer.frames.map((f) => f.frame.imageId), [7, 8]);
+    expect(viewer.frames[viewer.initialIndex].frame.imageId, 8);
   });
 }
