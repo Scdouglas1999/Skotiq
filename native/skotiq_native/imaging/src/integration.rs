@@ -79,6 +79,27 @@ pub enum Combine {
     Median,
 }
 
+impl Combine {
+    /// Every combine, in the order the app lists them.
+    pub const ALL: [Self; 2] = [Self::Mean, Self::Median];
+
+    /// The word a request names this combine by.
+    pub const fn as_wire(self) -> &'static str {
+        match self {
+            Self::Mean => "mean",
+            Self::Median => "median",
+        }
+    }
+
+    /// The combine `token` names, ignoring case and surrounding space.
+    pub fn from_wire(token: &str) -> Option<Self> {
+        let token = token.trim();
+        Self::ALL
+            .into_iter()
+            .find(|combine| combine.as_wire().eq_ignore_ascii_case(token))
+    }
+}
+
 /// Which pixel-rejection algorithm runs over each per-pixel sample column
 /// *before* combination. Every variant operates on the **full batch** of
 /// samples for a pixel (not online), which is the whole point of this module.

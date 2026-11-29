@@ -60,6 +60,28 @@ pub enum TransformKind {
     Homography,
 }
 
+impl TransformKind {
+    /// Every transform family, in the order the app lists them.
+    pub const ALL: [Self; 3] = [Self::Similarity, Self::Affine, Self::Homography];
+
+    /// The word a request and a reply name this family by.
+    pub const fn as_wire(self) -> &'static str {
+        match self {
+            Self::Similarity => "similarity",
+            Self::Affine => "affine",
+            Self::Homography => "homography",
+        }
+    }
+
+    /// The family `token` names, ignoring case and surrounding space.
+    pub fn from_wire(token: &str) -> Option<Self> {
+        let token = token.trim();
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.as_wire().eq_ignore_ascii_case(token))
+    }
+}
+
 /// A fitted 2-D coordinate transform mapping *source* (frame B) pixel
 /// coordinates to *reference* (frame A) pixel coordinates.
 ///

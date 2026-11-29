@@ -1,7 +1,7 @@
 use crate::post_session::calibration_report::CalibrationReport;
 use crate::post_session::telemetry::TelemetryArgs;
 use serde::{Deserialize, Serialize};
-use skotiq_imaging::registration::{TransformKind, TransformModel};
+use skotiq_imaging::registration::TransformModel;
 
 // JSON request / response contracts
 
@@ -273,16 +273,6 @@ pub(crate) fn transform_to_row_major(t: &TransformModel) -> Vec<f64> {
     vec![
         m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2],
     ]
-}
-
-/// The wire token for a [`TransformKind`] (matches `build_alignment` parsing in
-/// [`crate::finishing::combine`]).
-pub(crate) fn transform_kind_wire(kind: TransformKind) -> &'static str {
-    match kind {
-        TransformKind::Similarity => "similarity",
-        TransformKind::Affine => "affine",
-        TransformKind::Homography => "homography",
-    }
 }
 
 /// Response for [`integrate_session`].

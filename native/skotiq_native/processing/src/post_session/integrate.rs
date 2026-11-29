@@ -5,8 +5,7 @@ use super::{
 };
 use crate::output::{ensure_parent_dir, write_preview_png};
 use crate::post_session::args::{
-    transform_kind_wire, transform_to_row_major, IntegrateSessionArgs, IntegrateSessionResult,
-    PerFrameRecord,
+    transform_to_row_major, IntegrateSessionArgs, IntegrateSessionResult, PerFrameRecord,
 };
 use crate::post_session::calibration_report::build_calibration_report;
 use crate::post_session::cancel::{check_stage, RUNS};
@@ -645,10 +644,7 @@ pub(crate) fn run_integration(
             fwhm: r.quality.map(|q| q.fwhm),
             eccentricity: r.quality.and_then(|q| q.eccentricity),
             transform: r.transform.as_ref().map(transform_to_row_major),
-            transform_kind: r
-                .transform
-                .as_ref()
-                .map(|t| transform_kind_wire(t.kind).to_string()),
+            transform_kind: r.transform.as_ref().map(|t| t.kind.as_wire().to_string()),
         });
     }
     let rms_residual = if residual_n > 0 {

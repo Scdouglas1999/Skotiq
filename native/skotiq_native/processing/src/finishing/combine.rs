@@ -260,7 +260,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
         .write_to(&mut header);
     header.set_float("DRZSCALE", cfg.scale);
     header.set_float("PIXFRAC", cfg.pixfrac);
-    header.set_string("DRZKERN", kernel_name(cfg.kernel));
+    header.set_string("DRZKERN", cfg.kernel.as_wire());
     header.add_history(if args.bayer {
         "Skotiq Bayer-CFA drizzle integration"
     } else {
@@ -371,22 +371,12 @@ fn build_drizzle_config(a: &DrizzleConfigArgs) -> Result<DrizzleConfig, String> 
     if a.pixfrac > 0.0 {
         cfg.pixfrac = a.pixfrac;
     }
-    cfg.kernel = match a.kernel.trim().to_ascii_lowercase().as_str() {
-        "" | "square" => DrizzleKernel::Square,
-        "point" => DrizzleKernel::Point,
-        "gaussian" => DrizzleKernel::Gaussian,
-        other => return Err(format!("unknown drizzle kernel '{other}'")),
+    cfg.kernel = match a.kernel.trim() {
+        "" => DrizzleKernel::Square,
+        token => DrizzleKernel::from_wire(token)
+            .ok_or_else(|| format!("unknown drizzle kernel '{}'", token.to_ascii_lowercase()))?,
     };
     Ok(cfg)
-}
-
-/// The FITS-header token for a drizzle kernel (for the `DRZKERN` provenance card).
-fn kernel_name(kernel: DrizzleKernel) -> &'static str {
-    match kernel {
-        DrizzleKernel::Square => "square",
-        DrizzleKernel::Point => "point",
-        DrizzleKernel::Gaussian => "gaussian",
-    }
 }
 
 /// Rebuild a [`TransformModel`] (source → reference) from a flat row-major

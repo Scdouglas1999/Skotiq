@@ -120,6 +120,28 @@ pub enum DrizzleKernel {
     Gaussian,
 }
 
+impl DrizzleKernel {
+    /// Every kernel, in the order the app lists them.
+    pub const ALL: [Self; 3] = [Self::Square, Self::Gaussian, Self::Point];
+
+    /// The word a request and the `DRZKERN` card name this kernel by.
+    pub const fn as_wire(self) -> &'static str {
+        match self {
+            Self::Square => "square",
+            Self::Point => "point",
+            Self::Gaussian => "gaussian",
+        }
+    }
+
+    /// The kernel `token` names, ignoring case and surrounding space.
+    pub fn from_wire(token: &str) -> Option<Self> {
+        let token = token.trim();
+        Self::ALL
+            .into_iter()
+            .find(|kernel| kernel.as_wire().eq_ignore_ascii_case(token))
+    }
+}
+
 /// Tunables for a drizzle integration. [`Default`] is a 2× drizzle with the
 /// DrizzlePac-standard `pixfrac = 0.9` square kernel.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -96,20 +96,7 @@ pub(crate) fn cancel_op(args: PostSessionCancelArgs) -> Result<PostSessionCancel
     if id.is_empty() {
         return Err("runId is required".to_string());
     }
-    let op = match args.op.trim() {
-        "" => "cancel",
-        other => other,
-    };
-    let state = match op {
-        "cancel" => RUNS.request_cancel(id)?,
-        "status" => RUNS.status(id),
-        "clear" => RUNS.clear(id)?,
-        other => {
-            return Err(format!(
-                "unknown cancel op '{other}'; expected cancel/status/clear"
-            ))
-        }
-    };
+    let (op, state) = RUNS.apply(&args.op, id)?;
 
     Ok(PostSessionCancelResult {
         run_id: id.to_string(),

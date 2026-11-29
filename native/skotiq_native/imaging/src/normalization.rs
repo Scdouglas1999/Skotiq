@@ -200,6 +200,26 @@ pub enum NormMode {
     Local { rows: usize, cols: usize },
 }
 
+impl NormMode {
+    /// The word a request names this mode by.
+    pub const fn as_wire(&self) -> &'static str {
+        match self {
+            Self::Global => "global",
+            Self::Local { .. } => "local",
+        }
+    }
+
+    /// The mode `token` names, ignoring case and surrounding space; `local`
+    /// takes its grid.
+    pub fn from_wire(token: &str, rows: usize, cols: usize) -> Option<Self> {
+        match token.trim().to_ascii_lowercase().as_str() {
+            "global" => Some(Self::Global),
+            "local" => Some(Self::Local { rows, cols }),
+            _ => None,
+        }
+    }
+}
+
 /// Which estimator computes the `(scale, offset)` pair.
 ///
 /// The two variants make *different assumptions about what the two buffers are*,

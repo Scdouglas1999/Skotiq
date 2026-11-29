@@ -84,6 +84,9 @@ pub(crate) struct CancelState {
     pub(crate) cancel_requested: bool,
 }
 
+/// The words a cancel request names its op by; a blank op is `cancel`.
+pub(crate) const CANCEL_OPS: [&str; 3] = ["cancel", "status", "clear"];
+
 /// The cancellation flags of one kind of run.
 pub(crate) struct CancelRegistry {
     /// What the registry tracks, for its refusals ("darkroom render").
@@ -174,6 +177,20 @@ impl CancelRegistry {
         })
     }
 
+    /// Runs the cancel request `op` (one of [`CANCEL_OPS`], blank for
+    /// `cancel`) on `id`, giving the op that ran and the state after it.
+    pub(crate) fn apply(&self, op: &str, id: &str) -> Result<(&'static str, CancelState), String> {
+        match op.trim() {
+            "" | "cancel" => Ok(("cancel", self.request_cancel(id)?)),
+            "status" => Ok(("status", self.status(id))),
+            "clear" => Ok(("clear", self.clear(id)?)),
+            other => Err(format!(
+                "unknown cancel op '{other}'; expected {}",
+                CANCEL_OPS.join("/")
+            )),
+        }
+    }
+
     pub(crate) fn status(&self, id: &str) -> CancelState {
         let map = self.entries();
         let entry = map.get(id);
@@ -241,6 +258,25 @@ mod tests {
     use super::*;
 
     static RUNS: CancelRegistry = CancelRegistry::new("test run");
+
+    /// `test_fixtures/wire_words/cancel_ops.json`: the ops a post-session or
+    /// Darkroom cancel request names. Regenerate with
+    /// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_processing cancel_ops_fixture`.
+    #[test]
+    fn cancel_ops_fixture() {
+        for op in CANCEL_OPS {
+            let (ran, _) = RUNS.apply(op, "fixture-op").expect(op);
+            assert_eq!(ran, op);
+        }
+        assert_eq!(RUNS.apply(" ", "fixture-op").expect("blank").0, "cancel");
+        assert!(RUNS.apply("abort", "fixture-op").is_err());
+        RUNS.apply("clear", "fixture-op").expect("clear");
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/cancel_ops.json",
+            &serde_json::json!(CANCEL_OPS),
+            "a cancel op changed; regenerate the fixture and update the app",
+        );
+    }
 
     #[test]
     fn a_live_run_owns_its_id_until_it_ends() {
