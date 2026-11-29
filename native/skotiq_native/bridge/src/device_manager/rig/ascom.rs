@@ -18,6 +18,7 @@
 
 use super::RigDriver;
 use crate::device_capabilities::types::{FilterWheelCapabilities, FocuserCapabilities};
+use crate::device_manager::failure::DeviceFailure;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::timeout_ops::{focuser_move_with_timeout, Timeouts};
@@ -82,7 +83,7 @@ impl NotImplemented for DeviceOpError {
     }
 }
 
-async fn heartbeat(device: &dyn DeviceMembers, device_id: &str) -> Result<bool, String> {
+async fn heartbeat(device: &dyn DeviceMembers, device_id: &str) -> Result<bool, DeviceFailure> {
     match device.connected().await {
         Ok(connected) => Ok(connected),
         Err(e) => {
@@ -296,7 +297,7 @@ impl<M: FocuserMembers> RigDriver for AscomFocuser<M> {
         self.members.disconnect().await
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         heartbeat(&self.members, &self.device_id).await
     }
 }
@@ -398,7 +399,7 @@ impl<M: FilterWheelMembers> RigDriver for AscomFilterWheel<M> {
         self.members.disconnect().await
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         heartbeat(&self.members, &self.device_id).await
     }
 }

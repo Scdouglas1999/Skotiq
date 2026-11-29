@@ -33,7 +33,7 @@ impl RigDriver for SimMount {
         Ok(())
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, crate::device_manager::failure::DeviceFailure> {
         Ok(get_sim_mount().read().await.status.connected)
     }
 }

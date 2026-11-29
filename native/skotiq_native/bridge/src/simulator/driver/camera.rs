@@ -49,7 +49,7 @@ impl RigDriver for SimCamera {
         Ok(())
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, crate::device_manager::failure::DeviceFailure> {
         Ok(get_sim_camera_for(&self.device_id)
             .read()
             .await

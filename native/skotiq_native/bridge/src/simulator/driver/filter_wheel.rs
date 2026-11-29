@@ -21,7 +21,7 @@ impl RigDriver for SimFilterWheel {
         Ok(())
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, crate::device_manager::failure::DeviceFailure> {
         Ok(get_sim_filterwheel().read().await.status.connected)
     }
 }

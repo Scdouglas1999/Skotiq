@@ -8,6 +8,7 @@
 
 use super::{RigDriver, Slot};
 use crate::device_capabilities::types::FocuserCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -107,14 +108,16 @@ impl RigDriver for DriverFocuser {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(focuser) = self.driver.read().await else {
             return Ok(false);
         };
-        focuser
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} focuser liveness probe failed: {}", self.protocol, e))
+        focuser.heartbeat().await.map_err(|e| {
+            DeviceFailure::words(format!(
+                "{} focuser liveness probe failed: {}",
+                self.protocol, e
+            ))
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {

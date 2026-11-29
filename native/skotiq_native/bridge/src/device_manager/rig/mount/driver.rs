@@ -13,6 +13,7 @@ use crate::device::{
 };
 use crate::device_capabilities::driver::mount_capabilities;
 use crate::device_capabilities::types::DeviceCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
@@ -133,17 +134,19 @@ impl RigDriver for DriverMount {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let mount = self.driver.read().await.ok_or_else(|| {
-            format!(
+            DeviceFailure::words(format!(
                 "{} mount {} not registered in device manager",
                 self.protocol.name, self.device_id
-            )
+            ))
         })?;
-        mount
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} mount liveness probe failed: {}", self.protocol.name, e))
+        mount.heartbeat().await.map_err(|e| {
+            DeviceFailure::words(format!(
+                "{} mount liveness probe failed: {}",
+                self.protocol.name, e
+            ))
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {

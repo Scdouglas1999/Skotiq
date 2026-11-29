@@ -152,7 +152,7 @@ impl crate::device_manager::rig::RigDriver for GatedProbe {
         Ok(())
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, crate::device_manager::failure::DeviceFailure> {
         let n = self
             .probes
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -165,7 +165,7 @@ impl crate::device_manager::rig::RigDriver for GatedProbe {
                 let _ = release.await;
             }
         }
-        Err("probe failed".to_string())
+        Err("probe failed".into())
     }
 }
 

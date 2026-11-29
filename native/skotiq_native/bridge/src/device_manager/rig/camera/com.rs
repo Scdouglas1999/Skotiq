@@ -5,6 +5,7 @@
 use super::{no_preview, Camera, ExposureAborts};
 use crate::ascom_wrapper::camera::{AscomCameraWrapper, CameraConnectionHealth};
 use crate::device::DriverType;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{Exclusive, RigDriver};
 use crate::dispatch::error::DeviceOpError;
@@ -34,7 +35,7 @@ impl RigDriver for ComCamera {
         self.camera.write().await.disconnect().await
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let device_id = self.device_id.as_str();
         match self.camera.read().await.heartbeat().await {
             Ok(health) => {

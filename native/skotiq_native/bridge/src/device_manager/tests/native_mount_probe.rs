@@ -150,7 +150,7 @@ async fn a_mount_that_stopped_answering_fails_the_probe() {
         .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Native)
         .await;
     assert!(
-        matches!(&result, Err(e) if e.contains("timed out")),
+        matches!(&result, Err(e) if e.to_string().contains("timed out")),
         "{result:?}"
     );
 }

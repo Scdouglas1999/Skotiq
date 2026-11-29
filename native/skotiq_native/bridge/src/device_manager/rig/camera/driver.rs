@@ -7,6 +7,7 @@
 
 use super::{no_preview, Camera, ExposureAborts};
 use crate::device::DriverType;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
@@ -126,14 +127,16 @@ impl RigDriver for DriverCamera {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(camera) = self.driver.read().await else {
             return Ok(false);
         };
-        camera
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} camera liveness probe failed: {}", self.protocol.name, e))
+        camera.heartbeat().await.map_err(|e| {
+            DeviceFailure::words(format!(
+                "{} camera liveness probe failed: {}",
+                self.protocol.name, e
+            ))
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {

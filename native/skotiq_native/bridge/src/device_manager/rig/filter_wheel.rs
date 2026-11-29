@@ -4,6 +4,7 @@
 
 use super::{closed, RigDriver, Slot};
 use crate::device_capabilities::types::FilterWheelCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -124,15 +125,15 @@ impl RigDriver for DriverFilterWheel {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(wheel) = self.driver.read().await else {
             return Ok(false);
         };
         wheel.heartbeat().await.map_err(|e| {
-            format!(
+            DeviceFailure::words(format!(
                 "{} filter wheel liveness probe failed: {}",
                 self.protocol, e
-            )
+            ))
         })
     }
 

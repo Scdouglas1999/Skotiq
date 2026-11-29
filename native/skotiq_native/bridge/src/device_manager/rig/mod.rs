@@ -35,6 +35,7 @@ pub(crate) mod filter_wheel;
 pub(crate) mod focuser;
 pub(crate) mod mount;
 
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use async_trait::async_trait;
 use skotiq_device::DriverError;
@@ -48,7 +49,7 @@ pub(crate) trait RigDriver: Send + Sync {
     /// One cheap call that tells whether the device still answers.
     /// `Ok(false)`: it did not, or it says it is not connected. `Err`: the
     /// probe failed, with the sentence the user is shown.
-    async fn heartbeat(&self) -> Result<bool, String>;
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure>;
 
     /// What the connected device says it is: its model, its serial number
     /// and, for a camera, its sensor. `None` where the protocol gives the

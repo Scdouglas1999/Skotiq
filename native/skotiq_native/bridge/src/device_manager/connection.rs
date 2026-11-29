@@ -376,7 +376,7 @@ impl DeviceManager {
         {
             Ok(true) => return true,
             Ok(false) => "Device not responding".to_string(),
-            Err(reason) => reason,
+            Err(reason) => reason.to_string(),
         };
         tracing::warn!("Device {device_id} is recorded as connected but does not answer: {reason}");
         self.record_lost(

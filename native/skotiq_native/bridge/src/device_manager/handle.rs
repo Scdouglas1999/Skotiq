@@ -6,6 +6,7 @@
 
 use crate::device_capabilities::types::DeviceCapabilities;
 use crate::device_manager::accessory::{Dome, Rotator, SafetyMonitor, Weather};
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::camera::Camera;
 use crate::device_manager::rig::filter_wheel::FilterWheel;
@@ -63,7 +64,7 @@ impl DeviceHandle {
     }
 
     /// One liveness probe; see [`RigDriver::heartbeat`] for the three answers.
-    pub(crate) async fn heartbeat(&self, device_id: &str) -> Result<bool, String> {
+    pub(crate) async fn heartbeat(&self, device_id: &str) -> Result<bool, DeviceFailure> {
         match self.link() {
             Link::Accessory(driver) => match driver.heartbeat().await {
                 Ok(()) => {
@@ -74,7 +75,7 @@ impl DeviceHandle {
                     tracing::debug!("{} heartbeat: not connected", device_id);
                     Ok(false)
                 }
-                Err(e) => Err(e.to_string()),
+                Err(e) => Err(DeviceFailure::words(e.to_string())),
             },
             Link::Rig(driver) => driver.heartbeat().await,
         }

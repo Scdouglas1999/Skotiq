@@ -52,14 +52,14 @@ pub(crate) fn defers_for_camera_usb(
 /// failed reads counts as a failed poll. See
 /// [`crate::device_manager::read_health`].
 pub(crate) fn with_status_reads(
-    probe: Result<bool, String>,
+    probe: Result<bool, DeviceFailure>,
     failing_reads: Option<DeviceFailure>,
 ) -> Result<bool, DeviceFailure> {
     match (probe, failing_reads) {
         (Ok(true), Some(reason)) => {
             Err(reason.reworded(|reason| format!("Status reads are failing: {reason}")))
         }
-        (probe, _) => probe.map_err(DeviceFailure::words),
+        (probe, _) => probe,
     }
 }
 
@@ -148,7 +148,7 @@ impl DeviceManager {
         device_id: &str,
         device_type: &DeviceType,
         driver_type: &DriverType,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, DeviceFailure> {
         let first = self
             .perform_health_check_once(device_id, device_type, driver_type)
             .await;
@@ -190,24 +190,29 @@ impl DeviceManager {
         device_id: &str,
         device_type: &DeviceType,
         driver_type: &DriverType,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, DeviceFailure> {
         if let Some(handle) = self.handles.get(device_id) {
             return handle.heartbeat(device_id).await;
         }
         match driver_type {
             // Every Alpaca, ASCOM and simulated device answers through its
             // handle.
-            DriverType::Alpaca | DriverType::Ascom | DriverType::Simulator => Err(format!(
-                "No {} heartbeat implementation for device {} ({:?})",
-                driver_type.label(),
-                device_id,
-                device_type
-            )),
-            DriverType::Indi => self.perform_indi_health_check(device_id).await,
-            DriverType::Native => {
-                self.perform_native_health_check(device_id, device_type)
-                    .await
+            DriverType::Alpaca | DriverType::Ascom | DriverType::Simulator => {
+                Err(DeviceFailure::words(format!(
+                    "No {} heartbeat implementation for device {} ({:?})",
+                    driver_type.label(),
+                    device_id,
+                    device_type
+                )))
             }
+            DriverType::Indi => self
+                .perform_indi_health_check(device_id)
+                .await
+                .map_err(DeviceFailure::words),
+            DriverType::Native => self
+                .perform_native_health_check(device_id, device_type)
+                .await
+                .map_err(DeviceFailure::words),
         }
     }
 
