@@ -2158,17 +2158,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "skotiq_imaging"
+name = "skotiq_frame_codec"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "bytemuck",
  "cc",
  "chrono",
  "flate2",
- "fs2",
- "image",
- "libm",
  "lz4",
  "quick-xml",
  "rayon",
@@ -2177,13 +2173,33 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
+ "skotiq_frame",
+ "skotiq_wire_fixtures",
+ "tempfile",
+ "zstd",
+]
+
+[[package]]
+name = "skotiq_imaging"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "chrono",
+ "flate2",
+ "fs2",
+ "image",
+ "libm",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
  "skotiq_astro_math",
  "skotiq_frame",
+ "skotiq_frame_codec",
  "skotiq_wire_fixtures",
  "tempfile",
  "thiserror",
  "tracing",
- "zstd",
 ]
 
 [[package]]

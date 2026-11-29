@@ -386,7 +386,7 @@ impl SipWcs {
                 }
             }
         }
-        let solve = crate::background_extraction::solve_linear_system;
+        let solve = crate::linear::solve_linear_system;
         let xi = solve(normal.clone(), rhs_xi)?;
         let eta = solve(normal, rhs_eta)?;
         // Per-pixel coefficient of term (i, j) on each tangent-plane axis.

@@ -3,7 +3,7 @@
 //! a HIERARCH card, or as a COMMENT line when even that cannot hold it, and a
 //! HIERARCH card in a FITS file survives a read and a rewrite.
 
-use skotiq_imaging::{
+use skotiq_frame_codec::{
     read_fits, read_frame, write_fits, write_frame, FitsHeader, FitsValue, ImageData,
 };
 use std::path::PathBuf;
@@ -107,8 +107,8 @@ fn a_hierarch_card_survives_a_header_rewrite() {
     let path = scratch("hierarch.fits");
     std::fs::write(&path, &bytes).unwrap();
 
-    let wcs = skotiq_imaging::SipWcs::from_pointing(10.0, 41.0, 12.0, 1.5, 1, 1);
-    skotiq_imaging::write_wcs_into_frame(&path, &wcs).unwrap();
+    let wcs = skotiq_frame_codec::SipWcs::from_pointing(10.0, 41.0, 12.0, 1.5, 1, 1);
+    skotiq_frame_codec::write_wcs_into_frame(&path, &wcs).unwrap();
 
     let (_, header) = read_fits(&path).unwrap();
     assert!(matches!(header.get("ESO DET DIT"), Some(FitsValue::Float(v)) if *v == 1.5));

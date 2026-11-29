@@ -2,7 +2,7 @@
 //! the standard planar order.
 //!
 //! ```text
-//! cargo run --release -p skotiq_imaging --example fits_planar -- IN.fits [OUT.fits]
+//! cargo run --release -p skotiq_frame_codec --example fits_planar -- IN.fits [OUT.fits]
 //! ```
 //!
 //! Color files written by earlier builds hold interleaved samples under a
@@ -10,8 +10,8 @@
 //! them correctly; given `OUT.fits`, the file is read and written back planar
 //! so PixInsight, Siril and astropy read it too.
 
-use skotiq_imaging::fits_layout::{layout_from_header, le_sample, plane_correlation};
-use skotiq_imaging::{read_fits, read_fits_header, write_fits};
+use skotiq_frame_codec::fits_layout::{layout_from_header, le_sample, plane_correlation};
+use skotiq_frame_codec::{read_fits, read_fits_header, write_fits};
 use std::path::PathBuf;
 
 fn main() {

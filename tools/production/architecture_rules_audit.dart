@@ -225,7 +225,15 @@ const _rustCrates = <String, Set<String>>{
   // imaging code demosaics, and the filter-name rule, one crate below both.
   'skotiq_frame': {},
   'skotiq_device': {'skotiq_frame'},
-  'skotiq_imaging': {'skotiq_astro_math', 'skotiq_frame'},
+  // A frame and its files: pixels, FITS header, the FITS, XISF and camera raw
+  // codecs. Below imaging and the drivers, so a driver decodes what its camera
+  // sends without the processing code.
+  'skotiq_frame_codec': {'skotiq_frame'},
+  'skotiq_imaging': {
+    'skotiq_astro_math',
+    'skotiq_frame',
+    'skotiq_frame_codec',
+  },
   // Runs a program to its exit status in a host whose runtime collects
   // every child process.
   'skotiq_process': {},

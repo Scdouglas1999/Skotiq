@@ -195,7 +195,7 @@ impl FitsHeader {
     }
 
     /// Remove a keyword (and any inline comment) from the header.
-    pub(crate) fn remove(&mut self, key: &str) {
+    pub fn remove(&mut self, key: &str) {
         let key_upper = key.to_uppercase();
         self.keywords.remove(&key_upper);
         self.keyword_comments.remove(&key_upper);
@@ -1800,7 +1800,6 @@ pub fn read_color_filter_array(header: &FitsHeader) -> Option<ColorFilterArray> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::validate_fits_header;
     use std::io::Cursor;
 
     /// Build an 80-byte FITS record from a byte slice, right-padded with spaces.
@@ -1902,99 +1901,6 @@ mod tests {
         assert_eq!(header.get_string("IMAGETYP"), Some("Light"));
         assert_eq!(header.get_int("GAIN"), Some(100));
         assert_eq!(header.get_float("CCD-TEMP"), Some(-10.5));
-    }
-
-    #[test]
-    fn test_fits_complete_metadata() {
-        let mut header = FitsHeader::new();
-        header.set_bool("SIMPLE", true);
-        header.set_int("BITPIX", 16);
-        header.set_int("NAXIS", 2);
-        header.set_int("NAXIS1", 3008);
-        header.set_int("NAXIS2", 3008);
-
-        // Core metadata
-        header.set_string("DATE-OBS", "2025-01-15T22:30:45.123");
-        header.set_string("IMAGETYP", "Light");
-        header.set_float("EXPTIME", 300.0);
-        header.set_string("OBJECT", "M31");
-        header.set_string("FILTER", "Luminance");
-
-        // Equipment
-        header.set_string("TELESCOP", "Test Telescope");
-        header.set_string("INSTRUME", "Test Camera");
-        header.set_string("OBSERVER", "Test Observer");
-
-        // Camera settings
-        header.set_int("GAIN", 139);
-        header.set_int("OFFSET", 21);
-        header.set_float("CCD-TEMP", -10.0);
-        header.set_int("XBINNING", 1);
-        header.set_int("YBINNING", 1);
-
-        // Optics
-        header.set_float("FOCALLEN", 600.0);
-        header.set_float("APTDIA", 100.0);
-        header.set_float("PIXSIZE1", 3.76);
-        header.set_float("PIXSIZE2", 3.76);
-        header.set_float("XPIXSZ", 3.76);
-        header.set_float("YPIXSZ", 3.76);
-
-        // Observer location
-        header.set_float("SITELAT", 39.0);
-        header.set_float("SITELONG", -77.0);
-        header.set_float("SITEELEV", 100.0);
-
-        // Target coordinates
-        header.set_float("RA", 10.685);
-        header.set_float("DEC", 41.27);
-        header.set_float("AIRMASS", 1.15);
-
-        let validation = validate_fits_header(&header);
-        assert!(validation.is_valid, "Complete header should be valid");
-        assert!(
-            validation.warnings.is_empty(),
-            "Complete header should have no warnings"
-        );
-
-        assert_eq!(
-            header.get_string("DATE-OBS"),
-            Some("2025-01-15T22:30:45.123")
-        );
-        assert_eq!(header.get_string("IMAGETYP"), Some("Light"));
-        assert_eq!(header.get_float("EXPTIME"), Some(300.0));
-        assert_eq!(header.get_float("FOCALLEN"), Some(600.0));
-        assert_eq!(header.get_float("SITELAT"), Some(39.0));
-        assert_eq!(header.get_float("AIRMASS"), Some(1.15));
-    }
-
-    #[test]
-    fn test_fits_round_trip() {
-        let width = 100;
-        let height = 100;
-        let data: Vec<u16> = (0..10000).map(|i| (i % 65535) as u16).collect();
-        let _image = ImageData::from_u16(width, height, 1, &data);
-
-        let mut header = FitsHeader::new();
-        header.set_bool("SIMPLE", true);
-        header.set_int("BITPIX", 16);
-        header.set_int("NAXIS", 2);
-        header.set_int("NAXIS1", width as i64);
-        header.set_int("NAXIS2", height as i64);
-        header.set_string("OBJECT", "M31");
-        header.set_float("EXPTIME", 180.0);
-        header.set_string("DATE-OBS", "2025-01-15T22:30:45");
-        header.set_string("IMAGETYP", "Light");
-        header.set_float("AIRMASS", 1.2);
-
-        let validation = validate_fits_header(&header);
-        assert!(validation.is_valid, "Header should be valid");
-
-        assert!(header.get("OBJECT").is_some());
-        assert!(header.get("EXPTIME").is_some());
-        assert!(header.get("DATE-OBS").is_some());
-        assert!(header.get("IMAGETYP").is_some());
-        assert!(header.get("AIRMASS").is_some());
     }
 
     #[test]

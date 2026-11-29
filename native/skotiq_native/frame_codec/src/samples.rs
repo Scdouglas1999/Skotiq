@@ -59,7 +59,7 @@ impl ImageData {
     /// `(low, gain)` taking a stored sample to 16-bit ADU as
     /// `(sample - low) * gain`; `None` when stored samples are ADU already.
     #[inline]
-    pub(crate) fn adu_mapping(&self) -> Option<(f64, f64)> {
+    pub fn adu_mapping(&self) -> Option<(f64, f64)> {
         (!self.range.is_adu()).then(|| (self.range.low, self.range.adu_per_unit()))
     }
 

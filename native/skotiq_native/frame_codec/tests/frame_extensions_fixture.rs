@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 fn the_native_readers_open_exactly_the_listed_extensions() {
     let listed: BTreeSet<String> =
         skotiq_wire_fixtures::fixture_json("wire_words/frame_file_extensions.json");
-    let native: BTreeSet<String> = skotiq_imaging::frame_extensions()
+    let native: BTreeSet<String> = skotiq_frame_codec::frame_extensions()
         .into_iter()
         .map(str::to_owned)
         .collect();
