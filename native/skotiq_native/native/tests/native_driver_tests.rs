@@ -405,7 +405,6 @@ async fn test_svbony_camera_exposure() {
         bin_x: 1,
         bin_y: 1,
         subframe: None,
-        readout_mode: None,
         frame_type: skotiq_device::FrameType::Light,
     };
 
@@ -924,7 +923,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -945,7 +943,6 @@ mod fake_sdk_contract {
                 bin_x: 1,
                 bin_y: 1,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1054,7 +1051,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1134,7 +1130,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1254,7 +1249,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1270,7 +1264,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1322,7 +1315,6 @@ mod fake_sdk_contract {
                 bin_x: 1,
                 bin_y: 1,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1446,7 +1438,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1461,7 +1452,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1565,7 +1555,6 @@ mod fake_sdk_contract {
             bin_x: 1,
             bin_y: 1,
             subframe: None,
-            readout_mode: None,
             frame_type: skotiq_device::FrameType::Light,
         };
 
@@ -1680,7 +1669,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1715,7 +1703,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1803,7 +1790,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1818,7 +1804,6 @@ mod fake_sdk_contract {
                 bin_x: 2,
                 bin_y: 2,
                 subframe: None,
-                readout_mode: None,
                 frame_type: skotiq_device::FrameType::Light,
             })
             .await
@@ -1907,7 +1892,6 @@ mod fake_sdk_contract {
             bin_x: 1,
             bin_y: 1,
             subframe: None,
-            readout_mode: None,
             frame_type: skotiq_device::FrameType::Light,
         }
     }
@@ -1945,7 +1929,6 @@ mod fake_sdk_contract {
             bin_x: 1,
             bin_y: 1,
             subframe: None,
-            readout_mode: None,
             frame_type: skotiq_device::FrameType::Light,
         })
         .await
@@ -1959,7 +1942,6 @@ mod fake_sdk_contract {
             bin_x: 1,
             bin_y: 1,
             subframe: None,
-            readout_mode: None,
             frame_type: skotiq_device::FrameType::Light,
         })
         .await

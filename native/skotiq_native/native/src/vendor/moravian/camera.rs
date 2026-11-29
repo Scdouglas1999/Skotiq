@@ -400,9 +400,6 @@ impl MoravianCamera {
         if let Some(gain) = params.gain {
             self.apply_gain(&session, gain)?;
         }
-        if let Some(name) = params.readout_mode.as_deref() {
-            self.apply_read_mode_named(&session, name)?;
-        }
         // Read only after the read mode and binning are set (gxccd.h:282).
         if let Some(max_adu) = full_scale(&session) {
             self.core.sensor_info.max_adu = max_adu;
@@ -633,27 +630,6 @@ impl MoravianCamera {
         }
         self.core.readout_mode = self.read_modes.get(index as usize).cloned();
         Ok(())
-    }
-
-    fn apply_read_mode_named(
-        &mut self,
-        session: &Session<'_>,
-        name: &str,
-    ) -> Result<(), DriverError> {
-        let offered = self.offered_read_modes();
-        let mode = offered
-            .iter()
-            .find(|mode| mode.name.eq_ignore_ascii_case(name))
-            .ok_or_else(|| {
-                let names: Vec<_> = offered.iter().map(|mode| mode.name.as_str()).collect();
-                DriverError::InvalidParameter(format!(
-                    "Moravian camera '{}' has no read mode '{}' (it has {})",
-                    self.core.name,
-                    name,
-                    names.join(", ")
-                ))
-            })?;
-        self.apply_read_mode(session, mode.index as u32)
     }
 
     /// The read modes a user can pick: the camera's own, none when its

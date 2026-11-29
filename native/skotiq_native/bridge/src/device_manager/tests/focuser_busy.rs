@@ -42,9 +42,6 @@ impl skotiq_device::FocuserDriver for RefusingFocuser {
     async fn move_to(&mut self, _position: i32) -> Result<(), DriverError> {
         Err(DriverError::SdkError(self.answer.to_string()))
     }
-    async fn move_relative(&mut self, _steps: i32) -> Result<(), DriverError> {
-        Err(DriverError::SdkError(self.answer.to_string()))
-    }
     async fn get_position(&self) -> Result<i32, DriverError> {
         Ok(1000)
     }

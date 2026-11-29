@@ -123,7 +123,6 @@ fn params(seconds: f64, iso: Option<i32>) -> ExposureParams {
         bin_x: 1,
         bin_y: 1,
         subframe: None,
-        readout_mode: None,
         frame_type: FrameType::Light,
     }
 }

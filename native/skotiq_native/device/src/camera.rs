@@ -142,7 +142,6 @@ pub struct ExposureParams {
     pub bin_x: i32,
     pub bin_y: i32,
     pub subframe: Option<SubFrame>,
-    pub readout_mode: Option<String>, // Vendor-specific readout mode name
     /// Frame kind — drives mechanical-shutter behavior for dark/bias frames.
     #[serde(default)]
     pub frame_type: FrameType,

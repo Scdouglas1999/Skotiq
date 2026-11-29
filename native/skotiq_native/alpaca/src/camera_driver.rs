@@ -15,7 +15,7 @@ use skotiq_device::ascom::sensor_type::{
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraState, CameraStatus,
     DeviceDriver, DriverError, ExposureParams, ImageData, ImageMetadata, ReadoutMode, SensorInfo,
-    SubFrame, Vendor, VendorFeatures,
+    SubFrame, Vendor,
 };
 use std::sync::{Arc, Mutex};
 
@@ -596,10 +596,6 @@ impl CameraDriver for AlpacaCameraDriver {
 
     async fn get_iso_speeds(&self) -> Result<Vec<i32>, DriverError> {
         Ok(self.camera.controls().await.gain.iso_speeds())
-    }
-
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
     }
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {

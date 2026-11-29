@@ -13,7 +13,7 @@ use crate::device_manager::get_device_manager;
 use skotiq_device::{
     BayerPattern, CameraCapabilities, CameraDriver, CameraState, CameraStatus, DeviceDriver,
     DriverError, ExposureParams, ImageData as DeviceImageData, ImageMetadata, ReadoutMode,
-    SensorInfo, SubFrame, Vendor, VendorFeatures,
+    SensorInfo, SubFrame, Vendor,
 };
 use skotiq_sequencer::ImageData;
 
@@ -125,24 +125,12 @@ impl CameraDriver for FixedFrameCamera {
         Ok(())
     }
 
-    async fn get_gain(&self) -> Result<i32, DriverError> {
-        Ok(139)
-    }
-
     async fn set_offset(&mut self, _offset: i32) -> Result<(), DriverError> {
         Ok(())
     }
 
-    async fn get_offset(&self) -> Result<i32, DriverError> {
-        Ok(21)
-    }
-
     async fn set_binning(&mut self, _bin_x: i32, _bin_y: i32) -> Result<(), DriverError> {
         Ok(())
-    }
-
-    async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
-        Ok((1, 1))
     }
 
     async fn set_subframe(&mut self, _subframe: Option<SubFrame>) -> Result<(), DriverError> {
@@ -164,24 +152,8 @@ impl CameraDriver for FixedFrameCamera {
         }
     }
 
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
-        Ok(Vec::new())
-    }
-
     async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
         Ok(())
-    }
-
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
-    }
-
-    async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
     }
 }
 

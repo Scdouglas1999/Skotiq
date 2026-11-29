@@ -2,7 +2,7 @@ use super::*;
 use crate::device_manager::rig::camera::driver::DriverCamera;
 use skotiq_device::{
     CameraCapabilities, CameraDriver, CameraState, DeviceDriver, DriverError, ExposureAbort,
-    ExposureParams, ImageMetadata, ReadoutMode, SensorInfo, VendorFeatures,
+    ExposureParams, ImageMetadata, ReadoutMode, SensorInfo,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -168,20 +168,11 @@ impl CameraDriver for SlowCamera {
     async fn set_gain(&mut self, _gain: i32) -> Result<(), DriverError> {
         Ok(())
     }
-    async fn get_gain(&self) -> Result<i32, DriverError> {
-        Ok(0)
-    }
     async fn set_offset(&mut self, _offset: i32) -> Result<(), DriverError> {
         Ok(())
     }
-    async fn get_offset(&self) -> Result<i32, DriverError> {
-        Ok(0)
-    }
     async fn set_binning(&mut self, _bin_x: i32, _bin_y: i32) -> Result<(), DriverError> {
         Ok(())
-    }
-    async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
-        Ok((1, 1))
     }
     async fn set_subframe(&mut self, _subframe: Option<SubFrame>) -> Result<(), DriverError> {
         Ok(())
@@ -212,15 +203,6 @@ impl CameraDriver for SlowCamera {
     }
     async fn get_readout_mode(&self) -> Result<Option<String>, DriverError> {
         Ok(self.mode.map(|index| self.modes[index].to_string()))
-    }
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
-    }
-    async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
     }
 }
 

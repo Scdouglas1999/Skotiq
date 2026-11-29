@@ -57,7 +57,6 @@ fn params(
         bin_x: bin,
         bin_y: bin,
         subframe,
-        readout_mode: None,
         frame_type: kind,
     }
 }

@@ -234,21 +234,6 @@ fn efw_discovery_skip_returns_cached_metadata() {
         .remove(&id);
 }
 
-#[test]
-fn zwo_eaf_target_validation_rejects_clamped_positions() {
-    assert_eq!(validate_zwo_eaf_target(0, 100).unwrap(), 0);
-    assert_eq!(validate_zwo_eaf_target(100, 100).unwrap(), 100);
-
-    assert!(matches!(
-        validate_zwo_eaf_target(-1, 100),
-        Err(DriverError::InvalidParameter(_))
-    ));
-    assert!(matches!(
-        validate_zwo_eaf_target(101, 100),
-        Err(DriverError::InvalidParameter(_))
-    ));
-}
-
 /// The disconnected guard must short-circuit before any SDK call. We can
 /// only assert the guard here — the live SDK path (`get_control_caps_async`)
 /// requires real ASI hardware/driver, mirroring how `get_recommended_settings`

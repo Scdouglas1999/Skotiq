@@ -4,7 +4,7 @@ use super::*;
 use crate::device::DriverType;
 use skotiq_device::{
     CameraCapabilities, CameraDriver, CameraState, CameraStatus, DeviceDriver, DriverError,
-    ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame, Vendor, VendorFeatures,
+    ExposureParams, ImageData, SensorInfo, SubFrame, Vendor,
 };
 
 /// A camera without a thermometer, as every mirrorless and DSLR body is:
@@ -91,20 +91,11 @@ impl CameraDriver for ThermometerlessCamera {
     async fn set_gain(&mut self, _gain: i32) -> Result<(), DriverError> {
         Ok(())
     }
-    async fn get_gain(&self) -> Result<i32, DriverError> {
-        Ok(800)
-    }
     async fn set_offset(&mut self, _offset: i32) -> Result<(), DriverError> {
         Err(DriverError::NotSupported)
     }
-    async fn get_offset(&self) -> Result<i32, DriverError> {
-        Ok(0)
-    }
     async fn set_binning(&mut self, _bin_x: i32, _bin_y: i32) -> Result<(), DriverError> {
         Err(DriverError::NotSupported)
-    }
-    async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
-        Ok((1, 1))
     }
     async fn set_subframe(&mut self, _subframe: Option<SubFrame>) -> Result<(), DriverError> {
         Err(DriverError::NotSupported)
@@ -122,20 +113,8 @@ impl CameraDriver for ThermometerlessCamera {
             saturation_adu: None,
         }
     }
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
-        Ok(Vec::new())
-    }
-    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
-    }
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
         Ok((160, 12800))
-    }
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
     }
 }
 

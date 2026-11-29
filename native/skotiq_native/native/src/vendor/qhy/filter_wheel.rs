@@ -225,7 +225,7 @@ impl DeviceDriver for QhyFilterWheel {
             }
         };
         self.filter_names = (0..self.slot_count)
-            .map(|i| format!("Filter {}", i + 1))
+            .map(skotiq_device::default_filter_name)
             .collect();
         self.target_position = Some(position);
         self.connected = true;

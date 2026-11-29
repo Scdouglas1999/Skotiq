@@ -552,18 +552,6 @@ impl CameraDriver for FujifilmCamera {
         Err(DriverError::NotSupported) // Full frame only
     }
 
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
-        Ok(vec![])
-    }
-
-    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
-    }
-
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
         match (self.supported_isos.first(), self.supported_isos.last()) {
             (Some(&min), Some(&max)) => Ok((min, max)),

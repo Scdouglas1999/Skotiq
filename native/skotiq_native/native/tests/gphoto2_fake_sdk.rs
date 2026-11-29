@@ -175,7 +175,6 @@ fn exposure(seconds: f64, iso: Option<i32>) -> ExposureParams {
         gain: iso,
         offset: None,
         subframe: None,
-        readout_mode: None,
         frame_type: FrameType::Light,
     }
 }

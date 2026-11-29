@@ -143,10 +143,6 @@ impl CameraDriver for MoravianCamera {
         Ok(self.core.gain)
     }
 
-    async fn get_offset(&self) -> Result<i32, DriverError> {
-        Err(DriverError::NotSupported)
-    }
-
     async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
         Ok((self.core.bin_x, self.core.bin_y))
     }
@@ -173,10 +169,6 @@ impl CameraDriver for MoravianCamera {
             self.core.sensor_info.bit_depth = bits_for(max_adu);
         }
         Ok(())
-    }
-
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
     }
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {

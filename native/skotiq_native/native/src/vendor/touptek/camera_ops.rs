@@ -1276,14 +1276,6 @@ impl CameraDriver for TouptekCamera {
         Ok((self.core.bin_x, self.core.bin_y))
     }
 
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
-        Ok(Vec::new())
-    }
-
-    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-
     async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
         self.require_present()?;
 

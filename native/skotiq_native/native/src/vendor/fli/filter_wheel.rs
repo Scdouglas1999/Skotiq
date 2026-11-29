@@ -199,9 +199,10 @@ impl FilterWheelDriver for FliFilterWheel {
     }
 
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
-        let generic = |i: i32| format!("Filter {}", i + 1);
         if !self.connected {
-            return Ok((0..self.filter_count).map(generic).collect());
+            return Ok((0..self.filter_count)
+                .map(skotiq_device::default_filter_name)
+                .collect());
         }
 
         // The wheel firmware holds a default name per slot (NINA
@@ -223,7 +224,7 @@ impl FilterWheelDriver for FliFilterWheel {
                             .to_string()
                     })
                     .filter(|name| !name.is_empty());
-                name.unwrap_or_else(|| generic(i))
+                name.unwrap_or_else(|| skotiq_device::default_filter_name(i))
             })
             .collect())
     }

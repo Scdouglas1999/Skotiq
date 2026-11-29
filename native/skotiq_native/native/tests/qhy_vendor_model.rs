@@ -147,7 +147,6 @@ mod vendor_model {
             bin_x: bin,
             bin_y: bin,
             subframe,
-            readout_mode: None,
             frame_type,
         }
     }

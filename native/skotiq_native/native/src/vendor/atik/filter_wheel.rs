@@ -196,7 +196,7 @@ impl FilterWheelDriver for AtikFilterWheel {
 
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
         Ok((0..self.filter_count)
-            .map(|i| format!("Filter {}", i + 1))
+            .map(skotiq_device::default_filter_name)
             .collect())
     }
 

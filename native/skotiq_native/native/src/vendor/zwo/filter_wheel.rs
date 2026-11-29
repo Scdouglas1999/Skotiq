@@ -313,7 +313,7 @@ impl DeviceDriver for ZwoFilterWheel {
         self.name = safe_cstr_to_string(info.name.as_ptr(), 64);
 
         self.filter_names = (0..self.slot_count)
-            .map(|i| format!("Filter {}", i + 1))
+            .map(skotiq_device::default_filter_name)
             .collect();
 
         // Read serial number under the still-held SDK lock so we can populate

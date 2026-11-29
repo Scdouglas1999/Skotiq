@@ -538,7 +538,6 @@ fn exposure(frame_type: FrameType, bin: i32, subframe: Option<SubFrame>) -> Expo
         bin_x: bin,
         bin_y: bin,
         subframe,
-        readout_mode: None,
         frame_type,
     }
 }

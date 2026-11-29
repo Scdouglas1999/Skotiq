@@ -60,14 +60,8 @@ impl FliFocuser {
     /// INDI fli_pdf.cpp MoveAbsFocuser refuses a target outside the travel;
     /// libfli sends any step count to the motor.
     fn check_target(&self, target: i64) -> Result<(), DriverError> {
-        if (0..=i64::from(self.max_position)).contains(&target) {
-            Ok(())
-        } else {
-            Err(DriverError::InvalidParameter(format!(
-                "FLI focuser position {target} is outside its travel 0 to {}",
-                self.max_position
-            )))
-        }
+        skotiq_device::focuser_target_in_travel("FLI focuser", target, self.max_position)
+            .map(|_| ())
     }
 
     fn position(&self, sdk: &FliSdk) -> Result<c_long, DriverError> {

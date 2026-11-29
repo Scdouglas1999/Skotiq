@@ -769,7 +769,6 @@ fn exposure(frame_type: FrameType) -> ExposureParams {
         bin_x: 1,
         bin_y: 1,
         subframe: None,
-        readout_mode: None,
         frame_type,
     }
 }

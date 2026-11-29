@@ -158,23 +158,12 @@ impl DeviceDriver for GeminiFocuser {
 impl FocuserDriver for GeminiFocuser {
     async fn move_to(&mut self, position: i32) -> Result<(), DriverError> {
         self.require_connected()?;
-        let max = self.max_position.load(Ordering::SeqCst);
-        if !(0..=max).contains(&position) {
-            return Err(DriverError::InvalidParameter(format!(
-                "Gemini focuser position {position} is outside 0 to {max}"
-            )));
-        }
+        skotiq_device::focuser_target_in_travel(
+            "Gemini focuser",
+            position.into(),
+            self.max_position.load(Ordering::SeqCst),
+        )?;
         send(&self.link, &format!(":05{position}#"))
-    }
-
-    async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError> {
-        let current = self.get_position().await?;
-        let target = current.checked_add(steps).ok_or_else(|| {
-            DriverError::InvalidParameter(format!(
-                "Gemini focuser move from {current} by {steps} overflows"
-            ))
-        })?;
-        self.move_to(target).await
     }
 
     async fn get_position(&self) -> Result<i32, DriverError> {

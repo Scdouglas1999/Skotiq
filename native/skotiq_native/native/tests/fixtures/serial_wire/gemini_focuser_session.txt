@@ -52,9 +52,9 @@ call get_position
 < P5600#
   -> Ok(5600)
 call move_to(60001)
-  -> Err(InvalidParameter("Gemini focuser position 60001 is outside 0 to 60000"))
+  -> Err(InvalidParameter("Gemini focuser position 60001 is outside its travel 0 to 60000"))
 call move_to(-1)
-  -> Err(InvalidParameter("Gemini focuser position -1 is outside 0 to 60000"))
+  -> Err(InvalidParameter("Gemini focuser position -1 is outside its travel 0 to 60000"))
 call heartbeat
 > :00#
 < P5600#

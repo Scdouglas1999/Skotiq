@@ -761,16 +761,3 @@ impl FrameRoi {
         }
     }
 }
-
-pub(crate) fn validate_zwo_eaf_target(
-    position: i32,
-    max_position: i32,
-) -> Result<i32, DriverError> {
-    if position < 0 || position > max_position {
-        return Err(DriverError::InvalidParameter(format!(
-            "ZWO EAF target position {} outside valid range 0-{}",
-            position, max_position
-        )));
-    }
-    Ok(position)
-}

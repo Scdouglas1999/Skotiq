@@ -201,7 +201,6 @@ impl Camera for DriverCamera {
             gain,
             offset,
             subframe,
-            readout_mode: None,
             frame_type,
         };
         camera.start_exposure(params).await.map_err(|e| {

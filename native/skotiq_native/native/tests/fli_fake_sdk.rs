@@ -99,7 +99,6 @@ fn light(duration_secs: f64, bin: i32, subframe: Option<SubFrame>) -> ExposurePa
         bin_x: bin,
         bin_y: bin,
         subframe,
-        readout_mode: None,
         frame_type: FrameType::Light,
     }
 }

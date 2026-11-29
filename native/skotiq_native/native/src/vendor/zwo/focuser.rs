@@ -370,28 +370,14 @@ impl FocuserDriver for ZwoFocuser {
 
         let sdk = EafSdk::lock().await?;
 
-        let target = validate_zwo_eaf_target(position, self.max_position)?;
+        let target =
+            skotiq_device::focuser_target_in_travel("ZWO EAF", position.into(), self.max_position)?;
 
         tracing::debug!("Moving ZWO EAF to position {}", target);
         // SAFETY: `target` was validated to be in
         // [0, max_position]; focuser_id is valid (connected=true checked).
         let result = unsafe { (sdk.move_to)(self.focuser_id, target) };
         check_open_focuser_error(result)
-    }
-
-    async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError> {
-        if !self.connected {
-            return Err(DriverError::NotConnected);
-        }
-
-        let current = self.get_position().await?;
-        let target = current.checked_add(steps).ok_or_else(|| {
-            DriverError::InvalidParameter(format!(
-                "ZWO EAF relative move from {} by {} overflows i32",
-                current, steps
-            ))
-        })?;
-        self.move_to(target).await
     }
 
     async fn get_position(&self) -> Result<i32, DriverError> {

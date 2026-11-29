@@ -440,7 +440,6 @@ fn params(seconds: f64, bin: i32, subframe: Option<(u32, u32, u32, u32)>) -> Exp
             width,
             height,
         }),
-        readout_mode: None,
         frame_type: skotiq_device::camera::FrameType::Light,
     }
 }
@@ -598,17 +597,17 @@ fn connect_selects_the_default_read_mode_and_bit_depth_follows_mode_and_binning(
         let mut camera = connected(&api);
         assert_eq!(api.st().read_mode, DEFAULT_READ_MODE);
         assert_eq!(camera.core.readout_mode.as_deref(), Some(READ_MODES[2]));
-        let mut fast = params(0.001, 1, None);
-        fast.readout_mode = Some(READ_MODES[1].to_string());
-        let image = expose(&mut camera, &api, &fast);
+        let session = camera.session(&api);
+        camera
+            .apply_read_mode(&session, 1)
+            .expect("the 12-bit mode is listed");
+        let image = expose(&mut camera, &api, &params(0.001, 1, None));
         assert_eq!(
             image.bits_per_pixel, 12,
             "{library:?} 4095 at 1x1 in the 12-bit mode"
         );
         assert_eq!(camera.get_sensor_info().max_adu, 4095);
-        let mut binned = params(0.001, 2, None);
-        binned.readout_mode = Some(READ_MODES[1].to_string());
-        let image = expose(&mut camera, &api, &binned);
+        let image = expose(&mut camera, &api, &params(0.001, 2, None));
         assert_eq!(image.bits_per_pixel, 14, "{library:?} 16383 binned");
         assert_eq!(image.metadata.readout_mode.as_deref(), Some(READ_MODES[1]));
     }
