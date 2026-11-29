@@ -1,16 +1,15 @@
 //! Single source of truth for "where is the Sun".
 //!
-//! Every consumer derives from here — the daylight start gate, the `WaitTime`
-//! twilight instruction and the `DawnApproaching` trigger — so "wait until
+//! Every consumer derives from here (the daylight start gate, the `WaitTime`
+//! twilight instruction and the `DawnApproaching` trigger), so "wait until
 //! astronomical dark" and "stop at dawn" are calibrated against one Sun.
-//! Separate implementations drift: one omitting the equation of time puts the
-//! two up to ±16 minutes apart over the year.
 //!
 //! Everything here derives from one low-precision series (mean longitude /
 //! mean anomaly / ecliptic longitude), accurate to roughly a minute of arc,
-//! which is far finer than any scheduling decision the sequencer makes.
+//! which is far finer than any scheduling decision the sequencer makes. The
+//! app's planner answers the same cases (`test_fixtures/ephemeris/cases.json`).
 
-use chrono::{DateTime, NaiveTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 
 /// Which side of solar noon the caller wants: the morning crossing of the
 /// altitude threshold (dawn / sunrise) or the evening one (dusk / sunset).
@@ -46,29 +45,6 @@ pub fn sun_equatorial(jd: f64) -> (f64, f64) {
     (right_ascension_hours, declination)
 }
 
-/// Equation of time in minutes: apparent solar time minus mean solar time.
-/// Solar noon at longitude `lon` is `12h - lon/15 - eot/60` UTC.
-pub fn equation_of_time_minutes(jd: f64) -> f64 {
-    let n = jd - 2451545.0;
-    let mean_longitude_rad = mean_longitude_degrees(n).to_radians();
-    let mean_anomaly_rad = mean_anomaly_degrees(n).to_radians();
-    let y = (obliquity_rad(n) / 2.0).tan().powi(2);
-
-    4.0 * (y * (2.0 * mean_longitude_rad).sin()
-        - 2.0 * EARTH_ORBIT_ECCENTRICITY * mean_anomaly_rad.sin()
-        + 4.0
-            * EARTH_ORBIT_ECCENTRICITY
-            * y
-            * mean_anomaly_rad.sin()
-            * (2.0 * mean_longitude_rad).cos()
-        - 0.5 * y * y * (4.0 * mean_longitude_rad).sin()
-        - 1.25
-            * EARTH_ORBIT_ECCENTRICITY
-            * EARTH_ORBIT_ECCENTRICITY
-            * (2.0 * mean_anomaly_rad).sin())
-    .to_degrees()
-}
-
 /// The Sun's altitude in degrees above the horizon at `at`, for an observer at
 /// `latitude` / `longitude` (degrees). Positive = above the horizon.
 pub fn sun_altitude_degrees(latitude: f64, longitude: f64, at: &DateTime<Utc>) -> f64 {
@@ -95,8 +71,7 @@ pub fn sun_azimuth_degrees(latitude: f64, longitude: f64, at: &DateTime<Utc>) ->
 /// Unix timestamp of the next time the Sun crosses `altitude_degrees` on the
 /// requested side of solar noon.
 ///
-/// Two sentinels, both of which mean "do not invent a time". They preserve the
-/// dispositions the twilight instruction and the dawn trigger already had:
+/// Two sentinels, both of which mean "do not invent a time":
 /// * [`SUN_ALTITUDE_NEVER_REACHED`] — the Sun's daily maximum is below the
 ///   threshold, so it never rises to it. Polar night for a −18° threshold:
 ///   dawn never comes and a dawn trigger must stay inert.
@@ -115,6 +90,11 @@ pub fn time_of_sun_altitude(
 
 /// [`time_of_sun_altitude`] against an explicit reference instant, so the
 /// result is reproducible in tests.
+///
+/// The Sun's altitude is followed forward from `now` for up to 30 hours and
+/// the first crossing in the requested direction is refined to the second, so
+/// a night that only just reaches the threshold (high latitudes near the
+/// equinoxes) still gets its crossing.
 pub fn time_of_sun_altitude_at(
     latitude: f64,
     longitude: f64,
@@ -122,53 +102,46 @@ pub fn time_of_sun_altitude_at(
     crossing: SunCrossing,
     now: &DateTime<Utc>,
 ) -> i64 {
-    let jd = crate::meridian::julian_day(now);
-    let (_, declination) = sun_equatorial(jd);
-    let equation_of_time = equation_of_time_minutes(jd);
+    const STEP_SECS: i64 = 300;
+    const SPAN_SECS: i64 = 30 * 3600;
 
-    let lat_rad = latitude.to_radians();
-    let dec_rad = declination.to_radians();
-    let alt_rad = altitude_degrees.to_radians();
-
-    // cos(H) = (sin(alt) - sin(lat)·sin(dec)) / (cos(lat)·cos(dec))
-    let cos_h = (alt_rad.sin() - lat_rad.sin() * dec_rad.sin()) / (lat_rad.cos() * dec_rad.cos());
-    if cos_h > 1.0 {
-        return SUN_ALTITUDE_NEVER_REACHED;
-    }
-    if cos_h < -1.0 {
-        return now.timestamp();
-    }
-
-    let hours_from_noon = cos_h.acos().to_degrees() / 15.0;
-    let solar_noon_utc = 12.0 - longitude / 15.0 - equation_of_time / 60.0;
-    let crossing_hour_utc = match crossing {
-        SunCrossing::Rising => solar_noon_utc - hours_from_noon,
-        SunCrossing::Setting => solar_noon_utc + hours_from_noon,
+    let height = |offset: i64| {
+        sun_altitude_degrees(latitude, longitude, &(*now + Duration::seconds(offset)))
+            - altitude_degrees
+    };
+    let before_crossing = |h: f64| match crossing {
+        SunCrossing::Rising => h < 0.0,
+        SunCrossing::Setting => h > 0.0,
     };
 
-    let seconds_from_midnight = (crossing_hour_utc.rem_euclid(24.0) * 3600.0).round();
-    // rem_euclid(24.0) bounds the hour to [0, 24), so the rounded second count
-    // can only reach 86400 when it lands exactly on midnight; clamp so
-    // `from_num_seconds_from_midnight_opt` always has a valid argument.
-    let seconds_from_midnight = seconds_from_midnight.clamp(0.0, 86_399.0) as u32;
-    let time = NaiveTime::from_num_seconds_from_midnight_opt(seconds_from_midnight, 0)
-        .unwrap_or(NaiveTime::MIN);
-
-    let timestamp =
-        DateTime::<Utc>::from_naive_utc_and_offset(now.date_naive().and_time(time), Utc)
-            .timestamp();
-
-    // Today's crossing has already happened — the caller always wants the next
-    // one. The declination is a day-scale quantity, so reusing today's is
-    // accurate to well under a minute.
-    if timestamp < now.timestamp() {
-        timestamp + 86_400
+    let mut ever_above = false;
+    let mut offset = 0;
+    let mut h = height(0);
+    while offset < SPAN_SECS {
+        let next = offset + STEP_SECS;
+        let next_h = height(next);
+        ever_above |= h >= 0.0 || next_h >= 0.0;
+        if before_crossing(h) && !before_crossing(next_h) {
+            let (mut lo, mut hi) = (offset, next);
+            while hi - lo > 1 {
+                let mid = lo + (hi - lo) / 2;
+                if before_crossing(height(mid)) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            return now.timestamp() + hi;
+        }
+        offset = next;
+        h = next_h;
+    }
+    if ever_above {
+        now.timestamp()
     } else {
-        timestamp
+        SUN_ALTITUDE_NEVER_REACHED
     }
 }
-
-const EARTH_ORBIT_ECCENTRICITY: f64 = 0.0167;
 
 fn mean_longitude_degrees(days_since_j2000: f64) -> f64 {
     (280.46 + 0.9856474 * days_since_j2000).rem_euclid(360.0)
@@ -190,10 +163,111 @@ fn obliquity_rad(days_since_j2000: f64) -> f64 {
     (23.439 - 0.0000004 * days_since_j2000).to_radians()
 }
 
+/// The app's (skotiq_astro's) answers in `test_fixtures/ephemeris/cases.json`,
+/// written by `skotiq_astro/test/ephemeris_fixture_test.dart` and read by this
+/// module's and `scheduling::ephemeris`'s tests.
+#[cfg(test)]
+pub(crate) mod app_ephemeris {
+    use chrono::{DateTime, Utc};
+    use serde::Deserialize;
+    use std::collections::HashMap;
+
+    #[derive(Deserialize)]
+    pub(crate) struct Cases {
+        pub tolerances: Tolerances,
+        pub sites: HashMap<String, Site>,
+        pub instants: Vec<Instant>,
+        pub twilight: Vec<Night>,
+    }
+
+    #[derive(Deserialize)]
+    pub(crate) struct Tolerances {
+        pub julian_date_seconds: f64,
+        pub lst_seconds: f64,
+        pub sun_position_degrees: f64,
+        pub sun_altitude_degrees: f64,
+        pub sun_azimuth_degrees: f64,
+        pub moon_position_degrees: f64,
+        pub moon_illumination_percent: f64,
+        pub sun_crossing_seconds: i64,
+        pub twilight_bracket_seconds: i64,
+    }
+
+    #[derive(Deserialize, Clone, Copy)]
+    pub(crate) struct Site {
+        pub latitude: f64,
+        pub longitude: f64,
+    }
+
+    #[derive(Deserialize)]
+    pub(crate) struct Instant {
+        pub at: DateTime<Utc>,
+        pub site: String,
+        pub julian_date: f64,
+        pub lst_hours: f64,
+        pub sun_ra_hours: f64,
+        pub sun_dec_degrees: f64,
+        pub sun_altitude_degrees: f64,
+        pub sun_azimuth_degrees: f64,
+        pub moon_ra_degrees: f64,
+        pub moon_dec_degrees: f64,
+        pub moon_illumination_percent: f64,
+    }
+
+    /// A twilight level in degrees with that night's dusk and dawn at it.
+    pub(crate) type Level = (f64, Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+
+    /// One night after the site's mean solar `noon`; a missing event is one
+    /// the Sun never reaches that night.
+    #[derive(Deserialize)]
+    pub(crate) struct Night {
+        pub site: String,
+        pub noon: DateTime<Utc>,
+        pub civil_dusk: Option<DateTime<Utc>>,
+        pub nautical_dusk: Option<DateTime<Utc>>,
+        pub astronomical_dusk: Option<DateTime<Utc>>,
+        pub astronomical_dawn: Option<DateTime<Utc>>,
+        pub nautical_dawn: Option<DateTime<Utc>>,
+        pub civil_dawn: Option<DateTime<Utc>>,
+    }
+
+    impl Night {
+        /// `(level, dusk, dawn)` for civil, nautical and astronomical twilight.
+        pub fn levels(&self) -> [Level; 3] {
+            [
+                (-6.0, self.civil_dusk, self.civil_dawn),
+                (-12.0, self.nautical_dusk, self.nautical_dawn),
+                (-18.0, self.astronomical_dusk, self.astronomical_dawn),
+            ]
+        }
+
+        /// The site's mean solar midnight that night.
+        pub fn midnight(&self) -> DateTime<Utc> {
+            self.noon + chrono::Duration::hours(12)
+        }
+    }
+
+    pub(crate) fn cases() -> Cases {
+        skotiq_wire_fixtures::fixture_json("ephemeris/cases.json")
+    }
+
+    /// Hours apart on the 24-hour circle.
+    pub fn hours_apart(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(24.0);
+        d.min(24.0 - d)
+    }
+
+    /// Degrees apart on the 360-degree circle.
+    pub fn degrees_apart(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(360.0);
+        d.min(360.0 - d)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
+    use chrono::{NaiveTime, TimeZone};
 
     // The three implementations this module replaced, kept verbatim as test
     // references. Parity against the first two is required; the third is here
@@ -316,19 +390,15 @@ mod tests {
     }
 
     #[test]
-    fn declination_and_equation_of_time_match_the_twilight_implementation() {
+    fn declination_matches_the_twilight_implementation() {
         for days in (-3650..=3650).step_by(97) {
             let jd = 2451545.0 + f64::from(days);
-            let (legacy_dec, legacy_eot) = legacy_instruction_solar_position(jd);
+            let (legacy_dec, _) = legacy_instruction_solar_position(jd);
             let (_, dec) = sun_equatorial(jd);
             assert!(
                 (dec - legacy_dec).abs() < 1e-9,
                 "declination drifted from the twilight implementation at jd {jd}: \
                  {dec} vs {legacy_dec}"
-            );
-            assert!(
-                (equation_of_time_minutes(jd) - legacy_eot).abs() < 1e-9,
-                "equation of time drifted from the twilight implementation at jd {jd}"
             );
         }
     }
@@ -399,34 +469,6 @@ mod tests {
         );
     }
 
-    /// Dawn and dusk are the same computation mirrored about solar noon; if
-    /// they ever stop agreeing, one of the two callers has drifted again.
-    #[test]
-    fn dawn_and_dusk_are_symmetric_about_solar_noon() {
-        for (name, lat, lon) in SITES {
-            for (y, m, d) in DATES {
-                let now = at(y, m, d, 0);
-                let dawn = time_of_sun_altitude_at(lat, lon, -18.0, SunCrossing::Rising, &now);
-                let dusk = time_of_sun_altitude_at(lat, lon, -18.0, SunCrossing::Setting, &now);
-                let sentinel = |t: i64| t == SUN_ALTITUDE_NEVER_REACHED || t == now.timestamp();
-                if sentinel(dawn) || sentinel(dusk) {
-                    continue;
-                }
-                let jd = crate::meridian::julian_day(&now);
-                let solar_noon_hour = 12.0 - lon / 15.0 - equation_of_time_minutes(jd) / 60.0;
-                let noon_secs = (solar_noon_hour.rem_euclid(24.0) * 3600.0).round() as i64;
-                let day = 86_400;
-                let dawn_offset = (noon_secs - dawn.rem_euclid(day)).rem_euclid(day);
-                let dusk_offset = (dusk.rem_euclid(day) - noon_secs).rem_euclid(day);
-                assert!(
-                    (dawn_offset - dusk_offset).abs() <= 2,
-                    "{name} {y}-{m}-{d}: dawn is {dawn_offset}s before solar noon but dusk \
-                     is {dusk_offset}s after it"
-                );
-            }
-        }
-    }
-
     #[test]
     fn polar_day_and_polar_night_return_their_sentinels() {
         // Longyearbyen at midsummer: the Sun's daily MINIMUM is about +11.6°,
@@ -444,6 +486,131 @@ mod tests {
             time_of_sun_altitude_at(86.0, 0.0, -18.0, SunCrossing::Rising, &at(2026, 12, 21, 0)),
             SUN_ALTITUDE_NEVER_REACHED
         );
+    }
+
+    #[test]
+    fn sidereal_time_and_the_sun_match_the_app() {
+        use super::app_ephemeris::{cases, degrees_apart, hours_apart};
+        let cases = cases();
+        let tol = &cases.tolerances;
+        for c in &cases.instants {
+            let site = cases.sites[&c.site];
+            let jd = crate::meridian::julian_day(&c.at);
+            let jd_off = (jd - c.julian_date).abs() * 86_400.0;
+            let lst_off = hours_apart(
+                crate::meridian::local_sidereal_time(jd, site.longitude),
+                c.lst_hours,
+            ) * 3600.0;
+            let (ra, dec) = sun_equatorial(jd);
+            let pos_off = skotiq_astro_math::angular_separation(
+                ra * 15.0,
+                dec,
+                c.sun_ra_hours * 15.0,
+                c.sun_dec_degrees,
+            );
+            let alt_off = (sun_altitude_degrees(site.latitude, site.longitude, &c.at)
+                - c.sun_altitude_degrees)
+                .abs();
+            let az_off = degrees_apart(
+                sun_azimuth_degrees(site.latitude, site.longitude, &c.at),
+                c.sun_azimuth_degrees,
+            );
+            assert!(
+                jd_off <= tol.julian_date_seconds,
+                "{}: Julian date {jd_off:.3} s from the app's",
+                c.at
+            );
+            assert!(
+                lst_off <= tol.lst_seconds,
+                "{} at {}: sidereal time {lst_off:.3} s from the app's",
+                c.site,
+                c.at
+            );
+            assert!(
+                pos_off <= tol.sun_position_degrees,
+                "{}: the Sun is {pos_off:.4} deg from the app's",
+                c.at
+            );
+            assert!(
+                alt_off <= tol.sun_altitude_degrees,
+                "{} at {}: Sun altitude {alt_off:.4} deg from the app's",
+                c.site,
+                c.at
+            );
+            assert!(
+                az_off <= tol.sun_azimuth_degrees,
+                "{} at {}: Sun azimuth {az_off:.4} deg from the app's",
+                c.site,
+                c.at
+            );
+        }
+    }
+
+    /// At each dusk and dawn the app reports, the run's Sun stands at that
+    /// twilight's level: the altitude the twilight wait and the daylight gate
+    /// compare against.
+    #[test]
+    fn the_sun_stands_at_the_level_at_the_apps_dusks_and_dawns() {
+        use super::app_ephemeris::cases;
+        let cases = cases();
+        let tol = cases.tolerances.sun_altitude_degrees;
+        for night in &cases.twilight {
+            let site = cases.sites[&night.site];
+            for (level, dusk, dawn) in night.levels() {
+                for at in [dusk, dawn].into_iter().flatten() {
+                    let off =
+                        (sun_altitude_degrees(site.latitude, site.longitude, &at) - level).abs();
+                    assert!(
+                        off <= tol,
+                        "{} at {at}: the Sun is {off:.4} deg from the app's {level} deg",
+                        night.site
+                    );
+                }
+            }
+        }
+    }
+
+    /// The run's dusk (the twilight wait, asked at the site's solar noon) and
+    /// dawn (the dawn trigger, asked at solar midnight) against the planner's.
+    #[test]
+    fn dusk_and_dawn_match_the_app() {
+        use super::app_ephemeris::cases;
+        let cases = cases();
+        let tol = cases.tolerances.sun_crossing_seconds;
+        for night in &cases.twilight {
+            let site = cases.sites[&night.site];
+            for (level, dusk, dawn) in night.levels() {
+                for (crossing, asked_at, expected) in [
+                    (SunCrossing::Setting, night.noon, dusk),
+                    (SunCrossing::Rising, night.midnight(), dawn),
+                ] {
+                    let got = time_of_sun_altitude_at(
+                        site.latitude,
+                        site.longitude,
+                        level,
+                        crossing,
+                        &asked_at,
+                    );
+                    match expected {
+                        Some(expected) => {
+                            let off = (got - expected.timestamp()).abs();
+                            assert!(
+                                off <= tol,
+                                "{} after {}: {crossing:?} {level} deg is {off} s from the app's {expected}",
+                                night.site,
+                                night.noon
+                            );
+                        }
+                        None => assert!(
+                            got == SUN_ALTITUDE_NEVER_REACHED || got == asked_at.timestamp(),
+                            "{} after {}: the app has no {crossing:?} {level} deg crossing, the run has {got}",
+                            night.site,
+                            night.noon
+                        ),
+                    }
+                }
+            }
+        }
     }
 
     #[test]

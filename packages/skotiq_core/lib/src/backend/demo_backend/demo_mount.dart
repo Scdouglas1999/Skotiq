@@ -1,20 +1,6 @@
-import 'dart:math' as math;
+import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
 
 import '../../models/backend/backend_types.dart';
-
-/// Local sidereal time in hours at [utc] for an observer at [longitudeDeg]
-/// (east positive). The IAU 1982 GMST polynomial, good to well under a second
-/// for the current century.
-double localSiderealHours(DateTime utc, double longitudeDeg) {
-  final jd = utc.toUtc().millisecondsSinceEpoch / 86400000.0 + 2440587.5;
-  final t = (jd - 2451545.0) / 36525.0;
-  final gmstDeg =
-      280.46061837 +
-      360.98564736629 * (jd - 2451545.0) +
-      0.000387933 * t * t -
-      t * t * t / 38710000.0;
-  return _wrapHours((gmstDeg + longitudeDeg) / 15.0);
-}
 
 double _wrapHours(double hours) {
   final wrapped = hours % 24.0;
@@ -25,55 +11,6 @@ double _wrapHours(double hours) {
 double _signedHours(double hours) {
   final wrapped = _wrapHours(hours);
   return wrapped > 12.0 ? wrapped - 24.0 : wrapped;
-}
-
-/// Altitude and azimuth (degrees, azimuth from north through east) of
-/// [raHours]/[decDeg] for an observer at [latitudeDeg] at [lstHours].
-({double altitude, double azimuth}) altAzOf({
-  required double raHours,
-  required double decDeg,
-  required double latitudeDeg,
-  required double lstHours,
-}) {
-  const rad = math.pi / 180.0;
-  final ha = _signedHours(lstHours - raHours) * 15.0 * rad;
-  final dec = decDeg * rad;
-  final lat = latitudeDeg * rad;
-  final sinAlt =
-      math.sin(dec) * math.sin(lat) +
-      math.cos(dec) * math.cos(lat) * math.cos(ha);
-  final alt = math.asin(sinAlt.clamp(-1.0, 1.0));
-  final y = -math.cos(dec) * math.sin(ha);
-  final x =
-      math.sin(dec) * math.cos(lat) -
-      math.cos(dec) * math.sin(lat) * math.cos(ha);
-  var az = math.atan2(y, x) / rad;
-  if (az < 0) az += 360.0;
-  return (altitude: alt / rad, azimuth: az);
-}
-
-/// Right ascension and declination of [altitudeDeg]/[azimuthDeg] for an
-/// observer at [latitudeDeg] at [lstHours].
-({double raHours, double decDeg}) raDecOf({
-  required double altitudeDeg,
-  required double azimuthDeg,
-  required double latitudeDeg,
-  required double lstHours,
-}) {
-  const rad = math.pi / 180.0;
-  final alt = altitudeDeg * rad;
-  final az = azimuthDeg * rad;
-  final lat = latitudeDeg * rad;
-  final sinDec =
-      math.sin(alt) * math.sin(lat) +
-      math.cos(alt) * math.cos(lat) * math.cos(az);
-  final dec = math.asin(sinDec.clamp(-1.0, 1.0));
-  final y = -math.sin(az) * math.cos(alt);
-  final x =
-      math.sin(alt) * math.cos(lat) -
-      math.cos(alt) * math.sin(lat) * math.cos(az);
-  final ha = math.atan2(y, x) / rad / 15.0;
-  return (raHours: _wrapHours(lstHours - ha), decDeg: dec / rad);
 }
 
 /// The demo mount: an equatorial mount whose pointing is worked out from the
@@ -124,11 +61,12 @@ class DemoMount {
 
   /// The demo park position: pointing at the celestial pole, counterweight
   /// down (hour angle 6 h east of the meridian).
-  /// Where the mount goes home to: the park position.
   ({double raHours, double decDeg}) homePosition() => _parkPosition(now());
 
   ({double raHours, double decDeg}) _parkPosition(DateTime at) => (
-    raHours: _wrapHours(localSiderealHours(at, longitudeDeg) + 6.0),
+    raHours: _wrapHours(
+      AstronomyCalculations.localSiderealTime(at, longitudeDeg) + 6.0,
+    ),
     decDeg: latitudeDeg >= 0 ? 90.0 : -90.0,
   );
 
@@ -184,11 +122,11 @@ class DemoMount {
   /// Start a GoTo; answers how long it takes.
   Duration slewTo(double raHours, double decDeg) {
     final from = position();
-    final distanceDeg = _angularDistanceDeg(
-      from.raHours,
-      from.decDeg,
-      raHours,
-      decDeg,
+    final distanceDeg = AstronomyCalculations.angularSeparation(
+      ra1Deg: from.raHours * 15.0,
+      dec1Deg: from.decDeg,
+      ra2Deg: raHours * 15.0,
+      dec2Deg: decDeg,
     );
     // About 8 degrees a second, never under two seconds or over eight.
     final ms = (distanceDeg / 8.0 * 1000).clamp(2000.0, 8000.0).round();
@@ -304,14 +242,14 @@ class DemoMount {
 
   MountStatus status() {
     final p = position();
-    final lst = localSiderealHours(now(), longitudeDeg);
-    final horizon = altAzOf(
-      raHours: p.raHours,
+    final lst = AstronomyCalculations.localSiderealTime(now(), longitudeDeg);
+    final (altitude, azimuth) = AstronomyCalculations.equatorialToHorizontal(
+      raDeg: p.raHours * 15.0,
       decDeg: p.decDeg,
       latitudeDeg: latitudeDeg,
       lstHours: lst,
     );
-    final hourAngle = _signedHours(lst - p.raHours);
+    final hourAngle = AstronomyCalculations.hourAngleHours(p.raHours, lst);
     return MountStatus(
       connected: connected,
       tracking: tracking,
@@ -321,8 +259,8 @@ class DemoMount {
       sideOfPier: hourAngle < 0 ? PierSide.west : PierSide.east,
       rightAscension: p.raHours,
       declination: p.decDeg,
-      altitude: horizon.altitude,
-      azimuth: horizon.azimuth,
+      altitude: altitude,
+      azimuth: azimuth,
       siderealTime: lst,
       trackingRate: TrackingRate.values[trackingRate.clamp(0, 3)],
       canPark: true,
@@ -333,7 +271,8 @@ class DemoMount {
     );
   }
 
-  double lstNow() => localSiderealHours(now(), longitudeDeg);
+  double lstNow() =>
+      AstronomyCalculations.localSiderealTime(now(), longitudeDeg);
 }
 
 class _Slew {
@@ -356,21 +295,4 @@ class _Slew {
   final DateTime endsAt;
   final bool parks;
   final bool homes;
-}
-
-double _angularDistanceDeg(
-  double ra1Hours,
-  double dec1Deg,
-  double ra2Hours,
-  double dec2Deg,
-) {
-  const rad = math.pi / 180.0;
-  final ra1 = ra1Hours * 15.0 * rad;
-  final ra2 = ra2Hours * 15.0 * rad;
-  final d1 = dec1Deg * rad;
-  final d2 = dec2Deg * rad;
-  final c =
-      math.sin(d1) * math.sin(d2) +
-      math.cos(d1) * math.cos(d2) * math.cos(ra1 - ra2);
-  return math.acos(c.clamp(-1.0, 1.0)) / rad;
 }

@@ -1,5 +1,6 @@
 import 'package:logging/logging.dart';
 
+import '../astronomy/astronomy_calculations.dart';
 import 'minor_planet_catalog.dart';
 
 final _mpcOrbParserLog = Logger('skotiq.MpcOrbParser');
@@ -203,7 +204,7 @@ class MpcOrbParser {
       // use epoch = JD(T), M = 0 — the same convention the embedded comet
       // elements use.
       final a = q / (1 - ecc);
-      final epochJd = _julianDateFromYmd(year, month, day);
+      final epochJd = _julianDateAt(year, month, day);
 
       return MinorBodyElements(
         name: name,
@@ -242,7 +243,7 @@ class MpcOrbParser {
     final day = _unpackDigit(packed[4]);
     if (yy == null || month == null || day == null) return null;
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-    return _julianDateFromYmd(century * 100 + yy, month, day.toDouble());
+    return _julianDateAt(century * 100 + yy, month, day.toDouble());
   }
 
   static int? _unpackDigit(String c) {
@@ -252,21 +253,11 @@ class MpcOrbParser {
     return null;
   }
 
-  /// Julian Date at 0h UT of (year, month, fractional day). TT-vs-UTC
-  /// (~69 s) is negligible at the propagator's accuracy.
-  static double _julianDateFromYmd(int year, int month, double day) {
-    var y = year;
-    var m = month;
-    if (m <= 2) {
-      y -= 1;
-      m += 12;
-    }
-    final a = y ~/ 100;
-    final b = 2 - a + a ~/ 4;
-    return (365.25 * (y + 4716)).floor() +
-        (30.6001 * (m + 1)).floor() +
-        day +
-        b -
-        1524.5;
+  /// Julian Date of (year, month, fractional day) in UT. TT-vs-UTC (~69 s)
+  /// is negligible at the propagator's accuracy.
+  static double _julianDateAt(int year, int month, double day) {
+    final whole = day.floor();
+    return AstronomyCalculations.julianDate(DateTime.utc(year, month, whole)) +
+        (day - whole);
   }
 }

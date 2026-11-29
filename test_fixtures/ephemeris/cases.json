@@ -1,0 +1,448 @@
+{
+ "about": "The planner's sky answers, written by skotiq_astro (Dart) and read by skotiq_sequencer's solar.rs and scheduling/ephemeris.rs tests (Rust), each within its tolerance here. 'instants' are whole-second UTC instants at a site (Julian date, local sidereal time, the Sun's RA/Dec and geometric alt/az, the Moon's RA/Dec and lit percent); 'twilight' is the night after the site's mean solar 'noon', with null for a level the Sun never reaches that night. Measured when written (2026-11-29): Julian date 0 s, sidereal time 3e-8 s, Sun 0.008 deg (altitude 0.005, azimuth 0.012), Moon 0.011 deg and 0.008 %, the Sun's altitude at the planner's dusks and dawns 0.008 deg from the level, the scheduler's twilight bracket 33 s, the run's next dusk asked at solar noon and next dawn asked at solar midnight 29 s. Regenerate the answers from the Dart side with EPHEMERIS_FIXTURE_WRITE=1 dart test test/ephemeris_fixture_test.dart in packages/skotiq_astro, then run cargo test -p skotiq_sequencer --lib the_app.",
+ "tolerances": {
+  "julian_date_seconds": 0.001,
+  "lst_seconds": 0.001,
+  "sun_position_degrees": 0.02,
+  "sun_altitude_degrees": 0.02,
+  "sun_azimuth_degrees": 0.03,
+  "moon_position_degrees": 0.03,
+  "moon_illumination_percent": 0.05,
+  "sun_crossing_seconds": 90,
+  "twilight_bracket_seconds": 90
+ },
+ "sites": {
+  "pennsylvania": {
+   "latitude": 40.0,
+   "longitude": -75.0
+  },
+  "atacama": {
+   "latitude": -24.63,
+   "longitude": -70.4
+  },
+  "sydney": {
+   "latitude": -33.87,
+   "longitude": 151.21
+  },
+  "canary_islands": {
+   "latitude": 28.76,
+   "longitude": -17.89
+  },
+  "tromso": {
+   "latitude": 69.65,
+   "longitude": 18.96
+  },
+  "longyearbyen": {
+   "latitude": 78.22,
+   "longitude": 15.65
+  }
+ },
+ "instants": [
+  {
+   "at": "2024-01-25T18:00:00Z",
+   "site": "pennsylvania",
+   "julian_date": 2460335.25,
+   "lst_hours": 21.303160157923898,
+   "sun_ra_hours": 20.50768705639972,
+   "sun_dec_degrees": -18.95131948380561,
+   "sun_altitude_degrees": 30.007388707627317,
+   "sun_azimuth_degrees": 193.05069220388881,
+   "moon_ra_degrees": 128.80195301282848,
+   "moon_dec_degrees": 23.580517846027714,
+   "moon_illumination_percent": 99.82759891203597
+  },
+  {
+   "at": "2026-03-20T03:00:00Z",
+   "site": "atacama",
+   "julian_date": 2461119.625,
+   "lst_hours": 10.15097063276296,
+   "sun_ra_hours": 23.970783298995748,
+   "sun_dec_degrees": -0.18997132867588562,
+   "sun_altitude_degrees": -53.7459957342448,
+   "sun_azimuth_degrees": 230.8502502152884,
+   "moon_ra_degrees": 11.344280765610575,
+   "moon_dec_degrees": 8.032447414461263,
+   "moon_illumination_percent": 1.5571563978017788
+  },
+  {
+   "at": "2026-06-21T05:00:00Z",
+   "site": "sydney",
+   "julian_date": 2461212.7083333335,
+   "lst_hours": 9.041460160913566,
+   "sun_ra_hours": 5.9905958221087685,
+   "sun_dec_degrees": 23.43578569618444,
+   "sun_altitude_degrees": 18.047525964601835,
+   "sun_azimuth_degrees": 316.2611814731324,
+   "moon_ra_degrees": 171.62959544822374,
+   "moon_dec_degrees": 1.8490791573783432,
+   "moon_illumination_percent": 42.79535740629225
+  },
+  {
+   "at": "2026-09-23T12:30:00Z",
+   "site": "canary_islands",
+   "julian_date": 2461307.0208333335,
+   "lst_hours": 11.465384678644437,
+   "sun_ra_hours": 12.030965980381602,
+   "sun_dec_degrees": -0.20134442732141197,
+   "sun_altitude_degrees": 59.92318311653292,
+   "sun_azimuth_degrees": 162.88013934373436,
+   "moon_ra_degrees": 324.7721500989952,
+   "moon_dec_degrees": -14.843951599195655,
+   "moon_illumination_percent": 89.2076137690645
+  },
+  {
+   "at": "2026-11-13T23:00:00Z",
+   "site": "tromso",
+   "julian_date": 2461358.4583333335,
+   "lst_hours": 3.802000458416839,
+   "sun_ra_hours": 15.2773980164739,
+   "sun_dec_degrees": -18.15688649242963,
+   "sun_altitude_degrees": -38.27942340057116,
+   "sun_azimuth_degrees": 9.539216906274532,
+   "moon_ra_degrees": 284.67530052217427,
+   "moon_dec_degrees": -26.086910952901313,
+   "moon_illumination_percent": 18.988537042260827
+  },
+  {
+   "at": "2026-12-21T09:15:00Z",
+   "site": "longyearbyen",
+   "julian_date": 2461395.8854166665,
+   "lst_hours": 16.290660872906447,
+   "sun_ra_hours": 17.964536044905376,
+   "sun_dec_degrees": -23.434882706377195,
+   "sun_altitude_degrees": -12.692336788998558,
+   "sun_azimuth_degrees": 156.47944148643796,
+   "moon_ra_degrees": 48.114167285437496,
+   "moon_dec_degrees": 23.158071359066827,
+   "moon_illumination_percent": 89.48176465162243
+  },
+  {
+   "at": "2027-03-02T10:30:00Z",
+   "site": "pennsylvania",
+   "julian_date": 2461466.9375,
+   "lst_hours": 16.166147490994383,
+   "sun_ra_hours": 22.869316352613723,
+   "sun_dec_degrees": -7.206782318017435,
+   "sun_altitude_degrees": -12.694683026937312,
+   "sun_azimuth_degrees": 88.78812176768952,
+   "moon_ra_degrees": 276.526315903565,
+   "moon_dec_degrees": -27.059205745760874,
+   "moon_illumination_percent": 29.541280294659185
+  },
+  {
+   "at": "2031-07-04T20:45:00Z",
+   "site": "atacama",
+   "julian_date": 2463052.3645833335,
+   "lst_hours": 10.900950095485896,
+   "sun_ra_hours": 6.919736746070692,
+   "sun_dec_degrees": 22.82928560577178,
+   "sun_altitude_degrees": 15.115898931604859,
+   "sun_azimuth_degrees": 304.4688232172338,
+   "moon_ra_degrees": 284.5323962326476,
+   "moon_dec_degrees": -19.05061809287859,
+   "moon_illumination_percent": 99.88770653719466
+  }
+ ],
+ "twilight": [
+  {
+   "site": "pennsylvania",
+   "noon": "2026-03-20T17:00:00Z",
+   "civil_dusk": "2026-03-20T23:39:13.125Z",
+   "nautical_dusk": "2026-03-21T00:10:52.734Z",
+   "astronomical_dusk": "2026-03-21T00:43:05.742Z",
+   "astronomical_dawn": "2026-03-21T09:30:53.906Z",
+   "nautical_dawn": "2026-03-21T10:03:05.156Z",
+   "civil_dawn": "2026-03-21T10:34:42.421Z"
+  },
+  {
+   "site": "pennsylvania",
+   "noon": "2026-06-21T17:00:00Z",
+   "civil_dusk": "2026-06-22T01:05:16.406Z",
+   "nautical_dusk": "2026-06-22T01:47:01.875Z",
+   "astronomical_dusk": "2026-06-22T02:35:47.460Z",
+   "astronomical_dawn": "2026-06-22T07:28:13.359Z",
+   "nautical_dawn": "2026-06-22T08:16:59.531Z",
+   "civil_dawn": "2026-06-22T08:58:45.000Z"
+  },
+  {
+   "site": "pennsylvania",
+   "noon": "2026-09-23T17:00:00Z",
+   "civil_dusk": "2026-09-23T23:22:18.281Z",
+   "nautical_dusk": "2026-09-23T23:53:51.445Z",
+   "astronomical_dusk": "2026-09-24T00:25:55.078Z",
+   "astronomical_dawn": "2026-09-24T09:18:52.617Z",
+   "nautical_dawn": "2026-09-24T09:50:58.593Z",
+   "civil_dawn": "2026-09-24T10:22:34.101Z"
+  },
+  {
+   "site": "pennsylvania",
+   "noon": "2026-12-21T17:00:00Z",
+   "civil_dusk": "2026-12-21T22:08:37.968Z",
+   "nautical_dusk": "2026-12-21T22:42:44.062Z",
+   "astronomical_dusk": "2026-12-21T23:15:44.531Z",
+   "astronomical_dawn": "2026-12-22T10:41:07.968Z",
+   "nautical_dawn": "2026-12-22T11:14:08.437Z",
+   "civil_dawn": "2026-12-22T11:48:14.531Z"
+  },
+  {
+   "site": "pennsylvania",
+   "noon": "2027-01-15T17:00:00Z",
+   "civil_dusk": "2027-01-15T22:28:51.445Z",
+   "nautical_dusk": "2027-01-15T23:02:13.593Z",
+   "astronomical_dusk": "2027-01-15T23:34:42.421Z",
+   "astronomical_dawn": "2027-01-16T10:44:11.953Z",
+   "nautical_dawn": "2027-01-16T11:16:37.851Z",
+   "civil_dawn": "2027-01-16T11:49:56.484Z"
+  },
+  {
+   "site": "atacama",
+   "noon": "2026-03-20T16:42:00Z",
+   "civil_dusk": "2026-03-20T23:15:05.156Z",
+   "nautical_dusk": "2026-03-20T23:41:32.460Z",
+   "astronomical_dusk": "2026-03-21T00:08:06.796Z",
+   "astronomical_dawn": "2026-03-21T09:29:55.781Z",
+   "nautical_dawn": "2026-03-21T09:56:31.289Z",
+   "civil_dawn": "2026-03-21T10:22:59.765Z"
+  },
+  {
+   "site": "atacama",
+   "noon": "2026-06-21T16:42:00Z",
+   "civil_dusk": "2026-06-21T22:26:42.421Z",
+   "nautical_dusk": "2026-06-21T22:55:08.671Z",
+   "astronomical_dusk": "2026-06-21T23:23:07.382Z",
+   "astronomical_dawn": "2026-06-22T10:04:04.804Z",
+   "nautical_dawn": "2026-06-22T10:32:03.515Z",
+   "civil_dawn": "2026-06-22T11:00:29.179Z"
+  },
+  {
+   "site": "atacama",
+   "noon": "2026-09-23T16:42:00Z",
+   "civil_dusk": "2026-09-23T23:00:55.253Z",
+   "nautical_dusk": "2026-09-23T23:27:25.195Z",
+   "astronomical_dusk": "2026-09-23T23:54:03.632Z",
+   "astronomical_dawn": "2026-09-24T09:13:07.382Z",
+   "nautical_dawn": "2026-09-24T09:39:45.234Z",
+   "civil_dawn": "2026-09-24T10:06:13.710Z"
+  },
+  {
+   "site": "atacama",
+   "noon": "2026-12-21T16:42:00Z",
+   "civil_dusk": "2026-12-21T23:55:34.453Z",
+   "nautical_dusk": "2026-12-22T00:26:24.843Z",
+   "astronomical_dusk": "2026-12-22T00:58:44.882Z",
+   "astronomical_dawn": "2026-12-22T08:21:19.570Z",
+   "nautical_dawn": "2026-12-22T08:53:39.609Z",
+   "civil_dawn": "2026-12-22T09:24:30.000Z"
+  },
+  {
+   "site": "atacama",
+   "noon": "2027-01-15T16:42:00Z",
+   "civil_dusk": "2027-01-16T00:00:47.343Z",
+   "nautical_dusk": "2027-01-16T00:30:45.000Z",
+   "astronomical_dusk": "2027-01-16T01:01:55.898Z",
+   "astronomical_dawn": "2027-01-16T08:40:38.554Z",
+   "nautical_dawn": "2027-01-16T09:11:48.867Z",
+   "civil_dawn": "2027-01-16T09:41:46.523Z"
+  },
+  {
+   "site": "sydney",
+   "noon": "2026-03-20T01:55:00Z",
+   "civil_dusk": "2026-03-20T08:31:52.500Z",
+   "nautical_dusk": "2026-03-20T09:00:56.250Z",
+   "astronomical_dusk": "2026-03-20T09:30:18.164Z",
+   "astronomical_dawn": "2026-03-20T18:35:21.093Z",
+   "nautical_dawn": "2026-03-20T19:04:45.351Z",
+   "civil_dawn": "2026-03-20T19:33:50.273Z"
+  },
+  {
+   "site": "sydney",
+   "noon": "2026-06-21T01:55:00Z",
+   "civil_dusk": "2026-06-21T07:21:35.507Z",
+   "nautical_dusk": "2026-06-21T07:52:50.507Z",
+   "astronomical_dusk": "2026-06-21T08:23:19.218Z",
+   "astronomical_dawn": "2026-06-21T19:30:44.531Z",
+   "nautical_dawn": "2026-06-21T20:01:13.242Z",
+   "civil_dawn": "2026-06-21T20:32:27.656Z"
+  },
+  {
+   "site": "sydney",
+   "noon": "2026-09-23T01:55:00Z",
+   "civil_dusk": "2026-09-23T08:16:53.085Z",
+   "nautical_dusk": "2026-09-23T08:45:59.179Z",
+   "astronomical_dusk": "2026-09-23T09:15:24.609Z",
+   "astronomical_dawn": "2026-09-23T18:19:11.367Z",
+   "nautical_dawn": "2026-09-23T18:48:35.625Z",
+   "civil_dawn": "2026-09-23T19:17:39.960Z"
+  },
+  {
+   "site": "sydney",
+   "noon": "2026-12-21T01:55:00Z",
+   "civil_dusk": "2026-12-21T09:34:35.976Z",
+   "nautical_dusk": "2026-12-21T10:10:30.468Z",
+   "astronomical_dusk": "2026-12-21T10:49:50.625Z",
+   "astronomical_dawn": "2026-12-21T16:56:44.296Z",
+   "nautical_dawn": "2026-12-21T17:36:04.453Z",
+   "civil_dawn": "2026-12-21T18:11:58.359Z"
+  },
+  {
+   "site": "sydney",
+   "noon": "2027-01-15T01:55:00Z",
+   "civil_dusk": "2027-01-15T09:37:21.796Z",
+   "nautical_dusk": "2027-01-15T10:11:53.671Z",
+   "astronomical_dusk": "2027-01-15T10:49:08.437Z",
+   "astronomical_dawn": "2027-01-15T17:20:10.546Z",
+   "nautical_dawn": "2027-01-15T17:57:25.312Z",
+   "civil_dawn": "2027-01-15T18:31:56.601Z"
+  },
+  {
+   "site": "canary_islands",
+   "noon": "2026-03-20T13:12:00Z",
+   "civil_dusk": "2026-03-20T19:46:31.289Z",
+   "nautical_dusk": "2026-03-20T20:14:01.582Z",
+   "astronomical_dusk": "2026-03-20T20:41:43.593Z",
+   "astronomical_dawn": "2026-03-21T05:55:39.726Z",
+   "nautical_dawn": "2026-03-21T06:23:20.566Z",
+   "civil_dawn": "2026-03-21T06:50:49.101Z"
+  },
+  {
+   "site": "canary_islands",
+   "noon": "2026-06-21T13:12:00Z",
+   "civil_dusk": "2026-06-21T20:39:49.335Z",
+   "nautical_dusk": "2026-06-21T21:12:32.812Z",
+   "astronomical_dusk": "2026-06-21T21:47:22.265Z",
+   "astronomical_dawn": "2026-06-22T04:39:41.718Z",
+   "nautical_dawn": "2026-06-22T05:14:31.757Z",
+   "civil_dawn": "2026-06-22T05:47:14.648Z"
+  },
+  {
+   "site": "canary_islands",
+   "noon": "2026-09-23T13:12:00Z",
+   "civil_dusk": "2026-09-23T19:30:31.523Z",
+   "nautical_dusk": "2026-09-23T19:57:58.593Z",
+   "astronomical_dusk": "2026-09-23T20:25:36.503Z",
+   "astronomical_dawn": "2026-09-24T05:42:14.648Z",
+   "nautical_dawn": "2026-09-24T06:09:54.023Z",
+   "civil_dawn": "2026-09-24T06:37:22.265Z"
+  },
+  {
+   "site": "canary_islands",
+   "noon": "2026-12-21T13:12:00Z",
+   "civil_dusk": "2026-12-21T18:44:59.882Z",
+   "nautical_dusk": "2026-12-21T19:14:31.171Z",
+   "astronomical_dusk": "2026-12-21T19:43:27.304Z",
+   "astronomical_dawn": "2026-12-22T06:36:23.085Z",
+   "nautical_dawn": "2026-12-22T07:05:19.804Z",
+   "civil_dawn": "2026-12-22T07:34:50.507Z"
+  },
+  {
+   "site": "canary_islands",
+   "noon": "2027-01-15T13:12:00Z",
+   "civil_dusk": "2027-01-15T19:01:50.625Z",
+   "nautical_dusk": "2027-01-15T19:30:50.859Z",
+   "astronomical_dusk": "2027-01-15T19:59:21.210Z",
+   "astronomical_dawn": "2027-01-16T06:42:40.429Z",
+   "nautical_dawn": "2027-01-16T07:11:09.609Z",
+   "civil_dawn": "2027-01-16T07:40:07.500Z"
+  },
+  {
+   "site": "tromso",
+   "noon": "2026-03-20T10:44:00Z",
+   "civil_dusk": "2026-03-20T18:02:11.015Z",
+   "nautical_dusk": "2026-03-20T19:19:28.125Z",
+   "astronomical_dusk": "2026-03-20T21:04:53.906Z",
+   "astronomical_dawn": "2026-03-21T00:36:44.062Z",
+   "nautical_dawn": "2026-03-21T02:21:58.125Z",
+   "civil_dawn": "2026-03-21T03:39:02.343Z"
+  },
+  {
+   "site": "tromso",
+   "noon": "2026-06-21T10:44:00Z",
+   "civil_dusk": null,
+   "nautical_dusk": null,
+   "astronomical_dusk": null,
+   "astronomical_dawn": null,
+   "nautical_dawn": null,
+   "civil_dawn": null
+  },
+  {
+   "site": "tromso",
+   "noon": "2026-09-23T10:44:00Z",
+   "civil_dusk": "2026-09-23T17:43:11.953Z",
+   "nautical_dusk": "2026-09-23T18:59:12.890Z",
+   "astronomical_dusk": "2026-09-23T20:39:37.500Z",
+   "astronomical_dawn": "2026-09-24T00:34:32.812Z",
+   "nautical_dawn": "2026-09-24T02:15:06.796Z",
+   "civil_dawn": "2026-09-24T03:31:21.796Z"
+  },
+  {
+   "site": "tromso",
+   "noon": "2026-12-21T10:44:00Z",
+   "civil_dusk": "2026-12-21T12:53:15.468Z",
+   "nautical_dusk": "2026-12-21T14:37:45.000Z",
+   "astronomical_dusk": "2026-12-21T15:56:07.734Z",
+   "astronomical_dawn": "2026-12-22T05:28:48.281Z",
+   "nautical_dawn": "2026-12-22T06:47:09.843Z",
+   "civil_dawn": "2026-12-22T08:31:41.718Z"
+  },
+  {
+   "site": "tromso",
+   "noon": "2027-01-15T10:44:00Z",
+   "civil_dusk": "2027-01-15T13:49:58.593Z",
+   "nautical_dusk": "2027-01-15T15:19:33.984Z",
+   "astronomical_dusk": "2027-01-15T16:33:41.250Z",
+   "astronomical_dawn": "2027-01-16T05:12:33.281Z",
+   "nautical_dawn": "2027-01-16T06:26:18.281Z",
+   "civil_dawn": "2027-01-16T07:54:56.250Z"
+  },
+  {
+   "site": "longyearbyen",
+   "noon": "2026-03-20T10:57:00Z",
+   "civil_dusk": "2026-03-20T19:09:41.718Z",
+   "nautical_dusk": null,
+   "astronomical_dusk": null,
+   "astronomical_dawn": null,
+   "nautical_dawn": null,
+   "civil_dawn": "2026-03-21T02:56:55.312Z"
+  },
+  {
+   "site": "longyearbyen",
+   "noon": "2026-06-21T10:57:00Z",
+   "civil_dusk": null,
+   "nautical_dusk": null,
+   "astronomical_dusk": null,
+   "astronomical_dawn": null,
+   "nautical_dawn": null,
+   "civil_dawn": null
+  },
+  {
+   "site": "longyearbyen",
+   "noon": "2026-09-23T10:57:00Z",
+   "civil_dusk": "2026-09-23T18:46:10.781Z",
+   "nautical_dusk": "2026-09-23T22:14:30.000Z",
+   "astronomical_dusk": null,
+   "astronomical_dawn": null,
+   "nautical_dawn": "2026-09-23T23:27:00.000Z",
+   "civil_dawn": "2026-09-24T02:55:59.062Z"
+  },
+  {
+   "site": "longyearbyen",
+   "noon": "2026-12-21T10:57:00Z",
+   "civil_dusk": null,
+   "nautical_dusk": "2026-12-21T11:53:05.625Z",
+   "astronomical_dusk": "2026-12-21T15:13:59.531Z",
+   "astronomical_dawn": "2026-12-22T06:37:25.781Z",
+   "nautical_dawn": "2026-12-22T09:58:15.000Z",
+   "civil_dawn": null
+  },
+  {
+   "site": "longyearbyen",
+   "noon": "2027-01-15T10:57:00Z",
+   "civil_dusk": null,
+   "nautical_dusk": "2027-01-15T13:49:30.000Z",
+   "astronomical_dusk": "2027-01-15T16:14:34.687Z",
+   "astronomical_dawn": "2027-01-16T05:57:04.687Z",
+   "nautical_dawn": "2027-01-16T08:19:48.750Z",
+   "civil_dawn": null
+  }
+ ]
+}
