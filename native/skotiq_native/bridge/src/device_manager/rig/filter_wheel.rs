@@ -265,16 +265,20 @@ impl FilterWheel for DriverFilterWheel {
                 format!("{} filter wheel not connected", self.protocol),
             )
         })?;
-        Ok(FilterWheelCapabilities {
+        let capabilities = FilterWheelCapabilities {
             position_count: wheel.get_filter_count().await,
             current_position: wheel.get_position().await.ok(),
             // A wheel that keeps no labels (the ZWO EFW) refuses the read
             // on first connect; the app then labels the slots by number.
-            filter_names: self.labeled(wheel.get_filter_names().await.unwrap_or_default()),
+            filter_names: wheel.get_filter_names().await.unwrap_or_default(),
             is_moving: wheel.is_moving().await.map_err(DeviceOpError::from)?,
             // The wheel stores names, or this host keeps them.
             can_set_filter_names: true,
             ..Default::default()
+        };
+        Ok(FilterWheelCapabilities {
+            filter_names: self.labeled(capabilities.filter_names),
+            ..capabilities
         })
     }
 }

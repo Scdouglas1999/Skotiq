@@ -217,8 +217,7 @@ pub trait CameraDriver: DeviceDriver {
         Ok(Vec::new())
     }
 
-    async fn set_readout_mode(&mut self, mode: &ReadoutMode) -> Result<(), DriverError> {
-        let _ = mode;
+    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
         Err(DriverError::NotSupported)
     }
 
