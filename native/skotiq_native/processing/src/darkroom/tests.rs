@@ -2026,7 +2026,9 @@ fn darkroom_sidecar_fixture() {
         canonical_json(&written),
         "the sidecar is canonical JSON"
     );
-    let sample = stable_reply(&body, dir.path());
+    assert_eq!(written["masterPath"], json!(master));
+    let mut sample = written;
+    sample["masterPath"] = json!("/fixture/M31_L.fits");
     skotiq_wire_fixtures::pin_json_by(
         "darkroom_sidecar/final.fits.skrecipe",
         &sample,
