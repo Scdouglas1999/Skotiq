@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Result of encoding a host [CapturedImageResult.displayData] buffer to JPEG.
 class DisplayBufferJpegEncodeResult {
@@ -28,7 +28,8 @@ class DisplayBufferJpegEncodeResult {
   final String metaHeaderValue;
 }
 
-String capturedImageTimestampUtc(String value) => normalizeUtcTimestamp(value);
+String capturedImageTimestampUtc(String value) =>
+    tryParseInstant(value, offsetless: Offsetless.utc)?.toWireTime() ?? value;
 
 /// Tail of the encode queue. Only one full-resolution encode runs at a time:
 /// `/api/run-watch/frame-thumbnail` is documented for 2-5 Hz polling, and an

@@ -5,7 +5,7 @@
 /// `backend/sequencer_run_events.dart`.
 library;
 
-import 'package:skotiq_bridge/skotiq_bridge.dart'
+import 'package:skotiq_remote_protocol/codec.dart'
     show wireMap, wireOptBool, wireOptDouble, wireOptInt, wireOptString;
 
 /// `FrameWatchReport.kind` of one frame's assessment, as the native frame

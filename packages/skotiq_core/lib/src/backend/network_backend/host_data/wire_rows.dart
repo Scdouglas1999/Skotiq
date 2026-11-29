@@ -1,5 +1,5 @@
 import '../../../database/database.dart' as db;
-import '../../../utils/utc_timestamp.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Decode a `/api/sessions` wire row into the Drift [db.ImagingSession] shape.
 db.ImagingSession imagingSessionFromWireJson(Map<String, dynamic> json) {
@@ -31,7 +31,7 @@ db.ImagingSession imagingSessionFromWireJson(Map<String, dynamic> json) {
 /// Coerce a wire timestamp — epoch milliseconds or ISO-8601 — into a
 /// [DateTime], falling back to the epoch for anything else.
 ///
-/// The string form routes through [tryParseUtcTimestamp] because
+/// The string form reads an offset-less string as UTC because
 /// `DateTime.tryParse` reads an offset-less ISO string as *local* time: a phone
 /// in a different timezone than the appliance would otherwise render every
 /// session start/end shifted by the offset delta, with no error. The host emits
@@ -41,7 +41,7 @@ DateTime wireTimestamp(Object? value) {
     return DateTime.fromMillisecondsSinceEpoch(value);
   }
   if (value is String) {
-    return tryParseUtcTimestamp(value) ??
+    return tryParseInstant(value, offsetless: Offsetless.utc) ??
         DateTime.fromMillisecondsSinceEpoch(0);
   }
   return DateTime.fromMillisecondsSinceEpoch(0);

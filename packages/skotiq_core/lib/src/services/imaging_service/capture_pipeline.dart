@@ -314,19 +314,17 @@ extension _ImagingServiceCapturePipeline on ImagingService {
         // Capture timestamp before any processing - use try-catch for robustness
         DateTime captureTimestamp;
         try {
-          captureTimestamp = parseUtcTimestamp(capturedImage.timestamp);
+          captureTimestamp = parseInstant(
+            capturedImage.timestamp,
+            offsetless: Offsetless.utc,
+          );
         } catch (e) {
           _logger.warning(
             'Failed to parse timestamp "${capturedImage.timestamp}": $e - using current time',
             source: 'ImagingService',
           );
-          // Why: when the bridge timestamp is unparseable we fall back to
-          // the user-chosen clock so the recovered timestamp matches the
-          // rest of the session's records. It must be the same UTC instant
-          // `parseUtcTimestamp` would have produced — this value becomes
-          // FITS DATE-OBS and the database's capture time, and a zone-shifted
-          // rendering there is an untrue observation time, not a display
-          // preference.
+          // The user-chosen clock, in UTC like the parsed time: this value
+          // becomes FITS DATE-OBS and the database's capture time.
           captureTimestamp = _ref.read(clockProvider).nowUtc();
         }
         _logger.debug(

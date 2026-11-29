@@ -338,7 +338,10 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
       filePath: path,
       headerData: headerData,
     );
-    final DateTime? started = tryParseUtcTimestamp(headerData.captureTimestamp);
+    final DateTime? started = tryParseInstant(
+      headerData.captureTimestamp,
+      offsetless: Offsetless.utc,
+    );
     if (started != null) _scratchFrames.saved(deviceId, saved, started);
     return saved;
   }

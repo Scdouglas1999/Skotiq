@@ -4,6 +4,7 @@
 /// surfacing later as a null or a wrong number.
 library;
 
+import 'wire_enum.dart';
 import 'wire_time.dart';
 
 int requiredInt(
@@ -11,6 +12,7 @@ int requiredInt(
   String key,
   String context, {
   required int min,
+  int? max,
 }) {
   if (!json.containsKey(key)) {
     throw FormatException('$context is missing $key');
@@ -22,6 +24,9 @@ int requiredInt(
   final result = value.toInt();
   if (result < min) {
     throw FormatException('$context.$key must be at least $min');
+  }
+  if (max != null && result > max) {
+    throw FormatException('$context.$key must be at most $max');
   }
   return result;
 }
@@ -147,4 +152,31 @@ double? optionalDouble(
 }) {
   if (!json.containsKey(key) || json[key] == null) return null;
   return requiredDouble(json, key, context, min: min);
+}
+
+/// The value of [values] named by the word under [key]; see [enumFromWire].
+T requiredEnum<T extends Enum>(
+  Map<String, dynamic> json,
+  String key,
+  String context,
+  Iterable<T> values, {
+  String Function(T value)? word,
+}) {
+  final raw = requiredString(json, key, context);
+  final value = enumFromWire(values, raw, word: word);
+  if (value == null) {
+    throw FormatException('$context.$key has no meaning here: $raw');
+  }
+  return value;
+}
+
+T? optionalEnum<T extends Enum>(
+  Map<String, dynamic> json,
+  String key,
+  String context,
+  Iterable<T> values, {
+  String Function(T value)? word,
+}) {
+  if (!json.containsKey(key) || json[key] == null) return null;
+  return requiredEnum(json, key, context, values, word: word);
 }

@@ -2,10 +2,10 @@ import 'dart:isolate';
 import 'dart:math' as math;
 
 import '../../models/science/science_models.dart';
-import '../../utils/utc_timestamp.dart';
 import '../frame_header.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show SkotiqError;
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Image size and timing from a frame's header, read without decoding the
 /// pixels.
@@ -49,7 +49,10 @@ Future<FitsFrameSummary?> readFitsFrameSummary(String path) async {
   return FitsFrameSummary(
     width: size.width,
     height: size.height,
-    dateObs: tryParseUtcTimestamp(header.string('DATE-OBS')),
+    dateObs: tryParseInstant(
+      header.string('DATE-OBS'),
+      offsetless: Offsetless.utc,
+    ),
     exposureSeconds: header.firstNumber(const ['EXPTIME', 'EXPOSURE']),
     filter: header.string('FILTER'),
   );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../backend/bridge_event_codec.dart' show imagingEventOf;
 import '../backend/bridge_events.dart';
@@ -12,7 +13,6 @@ import '../models/polar_alignment_config.dart' show PolarAlignPhase;
 import '../models/sequence/instruction_progress_detail.dart';
 import '../services/capture_preview_loader.dart';
 import '../services/imaging_service.dart' show currentImageProvider;
-import '../utils/utc_timestamp.dart';
 import 'autofocus_progress_provider.dart';
 import '../backend/remote_host.dart';
 import 'backend_provider.dart';
@@ -202,7 +202,9 @@ final autofocusPreviewFeederProvider = Provider<void>((ref) {
     final result = await backend.cameraGetLastImage(deviceId);
     if (disposed || result == null) return;
 
-    final capturedAt = tryParseUtcTimestamp(result.timestamp) ?? DateTime.now();
+    final capturedAt =
+        tryParseInstant(result.timestamp, offsetless: Offsetless.utc) ??
+        DateTime.now();
     // The frame already on screen (a recorder published it first).
     if (ref.read(currentImageProvider)?.capturedAt == capturedAt) return;
     final base = ref.read(exposureSettingsProvider);

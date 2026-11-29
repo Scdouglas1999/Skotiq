@@ -6,7 +6,6 @@ export 'src/event.dart';
 export 'src/event_display.dart';
 export 'src/event_wire/event_wire.g.dart';
 export 'src/event_wire/event_wire_custom.dart';
-export 'src/event_wire/wire_values.dart';
 export 'src/device.dart';
 export 'src/guider.dart';
 export 'src/state.dart';

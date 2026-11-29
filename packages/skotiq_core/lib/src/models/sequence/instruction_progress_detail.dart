@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart'
+import 'package:skotiq_remote_protocol/codec.dart'
     show
         wireBool,
         wireInt,

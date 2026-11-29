@@ -461,7 +461,10 @@ class ImagingHandlers implements RouteSource {
           FrameType.fromImageType(header.frameType) ?? FrameType.light;
       final DateTime capturedAt;
       try {
-        capturedAt = parseUtcTimestamp(header.captureTimestamp);
+        capturedAt = parseInstant(
+          header.captureTimestamp,
+          offsetless: Offsetless.utc,
+        );
       } on FormatException {
         _logWarning(
           '[API] Saved capture has an unreadable DATE-OBS '

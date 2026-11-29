@@ -1,8 +1,9 @@
 import 'dart:convert';
 
+import 'package:skotiq_remote_protocol/codec.dart';
+
 import '../event.dart';
 import 'event_wire.g.dart';
-import 'wire_values.dart';
 
 /// The events whose wire form is not their fields one for one. The generated
 /// codec calls these by name (see `tool/event_wire_spec.dart`).
