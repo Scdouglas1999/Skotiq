@@ -1,26 +1,3 @@
-/// Altitude in degrees above the horizon (-90 to +90) for a target at `ra_hours`
-/// (hours, 0-24) / `dec_degrees` (degrees), seen from `latitude` / `longitude`
-/// in degrees (north and east positive) at `time_unix_millis` (UTC epoch ms).
-#[flutter_rust_bridge::frb(sync)]
-pub fn api_calculate_altitude(
-    ra_hours: f64,
-    dec_degrees: f64,
-    latitude: f64,
-    longitude: f64,
-    time_unix_millis: i64,
-) -> f64 {
-    use chrono::{TimeZone, Utc};
-
-    let time = Utc
-        .timestamp_millis_opt(time_unix_millis)
-        .single()
-        .unwrap_or_else(|| Utc::now());
-
-    skotiq_sequencer::meridian::calculate_altitude(ra_hours, dec_degrees, latitude, longitude, time)
-}
-
-// LiveStacking broadcast API
-
 /// Mirror of the active broadcast session exposed to Dart. Fields are
 /// flattened so FRB does not have to bridge the Rust `BroadcastSession`
 /// struct directly (the `chrono::DateTime` field would not bridge
@@ -68,9 +45,6 @@ impl From<&skotiq_sequencer::broadcast::BroadcastSession> for LiveStackingBroadc
 /// Returns the currently-active LiveStacking broadcast session, or
 /// `None` when no LiveStacking node has been executed in the current
 /// sequence run.
-///
-/// consumed by the Dart `BroadcastService` to decide
-/// whether `/api/broadcast/*` endpoints should answer 200 or 404.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
     skotiq_sequencer::broadcast::current()
@@ -78,9 +52,8 @@ pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
         .map(LiveStackingBroadcastSnapshot::from)
 }
 
-/// Force-deactivate the active broadcast session. Called by the Dart
-/// side when the user toggles broadcast off mid-sequence, or by tests
-/// that want a deterministic baseline. A no-op if no session is active.
+/// Force-deactivate the active broadcast session. A no-op if no session is
+/// active.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_deactivate() {
     if let Some(prev) = skotiq_sequencer::broadcast::deactivate() {

@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -925678261;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2078838768;
 
 // Section: executor
 
@@ -67,10 +67,10 @@ fn wire__crate__api__finishing_analyze__api_analyze_night_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_apply_stretch_impl(
+fn wire__crate__api__imaging__stretch__api_apply_stretch_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
-    params: impl CstDecode<crate::api::imaging::StretchParamsApi>,
+    params: impl CstDecode<crate::api::imaging::stretch::StretchParamsApi>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -84,9 +84,11 @@ fn wire__crate__api__imaging__api_apply_stretch_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::imaging::api_apply_stretch(api_file_path, api_params)
-                                .await?;
+                        let output_ok = crate::api::imaging::stretch::api_apply_stretch(
+                            api_file_path,
+                            api_params,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -95,7 +97,7 @@ fn wire__crate__api__imaging__api_apply_stretch_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_auto_stretch_color_image_impl(
+fn wire__crate__api__imaging__stretch__api_auto_stretch_color_image_impl(
     width: impl CstDecode<u32>,
     height: impl CstDecode<u32>,
     data: impl CstDecode<Vec<u16>>,
@@ -111,7 +113,7 @@ fn wire__crate__api__imaging__api_auto_stretch_color_image_impl(
             let api_height = height.cst_decode();
             let api_data = data.cst_decode();
             transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::imaging::api_auto_stretch_color_image(
+                let output_ok = crate::api::imaging::stretch::api_auto_stretch_color_image(
                     api_width, api_height, api_data,
                 )?;
                 Ok(output_ok)
@@ -119,7 +121,7 @@ fn wire__crate__api__imaging__api_auto_stretch_color_image_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_auto_stretch_image_impl(
+fn wire__crate__api__imaging__stretch__api_auto_stretch_image_impl(
     width: impl CstDecode<u32>,
     height: impl CstDecode<u32>,
     data: impl CstDecode<Vec<u16>>,
@@ -135,8 +137,9 @@ fn wire__crate__api__imaging__api_auto_stretch_image_impl(
             let api_height = height.cst_decode();
             let api_data = data.cst_decode();
             transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok =
-                    crate::api::imaging::api_auto_stretch_image(api_width, api_height, api_data)?;
+                let output_ok = crate::api::imaging::stretch::api_auto_stretch_image(
+                    api_width, api_height, api_data,
+                )?;
                 Ok(output_ok)
             })())
         },
@@ -177,7 +180,7 @@ fn wire__crate__api__live_stacking__api_auto_stretch_preview_async_impl(
         },
     )
 }
-fn wire__crate__api__sequencer__mosaic__api_broadcast_deactivate_impl(
+fn wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -188,14 +191,14 @@ fn wire__crate__api__sequencer__mosaic__api_broadcast_deactivate_impl(
         move || {
             transform_result_dco::<_, _, ()>((move || {
                 let output_ok = Result::<_, ()>::Ok({
-                    crate::api::sequencer::mosaic::api_broadcast_deactivate();
+                    crate::api::live_stacking::broadcast::api_broadcast_deactivate();
                 })?;
                 Ok(output_ok)
             })())
         },
     )
 }
-fn wire__crate__api__sequencer__mosaic__api_broadcast_get_active_impl(
+fn wire__crate__api__live_stacking__broadcast__api_broadcast_get_active_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -205,8 +208,9 @@ fn wire__crate__api__sequencer__mosaic__api_broadcast_get_active_impl(
         },
         move || {
             transform_result_dco::<_, _, ()>((move || {
-                let output_ok =
-                    Result::<_, ()>::Ok(crate::api::sequencer::mosaic::api_broadcast_get_active())?;
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::live_stacking::broadcast::api_broadcast_get_active(),
+                )?;
                 Ok(output_ok)
             })())
         },
@@ -330,7 +334,7 @@ fn wire__crate__api__guiding__api_builtin_guider_set_config_impl(
         },
     )
 }
-fn wire__crate__api__sequencer__mosaic__api_calculate_altitude_impl(
+fn wire__crate__api__astronomy__api_calculate_altitude_impl(
     ra_hours: impl CstDecode<f64>,
     dec_degrees: impl CstDecode<f64>,
     latitude: impl CstDecode<f64>,
@@ -351,7 +355,7 @@ fn wire__crate__api__sequencer__mosaic__api_calculate_altitude_impl(
             let api_time_unix_millis = time_unix_millis.cst_decode();
             transform_result_dco::<_, _, ()>((move || {
                 let output_ok =
-                    Result::<_, ()>::Ok(crate::api::sequencer::mosaic::api_calculate_altitude(
+                    Result::<_, ()>::Ok(crate::api::astronomy::api_calculate_altitude(
                         api_ra_hours,
                         api_dec_degrees,
                         api_latitude,
@@ -363,7 +367,7 @@ fn wire__crate__api__sequencer__mosaic__api_calculate_altitude_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_calculate_auto_stretch_impl(
+fn wire__crate__api__imaging__stretch__api_calculate_auto_stretch_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
 ) {
@@ -379,7 +383,8 @@ fn wire__crate__api__imaging__api_calculate_auto_stretch_impl(
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
                         let output_ok =
-                            crate::api::imaging::api_calculate_auto_stretch(api_file_path).await?;
+                            crate::api::imaging::stretch::api_calculate_auto_stretch(api_file_path)
+                                .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -388,7 +393,7 @@ fn wire__crate__api__imaging__api_calculate_auto_stretch_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_calibrate_image_file_impl(
+fn wire__crate__api__imaging__calibration__api_calibrate_image_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     light_path: impl CstDecode<String>,
     dark_path: impl CstDecode<Option<String>>,
@@ -410,7 +415,7 @@ fn wire__crate__api__imaging__api_calibrate_image_file_impl(
             let api_output_path = output_path.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::imaging::api_calibrate_image_file(
+                    let output_ok = crate::api::imaging::calibration::api_calibrate_image_file(
                         api_light_path,
                         api_dark_path,
                         api_flat_path,
@@ -423,7 +428,7 @@ fn wire__crate__api__imaging__api_calibrate_image_file_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_calibrated_light_pixels_impl(
+fn wire__crate__api__imaging__calibration__api_calibrated_light_pixels_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     light_path: impl CstDecode<String>,
     dark_path: impl CstDecode<Option<String>>,
@@ -443,7 +448,7 @@ fn wire__crate__api__imaging__api_calibrated_light_pixels_impl(
             let api_bias_path = bias_path.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::imaging::api_calibrated_light_pixels(
+                    let output_ok = crate::api::imaging::calibration::api_calibrated_light_pixels(
                         api_light_path,
                         api_dark_path,
                         api_flat_path,
@@ -455,7 +460,7 @@ fn wire__crate__api__imaging__api_calibrated_light_pixels_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_camera_cancel_exposure_impl(
+fn wire__crate__api__imaging__exposure__api_camera_cancel_exposure_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
 ) {
@@ -470,8 +475,10 @@ fn wire__crate__api__imaging__api_camera_cancel_exposure_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::imaging::api_camera_cancel_exposure(api_device_id).await?;
+                        let output_ok = crate::api::imaging::exposure::api_camera_cancel_exposure(
+                            api_device_id,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -583,7 +590,7 @@ fn wire__crate__api__devices__camera__api_camera_retrieve_retained_capture_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_camera_start_exposure_configured_impl(
+fn wire__crate__api__imaging__exposure__api_camera_start_exposure_configured_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     duration_secs: impl CstDecode<f64>,
@@ -618,20 +625,21 @@ fn wire__crate__api__imaging__api_camera_start_exposure_configured_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_camera_start_exposure_configured(
-                            api_device_id,
-                            api_duration_secs,
-                            api_gain,
-                            api_offset,
-                            api_bin_x,
-                            api_bin_y,
-                            api_start_x,
-                            api_start_y,
-                            api_width,
-                            api_height,
-                            api_frame_type,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::exposure::api_camera_start_exposure_configured(
+                                api_device_id,
+                                api_duration_secs,
+                                api_gain,
+                                api_offset,
+                                api_bin_x,
+                                api_bin_y,
+                                api_start_x,
+                                api_start_y,
+                                api_width,
+                                api_height,
+                                api_frame_type,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -671,7 +679,7 @@ fn wire__crate__api__devices__camera__api_camera_state_frame_defaults_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_cancel_autofocus_impl(
+fn wire__crate__api__imaging__autofocus__api_cancel_autofocus_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -684,7 +692,8 @@ fn wire__crate__api__imaging__api_cancel_autofocus_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_cancel_autofocus().await?;
+                        let output_ok =
+                            crate::api::imaging::autofocus::api_cancel_autofocus().await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -711,28 +720,14 @@ fn wire__crate__api__centering__api_cancel_centering_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_cancel_focuser_backlash_calibration_impl(
+fn wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_cancel_focuser_backlash_calibration",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::imaging::api_cancel_focuser_backlash_calibration().await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_cancel_focuser_backlash_calibration", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {  move |context| async move {
+                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
+                         let output_ok = crate::api::imaging::focuser_backlash::api_cancel_focuser_backlash_calibration().await?;   Ok(output_ok)
+                    })().await)
+                } })
 }
 fn wire__crate__api__centering__api_center_on_target_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -767,7 +762,7 @@ fn wire__crate__api__centering__api_center_on_target_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_clear_device_image_impl(
+fn wire__crate__api__imaging__exposure__api_clear_device_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
 ) {
@@ -783,7 +778,8 @@ fn wire__crate__api__imaging__api_clear_device_image_impl(
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
                         let output_ok =
-                            crate::api::imaging::api_clear_device_image(api_device_id).await?;
+                            crate::api::imaging::exposure::api_clear_device_image(api_device_id)
+                                .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -814,7 +810,7 @@ fn wire__crate__api__finishing_analyze__api_color_calibrate_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_compute_fits_quality_maps_impl(
+fn wire__crate__api__imaging__quality__api_compute_fits_quality_maps_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     grid_rows: impl CstDecode<u32>,
@@ -837,14 +833,15 @@ fn wire__crate__api__imaging__api_compute_fits_quality_maps_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_compute_fits_quality_maps(
-                            api_file_path,
-                            api_grid_rows,
-                            api_grid_cols,
-                            api_low_clip_adu,
-                            api_high_clip_adu,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::quality::api_compute_fits_quality_maps(
+                                api_file_path,
+                                api_grid_rows,
+                                api_grid_cols,
+                                api_low_clip_adu,
+                                api_high_clip_adu,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -853,7 +850,7 @@ fn wire__crate__api__imaging__api_compute_fits_quality_maps_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_compute_last_capture_quality_maps_impl(
+fn wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     grid_rows: impl CstDecode<u32>,
@@ -876,14 +873,15 @@ fn wire__crate__api__imaging__api_compute_last_capture_quality_maps_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_compute_last_capture_quality_maps(
-                            api_device_id,
-                            api_grid_rows,
-                            api_grid_cols,
-                            api_low_clip_adu,
-                            api_high_clip_adu,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::quality::api_compute_last_capture_quality_maps(
+                                api_device_id,
+                                api_grid_rows,
+                                api_grid_cols,
+                                api_low_clip_adu,
+                                api_high_clip_adu,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -1735,10 +1733,10 @@ fn wire__crate__api__depthlock__api_depthlock_suggest_floor_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_detect_stars_in_file_impl(
+fn wire__crate__api__imaging__stars__api_detect_stars_in_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
-    config: impl CstDecode<Option<crate::api::imaging::StarDetectionConfigApi>>,
+    config: impl CstDecode<Option<crate::api::imaging::stars::StarDetectionConfigApi>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -1752,7 +1750,7 @@ fn wire__crate__api__imaging__api_detect_stars_in_file_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_detect_stars_in_file(
+                        let output_ok = crate::api::imaging::stars::api_detect_stars_in_file(
                             api_file_path,
                             api_config,
                         )
@@ -2443,7 +2441,7 @@ fn wire__crate__api__devices__focuser__api_focuser_move_to_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_generate_fits_thumbnail_impl(
+fn wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     max_size: impl CstDecode<u32>,
@@ -2460,11 +2458,12 @@ fn wire__crate__api__imaging__api_generate_fits_thumbnail_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_generate_fits_thumbnail(
-                            api_file_path,
-                            api_max_size,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::thumbnail::api_generate_fits_thumbnail(
+                                api_file_path,
+                                api_max_size,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -2820,7 +2819,7 @@ fn wire__crate__api__devices__focuser__api_get_focuser_status_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_get_last_image_impl(
+fn wire__crate__api__imaging__exposure__api_get_last_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
 ) {
@@ -2836,7 +2835,8 @@ fn wire__crate__api__imaging__api_get_last_image_impl(
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
                         let output_ok =
-                            crate::api::imaging::api_get_last_image(api_device_id).await?;
+                            crate::api::imaging::exposure::api_get_last_image(api_device_id)
+                                .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -2845,7 +2845,7 @@ fn wire__crate__api__imaging__api_get_last_image_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_get_last_raw_image_data_impl(
+fn wire__crate__api__imaging__exposure__api_get_last_raw_image_data_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
 ) {
@@ -2860,8 +2860,10 @@ fn wire__crate__api__imaging__api_get_last_raw_image_data_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::imaging::api_get_last_raw_image_data(api_device_id).await?;
+                        let output_ok = crate::api::imaging::exposure::api_get_last_raw_image_data(
+                            api_device_id,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -3024,7 +3026,7 @@ fn wire__crate__api__devices__environment__api_get_safety_monitor_status_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_get_star_crops_from_last_image_impl(
+fn wire__crate__api__imaging__stars__api_get_star_crops_from_last_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     max_crops: impl CstDecode<u32>,
@@ -3041,11 +3043,12 @@ fn wire__crate__api__imaging__api_get_star_crops_from_last_image_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_get_star_crops_from_last_image(
-                            api_device_id,
-                            api_max_crops,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::stars::api_get_star_crops_from_last_image(
+                                api_device_id,
+                                api_max_crops,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -4278,35 +4281,16 @@ fn wire__crate__api__phd2__api_phd2_set_exposure_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_plan_focuser_backlash_calibration_impl(
+fn wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     config_json: impl CstDecode<String>,
     center_position: impl CstDecode<i32>,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_plan_focuser_backlash_calibration",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_config_json = config_json.cst_decode();
-            let api_center_position = center_position.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok = crate::api::imaging::api_plan_focuser_backlash_calibration(
-                            api_config_json,
-                            api_center_position,
-                        )
-                        .await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_plan_focuser_backlash_calibration", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_config_json = config_json.cst_decode();let api_center_position = center_position.cst_decode(); move |context| async move {
+                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
+                         let output_ok = crate::api::imaging::focuser_backlash::api_plan_focuser_backlash_calibration(api_config_json, api_center_position).await?;   Ok(output_ok)
+                    })().await)
+                } })
 }
 fn wire__crate__api__plate_solve__api_plate_solve_blind_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -4507,7 +4491,7 @@ fn wire__crate__api__target_scoring__api_rank_scheduler_targets_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_read_fits_file_impl(
+fn wire__crate__api__imaging__frame_read__api_read_fits_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
 ) {
@@ -4523,7 +4507,8 @@ fn wire__crate__api__imaging__api_read_fits_file_impl(
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
                         let output_ok =
-                            crate::api::imaging::api_read_fits_file(api_file_path).await?;
+                            crate::api::imaging::frame_read::api_read_fits_file(api_file_path)
+                                .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -4532,7 +4517,7 @@ fn wire__crate__api__imaging__api_read_fits_file_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_read_fits_linear_data_impl(
+fn wire__crate__api__imaging__frame_read__api_read_fits_linear_data_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
 ) {
@@ -4547,8 +4532,10 @@ fn wire__crate__api__imaging__api_read_fits_linear_data_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::imaging::api_read_fits_linear_data(api_file_path).await?;
+                        let output_ok = crate::api::imaging::frame_read::api_read_fits_linear_data(
+                            api_file_path,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -4557,7 +4544,7 @@ fn wire__crate__api__imaging__api_read_fits_linear_data_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_read_frame_cutouts_impl(
+fn wire__crate__api__imaging__frame_read__api_read_frame_cutouts_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     centers_x: impl CstDecode<Vec<i32>>,
@@ -4578,7 +4565,7 @@ fn wire__crate__api__imaging__api_read_frame_cutouts_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_read_frame_cutouts(
+                        let output_ok = crate::api::imaging::frame_read::api_read_frame_cutouts(
                             api_file_path,
                             api_centers_x,
                             api_centers_y,
@@ -4809,11 +4796,11 @@ fn wire__crate__api__devices__rotator__api_rotator_sync_to_pa_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_run_autofocus_impl(
+fn wire__crate__api__imaging__autofocus__api_run_autofocus_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     camera_id: impl CstDecode<String>,
-    config: impl CstDecode<crate::api::imaging::AutofocusConfigApi>,
+    config: impl CstDecode<crate::api::imaging::autofocus::AutofocusConfigApi>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -4828,7 +4815,7 @@ fn wire__crate__api__imaging__api_run_autofocus_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_run_autofocus(
+                        let output_ok = crate::api::imaging::autofocus::api_run_autofocus(
                             api_device_id,
                             api_camera_id,
                             api_config,
@@ -4842,44 +4829,23 @@ fn wire__crate__api__imaging__api_run_autofocus_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_run_focuser_backlash_calibration_impl(
+fn wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     camera_id: impl CstDecode<String>,
     config_json: impl CstDecode<String>,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_run_focuser_backlash_calibration",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_device_id = device_id.cst_decode();
-            let api_camera_id = camera_id.cst_decode();
-            let api_config_json = config_json.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok = crate::api::imaging::api_run_focuser_backlash_calibration(
-                            api_device_id,
-                            api_camera_id,
-                            api_config_json,
-                        )
-                        .await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_run_focuser_backlash_calibration", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_device_id = device_id.cst_decode();let api_camera_id = camera_id.cst_decode();let api_config_json = config_json.cst_decode(); move |context| async move {
+                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
+                         let output_ok = crate::api::imaging::focuser_backlash::api_run_focuser_backlash_calibration(api_device_id, api_camera_id, api_config_json).await?;   Ok(output_ok)
+                    })().await)
+                } })
 }
-fn wire__crate__api__imaging__api_save_fits_from_last_capture_impl(
+fn wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
     file_path: impl CstDecode<String>,
-    header_data: impl CstDecode<crate::api::imaging::FitsWriteHeader>,
+    header_data: impl CstDecode<crate::api::imaging::frame_save::FitsWriteHeader>,
     keep_camera_file: impl CstDecode<bool>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -4896,13 +4862,14 @@ fn wire__crate__api__imaging__api_save_fits_from_last_capture_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_save_fits_from_last_capture(
-                            api_device_id,
-                            api_file_path,
-                            api_header_data,
-                            api_keep_camera_file,
-                        )
-                        .await?;
+                        let output_ok =
+                            crate::api::imaging::frame_save::api_save_fits_from_last_capture(
+                                api_device_id,
+                                api_file_path,
+                                api_header_data,
+                                api_keep_camera_file,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -4933,7 +4900,7 @@ fn wire__crate__api__post_session__entrypoints__api_save_fits_master_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_save_png_file_impl(
+fn wire__crate__api__imaging__raster_save__api_save_png_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     width: impl CstDecode<u32>,
@@ -4954,7 +4921,7 @@ fn wire__crate__api__imaging__api_save_png_file_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_save_png_file(
+                        let output_ok = crate::api::imaging::raster_save::api_save_png_file(
                             api_file_path,
                             api_width,
                             api_height,
@@ -4987,7 +4954,7 @@ fn wire__crate__api__storage__api_save_profile_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_save_rgba_jpeg_file_impl(
+fn wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     width: impl CstDecode<u32>,
@@ -5010,7 +4977,7 @@ fn wire__crate__api__imaging__api_save_rgba_jpeg_file_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_save_rgba_jpeg_file(
+                        let output_ok = crate::api::imaging::raster_save::api_save_rgba_jpeg_file(
                             api_file_path,
                             api_width,
                             api_height,
@@ -5026,7 +4993,7 @@ fn wire__crate__api__imaging__api_save_rgba_jpeg_file_impl(
         },
     )
 }
-fn wire__crate__api__imaging__api_save_rgba_png_file_impl(
+fn wire__crate__api__imaging__raster_save__api_save_rgba_png_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
     width: impl CstDecode<u32>,
@@ -5047,7 +5014,7 @@ fn wire__crate__api__imaging__api_save_rgba_png_file_impl(
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok = crate::api::imaging::api_save_rgba_png_file(
+                        let output_ok = crate::api::imaging::raster_save::api_save_rgba_png_file(
                             api_file_path,
                             api_width,
                             api_height,
@@ -6217,29 +6184,6 @@ fn wire__crate__api__live_stacking__api_stacking_frame_count_impl(
                     Result::<_, ()>::Ok(crate::api::live_stacking::api_stacking_frame_count())?;
                 Ok(output_ok)
             })())
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_get_events_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_get_events",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_filter_key = filter_key.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok(
-                        crate::api::live_stacking::api_stacking_get_events(api_filter_key),
-                    )?;
-                    Ok(output_ok)
-                })())
-            }
         },
     )
 }
@@ -7500,7 +7444,7 @@ fn wire__crate__api__devices__camera__set_camera_offset_impl(
         },
     )
 }
-fn wire__crate__api__imaging__star_detection_config_api_default_impl(
+fn wire__crate__api__imaging__stars__star_detection_config_api_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
@@ -7513,7 +7457,7 @@ fn wire__crate__api__imaging__star_detection_config_api_default_impl(
             move |context| {
                 transform_result_dco::<_, _, ()>((move || {
                     let output_ok = Result::<_, ()>::Ok(
-                        crate::api::imaging::StarDetectionConfigApi::default(),
+                        crate::api::imaging::stars::StarDetectionConfigApi::default(),
                     )?;
                     Ok(output_ok)
                 })())
@@ -7969,14 +7913,14 @@ impl SseDecode for crate::api::depthlock::ApiAcquisitionSettings {
     }
 }
 
-impl SseDecode for crate::api::imaging::ApiCalibratedPixels {
+impl SseDecode for crate::api::imaging::calibration::ApiCalibratedPixels {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_data = <Vec<u16>>::sse_decode(deserializer);
         let mut var_pedestal = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::ApiCalibratedPixels {
+        return crate::api::imaging::calibration::ApiCalibratedPixels {
             width: var_width,
             height: var_height,
             data: var_data,
@@ -8733,7 +8677,7 @@ impl SseDecode for crate::api::target_scoring::ApiTargetScoreNow {
     }
 }
 
-impl SseDecode for crate::api::imaging::AutofocusConfigApi {
+impl SseDecode for crate::api::imaging::autofocus::AutofocusConfigApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_exposureTime = <f64>::sse_decode(deserializer);
@@ -8755,7 +8699,7 @@ impl SseDecode for crate::api::imaging::AutofocusConfigApi {
         let mut var_backlashOut = <i32>::sse_decode(deserializer);
         let mut var_measuredBacklashIn = <Option<i32>>::sse_decode(deserializer);
         let mut var_failureHfrToleranceRatio = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::AutofocusConfigApi {
+        return crate::api::imaging::autofocus::AutofocusConfigApi {
             exposure_time: var_exposureTime,
             step_size: var_stepSize,
             steps_out: var_stepsOut,
@@ -8779,19 +8723,19 @@ impl SseDecode for crate::api::imaging::AutofocusConfigApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::AutofocusResultApi {
+impl SseDecode for crate::api::imaging::autofocus::AutofocusResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_bestPosition = <i32>::sse_decode(deserializer);
         let mut var_bestHfr = <f64>::sse_decode(deserializer);
         let mut var_focusData =
-            <Vec<crate::api::imaging::FocusDataPoint>>::sse_decode(deserializer);
+            <Vec<crate::api::imaging::autofocus::FocusDataPoint>>::sse_decode(deserializer);
         let mut var_method = <String>::sse_decode(deserializer);
         let mut var_temperature = <Option<f64>>::sse_decode(deserializer);
         let mut var_timestamp = <i64>::sse_decode(deserializer);
         let mut var_curveFitQuality = <f64>::sse_decode(deserializer);
         let mut var_backlashApplied = <bool>::sse_decode(deserializer);
-        return crate::api::imaging::AutofocusResultApi {
+        return crate::api::imaging::autofocus::AutofocusResultApi {
             best_position: var_bestPosition,
             best_hfr: var_bestHfr,
             focus_data: var_focusData,
@@ -9011,18 +8955,19 @@ impl SseDecode for crate::device::CameraStatus {
     }
 }
 
-impl SseDecode for crate::api::imaging::CapturedImageResult {
+impl SseDecode for crate::api::imaging::exposure::CapturedImageResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_displayData = <Vec<u8>>::sse_decode(deserializer);
         let mut var_histogram = <Vec<u32>>::sse_decode(deserializer);
-        let mut var_stats = <crate::api::imaging::ImageStatsResult>::sse_decode(deserializer);
+        let mut var_stats =
+            <crate::api::imaging::exposure::ImageStatsResult>::sse_decode(deserializer);
         let mut var_exposureTime = <f64>::sse_decode(deserializer);
         let mut var_timestamp = <String>::sse_decode(deserializer);
         let mut var_isColor = <bool>::sse_decode(deserializer);
-        return crate::api::imaging::CapturedImageResult {
+        return crate::api::imaging::exposure::CapturedImageResult {
             width: var_width,
             height: var_height,
             display_data: var_displayData,
@@ -9214,7 +9159,7 @@ impl SseDecode for crate::event::depthlock_events::DepthLockEvent {
     }
 }
 
-impl SseDecode for crate::api::imaging::DetectedStarInfo {
+impl SseDecode for crate::api::imaging::stars::DetectedStarInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_x = <f64>::sse_decode(deserializer);
@@ -9227,7 +9172,7 @@ impl SseDecode for crate::api::imaging::DetectedStarInfo {
         let mut var_snr = <f64>::sse_decode(deserializer);
         let mut var_eccentricity = <f64>::sse_decode(deserializer);
         let mut var_sharpness = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::DetectedStarInfo {
+        return crate::api::imaging::stars::DetectedStarInfo {
             x: var_x,
             y: var_y,
             flux: var_flux,
@@ -9975,7 +9920,7 @@ impl SseDecode for crate::device::FilterWheelStatus {
     }
 }
 
-impl SseDecode for crate::api::imaging::FitsLinearReadResult {
+impl SseDecode for crate::api::imaging::frame_read::FitsLinearReadResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_width = <u32>::sse_decode(deserializer);
@@ -9989,7 +9934,7 @@ impl SseDecode for crate::api::imaging::FitsLinearReadResult {
         let mut var_dec = <Option<f64>>::sse_decode(deserializer);
         let mut var_dateObs = <Option<String>>::sse_decode(deserializer);
         let mut var_bayerPattern = <Option<String>>::sse_decode(deserializer);
-        return crate::api::imaging::FitsLinearReadResult {
+        return crate::api::imaging::frame_read::FitsLinearReadResult {
             width: var_width,
             height: var_height,
             bitpix: var_bitpix,
@@ -10005,7 +9950,7 @@ impl SseDecode for crate::api::imaging::FitsLinearReadResult {
     }
 }
 
-impl SseDecode for crate::api::imaging::FitsReadResult {
+impl SseDecode for crate::api::imaging::frame_read::FitsReadResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_width = <u32>::sse_decode(deserializer);
@@ -10013,7 +9958,8 @@ impl SseDecode for crate::api::imaging::FitsReadResult {
         let mut var_bitpix = <i32>::sse_decode(deserializer);
         let mut var_displayData = <Vec<u8>>::sse_decode(deserializer);
         let mut var_histogram = <Vec<u32>>::sse_decode(deserializer);
-        let mut var_stats = <crate::api::imaging::ImageStatsResult>::sse_decode(deserializer);
+        let mut var_stats =
+            <crate::api::imaging::exposure::ImageStatsResult>::sse_decode(deserializer);
         let mut var_objectName = <Option<String>>::sse_decode(deserializer);
         let mut var_exposureTime = <Option<f64>>::sse_decode(deserializer);
         let mut var_filter = <Option<String>>::sse_decode(deserializer);
@@ -10021,7 +9967,7 @@ impl SseDecode for crate::api::imaging::FitsReadResult {
         let mut var_dec = <Option<f64>>::sse_decode(deserializer);
         let mut var_dateObs = <Option<String>>::sse_decode(deserializer);
         let mut var_bayerPattern = <Option<String>>::sse_decode(deserializer);
-        return crate::api::imaging::FitsReadResult {
+        return crate::api::imaging::frame_read::FitsReadResult {
             width: var_width,
             height: var_height,
             bitpix: var_bitpix,
@@ -10039,7 +9985,7 @@ impl SseDecode for crate::api::imaging::FitsReadResult {
     }
 }
 
-impl SseDecode for crate::api::imaging::FitsWriteHeader {
+impl SseDecode for crate::api::imaging::frame_save::FitsWriteHeader {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_objectName = <Option<String>>::sse_decode(deserializer);
@@ -10062,7 +10008,7 @@ impl SseDecode for crate::api::imaging::FitsWriteHeader {
         let mut var_focuserId = <Option<String>>::sse_decode(deserializer);
         let mut var_filterWheelId = <Option<String>>::sse_decode(deserializer);
         let mut var_rotatorId = <Option<String>>::sse_decode(deserializer);
-        return crate::api::imaging::FitsWriteHeader {
+        return crate::api::imaging::frame_save::FitsWriteHeader {
             object_name: var_objectName,
             exposure_time: var_exposureTime,
             frame_type: var_frameType,
@@ -10101,14 +10047,14 @@ impl SseDecode for crate::event::sequencer::FlipOutcome {
     }
 }
 
-impl SseDecode for crate::api::imaging::FocusDataPoint {
+impl SseDecode for crate::api::imaging::autofocus::FocusDataPoint {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_position = <i32>::sse_decode(deserializer);
         let mut var_hfr = <f64>::sse_decode(deserializer);
         let mut var_fwhm = <Option<f64>>::sse_decode(deserializer);
         let mut var_starCount = <u32>::sse_decode(deserializer);
-        return crate::api::imaging::FocusDataPoint {
+        return crate::api::imaging::autofocus::FocusDataPoint {
             position: var_position,
             hfr: var_hfr,
             fwhm: var_fwhm,
@@ -10571,7 +10517,7 @@ impl SseDecode for i64 {
     }
 }
 
-impl SseDecode for crate::api::imaging::ImageStatsResult {
+impl SseDecode for crate::api::imaging::exposure::ImageStatsResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_min = <f64>::sse_decode(deserializer);
@@ -10583,7 +10529,7 @@ impl SseDecode for crate::api::imaging::ImageStatsResult {
         let mut var_eccentricity = <Option<f64>>::sse_decode(deserializer);
         let mut var_fwhm = <Option<f64>>::sse_decode(deserializer);
         let mut var_starCount = <u32>::sse_decode(deserializer);
-        return crate::api::imaging::ImageStatsResult {
+        return crate::api::imaging::exposure::ImageStatsResult {
             min: var_min,
             max: var_max,
             mean: var_mean,
@@ -10796,20 +10742,6 @@ impl SseDecode for Vec<crate::api::live_stacking::ApiLiveStackFilterSummary> {
     }
 }
 
-impl SseDecode for Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(
-                <crate::api::live_stacking::ApiLiveStackFrameEvent>::sse_decode(deserializer),
-            );
-        }
-        return ans_;
-    }
-}
-
 impl SseDecode for Vec<crate::api::target_scoring::ApiNightScore> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10864,13 +10796,13 @@ impl SseDecode for Vec<crate::api::target_scoring::ApiTargetScoreNow> {
     }
 }
 
-impl SseDecode for Vec<crate::api::imaging::DetectedStarInfo> {
+impl SseDecode for Vec<crate::api::imaging::stars::DetectedStarInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::imaging::DetectedStarInfo>::sse_decode(
+            ans_.push(<crate::api::imaging::stars::DetectedStarInfo>::sse_decode(
                 deserializer,
             ));
         }
@@ -10914,15 +10846,13 @@ impl SseDecode for Vec<crate::state::EquipmentProfile> {
     }
 }
 
-impl SseDecode for Vec<crate::api::imaging::FocusDataPoint> {
+impl SseDecode for Vec<crate::api::imaging::autofocus::FocusDataPoint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::imaging::FocusDataPoint>::sse_decode(
-                deserializer,
-            ));
+            ans_.push(<crate::api::imaging::autofocus::FocusDataPoint>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -11030,15 +10960,15 @@ impl SseDecode for Vec<u8> {
     }
 }
 
-impl SseDecode for Vec<crate::api::imaging::QualityTileMetricApi> {
+impl SseDecode for Vec<crate::api::imaging::quality::QualityTileMetricApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::imaging::QualityTileMetricApi>::sse_decode(
-                deserializer,
-            ));
+            ans_.push(
+                <crate::api::imaging::quality::QualityTileMetricApi>::sse_decode(deserializer),
+            );
         }
         return ans_;
     }
@@ -11146,13 +11076,15 @@ impl SseDecode for Vec<crate::event::sequencer::SchedulerScoreEntry> {
     }
 }
 
-impl SseDecode for Vec<crate::api::imaging::StarCropApi> {
+impl SseDecode for Vec<crate::api::imaging::stars::StarCropApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::imaging::StarCropApi>::sse_decode(deserializer));
+            ans_.push(<crate::api::imaging::stars::StarCropApi>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -11196,7 +11128,7 @@ impl SseDecode for Vec<crate::device::TrackingRate> {
     }
 }
 
-impl SseDecode for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+impl SseDecode for crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_nodeId = <String>::sse_decode(deserializer);
@@ -11209,7 +11141,7 @@ impl SseDecode for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot 
         let mut var_thumbnailHeight = <u32>::sse_decode(deserializer);
         let mut var_maxFramesToStack = <u32>::sse_decode(deserializer);
         let mut var_activatedAtUnixMillis = <i64>::sse_decode(deserializer);
-        return crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+        return crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
             node_id: var_nodeId,
             mode: var_mode,
             stack_method: var_stackMethod,
@@ -11711,12 +11643,12 @@ impl SseDecode for Option<i64> {
     }
 }
 
-impl SseDecode for Option<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot> {
+impl SseDecode for Option<crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(
-                <crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>::sse_decode(
+                <crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot>::sse_decode(
                     deserializer,
                 ),
             );
@@ -11839,13 +11771,13 @@ impl SseDecode for Option<crate::device_capabilities::types::ShutterStatus> {
     }
 }
 
-impl SseDecode for Option<crate::api::imaging::StarDetectionConfigApi> {
+impl SseDecode for Option<crate::api::imaging::stars::StarDetectionConfigApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::imaging::StarDetectionConfigApi>::sse_decode(
-                deserializer,
-            ));
+            return Some(
+                <crate::api::imaging::stars::StarDetectionConfigApi>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -12090,7 +12022,7 @@ impl SseDecode for crate::api::diagnostics::QhyDiscoveryStatus {
     }
 }
 
-impl SseDecode for crate::api::imaging::QualityFrameMetricsApi {
+impl SseDecode for crate::api::imaging::quality::QualityFrameMetricsApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_median = <f64>::sse_decode(deserializer);
@@ -12108,7 +12040,7 @@ impl SseDecode for crate::api::imaging::QualityFrameMetricsApi {
         let mut var_gradientY = <f64>::sse_decode(deserializer);
         let mut var_processingTier = <String>::sse_decode(deserializer);
         let mut var_processingMs = <u32>::sse_decode(deserializer);
-        return crate::api::imaging::QualityFrameMetricsApi {
+        return crate::api::imaging::quality::QualityFrameMetricsApi {
             median: var_median,
             mean: var_mean,
             std_dev: var_stdDev,
@@ -12128,20 +12060,21 @@ impl SseDecode for crate::api::imaging::QualityFrameMetricsApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::QualityMapsResultApi {
+impl SseDecode for crate::api::imaging::quality::QualityMapsResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_frame = <crate::api::imaging::QualityFrameMetricsApi>::sse_decode(deserializer);
+        let mut var_frame =
+            <crate::api::imaging::quality::QualityFrameMetricsApi>::sse_decode(deserializer);
         let mut var_tiles =
-            <Vec<crate::api::imaging::QualityTileMetricApi>>::sse_decode(deserializer);
-        return crate::api::imaging::QualityMapsResultApi {
+            <Vec<crate::api::imaging::quality::QualityTileMetricApi>>::sse_decode(deserializer);
+        return crate::api::imaging::quality::QualityMapsResultApi {
             frame: var_frame,
             tiles: var_tiles,
         };
     }
 }
 
-impl SseDecode for crate::api::imaging::QualityTileMetricApi {
+impl SseDecode for crate::api::imaging::quality::QualityTileMetricApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_layerType = <String>::sse_decode(deserializer);
@@ -12153,7 +12086,7 @@ impl SseDecode for crate::api::imaging::QualityTileMetricApi {
         let mut var_p50 = <f64>::sse_decode(deserializer);
         let mut var_p95 = <f64>::sse_decode(deserializer);
         let mut var_auxValue = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::QualityTileMetricApi {
+        return crate::api::imaging::quality::QualityTileMetricApi {
             layer_type: var_layerType,
             tile_row: var_tileRow,
             tile_col: var_tileCol,
@@ -13566,7 +13499,7 @@ impl SseDecode for crate::event::bus::SkotiqEvent {
     }
 }
 
-impl SseDecode for crate::api::imaging::StarCropApi {
+impl SseDecode for crate::api::imaging::stars::StarCropApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_pixelsBase64 = <String>::sse_decode(deserializer);
@@ -13574,7 +13507,7 @@ impl SseDecode for crate::api::imaging::StarCropApi {
         let mut var_height = <u32>::sse_decode(deserializer);
         let mut var_hfr = <f64>::sse_decode(deserializer);
         let mut var_snr = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::StarCropApi {
+        return crate::api::imaging::stars::StarCropApi {
             pixels_base64: var_pixelsBase64,
             width: var_width,
             height: var_height,
@@ -13584,7 +13517,7 @@ impl SseDecode for crate::api::imaging::StarCropApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::StarDetectionConfigApi {
+impl SseDecode for crate::api::imaging::stars::StarDetectionConfigApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_detectionSigma = <f64>::sse_decode(deserializer);
@@ -13596,7 +13529,7 @@ impl SseDecode for crate::api::imaging::StarDetectionConfigApi {
         let mut var_minHfr = <Option<f64>>::sse_decode(deserializer);
         let mut var_minSnr = <Option<f64>>::sse_decode(deserializer);
         let mut var_maxSharpness = <Option<f64>>::sse_decode(deserializer);
-        return crate::api::imaging::StarDetectionConfigApi {
+        return crate::api::imaging::stars::StarDetectionConfigApi {
             detection_sigma: var_detectionSigma,
             min_area: var_minArea,
             max_area: var_maxArea,
@@ -13610,10 +13543,11 @@ impl SseDecode for crate::api::imaging::StarDetectionConfigApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::StarDetectionResultApi {
+impl SseDecode for crate::api::imaging::stars::StarDetectionResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_stars = <Vec<crate::api::imaging::DetectedStarInfo>>::sse_decode(deserializer);
+        let mut var_stars =
+            <Vec<crate::api::imaging::stars::DetectedStarInfo>>::sse_decode(deserializer);
         let mut var_starCount = <u32>::sse_decode(deserializer);
         let mut var_medianHfr = <f64>::sse_decode(deserializer);
         let mut var_medianFwhm = <f64>::sse_decode(deserializer);
@@ -13621,7 +13555,7 @@ impl SseDecode for crate::api::imaging::StarDetectionResultApi {
         let mut var_medianEccentricity = <Option<f64>>::sse_decode(deserializer);
         let mut var_background = <f64>::sse_decode(deserializer);
         let mut var_noise = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::StarDetectionResultApi {
+        return crate::api::imaging::stars::StarDetectionResultApi {
             stars: var_stars,
             star_count: var_starCount,
             median_hfr: var_medianHfr,
@@ -13634,13 +13568,13 @@ impl SseDecode for crate::api::imaging::StarDetectionResultApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::StretchParamsApi {
+impl SseDecode for crate::api::imaging::stretch::StretchParamsApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_shadows = <f64>::sse_decode(deserializer);
         let mut var_highlights = <f64>::sse_decode(deserializer);
         let mut var_midtones = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::StretchParamsApi {
+        return crate::api::imaging::stretch::StretchParamsApi {
             shadows: var_shadows,
             highlights: var_highlights,
             midtones: var_midtones,
@@ -13930,7 +13864,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::depthlock::ApiAcquisitionSett
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::ApiCalibratedPixels {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::calibration::ApiCalibratedPixels {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.width.into_into_dart().into_dart(),
@@ -13942,13 +13876,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::ApiCalibratedPixels 
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::ApiCalibratedPixels
+    for crate::api::imaging::calibration::ApiCalibratedPixels
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::ApiCalibratedPixels>
-    for crate::api::imaging::ApiCalibratedPixels
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::calibration::ApiCalibratedPixels>
+    for crate::api::imaging::calibration::ApiCalibratedPixels
 {
-    fn into_into_dart(self) -> crate::api::imaging::ApiCalibratedPixels {
+    fn into_into_dart(self) -> crate::api::imaging::calibration::ApiCalibratedPixels {
         self
     }
 }
@@ -14775,7 +14709,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiTargetScor
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::AutofocusConfigApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::autofocus::AutofocusConfigApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.exposure_time.into_into_dart().into_dart(),
@@ -14804,18 +14738,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::AutofocusConfigApi {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::AutofocusConfigApi
+    for crate::api::imaging::autofocus::AutofocusConfigApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::AutofocusConfigApi>
-    for crate::api::imaging::AutofocusConfigApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::autofocus::AutofocusConfigApi>
+    for crate::api::imaging::autofocus::AutofocusConfigApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::AutofocusConfigApi {
+    fn into_into_dart(self) -> crate::api::imaging::autofocus::AutofocusConfigApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::AutofocusResultApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::autofocus::AutofocusResultApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.best_position.into_into_dart().into_dart(),
@@ -14831,13 +14765,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::AutofocusResultApi {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::AutofocusResultApi
+    for crate::api::imaging::autofocus::AutofocusResultApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::AutofocusResultApi>
-    for crate::api::imaging::AutofocusResultApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::autofocus::AutofocusResultApi>
+    for crate::api::imaging::autofocus::AutofocusResultApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::AutofocusResultApi {
+    fn into_into_dart(self) -> crate::api::imaging::autofocus::AutofocusResultApi {
         self
     }
 }
@@ -15032,7 +14966,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::CameraStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::CapturedImageResult {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::exposure::CapturedImageResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.width.into_into_dart().into_dart(),
@@ -15048,13 +14982,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::CapturedImageResult 
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::CapturedImageResult
+    for crate::api::imaging::exposure::CapturedImageResult
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::CapturedImageResult>
-    for crate::api::imaging::CapturedImageResult
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::exposure::CapturedImageResult>
+    for crate::api::imaging::exposure::CapturedImageResult
 {
-    fn into_into_dart(self) -> crate::api::imaging::CapturedImageResult {
+    fn into_into_dart(self) -> crate::api::imaging::exposure::CapturedImageResult {
         self
     }
 }
@@ -15273,7 +15207,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::depthlock_events::DepthLock
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::DetectedStarInfo {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::stars::DetectedStarInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.x.into_into_dart().into_dart(),
@@ -15291,13 +15225,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::DetectedStarInfo {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::DetectedStarInfo
+    for crate::api::imaging::stars::DetectedStarInfo
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::DetectedStarInfo>
-    for crate::api::imaging::DetectedStarInfo
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stars::DetectedStarInfo>
+    for crate::api::imaging::stars::DetectedStarInfo
 {
-    fn into_into_dart(self) -> crate::api::imaging::DetectedStarInfo {
+    fn into_into_dart(self) -> crate::api::imaging::stars::DetectedStarInfo {
         self
     }
 }
@@ -16001,7 +15935,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::FilterWheelStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsLinearReadResult {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::frame_read::FitsLinearReadResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.width.into_into_dart().into_dart(),
@@ -16020,18 +15954,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsLinearReadResult
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::FitsLinearReadResult
+    for crate::api::imaging::frame_read::FitsLinearReadResult
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::FitsLinearReadResult>
-    for crate::api::imaging::FitsLinearReadResult
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::frame_read::FitsLinearReadResult>
+    for crate::api::imaging::frame_read::FitsLinearReadResult
 {
-    fn into_into_dart(self) -> crate::api::imaging::FitsLinearReadResult {
+    fn into_into_dart(self) -> crate::api::imaging::frame_read::FitsLinearReadResult {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsReadResult {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::frame_read::FitsReadResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.width.into_into_dart().into_dart(),
@@ -16052,18 +15986,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsReadResult {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::FitsReadResult
+    for crate::api::imaging::frame_read::FitsReadResult
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::FitsReadResult>
-    for crate::api::imaging::FitsReadResult
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::frame_read::FitsReadResult>
+    for crate::api::imaging::frame_read::FitsReadResult
 {
-    fn into_into_dart(self) -> crate::api::imaging::FitsReadResult {
+    fn into_into_dart(self) -> crate::api::imaging::frame_read::FitsReadResult {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsWriteHeader {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::frame_save::FitsWriteHeader {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.object_name.into_into_dart().into_dart(),
@@ -16091,13 +16025,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::FitsWriteHeader {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::FitsWriteHeader
+    for crate::api::imaging::frame_save::FitsWriteHeader
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::FitsWriteHeader>
-    for crate::api::imaging::FitsWriteHeader
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::frame_save::FitsWriteHeader>
+    for crate::api::imaging::frame_save::FitsWriteHeader
 {
-    fn into_into_dart(self) -> crate::api::imaging::FitsWriteHeader {
+    fn into_into_dart(self) -> crate::api::imaging::frame_save::FitsWriteHeader {
         self
     }
 }
@@ -16125,7 +16059,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::sequencer::FlipOutcome>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::FocusDataPoint {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::autofocus::FocusDataPoint {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.position.into_into_dart().into_dart(),
@@ -16137,13 +16071,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::FocusDataPoint {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::FocusDataPoint
+    for crate::api::imaging::autofocus::FocusDataPoint
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::FocusDataPoint>
-    for crate::api::imaging::FocusDataPoint
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::autofocus::FocusDataPoint>
+    for crate::api::imaging::autofocus::FocusDataPoint
 {
-    fn into_into_dart(self) -> crate::api::imaging::FocusDataPoint {
+    fn into_into_dart(self) -> crate::api::imaging::autofocus::FocusDataPoint {
         self
     }
 }
@@ -16588,7 +16522,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::init::HostPaths>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::ImageStatsResult {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::exposure::ImageStatsResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.min.into_into_dart().into_dart(),
@@ -16605,13 +16539,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::ImageStatsResult {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::ImageStatsResult
+    for crate::api::imaging::exposure::ImageStatsResult
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::ImageStatsResult>
-    for crate::api::imaging::ImageStatsResult
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::exposure::ImageStatsResult>
+    for crate::api::imaging::exposure::ImageStatsResult
 {
-    fn into_into_dart(self) -> crate::api::imaging::ImageStatsResult {
+    fn into_into_dart(self) -> crate::api::imaging::exposure::ImageStatsResult {
         self
     }
 }
@@ -16747,7 +16681,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::imaging::ImagingEvent>
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
-    for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot
+    for crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16766,13 +16700,15 @@ impl flutter_rust_bridge::IntoDart
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot
+    for crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>
-    for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot,
+    > for crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot
 {
-    fn into_into_dart(self) -> crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+    fn into_into_dart(self) -> crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
         self
     }
 }
@@ -17306,7 +17242,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::diagnostics::QhyDiscoveryStat
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityFrameMetricsApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::quality::QualityFrameMetricsApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.median.into_into_dart().into_dart(),
@@ -17329,18 +17265,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityFrameMetricsA
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::QualityFrameMetricsApi
+    for crate::api::imaging::quality::QualityFrameMetricsApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::QualityFrameMetricsApi>
-    for crate::api::imaging::QualityFrameMetricsApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::quality::QualityFrameMetricsApi>
+    for crate::api::imaging::quality::QualityFrameMetricsApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::QualityFrameMetricsApi {
+    fn into_into_dart(self) -> crate::api::imaging::quality::QualityFrameMetricsApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityMapsResultApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::quality::QualityMapsResultApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.frame.into_into_dart().into_dart(),
@@ -17350,18 +17286,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityMapsResultApi
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::QualityMapsResultApi
+    for crate::api::imaging::quality::QualityMapsResultApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::QualityMapsResultApi>
-    for crate::api::imaging::QualityMapsResultApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::quality::QualityMapsResultApi>
+    for crate::api::imaging::quality::QualityMapsResultApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::QualityMapsResultApi {
+    fn into_into_dart(self) -> crate::api::imaging::quality::QualityMapsResultApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityTileMetricApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::quality::QualityTileMetricApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.layer_type.into_into_dart().into_dart(),
@@ -17378,13 +17314,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::QualityTileMetricApi
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::QualityTileMetricApi
+    for crate::api::imaging::quality::QualityTileMetricApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::QualityTileMetricApi>
-    for crate::api::imaging::QualityTileMetricApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::quality::QualityTileMetricApi>
+    for crate::api::imaging::quality::QualityTileMetricApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::QualityTileMetricApi {
+    fn into_into_dart(self) -> crate::api::imaging::quality::QualityTileMetricApi {
         self
     }
 }
@@ -18788,7 +18724,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::bus::SkotiqEvent>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarCropApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::stars::StarCropApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.pixels_base64.into_into_dart().into_dart(),
@@ -18801,18 +18737,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarCropApi {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::StarCropApi
+    for crate::api::imaging::stars::StarCropApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::StarCropApi>
-    for crate::api::imaging::StarCropApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stars::StarCropApi>
+    for crate::api::imaging::stars::StarCropApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::StarCropApi {
+    fn into_into_dart(self) -> crate::api::imaging::stars::StarCropApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarDetectionConfigApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::stars::StarDetectionConfigApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.detection_sigma.into_into_dart().into_dart(),
@@ -18829,18 +18765,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarDetectionConfigA
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::StarDetectionConfigApi
+    for crate::api::imaging::stars::StarDetectionConfigApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::StarDetectionConfigApi>
-    for crate::api::imaging::StarDetectionConfigApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stars::StarDetectionConfigApi>
+    for crate::api::imaging::stars::StarDetectionConfigApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::StarDetectionConfigApi {
+    fn into_into_dart(self) -> crate::api::imaging::stars::StarDetectionConfigApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarDetectionResultApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::stars::StarDetectionResultApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.stars.into_into_dart().into_dart(),
@@ -18856,18 +18792,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::StarDetectionResultA
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::StarDetectionResultApi
+    for crate::api::imaging::stars::StarDetectionResultApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::StarDetectionResultApi>
-    for crate::api::imaging::StarDetectionResultApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stars::StarDetectionResultApi>
+    for crate::api::imaging::stars::StarDetectionResultApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::StarDetectionResultApi {
+    fn into_into_dart(self) -> crate::api::imaging::stars::StarDetectionResultApi {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::StretchParamsApi {
+impl flutter_rust_bridge::IntoDart for crate::api::imaging::stretch::StretchParamsApi {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.shadows.into_into_dart().into_dart(),
@@ -18878,13 +18814,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::StretchParamsApi {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::StretchParamsApi
+    for crate::api::imaging::stretch::StretchParamsApi
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::StretchParamsApi>
-    for crate::api::imaging::StretchParamsApi
+impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stretch::StretchParamsApi>
+    for crate::api::imaging::stretch::StretchParamsApi
 {
-    fn into_into_dart(self) -> crate::api::imaging::StretchParamsApi {
+    fn into_into_dart(self) -> crate::api::imaging::stretch::StretchParamsApi {
         self
     }
 }
@@ -19194,7 +19130,7 @@ impl SseEncode for crate::api::depthlock::ApiAcquisitionSettings {
     }
 }
 
-impl SseEncode for crate::api::imaging::ApiCalibratedPixels {
+impl SseEncode for crate::api::imaging::calibration::ApiCalibratedPixels {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.width, serializer);
@@ -19655,7 +19591,7 @@ impl SseEncode for crate::api::target_scoring::ApiTargetScoreNow {
     }
 }
 
-impl SseEncode for crate::api::imaging::AutofocusConfigApi {
+impl SseEncode for crate::api::imaging::autofocus::AutofocusConfigApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.exposure_time, serializer);
@@ -19680,12 +19616,15 @@ impl SseEncode for crate::api::imaging::AutofocusConfigApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::AutofocusResultApi {
+impl SseEncode for crate::api::imaging::autofocus::AutofocusResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.best_position, serializer);
         <f64>::sse_encode(self.best_hfr, serializer);
-        <Vec<crate::api::imaging::FocusDataPoint>>::sse_encode(self.focus_data, serializer);
+        <Vec<crate::api::imaging::autofocus::FocusDataPoint>>::sse_encode(
+            self.focus_data,
+            serializer,
+        );
         <String>::sse_encode(self.method, serializer);
         <Option<f64>>::sse_encode(self.temperature, serializer);
         <i64>::sse_encode(self.timestamp, serializer);
@@ -19833,14 +19772,14 @@ impl SseEncode for crate::device::CameraStatus {
     }
 }
 
-impl SseEncode for crate::api::imaging::CapturedImageResult {
+impl SseEncode for crate::api::imaging::exposure::CapturedImageResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.width, serializer);
         <u32>::sse_encode(self.height, serializer);
         <Vec<u8>>::sse_encode(self.display_data, serializer);
         <Vec<u32>>::sse_encode(self.histogram, serializer);
-        <crate::api::imaging::ImageStatsResult>::sse_encode(self.stats, serializer);
+        <crate::api::imaging::exposure::ImageStatsResult>::sse_encode(self.stats, serializer);
         <f64>::sse_encode(self.exposure_time, serializer);
         <String>::sse_encode(self.timestamp, serializer);
         <bool>::sse_encode(self.is_color, serializer);
@@ -19994,7 +19933,7 @@ impl SseEncode for crate::event::depthlock_events::DepthLockEvent {
     }
 }
 
-impl SseEncode for crate::api::imaging::DetectedStarInfo {
+impl SseEncode for crate::api::imaging::stars::DetectedStarInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.x, serializer);
@@ -20635,7 +20574,7 @@ impl SseEncode for crate::device::FilterWheelStatus {
     }
 }
 
-impl SseEncode for crate::api::imaging::FitsLinearReadResult {
+impl SseEncode for crate::api::imaging::frame_read::FitsLinearReadResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.width, serializer);
@@ -20652,7 +20591,7 @@ impl SseEncode for crate::api::imaging::FitsLinearReadResult {
     }
 }
 
-impl SseEncode for crate::api::imaging::FitsReadResult {
+impl SseEncode for crate::api::imaging::frame_read::FitsReadResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.width, serializer);
@@ -20660,7 +20599,7 @@ impl SseEncode for crate::api::imaging::FitsReadResult {
         <i32>::sse_encode(self.bitpix, serializer);
         <Vec<u8>>::sse_encode(self.display_data, serializer);
         <Vec<u32>>::sse_encode(self.histogram, serializer);
-        <crate::api::imaging::ImageStatsResult>::sse_encode(self.stats, serializer);
+        <crate::api::imaging::exposure::ImageStatsResult>::sse_encode(self.stats, serializer);
         <Option<String>>::sse_encode(self.object_name, serializer);
         <Option<f64>>::sse_encode(self.exposure_time, serializer);
         <Option<String>>::sse_encode(self.filter, serializer);
@@ -20671,7 +20610,7 @@ impl SseEncode for crate::api::imaging::FitsReadResult {
     }
 }
 
-impl SseEncode for crate::api::imaging::FitsWriteHeader {
+impl SseEncode for crate::api::imaging::frame_save::FitsWriteHeader {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.object_name, serializer);
@@ -20715,7 +20654,7 @@ impl SseEncode for crate::event::sequencer::FlipOutcome {
     }
 }
 
-impl SseEncode for crate::api::imaging::FocusDataPoint {
+impl SseEncode for crate::api::imaging::autofocus::FocusDataPoint {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.position, serializer);
@@ -21071,7 +21010,7 @@ impl SseEncode for i64 {
     }
 }
 
-impl SseEncode for crate::api::imaging::ImageStatsResult {
+impl SseEncode for crate::api::imaging::exposure::ImageStatsResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.min, serializer);
@@ -21257,16 +21196,6 @@ impl SseEncode for Vec<crate::api::live_stacking::ApiLiveStackFilterSummary> {
     }
 }
 
-impl SseEncode for Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::live_stacking::ApiLiveStackFrameEvent>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::target_scoring::ApiNightScore> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -21307,12 +21236,12 @@ impl SseEncode for Vec<crate::api::target_scoring::ApiTargetScoreNow> {
     }
 }
 
-impl SseEncode for Vec<crate::api::imaging::DetectedStarInfo> {
+impl SseEncode for Vec<crate::api::imaging::stars::DetectedStarInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::imaging::DetectedStarInfo>::sse_encode(item, serializer);
+            <crate::api::imaging::stars::DetectedStarInfo>::sse_encode(item, serializer);
         }
     }
 }
@@ -21347,12 +21276,12 @@ impl SseEncode for Vec<crate::state::EquipmentProfile> {
     }
 }
 
-impl SseEncode for Vec<crate::api::imaging::FocusDataPoint> {
+impl SseEncode for Vec<crate::api::imaging::autofocus::FocusDataPoint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::imaging::FocusDataPoint>::sse_encode(item, serializer);
+            <crate::api::imaging::autofocus::FocusDataPoint>::sse_encode(item, serializer);
         }
     }
 }
@@ -21437,12 +21366,12 @@ impl SseEncode for Vec<u8> {
     }
 }
 
-impl SseEncode for Vec<crate::api::imaging::QualityTileMetricApi> {
+impl SseEncode for Vec<crate::api::imaging::quality::QualityTileMetricApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::imaging::QualityTileMetricApi>::sse_encode(item, serializer);
+            <crate::api::imaging::quality::QualityTileMetricApi>::sse_encode(item, serializer);
         }
     }
 }
@@ -21527,12 +21456,12 @@ impl SseEncode for Vec<crate::event::sequencer::SchedulerScoreEntry> {
     }
 }
 
-impl SseEncode for Vec<crate::api::imaging::StarCropApi> {
+impl SseEncode for Vec<crate::api::imaging::stars::StarCropApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::imaging::StarCropApi>::sse_encode(item, serializer);
+            <crate::api::imaging::stars::StarCropApi>::sse_encode(item, serializer);
         }
     }
 }
@@ -21567,7 +21496,7 @@ impl SseEncode for Vec<crate::device::TrackingRate> {
     }
 }
 
-impl SseEncode for crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+impl SseEncode for crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.node_id, serializer);
@@ -21932,12 +21861,12 @@ impl SseEncode for Option<i64> {
     }
 }
 
-impl SseEncode for Option<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot> {
+impl SseEncode for Option<crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>::sse_encode(
+            <crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot>::sse_encode(
                 value, serializer,
             );
         }
@@ -22034,12 +21963,12 @@ impl SseEncode for Option<crate::device_capabilities::types::ShutterStatus> {
     }
 }
 
-impl SseEncode for Option<crate::api::imaging::StarDetectionConfigApi> {
+impl SseEncode for Option<crate::api::imaging::stars::StarDetectionConfigApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::api::imaging::StarDetectionConfigApi>::sse_encode(value, serializer);
+            <crate::api::imaging::stars::StarDetectionConfigApi>::sse_encode(value, serializer);
         }
     }
 }
@@ -22212,7 +22141,7 @@ impl SseEncode for crate::api::diagnostics::QhyDiscoveryStatus {
     }
 }
 
-impl SseEncode for crate::api::imaging::QualityFrameMetricsApi {
+impl SseEncode for crate::api::imaging::quality::QualityFrameMetricsApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.median, serializer);
@@ -22233,15 +22162,17 @@ impl SseEncode for crate::api::imaging::QualityFrameMetricsApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::QualityMapsResultApi {
+impl SseEncode for crate::api::imaging::quality::QualityMapsResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::imaging::QualityFrameMetricsApi>::sse_encode(self.frame, serializer);
-        <Vec<crate::api::imaging::QualityTileMetricApi>>::sse_encode(self.tiles, serializer);
+        <crate::api::imaging::quality::QualityFrameMetricsApi>::sse_encode(self.frame, serializer);
+        <Vec<crate::api::imaging::quality::QualityTileMetricApi>>::sse_encode(
+            self.tiles, serializer,
+        );
     }
 }
 
-impl SseEncode for crate::api::imaging::QualityTileMetricApi {
+impl SseEncode for crate::api::imaging::quality::QualityTileMetricApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.layer_type, serializer);
@@ -23502,7 +23433,7 @@ impl SseEncode for crate::event::bus::SkotiqEvent {
     }
 }
 
-impl SseEncode for crate::api::imaging::StarCropApi {
+impl SseEncode for crate::api::imaging::stars::StarCropApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.pixels_base64, serializer);
@@ -23513,7 +23444,7 @@ impl SseEncode for crate::api::imaging::StarCropApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::StarDetectionConfigApi {
+impl SseEncode for crate::api::imaging::stars::StarDetectionConfigApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.detection_sigma, serializer);
@@ -23528,10 +23459,10 @@ impl SseEncode for crate::api::imaging::StarDetectionConfigApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::StarDetectionResultApi {
+impl SseEncode for crate::api::imaging::stars::StarDetectionResultApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<crate::api::imaging::DetectedStarInfo>>::sse_encode(self.stars, serializer);
+        <Vec<crate::api::imaging::stars::DetectedStarInfo>>::sse_encode(self.stars, serializer);
         <u32>::sse_encode(self.star_count, serializer);
         <f64>::sse_encode(self.median_hfr, serializer);
         <f64>::sse_encode(self.median_fwhm, serializer);
@@ -23542,7 +23473,7 @@ impl SseEncode for crate::api::imaging::StarDetectionResultApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::StretchParamsApi {
+impl SseEncode for crate::api::imaging::stretch::StretchParamsApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f64>::sse_encode(self.shadows, serializer);
@@ -23856,10 +23787,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::ApiCalibratedPixels> for wire_cst_api_calibrated_pixels {
+    impl CstDecode<crate::api::imaging::calibration::ApiCalibratedPixels>
+        for wire_cst_api_calibrated_pixels
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::ApiCalibratedPixels {
-            crate::api::imaging::ApiCalibratedPixels {
+        fn cst_decode(self) -> crate::api::imaging::calibration::ApiCalibratedPixels {
+            crate::api::imaging::calibration::ApiCalibratedPixels {
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 data: self.data.cst_decode(),
@@ -24349,10 +24282,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::AutofocusConfigApi> for wire_cst_autofocus_config_api {
+    impl CstDecode<crate::api::imaging::autofocus::AutofocusConfigApi>
+        for wire_cst_autofocus_config_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::AutofocusConfigApi {
-            crate::api::imaging::AutofocusConfigApi {
+        fn cst_decode(self) -> crate::api::imaging::autofocus::AutofocusConfigApi {
+            crate::api::imaging::autofocus::AutofocusConfigApi {
                 exposure_time: self.exposure_time.cst_decode(),
                 step_size: self.step_size.cst_decode(),
                 steps_out: self.steps_out.cst_decode(),
@@ -24375,10 +24310,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::AutofocusResultApi> for wire_cst_autofocus_result_api {
+    impl CstDecode<crate::api::imaging::autofocus::AutofocusResultApi>
+        for wire_cst_autofocus_result_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::AutofocusResultApi {
-            crate::api::imaging::AutofocusResultApi {
+        fn cst_decode(self) -> crate::api::imaging::autofocus::AutofocusResultApi {
+            crate::api::imaging::autofocus::AutofocusResultApi {
                 best_position: self.best_position.cst_decode(),
                 best_hfr: self.best_hfr.cst_decode(),
                 focus_data: self.focus_data.cst_decode(),
@@ -24486,11 +24423,14 @@ mod io {
             CstDecode::<crate::api::target_scoring::ApiScoringWeights>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::api::imaging::AutofocusConfigApi> for *mut wire_cst_autofocus_config_api {
+    impl CstDecode<crate::api::imaging::autofocus::AutofocusConfigApi>
+        for *mut wire_cst_autofocus_config_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::AutofocusConfigApi {
+        fn cst_decode(self) -> crate::api::imaging::autofocus::AutofocusConfigApi {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::imaging::AutofocusConfigApi>::cst_decode(*wrap).into()
+            CstDecode::<crate::api::imaging::autofocus::AutofocusConfigApi>::cst_decode(*wrap)
+                .into()
         }
     }
     impl CstDecode<bool> for *mut bool {
@@ -24600,11 +24540,13 @@ mod io {
             .into()
         }
     }
-    impl CstDecode<crate::api::imaging::FitsWriteHeader> for *mut wire_cst_fits_write_header {
+    impl CstDecode<crate::api::imaging::frame_save::FitsWriteHeader>
+        for *mut wire_cst_fits_write_header
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::FitsWriteHeader {
+        fn cst_decode(self) -> crate::api::imaging::frame_save::FitsWriteHeader {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::imaging::FitsWriteHeader>::cst_decode(*wrap).into()
+            CstDecode::<crate::api::imaging::frame_save::FitsWriteHeader>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::device_capabilities::types::FocuserCapabilities>
@@ -24666,16 +24608,13 @@ mod io {
             CstDecode::<crate::event::imaging::ImagingEvent>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>
+    impl CstDecode<crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot>
         for *mut wire_cst_live_stacking_broadcast_snapshot
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+        fn cst_decode(self) -> crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>::cst_decode(
-                *wrap,
-            )
-            .into()
+            CstDecode::<crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::device_capabilities::types::MountCapabilities>
@@ -24841,20 +24780,23 @@ mod io {
             CstDecode::<crate::device_capabilities::types::ShutterStatus>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::api::imaging::StarDetectionConfigApi>
+    impl CstDecode<crate::api::imaging::stars::StarDetectionConfigApi>
         for *mut wire_cst_star_detection_config_api
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StarDetectionConfigApi {
+        fn cst_decode(self) -> crate::api::imaging::stars::StarDetectionConfigApi {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::imaging::StarDetectionConfigApi>::cst_decode(*wrap).into()
+            CstDecode::<crate::api::imaging::stars::StarDetectionConfigApi>::cst_decode(*wrap)
+                .into()
         }
     }
-    impl CstDecode<crate::api::imaging::StretchParamsApi> for *mut wire_cst_stretch_params_api {
+    impl CstDecode<crate::api::imaging::stretch::StretchParamsApi>
+        for *mut wire_cst_stretch_params_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StretchParamsApi {
+        fn cst_decode(self) -> crate::api::imaging::stretch::StretchParamsApi {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::imaging::StretchParamsApi>::cst_decode(*wrap).into()
+            CstDecode::<crate::api::imaging::stretch::StretchParamsApi>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::device_capabilities::types::SwitchCapabilities>
@@ -25009,10 +24951,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::CapturedImageResult> for wire_cst_captured_image_result {
+    impl CstDecode<crate::api::imaging::exposure::CapturedImageResult>
+        for wire_cst_captured_image_result
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::CapturedImageResult {
-            crate::api::imaging::CapturedImageResult {
+        fn cst_decode(self) -> crate::api::imaging::exposure::CapturedImageResult {
+            crate::api::imaging::exposure::CapturedImageResult {
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 display_data: self.display_data.cst_decode(),
@@ -25133,10 +25077,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::DetectedStarInfo> for wire_cst_detected_star_info {
+    impl CstDecode<crate::api::imaging::stars::DetectedStarInfo> for wire_cst_detected_star_info {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::DetectedStarInfo {
-            crate::api::imaging::DetectedStarInfo {
+        fn cst_decode(self) -> crate::api::imaging::stars::DetectedStarInfo {
+            crate::api::imaging::stars::DetectedStarInfo {
                 x: self.x.cst_decode(),
                 y: self.y.cst_decode(),
                 flux: self.flux.cst_decode(),
@@ -25641,10 +25585,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::FitsLinearReadResult> for wire_cst_fits_linear_read_result {
+    impl CstDecode<crate::api::imaging::frame_read::FitsLinearReadResult>
+        for wire_cst_fits_linear_read_result
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::FitsLinearReadResult {
-            crate::api::imaging::FitsLinearReadResult {
+        fn cst_decode(self) -> crate::api::imaging::frame_read::FitsLinearReadResult {
+            crate::api::imaging::frame_read::FitsLinearReadResult {
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 bitpix: self.bitpix.cst_decode(),
@@ -25659,10 +25605,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::FitsReadResult> for wire_cst_fits_read_result {
+    impl CstDecode<crate::api::imaging::frame_read::FitsReadResult> for wire_cst_fits_read_result {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::FitsReadResult {
-            crate::api::imaging::FitsReadResult {
+        fn cst_decode(self) -> crate::api::imaging::frame_read::FitsReadResult {
+            crate::api::imaging::frame_read::FitsReadResult {
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
                 bitpix: self.bitpix.cst_decode(),
@@ -25679,10 +25625,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::FitsWriteHeader> for wire_cst_fits_write_header {
+    impl CstDecode<crate::api::imaging::frame_save::FitsWriteHeader> for wire_cst_fits_write_header {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::FitsWriteHeader {
-            crate::api::imaging::FitsWriteHeader {
+        fn cst_decode(self) -> crate::api::imaging::frame_save::FitsWriteHeader {
+            crate::api::imaging::frame_save::FitsWriteHeader {
                 object_name: self.object_name.cst_decode(),
                 exposure_time: self.exposure_time.cst_decode(),
                 frame_type: self.frame_type.cst_decode(),
@@ -25706,10 +25652,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::FocusDataPoint> for wire_cst_focus_data_point {
+    impl CstDecode<crate::api::imaging::autofocus::FocusDataPoint> for wire_cst_focus_data_point {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::FocusDataPoint {
-            crate::api::imaging::FocusDataPoint {
+        fn cst_decode(self) -> crate::api::imaging::autofocus::FocusDataPoint {
+            crate::api::imaging::autofocus::FocusDataPoint {
                 position: self.position.cst_decode(),
                 hfr: self.hfr.cst_decode(),
                 fwhm: self.fwhm.cst_decode(),
@@ -25979,10 +25925,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::ImageStatsResult> for wire_cst_image_stats_result {
+    impl CstDecode<crate::api::imaging::exposure::ImageStatsResult> for wire_cst_image_stats_result {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::ImageStatsResult {
-            crate::api::imaging::ImageStatsResult {
+        fn cst_decode(self) -> crate::api::imaging::exposure::ImageStatsResult {
+            crate::api::imaging::exposure::ImageStatsResult {
                 min: self.min.cst_decode(),
                 max: self.max.cst_decode(),
                 mean: self.mean.cst_decode(),
@@ -26157,18 +26103,6 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::api::live_stacking::ApiLiveStackFrameEvent>>
-        for *mut wire_cst_list_api_live_stack_frame_event
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
-            let vec = unsafe {
-                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
-                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
-            };
-            vec.into_iter().map(CstDecode::cst_decode).collect()
-        }
-    }
     impl CstDecode<Vec<crate::api::target_scoring::ApiNightScore>>
         for *mut wire_cst_list_api_night_score
     {
@@ -26217,11 +26151,11 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::api::imaging::DetectedStarInfo>>
+    impl CstDecode<Vec<crate::api::imaging::stars::DetectedStarInfo>>
         for *mut wire_cst_list_detected_star_info
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::imaging::DetectedStarInfo> {
+        fn cst_decode(self) -> Vec<crate::api::imaging::stars::DetectedStarInfo> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -26259,9 +26193,11 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::api::imaging::FocusDataPoint>> for *mut wire_cst_list_focus_data_point {
+    impl CstDecode<Vec<crate::api::imaging::autofocus::FocusDataPoint>>
+        for *mut wire_cst_list_focus_data_point
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::imaging::FocusDataPoint> {
+        fn cst_decode(self) -> Vec<crate::api::imaging::autofocus::FocusDataPoint> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -26375,11 +26311,11 @@ mod io {
             }
         }
     }
-    impl CstDecode<Vec<crate::api::imaging::QualityTileMetricApi>>
+    impl CstDecode<Vec<crate::api::imaging::quality::QualityTileMetricApi>>
         for *mut wire_cst_list_quality_tile_metric_api
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::imaging::QualityTileMetricApi> {
+        fn cst_decode(self) -> Vec<crate::api::imaging::quality::QualityTileMetricApi> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -26477,9 +26413,9 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::api::imaging::StarCropApi>> for *mut wire_cst_list_star_crop_api {
+    impl CstDecode<Vec<crate::api::imaging::stars::StarCropApi>> for *mut wire_cst_list_star_crop_api {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::imaging::StarCropApi> {
+        fn cst_decode(self) -> Vec<crate::api::imaging::stars::StarCropApi> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -26519,12 +26455,12 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot>
+    impl CstDecode<crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot>
         for wire_cst_live_stacking_broadcast_snapshot
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
-            crate::api::sequencer::mosaic::LiveStackingBroadcastSnapshot {
+        fn cst_decode(self) -> crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
+            crate::api::live_stacking::broadcast::LiveStackingBroadcastSnapshot {
                 node_id: self.node_id.cst_decode(),
                 mode: self.mode.cst_decode(),
                 stack_method: self.stack_method.cst_decode(),
@@ -26836,10 +26772,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::QualityFrameMetricsApi> for wire_cst_quality_frame_metrics_api {
+    impl CstDecode<crate::api::imaging::quality::QualityFrameMetricsApi>
+        for wire_cst_quality_frame_metrics_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::QualityFrameMetricsApi {
-            crate::api::imaging::QualityFrameMetricsApi {
+        fn cst_decode(self) -> crate::api::imaging::quality::QualityFrameMetricsApi {
+            crate::api::imaging::quality::QualityFrameMetricsApi {
                 median: self.median.cst_decode(),
                 mean: self.mean.cst_decode(),
                 std_dev: self.std_dev.cst_decode(),
@@ -26858,19 +26796,23 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::QualityMapsResultApi> for wire_cst_quality_maps_result_api {
+    impl CstDecode<crate::api::imaging::quality::QualityMapsResultApi>
+        for wire_cst_quality_maps_result_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::QualityMapsResultApi {
-            crate::api::imaging::QualityMapsResultApi {
+        fn cst_decode(self) -> crate::api::imaging::quality::QualityMapsResultApi {
+            crate::api::imaging::quality::QualityMapsResultApi {
                 frame: self.frame.cst_decode(),
                 tiles: self.tiles.cst_decode(),
             }
         }
     }
-    impl CstDecode<crate::api::imaging::QualityTileMetricApi> for wire_cst_quality_tile_metric_api {
+    impl CstDecode<crate::api::imaging::quality::QualityTileMetricApi>
+        for wire_cst_quality_tile_metric_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::QualityTileMetricApi {
-            crate::api::imaging::QualityTileMetricApi {
+        fn cst_decode(self) -> crate::api::imaging::quality::QualityTileMetricApi {
+            crate::api::imaging::quality::QualityTileMetricApi {
                 layer_type: self.layer_type.cst_decode(),
                 tile_row: self.tile_row.cst_decode(),
                 tile_col: self.tile_col.cst_decode(),
@@ -27810,10 +27752,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::StarCropApi> for wire_cst_star_crop_api {
+    impl CstDecode<crate::api::imaging::stars::StarCropApi> for wire_cst_star_crop_api {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StarCropApi {
-            crate::api::imaging::StarCropApi {
+        fn cst_decode(self) -> crate::api::imaging::stars::StarCropApi {
+            crate::api::imaging::stars::StarCropApi {
                 pixels_base64: self.pixels_base64.cst_decode(),
                 width: self.width.cst_decode(),
                 height: self.height.cst_decode(),
@@ -27822,10 +27764,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::StarDetectionConfigApi> for wire_cst_star_detection_config_api {
+    impl CstDecode<crate::api::imaging::stars::StarDetectionConfigApi>
+        for wire_cst_star_detection_config_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StarDetectionConfigApi {
-            crate::api::imaging::StarDetectionConfigApi {
+        fn cst_decode(self) -> crate::api::imaging::stars::StarDetectionConfigApi {
+            crate::api::imaging::stars::StarDetectionConfigApi {
                 detection_sigma: self.detection_sigma.cst_decode(),
                 min_area: self.min_area.cst_decode(),
                 max_area: self.max_area.cst_decode(),
@@ -27838,10 +27782,12 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::StarDetectionResultApi> for wire_cst_star_detection_result_api {
+    impl CstDecode<crate::api::imaging::stars::StarDetectionResultApi>
+        for wire_cst_star_detection_result_api
+    {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StarDetectionResultApi {
-            crate::api::imaging::StarDetectionResultApi {
+        fn cst_decode(self) -> crate::api::imaging::stars::StarDetectionResultApi {
+            crate::api::imaging::stars::StarDetectionResultApi {
                 stars: self.stars.cst_decode(),
                 star_count: self.star_count.cst_decode(),
                 median_hfr: self.median_hfr.cst_decode(),
@@ -27853,10 +27799,10 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::StretchParamsApi> for wire_cst_stretch_params_api {
+    impl CstDecode<crate::api::imaging::stretch::StretchParamsApi> for wire_cst_stretch_params_api {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::StretchParamsApi {
-            crate::api::imaging::StretchParamsApi {
+        fn cst_decode(self) -> crate::api::imaging::stretch::StretchParamsApi {
+            crate::api::imaging::stretch::StretchParamsApi {
                 shadows: self.shadows.cst_decode(),
                 highlights: self.highlights.cst_decode(),
                 midtones: self.midtones.cst_decode(),
@@ -30391,30 +30337,30 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_apply_stretch(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         params: *mut wire_cst_stretch_params_api,
     ) {
-        wire__crate__api__imaging__api_apply_stretch_impl(port_, file_path, params)
+        wire__crate__api__imaging__stretch__api_apply_stretch_impl(port_, file_path, params)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_color_image(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image(
         width: u32,
         height: u32,
         data: *mut wire_cst_list_prim_u_16_loose,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__imaging__api_auto_stretch_color_image_impl(width, height, data)
+        wire__crate__api__imaging__stretch__api_auto_stretch_color_image_impl(width, height, data)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_image(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_image(
         width: u32,
         height: u32,
         data: *mut wire_cst_list_prim_u_16_loose,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__imaging__api_auto_stretch_image_impl(width, height, data)
+        wire__crate__api__imaging__stretch__api_auto_stretch_image_impl(width, height, data)
     }
 
     #[unsafe(no_mangle)]
@@ -30437,15 +30383,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_deactivate(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate(
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__sequencer__mosaic__api_broadcast_deactivate_impl()
+        wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate_impl()
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_get_active(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_get_active(
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__sequencer__mosaic__api_broadcast_get_active_impl()
+        wire__crate__api__live_stacking__broadcast__api_broadcast_get_active_impl()
     }
 
     #[unsafe(no_mangle)]
@@ -30499,14 +30445,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_calculate_altitude(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__astronomy__api_calculate_altitude(
         ra_hours: f64,
         dec_degrees: f64,
         latitude: f64,
         longitude: f64,
         time_unix_millis: i64,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__sequencer__mosaic__api_calculate_altitude_impl(
+        wire__crate__api__astronomy__api_calculate_altitude_impl(
             ra_hours,
             dec_degrees,
             latitude,
@@ -30516,15 +30462,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_calculate_auto_stretch(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_calculate_auto_stretch_impl(port_, file_path)
+        wire__crate__api__imaging__stretch__api_calculate_auto_stretch_impl(port_, file_path)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrate_image_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrate_image_file(
         port_: i64,
         light_path: *mut wire_cst_list_prim_u_8_strict,
         dark_path: *mut wire_cst_list_prim_u_8_strict,
@@ -30532,7 +30478,7 @@ mod io {
         bias_path: *mut wire_cst_list_prim_u_8_strict,
         output_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_calibrate_image_file_impl(
+        wire__crate__api__imaging__calibration__api_calibrate_image_file_impl(
             port_,
             light_path,
             dark_path,
@@ -30543,24 +30489,24 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrated_light_pixels(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrated_light_pixels(
         port_: i64,
         light_path: *mut wire_cst_list_prim_u_8_strict,
         dark_path: *mut wire_cst_list_prim_u_8_strict,
         flat_path: *mut wire_cst_list_prim_u_8_strict,
         bias_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_calibrated_light_pixels_impl(
+        wire__crate__api__imaging__calibration__api_calibrated_light_pixels_impl(
             port_, light_path, dark_path, flat_path, bias_path,
         )
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_cancel_exposure(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_cancel_exposure(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_camera_cancel_exposure_impl(port_, device_id)
+        wire__crate__api__imaging__exposure__api_camera_cancel_exposure_impl(port_, device_id)
     }
 
     #[unsafe(no_mangle)]
@@ -30599,7 +30545,7 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_start_exposure_configured(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         duration_secs: f64,
@@ -30613,7 +30559,7 @@ mod io {
         height: *mut u32,
         frame_type: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_camera_start_exposure_configured_impl(
+        wire__crate__api__imaging__exposure__api_camera_start_exposure_configured_impl(
             port_,
             device_id,
             duration_secs,
@@ -30645,10 +30591,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_autofocus(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_cancel_autofocus(
         port_: i64,
     ) {
-        wire__crate__api__imaging__api_cancel_autofocus_impl(port_)
+        wire__crate__api__imaging__autofocus__api_cancel_autofocus_impl(port_)
     }
 
     #[unsafe(no_mangle)]
@@ -30658,10 +30604,12 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_focuser_backlash_calibration(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration(
         port_: i64,
     ) {
-        wire__crate__api__imaging__api_cancel_focuser_backlash_calibration_impl(port_)
+        wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration_impl(
+            port_,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -30674,11 +30622,11 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_clear_device_image(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_clear_device_image_impl(port_, device_id)
+        wire__crate__api__imaging__exposure__api_clear_device_image_impl(port_, device_id)
     }
 
     #[unsafe(no_mangle)]
@@ -30690,7 +30638,7 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_fits_quality_maps(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_fits_quality_maps(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         grid_rows: u32,
@@ -30698,7 +30646,7 @@ mod io {
         low_clip_adu: u32,
         high_clip_adu: u32,
     ) {
-        wire__crate__api__imaging__api_compute_fits_quality_maps_impl(
+        wire__crate__api__imaging__quality__api_compute_fits_quality_maps_impl(
             port_,
             file_path,
             grid_rows,
@@ -30709,7 +30657,7 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_last_capture_quality_maps(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         grid_rows: u32,
@@ -30717,7 +30665,7 @@ mod io {
         low_clip_adu: u32,
         high_clip_adu: u32,
     ) {
-        wire__crate__api__imaging__api_compute_last_capture_quality_maps_impl(
+        wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps_impl(
             port_,
             device_id,
             grid_rows,
@@ -31091,12 +31039,12 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_detect_stars_in_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_detect_stars_in_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         config: *mut wire_cst_star_detection_config_api,
     ) {
-        wire__crate__api__imaging__api_detect_stars_in_file_impl(port_, file_path, config)
+        wire__crate__api__imaging__stars__api_detect_stars_in_file_impl(port_, file_path, config)
     }
 
     #[unsafe(no_mangle)]
@@ -31318,12 +31266,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_generate_fits_thumbnail(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         max_size: u32,
     ) {
-        wire__crate__api__imaging__api_generate_fits_thumbnail_impl(port_, file_path, max_size)
+        wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail_impl(
+            port_, file_path, max_size,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -31435,19 +31385,19 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_image(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_image(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_get_last_image_impl(port_, device_id)
+        wire__crate__api__imaging__exposure__api_get_last_image_impl(port_, device_id)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_raw_image_data(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_raw_image_data(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_get_last_raw_image_data_impl(port_, device_id)
+        wire__crate__api__imaging__exposure__api_get_last_raw_image_data_impl(port_, device_id)
     }
 
     #[unsafe(no_mangle)]
@@ -31501,12 +31451,12 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_star_crops_from_last_image(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_get_star_crops_from_last_image(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         max_crops: u32,
     ) {
-        wire__crate__api__imaging__api_get_star_crops_from_last_image_impl(
+        wire__crate__api__imaging__stars__api_get_star_crops_from_last_image_impl(
             port_, device_id, max_crops,
         )
     }
@@ -31949,12 +31899,12 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_plan_focuser_backlash_calibration(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
         port_: i64,
         config_json: *mut wire_cst_list_prim_u_8_strict,
         center_position: i32,
     ) {
-        wire__crate__api__imaging__api_plan_focuser_backlash_calibration_impl(
+        wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration_impl(
             port_,
             config_json,
             center_position,
@@ -32044,30 +31994,30 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_read_fits_file_impl(port_, file_path)
+        wire__crate__api__imaging__frame_read__api_read_fits_file_impl(port_, file_path)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_linear_data(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_linear_data(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_read_fits_linear_data_impl(port_, file_path)
+        wire__crate__api__imaging__frame_read__api_read_fits_linear_data_impl(port_, file_path)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_frame_cutouts(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_frame_cutouts(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         centers_x: *mut wire_cst_list_prim_i_32_loose,
         centers_y: *mut wire_cst_list_prim_i_32_loose,
         half: u32,
     ) {
-        wire__crate__api__imaging__api_read_frame_cutouts_impl(
+        wire__crate__api__imaging__frame_read__api_read_frame_cutouts_impl(
             port_, file_path, centers_x, centers_y, half,
         )
     }
@@ -32140,23 +32090,25 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_autofocus(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_run_autofocus(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         camera_id: *mut wire_cst_list_prim_u_8_strict,
         config: *mut wire_cst_autofocus_config_api,
     ) {
-        wire__crate__api__imaging__api_run_autofocus_impl(port_, device_id, camera_id, config)
+        wire__crate__api__imaging__autofocus__api_run_autofocus_impl(
+            port_, device_id, camera_id, config,
+        )
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_focuser_backlash_calibration(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         camera_id: *mut wire_cst_list_prim_u_8_strict,
         config_json: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__imaging__api_run_focuser_backlash_calibration_impl(
+        wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration_impl(
             port_,
             device_id,
             camera_id,
@@ -32165,14 +32117,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_fits_from_last_capture(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         header_data: *mut wire_cst_fits_write_header,
         keep_camera_file: bool,
     ) {
-        wire__crate__api__imaging__api_save_fits_from_last_capture_impl(
+        wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture_impl(
             port_,
             device_id,
             file_path,
@@ -32190,14 +32142,16 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_png_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_png_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
         height: u32,
         data: *mut wire_cst_list_prim_u_16_loose,
     ) {
-        wire__crate__api__imaging__api_save_png_file_impl(port_, file_path, width, height, data)
+        wire__crate__api__imaging__raster_save__api_save_png_file_impl(
+            port_, file_path, width, height, data,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -32208,7 +32162,7 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_jpeg_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
@@ -32216,20 +32170,20 @@ mod io {
         rgba: *mut wire_cst_list_prim_u_8_loose,
         quality: u8,
     ) {
-        wire__crate__api__imaging__api_save_rgba_jpeg_file_impl(
+        wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file_impl(
             port_, file_path, width, height, rgba, quality,
         )
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_png_file(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_png_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
         height: u32,
         rgba: *mut wire_cst_list_prim_u_8_loose,
     ) {
-        wire__crate__api__imaging__api_save_rgba_png_file_impl(
+        wire__crate__api__imaging__raster_save__api_save_rgba_png_file_impl(
             port_, file_path, width, height, rgba,
         )
     }
@@ -32728,14 +32682,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events(
-        port_: i64,
-        filter_key: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_get_events_impl(port_, filter_key)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(
         port_: i64,
     ) {
@@ -33219,10 +33165,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__star_detection_config_api_default(
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stars__star_detection_config_api_default(
         port_: i64,
     ) {
-        wire__crate__api__imaging__star_detection_config_api_default_impl(port_)
+        wire__crate__api__imaging__stars__star_detection_config_api_default_impl(port_)
     }
 
     #[unsafe(no_mangle)]
@@ -33771,20 +33717,6 @@ mod io {
         let wrap = wire_cst_list_api_live_stack_filter_summary {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_api_live_stack_filter_summary>::new_with_null_ptr(),
-                len,
-            ),
-            len,
-        };
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event(
-        len: i32,
-    ) -> *mut wire_cst_list_api_live_stack_frame_event {
-        let wrap = wire_cst_list_api_live_stack_frame_event {
-            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
-                <wire_cst_api_live_stack_frame_event>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -35798,12 +35730,6 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_api_live_stack_filter_summary {
         ptr: *mut wire_cst_api_live_stack_filter_summary,
-        len: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_list_api_live_stack_frame_event {
-        ptr: *mut wire_cst_api_live_stack_frame_event,
         len: i32,
     }
     #[repr(C)]

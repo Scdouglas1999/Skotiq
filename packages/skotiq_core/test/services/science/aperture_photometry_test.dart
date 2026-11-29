@@ -34,7 +34,7 @@ class _NativeCutouts extends Mock implements RustLibApi {
   }
 
   @override
-  Future<Float64List> crateApiImagingApiReadFrameCutouts({
+  Future<Float64List> crateApiImagingFrameReadApiReadFrameCutouts({
     required String filePath,
     required List<int> centersX,
     required List<int> centersY,

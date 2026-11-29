@@ -264,7 +264,7 @@ pub(crate) async fn run_polar_alignment(
 
         // Capture image. A gain or offset of `None` takes the profile's.
         let taken_at = skotiq_sequencer::polar_mid_exposure(chrono::Utc::now(), exposure_time);
-        crate::api::imaging::camera_start_exposure_opt(
+        crate::api::imaging::exposure::camera_start_exposure_opt(
             camera_id.clone(),
             exposure_time,
             gain,
@@ -550,7 +550,7 @@ pub(crate) async fn run_polar_alignment(
         // Capture and solve to get current position
         emit_polar_status("Capturing...", "adjusting", 0);
         let frame_time = skotiq_sequencer::polar_mid_exposure(chrono::Utc::now(), exposure_time);
-        if let Err(e) = crate::api::imaging::camera_start_exposure_opt(
+        if let Err(e) = crate::api::imaging::exposure::camera_start_exposure_opt(
             camera_id.clone(),
             exposure_time,
             gain,

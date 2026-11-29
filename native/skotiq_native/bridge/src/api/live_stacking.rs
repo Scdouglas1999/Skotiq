@@ -10,7 +10,7 @@
 //! and progressive EAA MTF stretching so faint structure visibly reveals itself
 //! as more frames integrate.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -27,11 +27,10 @@ use skotiq_imaging::{
 
 use crate::error::{Refusal, SkotiqError};
 
+pub mod broadcast;
+
 /// Default filter slot key when no filter is declared.
 pub(crate) const DEFAULT_FILTER_KEY: &str = "Unfiltered";
-
-/// Maximum per-frame diagnostic events retained per filter slot.
-const MAX_FRAME_EVENTS: usize = 200;
 
 /// Normalize a user- or header-supplied filter key into a consistent slot key.
 pub(crate) fn normalize_filter_key(raw: Option<&str>) -> String {
@@ -199,17 +198,10 @@ struct SlotMeta {
     reference_image_path: Option<String>,
     revision: u64,
     stats: ApiLiveStackingStats,
-    events: VecDeque<ApiLiveStackFrameEvent>,
+    last_event: Option<ApiLiveStackFrameEvent>,
 }
 
 impl SlotMeta {
-    fn push_event(&mut self, event: ApiLiveStackFrameEvent) {
-        if self.events.len() >= MAX_FRAME_EVENTS {
-            self.events.pop_back();
-        }
-        self.events.push_front(event);
-    }
-
     fn record_frame_event(
         &mut self,
         telemetry: FrameTelemetry,
@@ -236,7 +228,7 @@ impl SlotMeta {
             exposure_secs,
             timestamp_ms: chrono::Utc::now().timestamp_millis(),
         };
-        self.push_event(event.clone());
+        self.last_event = Some(event.clone());
         event
     }
 }
@@ -532,7 +524,7 @@ fn install_slot(
         reference_image_path,
         revision,
         stats: stats.clone(),
-        events: VecDeque::new(),
+        last_event: None,
     };
     meta.record_frame_event(telemetry, seq_idx, source_label, true, None, exposure_secs);
     let slot = Arc::new(SlotHandle {
@@ -943,7 +935,7 @@ pub fn api_stacking_get_result_for_filter(
             meta.stats.clone(),
             meta.filter_key.clone(),
             meta.revision,
-            meta.events.front().cloned(),
+            meta.last_event.clone(),
         )
     };
     let data = stacked.as_u16().ok_or_else(|| {
@@ -1254,39 +1246,6 @@ pub fn api_stacking_list_filters() -> Vec<ApiLiveStackFilterSummary> {
         .collect()
 }
 
-/// Get recent frame evaluation events (newest first) for one filter or across
-/// all active filters.
-pub fn api_stacking_get_events(filter_key: Option<String>) -> Vec<ApiLiveStackFrameEvent> {
-    if let Some(ref key) = filter_key {
-        let trimmed = key.trim();
-        if !trimmed.is_empty() {
-            let slot = {
-                let guard = acquire_registry();
-                guard
-                    .resolve_existing_key(trimmed)
-                    .and_then(|resolved| guard.slots.get(&resolved).map(Arc::clone))
-            };
-            return slot
-                .map(|s| s.read_meta().events.iter().cloned().collect())
-                .unwrap_or_default();
-        }
-    }
-    let handles: Vec<Arc<SlotHandle>> = {
-        let guard = acquire_registry();
-        guard.slots.values().map(Arc::clone).collect()
-    };
-    let mut all: Vec<ApiLiveStackFrameEvent> = handles
-        .into_iter()
-        .flat_map(|s| {
-            let meta = s.read_meta();
-            meta.events.iter().cloned().collect::<Vec<_>>()
-        })
-        .collect();
-    all.sort_by_key(|a| std::cmp::Reverse(a.timestamp_ms));
-    all.truncate(MAX_FRAME_EVENTS);
-    all
-}
-
 /// Update runtime-mutable stacking parameters on one filter slot or all active
 /// slots without dropping accumulated pixels.
 pub fn api_stacking_update_config(
@@ -1343,7 +1302,7 @@ pub fn api_stacking_reset_for_filter(filter_key: Option<String>) -> Result<(), S
             let mut meta = slot.write_meta();
             meta.revision = revision;
             meta.stats = stats;
-            meta.events.clear();
+            meta.last_event = None;
         }
         *slot.lock_preview_cache() = None;
     }

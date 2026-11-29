@@ -3,6 +3,8 @@
 //! for 0.95, can show a trailed field.
 
 use super::*;
+use crate::api::imaging::frame_read::api_read_fits_file;
+use crate::api::imaging::thumbnail::generate_fits_thumbnail_jpeg;
 use skotiq_imaging::{FitsHeader, ImageData, PixelType};
 
 /// A field of identical stars with a sky of 1000 ADU, each an elliptical

@@ -243,10 +243,10 @@ async fn a_manual_frame_with_no_rig_connected_writes_these_cards() {
     .expect("store frame");
     let scratch = Scratch::new("manual_no_rig");
     let path = scratch.file("frame.fits");
-    let saved = crate::api::imaging::api_save_fits_from_last_capture(
+    let saved = crate::api::imaging::frame_save::api_save_fits_from_last_capture(
         device_id.to_string(),
         path.clone(),
-        crate::api::imaging::FitsWriteHeader {
+        crate::api::imaging::frame_save::FitsWriteHeader {
             object_name: Some("M31".to_string()),
             exposure_time: 60.0,
             frame_type: "Light".to_string(),
@@ -567,7 +567,7 @@ async fn a_camera_file_is_kept_beside_an_identical_fits_file() {
         .await
         .expect("store frame");
     };
-    let header = || crate::api::imaging::FitsWriteHeader {
+    let header = || crate::api::imaging::frame_save::FitsWriteHeader {
         object_name: Some("M31".to_string()),
         exposure_time: 30.0,
         frame_type: "Light".to_string(),
@@ -590,7 +590,7 @@ async fn a_camera_file_is_kept_beside_an_identical_fits_file() {
         rotator_id: None,
     };
     let save = |path: String, keeper: bool| async move {
-        crate::api::imaging::api_save_fits_from_last_capture(
+        crate::api::imaging::frame_save::api_save_fits_from_last_capture(
             device_id.to_string(),
             path,
             header(),

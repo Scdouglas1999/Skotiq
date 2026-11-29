@@ -1,5 +1,6 @@
 use super::*;
 use crate::simulator::camera::{get_sim_camera, get_sim_camera_for};
+use crate::state::get_state;
 
 /// Connect a simulated camera under `device_id` the way the Equipment screen
 /// does: registered with the device manager, singleton marked connected.

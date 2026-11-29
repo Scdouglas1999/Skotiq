@@ -533,7 +533,7 @@ async fn a_manual_frame_and_a_sequence_frame_carry_the_same_header() {
     // The manual frame, as the Imaging screen takes and saves it.
     let manual_dir = tempfile::TempDir::new().unwrap();
     let manual_path = manual_dir.path().join("manual.fits");
-    crate::api::imaging::camera_start_exposure_configured_opt(
+    crate::api::imaging::exposure::camera_start_exposure_configured_opt(
         camera_id.to_string(),
         0.1,
         None,
@@ -545,10 +545,10 @@ async fn a_manual_frame_and_a_sequence_frame_carry_the_same_header() {
     )
     .await
     .expect("manual exposure");
-    let saved = crate::api::imaging::api_save_fits_from_last_capture(
+    let saved = crate::api::imaging::frame_save::api_save_fits_from_last_capture(
         camera_id.to_string(),
         manual_path.to_string_lossy().to_string(),
-        crate::api::imaging::FitsWriteHeader {
+        crate::api::imaging::frame_save::FitsWriteHeader {
             object_name: Some("NGC 7380".to_string()),
             exposure_time: 0.1,
             frame_type: "Light".to_string(),

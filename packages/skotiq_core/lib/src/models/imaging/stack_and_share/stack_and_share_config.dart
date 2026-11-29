@@ -44,7 +44,7 @@ class StackAndShareConfig {
   /// `"auto"` so a colour camera's frames are debayered when they carry Bayer
   /// geometry without the user having to opt in. The three cases are defined
   /// on `ApiLiveStackingConfig.sensorMode`
-  /// (skotiq_bridge/lib/src/api/imaging.dart).
+  /// (skotiq_bridge/lib/src/api/live_stacking.dart).
   final String sensorMode;
 
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`), or

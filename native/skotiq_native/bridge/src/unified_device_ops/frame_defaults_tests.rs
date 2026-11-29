@@ -279,7 +279,7 @@ async fn camera_left_at_gain_600(device_id: &str) -> Arc<Mutex<Sensor>> {
         }),
     );
     api_camera_state_frame_defaults(device_id.to_string(), Some(139), Some(21), None);
-    crate::api::imaging::camera_start_exposure_opt(
+    crate::api::imaging::exposure::camera_start_exposure_opt(
         device_id.to_string(),
         0.01,
         Some(600),
@@ -306,7 +306,7 @@ async fn disconnect(device_id: &str) {
     let mgr = get_device_manager();
     mgr.unregister_device(device_id).await;
     mgr.handles.remove(device_id);
-    let _ = crate::api::imaging::api_clear_device_image(device_id.to_string()).await;
+    let _ = crate::api::imaging::exposure::api_clear_device_image(device_id.to_string()).await;
 }
 
 /// A run's step on the rig whose first frame ends it.

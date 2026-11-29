@@ -247,7 +247,7 @@ async fn disconnect_fixed_camera(device_id: &str) {
     let mgr = get_device_manager();
     mgr.unregister_device(device_id).await;
     mgr.handles.remove(device_id);
-    let _ = crate::api::imaging::api_clear_device_image(device_id.to_string()).await;
+    let _ = crate::api::imaging::exposure::api_clear_device_image(device_id.to_string()).await;
 }
 
 fn fnv1a(bytes: impl IntoIterator<Item = u8>) -> u64 {
@@ -260,10 +260,10 @@ fn fnv1a(bytes: impl IntoIterator<Item = u8>) -> u64 {
 
 /// Everything the store publishes for the device's last frame, as text.
 async fn stored_frame_digest(device_id: &str) -> String {
-    let display = crate::api::imaging::api_get_last_image(device_id.to_string())
+    let display = crate::api::imaging::exposure::api_get_last_image(device_id.to_string())
         .await
         .expect("a frame is stored");
-    let raw = crate::api::imaging::api_get_last_raw_image_data(device_id.to_string())
+    let raw = crate::api::imaging::exposure::api_get_last_raw_image_data(device_id.to_string())
         .await
         .expect("raw samples are stored");
     let s = &display.stats;
@@ -293,7 +293,7 @@ async fn stored_frame_digest(device_id: &str) -> String {
 }
 
 async fn manual_capture(device_id: &str) {
-    crate::api::imaging::camera_start_exposure_configured_opt(
+    crate::api::imaging::exposure::camera_start_exposure_configured_opt(
         device_id.to_string(),
         2.0,
         Some(139),
@@ -573,7 +573,7 @@ async fn frame_path_stage_times() {
                     t.elapsed().as_secs_f64(),
                 );
                 let t = std::time::Instant::now();
-                crate::api::imaging::api_generate_fits_thumbnail(
+                crate::api::imaging::thumbnail::api_generate_fits_thumbnail(
                     path.to_string_lossy().into_owned(),
                     512,
                 )
@@ -606,7 +606,7 @@ async fn frame_path_stage_times() {
                 .expect("the frame format applies");
 
             let t = std::time::Instant::now();
-            let last = crate::api::imaging::api_get_last_image(device_id.clone())
+            let last = crate::api::imaging::exposure::api_get_last_image(device_id.clone())
                 .await
                 .expect("last image");
             record("last image for the screen", t.elapsed().as_secs_f64());

@@ -867,9 +867,7 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
         .expect_err("OIII frame must not enter Ha stack");
     assert!(err_oiii.to_string().contains("OIII"));
 
-    // Case-insensitive and alias lookup works for events, update_config, and stop_for_filter.
-    let events = api_stacking_get_events(Some("h-alpha".to_string()));
-    assert!(!events.is_empty(), "alias lookup must find Ha slot events");
+    // Case-insensitive and alias lookup works for update_config and stop_for_filter.
     api_stacking_update_config(Some("ha".to_string()), base_config())
         .expect("case-insensitive update_config must succeed");
     api_stacking_stop_for_filter("H-alpha".to_string())

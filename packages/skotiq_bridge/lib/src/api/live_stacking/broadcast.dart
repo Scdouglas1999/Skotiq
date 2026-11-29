@@ -8,37 +8,16 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`, `from`
 
-/// Altitude in degrees above the horizon (-90 to +90) for a target at `ra_hours`
-/// (hours, 0-24) / `dec_degrees` (degrees), seen from `latitude` / `longitude`
-/// in degrees (north and east positive) at `time_unix_millis` (UTC epoch ms).
-double apiCalculateAltitude({
-  required double raHours,
-  required double decDegrees,
-  required double latitude,
-  required double longitude,
-  required PlatformInt64 timeUnixMillis,
-}) => RustLib.instance.api.crateApiSequencerMosaicApiCalculateAltitude(
-  raHours: raHours,
-  decDegrees: decDegrees,
-  latitude: latitude,
-  longitude: longitude,
-  timeUnixMillis: timeUnixMillis,
-);
-
 /// Returns the currently-active LiveStacking broadcast session, or
 /// `None` when no LiveStacking node has been executed in the current
 /// sequence run.
-///
-/// consumed by the Dart `BroadcastService` to decide
-/// whether `/api/broadcast/*` endpoints should answer 200 or 404.
 LiveStackingBroadcastSnapshot? apiBroadcastGetActive() =>
-    RustLib.instance.api.crateApiSequencerMosaicApiBroadcastGetActive();
+    RustLib.instance.api.crateApiLiveStackingBroadcastApiBroadcastGetActive();
 
-/// Force-deactivate the active broadcast session. Called by the Dart
-/// side when the user toggles broadcast off mid-sequence, or by tests
-/// that want a deterministic baseline. A no-op if no session is active.
+/// Force-deactivate the active broadcast session. A no-op if no session is
+/// active.
 void apiBroadcastDeactivate() =>
-    RustLib.instance.api.crateApiSequencerMosaicApiBroadcastDeactivate();
+    RustLib.instance.api.crateApiLiveStackingBroadcastApiBroadcastDeactivate();
 
 /// Mirror of the active broadcast session exposed to Dart. Fields are
 /// flattened so FRB does not have to bridge the Rust `BroadcastSession`

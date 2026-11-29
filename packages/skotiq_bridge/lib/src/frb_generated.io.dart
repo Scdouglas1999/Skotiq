@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/astronomy.dart';
 import 'api/centering.dart';
 import 'api/connection.dart';
 import 'api/darkroom/entrypoints.dart';
@@ -28,9 +29,20 @@ import 'api/frame_file.dart';
 import 'api/guiding.dart';
 import 'api/heartbeat.dart';
 import 'api/hotplug.dart';
-import 'api/imaging.dart';
+import 'api/imaging/autofocus.dart';
+import 'api/imaging/calibration.dart';
+import 'api/imaging/exposure.dart';
+import 'api/imaging/focuser_backlash.dart';
+import 'api/imaging/frame_read.dart';
+import 'api/imaging/frame_save.dart';
+import 'api/imaging/quality.dart';
+import 'api/imaging/raster_save.dart';
+import 'api/imaging/stars.dart';
+import 'api/imaging/stretch.dart';
+import 'api/imaging/thumbnail.dart';
 import 'api/init.dart';
 import 'api/live_stacking.dart';
+import 'api/live_stacking/broadcast.dart';
 import 'api/mosaic.dart';
 import 'api/mount_guard.dart';
 import 'api/phd2.dart';
@@ -41,7 +53,6 @@ import 'api/post_session/entrypoints.dart';
 import 'api/secondary_rig.dart';
 import 'api/sequencer.dart';
 import 'api/sequencer/lifecycle.dart';
-import 'api/sequencer/mosaic.dart';
 import 'api/sequencer/runtime_config.dart';
 import 'api/sky_atlas.dart';
 import 'api/sky_atlas/frames.dart';
@@ -623,11 +634,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ApiLiveStackFilterSummary> dco_decode_list_api_live_stack_filter_summary(
-    dynamic raw,
-  );
-
-  @protected
-  List<ApiLiveStackFrameEvent> dco_decode_list_api_live_stack_frame_event(
     dynamic raw,
   );
 
@@ -1775,11 +1781,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ApiLiveStackFilterSummary> sse_decode_list_api_live_stack_filter_summary(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  List<ApiLiveStackFrameEvent> sse_decode_list_api_live_stack_frame_event(
     SseDeserializer deserializer,
   );
 
@@ -3089,17 +3090,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
         raw[i],
         ans.ref.ptr[i],
       );
-    }
-    return ans;
-  }
-
-  @protected
-  ffi.Pointer<wire_cst_list_api_live_stack_frame_event>
-  cst_encode_list_api_live_stack_frame_event(List<ApiLiveStackFrameEvent> raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_api_live_stack_frame_event(raw.length);
-    for (var i = 0; i < raw.length; ++i) {
-      cst_api_fill_to_wire_api_live_stack_frame_event(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -9131,12 +9121,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_api_live_stack_frame_event(
-    List<ApiLiveStackFrameEvent> self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_list_api_night_score(
     List<ApiNightScore> self,
     SseSerializer serializer,
@@ -9924,19 +9908,19 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_apply_stretch(
+  void wire__crate__api__imaging__stretch__api_apply_stretch(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     ffi.Pointer<wire_cst_stretch_params_api> params,
   ) {
-    return _wire__crate__api__imaging__api_apply_stretch(
+    return _wire__crate__api__imaging__stretch__api_apply_stretch(
       port_,
       file_path,
       params,
     );
   }
 
-  late final _wire__crate__api__imaging__api_apply_stretchPtr =
+  late final _wire__crate__api__imaging__stretch__api_apply_stretchPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -9945,9 +9929,11 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_stretch_params_api>,
           )
         >
-      >('frbgen_skotiq_bridge_wire__crate__api__imaging__api_apply_stretch');
-  late final _wire__crate__api__imaging__api_apply_stretch =
-      _wire__crate__api__imaging__api_apply_stretchPtr
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch',
+      );
+  late final _wire__crate__api__imaging__stretch__api_apply_stretch =
+      _wire__crate__api__imaging__stretch__api_apply_stretchPtr
           .asFunction<
             void Function(
               int,
@@ -9956,19 +9942,20 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  WireSyncRust2DartDco wire__crate__api__imaging__api_auto_stretch_color_image(
+  WireSyncRust2DartDco
+  wire__crate__api__imaging__stretch__api_auto_stretch_color_image(
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
   ) {
-    return _wire__crate__api__imaging__api_auto_stretch_color_image(
+    return _wire__crate__api__imaging__stretch__api_auto_stretch_color_image(
       width,
       height,
       data,
     );
   }
 
-  late final _wire__crate__api__imaging__api_auto_stretch_color_imagePtr =
+  late final _wire__crate__api__imaging__stretch__api_auto_stretch_color_imagePtr =
       _lookup<
         ffi.NativeFunction<
           WireSyncRust2DartDco Function(
@@ -9978,10 +9965,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_color_image',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image',
       );
-  late final _wire__crate__api__imaging__api_auto_stretch_color_image =
-      _wire__crate__api__imaging__api_auto_stretch_color_imagePtr
+  late final _wire__crate__api__imaging__stretch__api_auto_stretch_color_image =
+      _wire__crate__api__imaging__stretch__api_auto_stretch_color_imagePtr
           .asFunction<
             WireSyncRust2DartDco Function(
               int,
@@ -9990,19 +9977,20 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  WireSyncRust2DartDco wire__crate__api__imaging__api_auto_stretch_image(
+  WireSyncRust2DartDco
+  wire__crate__api__imaging__stretch__api_auto_stretch_image(
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
   ) {
-    return _wire__crate__api__imaging__api_auto_stretch_image(
+    return _wire__crate__api__imaging__stretch__api_auto_stretch_image(
       width,
       height,
       data,
     );
   }
 
-  late final _wire__crate__api__imaging__api_auto_stretch_imagePtr =
+  late final _wire__crate__api__imaging__stretch__api_auto_stretch_imagePtr =
       _lookup<
         ffi.NativeFunction<
           WireSyncRust2DartDco Function(
@@ -10012,10 +10000,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_image',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_image',
       );
-  late final _wire__crate__api__imaging__api_auto_stretch_image =
-      _wire__crate__api__imaging__api_auto_stretch_imagePtr
+  late final _wire__crate__api__imaging__stretch__api_auto_stretch_image =
+      _wire__crate__api__imaging__stretch__api_auto_stretch_imagePtr
           .asFunction<
             WireSyncRust2DartDco Function(
               int,
@@ -10071,29 +10059,29 @@ class RustLibWire implements BaseWire {
           >();
 
   WireSyncRust2DartDco
-  wire__crate__api__sequencer__mosaic__api_broadcast_deactivate() {
-    return _wire__crate__api__sequencer__mosaic__api_broadcast_deactivate();
+  wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate() {
+    return _wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate();
   }
 
-  late final _wire__crate__api__sequencer__mosaic__api_broadcast_deactivatePtr =
+  late final _wire__crate__api__live_stacking__broadcast__api_broadcast_deactivatePtr =
       _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_deactivate',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate',
       );
-  late final _wire__crate__api__sequencer__mosaic__api_broadcast_deactivate =
-      _wire__crate__api__sequencer__mosaic__api_broadcast_deactivatePtr
+  late final _wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate =
+      _wire__crate__api__live_stacking__broadcast__api_broadcast_deactivatePtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
   WireSyncRust2DartDco
-  wire__crate__api__sequencer__mosaic__api_broadcast_get_active() {
-    return _wire__crate__api__sequencer__mosaic__api_broadcast_get_active();
+  wire__crate__api__live_stacking__broadcast__api_broadcast_get_active() {
+    return _wire__crate__api__live_stacking__broadcast__api_broadcast_get_active();
   }
 
-  late final _wire__crate__api__sequencer__mosaic__api_broadcast_get_activePtr =
+  late final _wire__crate__api__live_stacking__broadcast__api_broadcast_get_activePtr =
       _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_get_active',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_get_active',
       );
-  late final _wire__crate__api__sequencer__mosaic__api_broadcast_get_active =
-      _wire__crate__api__sequencer__mosaic__api_broadcast_get_activePtr
+  late final _wire__crate__api__live_stacking__broadcast__api_broadcast_get_active =
+      _wire__crate__api__live_stacking__broadcast__api_broadcast_get_activePtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
   void
@@ -10211,15 +10199,14 @@ class RustLibWire implements BaseWire {
             void Function(int, double, int, int, int, int, int, double, double)
           >();
 
-  WireSyncRust2DartDco
-  wire__crate__api__sequencer__mosaic__api_calculate_altitude(
+  WireSyncRust2DartDco wire__crate__api__astronomy__api_calculate_altitude(
     double ra_hours,
     double dec_degrees,
     double latitude,
     double longitude,
     int time_unix_millis,
   ) {
-    return _wire__crate__api__sequencer__mosaic__api_calculate_altitude(
+    return _wire__crate__api__astronomy__api_calculate_altitude(
       ra_hours,
       dec_degrees,
       latitude,
@@ -10228,7 +10215,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__sequencer__mosaic__api_calculate_altitudePtr =
+  late final _wire__crate__api__astronomy__api_calculate_altitudePtr =
       _lookup<
         ffi.NativeFunction<
           WireSyncRust2DartDco Function(
@@ -10240,25 +10227,25 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_calculate_altitude',
+        'frbgen_skotiq_bridge_wire__crate__api__astronomy__api_calculate_altitude',
       );
-  late final _wire__crate__api__sequencer__mosaic__api_calculate_altitude =
-      _wire__crate__api__sequencer__mosaic__api_calculate_altitudePtr
+  late final _wire__crate__api__astronomy__api_calculate_altitude =
+      _wire__crate__api__astronomy__api_calculate_altitudePtr
           .asFunction<
             WireSyncRust2DartDco Function(double, double, double, double, int)
           >();
 
-  void wire__crate__api__imaging__api_calculate_auto_stretch(
+  void wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
   ) {
-    return _wire__crate__api__imaging__api_calculate_auto_stretch(
+    return _wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
       port_,
       file_path,
     );
   }
 
-  late final _wire__crate__api__imaging__api_calculate_auto_stretchPtr =
+  late final _wire__crate__api__imaging__stretch__api_calculate_auto_stretchPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10267,15 +10254,15 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_calculate_auto_stretch',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch',
       );
-  late final _wire__crate__api__imaging__api_calculate_auto_stretch =
-      _wire__crate__api__imaging__api_calculate_auto_stretchPtr
+  late final _wire__crate__api__imaging__stretch__api_calculate_auto_stretch =
+      _wire__crate__api__imaging__stretch__api_calculate_auto_stretchPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_calibrate_image_file(
+  void wire__crate__api__imaging__calibration__api_calibrate_image_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> light_path,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> dark_path,
@@ -10283,7 +10270,7 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<wire_cst_list_prim_u_8_strict> bias_path,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> output_path,
   ) {
-    return _wire__crate__api__imaging__api_calibrate_image_file(
+    return _wire__crate__api__imaging__calibration__api_calibrate_image_file(
       port_,
       light_path,
       dark_path,
@@ -10293,7 +10280,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_calibrate_image_filePtr =
+  late final _wire__crate__api__imaging__calibration__api_calibrate_image_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10306,10 +10293,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrate_image_file',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrate_image_file',
       );
-  late final _wire__crate__api__imaging__api_calibrate_image_file =
-      _wire__crate__api__imaging__api_calibrate_image_filePtr
+  late final _wire__crate__api__imaging__calibration__api_calibrate_image_file =
+      _wire__crate__api__imaging__calibration__api_calibrate_image_filePtr
           .asFunction<
             void Function(
               int,
@@ -10321,14 +10308,14 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_calibrated_light_pixels(
+  void wire__crate__api__imaging__calibration__api_calibrated_light_pixels(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> light_path,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> dark_path,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> flat_path,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> bias_path,
   ) {
-    return _wire__crate__api__imaging__api_calibrated_light_pixels(
+    return _wire__crate__api__imaging__calibration__api_calibrated_light_pixels(
       port_,
       light_path,
       dark_path,
@@ -10337,7 +10324,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_calibrated_light_pixelsPtr =
+  late final _wire__crate__api__imaging__calibration__api_calibrated_light_pixelsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10349,10 +10336,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrated_light_pixels',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrated_light_pixels',
       );
-  late final _wire__crate__api__imaging__api_calibrated_light_pixels =
-      _wire__crate__api__imaging__api_calibrated_light_pixelsPtr
+  late final _wire__crate__api__imaging__calibration__api_calibrated_light_pixels =
+      _wire__crate__api__imaging__calibration__api_calibrated_light_pixelsPtr
           .asFunction<
             void Function(
               int,
@@ -10363,17 +10350,17 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_camera_cancel_exposure(
+  void wire__crate__api__imaging__exposure__api_camera_cancel_exposure(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
   ) {
-    return _wire__crate__api__imaging__api_camera_cancel_exposure(
+    return _wire__crate__api__imaging__exposure__api_camera_cancel_exposure(
       port_,
       device_id,
     );
   }
 
-  late final _wire__crate__api__imaging__api_camera_cancel_exposurePtr =
+  late final _wire__crate__api__imaging__exposure__api_camera_cancel_exposurePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10382,10 +10369,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_cancel_exposure',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_cancel_exposure',
       );
-  late final _wire__crate__api__imaging__api_camera_cancel_exposure =
-      _wire__crate__api__imaging__api_camera_cancel_exposurePtr
+  late final _wire__crate__api__imaging__exposure__api_camera_cancel_exposure =
+      _wire__crate__api__imaging__exposure__api_camera_cancel_exposurePtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -10491,7 +10478,8 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_camera_start_exposure_configured(
+  void
+  wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     double duration_secs,
@@ -10505,7 +10493,7 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<ffi.Uint32> height,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> frame_type,
   ) {
-    return _wire__crate__api__imaging__api_camera_start_exposure_configured(
+    return _wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
       port_,
       device_id,
       duration_secs,
@@ -10521,7 +10509,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_camera_start_exposure_configuredPtr =
+  late final _wire__crate__api__imaging__exposure__api_camera_start_exposure_configuredPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10540,10 +10528,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_start_exposure_configured',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_start_exposure_configured',
       );
-  late final _wire__crate__api__imaging__api_camera_start_exposure_configured =
-      _wire__crate__api__imaging__api_camera_start_exposure_configuredPtr
+  late final _wire__crate__api__imaging__exposure__api_camera_start_exposure_configured =
+      _wire__crate__api__imaging__exposure__api_camera_start_exposure_configuredPtr
           .asFunction<
             void Function(
               int,
@@ -10600,16 +10588,16 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_cancel_autofocus(int port_) {
-    return _wire__crate__api__imaging__api_cancel_autofocus(port_);
+  void wire__crate__api__imaging__autofocus__api_cancel_autofocus(int port_) {
+    return _wire__crate__api__imaging__autofocus__api_cancel_autofocus(port_);
   }
 
-  late final _wire__crate__api__imaging__api_cancel_autofocusPtr =
+  late final _wire__crate__api__imaging__autofocus__api_cancel_autofocusPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_autofocus',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_cancel_autofocus',
       );
-  late final _wire__crate__api__imaging__api_cancel_autofocus =
-      _wire__crate__api__imaging__api_cancel_autofocusPtr
+  late final _wire__crate__api__imaging__autofocus__api_cancel_autofocus =
+      _wire__crate__api__imaging__autofocus__api_cancel_autofocusPtr
           .asFunction<void Function(int)>();
 
   WireSyncRust2DartDco wire__crate__api__centering__api_cancel_centering() {
@@ -10624,20 +10612,21 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__centering__api_cancel_centeringPtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
-  void wire__crate__api__imaging__api_cancel_focuser_backlash_calibration(
+  void
+  wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration(
     int port_,
   ) {
-    return _wire__crate__api__imaging__api_cancel_focuser_backlash_calibration(
+    return _wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration(
       port_,
     );
   }
 
-  late final _wire__crate__api__imaging__api_cancel_focuser_backlash_calibrationPtr =
+  late final _wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibrationPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_focuser_backlash_calibration',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration',
       );
-  late final _wire__crate__api__imaging__api_cancel_focuser_backlash_calibration =
-      _wire__crate__api__imaging__api_cancel_focuser_backlash_calibrationPtr
+  late final _wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration =
+      _wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibrationPtr
           .asFunction<void Function(int)>();
 
   void wire__crate__api__centering__api_center_on_target(
@@ -10674,14 +10663,17 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_clear_device_image(
+  void wire__crate__api__imaging__exposure__api_clear_device_image(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
   ) {
-    return _wire__crate__api__imaging__api_clear_device_image(port_, device_id);
+    return _wire__crate__api__imaging__exposure__api_clear_device_image(
+      port_,
+      device_id,
+    );
   }
 
-  late final _wire__crate__api__imaging__api_clear_device_imagePtr =
+  late final _wire__crate__api__imaging__exposure__api_clear_device_imagePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10690,10 +10682,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_clear_device_image',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image',
       );
-  late final _wire__crate__api__imaging__api_clear_device_image =
-      _wire__crate__api__imaging__api_clear_device_imagePtr
+  late final _wire__crate__api__imaging__exposure__api_clear_device_image =
+      _wire__crate__api__imaging__exposure__api_clear_device_imagePtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -10725,7 +10717,7 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_compute_fits_quality_maps(
+  void wire__crate__api__imaging__quality__api_compute_fits_quality_maps(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     int grid_rows,
@@ -10733,7 +10725,7 @@ class RustLibWire implements BaseWire {
     int low_clip_adu,
     int high_clip_adu,
   ) {
-    return _wire__crate__api__imaging__api_compute_fits_quality_maps(
+    return _wire__crate__api__imaging__quality__api_compute_fits_quality_maps(
       port_,
       file_path,
       grid_rows,
@@ -10743,7 +10735,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_compute_fits_quality_mapsPtr =
+  late final _wire__crate__api__imaging__quality__api_compute_fits_quality_mapsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10756,10 +10748,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_fits_quality_maps',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_fits_quality_maps',
       );
-  late final _wire__crate__api__imaging__api_compute_fits_quality_maps =
-      _wire__crate__api__imaging__api_compute_fits_quality_mapsPtr
+  late final _wire__crate__api__imaging__quality__api_compute_fits_quality_maps =
+      _wire__crate__api__imaging__quality__api_compute_fits_quality_mapsPtr
           .asFunction<
             void Function(
               int,
@@ -10771,7 +10763,8 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_compute_last_capture_quality_maps(
+  void
+  wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     int grid_rows,
@@ -10779,7 +10772,7 @@ class RustLibWire implements BaseWire {
     int low_clip_adu,
     int high_clip_adu,
   ) {
-    return _wire__crate__api__imaging__api_compute_last_capture_quality_maps(
+    return _wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps(
       port_,
       device_id,
       grid_rows,
@@ -10789,7 +10782,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_compute_last_capture_quality_mapsPtr =
+  late final _wire__crate__api__imaging__quality__api_compute_last_capture_quality_mapsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -10802,10 +10795,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_last_capture_quality_maps',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps',
       );
-  late final _wire__crate__api__imaging__api_compute_last_capture_quality_maps =
-      _wire__crate__api__imaging__api_compute_last_capture_quality_mapsPtr
+  late final _wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps =
+      _wire__crate__api__imaging__quality__api_compute_last_capture_quality_mapsPtr
           .asFunction<
             void Function(
               int,
@@ -11855,19 +11848,19 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_detect_stars_in_file(
+  void wire__crate__api__imaging__stars__api_detect_stars_in_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     ffi.Pointer<wire_cst_star_detection_config_api> config,
   ) {
-    return _wire__crate__api__imaging__api_detect_stars_in_file(
+    return _wire__crate__api__imaging__stars__api_detect_stars_in_file(
       port_,
       file_path,
       config,
     );
   }
 
-  late final _wire__crate__api__imaging__api_detect_stars_in_filePtr =
+  late final _wire__crate__api__imaging__stars__api_detect_stars_in_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -11877,10 +11870,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_detect_stars_in_file',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_detect_stars_in_file',
       );
-  late final _wire__crate__api__imaging__api_detect_stars_in_file =
-      _wire__crate__api__imaging__api_detect_stars_in_filePtr
+  late final _wire__crate__api__imaging__stars__api_detect_stars_in_file =
+      _wire__crate__api__imaging__stars__api_detect_stars_in_filePtr
           .asFunction<
             void Function(
               int,
@@ -12565,19 +12558,19 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
-  void wire__crate__api__imaging__api_generate_fits_thumbnail(
+  void wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     int max_size,
   ) {
-    return _wire__crate__api__imaging__api_generate_fits_thumbnail(
+    return _wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail(
       port_,
       file_path,
       max_size,
     );
   }
 
-  late final _wire__crate__api__imaging__api_generate_fits_thumbnailPtr =
+  late final _wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnailPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -12587,10 +12580,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_generate_fits_thumbnail',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail',
       );
-  late final _wire__crate__api__imaging__api_generate_fits_thumbnail =
-      _wire__crate__api__imaging__api_generate_fits_thumbnailPtr
+  late final _wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail =
+      _wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnailPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
@@ -12931,39 +12924,17 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_get_last_image(
+  void wire__crate__api__imaging__exposure__api_get_last_image(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
   ) {
-    return _wire__crate__api__imaging__api_get_last_image(port_, device_id);
-  }
-
-  late final _wire__crate__api__imaging__api_get_last_imagePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_image');
-  late final _wire__crate__api__imaging__api_get_last_image =
-      _wire__crate__api__imaging__api_get_last_imagePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void wire__crate__api__imaging__api_get_last_raw_image_data(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
-  ) {
-    return _wire__crate__api__imaging__api_get_last_raw_image_data(
+    return _wire__crate__api__imaging__exposure__api_get_last_image(
       port_,
       device_id,
     );
   }
 
-  late final _wire__crate__api__imaging__api_get_last_raw_image_dataPtr =
+  late final _wire__crate__api__imaging__exposure__api_get_last_imagePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -12972,10 +12943,37 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_raw_image_data',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_image',
       );
-  late final _wire__crate__api__imaging__api_get_last_raw_image_data =
-      _wire__crate__api__imaging__api_get_last_raw_image_dataPtr
+  late final _wire__crate__api__imaging__exposure__api_get_last_image =
+      _wire__crate__api__imaging__exposure__api_get_last_imagePtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__imaging__exposure__api_get_last_raw_image_data(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
+  ) {
+    return _wire__crate__api__imaging__exposure__api_get_last_raw_image_data(
+      port_,
+      device_id,
+    );
+  }
+
+  late final _wire__crate__api__imaging__exposure__api_get_last_raw_image_dataPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_raw_image_data',
+      );
+  late final _wire__crate__api__imaging__exposure__api_get_last_raw_image_data =
+      _wire__crate__api__imaging__exposure__api_get_last_raw_image_dataPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -13125,19 +13123,19 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_get_star_crops_from_last_image(
+  void wire__crate__api__imaging__stars__api_get_star_crops_from_last_image(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     int max_crops,
   ) {
-    return _wire__crate__api__imaging__api_get_star_crops_from_last_image(
+    return _wire__crate__api__imaging__stars__api_get_star_crops_from_last_image(
       port_,
       device_id,
       max_crops,
     );
   }
 
-  late final _wire__crate__api__imaging__api_get_star_crops_from_last_imagePtr =
+  late final _wire__crate__api__imaging__stars__api_get_star_crops_from_last_imagePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -13147,10 +13145,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_star_crops_from_last_image',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_get_star_crops_from_last_image',
       );
-  late final _wire__crate__api__imaging__api_get_star_crops_from_last_image =
-      _wire__crate__api__imaging__api_get_star_crops_from_last_imagePtr
+  late final _wire__crate__api__imaging__stars__api_get_star_crops_from_last_image =
+      _wire__crate__api__imaging__stars__api_get_star_crops_from_last_imagePtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
@@ -14253,19 +14251,20 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__phd2__api_phd2_set_exposurePtr
           .asFunction<void Function(int, int)>();
 
-  void wire__crate__api__imaging__api_plan_focuser_backlash_calibration(
+  void
+  wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> config_json,
     int center_position,
   ) {
-    return _wire__crate__api__imaging__api_plan_focuser_backlash_calibration(
+    return _wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
       port_,
       config_json,
       center_position,
     );
   }
 
-  late final _wire__crate__api__imaging__api_plan_focuser_backlash_calibrationPtr =
+  late final _wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibrationPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14275,10 +14274,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_plan_focuser_backlash_calibration',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration',
       );
-  late final _wire__crate__api__imaging__api_plan_focuser_backlash_calibration =
-      _wire__crate__api__imaging__api_plan_focuser_backlash_calibrationPtr
+  late final _wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration =
+      _wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibrationPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
@@ -14513,39 +14512,17 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_read_fits_file(
+  void wire__crate__api__imaging__frame_read__api_read_fits_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
   ) {
-    return _wire__crate__api__imaging__api_read_fits_file(port_, file_path);
-  }
-
-  late final _wire__crate__api__imaging__api_read_fits_filePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_file');
-  late final _wire__crate__api__imaging__api_read_fits_file =
-      _wire__crate__api__imaging__api_read_fits_filePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void wire__crate__api__imaging__api_read_fits_linear_data(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
-  ) {
-    return _wire__crate__api__imaging__api_read_fits_linear_data(
+    return _wire__crate__api__imaging__frame_read__api_read_fits_file(
       port_,
       file_path,
     );
   }
 
-  late final _wire__crate__api__imaging__api_read_fits_linear_dataPtr =
+  late final _wire__crate__api__imaging__frame_read__api_read_fits_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14554,22 +14531,49 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_linear_data',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_file',
       );
-  late final _wire__crate__api__imaging__api_read_fits_linear_data =
-      _wire__crate__api__imaging__api_read_fits_linear_dataPtr
+  late final _wire__crate__api__imaging__frame_read__api_read_fits_file =
+      _wire__crate__api__imaging__frame_read__api_read_fits_filePtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_read_frame_cutouts(
+  void wire__crate__api__imaging__frame_read__api_read_fits_linear_data(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
+  ) {
+    return _wire__crate__api__imaging__frame_read__api_read_fits_linear_data(
+      port_,
+      file_path,
+    );
+  }
+
+  late final _wire__crate__api__imaging__frame_read__api_read_fits_linear_dataPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_linear_data',
+      );
+  late final _wire__crate__api__imaging__frame_read__api_read_fits_linear_data =
+      _wire__crate__api__imaging__frame_read__api_read_fits_linear_dataPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__imaging__frame_read__api_read_frame_cutouts(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     ffi.Pointer<wire_cst_list_prim_i_32_loose> centers_x,
     ffi.Pointer<wire_cst_list_prim_i_32_loose> centers_y,
     int half,
   ) {
-    return _wire__crate__api__imaging__api_read_frame_cutouts(
+    return _wire__crate__api__imaging__frame_read__api_read_frame_cutouts(
       port_,
       file_path,
       centers_x,
@@ -14578,7 +14582,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_read_frame_cutoutsPtr =
+  late final _wire__crate__api__imaging__frame_read__api_read_frame_cutoutsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14590,10 +14594,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_frame_cutouts',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_frame_cutouts',
       );
-  late final _wire__crate__api__imaging__api_read_frame_cutouts =
-      _wire__crate__api__imaging__api_read_frame_cutoutsPtr
+  late final _wire__crate__api__imaging__frame_read__api_read_frame_cutouts =
+      _wire__crate__api__imaging__frame_read__api_read_frame_cutoutsPtr
           .asFunction<
             void Function(
               int,
@@ -14829,13 +14833,13 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_run_autofocus(
+  void wire__crate__api__imaging__autofocus__api_run_autofocus(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id,
     ffi.Pointer<wire_cst_autofocus_config_api> config,
   ) {
-    return _wire__crate__api__imaging__api_run_autofocus(
+    return _wire__crate__api__imaging__autofocus__api_run_autofocus(
       port_,
       device_id,
       camera_id,
@@ -14843,7 +14847,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_run_autofocusPtr =
+  late final _wire__crate__api__imaging__autofocus__api_run_autofocusPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14853,9 +14857,11 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_autofocus_config_api>,
           )
         >
-      >('frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_autofocus');
-  late final _wire__crate__api__imaging__api_run_autofocus =
-      _wire__crate__api__imaging__api_run_autofocusPtr
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_run_autofocus',
+      );
+  late final _wire__crate__api__imaging__autofocus__api_run_autofocus =
+      _wire__crate__api__imaging__autofocus__api_run_autofocusPtr
           .asFunction<
             void Function(
               int,
@@ -14865,13 +14871,14 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_run_focuser_backlash_calibration(
+  void
+  wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> config_json,
   ) {
-    return _wire__crate__api__imaging__api_run_focuser_backlash_calibration(
+    return _wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration(
       port_,
       device_id,
       camera_id,
@@ -14879,7 +14886,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_run_focuser_backlash_calibrationPtr =
+  late final _wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibrationPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14890,10 +14897,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_focuser_backlash_calibration',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration',
       );
-  late final _wire__crate__api__imaging__api_run_focuser_backlash_calibration =
-      _wire__crate__api__imaging__api_run_focuser_backlash_calibrationPtr
+  late final _wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration =
+      _wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibrationPtr
           .asFunction<
             void Function(
               int,
@@ -14903,14 +14910,14 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_save_fits_from_last_capture(
+  void wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     ffi.Pointer<wire_cst_fits_write_header> header_data,
     bool keep_camera_file,
   ) {
-    return _wire__crate__api__imaging__api_save_fits_from_last_capture(
+    return _wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture(
       port_,
       device_id,
       file_path,
@@ -14919,7 +14926,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_save_fits_from_last_capturePtr =
+  late final _wire__crate__api__imaging__frame_save__api_save_fits_from_last_capturePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14931,10 +14938,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_fits_from_last_capture',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture',
       );
-  late final _wire__crate__api__imaging__api_save_fits_from_last_capture =
-      _wire__crate__api__imaging__api_save_fits_from_last_capturePtr
+  late final _wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture =
+      _wire__crate__api__imaging__frame_save__api_save_fits_from_last_capturePtr
           .asFunction<
             void Function(
               int,
@@ -14972,14 +14979,14 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__imaging__api_save_png_file(
+  void wire__crate__api__imaging__raster_save__api_save_png_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
   ) {
-    return _wire__crate__api__imaging__api_save_png_file(
+    return _wire__crate__api__imaging__raster_save__api_save_png_file(
       port_,
       file_path,
       width,
@@ -14988,7 +14995,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_save_png_filePtr =
+  late final _wire__crate__api__imaging__raster_save__api_save_png_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -14999,9 +15006,11 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
           )
         >
-      >('frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_png_file');
-  late final _wire__crate__api__imaging__api_save_png_file =
-      _wire__crate__api__imaging__api_save_png_filePtr
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_png_file',
+      );
+  late final _wire__crate__api__imaging__raster_save__api_save_png_file =
+      _wire__crate__api__imaging__raster_save__api_save_png_filePtr
           .asFunction<
             void Function(
               int,
@@ -15032,7 +15041,7 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_save_rgba_jpeg_file(
+  void wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     int width,
@@ -15040,7 +15049,7 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<wire_cst_list_prim_u_8_loose> rgba,
     int quality,
   ) {
-    return _wire__crate__api__imaging__api_save_rgba_jpeg_file(
+    return _wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
       port_,
       file_path,
       width,
@@ -15050,7 +15059,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_save_rgba_jpeg_filePtr =
+  late final _wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -15063,10 +15072,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_jpeg_file',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file',
       );
-  late final _wire__crate__api__imaging__api_save_rgba_jpeg_file =
-      _wire__crate__api__imaging__api_save_rgba_jpeg_filePtr
+  late final _wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file =
+      _wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_filePtr
           .asFunction<
             void Function(
               int,
@@ -15078,14 +15087,14 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__imaging__api_save_rgba_png_file(
+  void wire__crate__api__imaging__raster_save__api_save_rgba_png_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_8_loose> rgba,
   ) {
-    return _wire__crate__api__imaging__api_save_rgba_png_file(
+    return _wire__crate__api__imaging__raster_save__api_save_rgba_png_file(
       port_,
       file_path,
       width,
@@ -15094,7 +15103,7 @@ class RustLibWire implements BaseWire {
     );
   }
 
-  late final _wire__crate__api__imaging__api_save_rgba_png_filePtr =
+  late final _wire__crate__api__imaging__raster_save__api_save_rgba_png_filePtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -15106,10 +15115,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_png_file',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_png_file',
       );
-  late final _wire__crate__api__imaging__api_save_rgba_png_file =
-      _wire__crate__api__imaging__api_save_rgba_png_filePtr
+  late final _wire__crate__api__imaging__raster_save__api_save_rgba_png_file =
+      _wire__crate__api__imaging__raster_save__api_save_rgba_png_filePtr
           .asFunction<
             void Function(
               int,
@@ -16419,33 +16428,6 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__live_stacking__api_stacking_frame_count =
       _wire__crate__api__live_stacking__api_stacking_frame_countPtr
           .asFunction<WireSyncRust2DartDco Function()>();
-
-  void wire__crate__api__live_stacking__api_stacking_get_events(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_events(
-      port_,
-      filter_key,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_eventsPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_events =
-      _wire__crate__api__live_stacking__api_stacking_get_eventsPtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
 
   void wire__crate__api__live_stacking__api_stacking_get_result(int port_) {
     return _wire__crate__api__live_stacking__api_stacking_get_result(port_);
@@ -17826,16 +17808,20 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
-  void wire__crate__api__imaging__star_detection_config_api_default(int port_) {
-    return _wire__crate__api__imaging__star_detection_config_api_default(port_);
+  void wire__crate__api__imaging__stars__star_detection_config_api_default(
+    int port_,
+  ) {
+    return _wire__crate__api__imaging__stars__star_detection_config_api_default(
+      port_,
+    );
   }
 
-  late final _wire__crate__api__imaging__star_detection_config_api_defaultPtr =
+  late final _wire__crate__api__imaging__stars__star_detection_config_api_defaultPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__star_detection_config_api_default',
+        'frbgen_skotiq_bridge_wire__crate__api__imaging__stars__star_detection_config_api_default',
       );
-  late final _wire__crate__api__imaging__star_detection_config_api_default =
-      _wire__crate__api__imaging__star_detection_config_api_defaultPtr
+  late final _wire__crate__api__imaging__stars__star_detection_config_api_default =
+      _wire__crate__api__imaging__stars__star_detection_config_api_defaultPtr
           .asFunction<void Function(int)>();
 
   ffi.Pointer<wire_cst_api_acquisition_settings>
@@ -18817,25 +18803,6 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_api_live_stack_filter_summary> Function(
               int,
             )
-          >();
-
-  ffi.Pointer<wire_cst_list_api_live_stack_frame_event>
-  cst_new_list_api_live_stack_frame_event(int len) {
-    return _cst_new_list_api_live_stack_frame_event(len);
-  }
-
-  late final _cst_new_list_api_live_stack_frame_eventPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_api_live_stack_frame_event> Function(
-            ffi.Int32,
-          )
-        >
-      >('frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event');
-  late final _cst_new_list_api_live_stack_frame_event =
-      _cst_new_list_api_live_stack_frame_eventPtr
-          .asFunction<
-            ffi.Pointer<wire_cst_list_api_live_stack_frame_event> Function(int)
           >();
 
   ffi.Pointer<wire_cst_list_api_night_score> cst_new_list_api_night_score(
@@ -22350,13 +22317,6 @@ final class wire_cst_api_live_stack_filter_summary extends ffi.Struct {
 
 final class wire_cst_list_api_live_stack_filter_summary extends ffi.Struct {
   external ffi.Pointer<wire_cst_api_live_stack_filter_summary> ptr;
-
-  @ffi.Int32()
-  external int len;
-}
-
-final class wire_cst_list_api_live_stack_frame_event extends ffi.Struct {
-  external ffi.Pointer<wire_cst_api_live_stack_frame_event> ptr;
 
   @ffi.Int32()
   external int len;
