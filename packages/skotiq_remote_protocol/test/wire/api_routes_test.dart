@@ -46,7 +46,7 @@ void main() {
   group('advertised lists', () {
     test('the endpoint list is the API routes and the WebSocket upgrades', () {
       expect(advertisedApiEndpoints, contains('GET /api/info'));
-      expect(advertisedApiEndpoints, contains('WS /api/ws'));
+      expect(advertisedApiEndpoints, isNot(contains('WS /api/ws')));
       expect(advertisedApiEndpoints, contains('WS /events'));
       expect(advertisedApiEndpoints, isNot(contains('GET /dashboard')));
       expect(advertisedApiEndpoints, isNot(contains('GET /pair')));

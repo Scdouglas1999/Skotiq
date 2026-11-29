@@ -186,7 +186,6 @@ class _WebSocketRoutes implements RouteSource {
   @override
   Map<ApiEndpoint, Function> get routes => {
     WebSocketApi.events: _events,
-    WebSocketApi.eventsLegacyPath: _events,
     WebSocketApi.liveView: _liveView,
   };
 

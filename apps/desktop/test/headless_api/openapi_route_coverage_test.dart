@@ -21,7 +21,7 @@ void main() {
       }
 
       expect(
-        paths.keys.any((path) => path == '/api/ws' || path == '/events'),
+        paths.keys.any((path) => path == '/events'),
         isFalse,
         reason:
             'WebSocket endpoints are advertised in /api/info but not OpenAPI.',

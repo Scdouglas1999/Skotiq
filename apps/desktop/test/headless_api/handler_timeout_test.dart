@@ -40,7 +40,6 @@ void main() {
 
     test('streams, WebSocket upgrades and long polls have no budget', () {
       for (final path in [
-        '/api/ws',
         '/events',
         '/ws/live-view',
         '/api/run-watch/events',

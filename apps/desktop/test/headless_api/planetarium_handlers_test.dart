@@ -38,8 +38,8 @@ void main() {
       expect(response.statusCode, HttpStatus.ok);
       expect(response.headers['content-type'], 'application/json');
       final body = jsonDecode(await response.readAsString()) as Map;
-      expect(body['websocketUrl'], 'ws://localhost:8080/api/ws');
-      expect(body['alternateUrl'], 'ws://localhost:8080/events');
+      expect(body['websocketUrl'], 'ws://localhost:8080/events');
+      expect(body.containsKey('alternateUrl'), isFalse);
       expect(body['pingPongSupport'], isTrue);
       expect(body['eventTypes'], contains('mount_position'));
     });

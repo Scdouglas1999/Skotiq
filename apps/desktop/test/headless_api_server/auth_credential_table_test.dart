@@ -130,7 +130,7 @@ final Map<String, List<_Step>> _rows = {
   'sse.bearer_view': [_get(_sse, bearer: 'view')],
 
   // Sockets: ticket or header; `?token=` is not a credential.
-  for (final ws in ['/events', '/api/ws']) ...{
+  for (final ws in ['/events']) ...{
     'ws$ws.none': [_get(ws)],
     'ws$ws.bearer_view': [_get(ws, bearer: 'view')],
     'ws$ws.bearer_mount': [_get(ws, bearer: 'mount')],
@@ -157,6 +157,9 @@ final Map<String, List<_Step>> _rows = {
       const _Step('GET', '/events', bearer: 'view', version: false),
     ],
   },
+  'ws.api_ws_not_served': [
+    const _Step('GET', '/api/ws', bearer: 'view', query: {'version': _release}),
+  ],
   'ws.bearer_view_version_query': [
     const _Step(
       'GET',

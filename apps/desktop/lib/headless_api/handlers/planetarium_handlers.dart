@@ -497,8 +497,7 @@ class PlanetariumHandlers implements RouteSource {
     final scheme = request.requestedUri.scheme == 'https' ? 'wss' : 'ws';
 
     return jsonOk({
-      'websocketUrl': '$scheme://$host:$port/api/ws',
-      'alternateUrl': '$scheme://$host:$port/events',
+      'websocketUrl': '$scheme://$host:$port/events',
       'eventTypes': [
         'mount_position',
         'mount_status',
