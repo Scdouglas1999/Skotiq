@@ -4,7 +4,9 @@
 pub use async_trait::async_trait;
 
 /// Implement capability traits for a wrapper by forwarding every method,
-/// defaulted ones included, to one of its fields.
+/// defaulted ones included, to one of its fields. Each generated impl denies
+/// `clippy::missing_trait_methods`, so a trait method without an arm here
+/// fails clippy instead of silently running the trait default.
 ///
 /// A wrapper that changes one capability writes that trait by hand and
 /// forwards the rest:
@@ -22,6 +24,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::MountOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::MountOps for $ty {
                 async fn mount_slew_to_coordinates(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.mount_slew_to_coordinates(mount_id, ra_hours, dec_degrees).await
@@ -88,6 +91,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::CameraOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::CameraOps for $ty {
                 async fn camera_start_exposure(&self, request: $crate::device_ops::ExposureRequest<'_>) -> $crate::device_ops::DeviceResult<$crate::device_ops::ImageData> {
                     self.$field.camera_start_exposure(request).await
@@ -127,6 +131,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::FocuserOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::FocuserOps for $ty {
                 async fn focuser_move_to(&self, focuser_id: &str, position: i32) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.focuser_move_to(focuser_id, position).await
@@ -151,6 +156,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::FilterWheelOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::FilterWheelOps for $ty {
                 async fn filterwheel_set_position(&self, fw_id: &str, position: i32) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.filterwheel_set_position(fw_id, position).await
@@ -172,6 +178,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::RotatorOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::RotatorOps for $ty {
                 async fn rotator_move_to(&self, rotator_id: &str, angle: f64) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.rotator_move_to(rotator_id, angle).await
@@ -193,6 +200,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::GuiderOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::GuiderOps for $ty {
                 async fn guider_dither(&self, pixels: f64, settle_pixels: f64, settle_time: f64, settle_timeout: f64, ra_only: bool) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.guider_dither(pixels, settle_pixels, settle_time, settle_timeout, ra_only).await
@@ -221,6 +229,9 @@ macro_rules! forward_device_ops {
                 async fn guider_stop(&self) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.guider_stop().await
                 }
+                async fn guider_stop_for(&self, reason: $crate::GuidingStopReason) -> $crate::device_ops::DeviceResult<()> {
+                    self.$field.guider_stop_for(reason).await
+                }
                 async fn guider_note_stop_reason(&self, reason: Option<$crate::GuidingStopReason>) {
                     self.$field.guider_note_stop_reason(reason).await
                 }
@@ -238,6 +249,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::DomeOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::DomeOps for $ty {
                 async fn active_dome_id(&self) -> Option<String> {
                     self.$field.active_dome_id().await
@@ -262,6 +274,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::CoverCalibratorOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::CoverCalibratorOps for $ty {
                 async fn active_cover_calibrator_id(&self) -> Option<String> {
                     self.$field.active_cover_calibrator_id().await
@@ -301,6 +314,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::SafetyOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::SafetyOps for $ty {
                 async fn safety_is_safe(&self, safety_id: Option<&str>) -> $crate::device_ops::DeviceResult<bool> {
                     self.$field.safety_is_safe(safety_id).await
@@ -316,6 +330,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::PlateSolveOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::PlateSolveOps for $ty {
                 async fn plate_solve(&self, image_data: &$crate::device_ops::ImageData, hint_ra: Option<f64>, hint_dec: Option<f64>, hint_scale: Option<f64>) -> $crate::device_ops::DeviceResult<$crate::device_ops::PlateSolveResult> {
                     self.$field.plate_solve(image_data, hint_ra, hint_dec, hint_scale).await
@@ -328,6 +343,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::FrameStoreOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::FrameStoreOps for $ty {
                 async fn save_fits(&self, image_data: &$crate::device_ops::ImageData, file_path: &str, frame_ctx: &$crate::device_ops::FrameContext) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.save_fits(image_data, file_path, frame_ctx).await
@@ -346,6 +362,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::OperatorNotifyOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::OperatorNotifyOps for $ty {
                 async fn send_notification(&self, level: &str, title: &str, message: &str, explicit_transports: Option<&[String]>) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.send_notification(level, title, message, explicit_transports).await
@@ -361,6 +378,7 @@ macro_rules! forward_device_ops {
             #[allow(unused_imports)]
             use $crate::device_ops::ConnectionOps as _;
             #[$crate::device_ops::forward::async_trait]
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::ConnectionOps for $ty {
                 async fn device_answers(&self, device_id: &str) -> $crate::device_ops::DeviceResult<bool> {
                     self.$field.device_answers(device_id).await
@@ -378,6 +396,7 @@ macro_rules! forward_device_ops {
         const _: () = {
             #[allow(unused_imports)]
             use $crate::device_ops::SiteOps as _;
+            #[deny(clippy::missing_trait_methods)]
             impl $crate::device_ops::SiteOps for $ty {
                 fn get_observer_location(&self) -> Option<(f64, f64)> {
                     self.$field.get_observer_location()
