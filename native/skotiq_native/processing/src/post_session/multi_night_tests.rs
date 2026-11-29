@@ -4,7 +4,7 @@
 use crate::post_session::entrypoints::master_accumulate;
 use crate::post_session::helpers::image_to_f64;
 use crate::post_session::multi_night::{NO_SUBS_KIND, STAR_SIGNAL_FORMULA};
-use skotiq_imaging::{read_frame, read_frame_header, write_fits, FitsHeader, ImageData};
+use skotiq_imaging::{read_frame, write_fits, FitsHeader, ImageData};
 use std::path::{Path, PathBuf};
 
 const W: u32 = 384;
@@ -77,16 +77,6 @@ fn write_u16(path: &Path, px: &[f64]) -> String {
     let mut h = FitsHeader::new();
     h.set_string("IMAGETYP", "LIGHT");
     write_fits(path, &ImageData::from_u16(W, H, 1, &data), &h).unwrap();
-    path.to_string_lossy().to_string()
-}
-
-fn write_master(path: &Path, filter: &str, px: &[f64]) -> String {
-    let data: Vec<f32> = px.iter().map(|v| *v as f32).collect();
-    let mut h = FitsHeader::new();
-    h.set_string("IMAGETYP", "MASTER_LIGHT");
-    h.set_string("FILTER", filter);
-    h.set_float("EXPTIME", 3600.0);
-    write_fits(path, &ImageData::from_f32(W, H, 1, &data), &h).unwrap();
     path.to_string_lossy().to_string()
 }
 
@@ -220,90 +210,6 @@ fn a_build_with_no_registrable_sub_fails_with_the_reasons() {
     assert_eq!(outcome["offered"], 1, "{err}");
     assert_eq!(outcome["skipped"][0]["stage"], "registration", "{err}");
     assert!(!dir.join("m.fits").exists());
-}
-
-#[test]
-fn delivery_puts_every_master_on_the_luminance_grid_and_writes_planar_rgb() {
-    let dir = scratch("deliver");
-    let l = write_master(
-        &dir.join("L.fits"),
-        "L",
-        &render(1.0, 900.0, (0.0, 0.0), false, 1),
-    );
-    // R sits on the grid already; G and B are shifted and B is flipped.
-    let r = write_master(
-        &dir.join("R.fits"),
-        "R",
-        &render(0.6, 300.0, (0.0, 0.0), false, 2),
-    );
-    let g = write_master(
-        &dir.join("G.fits"),
-        "G",
-        &render(0.4, 350.0, (2.6, -4.2), false, 3),
-    );
-    let b = write_master(
-        &dir.join("B.fits"),
-        "B",
-        &render(0.3, 250.0, (-1.5, 3.1), true, 4),
-    );
-    let out = dir.join("PixInsight");
-    let request = serde_json::json!({
-        "op": "deliver",
-        "masters": [{"path": r}, {"path": g}, {"path": b}, {"path": l}],
-        "outputDir": out.to_string_lossy(),
-        "target": "NGC 891",
-    });
-    let result: serde_json::Value =
-        serde_json::from_str(&master_accumulate(request.to_string()).expect("deliver")).unwrap();
-
-    assert_eq!(result["referenceFilter"], "L");
-    let entry = |filter: &str| {
-        result["masters"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|m| m["filter"] == filter)
-            .unwrap()
-            .clone()
-    };
-    assert_eq!(entry("L")["reference"], true);
-    assert_eq!(entry("R")["onGrid"], true);
-    for filter in ["G", "B"] {
-        let m = entry(filter);
-        assert_eq!(m["onGrid"], false, "{m:#}");
-        assert!(m["checkMedianOffsetPx"].as_f64().unwrap() < 0.1, "{m:#}");
-        assert!(m["coverage"].as_f64().unwrap() > 0.95, "{m:#}");
-    }
-    assert!((entry("B")["rotationDeg"].as_f64().unwrap().abs() - 180.0).abs() < 0.05);
-
-    let rgb_path = result["rgbPath"].as_str().unwrap();
-    assert!(rgb_path.ends_with("NGC_891_RGB_linear.fits"), "{rgb_path}");
-    let (rgb, _) = read_frame(Path::new(rgb_path)).unwrap();
-    assert_eq!(rgb.channels, 3);
-    // The file holds ADU / 65535 and says so; read back, the samples are ADU.
-    assert_eq!(rgb.range, skotiq_imaging::SampleRange::UNIT);
-    let header = read_frame_header(Path::new(rgb_path)).unwrap();
-    assert_eq!(header.get_string("SKLAYOUT"), Some("PLANAR"));
-    // The brightest star of the scene, at its L-grid position, is brightest in
-    // every plane: the planes are registered and in R, G, B order.
-    let (sx, sy, _) = stars()
-        .into_iter()
-        .max_by(|a, b| a.2.total_cmp(&b.2))
-        .unwrap();
-    let samples = rgb.samples_f32();
-    let at = |x: f64, y: f64, c: usize| {
-        samples[((y.round() as usize) * W as usize + x.round() as usize) * 3 + c] as f64
-    };
-    let sky = |c: usize| at(5.0, 5.0, c);
-    for c in 0..3 {
-        assert!(
-            at(sx, sy, c) > sky(c) + 0.01 * 65535.0,
-            "channel {c} has no star at the L position"
-        );
-    }
-    // Linear scale preserved: the sky levels keep the masters' R:G:B ratio.
-    assert!((sky(0) - 300.0).abs() < 30.0, "R sky {}", sky(0));
-    assert!((sky(2) - 250.0).abs() < 30.0, "B sky {}", sky(2));
 }
 
 #[test]

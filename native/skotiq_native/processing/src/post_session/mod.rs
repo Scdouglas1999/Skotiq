@@ -37,7 +37,6 @@ mod calibration_report;
 pub(crate) mod cancel;
 #[cfg(test)]
 mod darkroom_regression_tests;
-pub(crate) mod delivery;
 pub mod entrypoints;
 pub(crate) mod helpers;
 mod integrate;
