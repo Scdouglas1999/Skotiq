@@ -41,7 +41,7 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        let cooler_power = {
+        let cooler_power = if self.core.capabilities.can_cool {
             let mut power: c_double = 0.0;
             // SAFETY: self.handle is valid (connection checked at entry); `power` is a valid stack pointer.
             if unsafe { (sdk.get_cooler_power)(self.handle, &mut power) } == 0 {
@@ -49,6 +49,8 @@ impl CameraDriver for FliCamera {
             } else {
                 None
             }
+        } else {
+            None
         };
 
         Ok(CameraStatus {
@@ -58,7 +60,12 @@ impl CameraDriver for FliCamera {
             // libfli has no cooler switch and no getter for the set-point
             // FLISetTemperature writes (libfli.h), so both are known only once
             // this connection has set them; the power above is the camera's.
-            target_temp: self.core.cooler().target_c,
+            target_temp: self
+                .core
+                .capabilities
+                .can_cool
+                .then(|| self.core.cooler().target_c)
+                .flatten(),
             cooler_on: if self.core.capabilities.can_cool {
                 self.core.cooler().enabled
             } else {

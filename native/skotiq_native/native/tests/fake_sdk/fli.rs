@@ -8,7 +8,8 @@ use std::time::Instant;
 // reads (lr - ul) * bin sensor pixels from ul (libfli.c), FLIGrabRow fails while the exposure
 // runs, a grabbed row is host-endian. Env: SK_FLI_KERNEL_NAMES lists devices under FLI's Linux
 // driver names (/dev/fliusbN); SK_FLI_STATUS_UNKNOWN answers FLI_CAMERA_STATUS_UNKNOWN like a
-// MaxCam; SK_FLI_GRAB_ERROR fails FLIGrabRow; SK_FLI_UNPLUGGED fails every call on an open device.
+// MaxCam; SK_FLI_GRAB_ERROR fails FLIGrabRow; SK_FLI_UNPLUGGED fails every call on an open device;
+// SK_FLI_NO_THERMOMETER fails FLIGetTemperature, as on a camera without a cooler.
 const FLIDEVICE_CAMERA:c_long=0x100; const FLIDEVICE_FILTERWHEEL:c_long=0x200; const FLIDEVICE_FOCUSER:c_long=0x300;
 const EIO:c_long=-5; const ENODEV:c_long=-19; const EINVAL:c_long=-22; const ETIMEDOUT:c_long=-110;
 const SENSOR_W:c_long=64; const SENSOR_H:c_long=48;
@@ -41,7 +42,7 @@ macro_rules! live{()=>{if env("SK_FLI_UNPLUGGED"){return ENODEV;}}}
 #[no_mangle] pub extern "C" fn FLICancelExposure(_dev:c_long)->c_long{live!(); let mut c=CAM.lock().unwrap(); c.started=None; c.frame_pending=false; c.cancels+=1; 0}
 #[no_mangle] pub unsafe extern "C" fn FLIGetExposureStatus(_dev:c_long,time:*mut c_long)->c_long{live!(); if !time.is_null(){*time=exposing(&CAM.lock().unwrap()).unwrap_or(0);} 0}
 #[no_mangle] pub extern "C" fn FLISetTemperature(_dev:c_long,temp:c_double)->c_long{live!(); CAM.lock().unwrap().setpoint=temp; 0}
-#[no_mangle] pub unsafe extern "C" fn FLIGetTemperature(_dev:c_long,temp:*mut c_double)->c_long{live!(); if !temp.is_null(){*temp=-10.0;} 0}
+#[no_mangle] pub unsafe extern "C" fn FLIGetTemperature(_dev:c_long,temp:*mut c_double)->c_long{live!(); if env("SK_FLI_NO_THERMOMETER"){return EIO;} if !temp.is_null(){*temp=-10.0;} 0}
 #[no_mangle] pub unsafe extern "C" fn FLIGetCoolerPower(_dev:c_long,power:*mut c_double)->c_long{live!(); if !power.is_null(){*power=42.0;} 0}
 #[no_mangle] pub unsafe extern "C" fn FLIGrabRow(_dev:c_long,buff:*mut u8,width:usize)->c_long{live!(); if env("SK_FLI_GRAB_ERROR"){return EIO;} if buff.is_null(){return EINVAL;} let mut c=CAM.lock().unwrap(); if exposing(&c).is_some(){return ETIMEDOUT;} let [ulx,uly,lrx,lry]=c.area; if !c.frame_pending||c.rows_read>=lry-uly{return ETIMEDOUT;} let y=uly+c.rows_read*c.vbin; for i in 0..width.min((lrx-ulx) as usize){let x=ulx+(i as c_long)*c.hbin; let v=(1000+y*SENSOR_W+x) as u16; let b=v.to_ne_bytes(); *buff.add(i*2)=b[0]; *buff.add(i*2+1)=b[1];} c.rows_read+=1; if c.rows_read==lry-uly{c.frame_pending=false; c.started=None;} 0}
 #[no_mangle] pub extern "C" fn FLISetBitDepth(_dev:c_long,_bits:c_long)->c_long{live!(); EINVAL}

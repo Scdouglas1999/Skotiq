@@ -318,7 +318,12 @@ impl MoravianCamera {
         Ok(CameraStatus {
             state: self.core.state(),
             sensor_temp: session.value(GV_CHIP_TEMPERATURE).map(f64::from),
-            cooler_power: cooler_percent(&session),
+            cooler_power: self
+                .core
+                .capabilities
+                .can_cool
+                .then(|| cooler_percent(&session))
+                .flatten(),
             // gxccd reports neither the cooler switch nor its set-point
             // (gxccd.h GV_*), so both are known only once this connection has
             // set them; the power above is the camera's.

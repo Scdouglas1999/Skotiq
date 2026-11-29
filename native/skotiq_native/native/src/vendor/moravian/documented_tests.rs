@@ -809,3 +809,18 @@ fn an_unreadable_color_offset_keeps_the_raw_frame_without_guessing_its_phase() {
         }
     }
 }
+
+#[test]
+fn a_camera_without_a_cooler_reports_no_cooler_power() {
+    let _turn = turn();
+    let mut api = DocCamera::new(Library::Gxccd);
+    api.unavailable_boolean = Some(GBP_COOLER);
+    let mut camera = connected(&api);
+    assert!(!camera.capabilities().can_cool);
+    let status = camera.status(&api).expect("the camera answers");
+    assert_eq!(
+        (status.cooler_on, status.target_temp, status.cooler_power),
+        (Some(false), None, None)
+    );
+    camera.close(&api);
+}
