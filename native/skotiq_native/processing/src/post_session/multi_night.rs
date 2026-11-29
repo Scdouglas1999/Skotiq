@@ -28,7 +28,6 @@ use crate::post_session::light_calibration::{
     CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
 };
 use crate::post_session::master_cards::{attach_wcs, copy_optics_cards, fits_header_of};
-use crate::post_session::masters::MasterSettingsArgs;
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -113,10 +112,6 @@ pub(crate) struct MasterBuildArgs {
     pub(crate) target: Option<String>,
     pub(crate) settings: IntegrationSettingsArgs,
     pub(crate) drizzle: Option<BuildDrizzleArgs>,
-    /// Accepted for older callers and ignored: a build integrates every sub
-    /// in one batch with `rejection`.
-    #[allow(dead_code)]
-    pub(crate) clip: MasterSettingsArgs,
     pub(crate) master_fits_path: String,
     pub(crate) preview_png_path: Option<String>,
     /// Geometric support count, including sigma-rejected samples.

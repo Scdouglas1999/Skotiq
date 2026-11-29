@@ -1,8 +1,4 @@
 {
-  "clip": {
-    "onlineClipHigh": "number",
-    "onlineClipLow": "number"
-  },
   "coverageFitsPath": "string",
   "drizzle": {
     "pixfrac": "number",
