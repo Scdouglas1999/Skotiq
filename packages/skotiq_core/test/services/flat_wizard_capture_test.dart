@@ -162,11 +162,7 @@ void main() {
         cameraTaggedWireEvent(row.value, deviceId: cam),
       );
       final theirs = await outcomeOf(
-        cameraTaggedWireEvent(
-          row.value,
-          deviceId: 'native:qhy:1',
-          key: 'camera_id',
-        ),
+        cameraTaggedWireEvent(row.value, deviceId: 'native:qhy:1'),
       );
       table[row.key] = '$ffi ours=$ours theirs=$theirs';
     }
