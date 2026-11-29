@@ -205,7 +205,6 @@ impl DeviceDriver for ZwoFocuser {
             tracing::error!("Cannot connect to ZWO EAF: EAF SDK not loaded");
         })?;
 
-        // Hold the EAF SDK lock for the connect sequence
         let sdk = sdk.lock().await;
 
         // A saved profile connects by id before any device search; EAFGetNum
@@ -370,28 +369,17 @@ impl FocuserDriver for ZwoFocuser {
 
         let sdk = EafSdk::lock().await?;
 
-        let target = validate_zwo_eaf_target(position, self.max_position)?;
+        let target = skotiq_device::focuser_target_in_travel(
+            position.into(),
+            self.max_position,
+            |p, max| format!("ZWO EAF target position {p} outside valid range 0-{max}"),
+        )?;
 
         tracing::debug!("Moving ZWO EAF to position {}", target);
         // SAFETY: `target` was validated to be in
         // [0, max_position]; focuser_id is valid (connected=true checked).
         let result = unsafe { (sdk.move_to)(self.focuser_id, target) };
         check_open_focuser_error(result)
-    }
-
-    async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError> {
-        if !self.connected {
-            return Err(DriverError::NotConnected);
-        }
-
-        let current = self.get_position().await?;
-        let target = current.checked_add(steps).ok_or_else(|| {
-            DriverError::InvalidParameter(format!(
-                "ZWO EAF relative move from {} by {} overflows i32",
-                current, steps
-            ))
-        })?;
-        self.move_to(target).await
     }
 
     async fn get_position(&self) -> Result<i32, DriverError> {
@@ -443,12 +431,14 @@ impl FocuserDriver for ZwoFocuser {
         // SAFETY: `temp` is a valid stack pointer; focuser_id is valid (connected=true checked).
         let result = unsafe { (sdk.get_temp)(self.focuser_id, &mut temp) };
 
-        // Temperature of -273 means invalid/unavailable
-        if result == 0 && temp > -273.0 {
-            Ok(Some(temp as f64))
-        } else {
-            Ok(None)
+        // EAF_focuser.h EAFGetTemp: after a move by hand the reading is -273
+        // and the call answers EAF_ERROR_GENERAL_ERROR.
+        const EAF_ERROR_GENERAL_ERROR: c_int = 7;
+        if result == EAF_ERROR_GENERAL_ERROR || (result == 0 && temp <= -273.0) {
+            return Ok(None);
         }
+        check_open_focuser_error(result)?;
+        Ok(Some(temp as f64))
     }
 
     async fn get_max_position(&self) -> i32 {
@@ -456,10 +446,8 @@ impl FocuserDriver for ZwoFocuser {
     }
 
     async fn get_step_size(&self) -> f64 {
-        // Resolved at connect time from the quirks DB; 0.0 here is the contract
-        // the trait offers for "unknown" and is surfaced to callers as such. The
-        // tracing::error makes the missing-entry case loud and diagnosable rather
-        // than a silent guess that propagates into the focus model micron axis.
+        // The EAF SDK does not report a step size; it comes from the quirks
+        // database by model name, and 0.0 is the trait's "unknown".
         match self.step_size_um {
             Some(um) => um,
             None => {

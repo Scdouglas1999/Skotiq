@@ -53,6 +53,10 @@ pub(crate) struct DriverFilterWheel {
     in_sentence: &'static str,
     /// What is said when the driver cannot store filter names.
     no_names: Option<&'static str>,
+    /// The names this host keeps for a vendor wheel that stores none,
+    /// slot 0 first; `None` for an INDI wheel, whose driver answers for
+    /// its names.
+    labels: Option<std::sync::Mutex<Vec<String>>>,
 }
 
 impl DriverFilterWheel {
@@ -65,6 +69,7 @@ impl DriverFilterWheel {
             protocol: "Native",
             in_sentence: "native",
             no_names: None,
+            labels: Some(Default::default()),
         }
     }
 
@@ -85,7 +90,21 @@ impl DriverFilterWheel {
             protocol: "INDI",
             in_sentence: "INDI",
             no_names: Some("INDI filter name setting is unavailable in this manager path"),
+            labels: None,
         }
+    }
+
+    /// `names` as the wheel reports them, with each slot the host labels
+    /// under its label.
+    fn labeled(&self, mut names: Vec<String>) -> Vec<String> {
+        let Some(labels) = &self.labels else {
+            return names;
+        };
+        let labels = labels.lock().unwrap_or_else(|e| e.into_inner());
+        for (name, label) in names.iter_mut().zip(labels.iter()) {
+            name.clone_from(label);
+        }
+        names
     }
 
     fn not_connected(&self) -> DeviceOpError {
@@ -214,7 +233,7 @@ impl FilterWheel for DriverFilterWheel {
                 e,
             )
         })?;
-        Ok((wheel.get_filter_count().await, names))
+        Ok((wheel.get_filter_count().await, self.labeled(names)))
     }
 
     async fn set_names(&self, names: Vec<String>) -> Result<(), DeviceOpError> {
@@ -223,8 +242,14 @@ impl FilterWheel for DriverFilterWheel {
             .write()
             .await
             .ok_or_else(|| self.not_connected())?;
+        if let Some(labels) = &self.labels {
+            if !wheel.can_set_filter_names().await {
+                *labels.lock().unwrap_or_else(|e| e.into_inner()) = names;
+                return Ok(());
+            }
+        }
         for (slot, name) in names.iter().enumerate() {
-            // Why: a wheel has at most 16 slots; usize -> i32 is exact.
+            // A wheel has at most 16 slots.
             wheel
                 .set_filter_name(slot as i32, name.clone())
                 .await
@@ -246,15 +271,19 @@ impl FilterWheel for DriverFilterWheel {
                 format!("{} filter wheel not connected", self.protocol),
             )
         })?;
-        Ok(FilterWheelCapabilities {
+        let capabilities = FilterWheelCapabilities {
             position_count: wheel.get_filter_count().await,
             current_position: wheel.get_position().await.ok(),
             // A wheel that keeps no labels (the ZWO EFW) refuses the read
             // on first connect; the app then labels the slots by number.
             filter_names: wheel.get_filter_names().await.unwrap_or_default(),
             is_moving: wheel.is_moving().await.map_err(DeviceOpError::from)?,
-            can_set_filter_names: wheel.can_set_filter_names().await,
+            can_set_filter_names: self.labels.is_some() || wheel.can_set_filter_names().await,
             ..Default::default()
+        };
+        Ok(FilterWheelCapabilities {
+            filter_names: self.labeled(capabilities.filter_names),
+            ..capabilities
         })
     }
 }
@@ -378,6 +407,76 @@ mod tests {
             matches!(ended, Err(DeviceOpError::NotConnected { .. })),
             "{ended:?}"
         );
+    }
+
+    /// A wheel that stores no names, as the Atik EFW and FLI wheels.
+    #[derive(Debug)]
+    struct NamelessWheel;
+
+    #[async_trait]
+    impl DeviceDriver for NamelessWheel {
+        fn id(&self) -> &str {
+            "native:test:1"
+        }
+        fn name(&self) -> &str {
+            "Nameless wheel"
+        }
+        fn vendor(&self) -> Vendor {
+            Vendor::Atik
+        }
+        fn is_connected(&self) -> bool {
+            true
+        }
+        async fn connect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn disconnect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl FilterWheelDriver for NamelessWheel {
+        async fn can_set_filter_names(&self) -> bool {
+            false
+        }
+        async fn move_to_position(&mut self, _position: i32) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_position(&self) -> Result<i32, DriverError> {
+            Ok(0)
+        }
+        async fn is_moving(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn get_filter_count(&self) -> i32 {
+            3
+        }
+        async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
+            Ok((0..3).map(skotiq_device::default_filter_name).collect())
+        }
+        async fn set_filter_name(
+            &mut self,
+            _position: i32,
+            _name: String,
+        ) -> Result<(), DriverError> {
+            Err(DriverError::NotSupported)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_wheel_that_stores_no_names_shows_the_names_the_host_was_given() {
+        let wheel = DriverFilterWheel::vendor("native:test:1", Box::new(NamelessWheel));
+        wheel
+            .set_names(vec!["L".to_string(), "Ha".to_string()])
+            .await
+            .expect("the host keeps the names");
+        let (count, names) = wheel.config().await.unwrap();
+        assert_eq!(count, 3);
+        assert_eq!(names, ["L", "Ha", "Filter 3"]);
+        let capabilities = wheel.capabilities("native:test:1").await.unwrap();
+        assert_eq!(capabilities.filter_names, ["L", "Ha", "Filter 3"]);
+        assert!(capabilities.can_set_filter_names);
     }
 
     #[tokio::test]

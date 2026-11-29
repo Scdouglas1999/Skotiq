@@ -56,8 +56,7 @@ impl FliFilterWheel {
         // SAFETY: self.handle is open; `count` is a valid stack pointer.
         let result = unsafe { (sdk.get_filter_count)(self.handle, &mut count) };
         check_fli_error(result, "get filter count")?;
-        // Why: filter count is a small positive integer (<= ~16 across all FLI CFW
-        // models); SDK returns c_long. Use helper to fail closed on absurd values.
+        // FLI CFW models have at most about 16 slots.
         let filter_count = fli_c_long_to_i32(count, "filter count")?;
         if filter_count <= 0 {
             return Err(DriverError::SdkError(format!(
@@ -199,9 +198,10 @@ impl FilterWheelDriver for FliFilterWheel {
     }
 
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
-        let generic = |i: i32| format!("Filter {}", i + 1);
         if !self.connected {
-            return Ok((0..self.filter_count).map(generic).collect());
+            return Ok((0..self.filter_count)
+                .map(skotiq_device::default_filter_name)
+                .collect());
         }
 
         // The wheel firmware holds a default name per slot (NINA
@@ -223,14 +223,18 @@ impl FilterWheelDriver for FliFilterWheel {
                             .to_string()
                     })
                     .filter(|name| !name.is_empty());
-                name.unwrap_or_else(|| generic(i))
+                name.unwrap_or_else(|| skotiq_device::default_filter_name(i))
             })
             .collect())
     }
 
+    /// libfli has no call to store a filter name.
+    async fn can_set_filter_names(&self) -> bool {
+        false
+    }
+
     async fn set_filter_name(&mut self, _position: i32, _name: String) -> Result<(), DriverError> {
-        // libfli has no call to store a filter name
-        Ok(())
+        Err(DriverError::NotSupported)
     }
 }
 

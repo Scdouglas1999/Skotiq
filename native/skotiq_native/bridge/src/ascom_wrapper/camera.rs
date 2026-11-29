@@ -43,7 +43,6 @@ use skotiq_device::ascom::camera::{
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraState, CameraStatus, DeviceDriver,
     DriverError, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame, Vendor,
-    VendorFeatures,
 };
 use skotiq_frame::ColorFilterArray;
 use std::fmt::Debug;
@@ -1338,10 +1337,6 @@ impl CameraDriver for AscomCameraWrapper {
             .await
             .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
         super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_readout_mode").await
-    }
-
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
     }
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {

@@ -465,14 +465,6 @@ impl CameraDriver for GPhoto2Camera {
         self.core.sensor_info.clone()
     }
 
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
-        Ok(Vec::new())
-    }
-
-    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
-        Err(DriverError::NotSupported)
-    }
-
     async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
         let mut custom = std::collections::HashMap::new();
         custom.insert(
@@ -513,10 +505,6 @@ impl CameraDriver for GPhoto2Camera {
 
     fn long_exposure_noise_reduction(&self) -> LongExposureNoiseReduction {
         self.long_exposure_nr
-    }
-
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
     }
 
     async fn get_exposure_range(&self) -> Result<Option<(f64, f64)>, DriverError> {

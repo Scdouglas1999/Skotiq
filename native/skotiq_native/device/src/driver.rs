@@ -190,15 +190,21 @@ pub trait CameraDriver: DeviceDriver {
 
     async fn set_gain(&mut self, gain: i32) -> Result<(), DriverError>;
 
-    async fn get_gain(&self) -> Result<i32, DriverError>;
+    async fn get_gain(&self) -> Result<i32, DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     async fn set_offset(&mut self, offset: i32) -> Result<(), DriverError>;
 
-    async fn get_offset(&self) -> Result<i32, DriverError>;
+    async fn get_offset(&self) -> Result<i32, DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError>;
 
-    async fn get_binning(&self) -> Result<(i32, i32), DriverError>;
+    async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     async fn set_subframe(&mut self, subframe: Option<SubFrame>) -> Result<(), DriverError>;
 
@@ -206,11 +212,14 @@ pub trait CameraDriver: DeviceDriver {
     /// [`CameraDriver::capabilities`].
     fn get_sensor_info(&self) -> SensorInfo;
 
-    /// Get available readout modes (vendor-specific)
-    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError>;
+    /// The read modes the camera offers; empty for a camera with one.
+    async fn get_readout_modes(&self) -> Result<Vec<ReadoutMode>, DriverError> {
+        Ok(Vec::new())
+    }
 
-    /// Set readout mode (vendor-specific)
-    async fn set_readout_mode(&mut self, mode: &ReadoutMode) -> Result<(), DriverError>;
+    async fn set_readout_mode(&mut self, _mode: &ReadoutMode) -> Result<(), DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     /// The read mode the camera is in now, by the name it lists; `None` for
     /// a camera with one mode, or one that does not say.
@@ -218,14 +227,16 @@ pub trait CameraDriver: DeviceDriver {
         Ok(None)
     }
 
-    /// Get vendor-specific features (e.g., QHY sensor chamber readings)
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError>;
+    /// Vendor-specific readings (e.g., QHY sensor chamber readings).
+    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
+        Ok(VendorFeatures::default())
+    }
 
-    /// Get the valid range for gain setting.
-    ///
-    /// Returns (min_gain, max_gain) tuple.
-    /// If the camera does not support gain adjustment, returns Err(NotSupported).
-    async fn get_gain_range(&self) -> Result<(i32, i32), DriverError>;
+    /// The lowest and highest gain; `NotSupported` for a camera without
+    /// a gain setting.
+    async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     /// The ISO speeds a DSLR or mirrorless body offers, lowest first: the
     /// camera's own list including the extended speeds it offers, without
@@ -246,11 +257,11 @@ pub trait CameraDriver: DeviceDriver {
         LongExposureNoiseReduction::NotApplicable
     }
 
-    /// Get the valid range for offset/black level setting.
-    ///
-    /// Returns (min_offset, max_offset) tuple.
-    /// If the camera does not support offset adjustment, returns Err(NotSupported).
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError>;
+    /// The lowest and highest offset (black level); `NotSupported` for a
+    /// camera without an offset setting.
+    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     /// Query the camera SDK for manufacturer-recommended gain/offset values.
     ///
@@ -607,11 +618,20 @@ pub trait FocuserDriver: DeviceDriver {
         None
     }
 
-    /// Move to absolute position
     async fn move_to(&mut self, position: i32) -> Result<(), DriverError>;
 
-    /// Move relative by steps
-    async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError>;
+    /// Moves `steps` from where the focuser is now, through
+    /// [`FocuserDriver::move_to`].
+    async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError> {
+        let current = self.get_position().await?;
+        let target = current.checked_add(steps).ok_or_else(|| {
+            DriverError::InvalidParameter(format!(
+                "{} move from {current} by {steps} overflows",
+                self.name()
+            ))
+        })?;
+        self.move_to(target).await
+    }
 
     async fn get_position(&self) -> Result<i32, DriverError>;
 
@@ -631,6 +651,26 @@ pub trait FocuserDriver: DeviceDriver {
     async fn get_max_position(&self) -> i32;
 
     async fn get_step_size(&self) -> f64;
+}
+
+/// `target` as a focuser position when it lies in the travel `0..=max`;
+/// otherwise `InvalidParameter` with the driver's own wording, `refusal(target, max)`.
+pub fn focuser_target_in_travel(
+    target: i64,
+    max: i32,
+    refusal: impl FnOnce(i64, i32) -> String,
+) -> Result<i32, DriverError> {
+    if (0..=i64::from(max)).contains(&target) {
+        // In 0..=max, so it fits an i32.
+        Ok(target as i32)
+    } else {
+        Err(DriverError::InvalidParameter(refusal(target, max)))
+    }
+}
+
+/// The name a wheel slot (0-based) has when nothing names it.
+pub fn default_filter_name(slot: i32) -> String {
+    format!("Filter {}", slot + 1)
 }
 
 /// Native filter wheel device interface
@@ -832,4 +872,99 @@ pub trait CoverCalibratorDriver: AccessoryDriver {
     async fn max_brightness(&self) -> Result<i32, DriverError>;
 
     async fn status(&self) -> Result<CoverCalibratorState, DriverError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_focuser_target_inside_the_travel_is_kept_and_one_outside_is_refused() {
+        let refusal = |target: i64, max: i32| format!("{target} not in 0..={max}");
+        assert_eq!(focuser_target_in_travel(0, 100, refusal).unwrap(), 0);
+        assert_eq!(focuser_target_in_travel(100, 100, refusal).unwrap(), 100);
+        for target in [-1, 101, i64::from(i32::MAX) + 1] {
+            match focuser_target_in_travel(target, 100, refusal) {
+                Err(DriverError::InvalidParameter(message)) => {
+                    assert_eq!(message, format!("{target} not in 0..=100"))
+                }
+                other => panic!("{target}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn an_unnamed_slot_is_numbered_from_one() {
+        assert_eq!(default_filter_name(0), "Filter 1");
+        assert_eq!(default_filter_name(6), "Filter 7");
+    }
+
+    #[derive(Debug)]
+    struct Focuser {
+        position: i32,
+        moved_to: Vec<i32>,
+    }
+
+    #[async_trait]
+    impl DeviceDriver for Focuser {
+        fn id(&self) -> &str {
+            "f"
+        }
+        fn name(&self) -> &str {
+            "Test focuser"
+        }
+        fn vendor(&self) -> Vendor {
+            Vendor::Other("test".to_string())
+        }
+        fn is_connected(&self) -> bool {
+            true
+        }
+        async fn connect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn disconnect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl FocuserDriver for Focuser {
+        async fn move_to(&mut self, position: i32) -> Result<(), DriverError> {
+            self.moved_to.push(position);
+            Ok(())
+        }
+        async fn get_position(&self) -> Result<i32, DriverError> {
+            Ok(self.position)
+        }
+        async fn is_moving(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn halt(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_temperature(&self) -> Result<Option<f64>, DriverError> {
+            Ok(None)
+        }
+        async fn get_max_position(&self) -> i32 {
+            i32::MAX
+        }
+        async fn get_step_size(&self) -> f64 {
+            0.0
+        }
+    }
+
+    #[tokio::test]
+    async fn a_relative_move_goes_to_the_position_plus_the_steps() {
+        let mut focuser = Focuser {
+            position: 1_000,
+            moved_to: Vec::new(),
+        };
+        focuser.move_relative(-250).await.unwrap();
+        focuser.position = i32::MAX;
+        assert!(matches!(
+            focuser.move_relative(1).await,
+            Err(DriverError::InvalidParameter(_))
+        ));
+        assert_eq!(focuser.moved_to, vec![750]);
+    }
 }

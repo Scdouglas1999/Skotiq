@@ -52,7 +52,6 @@ fn exposure(bin: i32, duration_secs: f64) -> ExposureParams {
         bin_x: bin,
         bin_y: bin,
         subframe: None,
-        readout_mode: None,
         frame_type: FrameType::Light,
     }
 }

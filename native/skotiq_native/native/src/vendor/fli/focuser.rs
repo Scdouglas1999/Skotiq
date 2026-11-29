@@ -51,8 +51,7 @@ impl FliFocuser {
         // SAFETY: self.handle is open; `extent` is a valid stack pointer.
         let result = unsafe { (sdk.get_focuser_extent)(self.handle, &mut extent) };
         check_fli_error(result, "get focuser travel")?;
-        // Why: focuser extent is a small positive integer (FLI focusers top out near
-        // 7000 steps, Atlas near 100000); SDK returns c_long. Use helper so an absurd value fails loud.
+        // FLI focusers top out near 7000 steps, the Atlas near 100000.
         self.max_position = fli_c_long_to_i32(extent, "focuser extent")?;
         Ok(())
     }
@@ -60,14 +59,10 @@ impl FliFocuser {
     /// INDI fli_pdf.cpp MoveAbsFocuser refuses a target outside the travel;
     /// libfli sends any step count to the motor.
     fn check_target(&self, target: i64) -> Result<(), DriverError> {
-        if (0..=i64::from(self.max_position)).contains(&target) {
-            Ok(())
-        } else {
-            Err(DriverError::InvalidParameter(format!(
-                "FLI focuser position {target} is outside its travel 0 to {}",
-                self.max_position
-            )))
-        }
+        skotiq_device::focuser_target_in_travel(target, self.max_position, |target, max| {
+            format!("FLI focuser position {target} is outside its travel 0 to {max}")
+        })
+        .map(|_| ())
     }
 
     fn position(&self, sdk: &FliSdk) -> Result<c_long, DriverError> {
@@ -169,8 +164,6 @@ impl FocuserDriver for FliFocuser {
 
         let sdk = FliSdk::lock().await?;
 
-        // Why: focuser position is bounded by the travel; SDK returns c_long. Use
-        // helper to fail closed on any out-of-range value.
         fli_c_long_to_i32(self.position(&sdk)?, "focuser position")
     }
 

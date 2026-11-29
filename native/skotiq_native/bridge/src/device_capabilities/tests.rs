@@ -239,14 +239,8 @@ impl skotiq_device::CameraDriver for FakeRangedCamera {
     async fn set_gain(&mut self, _gain: i32) -> Result<(), skotiq_device::DriverError> {
         Ok(())
     }
-    async fn get_gain(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(100)
-    }
     async fn set_offset(&mut self, _offset: i32) -> Result<(), skotiq_device::DriverError> {
         Ok(())
-    }
-    async fn get_offset(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(30)
     }
     async fn set_binning(
         &mut self,
@@ -254,9 +248,6 @@ impl skotiq_device::CameraDriver for FakeRangedCamera {
         _bin_y: i32,
     ) -> Result<(), skotiq_device::DriverError> {
         Ok(())
-    }
-    async fn get_binning(&self) -> Result<(i32, i32), skotiq_device::DriverError> {
-        Ok((1, 1))
     }
     async fn set_subframe(
         &mut self,
@@ -277,21 +268,11 @@ impl skotiq_device::CameraDriver for FakeRangedCamera {
             saturation_adu: None,
         }
     }
-    async fn get_readout_modes(
-        &self,
-    ) -> Result<Vec<skotiq_device::ReadoutMode>, skotiq_device::DriverError> {
-        Ok(Vec::new())
-    }
     async fn set_readout_mode(
         &mut self,
         _mode: &skotiq_device::ReadoutMode,
     ) -> Result<(), skotiq_device::DriverError> {
         Ok(())
-    }
-    async fn get_vendor_features(
-        &self,
-    ) -> Result<skotiq_device::VendorFeatures, skotiq_device::DriverError> {
-        Ok(skotiq_device::VendorFeatures::default())
     }
     async fn get_gain_range(&self) -> Result<(i32, i32), skotiq_device::DriverError> {
         Ok((0, 600))

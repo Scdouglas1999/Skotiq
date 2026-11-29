@@ -281,8 +281,8 @@
   is_moving = Err(NotConnected)
   get_filter_count = 0
   get_filter_names = Ok([])
-  set_filter_name(0) = Ok(())
-  set_filter_name(99) = Ok(())
+  set_filter_name(0) = Err(NotSupported)
+  set_filter_name(99) = Err(NotSupported)
 [fli camera]
   vendor = Fli
   is_connected = false
@@ -352,8 +352,8 @@
   is_moving = Err(NotConnected)
   get_filter_count = 0
   get_filter_names = Ok([])
-  set_filter_name(0) = Ok(())
-  set_filter_name(99) = Ok(())
+  set_filter_name(0) = Err(NotSupported)
+  set_filter_name(99) = Err(NotSupported)
 [touptek camera]
   vendor = Touptek
   is_connected = false

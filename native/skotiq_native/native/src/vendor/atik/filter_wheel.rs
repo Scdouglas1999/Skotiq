@@ -196,12 +196,16 @@ impl FilterWheelDriver for AtikFilterWheel {
 
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
         Ok((0..self.filter_count)
-            .map(|i| format!("Filter {}", i + 1))
+            .map(skotiq_device::default_filter_name)
             .collect())
     }
 
+    /// The EFW firmware keeps no filter names.
+    async fn can_set_filter_names(&self) -> bool {
+        false
+    }
+
     async fn set_filter_name(&mut self, _position: i32, _name: String) -> Result<(), DriverError> {
-        // Atik EFW firmware does not persist filter names; callers maintain labels.
-        Ok(())
+        Err(DriverError::NotSupported)
     }
 }

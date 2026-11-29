@@ -18,7 +18,9 @@ fn gone()->bool{ std::env::var("FAKE_EAF_GONE").is_ok() }
 #[no_mangle] pub extern "C" fn EAFStop(_id:c_int)->c_int{if gone(){2}else{0}}
 #[no_mangle] pub unsafe extern "C" fn EAFIsMoving(_id:c_int,moving:*mut bool,hand_control:*mut bool)->c_int{ if gone(){return 2;} if moving.is_null()||hand_control.is_null(){return 7;} *moving=false; *hand_control=false; 0}
 #[no_mangle] pub unsafe extern "C" fn EAFGetPosition(_id:c_int,position:*mut c_int)->c_int{ if gone(){return 2;} if position.is_null(){return 7;} *position=POSITION.load(Ordering::SeqCst); 0}
-#[no_mangle] pub unsafe extern "C" fn EAFGetTemp(_id:c_int,temp:*mut f32)->c_int{ if temp.is_null(){return 7;} *temp=21.5; 0}
+// EAF_focuser.h EAFGetTemp: a focuser moved by hand has no usable reading,
+// -273 with EAF_ERROR_GENERAL_ERROR; FAKE_EAF_TEMP_UNUSABLE=1 answers that.
+#[no_mangle] pub unsafe extern "C" fn EAFGetTemp(_id:c_int,temp:*mut f32)->c_int{ if gone(){return 2;} if temp.is_null(){return 7;} if std::env::var("FAKE_EAF_TEMP_UNUSABLE").is_ok(){*temp=-273.0; return 7;} *temp=21.5; 0}
 #[no_mangle] pub extern "C" fn EAFSetMaxStep(_id:c_int,max_step:c_int)->c_int{MAX_STEP.store(max_step,Ordering::SeqCst);0}
 #[no_mangle] pub unsafe extern "C" fn EAFGetMaxStep(_id:c_int,max_step:*mut c_int)->c_int{ if max_step.is_null(){return 7;} *max_step=MAX_STEP.load(Ordering::SeqCst); 0}
 #[no_mangle] pub extern "C" fn EAFSetBacklash(_id:c_int,backlash:c_int)->c_int{BACKLASH.store(backlash,Ordering::SeqCst);0}

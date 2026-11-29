@@ -437,7 +437,6 @@ async fn an_alpaca_camera_reports_its_sensor_and_what_each_frame_was_taken_with(
             bin_x: 1,
             bin_y: 1,
             subframe: None,
-            readout_mode: None,
             frame_type: FrameType::Light,
         })
         .await
@@ -499,7 +498,6 @@ async fn unreadable_binning_is_the_binning_last_written() {
             bin_x: 2,
             bin_y: 2,
             subframe: None,
-            readout_mode: None,
             frame_type: FrameType::Light,
         })
         .await

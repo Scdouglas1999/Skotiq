@@ -94,7 +94,6 @@ impl Camera for ComCamera {
             gain,
             offset,
             subframe,
-            readout_mode: None,
             frame_type,
         };
         tracing::info!("DeviceManager: Calling AscomCameraWrapper.start_exposure()");

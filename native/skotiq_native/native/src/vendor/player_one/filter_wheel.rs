@@ -272,12 +272,12 @@ impl FilterWheelDriver for PlayerOneFilterWheel {
             if result == 0 {
                 let name = safe_cstr_to_string(name_buf.as_ptr(), 24);
                 names.push(if name.is_empty() {
-                    format!("Filter {}", position + 1)
+                    skotiq_device::default_filter_name(position)
                 } else {
                     name
                 });
             } else {
-                names.push(format!("Filter {}", position + 1));
+                names.push(skotiq_device::default_filter_name(position));
             }
         }
         Ok(names)

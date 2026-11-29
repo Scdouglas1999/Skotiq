@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraState, CameraStatus,
     ColorFilterArray, DeviceDriver, DriverError, ExposureParams, FrameType, ImageData,
-    ImageMetadata, ReadoutMode, SensorInfo, SubFrame, Vendor, VendorFeatures,
+    ImageMetadata, ReadoutMode, SensorInfo, SubFrame, Vendor,
 };
 
 impl std::fmt::Debug for IndiCamera {
@@ -611,18 +611,10 @@ impl CameraDriver for IndiCamera {
             .map_err(|e| failed("Failed to set INDI readout mode", e))
     }
 
-    async fn get_vendor_features(&self) -> Result<VendorFeatures, DriverError> {
-        Ok(VendorFeatures::default())
-    }
-
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
         IndiCamera::get_gain_range(self)
             .await
             .ok_or(DriverError::NotSupported)
-    }
-
-    async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
-        Err(DriverError::NotSupported)
     }
 }
 

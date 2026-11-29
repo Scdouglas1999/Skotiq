@@ -11,8 +11,8 @@ use crate::vendor::sdk_loader::{SdkLock, SdkLockHeld, SdkUnavailable};
 use async_trait::async_trait;
 use libloading::Library;
 use skotiq_device::camera::{
-    CameraCapabilities, CameraState, CameraStatus, ExposureParams, ImageData, ReadoutMode,
-    SensorInfo, SubFrame, VendorFeatures,
+    CameraCapabilities, CameraState, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,
+    VendorFeatures,
 };
 use skotiq_device::Vendor;
 use skotiq_device::{CameraDriver, DeviceDriver, DriverError};
