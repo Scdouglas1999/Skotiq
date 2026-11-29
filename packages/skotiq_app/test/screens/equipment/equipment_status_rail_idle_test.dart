@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/equipment/widgets/equipment_health_panel.dart';
 import 'package:skotiq_app/screens/equipment/widgets/equipment_readiness_panel.dart';
-import 'package:skotiq_app/screens/equipment/widgets/readiness_panel.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 
@@ -38,6 +36,14 @@ void main() {
     final handle = await pumpAppScreen(tester, rail());
     addTearDown(() async => handle.database.close());
 
+    // With the harness backend nothing is connected, so readiness is blocked
+    // and the rail shows at least one blocked row.
+    expect(
+      handle.container.read(readinessReportProvider).blockedItems,
+      isNotEmpty,
+      reason: 'the scenario under test requires a blocked row',
+    );
+
     // pumpAndSettle itself would time out on a perpetual animation; assert the
     // stronger property explicitly so the failure message is unambiguous.
     await tester.pumpAndSettle();
@@ -54,38 +60,6 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(tester.binding.hasScheduledFrame, isFalse);
-  });
-
-  testWidgets('a blocked readiness row does not pulse forever', (tester) async {
-    // The specific cause: every blocked row rendered StatusDotVariant.urgent, a
-    // repeating opacity pulse. A repeating controller re-schedules a frame on
-    // every vsync while it is painted, and readiness stays blocked until the
-    // operator fixes the setup — so the panel produced frames for the whole
-    // session.
-    final handle = await pumpAppScreen(
-      tester,
-      const ReadinessPanel(showHeader: false),
-      settle: false,
-    );
-    addTearDown(() async => handle.database.close());
-
-    // With the harness backend nothing is connected, so readiness is blocked and
-    // at least one row is rendered at blocked severity.
-    expect(
-      handle.container.read(readinessReportProvider).blockedItems,
-      isNotEmpty,
-      reason: 'the scenario under test requires a blocked row',
-    );
-
-    await tester.pumpAndSettle();
-    expect(tester.binding.hasScheduledFrame, isFalse);
-    for (final dot in tester.widgetList<StatusDot>(find.byType(StatusDot))) {
-      expect(
-        dot.variant,
-        isNot(StatusDotVariant.urgent),
-        reason: 'readiness is a static checklist, not a live urgency signal',
-      );
-    }
   });
 
   testWidgets('an equipment health report is value-equal across rebuilds', (

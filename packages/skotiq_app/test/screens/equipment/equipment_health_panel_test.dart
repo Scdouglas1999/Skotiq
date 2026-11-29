@@ -39,7 +39,6 @@ Future<void> _pumpPanel(
     size: const Size(900, 700),
     settle: false,
     extraOverrides: [
-      equipmentHealthExpandedProvider.overrideWith((ref) => true),
       deviceHealthSnapshotsProvider.overrideWithValue(snapshots),
       equipmentHealthReportProvider.overrideWithValue(
         const AsyncValue.data(_report),
@@ -113,7 +112,6 @@ void main() {
       size: const Size(900, 700),
       settle: false,
       extraOverrides: [
-        equipmentHealthExpandedProvider.overrideWith((ref) => true),
         equipmentHealthReportProvider.overrideWithValue(
           const AsyncValue.data(_report),
         ),
