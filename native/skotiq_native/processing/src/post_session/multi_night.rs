@@ -1389,15 +1389,13 @@ pub(crate) fn check_build_calibration(json: &str) -> Result<serde_json::Value, S
     serde_json::to_value(report).map_err(|e| e.to_string())
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::MasterBuildArgs>(
-            "master_accumulate_build",
-        );
-        crate::args_fixtures::check_or_write_args::<super::BuildReferenceArgs>(
+        skotiq_wire_fixtures::pin_args::<super::MasterBuildArgs>("master_accumulate_build");
+        skotiq_wire_fixtures::pin_args::<super::BuildReferenceArgs>(
             "master_accumulate_check_calibration",
         );
     }

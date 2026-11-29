@@ -181,11 +181,11 @@ pub fn sky_atlas(args_json: String) -> Result<String, String> {
 
 // Tests
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::AtlasAction>("sky_atlas_action");
+        skotiq_wire_fixtures::pin_args::<super::AtlasAction>("sky_atlas_action");
     }
 }

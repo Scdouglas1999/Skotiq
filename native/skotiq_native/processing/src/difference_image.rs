@@ -936,15 +936,13 @@ mod tests {
     }
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::DifferenceArgs>("difference_image");
-        crate::args_fixtures::check_or_write_args::<super::TileCenterArgs>(
-            "difference_tile_center",
-        );
+        skotiq_wire_fixtures::pin_args::<super::DifferenceArgs>("difference_image");
+        skotiq_wire_fixtures::pin_args::<super::TileCenterArgs>("difference_tile_center");
     }
 }
 

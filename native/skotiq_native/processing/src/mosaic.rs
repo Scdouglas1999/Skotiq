@@ -636,11 +636,11 @@ mod reply_fixture_tests {
     }
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::StitchMosaicArgs>("stitch_mosaic");
+        skotiq_wire_fixtures::pin_args::<super::StitchMosaicArgs>("stitch_mosaic");
     }
 }

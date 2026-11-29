@@ -288,13 +288,11 @@ pub(crate) struct IntegrateSessionResult {
     pub(crate) calibration: CalibrationReport,
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::IntegrateSessionArgs>(
-            "integrate_session",
-        );
+        skotiq_wire_fixtures::pin_args::<super::IntegrateSessionArgs>("integrate_session");
     }
 }
