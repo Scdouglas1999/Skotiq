@@ -18,6 +18,8 @@ pub(crate) struct StaDevice<D> {
     /// The device kind in timeout messages ("Dome").
     kind: &'static str,
     jobs: mpsc::Sender<Job<D>>,
+    /// How long a call waits for room in the queue; `None` waits for room.
+    queue_wait: Option<QueueWait>,
 }
 
 impl<D: 'static> StaDevice<D> {
@@ -29,31 +31,65 @@ impl<D: 'static> StaDevice<D> {
         create: impl FnOnce() -> AscomResult<D> + Send + 'static,
         describe: impl FnOnce(&D) -> I + Send + 'static,
     ) -> Result<(Self, I), String> {
-        let (jobs, mut queue) = mpsc::channel::<Job<D>>(32);
+        Self::open(
+            kind,
+            move || create().map_err(|e| format!("Failed to create the ASCOM {kind} driver: {e}")),
+            describe,
+            |_| {},
+        )
+    }
+
+    /// [`Self::new`] with the refusal of a driver that cannot be created in
+    /// `create`'s words, and `close` run on the worker once the wrapper is
+    /// dropped, before the COM object is released there.
+    pub(crate) fn open<I: Send + 'static>(
+        kind: &'static str,
+        create: impl FnOnce() -> Result<D, String> + Send + 'static,
+        describe: impl FnOnce(&D) -> I + Send + 'static,
+        close: impl FnOnce(&mut D) + Send + 'static,
+    ) -> Result<(Self, I), String> {
+        let (jobs, queue) = mpsc::channel::<Job<D>>(32);
         let (described, description) = std::sync::mpsc::channel();
         register_device(move || {
-            let mut device =
-                create().map_err(|e| format!("Failed to create the ASCOM {kind} driver: {e}"))?;
+            let device = create()?;
             let _ = described.send(describe(&device));
-            Ok(Box::new(move || {
-                use tokio::sync::mpsc::error::TryRecvError;
-                match queue.try_recv() {
-                    Ok(job) => {
-                        job(&mut device);
-                        PumpOutcome::DidWork
-                    }
-                    Err(TryRecvError::Empty) => PumpOutcome::Idle,
-                    // The COM object is released when this closure is
-                    // dropped, still on the worker thread that owns the
-                    // apartment.
-                    Err(TryRecvError::Disconnected) => PumpOutcome::Finished,
-                }
-            }) as DevicePump)
+            Ok(pump(device, queue, close))
         })?;
         let description = description
             .recv()
             .map_err(|e| format!("The ASCOM {kind} driver was not described: {e}"))?;
-        Ok((Self { kind, jobs }, description))
+        Ok((
+            Self {
+                kind,
+                jobs,
+                queue_wait: None,
+            },
+            description,
+        ))
+    }
+
+    /// `device` on a thread of its own instead of the STA worker, for a test.
+    #[cfg(test)]
+    pub(crate) fn on_test_thread(
+        kind: &'static str,
+        device: impl FnOnce() -> D + Send + 'static,
+        close: impl FnOnce(&mut D) + Send + 'static,
+    ) -> Self {
+        let (jobs, queue) = mpsc::channel::<Job<D>>(32);
+        super::pump_on_test_thread(move || pump(device(), queue, close));
+        Self {
+            kind,
+            jobs,
+            queue_wait: None,
+        }
+    }
+
+    /// Calls wait at most `wait` for room in the queue. A driver call that
+    /// never returns fills the queue; this refuses later calls instead of
+    /// leaving each caller (and the device locks it holds) waiting for ever.
+    pub(crate) fn waiting_at_most(mut self, wait: QueueWait) -> Self {
+        self.queue_wait = Some(wait);
+        self
     }
 
     /// Runs `call` against the driver and answers what it returned, or a
@@ -64,15 +100,112 @@ impl<D: 'static> StaDevice<D> {
         timeout: Duration,
         call: impl FnOnce(&mut D) -> AscomResult<T> + Send + 'static,
     ) -> Result<T, DeviceOpError> {
+        self.run_as(operation, timeout, move |device| {
+            call(device).map_err(DeviceOpError::from)
+        })
+        .await
+    }
+
+    /// [`Self::run`] for a call that words its own failures.
+    pub(crate) async fn run_as<T, E>(
+        &self,
+        operation: &str,
+        timeout: Duration,
+        call: impl FnOnce(&mut D) -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E>
+    where
+        T: Send + 'static,
+        E: From<DeviceOpError> + Send + 'static,
+    {
         let (reply, answer) = oneshot::channel();
-        self.jobs
-            .send(Box::new(move |device: &mut D| {
-                let _ = reply.send(call(device).map_err(DeviceOpError::from));
-            }))
-            .await
-            .map_err(|e| format!("Send error: {e}"))?;
+        self.send(Box::new(move |device: &mut D| {
+            let _ = reply.send(call(device));
+        }))
+        .await?;
         super::recv_with_timeout(self.kind, answer, timeout, operation).await
     }
+
+    /// [`Self::run_as`] for a command that starts the device moving. A
+    /// command queued behind a driver call that hung runs when that call
+    /// finally returns, minutes later; one whose caller stopped waiting is
+    /// dropped then instead of run.
+    pub(crate) async fn run_motion<T, E>(
+        &self,
+        operation: &str,
+        timeout: Duration,
+        call: impl FnOnce(&mut D) -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E>
+    where
+        T: Send + 'static,
+        E: From<DeviceOpError> + Send + 'static,
+    {
+        let (reply, answer) = oneshot::channel();
+        let kind = self.kind;
+        let command = operation.to_string();
+        self.send(Box::new(move |device: &mut D| {
+            if reply.is_closed() {
+                tracing::warn!(
+                    "ASCOM {kind}: dropping {command}, a motion command its caller gave up on"
+                );
+                return;
+            }
+            let _ = reply.send(call(device));
+        }))
+        .await?;
+        super::recv_with_timeout(self.kind, answer, timeout, operation).await
+    }
+
+    async fn send(&self, job: Job<D>) -> Result<(), DeviceOpError> {
+        let Some(wait) = &self.queue_wait else {
+            return self
+                .jobs
+                .send(job)
+                .await
+                .map_err(|e| DeviceOpError::Message(format!("Send error: {e}")));
+        };
+        match tokio::time::timeout(wait.wait, self.jobs.send(job)).await {
+            Ok(sent) => sent.map_err(|_| DeviceOpError::Message(wait.stopped.clone())),
+            Err(_) => Err(DeviceOpError::Timeout {
+                device_id: None,
+                detail: wait.full.clone(),
+            }),
+        }
+    }
+}
+
+/// A bounded wait for room in a device's queue, and what a caller is told
+/// when the queue stays full or the worker has stopped.
+pub(crate) struct QueueWait {
+    pub(crate) wait: Duration,
+    pub(crate) full: String,
+    pub(crate) stopped: String,
+}
+
+/// The worker side of one device: runs each queued call against `device`.
+fn pump<D: 'static>(
+    mut device: D,
+    mut queue: mpsc::Receiver<Job<D>>,
+    close: impl FnOnce(&mut D) + 'static,
+) -> DevicePump {
+    let mut close = Some(close);
+    Box::new(move || {
+        use tokio::sync::mpsc::error::TryRecvError;
+        match queue.try_recv() {
+            Ok(job) => {
+                job(&mut device);
+                PumpOutcome::DidWork
+            }
+            Err(TryRecvError::Empty) => PumpOutcome::Idle,
+            // The COM object is released when this closure is dropped, still
+            // on the worker thread that owns the apartment.
+            Err(TryRecvError::Disconnected) => {
+                if let Some(close) = close.take() {
+                    close(&mut device);
+                }
+                PumpOutcome::Finished
+            }
+        }
+    })
 }
 
 /// An ASCOM failure as the driver traits classify it. `NotImplemented` is
