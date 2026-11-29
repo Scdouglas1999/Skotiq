@@ -118,17 +118,23 @@ pub(crate) fn roi_for(
     let fits = u64::from(sf.start_x) + u64::from(sf.width) <= max_width.max(0) as u64
         && u64::from(sf.start_y) + u64::from(sf.height) <= max_height.max(0) as u64;
     let to_int = |v: u32| c_int::try_from(v).ok();
+    let aligned = WindowSteps {
+        start: 2,
+        width: 4,
+        height: 2,
+    }
+    .align(sf);
     let roi = match (
-        to_int(sf.start_x),
-        to_int(sf.start_y),
-        to_int(sf.width),
-        to_int(sf.height),
+        to_int(aligned.start_x),
+        to_int(aligned.start_y),
+        to_int(aligned.width),
+        to_int(aligned.height),
     ) {
         (Some(x), Some(y), Some(width), Some(height)) if fits => Roi {
-            x: x & !1,
-            y: y & !1,
-            width: width & !3,
-            height: height & !1,
+            x,
+            y,
+            width,
+            height,
         },
         _ => {
             return Err(DriverError::InvalidParameter(format!(

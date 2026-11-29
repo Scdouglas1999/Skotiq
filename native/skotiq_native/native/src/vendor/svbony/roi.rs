@@ -1,6 +1,7 @@
 //! The readout region in the form SVBSetROIFormat accepts.
 
 use super::*;
+use crate::camera_core::WindowSteps;
 
 /// What SVBSetROIFormat is given: start and size in binned pixels, and the bin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,12 +55,26 @@ impl Roi {
                         bin
                     )));
                 }
-                let phase = if color { !1 } else { !0 };
-                (sf.start_x & phase, sf.start_y & phase, sf.width, sf.height)
+                (sf.start_x, sf.start_y, sf.width, sf.height)
             }
         };
-        let width = width & !7;
-        let height = height & !1;
+        let aligned = WindowSteps {
+            start: if color { 2 } else { 1 },
+            width: 8,
+            height: 2,
+        }
+        .align(&SubFrame {
+            start_x,
+            start_y,
+            width,
+            height,
+        });
+        let (start_x, start_y, width, height) = (
+            aligned.start_x,
+            aligned.start_y,
+            aligned.width,
+            aligned.height,
+        );
         if width == 0 || height == 0 {
             return Err(DriverError::InvalidParameter(format!(
                 "SVBony readout region must be at least 8 x 2 pixels after alignment, got {}x{}",

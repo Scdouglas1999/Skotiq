@@ -364,6 +364,28 @@ pub(crate) fn square_bin(bin_x: i32, bin_y: i32, factors: &[i32]) -> Option<i32>
     (bin_x == bin_y && factors.contains(&bin_x)).then_some(bin_x)
 }
 
+/// The steps an SDK takes a readout window in: its start, width and height
+/// are rounded down to multiples of these (each a power of two).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct WindowSteps {
+    pub(crate) start: u32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+}
+
+impl WindowSteps {
+    /// A subframe (binned pixels) rounded down to these steps.
+    pub(crate) fn align(&self, subframe: &SubFrame) -> SubFrame {
+        let down = |value: u32, step: u32| value & !(step - 1);
+        SubFrame {
+            start_x: down(subframe.start_x, self.start),
+            start_y: down(subframe.start_y, self.start),
+            width: down(subframe.width, self.width),
+            height: down(subframe.height, self.height),
+        }
+    }
+}
+
 /// A ROI dimension an SDK reported as a C `int`. A negative value is SDK
 /// corruption and is reported instead of wrapping into a huge `u32`.
 pub(crate) fn roi_dimension(vendor: &str, axis: &str, value: i32) -> Result<u32, DriverError> {
@@ -525,6 +547,41 @@ mod tests {
             }
         }
         assert_eq!(image_dimension("FLI", "height", 4096).unwrap(), 4096);
+    }
+
+    #[test]
+    fn a_window_is_rounded_down_to_the_sdk_steps() {
+        let steps = WindowSteps {
+            start: 2,
+            width: 8,
+            height: 2,
+        };
+        let asked = SubFrame {
+            start_x: 7,
+            start_y: 5,
+            width: 31,
+            height: 9,
+        };
+        let aligned = steps.align(&asked);
+        assert_eq!(
+            (
+                aligned.start_x,
+                aligned.start_y,
+                aligned.width,
+                aligned.height
+            ),
+            (6, 4, 24, 8)
+        );
+        let free = WindowSteps {
+            start: 1,
+            width: 1,
+            height: 1,
+        };
+        let kept = free.align(&asked);
+        assert_eq!(
+            (kept.start_x, kept.start_y, kept.width, kept.height),
+            (7, 5, 31, 9)
+        );
     }
 
     #[test]
