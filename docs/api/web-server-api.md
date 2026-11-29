@@ -10,7 +10,7 @@ The web server runs on port 8080 by default and provides both REST API endpoints
 
 ## WebSocket Heartbeat
 
-Remote clients connect to `/events` or `/api/ws` for real-time updates. Clients
+Remote clients connect to `/events` for real-time updates. Clients
 send JSON heartbeat messages periodically:
 
 ```json
@@ -667,7 +667,7 @@ acknowledged digest is not the one the rig's own copy hashes to.
 
 ### WebSocket Connection
 
-Connect to `/events` (preferred) or `/api/ws` for real-time updates.
+Connect to `/events` for real-time updates.
 
 **Connection:**
 ```javascript
