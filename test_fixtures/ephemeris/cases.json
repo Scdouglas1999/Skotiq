@@ -1,5 +1,5 @@
 {
- "about": "The planner's sky answers, written by skotiq_astro (Dart) and read by skotiq_sequencer's solar.rs and scheduling/ephemeris.rs tests (Rust), each within its tolerance here. 'instants' are whole-second UTC instants at a site (Julian date, local sidereal time, the Sun's RA/Dec and geometric alt/az, the Moon's RA/Dec and lit percent); 'twilight' is the night after the site's mean solar 'noon', with null for a level the Sun never reaches that night. Measured when written (2026-11-29): Julian date 0 s, sidereal time 3e-8 s, Sun 0.008 deg (altitude 0.005, azimuth 0.012), Moon 0.011 deg and 0.008 %, the Sun's altitude at the planner's dusks and dawns 0.008 deg from the level, the scheduler's twilight bracket 33 s. Regenerate the answers from the Dart side with EPHEMERIS_FIXTURE_WRITE=1 dart test test/ephemeris_fixture_test.dart in packages/skotiq_astro, then run cargo test -p skotiq_sequencer --lib the_app.",
+ "about": "The planner's sky answers, written by skotiq_astro (Dart) and read by skotiq_sequencer's solar.rs and scheduling/ephemeris.rs tests (Rust), each within its tolerance here. 'instants' are whole-second UTC instants at a site (Julian date, local sidereal time, the Sun's RA/Dec and geometric alt/az, the Moon's RA/Dec and lit percent); 'twilight' is the night after the site's mean solar 'noon', with null for a level the Sun never reaches that night. Measured when written (2026-11-29): Julian date 0 s, sidereal time 3e-8 s, Sun 0.008 deg (altitude 0.005, azimuth 0.012), Moon 0.011 deg and 0.008 %, the Sun's altitude at the planner's dusks and dawns 0.008 deg from the level, the scheduler's twilight bracket 33 s, the run's next dusk asked at solar noon and next dawn asked at solar midnight 29 s. Regenerate the answers from the Dart side with EPHEMERIS_FIXTURE_WRITE=1 dart test test/ephemeris_fixture_test.dart in packages/skotiq_astro, then run cargo test -p skotiq_sequencer --lib the_app.",
  "tolerances": {
   "julian_date_seconds": 0.001,
   "lst_seconds": 0.001,
@@ -8,6 +8,7 @@
   "sun_azimuth_degrees": 0.03,
   "moon_position_degrees": 0.03,
   "moon_illumination_percent": 0.05,
+  "sun_crossing_seconds": 90,
   "twilight_bracket_seconds": 90
  },
  "sites": {
