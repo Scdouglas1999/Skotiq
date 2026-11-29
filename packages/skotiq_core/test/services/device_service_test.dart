@@ -339,7 +339,7 @@ void main() {
           severity: EventSeverity.info,
           category: EventCategory.equipment,
           eventType: 'MountTrackingStarted',
-          data: {},
+          data: {'device_id': 'mount-1'},
         ),
       );
 
@@ -391,7 +391,7 @@ void main() {
           severity: EventSeverity.info,
           category: EventCategory.equipment,
           eventType: 'MountTrackingStopped',
-          data: {},
+          data: {'device_id': 'mount-1'},
         ),
       );
 
@@ -1200,7 +1200,7 @@ void main() {
             severity: EventSeverity.info,
             category: EventCategory.equipment,
             eventType: 'MountParkCompleted',
-            data: {},
+            data: {'device_id': 'mount-1'},
           ),
         );
 
@@ -1225,7 +1225,7 @@ void main() {
           severity: EventSeverity.info,
           category: EventCategory.equipment,
           eventType: 'MountUnparked',
-          data: {},
+          data: {'device_id': 'mount-1'},
         ),
       );
 
