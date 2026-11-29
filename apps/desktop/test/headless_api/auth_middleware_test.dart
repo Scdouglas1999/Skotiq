@@ -661,130 +661,34 @@ void main() {
       return (handoff: read.body['sessionHandoff'], frames: frames);
     }
 
-    test('a view token cannot set the session handoff over the event '
-        'socket, as it cannot over HTTP', () async {
-      final http = await _request(
-        client,
-        baseUri,
-        '/api/session-handoff',
-        method: 'POST',
-        token: 'view-token',
-        body: {'owner': 'intruder'},
-      );
-      expect(http.statusCode, HttpStatus.forbidden);
-
-      final result = await handoffAfterSocketMessage('view-token', {
-        'type': 'session_handoff.set',
-        'handoff': {'owner': 'intruder'},
-      });
-      expect(
-        result.handoff,
-        isNull,
-        reason: 'the socket let a view token hand the session over',
-      );
-      expect(
-        result.frames.where((f) => f['type'] == 'error'),
-        isNotEmpty,
-        reason: 'the refusal is reported on the socket, not dropped',
-      );
-    });
-
-    test('an admin token still sets and clears the session handoff over '
-        'the event socket', () async {
-      final set = await handoffAfterSocketMessage('admin-token', {
+    test('the event socket takes only join and leave; handoff, preview, '
+        'chat and annotations are HTTP routes', () async {
+      final handoff = await handoffAfterSocketMessage('admin-token', {
         'type': 'session_handoff.set',
         'handoff': {'owner': 'observatory'},
       });
-      expect(set.handoff, {'owner': 'observatory'});
+      expect(handoff.handoff, isNull);
+      expect(handoff.frames.where((f) => f['type'] == 'error'), isNotEmpty);
 
-      final cleared = await handoffAfterSocketMessage('admin-token', {
-        'type': 'session_handoff.clear',
-      });
-      expect(cleared.handoff, isNull);
-    });
-
-    test('a view token cannot post to the shared session over the event '
-        'socket, as it cannot over HTTP', () async {
-      final routes = {
-        '/api/collaboration/preview': {
-          'preview': {'frame': 'intruder'},
-        },
-        '/api/collaboration/chat': {'viewerName': 'Intruder', 'message': 'hi'},
-        '/api/collaboration/annotations': {
-          'annotationId': 'a1',
-          'kind': 'label',
-          'payload': {'text': 'intruder'},
-        },
-      };
-      for (final entry in routes.entries) {
-        final http = await _request(
-          client,
-          baseUri,
-          entry.key,
-          method: 'POST',
-          token: 'view-token',
-          body: entry.value,
-        );
-        expect(http.statusCode, HttpStatus.forbidden, reason: entry.key);
-      }
-
-      final result = await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.preview',
-        'preview': {'frame': 'intruder'},
-      });
-      await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.chat',
-        'viewerName': 'Intruder',
-        'message': 'hi',
-      });
-      await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.annotation',
-        'annotationId': 'a1',
-        'kind': 'label',
-        'payload': {'text': 'intruder'},
-      });
-
-      final state = server.collaborationManager.state;
-      expect(
-        state.preview,
-        isNull,
-        reason: 'the socket let a view token replace the shared preview',
-      );
-      expect(state.chat, isEmpty, reason: 'the socket let a view token chat');
-      expect(
-        state.annotations,
-        isEmpty,
-        reason: 'the socket let a view token annotate',
-      );
-      expect(
-        result.frames.where((f) => f['type'] == 'error'),
-        isNotEmpty,
-        reason: 'the refusal is reported on the socket, not dropped',
-      );
-    });
-
-    test('a control token still posts to the shared session over the event '
-        'socket', () async {
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.preview',
         'preview': {'frame': 'rig'},
       });
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.chat',
         'viewerName': 'Operator',
         'message': 'focus looks good',
       });
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.annotation',
         'annotationId': 'a2',
         'kind': 'label',
         'payload': {'text': 'M31'},
       });
-
       final state = server.collaborationManager.state;
-      expect(state.preview, {'frame': 'rig'});
-      expect(state.chat, hasLength(1));
-      expect(state.annotations, hasLength(1));
+      expect(state.preview, isNull);
+      expect(state.chat, isEmpty);
+      expect(state.annotations, isEmpty);
     });
   });
 
