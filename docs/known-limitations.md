@@ -3,7 +3,29 @@
 This page records platform coverage and limitations that affect using Skotiq.
 For installation help, see the [setup guide](getting-started/installation.md).
 
-## 9.0.0
+## 9.5.0
+
+Windows and Linux x64 packages and one Android APK (arm64-v8a) are distributed. macOS and iOS are not distributed. The imaging host and every linked client must run 9.5.0; update the host first. Back up before upgrading; use that backup to return to an older app.
+
+| Area | Verified scope or remaining limit | What to do |
+| --- | --- | --- |
+| Physical equipment | 9.5.0 was not run on a real rig. It was checked by tests, simulated nights and simulated devices. Earlier rig nights cover earlier releases. | Check the complete workflow on your rig before relying on it for an unattended night. |
+| Android | The phone is a remote control for the imaging host; it does no imaging work itself. The remote functions were driven on an Android emulator against a simulated host. The arm64-v8a APK was built and signature-checked, not run on a phone for this release. | Confirm operation on your phone. |
+| Hosts without a keyring | A host with no system keyring (such as a headless Linux box without a desktop session) can't store alert secrets. The alert settings say so; there is no file-backed fallback. | Run the host in a session with a keyring if you want email, webhook or Telegram alerts. |
+| Location and weather | Internet location is approximate; NWS and fallback cloud data are forecasts, not local safety observations. | Check the saved site and use a verified local safety/weather sensor when automation depends on conditions. |
+| Distribution | APKs and OTA manifests use production signing. Windows binaries have no Authenticode signature. | Verify package checksums and expect Windows installation warnings. |
+| Device backends | Available backends do not establish support for every device. Vendor SDKs are not redistributed. | Consult the [hardware matrix](supported-hardware-by-platform.md) and install required host drivers/libraries. |
+
+### What was not tested
+
+- No physical rig night for 9.5.0.
+- No interactive Windows testing. CI built and tested the Windows package; no one used it on a Windows desktop.
+- No ARM phone run of the 9.5.0 APK.
+- No in-app update from an installed 9.4.0 was carried out.
+
+Each release lists the same items for itself in its [release notes](release/v9.5.0.md).
+
+## 9.0.0 (earlier release)
 
 Windows and Linux x64 packages and three Android APKs are distributed. macOS and iOS are not distributed. Host and linked clients must all run 9.0.0. Back up before the schema-70 migration; use that backup to return to an older app.
 
@@ -36,7 +58,7 @@ Each release lists the same items for itself, following the
 
 These limits are part of the accepted stable-release scope. The owner authorized publication on November 14, 2026. The [release readiness record](release/refactor-readiness.md) and [validation record](release/validation-v9.0.0.md) retain evidence and remaining checks. No runtime backend availability was changed for publication.
 
-## 8.0.0 (previous release)
+## 8.0.0 (earlier release)
 
 - **Real imaging:** two full nights on the owner's Windows rig, with a ZWO ASI1600MM-Cool, Pegasus NYX-101, EAF, EFW and PHD2. These observations establish that rig's workflow; they do not establish coverage for every driver or device.
 - **Platforms:** Windows and Linux desktop packages and Android companion APKs are distributed. macOS and iOS are not distributed in this release.

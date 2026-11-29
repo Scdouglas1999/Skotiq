@@ -18,7 +18,7 @@ Plan, capture, calibrate and integrate in one astrophotography workspace.
 [![Companion](https://img.shields.io/badge/companion-Android-7c3aed)](#running-it-from-somewhere-else)
 [![License](https://img.shields.io/badge/license-source_available-64748b)](LICENSE)
 
-[**Download 9.0.0**](https://github.com/Scdouglas1999/Skotiq/releases/latest) · [Documentation](docs/index.md) · [Release notes](docs/release/v9.0.0.md) · [Known limitations](docs/known-limitations.md) · [Patreon](https://www.patreon.com/c/SeanDouglas)
+[**Download 9.5.0**](https://github.com/Scdouglas1999/Skotiq/releases/latest) · [Documentation](docs/index.md) · [Release notes](docs/release/v9.5.0.md) · [Known limitations](docs/known-limitations.md) · [Patreon](https://www.patreon.com/c/SeanDouglas)
 
 <img src="assets/screenshots/tonight.png" width="1000" alt="Skotiq Tonight during a three-target LRGB run on M31: the plan and its steps, the latest frame, the frame strip, HFR, guiding and focus history, and the connected equipment">
 
@@ -128,6 +128,17 @@ There's a fair amount beyond plain capture, too:
 - **Tonight** is the night-control room: the target, the plan with clock times, the
   frame stage, charts for guiding and focus, the night's log, the devices, the
   conditions, and the recovery state — one screen, not six panels.
+- **Smart Night** builds the night's plan for you: targets that fit the dark hours,
+  filters that suit each target type, rotated frame by frame, and the flats and darks
+  the night needs, reusing what your calibration library already has.
+- **DepthLock** measures a faint structure you mark on every matching frame, across
+  nights, and tells you when it has reached the depth you asked for. The imaging
+  computer does the measuring; a phone or second desktop only marks the region.
+- **Live stacking** builds a running stack while you capture, so you can see the target
+  come up during the night.
+- **The Flat Wizard** finds the exposure for each filter's flats, from a flat panel or
+  the twilight sky. Sequences and Smart Night drive a flat panel's light, brightness
+  and cover.
 - **Your Sky** builds a personal atlas out of your own plate-solved frames, filling in
   as you shoot more.
 - **First Light** goes through transient candidates and cross-matches them. It can
@@ -152,7 +163,7 @@ either way.
 | **Desktop app** | Setting up, planning, imaging, going through results | Everything |
 | **A second PC** | A proper remote control room | The full desktop app linked to the host's live session over the network — same screens, same frames, same run |
 | **Headless host** | An observatory PC you don't sit at | The same program with `--headless`, plus a password-protected API and a browser dashboard at `/dashboard` |
-| **Android app** | Checking from bed, or stopping something | Pairing, monitoring, and camera, mount and sequencer control |
+| **Android app** | Checking from bed, or stopping something | A remote control for the host: pairing, monitoring, the run, equipment, flats, DepthLock, alerts and backups. The host does the work, so the night carries on if the phone disconnects |
 
 A few things worth knowing before you put a host on a network:
 
@@ -186,7 +197,8 @@ This is the same table the app shows under Settings → Connection. If they ever
 disagree, that's a bug worth reporting.
 
 There are native camera drivers for **ZWO ASI, QHY, Player One, SVBony, Atik, FLI,
-Moravian and the Touptek family**, and native mount support for **SkyWatcher/Synta,
+Moravian and the Touptek family**, DSLR and mirrorless cameras through **libgphoto2**
+(Canon, Nikon, Sony and others) and **Fujifilm**'s own SDK, and native mount support for **SkyWatcher/Synta,
 iOptron and LX200-style serial mounts** (Meade, OnStep, Losmandy, 10Micron). The
 downloads here contain none of the manufacturers' own libraries — those paths only
 light up once you've installed the vendor's driver yourself.
@@ -203,9 +215,10 @@ building a profile.
 
 | File | Platform | Notes |
 |---|---|---|
-| `skotiq-8.1.0-windows-x64.zip` | Windows x64 | Portable — extract and run. Not code-signed yet |
-| `skotiq-8.1.0-linux-x64.tar.gz` | Linux x64 | Portable bundle, needs glibc 2.35 or newer |
-| `skotiq-8.1.0-android-arm64-v8a.apk` | Android | The companion app, for 64-bit phones and tablets |
+| `skotiq-9.5.0-windows-x64.zip` | Windows x64 | Portable — extract and run. Not code-signed yet |
+| `skotiq-9.5.0-linux-x64.tar.gz` | Linux x64 | Portable bundle, needs glibc 2.35 or newer |
+| `skotiq-9.5.0-android-arm64-v8a.apk` | Android | The companion app, for 64-bit phones and tablets |
+| `skotiq-9.5.0-linux-x64-update.zip`, `manifest-*.json` | — | Used by the built-in updater; you don't need to download these |
 
 **There's no macOS or iOS build.** The Mac version compiles, but nothing is packaged
 and neither has ever been run against hardware. Treat them as source only.
@@ -302,8 +315,9 @@ the bridge misbehaves, are in the [developer docs](docs/index.md) and the
 | [Installation](docs/getting-started/installation.md) | [Supported hardware](docs/supported-hardware-by-platform.md) | [Architecture](docs/architecture.md) |
 | [First connection](docs/getting-started/first-connection.md) | [Known limitations](docs/known-limitations.md) | [Plugin SDK](docs/plugin_sdk/README.md) |
 | [First image](docs/getting-started/first-image.md) | [Securing a headless host](docs/headless-secure-setup.md) | [HTTP API](docs/api/README.md) |
-| [9.0.0 release notes](docs/release/v9.0.0.md) | [Backup and moving machines](docs/migration-backup-restore.md) | [Contributing](.github/CONTRIBUTING.md) |
+| [9.5.0 release notes](docs/release/v9.5.0.md) | [Backup and moving machines](docs/migration-backup-restore.md) | [Contributing](.github/CONTRIBUTING.md) |
 | [The rename](docs/release/rebrand-skotiq.md) | [Remote control](docs/remote-control.md) | [Changelog](docs/CHANGELOG.md) |
+| | [DepthLock](docs/depthlock.md) | |
 
 The [Plugin SDK](docs/plugin_sdk/README.md) covers plugins built into the app, with
 working examples in `packages/skotiq_plugins`. Dropping a third-party plugin binary
