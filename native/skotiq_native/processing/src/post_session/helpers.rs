@@ -265,11 +265,10 @@ pub(crate) fn build_registration_config(a: &AlignArgs) -> Result<RegistrationCon
         token => TransformKind::from_wire(token)
             .ok_or_else(|| format!("unknown align model '{}'", token.to_ascii_lowercase()))?,
     };
-    let interpolator = match a.resampler.trim().to_ascii_lowercase().as_str() {
-        "bilinear" => Interpolator::Bilinear,
-        "catmullrom" | "catmull_rom" => Interpolator::CatmullRom,
-        "" | "lanczos3" | "lanczos" => Interpolator::Lanczos3,
-        other => return Err(format!("unknown resampler '{other}'")),
+    let interpolator = match a.resampler.trim() {
+        "" => Interpolator::Lanczos3,
+        token => Interpolator::from_wire(token)
+            .ok_or_else(|| format!("unknown resampler '{}'", token.to_ascii_lowercase()))?,
     };
     let mut cfg = RegistrationConfig {
         transform_kind,
