@@ -654,15 +654,17 @@ pub trait FocuserDriver: DeviceDriver {
 }
 
 /// `target` as a focuser position when it lies in the travel `0..=max`;
-/// `focuser` names the focuser in the refusal.
-pub fn focuser_target_in_travel(focuser: &str, target: i64, max: i32) -> Result<i32, DriverError> {
+/// otherwise `InvalidParameter` with the driver's own wording, `refusal(target, max)`.
+pub fn focuser_target_in_travel(
+    target: i64,
+    max: i32,
+    refusal: impl FnOnce(i64, i32) -> String,
+) -> Result<i32, DriverError> {
     if (0..=i64::from(max)).contains(&target) {
         // In 0..=max, so it fits an i32.
         Ok(target as i32)
     } else {
-        Err(DriverError::InvalidParameter(format!(
-            "{focuser} position {target} is outside its travel 0 to {max}"
-        )))
+        Err(DriverError::InvalidParameter(refusal(target, max)))
     }
 }
 
@@ -878,14 +880,14 @@ mod tests {
 
     #[test]
     fn a_focuser_target_inside_the_travel_is_kept_and_one_outside_is_refused() {
-        assert_eq!(focuser_target_in_travel("F", 0, 100).unwrap(), 0);
-        assert_eq!(focuser_target_in_travel("F", 100, 100).unwrap(), 100);
+        let refusal = |target: i64, max: i32| format!("{target} not in 0..={max}");
+        assert_eq!(focuser_target_in_travel(0, 100, refusal).unwrap(), 0);
+        assert_eq!(focuser_target_in_travel(100, 100, refusal).unwrap(), 100);
         for target in [-1, 101, i64::from(i32::MAX) + 1] {
-            match focuser_target_in_travel("F", target, 100) {
-                Err(DriverError::InvalidParameter(message)) => assert_eq!(
-                    message,
-                    format!("F position {target} is outside its travel 0 to 100")
-                ),
+            match focuser_target_in_travel(target, 100, refusal) {
+                Err(DriverError::InvalidParameter(message)) => {
+                    assert_eq!(message, format!("{target} not in 0..=100"))
+                }
                 other => panic!("{target}: {other:?}"),
             }
         }

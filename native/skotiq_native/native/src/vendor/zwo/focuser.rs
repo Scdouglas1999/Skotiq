@@ -370,8 +370,11 @@ impl FocuserDriver for ZwoFocuser {
 
         let sdk = EafSdk::lock().await?;
 
-        let target =
-            skotiq_device::focuser_target_in_travel("ZWO EAF", position.into(), self.max_position)?;
+        let target = skotiq_device::focuser_target_in_travel(
+            position.into(),
+            self.max_position,
+            |p, max| format!("ZWO EAF target position {p} outside valid range 0-{max}"),
+        )?;
 
         tracing::debug!("Moving ZWO EAF to position {}", target);
         // SAFETY: `target` was validated to be in
