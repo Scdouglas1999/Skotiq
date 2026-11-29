@@ -71,10 +71,6 @@ class RuntimeConfigSync {
       source: 'SequenceExecutor',
     );
 
-    // Never read from a setting: the bundled native library is a release
-    // build and refuses simulation mode.
-    await backend.sequencerSetSimulationMode(false);
-
     final savePath = settings.imageOutputPath;
     if (savePath.isNotEmpty) {
       await backend.sequencerSetSavePath(savePath);

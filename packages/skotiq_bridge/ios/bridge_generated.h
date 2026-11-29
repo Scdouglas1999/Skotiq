@@ -2812,8 +2812,6 @@ typedef struct wire_cst_skotiq_event {
   int32_t severity;
   int32_t category;
   struct wire_cst_event_payload payload;
-  uint64_t *caused_by;
-  struct wire_cst_list_prim_u_8_strict *correlation_id;
   struct wire_cst_list_prim_u_8_strict *device_id;
 } wire_cst_skotiq_event;
 
@@ -3311,8 +3309,6 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_integrate_session(int64_t port_,
                                                                                              struct wire_cst_list_prim_u_8_strict *args_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__discovery__api_invalidate_discovery_cache(int64_t port_);
-
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_is_qhy_discovery_enabled(void);
 
 void frbgen_skotiq_bridge_wire__crate__api__phd2__api_launch_phd2(int64_t port_);
@@ -3614,9 +3610,6 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_seque
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_save_path(int64_t port_,
                                                                                                    struct wire_cst_list_prim_u_8_strict *path);
-
-void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode(int64_t port_,
-                                                                                                         bool enabled);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_weather_operator_clear(int64_t port_,
                                                                                                                 uint32_t duration_secs,
@@ -4319,7 +4312,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__discovery__api_discover_indi_common_hosts);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__discovery__api_discover_indi_localhost);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__discovery__api_discover_indi_network);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__discovery__api_invalidate_discovery_cache);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__event_stream__api_event_stream);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_analyze_night);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_color_calibrate);
@@ -4479,7 +4471,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_save_path);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_weather_operator_clear);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_cloud_motion);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_update_conditions_score);

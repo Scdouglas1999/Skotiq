@@ -76,9 +76,6 @@ void main() {
       ).thenAnswer((_) => sequencer.sequencerStart());
 
       when(
-        () => sequencer.sequencerSetSimulationMode(any()),
-      ).thenAnswer((_) async {});
-      when(
         () => sequencer.sequencerApplyRunConfig(any()),
       ).thenAnswer((_) async {});
       when(
@@ -121,9 +118,16 @@ void main() {
       () async {
         final entered = Completer<void>();
         final release = Completer<void>();
-        when(() => sequencer.sequencerSetSimulationMode(false)).thenAnswer((
-          _,
-        ) async {
+        when(
+          () => sequencer.sequencerSetDevices(
+            cameraId: any(named: 'cameraId'),
+            mountId: any(named: 'mountId'),
+            focuserId: any(named: 'focuserId'),
+            filterwheelId: any(named: 'filterwheelId'),
+            rotatorId: any(named: 'rotatorId'),
+            filterNames: any(named: 'filterNames'),
+          ),
+        ).thenAnswer((_) async {
           if (!entered.isCompleted) entered.complete();
           await release.future;
         });
@@ -136,7 +140,16 @@ void main() {
           release.complete();
           expect((await first).statusCode, 200);
         }
-        verify(() => sequencer.sequencerSetSimulationMode(false)).called(1);
+        verify(
+          () => sequencer.sequencerSetDevices(
+            cameraId: any(named: 'cameraId'),
+            mountId: any(named: 'mountId'),
+            focuserId: any(named: 'focuserId'),
+            filterwheelId: any(named: 'filterwheelId'),
+            rotatorId: any(named: 'rotatorId'),
+            filterNames: any(named: 'filterNames'),
+          ),
+        ).called(1);
         verify(() => sequencer.sequencerStart()).called(1);
       },
     );
@@ -440,7 +453,14 @@ void main() {
       /// request and hidden from whoever has to fix it.
       test('a failure before the native start is not relabeled', () async {
         when(
-          () => sequencer.sequencerSetSimulationMode(any()),
+          () => sequencer.sequencerSetDevices(
+            cameraId: any(named: 'cameraId'),
+            mountId: any(named: 'mountId'),
+            focuserId: any(named: 'focuserId'),
+            filterwheelId: any(named: 'filterwheelId'),
+            rotatorId: any(named: 'rotatorId'),
+            filterNames: any(named: 'filterNames'),
+          ),
         ).thenThrow(StateError('bridge is gone'));
 
         final response = await start();

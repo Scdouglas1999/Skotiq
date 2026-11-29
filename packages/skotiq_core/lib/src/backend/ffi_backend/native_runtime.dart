@@ -19,9 +19,6 @@ double sequencerProgressFraction({
 /// Native state that outlives any one [FfiBackend]: the Rust side is one per
 /// process while backends are recreated on every host switch.
 abstract final class _NativeProcessState {
-  /// Dart-side copy of the flag `sequencerSetSimulationMode` last pushed.
-  static bool simulationMode = false;
-
   static List<bridge.DeviceInfo> lastConnectedDevices = const [];
 
   /// The native reconnect policy, a fixed table: read once per process.

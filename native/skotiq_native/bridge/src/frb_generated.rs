@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1320572690;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -925678261;
 
 // Section: executor
 
@@ -3506,30 +3506,6 @@ fn wire__crate__api__post_session__entrypoints__api_integrate_session_impl(
         },
     )
 }
-fn wire__crate__api__discovery__api_invalidate_discovery_cache_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_invalidate_discovery_cache",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            move |context| async move {
-                transform_result_dco::<_, _, ()>(
-                    (move || async move {
-                        let output_ok = Result::<_, ()>::Ok({
-                            crate::api::discovery::api_invalidate_discovery_cache().await;
-                        })?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
 fn wire__crate__api__diagnostics__api_is_qhy_discovery_enabled_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
@@ -5785,16 +5761,6 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_save_path_impl
             }
         },
     )
-}
-fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    enabled: impl CstDecode<bool>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_sequencer_set_simulation_mode", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_enabled = enabled.cst_decode(); move |context| async move {
-                    transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
-                         let output_ok = crate::api::sequencer::runtime_config::api_sequencer_set_simulation_mode(api_enabled).await?;   Ok(output_ok)
-                    })().await)
-                } })
 }
 fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_weather_operator_clear_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -13588,8 +13554,6 @@ impl SseDecode for crate::event::bus::SkotiqEvent {
         let mut var_severity = <crate::event::equipment::EventSeverity>::sse_decode(deserializer);
         let mut var_category = <crate::event::equipment::EventCategory>::sse_decode(deserializer);
         let mut var_payload = <crate::event::bus::EventPayload>::sse_decode(deserializer);
-        let mut var_causedBy = <Option<u64>>::sse_decode(deserializer);
-        let mut var_correlationId = <Option<String>>::sse_decode(deserializer);
         let mut var_deviceId = <Option<String>>::sse_decode(deserializer);
         return crate::event::bus::SkotiqEvent {
             event_id: var_eventId,
@@ -13597,8 +13561,6 @@ impl SseDecode for crate::event::bus::SkotiqEvent {
             severity: var_severity,
             category: var_category,
             payload: var_payload,
-            caused_by: var_causedBy,
-            correlation_id: var_correlationId,
             device_id: var_deviceId,
         };
     }
@@ -18809,8 +18771,6 @@ impl flutter_rust_bridge::IntoDart for crate::event::bus::SkotiqEvent {
             self.severity.into_into_dart().into_dart(),
             self.category.into_into_dart().into_dart(),
             self.payload.into_into_dart().into_dart(),
-            self.caused_by.into_into_dart().into_dart(),
-            self.correlation_id.into_into_dart().into_dart(),
             self.device_id.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -23538,8 +23498,6 @@ impl SseEncode for crate::event::bus::SkotiqEvent {
         <crate::event::equipment::EventSeverity>::sse_encode(self.severity, serializer);
         <crate::event::equipment::EventCategory>::sse_encode(self.category, serializer);
         <crate::event::bus::EventPayload>::sse_encode(self.payload, serializer);
-        <Option<u64>>::sse_encode(self.caused_by, serializer);
-        <Option<String>>::sse_encode(self.correlation_id, serializer);
         <Option<String>>::sse_encode(self.device_id, serializer);
     }
 }
@@ -27848,8 +27806,6 @@ mod io {
                 severity: self.severity.cst_decode(),
                 category: self.category.cst_decode(),
                 payload: self.payload.cst_decode(),
-                caused_by: self.caused_by.cst_decode(),
-                correlation_id: self.correlation_id.cst_decode(),
                 device_id: self.device_id.cst_decode(),
             }
         }
@@ -30236,8 +30192,6 @@ mod io {
                 severity: Default::default(),
                 category: Default::default(),
                 payload: Default::default(),
-                caused_by: core::ptr::null_mut(),
-                correlation_id: core::ptr::null_mut(),
                 device_id: core::ptr::null_mut(),
             }
         }
@@ -31713,13 +31667,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__discovery__api_invalidate_discovery_cache(
-        port_: i64,
-    ) {
-        wire__crate__api__discovery__api_invalidate_discovery_cache_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_is_qhy_discovery_enabled(
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__diagnostics__api_is_qhy_discovery_enabled_impl()
@@ -32548,16 +32495,6 @@ mod io {
         path: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__sequencer__runtime_config__api_sequencer_set_save_path_impl(port_, path)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode(
-        port_: i64,
-        enabled: bool,
-    ) {
-        wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode_impl(
-            port_, enabled,
-        )
     }
 
     #[unsafe(no_mangle)]
@@ -37264,8 +37201,6 @@ mod io {
         severity: i32,
         category: i32,
         payload: wire_cst_event_payload,
-        caused_by: *mut u64,
-        correlation_id: *mut wire_cst_list_prim_u_8_strict,
         device_id: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]

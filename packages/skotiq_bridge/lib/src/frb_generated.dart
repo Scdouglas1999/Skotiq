@@ -121,7 +121,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 1320572690;
+  int get rustContentHash => -925678261;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -703,8 +703,6 @@ abstract class RustLibApi extends BaseApi {
     required String argsJson,
   });
 
-  Future<void> crateApiDiscoveryApiInvalidateDiscoveryCache();
-
   bool crateApiDiagnosticsApiIsQhyDiscoveryEnabled();
 
   Future<void> crateApiPhd2ApiLaunchPhd2();
@@ -1055,10 +1053,6 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiSequencerRuntimeConfigApiSequencerSetSavePath({
     String? path,
-  });
-
-  Future<void> crateApiSequencerRuntimeConfigApiSequencerSetSimulationMode({
-    required bool enabled,
   });
 
   Future<void>
@@ -5711,33 +5705,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiDiscoveryApiInvalidateDiscoveryCache() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          return wire
-              .wire__crate__api__discovery__api_invalidate_discovery_cache(
-                port_,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiDiscoveryApiInvalidateDiscoveryCacheConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiDiscoveryApiInvalidateDiscoveryCacheConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_invalidate_discovery_cache",
-        argNames: [],
-      );
-
-  @override
   bool crateApiDiagnosticsApiIsQhyDiscoveryEnabled() {
     return handler.executeSync(
       SyncTask(
@@ -8525,39 +8492,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_sequencer_set_save_path",
         argNames: ["path"],
-      );
-
-  @override
-  Future<void> crateApiSequencerRuntimeConfigApiSequencerSetSimulationMode({
-    required bool enabled,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_bool(enabled);
-          return wire
-              .wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta:
-            kCrateApiSequencerRuntimeConfigApiSequencerSetSimulationModeConstMeta,
-        argValues: [enabled],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta
-  get kCrateApiSequencerRuntimeConfigApiSequencerSetSimulationModeConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_sequencer_set_simulation_mode",
-        argNames: ["enabled"],
       );
 
   @override
@@ -15091,17 +15025,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SkotiqEvent dco_decode_skotiq_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return SkotiqEvent(
       eventId: dco_decode_u_64(arr[0]),
       timestamp: dco_decode_i_64(arr[1]),
       severity: dco_decode_event_severity(arr[2]),
       category: dco_decode_event_category(arr[3]),
       payload: dco_decode_event_payload(arr[4]),
-      causedBy: dco_decode_opt_box_autoadd_u_64(arr[5]),
-      correlationId: dco_decode_opt_String(arr[6]),
-      deviceId: dco_decode_opt_String(arr[7]),
+      deviceId: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -21112,8 +21044,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_severity = sse_decode_event_severity(deserializer);
     var var_category = sse_decode_event_category(deserializer);
     var var_payload = sse_decode_event_payload(deserializer);
-    var var_causedBy = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_correlationId = sse_decode_opt_String(deserializer);
     var var_deviceId = sse_decode_opt_String(deserializer);
     return SkotiqEvent(
       eventId: var_eventId,
@@ -21121,8 +21051,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       severity: var_severity,
       category: var_category,
       payload: var_payload,
-      causedBy: var_causedBy,
-      correlationId: var_correlationId,
       deviceId: var_deviceId,
     );
   }
@@ -26439,8 +26367,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_event_severity(self.severity, serializer);
     sse_encode_event_category(self.category, serializer);
     sse_encode_event_payload(self.payload, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.causedBy, serializer);
-    sse_encode_opt_String(self.correlationId, serializer);
     sse_encode_opt_String(self.deviceId, serializer);
   }
 

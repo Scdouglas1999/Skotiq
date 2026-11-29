@@ -41,7 +41,6 @@ Map<String, Future<void> Function()> _sequencerOperations(FfiBackend b) => {
   'sequencerResume': b.sequencerResume,
   'sequencerStop': b.sequencerStop,
   'sequencerReset': b.sequencerReset,
-  'sequencerSetSimulationMode': () => b.sequencerSetSimulationMode(true),
   'sequencerGetStatus': b.sequencerGetStatus,
   'sequencerGetCheckpointInfo': b.getCheckpointInfo,
   'sequencerResumeFromCheckpoint': b.resumeFromCheckpoint,
@@ -67,7 +66,7 @@ void main() {
 
   test('every sequencer operation refuses under its own name', () async {
     final operations = _sequencerOperations(backend);
-    expect(operations, hasLength(24));
+    expect(operations, hasLength(23));
     for (final entry in operations.entries) {
       await expectLater(entry.value(), refuses(entry.key), reason: entry.key);
     }
@@ -97,7 +96,6 @@ void main() {
     expect(status.state, 'Disconnected');
     expect(await backend.getConnectedDevices(), isEmpty);
     expect(await backend.discoverDevices(DeviceType.camera), isEmpty);
-    expect(await backend.sequencerIsSimulationMode(), isFalse);
   });
 
   test('connecting a device without the library says so', () async {

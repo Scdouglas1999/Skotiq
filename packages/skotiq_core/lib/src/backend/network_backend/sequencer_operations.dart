@@ -225,20 +225,6 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<void> sequencerSetSimulationMode(bool enabled) async {
-    await _post(SequencerApi.setSimulationMode, body: {'enabled': enabled});
-  }
-
-  @override
-  Future<bool> sequencerIsSimulationMode() async {
-    // The headless API exposes simulation mode as a write only, so a remote
-    // client has no reading of the host executor's flag. Answering `false`
-    // keeps the client from asserting simulated hardware it cannot observe;
-    // add a wire readback here before any caller treats this as authoritative.
-    return false;
-  }
-
-  @override
   Future<void> sequencerSetDevices({
     String? cameraId,
     String? mountId,

@@ -413,22 +413,9 @@ mod guard_tests {
     /// Generated FFI glue is not hand-written capture code.
     const GENERATED: &[&str] = &["bridge/src/frb_generated.rs"];
     /// `NullDeviceOps` fabricates HFR and star positions, but it is a test
-    /// double a release artifact cannot install. It has two entry points and
-    /// both are closed: `api_sequencer_set_simulation_mode` refuses with
-    /// NotSupported unless `cfg!(debug_assertions)`, and
-    /// `ExecutionContext::new_for_test` is `#[cfg(test)]` so it does not exist
-    /// in a release build. The first of those IS reachable from the network —
-    /// `POST /api/sequencer/simulation` is a registered headless route
-    /// (`apps/desktop/lib/headless_api/routes/sequencer_routes.dart:70`) — so
-    /// the `cfg!(debug_assertions)` refusal is the whole of the gate, not a
-    /// second line of defence behind an unexposed call. A shipped bundle
-    /// carries a release-compiled bridge, so that route answers 400
-    /// `simulation_mode_unavailable` instead of installing the double. `ExecutionContext::new` takes the device
-    /// handle as an argument precisely so there is no third way in by default.
-    /// `release_gate_still_guards_null_device_ops` below fails if the runtime
-    /// gate stops being true, so this exemption cannot rot into a live path
-    /// unnoticed.
-    const RELEASE_GATED_TEST_DOUBLE: &[&str] = &["sequencer/src/device_ops/null.rs"];
+    /// double: no bridge entry point installs it, `ExecutionContext::new_for_test`
+    /// is `#[cfg(test)]`, and a run start installs the rig's device ops.
+    const TEST_DOUBLE: &[&str] = &["sequencer/src/device_ops/null.rs"];
 
     fn workspace_root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -459,7 +446,7 @@ mod guard_tests {
         SANCTIONED
             .iter()
             .chain(GENERATED)
-            .chain(RELEASE_GATED_TEST_DOUBLE)
+            .chain(TEST_DOUBLE)
             .find(|allowed| **allowed == relative)
             .copied()
     }
@@ -576,7 +563,7 @@ mod guard_tests {
         let allowed: Vec<&str> = SANCTIONED
             .iter()
             .chain(GENERATED)
-            .chain(RELEASE_GATED_TEST_DOUBLE)
+            .chain(TEST_DOUBLE)
             .copied()
             .collect();
         for relative in &allowed {
@@ -601,41 +588,6 @@ mod guard_tests {
                 None,
                 "{impostor:?} inherited {relative}'s exemption purely by file name; a third \
                  random-star painter could hide there"
-            );
-        }
-    }
-
-    /// The exemption granted to `NullDeviceOps` above is only sound while a
-    /// release build physically cannot install it. The switch must keep
-    /// refusing outside `debug_assertions`; if someone drops the gate, the
-    /// sequencer could fit an autofocus V-curve to `rng.gen_range(1.5..3.0)`
-    /// on a real night, so this fails loudly rather than letting the allowlist
-    /// quietly become a lie.
-    #[test]
-    fn release_gate_still_guards_null_device_ops() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        // A slice, not an inline array: the guard is meant to grow as more
-        // entrypoints install NullDeviceOps.
-        const GUARDED: &[(&str, &str)] = &[(
-            "api/sequencer/runtime_config.rs",
-            "api_sequencer_set_simulation_mode",
-        )];
-        for (file, func) in GUARDED {
-            let text = std::fs::read_to_string(src.join(file))
-                .unwrap_or_else(|e| panic!("read {file}: {e}"));
-            let start = text
-                .find(func)
-                .unwrap_or_else(|| panic!("{func} not found in {file}"));
-            let body = &text[start..];
-            let installs = body
-                .find("NullDeviceOps")
-                .unwrap_or_else(|| panic!("{func} no longer installs NullDeviceOps"));
-            let gate = body
-                .find("if enabled && !cfg!(debug_assertions)")
-                .unwrap_or_else(|| panic!("{func} lost its release gate on simulation mode"));
-            assert!(
-                gate < installs,
-                "{func} installs NullDeviceOps before checking the release gate"
             );
         }
     }

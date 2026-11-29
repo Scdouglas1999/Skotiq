@@ -42,7 +42,7 @@ sealed class EventPayload with _$EventPayload {
 
 /// A unified event that can be any category
 class SkotiqEvent {
-  /// Unique event ID (monotonically increasing sequence number)
+  /// Unique within the process; ids increase in the order events are made.
   final BigInt eventId;
 
   /// Timestamp when the event was created (milliseconds since Unix epoch)
@@ -57,13 +57,6 @@ class SkotiqEvent {
   /// The actual event data
   final EventPayload payload;
 
-  /// Event ID that caused this event (for causality tracking)
-  /// None if this is a root event (no causal parent)
-  final BigInt? causedBy;
-
-  /// Correlation ID for grouping related events (e.g., all events from one exposure)
-  final String? correlationId;
-
   /// Device ID if this event is device-related
   final String? deviceId;
 
@@ -73,8 +66,6 @@ class SkotiqEvent {
     required this.severity,
     required this.category,
     required this.payload,
-    this.causedBy,
-    this.correlationId,
     this.deviceId,
   });
 
@@ -85,8 +76,6 @@ class SkotiqEvent {
       severity.hashCode ^
       category.hashCode ^
       payload.hashCode ^
-      causedBy.hashCode ^
-      correlationId.hashCode ^
       deviceId.hashCode;
 
   @override
@@ -99,7 +88,5 @@ class SkotiqEvent {
           severity == other.severity &&
           category == other.category &&
           payload == other.payload &&
-          causedBy == other.causedBy &&
-          correlationId == other.correlationId &&
           deviceId == other.deviceId;
 }

@@ -20,7 +20,7 @@ pub const DEFAULT_EVENT_BUFFER_SIZE: usize = 4096;
 #[frb]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SkotiqEvent {
-    /// Unique within the process, increasing in publish-call order.
+    /// Unique within the process; ids increase in the order events are made.
     pub event_id: u64,
     /// Timestamp when the event was created (milliseconds since Unix epoch)
     pub timestamp: i64,
@@ -30,13 +30,6 @@ pub struct SkotiqEvent {
     pub category: EventCategory,
     /// The actual event data
     pub payload: EventPayload,
-    /// Event ID that caused this event (for causality tracking)
-    /// None if this is a root event (no causal parent)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub caused_by: Option<u64>,
-    /// Correlation ID for grouping related events (e.g., all events from one exposure)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub correlation_id: Option<String>,
     /// Device ID if this event is device-related
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_id: Option<String>,
@@ -73,8 +66,6 @@ impl SkotiqEvent {
             severity,
             category,
             payload,
-            caused_by: None,
-            correlation_id: None,
             device_id: None,
         }
     }

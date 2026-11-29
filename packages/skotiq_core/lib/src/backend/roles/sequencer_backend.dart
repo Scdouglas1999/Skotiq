@@ -127,17 +127,6 @@ abstract class SequencerBackend implements AdaptiveSwapBackend {
 
   Future<SequencerStatus> sequencerGetStatus();
 
-  /// Set simulation mode (use mock devices instead of real hardware)
-  Future<void> sequencerSetSimulationMode(bool enabled);
-
-  /// Whether the executor is currently driving simulated device ops.
-  ///
-  /// This is a readback of what the executor holds, not of what anyone
-  /// requested: the flag flips only once the call installing simulated ops
-  /// has returned successfully, so a UI badge fed from here cannot claim
-  /// simulated hardware while real mounts and cameras are under the run.
-  Future<bool> sequencerIsSimulationMode();
-
   Future<void> sequencerSetDevices({
     String? cameraId,
     String? mountId,

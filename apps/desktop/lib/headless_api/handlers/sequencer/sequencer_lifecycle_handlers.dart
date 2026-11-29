@@ -344,7 +344,6 @@ extension _SequencerLifecycle on SequencerHandlers {
               prepare: () async {
                 // Configure the native executor only after acquiring the launch
                 // latch. A competing request must never rewire an active run.
-                await backend.sequencerSetSimulationMode(false);
                 await _wireConnectedDevicesIntoNativeExecutor(backend);
                 await _restoreNativeSavePath(backend);
               },
