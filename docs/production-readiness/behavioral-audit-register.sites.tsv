@@ -791,7 +791,6 @@ native/skotiq_native/indi/src/safetymonitor.rs	has_wind_alert	unwrap_or_literal	
 native/skotiq_native/indi/src/safetymonitor.rs	has_wind_alert	unwrap_or_literal	1	V0058	// Why: see the module's fail-CLOSED `unwrap_or(false)` policy — parameter not streamed → no alert; outer `is_safe()` fails CLOSED.
 native/skotiq_native/indi/src/safetymonitor.rs	is_safe	unwrap_or_literal	3	V0058	.unwrap_or(false);
 native/skotiq_native/indi/src/safetymonitor.rs	is_safe	unwrap_or_literal	3	V0058	// Why: see the module's fail-CLOSED `unwrap_or(false)` policy — parameter not streamed → no alert; outer `is_safe()` fails CLOSED.
-native/skotiq_native/indi/src/switch_device.rs	get_all_switches	unwrap_or_literal	1	V0058	.unwrap_or(false);
 native/skotiq_native/indi/src/weather.rs	-	unwrap_or_literal	1	V0058	//! # `unwrap_or(false)` policy
 native/skotiq_native/indi/src/weather.rs	has_cloud_alert	unwrap_or_literal	1	V0058	.unwrap_or(false)
 native/skotiq_native/indi/src/weather.rs	has_cloud_alert	unwrap_or_literal	1	V0058	// Why: see the module's `unwrap_or(false)` policy — parameter not published → no alert (observability only).
@@ -871,6 +870,50 @@ native/skotiq_native/native/src/vendor/qhy/filter_wheel.rs	get_position	unwrap_o
 native/skotiq_native/native/src/vendor/serial_link.rs	ask	rust_let_underscore	1	U2-04	let _ = self.port.flush();
 native/skotiq_native/native/src/vendor/serial_wire_tests/fakes.rs	synscan_parse_u24	rust_drop_result	1	R9-064	let byte = |i: usize| u32::from_str_radix(&data[i..i + 2], 16).ok();
 native/skotiq_native/native/src/vendor/serial_wire_tests/fakes.rs	synscan_controller	unwrap_or_literal	1	R9-064	let i = selected.first().copied().unwrap_or(0);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_fakes.rs	power_hub	rust_drop_result	1	G96-01	let number = argument.parse::<u32>().ok();
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "connect", focuser.connect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "disconnect", focuser.disconnect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	4	G96-01	let _ = step!(fake, "get_position", focuser.get_position().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "get_temperature", focuser.get_temperature().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "halt", focuser.halt().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "heartbeat", FocuserDriver::heartbeat(&focuser).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "is_moving", focuser.is_moving().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "move_to(-1)", focuser.move_to(-1).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "move_to(6000)", focuser.move_to(6000).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "move_to(60001)", focuser.move_to(60001).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "connect", hub.connect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "disconnect", hub.disconnect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "heartbeat", hub.heartbeat().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_state(0, false)", hub.set_state(0, false).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_state(23, true)", hub.set_state(23, true).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_state(4, true)", hub.set_state(4, true).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_state(8, true)", hub.set_state(8, true).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_value(12, 1)", hub.set_value(12, 1.0).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_value(16, 1)", hub.set_value(16, 1.0).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_value(4, 140)", hub.set_value(4, 140.0).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "set_value(4, 40)", hub.set_value(4, 40.0).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_hub_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "state(0)", hub.state(0).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_lite_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "cover_status", panel.cover_status().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_lite_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "open_cover", panel.open_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_pro_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "close_cover", panel.close_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_pro_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "open_cover", panel.open_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "close_cover", panel.close_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	2	G96-01	let _ = step!(fake, "cover_status", panel.cover_status().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "disconnect", panel.disconnect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "halt_cover", panel.halt_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "heartbeat", panel.heartbeat().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "open_cover", panel.open_cover().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_panel_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "status", panel.status().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	2	G96-01	let _ = step!(fake, "brightness", panel.brightness().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "calibrator_off", panel.calibrator_off().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "calibrator_on(128)", panel.calibrator_on(128).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "calibrator_on(400)", panel.calibrator_on(400).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "calibrator_on(600)", panel.calibrator_on(600).await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	2	G96-01	let _ = step!(fake, "calibrator_status", panel.calibrator_status().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "connect", panel.connect().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	light_session	rust_let_underscore	1	G96-01	let _ = step!(fake, "status", panel.status().await);
+native/skotiq_native/native/src/vendor/serial_wire_tests/gemini_sessions.rs	gemini_focuser_session	unwrap_or_literal	1	G96-01	while step!(fake, "is_moving", focuser.is_moving().await).unwrap_or(false) {}
 native/skotiq_native/native/src/vendor/serial_wire_tests/ioptron_documented.rs	spawn	unwrap_or_default	1	R9-065	.unwrap_or_default()
 native/skotiq_native/native/src/vendor/serial_wire_tests/ioptron_documented.rs	v25_mounts_without_the_park_commands_say_so_at_once	unwrap_or_literal	1	R9-065	assert!(!mount.can_set_park().await.unwrap_or(false), "{code}");
 native/skotiq_native/native/src/vendor/serial_wire_tests/ioptron_documented.rs	v25_mounts_without_the_park_commands_say_so_at_once	unwrap_or_literal	1	R9-065	assert!(mount.can_set_park().await.unwrap_or(false), "{code}");
@@ -2416,8 +2459,10 @@ packages/skotiq_core/lib/src/models/equipment_profile_model.dart	hasAssignedDevi
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0376	id: id?.toString() ?? '',
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0378	telescopeAperture: telescopeAperture ?? 0.0,
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0377	telescopeFocalLength: telescopeFocalLength ?? 0.0,
+packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	guessed_numeric_fallback	1	V0014	panelExposure: (json['panelExposure'] as num?)?.toDouble() ?? 1.0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatFilterSettingsFromJson	literal_null_coalesce	1	V0014	capturedCount: (json['capturedCount'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	literal_null_coalesce	1	V0014	gain: (json['gain'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	literal_null_coalesce	1	V0014	leaveCoverClosed: json['leaveCoverClosed'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	literal_null_coalesce	1	V0014	minExposure: (json['minExposure'] as num?)?.toDouble() ?? 0.001,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_state.g.dart	_$FlatWizardStateFromJson	literal_null_coalesce	1	V0014	currentFilterIndex: (json['currentFilterIndex'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_state.g.dart	_$FlatWizardStateFromJson	literal_null_coalesce	1	V0014	currentFrameIndex: (json['currentFrameIndex'] as num?)?.toInt() ?? 0,
