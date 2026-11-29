@@ -1,8 +1,7 @@
 //! ZWO camera discovery and SDK status.
 
 use super::*;
-use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan};
-use std::time::Duration;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 #[derive(Clone)]
 pub struct ZwoDiscoveryInfo {
@@ -42,13 +41,12 @@ pub(crate) fn asi_sdk_version_from_sdk(sdk: &AsiSdk) -> Option<String> {
         .map(|version| format!("ZWO ASI SDK v{version}"))
 }
 
-const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(10);
 static CAMERA_SCANS: SdkScan<Vec<ZwoDiscoveryInfo>> = SdkScan::new("ZWO camera");
 
 /// Discover ZWO cameras without blocking discovery of other equipment.
 pub async fn discover_devices() -> Result<Vec<ZwoDiscoveryInfo>, DriverError> {
     AsiSdk::slot()
-        .scan(&CAMERA_SCANS, DISCOVERY_TIMEOUT, discover_devices_locked)
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, discover_devices_locked)
         .await
 }
 

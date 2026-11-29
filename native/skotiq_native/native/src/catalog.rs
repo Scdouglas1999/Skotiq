@@ -899,7 +899,8 @@ pub static FAMILIES: &[Family] = &[
         sdk_present: Some(crate::vendor::gphoto2::is_sdk_available),
         discover: Discover::Sdk(|| {
             Box::pin(async {
-                Ok(crate::vendor::gphoto2::detect_gphoto2_cameras()
+                Ok(crate::vendor::gphoto2::discover_cameras()
+                    .await?
                     .into_iter()
                     .map(|d| {
                         let display = display_name(&d.model, None, Some(d.index));

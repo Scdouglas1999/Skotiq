@@ -3,6 +3,7 @@
 use super::*;
 use crate::load_vendor_sdk;
 use crate::vendor::sdk_loader::vendor_library_candidates;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 use std::path::PathBuf;
 
 /// EFW Info structure from SDK
@@ -140,24 +141,48 @@ const SLOT_DETECTION_TIMEOUT: std::time::Duration = std::time::Duration::from_se
 async fn read_property(sdk: &EfwSdk, id: c_int) -> Result<EFWInfo, DriverError> {
     let deadline = std::time::Instant::now() + SLOT_DETECTION_TIMEOUT;
     loop {
-        // SAFETY: EFWInfo is `#[repr(C)]` POD; zeroed is a valid initial state.
-        let mut info: EFWInfo = unsafe { std::mem::zeroed() };
-        // SAFETY: `info` is a valid stack pointer; the caller opened `id`.
-        let result = unsafe { (sdk.get_property)(id, &mut info) };
-        if result != EFWError::EFW_ERROR_MOVING as c_int {
-            check_efw_error(result)?;
-            return Ok(info);
+        if let Some(read) = property_once(sdk, id, deadline) {
+            return read;
         }
-        if std::time::Instant::now() >= deadline {
-            return Err(DriverError::Timeout(format!(
-                "ZWO EFW {} was still counting its filter slots after {} s; check its power and \
-                 USB cable, then connect it again",
-                id,
-                SLOT_DETECTION_TIMEOUT.as_secs()
-            )));
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        tokio::time::sleep(PROPERTY_POLL).await;
     }
+}
+
+/// [`read_property`] for a scan on a blocking thread.
+fn read_property_blocking(sdk: &EfwSdk, id: c_int) -> Result<EFWInfo, DriverError> {
+    let deadline = std::time::Instant::now() + SLOT_DETECTION_TIMEOUT;
+    loop {
+        if let Some(read) = property_once(sdk, id, deadline) {
+            return read;
+        }
+        std::thread::sleep(PROPERTY_POLL);
+    }
+}
+
+const PROPERTY_POLL: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// One `EFWGetProperty`: the answer, or `None` while the wheel is still
+/// counting its slots and `deadline` has not passed.
+fn property_once(
+    sdk: &EfwSdk,
+    id: c_int,
+    deadline: std::time::Instant,
+) -> Option<Result<EFWInfo, DriverError>> {
+    // SAFETY: EFWInfo is `#[repr(C)]` POD; zeroed is a valid initial state.
+    let mut info: EFWInfo = unsafe { std::mem::zeroed() };
+    // SAFETY: `info` is a valid stack pointer; the caller opened `id`.
+    let result = unsafe { (sdk.get_property)(id, &mut info) };
+    if result != EFWError::EFW_ERROR_MOVING as c_int {
+        return Some(check_efw_error(result).map(|()| info));
+    }
+    (std::time::Instant::now() >= deadline).then(|| {
+        Err(DriverError::Timeout(format!(
+            "ZWO EFW {} was still counting its filter slots after {} s; check its power and \
+             USB cable, then connect it again",
+            id,
+            SLOT_DETECTION_TIMEOUT.as_secs()
+        )))
+    })
 }
 
 #[derive(Debug)]
@@ -512,6 +537,7 @@ impl FilterWheelDriver for ZwoFilterWheel {
     }
 }
 
+#[derive(Clone)]
 pub struct ZwoFilterWheelDiscoveryInfo {
     pub filterwheel_id: i32,
     pub name: String,
@@ -546,17 +572,29 @@ pub(crate) fn efw_sdk_version_from_sdk(sdk: &EfwSdk) -> Option<String> {
         .map(|version| format!("ZWO EFW SDK v{version}"))
 }
 
+static WHEEL_SCANS: SdkScan<Vec<ZwoFilterWheelDiscoveryInfo>> = SdkScan::new("ZWO EFW");
+
 pub async fn discover_filter_wheels() -> Result<Vec<ZwoFilterWheelDiscoveryInfo>, DriverError> {
-    let sdk = match EfwSdk::installed() {
+    EfwSdk::slot()
+        .scan(
+            &WHEEL_SCANS,
+            SCAN_DEADLINE + SLOT_DETECTION_TIMEOUT,
+            scan_filter_wheels,
+        )
+        .await
+}
+
+/// The scan holds the EFW SDK lock throughout.
+fn scan_filter_wheels(
+    lock: SdkLockGuard<EfwSdk>,
+) -> Result<Vec<ZwoFilterWheelDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => {
             tracing::debug!("ZWO EFW discovery skipped: EFW SDK not loaded");
             return Ok(Vec::new());
         }
     };
-
-    // Hold the EFW SDK lock for the whole scan
-    let sdk = sdk.lock().await;
 
     tracing::debug!("Discovering ZWO EFW filter wheels via native SDK...");
     let sdk_version = efw_sdk_version_from_sdk(&sdk);
@@ -580,7 +618,7 @@ pub async fn discover_filter_wheels() -> Result<Vec<ZwoFilterWheelDiscoveryInfo>
         }
 
         // Lock-ordering note: the EFW SDK guard is held for the
-        // duration of discover_filter_wheels. The registry lock is acquired
+        // duration of scan_filter_wheels. The registry lock is acquired
         // briefly here to read a cached entry, then immediately released before
         // any SDK call. The connect/disconnect paths acquire the registry lock
         // while the SDK mutex may or may not be held, but never hold the
@@ -618,7 +656,7 @@ pub async fn discover_filter_wheels() -> Result<Vec<ZwoFilterWheelDiscoveryInfo>
         // SAFETY: `id` was just populated by EFWGetID.
         let result = unsafe { (sdk.open)(id) };
         if result == 0 {
-            let info = match read_property(&sdk, id).await {
+            let info = match read_property_blocking(&sdk, id) {
                 Ok(info) => info,
                 Err(error) => {
                     // Without its properties the wheel would be a blank, zero-slot

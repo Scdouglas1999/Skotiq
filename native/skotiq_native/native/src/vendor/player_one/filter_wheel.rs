@@ -1,6 +1,7 @@
 //! Player One Phoenix filter wheel discovery and implementation.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 /// Player One Phoenix filter-wheel discovery info.
 #[derive(Debug, Clone)]
@@ -12,9 +13,20 @@ pub struct PlayerOneFilterWheelInfo {
     pub position_count: i32,
 }
 
+static WHEEL_SCANS: SdkScan<Vec<PlayerOneFilterWheelInfo>> =
+    SdkScan::new("Player One filter wheel");
+
 /// Discover Player One Phoenix filter wheels.
 pub async fn discover_filter_wheels() -> Result<Vec<PlayerOneFilterWheelInfo>, DriverError> {
-    let sdk = match PoaPwSdk::lock().await {
+    PoaPwSdk::slot()
+        .scan(&WHEEL_SCANS, SCAN_DEADLINE, scan_filter_wheels)
+        .await
+}
+
+fn scan_filter_wheels(
+    lock: SdkLockGuard<PoaPwSdk>,
+) -> Result<Vec<PlayerOneFilterWheelInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };

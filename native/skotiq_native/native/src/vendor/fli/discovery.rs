@@ -1,6 +1,7 @@
 //! FLI device discovery, opening a device by its id, and SDK status.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 use crate::vendor::serial_link::sanitize_port_name;
 
 #[derive(Debug, Clone)]
@@ -193,16 +194,35 @@ pub(crate) fn read_serial(sdk: &FliSdk, handle: FliDev) -> Option<String> {
     c_text_present(&buf)
 }
 
+static CAMERA_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI camera");
+static FOCUSER_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI focuser");
+static WHEEL_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI filter wheel");
+
 async fn discover_devices_by_type(
     device_type: FliDeviceType,
 ) -> Result<Vec<FliDiscoveryInfo>, DriverError> {
-    let sdk = match FliSdk::installed() {
+    let scans = match device_type {
+        FliDeviceType::Camera => &CAMERA_SCANS,
+        FliDeviceType::Focuser => &FOCUSER_SCANS,
+        FliDeviceType::FilterWheel => &WHEEL_SCANS,
+    };
+    FliSdk::slot()
+        .scan(scans, SCAN_DEADLINE, move |lock| {
+            scan_devices(lock, device_type)
+        })
+        .await
+}
+
+/// The scan holds the FLI SDK lock throughout: libfli's list opens every
+/// attached device of the kind.
+fn scan_devices(
+    lock: SdkLockGuard<FliSdk>,
+    device_type: FliDeviceType,
+) -> Result<Vec<FliDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
-
-    // Hold the FLI SDK lock for the whole scan
-    let sdk = sdk.lock().await;
 
     let domain = device_type.domain();
     let sdk_version = sdk_version_from_sdk(&sdk);

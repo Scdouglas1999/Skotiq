@@ -1,6 +1,7 @@
 //! Atik camera and filter-wheel discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct AtikDiscoveryInfo {
@@ -20,12 +21,20 @@ pub struct AtikFilterWheelDiscoveryInfo {
     pub efw_type: i32,
 }
 
+static CAMERA_SCANS: SdkScan<Vec<AtikDiscoveryInfo>> = SdkScan::new("Atik camera");
+static WHEEL_SCANS: SdkScan<Vec<AtikFilterWheelDiscoveryInfo>> = SdkScan::new("Atik filter wheel");
+
 pub async fn discover_devices() -> Result<Vec<AtikDiscoveryInfo>, DriverError> {
-    let sdk = match AtikSdk::installed() {
+    AtikSdk::slot()
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, scan_cameras)
+        .await
+}
+
+fn scan_cameras(lock: SdkLockGuard<AtikSdk>) -> Result<Vec<AtikDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
-    let sdk = sdk.lock().await;
     let devices = list_cameras(&sdk);
     *discovered_camera_serials()
         .lock()
@@ -68,7 +77,15 @@ pub async fn discover_filter_wheels() -> Result<Vec<AtikFilterWheelDiscoveryInfo
         tracing::debug!("Atik EFW discovery skipped: SDK lacks EFW API exports");
         return Ok(Vec::new());
     }
-    let sdk = loaded.lock().await;
+    AtikSdk::slot()
+        .scan(&WHEEL_SCANS, SCAN_DEADLINE, scan_filter_wheels)
+        .await
+}
+
+fn scan_filter_wheels(
+    lock: SdkLockGuard<AtikSdk>,
+) -> Result<Vec<AtikFilterWheelDiscoveryInfo>, DriverError> {
+    let sdk = lock.load()?;
     let wheels = list_filter_wheels(&sdk)?;
     *discovered_efw_serials()
         .lock()

@@ -1,6 +1,7 @@
 //! DSLR / mirrorless camera detection.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkScan, SCAN_DEADLINE};
 
 /// Detected DSLR/mirrorless camera info from autodetect
 #[derive(Debug, Clone)]
@@ -32,6 +33,18 @@ pub(crate) fn sdk_version_from_sdk(sdk: &GPhoto2Sdk) -> Option<String> {
     // SAFETY: gp_library_version(GP_VERSION_SHORT=0) returns a const char** array owned by
     // libgphoto2. We read only the first short-version entry.
     unsafe { gphoto2_version_from_array(library_version(0)) }
+}
+
+static CAMERA_SCANS: SdkScan<Vec<DetectedGPhoto2Camera>> = SdkScan::new("gPhoto2 camera");
+
+/// [`detect_gphoto2_cameras`] as a discovery scan: bounded, and shared by
+/// callers that overlap. It takes no lock, as the detection itself does not.
+pub async fn discover_cameras() -> Result<Vec<DetectedGPhoto2Camera>, DriverError> {
+    CAMERA_SCANS
+        .run(SCAN_DEADLINE, std::future::ready(()), |()| {
+            Ok(detect_gphoto2_cameras())
+        })
+        .await
 }
 
 /// Detect all connected gPhoto2-compatible cameras.

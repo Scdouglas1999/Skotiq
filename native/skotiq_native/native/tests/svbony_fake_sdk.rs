@@ -67,6 +67,11 @@ fn a_failed_download_leaves_the_camera_ready_for_the_next_exposure() {
 }
 
 #[test]
+fn a_camera_list_that_hangs_is_reported_and_listed_again_later() {
+    run_scenario("stalled_list", &[("FAKE_SVB_LIST_STALL_MS", "11000")]);
+}
+
+#[test]
 fn a_camera_that_cannot_trigger_exposes_from_its_video_stream() {
     run_scenario("free_running_camera", &[("FAKE_SVB_NO_TRIGGER", "1")]);
 }
@@ -366,5 +371,33 @@ mod scenario {
             .expect("frame");
         assert_eq!((frame.width, frame.height), (48, 30));
         assert_eq!(fake.triggers(), 0);
+    }
+
+    /// A camera list that hangs past the discovery timeout is reported as a
+    /// timeout instead of holding discovery up; once the SDK answers, the
+    /// next discovery lists the camera.
+    #[tokio::test]
+    #[ignore = "run in a child process by its parent test, with the fake SDK on the loader path"]
+    async fn stalled_list() {
+        let started = std::time::Instant::now();
+        let stalled = skotiq_native::vendor::svbony::discover_devices().await;
+        assert!(
+            matches!(stalled, Err(DriverError::Timeout(_))),
+            "{:?}",
+            stalled.map(|found| found.len())
+        );
+        assert!(started.elapsed() < Duration::from_millis(10_800));
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let found = loop {
+            match skotiq_native::vendor::svbony::discover_devices().await {
+                Ok(found) => break found,
+                Err(DriverError::Timeout(_)) if std::time::Instant::now() < deadline => {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                Err(error) => panic!("discovery after the stall: {error}"),
+            }
+        };
+        assert_eq!(found.len(), 1);
     }
 }

@@ -1,6 +1,7 @@
 //! ToupTek-family camera discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct TouptekDeviceInfo {
@@ -115,8 +116,16 @@ pub(crate) fn enumerate_brand_devices_from_sdk(
 /// Iterates over all known Touptek white-label SDKs, attempts to load each,
 /// and enumerates cameras from each successfully loaded SDK.
 pub async fn discover_devices() -> Result<Vec<TouptekDeviceInfo>, DriverError> {
-    let lock = TOUPTEK_SDK_LOCK.lock().await;
+    CAMERA_SCANS
+        .run(SCAN_DEADLINE, TOUPTEK_SDK_LOCK.lock(), |lock| {
+            scan_cameras(&lock)
+        })
+        .await
+}
 
+static CAMERA_SCANS: SdkScan<Vec<TouptekDeviceInfo>> = SdkScan::new("Touptek-family camera");
+
+fn scan_cameras(lock: &SdkLockHeld) -> Result<Vec<TouptekDeviceInfo>, DriverError> {
     let mut devices = Vec::new();
     let mut loaded_sdk_count = 0usize;
     let mut load_errors = Vec::new();
@@ -137,7 +146,7 @@ pub async fn discover_devices() -> Result<Vec<TouptekDeviceInfo>, DriverError> {
         }
         loaded_sdk_count += 1;
 
-        let brand_devices = with_sdk(&lock, brand_name, |sdk| {
+        let brand_devices = with_sdk(lock, brand_name, |sdk| {
             Ok(enumerate_brand_devices_from_sdk(sdk, brand_name))
         })?;
 

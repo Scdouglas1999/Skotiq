@@ -1,6 +1,7 @@
 //! SVBony camera discovery and SDK status.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct SvbonyDiscoveryInfo {
@@ -11,9 +12,17 @@ pub struct SvbonyDiscoveryInfo {
     pub discovery_index: usize,
 }
 
+static CAMERA_SCANS: SdkScan<Vec<SvbonyDiscoveryInfo>> = SdkScan::new("SVBony camera");
+
 pub async fn discover_devices() -> Result<Vec<SvbonyDiscoveryInfo>, DriverError> {
-    // If SDK is not available, return empty list (not error)
-    let sdk = match SvbonySdk::lock().await {
+    SvbonySdk::slot()
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, scan_cameras)
+        .await
+}
+
+fn scan_cameras(lock: SdkLockGuard<SvbonySdk>) -> Result<Vec<SvbonyDiscoveryInfo>, DriverError> {
+    // An SDK that is not installed lists no cameras.
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };

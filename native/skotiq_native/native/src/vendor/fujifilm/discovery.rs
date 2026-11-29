@@ -1,7 +1,9 @@
 //! FUJIFILM device discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkScan, SCAN_DEADLINE};
 
+#[derive(Clone)]
 pub struct FujifilmDeviceInfo {
     pub name: String,
     pub serial_number: Option<String>,
@@ -87,13 +89,20 @@ pub(crate) async fn list_cameras(
         .collect())
 }
 
+static CAMERA_SCANS: SdkScan<Vec<FujifilmDeviceInfo>> = SdkScan::new("FUJIFILM camera");
+
 pub async fn discover_devices() -> Result<Vec<FujifilmDeviceInfo>, DriverError> {
-    let sdk = FujifilmSdk::lock().await?;
-
-    // SAFETY: XSDK_Init accepts `std::ptr::null_mut()` for its reserved parameter per XAPI.h. The "already initialized" error is intentionally swallowed via `let _` because discover may be called repeatedly.
-    let _ = unsafe { (sdk.init)(std::ptr::null_mut()) };
-
-    Ok(list_cameras(&sdk).await?.into_iter().flatten().collect())
+    FujifilmSdk::slot()
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, |lock| {
+            let sdk = lock.load()?;
+            // SAFETY: XSDK_Init accepts `std::ptr::null_mut()` for its reserved parameter per XAPI.h. The "already initialized" error is intentionally swallowed via `let _` because discover may be called repeatedly.
+            let _ = unsafe { (sdk.init)(std::ptr::null_mut()) };
+            // The scan runs on a blocking thread of the runtime, which may
+            // wait on the listing's retry sleeps.
+            let listed = tokio::runtime::Handle::current().block_on(list_cameras(&sdk))?;
+            Ok(listed.into_iter().flatten().collect())
+        })
+        .await
 }
 
 pub fn is_sdk_available() -> bool {

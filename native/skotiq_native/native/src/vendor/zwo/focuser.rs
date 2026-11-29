@@ -3,6 +3,7 @@
 use super::*;
 use crate::load_vendor_sdk;
 use crate::vendor::sdk_loader::vendor_library_candidates;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 use std::path::PathBuf;
 
 /// EAF Info structure from SDK
@@ -462,6 +463,7 @@ impl FocuserDriver for ZwoFocuser {
     }
 }
 
+#[derive(Clone)]
 pub struct ZwoFocuserDiscoveryInfo {
     pub focuser_id: i32,
     pub name: String,
@@ -498,17 +500,23 @@ pub(crate) fn eaf_sdk_version_from_sdk(sdk: &EafSdk) -> Option<String> {
         .map(|version| format!("ZWO EAF SDK v{version}"))
 }
 
+static FOCUSER_SCANS: SdkScan<Vec<ZwoFocuserDiscoveryInfo>> = SdkScan::new("ZWO EAF");
+
 pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverError> {
-    let sdk = match EafSdk::installed() {
+    EafSdk::slot()
+        .scan(&FOCUSER_SCANS, SCAN_DEADLINE, scan_focusers)
+        .await
+}
+
+/// The scan holds the EAF SDK lock throughout.
+fn scan_focusers(lock: SdkLockGuard<EafSdk>) -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => {
             tracing::debug!("ZWO EAF discovery skipped: EAF SDK not loaded");
             return Ok(Vec::new());
         }
     };
-
-    // Hold the EAF SDK lock for the whole scan
-    let sdk = sdk.lock().await;
 
     tracing::debug!("Discovering ZWO EAF focusers via native SDK...");
     let sdk_version = eaf_sdk_version_from_sdk(&sdk);
@@ -532,7 +540,7 @@ pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverE
         }
 
         // Lock-ordering note: the EAF SDK guard is held for the
-        // duration of discover_focusers. The registry lock is acquired briefly
+        // duration of scan_focusers. The registry lock is acquired briefly
         // here to read a cached entry, then immediately released before any SDK
         // call. The connect/disconnect paths acquire the registry lock while the
         // SDK mutex may or may not be held, but they never hold the registry

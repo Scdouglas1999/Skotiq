@@ -1,6 +1,7 @@
 //! Moravian device discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkScan, SCAN_DEADLINE};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
@@ -105,17 +106,38 @@ pub(crate) fn list_cameras(api: &dyn Api) -> Vec<MoravianCameraInfo> {
     cameras
 }
 
+static GXCCD_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (libgxccd)");
+static CXUSB_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (cXusb)");
+static GXUSB_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (gXusb)");
+
+/// The cameras every library on this platform lists, each library's scan
+/// bounded on its own. A library that timed out is reported when no library
+/// listed a camera.
 pub async fn discover_devices() -> Result<Vec<MoravianCameraInfo>, DriverError> {
     let mut cameras = Vec::new();
     let mut last_error = None;
+    let mut timed_out = None;
     for &library in Library::on_this_platform() {
-        match library.lock().await {
-            Ok(sdk) => cameras.extend(list_cameras(sdk.api())),
+        let scans = match library {
+            Library::Gxccd => &GXCCD_SCANS,
+            Library::CxUsb => &CXUSB_SCANS,
+            Library::GxUsb => &GXUSB_SCANS,
+        };
+        let scan = scans.run(SCAN_DEADLINE, library.lock(), |sdk| {
+            Ok(list_cameras(sdk?.api()))
+        });
+        match scan.await {
+            Ok(listed) => cameras.extend(listed),
+            Err(error @ DriverError::Timeout(_)) => {
+                tracing::warn!("{error}");
+                timed_out = Some(error);
+            }
             Err(error) => last_error = Some(error),
         }
     }
-    match last_error {
-        Some(error) if cameras.is_empty() && !is_sdk_available() => Err(error),
+    match (timed_out, last_error) {
+        (Some(error), _) if cameras.is_empty() => Err(error),
+        (_, Some(error)) if cameras.is_empty() && !is_sdk_available() => Err(error),
         _ => Ok(cameras),
     }
 }

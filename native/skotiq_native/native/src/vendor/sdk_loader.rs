@@ -443,6 +443,10 @@ impl<S: Send + Sync + 'static> SdkSlot<S> {
     }
 }
 
+/// How long a discovery scan may wait for its SDK's lock and run before it
+/// is reported as timed out.
+pub const SCAN_DEADLINE: Duration = Duration::from_secs(10);
+
 type ScanOutcome<T> = Option<Result<T, DriverError>>;
 
 /// One kind of discovery scan into a vendor SDK (cameras, wheels, ...): at
