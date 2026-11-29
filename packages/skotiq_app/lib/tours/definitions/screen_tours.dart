@@ -444,7 +444,7 @@ const List<TourStep> _planetariumTour = [
     id: 'pt_fov_toggle',
     title: 'FOV overlay',
     description:
-        'Toggle your camera\'s field of view overlay. The rectangle shows exactly what your sensor will capture. Essential for framing planning.',
+        'Open Tools and pick FOV indicator to show your camera\'s field of view. The rectangle shows exactly what your sensor will capture. Essential for framing planning.',
     target: TourTarget.planetariumFovToggle,
     side: TourCardSide.bottom,
   ),

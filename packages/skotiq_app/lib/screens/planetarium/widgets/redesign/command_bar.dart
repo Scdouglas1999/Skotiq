@@ -357,6 +357,7 @@ class _ToolsMenu extends ConsumerWidget {
     // to a screen reader. The tooltip is the name here, exactly as in
     // [CommandBarIconButton].
     return SkotiqTooltip(
+      key: TourTarget.planetariumFovToggle.key,
       message: 'Tools',
       position: SkotiqTooltipPosition.bottom,
       child: PopupMenuButton<String>(
