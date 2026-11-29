@@ -52,6 +52,11 @@ fn a_camera_connects_at_its_default_gain_and_offset() {
 }
 
 #[test]
+fn a_bin_the_camera_cannot_make_is_refused() {
+    run_scenario("asymmetric_bin", &[]);
+}
+
+#[test]
 fn a_failed_download_leaves_the_camera_ready_for_the_next_exposure() {
     run_scenario("failed_download", &[("FAKE_SVB_FAIL_FRAME", "1")]);
 }
@@ -292,6 +297,30 @@ mod scenario {
             (frame.metadata.gain, frame.metadata.offset),
             (Some(120), Some(10))
         );
+    }
+
+    #[tokio::test]
+    #[ignore = "run in a child process by its parent test, with the fake SDK on the loader path"]
+    async fn asymmetric_bin() {
+        let mut camera = SvbonyCamera::new(0);
+        camera.connect().await.expect("connect");
+        // SVBony bins both axes alike: 2x1 is no frame the camera can make.
+        assert!(matches!(
+            camera.set_binning(2, 1).await,
+            Err(DriverError::InvalidParameter(_))
+        ));
+        assert_eq!(camera.get_binning().await.unwrap(), (1, 1));
+        let asked = ExposureParams {
+            bin_x: 2,
+            bin_y: 1,
+            ..exposure(0.01, 1, None)
+        };
+        assert!(matches!(
+            camera.start_exposure(asked).await,
+            Err(DriverError::InvalidParameter(_))
+        ));
+        camera.set_binning(2, 2).await.expect("a square bin");
+        assert_eq!(camera.get_binning().await.unwrap(), (2, 2));
     }
 
     #[tokio::test]

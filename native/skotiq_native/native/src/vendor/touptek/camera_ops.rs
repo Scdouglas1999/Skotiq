@@ -1120,14 +1120,21 @@ impl CameraDriver for TouptekCamera {
             return Err(DriverError::NotSupported);
         }
 
+        // The SDK bins both axes alike.
+        if bin_x != bin_y {
+            return Err(DriverError::InvalidParameter(format!(
+                "{} bins both axes alike; bin {bin_x}x{bin_y} was requested",
+                self.core.name
+            )));
+        }
+        let bin_mode = bin_x;
+
         let brand = self.brand.clone();
 
         let lock = self.sdk_lock().await;
 
         let handle = self.handle.0;
 
-        // The SDK bins square only; the larger factor is the one applied.
-        let bin_mode = bin_x.max(bin_y);
         let name = self.core.name.clone();
         let max_bx = self.core.capabilities.max_bin_x;
         let max_by = self.core.capabilities.max_bin_y;

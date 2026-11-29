@@ -115,13 +115,12 @@ impl SvbonyCamera {
         subframe: Option<&SubFrame>,
     ) -> Result<Roi, DriverError> {
         // SVBony bins both axes alike.
-        let bin = bin_x.min(bin_y);
-        if !self.supported_bins.contains(&bin) {
+        let Some(bin) = square_bin(bin_x, bin_y, &self.supported_bins) else {
             return Err(DriverError::InvalidParameter(format!(
-                "{} bins {:?}; bin {} was requested",
-                self.core.name, self.supported_bins, bin
+                "{} bins {:?}; bin {bin_x}x{bin_y} was requested",
+                self.core.name, self.supported_bins
             )));
-        }
+        };
         Roi::for_frame(
             self.core.sensor_info.width,
             self.core.sensor_info.height,
