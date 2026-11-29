@@ -47,6 +47,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde::Serialize;
 use serde_json::{json, Value};
 use skotiq_imaging::recipe::{
     canonical_json, fingerprint_hex, OpImage, OpRegistry, OpStage, Recipe, RenderOptions,
@@ -168,16 +169,9 @@ pub(crate) fn run_export(recipe_json: &str, args: DarkroomExportArgs) -> Result<
 
     let (image, report, report_value) = match stage {
         // No `validate` here: the linear stage writes the master's own pixels
-        // and replays not one step, so a step's parameters cannot refuse it. A
-        // whole-recipe check ran here anyway, and one out-of-range stretch
-        // parameter — a step this stage explicitly records as NOT applied —
-        // refused an export of pixels that stretch never touches. The recipe
-        // still rides along exactly as the caption promises: the HISTORY cards,
-        // the canonical payload and the sidecar below are written from the
-        // recipe as it stands, faults and all, because that is what provenance
-        // means. What this stage does need is checked already — the master is
-        // read by `load_pyramid` above, and `parse_recipe` refuses a schema
-        // version this build cannot carry.
+        // and replays no step, so a step's parameters cannot refuse it. The
+        // HISTORY cards, the canonical payload and the sidecar are written from
+        // the recipe as it stands, faults and all, as provenance.
         ExportStage::Linear => (Arc::clone(&base), None, empty_report_json(0)),
         ExportStage::AfterStep(index) => {
             let output = run_render(
@@ -509,6 +503,26 @@ fn write_raster(
     Ok(entry)
 }
 
+/// The `kind` every `.skrecipe` sidecar declares.
+const SIDECAR_KIND: &str = "skrecipe";
+
+/// The `.skrecipe` document. The app's sidecar import reads it back, and
+/// exported files outlive the build that wrote them, so a key renamed here
+/// breaks the import of every recipe already on disk
+/// (`test_fixtures/darkroom_sidecar/` pins it).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Sidecar<'a> {
+    kind: &'static str,
+    schema_version: u32,
+    fingerprint: &'a str,
+    stage: Value,
+    master_path: &'a str,
+    recipe: &'a Recipe,
+    report: &'a Value,
+    canonical_recipe: &'a str,
+}
+
 /// Where the sidecar landed, or why none was written.
 struct SidecarOutcome {
     path: Value,
@@ -556,19 +570,19 @@ fn write_sidecar(
         },
     };
 
-    let recipe_value =
-        serde_json::to_value(recipe).map_err(|e| format!("cannot encode the recipe: {e}"))?;
-    let document = json!({
-        "kind": "skrecipe",
-        "schemaVersion": RECIPE_SCHEMA_VERSION,
-        "fingerprint": fingerprint,
-        "stage": stage.as_json(),
-        "masterPath": args.master_path,
-        "recipe": recipe_value,
-        "report": report_value,
-        "canonicalRecipe": canonical_recipe,
-    });
-    let body = canonical_json(&document);
+    let document = Sidecar {
+        kind: SIDECAR_KIND,
+        schema_version: RECIPE_SCHEMA_VERSION,
+        fingerprint,
+        stage: stage.as_json(),
+        master_path: &args.master_path,
+        recipe,
+        report: report_value,
+        canonical_recipe,
+    };
+    let body = canonical_json(
+        &serde_json::to_value(&document).map_err(|e| format!("cannot encode the recipe: {e}"))?,
+    );
     write_atomic(&path, |temp| {
         std::fs::write(temp, body.as_bytes())
             .map_err(|e| format!("cannot write '{}': {e}", path.display()))
