@@ -4062,7 +4062,8 @@ mod tests {
             crate::meridian::PierSide::East,
         ]);
         // Park always fails (more failures than retry count).
-        let retry_count = crate::default_safety_action_retry_count();
+        let retry_count =
+            crate::node::instructions::meridian_flip::wire::default_safety_action_retry_count();
         state
             .park_failures_remaining
             .store(retry_count as i32 + 5, Ordering::Relaxed);

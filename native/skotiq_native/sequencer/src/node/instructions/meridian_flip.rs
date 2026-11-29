@@ -1,5 +1,7 @@
 //! MeridianFlip instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::execute_meridian_flip;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;

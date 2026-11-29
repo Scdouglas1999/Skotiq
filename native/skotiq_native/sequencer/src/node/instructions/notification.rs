@@ -5,6 +5,8 @@
 //! `"${target.name} done. ${frame.total} frames captured."` render against
 //! the live sequence context.
 
+pub(crate) mod wire;
+
 use crate::expressions::{interpolate, EvaluationFrame};
 use crate::instructions::execute_notification;
 use crate::node::context::ExecutionContext;

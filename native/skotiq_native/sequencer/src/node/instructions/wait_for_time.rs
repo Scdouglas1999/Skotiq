@@ -1,5 +1,7 @@
 //! WaitForTime instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::execute_wait_time;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;

@@ -6,6 +6,8 @@
 //! shell scripts can read the sequence context without parsing template
 //! syntax.
 
+pub(crate) mod wire;
+
 use crate::expressions::{interpolate, EvaluationFrame};
 use crate::instructions::execute_script;
 use crate::node::context::ExecutionContext;

@@ -1,8 +1,9 @@
 /// A trigger on an exposure step: a condition the executor checks after each
 /// burst and what it does when the condition holds. Stored on the
 /// [ExposureNode] in the executor's own `TriggerCondition` / `TriggerAction`
-/// form (`native/skotiq_native/sequencer/src/lib.rs`), which this file encodes
-/// and decodes.
+/// form
+/// (`native/skotiq_native/sequencer/src/node/instructions/expose/wire.rs`),
+/// which this file encodes and decodes.
 library;
 
 enum TriggerConditionType { guidingRms, hfr, drift }

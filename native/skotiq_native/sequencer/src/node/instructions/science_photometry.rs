@@ -54,6 +54,8 @@
 //! inter-frame gap exceeds the user's `max_cadence_gap_secs`, so an
 //! AF interrupt is loudly visible in the run dashboard.
 
+pub(crate) mod wire;
+
 use crate::node::context::{ExecutionContext, PhotometryRuntimeState};
 use crate::node::instructions::{
     change_filter::ChangeFilterInstruction, expose::ExposeInstruction,

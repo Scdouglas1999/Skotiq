@@ -1,5 +1,7 @@
 //! SlewToTarget instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::execute_slew;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;

@@ -28,6 +28,8 @@
 //! and explicitly by `api_broadcast_deactivate` when the user stops the
 //! sequence.
 
+pub(crate) mod wire;
+
 use crate::broadcast::{self, BroadcastSession};
 use crate::node::context::ExecutionContext;
 use crate::node::progress::ProgressUpdate;

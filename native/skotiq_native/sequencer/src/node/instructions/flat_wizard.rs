@@ -1,5 +1,7 @@
 //! FlatWizard instruction node.
 
+pub(crate) mod wire;
+
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;
 use crate::node::registry::InstructionNode;

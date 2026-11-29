@@ -1,7 +1,7 @@
 // Per-target integration budget model tests.
 //
 // Pins the JSON shape one-to-one to the Rust side (see
-// `native/skotiq_native/sequencer/src/lib.rs::IntegrationBudget`).
+// `native/skotiq_native/sequencer/src/node/logic/target_header/wire.rs`).
 // If the Rust enum/struct ever changes, these tests must fail loudly so
 // the Dart mirror stays in lock-step.
 

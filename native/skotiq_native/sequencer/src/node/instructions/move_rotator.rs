@@ -1,5 +1,7 @@
 //! MoveRotator instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::execute_rotator_move;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;

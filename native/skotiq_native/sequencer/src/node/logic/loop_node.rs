@@ -1,5 +1,7 @@
 //! Loop logic node.
 
+pub(crate) mod wire;
+
 use crate::node::context::ExecutionContext;
 use crate::node::logic::sequential::execute_children_sequential;
 use crate::node::progress::ProgressUpdate;

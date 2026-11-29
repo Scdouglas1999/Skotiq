@@ -4,6 +4,8 @@
 //! triggers, HFR baseline updates, and the final structured ProgressUpdate that carries
 //! `completed_exposure_secs` for the executor's global counter.
 
+pub(crate) mod wire;
+
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
     execute_autofocus, execute_exposure, notify_autofocus_failed_continuing, resolve_burst_filter,

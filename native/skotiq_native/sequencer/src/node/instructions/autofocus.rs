@@ -1,5 +1,7 @@
 //! Autofocus instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::{execute_autofocus_for_node, AutofocusProgress};
 use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};

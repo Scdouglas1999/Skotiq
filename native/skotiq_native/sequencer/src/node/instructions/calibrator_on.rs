@@ -1,5 +1,7 @@
 //! CalibratorOn instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::execute_calibrator_on;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::step_progress;

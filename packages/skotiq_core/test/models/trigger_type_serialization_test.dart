@@ -3,7 +3,7 @@
 // without updating the other must produce a failing test here.
 //
 // The Rust enum lives at
-// `native/skotiq_native/sequencer/src/lib.rs::TriggerType`. Each Rust
+// `native/skotiq_native/sequencer/src/triggers/wire.rs::TriggerType`. Each Rust
 // variant has a corresponding case in
 // `RecoveryNode.toRustTriggerConfig()`; this file exercises every case so a
 // break in either direction is caught at `flutter test` time.

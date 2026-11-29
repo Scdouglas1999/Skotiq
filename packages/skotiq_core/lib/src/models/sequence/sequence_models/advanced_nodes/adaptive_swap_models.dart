@@ -224,5 +224,6 @@ abstract class AdaptiveSwapSnapshot with _$AdaptiveSwapSnapshot {
 /// child at runtime instead of executing them in author order.
 ///
 /// Serialized as the Rust sequencer's `TargetSchedulerConfig`
-/// (`native/skotiq_native/sequencer/src/lib.rs`); the run ranks the children
-/// with the app's target scorer (`scheduling/scoring.rs`) and these weights.
+/// (`native/skotiq_native/sequencer/src/node/logic/target_scheduler/wire.rs`);
+/// the run ranks the children with the app's target scorer
+/// (`scheduling/scoring.rs`) and these weights.

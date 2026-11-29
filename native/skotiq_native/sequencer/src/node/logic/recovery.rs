@@ -4,6 +4,8 @@
 //! at 64 s) up to `max_retries` times. After exhausting retries, the
 //! configured recovery action determines the final outcome.
 
+pub(crate) mod wire;
+
 use crate::executor::ExecutorEvent;
 use crate::instructions::{
     execute_autofocus, notify_autofocus_failed_continuing, AutofocusProgress, Setback,

@@ -107,11 +107,17 @@ new variant needs no FRB regen; the app decodes the kinds it reads in
 
 ## How to add a new instruction
 
-1. **Add the config + enum variant** in `sequencer/src/lib.rs`:
+1. **Add the config** in `sequencer/src/node/instructions/my_new_thing/wire.rs`
+   (declared `pub(crate) mod wire;` in the node file of step 3), re-export it
+   from `sequencer/src/lib.rs`, and add the enum variant to `NodeType` there:
 
    ```rust
+   // node/instructions/my_new_thing/wire.rs
    #[derive(Debug, Clone, Serialize, Deserialize, Default)]
    pub struct MyNewConfig { /* fields */ }
+
+   // lib.rs
+   pub use node::instructions::my_new_thing::wire::MyNewConfig;
 
    pub enum NodeType {
        // ...
