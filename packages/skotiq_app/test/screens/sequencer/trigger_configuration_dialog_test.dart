@@ -11,8 +11,9 @@
 //   Drift RA/Dec round-trip: drift triggers store independent RA and Dec pixel thresholds and
 //         round-trip both through `toNativeJson` / `fromNativeJson`. The
 //         executor (`TriggerCondition::DriftAbove { ra_px, dec_px }` in
-//         `native/skotiq_native/sequencer/src/lib.rs`) compares each
-//         axis with its own threshold, so the Dart model must surface both.
+//         `native/skotiq_native/sequencer/src/node/instructions/expose/wire.rs`)
+//         compares each axis with its own threshold, so the Dart model must
+//         surface both.
 //
 //   Type-switch reset: changing condition type in the edit dialog must reset the
 //         threshold to the new type's default, because the underlying

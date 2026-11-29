@@ -33,7 +33,7 @@ pub async fn save_frame<T: FrameStoreOps + ?Sized>(
     ops: &T,
     image_data: &ImageData,
     frame_path: &str,
-    frame_ctx: &crate::scheduling::FrameContext,
+    frame_ctx: &crate::device_ops::FrameContext,
     saving: crate::CameraFileSaving,
     keeper: bool,
 ) -> DeviceResult<String> {
@@ -121,7 +121,7 @@ async fn write_camera_file(path: &str, file: &skotiq_device::CameraFile) -> Devi
 #[async_trait]
 pub trait FrameStoreOps: Send + Sync {
     /// Write `image_data` in the capture file format (FITS or XISF) with the
-    /// header its [`FrameContext`](crate::scheduling::FrameContext) describes;
+    /// header its [`FrameContext`](crate::device_ops::FrameContext) describes;
     /// the bridge's `frame_header` holds the keyword list. Callers save
     /// through [`save_frame`], which decides whether an archive file is
     /// written.
@@ -129,7 +129,7 @@ pub trait FrameStoreOps: Send + Sync {
         &self,
         image_data: &ImageData,
         file_path: &str,
-        frame_ctx: &crate::scheduling::FrameContext,
+        frame_ctx: &crate::device_ops::FrameContext,
     ) -> DeviceResult<()>;
 
     /// The extension, without the dot, of the file format frames are saved
@@ -214,7 +214,7 @@ mod save_frame_tests {
             &super::super::NullDeviceOps,
             image,
             fits.to_str().unwrap(),
-            &crate::scheduling::FrameContext::default(),
+            &crate::device_ops::FrameContext::default(),
             saving,
             keeper,
         )
@@ -229,7 +229,7 @@ mod save_frame_tests {
             &self,
             _: &ImageData,
             _: &str,
-            _: &crate::scheduling::FrameContext,
+            _: &crate::device_ops::FrameContext,
         ) -> DeviceResult<()> {
             Ok(())
         }

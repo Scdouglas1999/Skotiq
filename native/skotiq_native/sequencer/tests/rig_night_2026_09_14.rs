@@ -337,7 +337,7 @@ impl FrameStoreOps for ReplayRig {
         &self,
         d: &ImageData,
         f: &str,
-        ctx: &skotiq_sequencer::scheduling::FrameContext,
+        ctx: &skotiq_sequencer::device_ops::FrameContext,
     ) -> DeviceResult<()> {
         self.inner.save_fits(d, f, ctx).await
     }

@@ -31,7 +31,7 @@ async fn start_recycles_a_terminal_executor_instead_of_refusing() {
         ExecutorState::Cancelled,
     ] {
         let mut executor = SequenceExecutor::new();
-        executor.run_state.transition(terminal);
+        executor.shared.run_state.transition(terminal);
 
         let err = executor
             .start()
@@ -62,7 +62,7 @@ async fn start_still_refuses_a_busy_executor() {
         ExecutorState::Recovering,
     ] {
         let mut executor = SequenceExecutor::new();
-        executor.run_state.transition(busy);
+        executor.shared.run_state.transition(busy);
 
         let err = executor.start().await.expect_err("busy must be refused");
         assert_eq!(err, StartError::NotIdle(busy));
@@ -110,7 +110,7 @@ async fn safety_fail_mode_updates_runtime_config() {
         crate::SafetyFailMode::WarnOnly
     );
     assert_eq!(
-        executor.settings.read().safety_fail_mode,
+        executor.shared.settings.read().safety_fail_mode,
         crate::SafetyFailMode::WarnOnly
     );
 }
@@ -265,7 +265,10 @@ async fn safety_check_interval_updates_runtime_config() {
         .await
         .unwrap();
 
-    assert_eq!(executor.settings.read().safety_check_interval_secs, 45);
+    assert_eq!(
+        executor.shared.settings.read().safety_check_interval_secs,
+        45
+    );
 
     let refused = executor
         .handle()
@@ -273,7 +276,10 @@ async fn safety_check_interval_updates_runtime_config() {
         .await;
 
     assert!(refused.is_err(), "a 3 s poll cadence is refused");
-    assert_eq!(executor.settings.read().safety_check_interval_secs, 45);
+    assert_eq!(
+        executor.shared.settings.read().safety_check_interval_secs,
+        45
+    );
 }
 
 #[test]
@@ -288,16 +294,22 @@ fn test_get_set_state() {
     rt.block_on(async {
         assert_eq!(executor.get_state().await, ExecutorState::Idle);
 
-        executor.run_state.transition(ExecutorState::Running);
+        executor.shared.run_state.transition(ExecutorState::Running);
         assert_eq!(executor.get_state().await, ExecutorState::Running);
 
-        executor.run_state.transition(ExecutorState::Paused);
+        executor.shared.run_state.transition(ExecutorState::Paused);
         assert_eq!(executor.get_state().await, ExecutorState::Paused);
 
-        executor.run_state.transition(ExecutorState::Stopping);
+        executor
+            .shared
+            .run_state
+            .transition(ExecutorState::Stopping);
         assert_eq!(executor.get_state().await, ExecutorState::Stopping);
 
-        executor.run_state.transition(ExecutorState::Completed);
+        executor
+            .shared
+            .run_state
+            .transition(ExecutorState::Completed);
         assert_eq!(executor.get_state().await, ExecutorState::Completed);
     });
 }
@@ -494,7 +506,7 @@ async fn stop_waits_for_executor_cleanup_acknowledgment() {
     let (command_tx, mut command_rx) = mpsc::channel(1);
     let (completion_tx, completion_rx) = tokio::sync::watch::channel(false);
     let cleanup_confirmed = Arc::new(AtomicBool::new(false));
-    executor.commands.set(Some(command_tx));
+    executor.shared.commands.set(Some(command_tx));
     executor.run_completion_rx = Some(completion_rx);
 
     let cancellation = executor.is_cancelled.clone();
@@ -519,7 +531,7 @@ async fn stop_waits_for_executor_cleanup_acknowledgment() {
         cleanup_confirmed.load(Ordering::Acquire),
         "stop() must not return before executor cleanup is acknowledged"
     );
-    assert!(executor.commands.sender().is_none());
+    assert!(executor.shared.commands.sender().is_none());
 }
 
 /// `terminate_with` must always set the cancellation flag
@@ -944,7 +956,7 @@ async fn a_hung_device_poll_is_reported_as_a_failure_instead_of_parking_the_moni
     let mut query_failed = false;
     while std::time::Instant::now() < deadline {
         {
-            let manager = executor.trigger_manager.read().await;
+            let manager = executor.shared.trigger_manager.read().await;
             let state = manager.state();
             if state.read().await.telemetry.mount_status_query_failed {
                 query_failed = true;
@@ -1058,7 +1070,7 @@ async fn update_max_sun_altitude_writes_through_runtime_config_and_trigger_state
     // ...and is patched into the live trigger state so the gate (which reads
     // through the trigger-state handle) sees it without a sequence reload.
     {
-        let mgr = executor.trigger_manager.read().await;
+        let mgr = executor.shared.trigger_manager.read().await;
         let state = mgr.state();
         let guard = state.read().await;
         assert_eq!(
@@ -1081,7 +1093,7 @@ async fn update_max_sun_altitude_writes_through_runtime_config_and_trigger_state
         assert_eq!(handle.read().max_sun_altitude_degrees, None);
     }
     {
-        let mgr = executor.trigger_manager.read().await;
+        let mgr = executor.shared.trigger_manager.read().await;
         let state = mgr.state();
         let guard = state.read().await;
         assert_eq!(
@@ -1579,7 +1591,7 @@ async fn a_trigger_fired_autofocus_names_itself_on_the_wire() {
         None,
     );
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         // Leave exactly one trigger armed so nothing else steers the run, and
         // let a single degraded frame fire it: the production tolerance of
         // three consecutive frames is about seeing spikes, not about what the
@@ -1617,7 +1629,7 @@ async fn a_trigger_fired_autofocus_names_itself_on_the_wire() {
     // 20% threshold. The evaluator counts one sample per graded frame, so the
     // two must land on different monitor ticks.
     let trigger_state = {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         manager.state()
     };
     trigger_state.write().await.update_hfr(2.0);
@@ -1752,7 +1764,7 @@ async fn a_trigger_dropped_under_a_pause_fires_on_the_first_tick_after_resume() 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ReacquireGuiderOps::new(false, false)));
     executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.trigger_manager.write().await.add_trigger(
+    executor.shared.trigger_manager.write().await.add_trigger(
         crate::triggers::Trigger::new(
             "held_transparency",
             "Held Transparency",
@@ -1783,7 +1795,7 @@ async fn a_trigger_dropped_under_a_pause_fires_on_the_first_tick_after_resume() 
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
 
-    let trigger_state = executor.trigger_manager.read().await.state();
+    let trigger_state = executor.shared.trigger_manager.read().await.state();
     trigger_state.write().await.update_transparency(Some(0.2));
     // Several monitor ticks under the hold: the trigger fires on each and each
     // firing is dropped.
@@ -1859,14 +1871,14 @@ fn guided_delay_sequence(start_guiding: bool) -> SequenceDefinition {
 }
 
 async fn guider_flags(executor: &SequenceExecutor) -> (bool, bool) {
-    let manager = executor.trigger_manager.read().await;
+    let manager = executor.shared.trigger_manager.read().await;
     let state = manager.state();
     let guard = state.read().await;
     (guard.guiding.is_enabled(), guard.guiding.star_lost())
 }
 
 async fn guiding_rms_samples(executor: &SequenceExecutor) -> usize {
-    let manager = executor.trigger_manager.read().await;
+    let manager = executor.shared.trigger_manager.read().await;
     let state = manager.state();
     let guard = state.read().await;
     guard
@@ -2222,7 +2234,7 @@ async fn failed_trigger_autofocus(persisted: serde_json::Value) -> FailedTrigger
         .await
         .unwrap();
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         for id in [
             "hfr_degraded",
             "meridian_flip",
@@ -2257,7 +2269,7 @@ async fn failed_trigger_autofocus(persisted: serde_json::Value) -> FailedTrigger
     // Baseline 2.0 px, then 4.0 px: twice the baseline, past the default
     // 1.6x tolerance, so the failure is not one the run can image through.
     let trigger_state = {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         manager.state()
     };
     trigger_state.write().await.update_hfr(2.0);
@@ -2516,7 +2528,7 @@ async fn run_a_failing_autofocus_node(decision_logging: bool) -> FailedAutofocus
     executor.set_dome(Some("dome-1".to_string()));
     executor.set_cover_calibrator(Some("cover-1".to_string()));
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         for id in [
             "hfr_degraded",
             "meridian_flip",
@@ -3162,7 +3174,7 @@ async fn run_with_bad_guiding_trigger(
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops);
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
         for id in ids {
             manager.remove_trigger(&id);
@@ -3323,7 +3335,7 @@ async fn drift_recenter_syncs(plan: Option<bool>) -> usize {
         None,
     );
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
         for id in ids {
             manager.remove_trigger(&id);
@@ -3341,7 +3353,7 @@ async fn drift_recenter_syncs(plan: Option<bool>) -> usize {
     executor.load_sequence(sequence).expect("sequence loads");
     executor.start().await.expect("run starts");
     {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         let state = manager.state();
         let mut state = state.write().await;
         state.set_target(10.684, 41.269);
@@ -3403,7 +3415,7 @@ async fn drift_recenter_on_cloud(stop_on_quality_problems: bool) -> FailedRecent
         None,
     );
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
         for id in ids {
             manager.remove_trigger(&id);
@@ -3428,7 +3440,7 @@ async fn drift_recenter_on_cloud(stop_on_quality_problems: bool) -> FailedRecent
     executor.load_sequence(sequence).expect("sequence loads");
     executor.start().await.expect("run starts");
     {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         let state = manager.state();
         let mut state = state.write().await;
         // M31, with the last solve a tenth of a degree off: hundreds of
@@ -3607,7 +3619,7 @@ async fn while_imaging_unguided_guiding_rms_is_not_judged_and_guiding_coming_bac
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
         for id in ids {
             manager.remove_trigger(&id);
@@ -3629,7 +3641,7 @@ async fn while_imaging_unguided_guiding_rms_is_not_judged_and_guiding_coming_bac
     let mut events = executor.handle().subscribe();
     executor.load_sequence(sequence).expect("sequence loads");
     executor.start().await.expect("run starts");
-    let state_lock = executor.trigger_manager.read().await.state();
+    let state_lock = executor.shared.trigger_manager.read().await.state();
     {
         let mut state = state_lock.write().await;
         state.guiding.set_unguided(true);
@@ -3763,6 +3775,7 @@ async fn push_dither_settle(executor: &mut SequenceExecutor) -> (crate::GuiderSe
         .await
         .unwrap();
     let settle = executor
+        .shared
         .trigger_manager
         .read()
         .await
@@ -3829,7 +3842,7 @@ async fn settings_pushed_while_idle_are_what_the_next_run_starts_with() {
     executor.start().await.expect("run starts");
 
     let (site, sun_limit, stops) = {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         let state = manager.state();
         let state = state.read().await;
         (

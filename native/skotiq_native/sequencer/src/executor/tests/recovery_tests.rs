@@ -183,7 +183,7 @@ fn fresh_executor_has_no_recovery_in_flight() {
     assert!(executor.handle().current_recovery().is_none());
     assert!(executor.handle().recovery_history().is_empty());
     // Signals are initialised; entry counter is at the initial value.
-    let signals = executor.recovery_signals.clone();
+    let signals = executor.shared.recovery_signals.clone();
     assert_eq!(signals.current_entry(), 0);
     // The default RecoveryRuntimeConfig is pre-seeded into the
     // runtime config so the first recovery has SGP-style defaults.
@@ -196,7 +196,7 @@ fn fresh_executor_has_no_recovery_in_flight() {
 #[test]
 fn recovery_signals_request_methods_set_flags() {
     let executor = SequenceExecutor::new();
-    let signals = executor.recovery_signals.clone();
+    let signals = executor.shared.recovery_signals.clone();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

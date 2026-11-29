@@ -375,11 +375,9 @@ enum RecoveryActionType {
 /// Trigger type.
 ///
 /// Mirrors the Rust `TriggerType` enum in
-/// `native/skotiq_native/sequencer/src/lib.rs`. Adding a new variant here
-/// REQUIRES extending [`SequenceExecutor._nodeToConfig`]'s RecoveryNode
-/// serializer so the trigger config round-trips to Rust correctly. The
-/// This set fills in the long-standing gap where the Rust side
-/// had 17 trigger variants but Dart only modelled 8.
+/// `native/skotiq_native/sequencer/src/triggers/wire.rs`. Adding a new variant
+/// here REQUIRES extending [`SequenceExecutor._nodeToConfig`]'s RecoveryNode
+/// serializer so the trigger config round-trips to Rust correctly.
 enum TriggerType {
   hfrDegraded,
   meridianFlip,

@@ -37,6 +37,8 @@
 //! `write_checkpoint`). There is no dedicated scheduler slot in
 //! `SessionCheckpoint`.
 
+pub(crate) mod wire;
+
 use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
 use crate::node::runtime::RuntimeNode;

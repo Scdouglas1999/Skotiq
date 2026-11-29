@@ -9,7 +9,7 @@
 //!
 //! The bridge's `frame_header` reads this struct and emits the
 //! corresponding FITS keywords. Custom Skotiq-specific keywords use the
-//! `NS-*` prefix (SK-MOSNM, SK-PIDX, SK-PROW, SK-PCOL, SK-SESID, SK-FIDX,
+//! `SK-*` prefix (SK-MOSNM, SK-PIDX, SK-PROW, SK-PCOL, SK-SESID, SK-FIDX,
 //! SK-NPLN) to stay clear of standard astrophotography conventions while
 //! still being readable in any FITS viewer.
 

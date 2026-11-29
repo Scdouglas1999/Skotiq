@@ -118,10 +118,8 @@ pub use types::*;
 
 /// The sequence executor manages running a sequence
 pub struct SequenceExecutor {
+    shared: Arc<ExecutorShared>,
     sequence: Option<SequenceDefinition>,
-    /// The executor state, the progress snapshot and the event stream.
-    run_state: RunCell,
-    commands: RunCommands,
     /// Turns true when the spawned run has ended: instruction cancellation
     /// cleanup (including camera exposure abort), the stopping phase and
     /// terminal event emission are finished. Every stop request waits on it
@@ -129,20 +127,12 @@ pub struct SequenceExecutor {
     run_completion_rx: Option<watch::Receiver<bool>>,
     is_cancelled: Arc<AtomicBool>,
     root_node: Option<Box<dyn Node>>,
-    /// Device operations handler - None indicates no device ops have been configured.
-    /// Device ops MUST be set via set_device_ops() before starting a sequence.
+    /// Set by `set_device_ops()`; a sequence cannot start without it.
     device_ops: Option<SharedDeviceOps>,
-    devices: Arc<StdRwLock<AssignedDevices>>,
     /// Base save path for images
     pub save_path: Option<std::path::PathBuf>,
-    /// Trigger manager for monitoring conditions
-    trigger_manager: Arc<RwLock<TriggerManager>>,
-    /// Checkpoint manager for crash recovery.
-    /// stored behind an `Arc` so the streaming-checkpoint task
-    /// (spawned inside `start()`) shares the SAME instance — including its
-    /// `info_cache` — instead of constructing a second
-    /// `CheckpointManager::new(checkpoint_dir)` that bypasses the cache and
-    /// causes UI staleness on `has_recoverable_checkpoint`.
+    /// Checkpoint manager for crash recovery, shared with the run's
+    /// streaming-checkpoint task so both use one `info_cache`.
     checkpoint_manager: Option<Arc<crate::checkpoint::CheckpointManager>>,
     /// The run in flight, or the last one, until another sequence is loaded.
     run: Option<Arc<start::Run>>,
@@ -155,48 +145,8 @@ pub struct SequenceExecutor {
     /// the next `start()` is that resume. Loading another sequence cancels
     /// it; `start()` consumes it.
     resume_prepared: bool,
-    /// The operator's settings, shared with the run's tasks.
-    settings: RunConfigStore,
     /// What the next start consumes.
     staging: RunStaging,
-    /// The live sky readings the app feeds in.
-    sky: SkyFeed,
-    /// The defect map the host loaded for the connected camera, shared with
-    /// each run's contexts. `None` means no correction.
-    defect_map_apply: Arc<RwLock<Option<DefectMapApplyState>>>,
-    /// Recovery Mode — shared atomic flags that let the operator
-    /// punch through the wait timer ("Try Now") or exit the loop ("Abort")
-    /// without blocking on a mutex. Cloned into the spawned executor task
-    /// so the recovery-loop driver sees the same atomic the public
-    /// `recovery_try_now()` / `recovery_abort()` methods write.
-    recovery_signals: Arc<crate::recovery::RecoverySignals>,
-    /// Recovery Mode — most recent in-flight `RecoveryContext`.
-    /// `None` whenever the executor is not in `Recovering`. Cloned for
-    /// the `ExecutorEvent::Recovery*` events so the dashboard banner sees
-    /// the same snapshot the executor sees.
-    current_recovery: Arc<StdRwLock<Option<crate::recovery::RecoveryContext>>>,
-    /// Recovery Mode — log of every completed recovery loop so the
-    /// post-session report can render attempts/cause/duration/outcome.
-    /// Trimmed at construction-time so a marathon run with hundreds of
-    /// recoveries (something is very wrong then…) doesn't blow up memory.
-    recovery_history: Arc<StdRwLock<Vec<crate::recovery::RecoveryHistoryEntry>>>,
-    /// Replay Debug — structured decision broadcast channel. Every
-    /// scheduler pick, trigger firing, recovery transition, frame verdict,
-    /// adaptive swap, plugin invocation, manual operator action, and
-    /// system event flows through this sender. The bridge layer
-    /// subscribes via [`SequenceExecutor::subscribe_decisions`] and routes
-    /// the events to the `SequencerEvent::DecisionLogged` typed payload
-    /// + the `sequence_decisions` persistence table.
-    decision_tx: crate::decision::DecisionSender,
-    /// Replay Debug — the currently-active `sequence_runs.id` (set
-    /// from the bridge via [`SequenceExecutor::set_active_sequence_run_id`]
-    /// after the Dart side inserts the row). Stamped into every emitted
-    /// `DecisionEvent` so the replay screen can filter by run without
-    /// joining on a wall-clock window.
-    active_sequence_run_id: Arc<StdRwLock<Option<i64>>>,
-    /// The adaptive-swap accounting the dashboard reads, shared with each
-    /// run's context.
-    shared_adaptive_swap_state: Arc<RwLock<crate::node::context::AdaptiveSwapRuntimeState>>,
 }
 
 impl SequenceExecutor {
@@ -212,33 +162,35 @@ impl SequenceExecutor {
         trigger_manager.create_standard_triggers();
 
         Self {
+            shared: Arc::new(ExecutorShared {
+                run_state: RunCell::new(event_tx),
+                settings: RunConfigStore::default(),
+                trigger_manager: Arc::new(RwLock::new(trigger_manager)),
+                commands: RunCommands::default(),
+                decision_tx,
+                active_sequence_run_id: Arc::new(StdRwLock::new(None)),
+                devices: Arc::default(),
+                sky: SkyFeed::new(),
+                defect_map_apply: Arc::new(RwLock::new(None)),
+                recovery_signals: Arc::new(crate::recovery::RecoverySignals::new()),
+                current_recovery: Arc::new(StdRwLock::new(None)),
+                recovery_history: Arc::new(StdRwLock::new(Vec::new())),
+                shared_adaptive_swap_state: Arc::new(RwLock::new(
+                    crate::node::context::AdaptiveSwapRuntimeState::default(),
+                )),
+            }),
             sequence: None,
-            run_state: RunCell::new(event_tx),
-            commands: RunCommands::default(),
             run_completion_rx: None,
             is_cancelled: Arc::new(AtomicBool::new(false)),
             root_node: None,
             device_ops: None,
-            devices: Arc::default(),
             save_path: None,
-            trigger_manager: Arc::new(RwLock::new(trigger_manager)),
             checkpoint_manager: None,
             run: None,
             depth_goal_ops: None,
             current_checkpoint: None,
             resume_prepared: false,
-            settings: RunConfigStore::default(),
             staging: RunStaging::default(),
-            sky: SkyFeed::new(),
-            defect_map_apply: Arc::new(RwLock::new(None)),
-            recovery_signals: Arc::new(crate::recovery::RecoverySignals::new()),
-            current_recovery: Arc::new(StdRwLock::new(None)),
-            recovery_history: Arc::new(StdRwLock::new(Vec::new())),
-            decision_tx,
-            active_sequence_run_id: Arc::new(StdRwLock::new(None)),
-            shared_adaptive_swap_state: Arc::new(RwLock::new(
-                crate::node::context::AdaptiveSwapRuntimeState::default(),
-            )),
         }
     }
 
@@ -249,7 +201,7 @@ impl SequenceExecutor {
 
         let specs = sequence_recovery_trigger_specs(sequence);
         let mut custom_branches = HashMap::new();
-        let mut manager = self.trigger_manager.write().await;
+        let mut manager = self.shared.trigger_manager.write().await;
 
         let stale_ids: Vec<String> = manager
             .triggers()
@@ -278,34 +230,22 @@ impl SequenceExecutor {
     }
 
     pub async fn get_state(&self) -> ExecutorState {
-        self.run_state.get()
+        self.shared.run_state.get()
     }
 
     pub fn handle(&self) -> ExecutorHandle {
         ExecutorHandle {
-            run_state: self.run_state.clone(),
-            settings: self.settings.clone(),
-            trigger_manager: self.trigger_manager.clone(),
-            commands: self.commands.clone(),
-            decision_tx: self.decision_tx.clone(),
-            active_sequence_run_id: self.active_sequence_run_id.clone(),
-            devices: self.devices.clone(),
-            sky: self.sky.clone(),
-            defect_map_apply: self.defect_map_apply.clone(),
-            recovery_signals: self.recovery_signals.clone(),
-            current_recovery: self.current_recovery.clone(),
-            recovery_history: self.recovery_history.clone(),
-            shared_adaptive_swap_state: self.shared_adaptive_swap_state.clone(),
+            shared: self.shared.clone(),
         }
     }
 
     /// The devices the next run drives.
     pub fn devices(&self) -> AssignedDevices {
-        self.devices.read().clone()
+        self.shared.devices.read().clone()
     }
 
     pub fn get_progress(&self) -> SequenceProgress {
-        self.run_state.progress()
+        self.shared.run_state.progress()
     }
 
     /// The name of the loaded plan.
@@ -328,7 +268,7 @@ impl SequenceExecutor {
     /// ETA, so they read as zero with no estimate.
     fn publish_totals(&self, sequence: &SequenceDefinition) {
         let (total_exposures, total_integration, indeterminate) = self.calculate_totals(sequence);
-        self.run_state.update_progress(|progress| {
+        self.shared.run_state.update_progress(|progress| {
             if indeterminate {
                 progress.total_exposures = 0;
                 progress.total_integration_secs = 0.0;
@@ -356,18 +296,39 @@ impl Default for SequenceExecutor {
 /// checkpoint.
 #[derive(Clone)]
 pub struct ExecutorHandle {
+    shared: Arc<ExecutorShared>,
+}
+
+/// The state the executor and every [`ExecutorHandle`] share.
+struct ExecutorShared {
+    /// The executor state, the progress snapshot and the event stream.
     run_state: RunCell,
+    /// The operator's settings, shared with the run's tasks.
     settings: RunConfigStore,
     trigger_manager: Arc<RwLock<TriggerManager>>,
     commands: RunCommands,
+    /// Every structured decision (scheduler pick, trigger firing, recovery
+    /// transition, frame verdict, manual action); the bridge subscribes via
+    /// [`SequenceExecutor::subscribe_decisions`] and stores them for Replay.
     decision_tx: crate::decision::DecisionSender,
+    /// The `sequence_runs.id` the app inserted for this run, stamped into
+    /// every [`crate::decision::DecisionEvent`].
     active_sequence_run_id: Arc<StdRwLock<Option<i64>>>,
     devices: Arc<StdRwLock<AssignedDevices>>,
+    /// The live sky readings the app feeds in.
     sky: SkyFeed,
+    /// The defect map the host loaded for the connected camera, shared with
+    /// each run's contexts. `None` means no correction.
     defect_map_apply: Arc<RwLock<Option<DefectMapApplyState>>>,
+    /// The operator's "Try Now" and "Abort" for a recovery wait, read by the
+    /// recovery loop without a lock.
     recovery_signals: Arc<crate::recovery::RecoverySignals>,
+    /// The recovery in flight; `None` unless the executor is `Recovering`.
     current_recovery: Arc<StdRwLock<Option<crate::recovery::RecoveryContext>>>,
+    /// Every finished recovery, for the post-session report.
     recovery_history: Arc<StdRwLock<Vec<crate::recovery::RecoveryHistoryEntry>>>,
+    /// The adaptive-swap accounting the dashboard reads, shared with each
+    /// run's context.
     shared_adaptive_swap_state: Arc<RwLock<crate::node::context::AdaptiveSwapRuntimeState>>,
 }
 
@@ -408,21 +369,21 @@ impl RunCommands {
 
 impl ExecutorHandle {
     pub fn state(&self) -> ExecutorState {
-        self.run_state.get()
+        self.shared.run_state.get()
     }
 
     /// The devices the executor's runs drive.
     pub fn devices(&self) -> AssignedDevices {
-        self.devices.read().clone()
+        self.shared.devices.read().clone()
     }
 
     pub fn progress(&self) -> SequenceProgress {
-        self.run_state.progress()
+        self.shared.run_state.progress()
     }
 
     /// The current operator settings.
     pub fn run_config(&self) -> RunConfig {
-        self.settings.snapshot()
+        self.shared.settings.snapshot()
     }
 
     /// Replace the operator settings. Each section that differs from the
@@ -430,16 +391,18 @@ impl ExecutorHandle {
     /// nothing. A value that fails [`RunConfig::validate`] changes nothing
     /// and is refused with the reason.
     pub async fn apply_run_config(&self, config: RunConfig) -> Result<(), String> {
-        self.settings
-            .apply(config, &self.trigger_manager, &self.run_state)
+        self.shared
+            .settings
+            .apply(config, &self.shared.trigger_manager, &self.shared.run_state)
             .await
     }
 
     /// Change some of the operator settings, on the terms of
     /// [`Self::apply_run_config`].
     pub async fn update_run_config(&self, edit: impl FnOnce(&mut RunConfig)) -> Result<(), String> {
-        self.settings
-            .update(&self.trigger_manager, &self.run_state, edit)
+        self.shared
+            .settings
+            .update(&self.shared.trigger_manager, &self.shared.run_state, edit)
             .await
     }
 }

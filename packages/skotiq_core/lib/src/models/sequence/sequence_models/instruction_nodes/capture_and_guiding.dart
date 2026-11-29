@@ -428,9 +428,10 @@ class AutofocusNode extends SequenceNode {
 }
 
 /// Dither instruction
-/// Mirror of Rust `DitherPattern` (sequencer/src/lib.rs). `random` produces
-/// classic uncorrelated offsets each call; `grid` cycles through an NxN
-/// grid of positions, which yields more uniform sky coverage.
+/// Mirror of Rust `DitherPattern`
+/// (sequencer/src/node/instructions/dither/wire.rs). `random` produces classic
+/// uncorrelated offsets each call; `grid` cycles through an NxN grid of
+/// positions, which yields more uniform sky coverage.
 enum DitherPattern { random, grid }
 
 class DitherNode extends SequenceNode {

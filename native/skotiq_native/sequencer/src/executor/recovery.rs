@@ -11,7 +11,7 @@ impl ExecutorHandle {
     /// inspect without holding the lock — useful for the Run Dashboard
     /// banner which polls this every redraw.
     pub fn current_recovery(&self) -> Option<crate::recovery::RecoveryContext> {
-        self.current_recovery.read().clone()
+        self.shared.current_recovery.read().clone()
     }
 
     /// Cloned recovery history. Every completed recovery loop is appended
@@ -19,6 +19,6 @@ impl ExecutorHandle {
     /// trimmed at construction so a marathon session with hundreds of
     /// recoveries (something is very wrong then) doesn't blow up memory.
     pub fn recovery_history(&self) -> Vec<crate::recovery::RecoveryHistoryEntry> {
-        self.recovery_history.read().clone()
+        self.shared.recovery_history.read().clone()
     }
 }

@@ -49,8 +49,8 @@ class FilterBudgetEntry {
 ///
 /// Mirrors the Rust `IntegrationBudget` struct one-to-one for serde
 /// round-tripping through the FRB bridge. See
-/// `native/skotiq_native/sequencer/src/lib.rs` for the canonical
-/// definition.
+/// `native/skotiq_native/sequencer/src/node/logic/target_header/wire.rs` for
+/// the canonical definition.
 class IntegrationBudget {
   /// Total wall-clock integration cap across all filters (seconds).
   /// `0.0` means "no overall cap"; only `perFilter` entries apply.

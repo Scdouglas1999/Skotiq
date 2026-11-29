@@ -18,7 +18,7 @@ impl SequenceExecutor {
         // with no focuser the executor's Autofocus arm cannot act, and the run
         // would wait at the boundary indefinitely.
         {
-            let mut manager = self.trigger_manager.write().await;
+            let mut manager = self.shared.trigger_manager.write().await;
             if !self.resume_prepared {
                 // A run that is not the resume `resume_from_checkpoint`
                 // prepared is a fresh start, whatever the trigger state was
@@ -26,7 +26,7 @@ impl SequenceExecutor {
                 manager.state().write().await.restored_from_checkpoint = false;
             }
             manager.reset_for_new_run().await;
-            self.settings.project_at_start(&mut manager).await;
+            self.shared.settings.project_at_start(&mut manager).await;
             let compensation = self
                 .sequence
                 .as_ref()
@@ -44,7 +44,7 @@ impl SequenceExecutor {
         }
         if self.devices().focuser_id.is_none() {
             let disarmed = {
-                let mut manager = self.trigger_manager.write().await;
+                let mut manager = self.shared.trigger_manager.write().await;
                 manager.disarm_autofocus_triggers()
             };
             if !disarmed.is_empty() {
@@ -63,7 +63,7 @@ impl SequenceExecutor {
             .root_node
             .as_ref()
             .and_then(|root| find_first_autofocus_config(&**root));
-        if self.settings.read().autofocus.is_none() {
+        if self.shared.settings.read().autofocus.is_none() {
             match &node_af {
                 Some(node_af) => tracing::info!(
                     "Trigger-fired refocus uses the sequence's Autofocus node tuning \
@@ -82,9 +82,9 @@ impl SequenceExecutor {
                 ),
             }
         }
-        self.settings.set_sequence_autofocus(node_af);
+        self.shared.settings.set_sequence_autofocus(node_af);
         // The run's own recenters correct as the plan's Center steps do.
-        self.settings.set_sequence_center_sync(
+        self.shared.settings.set_sequence_center_sync(
             self.root_node
                 .as_ref()
                 .and_then(|root| first_center_sync(&**root)),
@@ -97,7 +97,7 @@ impl SequenceExecutor {
         // seeding and sequence load; emitting once per Start is enough for
         // the user to see and fix the configuration.
         {
-            let mgr = self.trigger_manager.read().await;
+            let mgr = self.shared.trigger_manager.read().await;
             for trigger in mgr.triggers() {
                 if let Some(warning) = &trigger.clamp_warning {
                     let msg = format!(
@@ -116,7 +116,9 @@ impl SequenceExecutor {
                     // `ExecutorEvent::Error` only because no warning channel
                     // existed, which filed it under a red "Errors" heading in
                     // the Session Report of runs that completed.
-                    self.run_state.emit(ExecutorEvent::Warning { message: msg });
+                    self.shared
+                        .run_state
+                        .emit(ExecutorEvent::Warning { message: msg });
                 }
             }
         }

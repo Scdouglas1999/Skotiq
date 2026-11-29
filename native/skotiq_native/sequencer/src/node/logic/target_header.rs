@@ -11,6 +11,8 @@
 //! When met (and `stop_on_budget_met == true`), the remaining children are
 //! Skipped and the target returns Success.
 
+pub(crate) mod wire;
+
 use crate::node::context::ExecutionContext;
 use crate::node::logic::sequential::{execute_children_sequential, walk_children, ChildBoundaries};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};

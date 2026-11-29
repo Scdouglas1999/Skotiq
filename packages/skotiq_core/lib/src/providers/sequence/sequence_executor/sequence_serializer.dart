@@ -322,8 +322,9 @@ class SequenceSerializer {
       // best focus, which happens either way because focus has to be reached
       // from the side the curve was measured from. See the doc comment on
       // `measured_backlash_in` in
-      // `native/skotiq_native/sequencer/src/lib.rs`: a figure the operator
-      // typed into `backlash_compensation` still outranks this one.
+      // `native/skotiq_native/sequencer/src/node/instructions/autofocus/wire.rs`:
+      // a figure the operator typed into `backlash_compensation` still outranks
+      // this one.
       'measured_backlash_in': _ref.read(measuredFocuserBacklashStepsProvider),
       'disable_guiding_during_af': settings.disableGuidingDuringAf,
       'max_duration_secs': run.maxDurationSecs,

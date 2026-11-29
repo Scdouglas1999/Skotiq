@@ -4,6 +4,8 @@
 //! is cheap because every non-Copy field is wrapped in `Arc`, so cloning is a
 //! refcount bump.
 
+pub(crate) mod wire;
+
 use crate::node::context::ExecutionContext;
 use crate::node::progress::ProgressUpdate;
 use crate::node::runtime::RuntimeNode;

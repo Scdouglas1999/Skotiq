@@ -19,6 +19,7 @@ mod standard;
 mod state;
 mod tracking_state;
 mod trigger;
+pub(crate) mod wire;
 
 pub use dawn::*;
 pub use flip_state::*;

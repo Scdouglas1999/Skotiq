@@ -22,7 +22,7 @@ impl SequenceExecutor {
     /// the flip has been queued, not performed; its outcome arrives as the
     /// usual `MeridianFlipOutcome` event.
     pub async fn request_meridian_flip(&self) -> Result<(), String> {
-        match self.run_state.get() {
+        match self.shared.run_state.get() {
             ExecutorState::Running => {}
             ExecutorState::Paused => {
                 return Err(
@@ -40,7 +40,7 @@ impl SequenceExecutor {
         };
 
         let trigger_state = {
-            let manager = self.trigger_manager.read().await;
+            let manager = self.shared.trigger_manager.read().await;
             let Some(trigger) = manager
                 .standard(StandardTrigger::MeridianFlip)
                 .filter(|t| t.enabled)

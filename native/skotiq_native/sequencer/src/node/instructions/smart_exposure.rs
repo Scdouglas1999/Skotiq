@@ -54,6 +54,8 @@
 //! filters: with rotation the node dithers after every Nth exposure,
 //! whichever filter took it.
 
+pub(crate) mod wire;
+
 use crate::depth_goal::DepthGoalVerdict;
 use crate::executor::ExecutorEvent;
 use crate::node::context::ExecutionContext;

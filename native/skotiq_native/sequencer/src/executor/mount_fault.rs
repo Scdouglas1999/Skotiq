@@ -26,18 +26,18 @@ impl ExecutorHandle {
         message: &str,
         device_ops: &SharedDeviceOps,
     ) -> Result<bool, String> {
-        let state = self.run_state.get();
+        let state = self.shared.run_state.get();
         if !state.is_under_way() {
             return Ok(false);
         }
-        let trigger_state = self.trigger_manager.read().await.state();
+        let trigger_state = self.shared.trigger_manager.read().await.state();
         let run_guiding = {
             let mut ts = trigger_state.write().await;
             ts.latches.mount_fault_at = Some(chrono::Utc::now().timestamp());
             ts.latches.mount_fault_recenter_pending = true;
             ts.guiding.is_enabled()
         };
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::Pause {
                 origin: Some("a mount fault paused it".to_string()),
             })
@@ -57,7 +57,9 @@ impl ExecutorHandle {
                 .guiding
                 .guiding_stopped_by_motion();
         }
-        self.run_state.set_message(format!("Paused: {message}"));
+        self.shared
+            .run_state
+            .set_message(format!("Paused: {message}"));
         // No executor error: an error reads as the run failing, and the
         // device layer already raised the alarm with what the mount did.
         self.emit_manual_intervention("mount_fault_hold", serde_json::json!({ "reason": message }));
@@ -68,10 +70,10 @@ impl ExecutorHandle {
     /// Refused while a manual action holds the run: its release comes first
     /// ([`Self::release_action_hold`]).
     pub async fn resume(&self) -> Result<(), RunCommandError> {
-        if self.run_state.held_by_action() {
+        if self.shared.run_state.held_by_action() {
             return Err(RunCommandError::HeldByAction);
         }
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::Resume)
                 .await
                 .map_err(|e| RunCommandError::Failed(e.to_string()))?;
@@ -83,10 +85,13 @@ impl ExecutorHandle {
     /// Record an operator's (or the device layer's) action on the run in its
     /// decision log. With no run under way there is no run to record it in.
     pub(crate) fn emit_manual_intervention(&self, action: &str, details: serde_json::Value) {
-        if !self.settings.read().decision_logging_enabled || !self.run_state.run_in_flight() {
+        if !self.shared.settings.read().decision_logging_enabled
+            || !self.shared.run_state.run_in_flight()
+        {
             return;
         }
         let _ = self
+            .shared
             .decision_tx
             .send(self.manual_intervention_row(action, details));
     }
@@ -111,7 +116,7 @@ impl ExecutorHandle {
             summary: format!("Operator: {action}"),
             details: full,
             node_id: None,
-            sequence_run_id: *self.active_sequence_run_id.read(),
+            sequence_run_id: *self.shared.active_sequence_run_id.read(),
             notice: None,
             stop: None,
         }

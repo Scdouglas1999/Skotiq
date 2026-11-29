@@ -1,5 +1,7 @@
 //! CenterTarget instruction node.
 
+pub(crate) mod wire;
+
 use crate::instructions::{execute_center, CenterProgress, ImagingTrainClaimGuard};
 use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};

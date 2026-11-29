@@ -41,7 +41,7 @@ impl DefectMapOutcome {
     /// Convert to a FrameContext-side record. Returns `None` when no
     /// correction was actually applied — callers must not emit a
     /// HISTORY card claiming a correction happened when one did not.
-    pub(crate) fn into_record(self) -> Option<crate::scheduling::DefectMapCorrectionRecord> {
+    pub(crate) fn into_record(self) -> Option<crate::device_ops::DefectMapCorrectionRecord> {
         match self {
             DefectMapOutcome::Applied {
                 camera_id,
@@ -50,7 +50,7 @@ impl DefectMapOutcome {
                 kernel_diameter,
                 method,
                 save_original: _,
-            } => Some(crate::scheduling::DefectMapCorrectionRecord {
+            } => Some(crate::device_ops::DefectMapCorrectionRecord {
                 camera_id,
                 defect_count,
                 corrected_count,
@@ -413,14 +413,14 @@ pub(crate) async fn emit_grade_progress(
     // Passing it here (rather than re-reading the devices, or letting Dart
     // reconstruct the values from the sequence tree) is the whole point: one
     // struct stamps both the file and the database row, so they cannot drift.
-    frame_ctx: &crate::scheduling::FrameContext,
+    frame_ctx: &crate::device_ops::FrameContext,
     frames_accepted: &Arc<std::sync::atomic::AtomicU32>,
     frames_rejected: &Arc<std::sync::atomic::AtomicU32>,
     consecutive_rejects: &Arc<std::sync::atomic::AtomicU32>,
     max_consecutive: u32,
 ) {
     use std::sync::atomic::Ordering;
-    let capture = crate::scheduling::FrameCaptureMetadata::from(frame_ctx);
+    let capture = crate::device_ops::FrameCaptureMetadata::from(frame_ctx);
     // forensics — snapshot the environment once up-front so the
     // values reported in the event match the values fed to the
     // classifier. (Two separate reads could race against the

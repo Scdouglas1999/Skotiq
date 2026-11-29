@@ -171,7 +171,7 @@ struct ScriptedDomeRotatorOps {
     /// order. This is the FITS writer's own input — recording it is the
     /// only way to assert the frame EVENT was stamped from the same struct
     /// rather than from a second reconstruction of the same exposure.
-    saved_frame_contexts: Mutex<Vec<crate::scheduling::FrameContext>>,
+    saved_frame_contexts: Mutex<Vec<crate::device_ops::FrameContext>>,
     /// The full path each frame was written to, in the same order. The
     /// filename is rendered from a DIFFERENT source than the header, so
     /// recording both is what lets a test prove the two agree.
@@ -468,7 +468,7 @@ impl ScriptedDomeRotatorOps {
     }
 
     /// The `FrameContext`s handed to `save_fits`, in call order.
-    fn saved_frame_contexts(&self) -> Vec<crate::scheduling::FrameContext> {
+    fn saved_frame_contexts(&self) -> Vec<crate::device_ops::FrameContext> {
         self.saved_frame_contexts.lock().unwrap().clone()
     }
 
@@ -1248,7 +1248,7 @@ impl FrameStoreOps for ScriptedDomeRotatorOps {
         &self,
         d: &ImageData,
         f: &str,
-        ctx: &crate::scheduling::FrameContext,
+        ctx: &crate::device_ops::FrameContext,
     ) -> DeviceResult<()> {
         self.saved_frame_contexts.lock().unwrap().push(ctx.clone());
         self.saved_frame_paths.lock().unwrap().push(f.to_string());
@@ -1642,7 +1642,7 @@ fn one_dark(count: u32) -> ExposureConfig {
 /// Drain the frame events a burst emitted, newest last.
 fn drain_frame_captures(
     rx: &mut tokio::sync::broadcast::Receiver<crate::executor::ExecutorEvent>,
-) -> Vec<crate::scheduling::FrameCaptureMetadata> {
+) -> Vec<crate::device_ops::FrameCaptureMetadata> {
     let mut out = Vec::new();
     while let Ok(event) = rx.try_recv() {
         if let crate::executor::ExecutorEvent::NodeProgress { detail, .. } = event {

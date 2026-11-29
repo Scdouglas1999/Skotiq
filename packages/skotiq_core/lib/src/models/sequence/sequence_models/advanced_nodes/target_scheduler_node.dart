@@ -233,10 +233,10 @@ class TargetSchedulerNode extends SequenceNode {
 /// One row in a [SmartExposureNode]'s filter plan.
 ///
 /// Mirrors the Rust `FilterPlan` struct in
-/// `native/skotiq_native/sequencer/src/lib.rs`. The field set is the
-/// minimal "what to take per filter": filter name (+ optional index), how
-/// many subs, sub-length, gain/offset/binning, and a per-plan dither
-/// cadence override.
+/// `native/skotiq_native/sequencer/src/node/instructions/smart_exposure/wire.rs`.
+/// The field set is the minimal "what to take per filter": filter name (+
+/// optional index), how many subs, sub-length, gain/offset/binning, and a
+/// per-plan dither cadence override.
 @Freezed(fromJson: true, toJson: true)
 abstract class FilterPlan with _$FilterPlan {
   const FilterPlan._();

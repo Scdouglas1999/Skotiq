@@ -3,8 +3,8 @@
 //! toward its set-point over time.
 
 use super::*;
+use crate::device_ops::FrameContext;
 use crate::executor::{RunConfig, RunConfigStore};
-use crate::scheduling::FrameContext;
 
 /// A TEC camera in simulated time: with the cooler on the sensor is pulled
 /// toward its set-point (never warmer than the air around it, a TEC cannot

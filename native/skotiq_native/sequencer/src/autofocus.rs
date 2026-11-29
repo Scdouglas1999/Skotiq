@@ -223,24 +223,15 @@ pub struct AutofocusConfig {
     pub exposure_duration: f64,
     pub backlash_compensation: i32,
     pub backlash_out_compensation: i32,
-    pub outlier_rejection_sigma: f64, // Sigma for outlier rejection (0 = disabled)
+    /// Sigma for outlier rejection; 0 disables it.
+    pub outlier_rejection_sigma: f64,
     /// Maximum duration in seconds before the autofocus run is aborted.
-    /// Default 600s (10 minutes).
     pub max_duration_secs: f64,
 }
 
 impl Default for AutofocusConfig {
     fn default() -> Self {
-        Self {
-            method: AutofocusMethod::VCurve,
-            step_size: 100,
-            steps_out: 7,
-            exposure_duration: 3.0,
-            backlash_compensation: 0,
-            backlash_out_compensation: 0,
-            outlier_rejection_sigma: 3.0,
-            max_duration_secs: 600.0,
-        }
+        (&crate::AutofocusConfig::default()).into()
     }
 }
 

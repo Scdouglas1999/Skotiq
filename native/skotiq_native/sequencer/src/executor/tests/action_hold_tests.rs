@@ -120,7 +120,7 @@ async fn a_hold_alone_is_released_to_resume() {
 /// Wait until the run's command handler has taken every command sent before
 /// this one.
 async fn drain_commands(handle: &ExecutorHandle) {
-    let mut events = handle.run_state.subscribe();
+    let mut events = handle.shared.run_state.subscribe();
     handle.recovery_try_now().await.expect("try-now is sent");
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {

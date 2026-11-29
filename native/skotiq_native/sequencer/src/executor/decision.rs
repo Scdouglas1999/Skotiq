@@ -46,9 +46,9 @@ impl SequenceExecutor {
             return false;
         }
         if event.sequence_run_id.is_none() {
-            event.sequence_run_id = *self.active_sequence_run_id.read();
+            event.sequence_run_id = *self.shared.active_sequence_run_id.read();
         }
-        self.decision_tx.send(event).is_ok()
+        self.shared.decision_tx.send(event).is_ok()
     }
 }
 
@@ -63,7 +63,7 @@ impl ExecutorHandle {
     /// lags is dropped to `Lagged` rather than back-pressuring upstream
     /// emit sites.
     pub fn subscribe_decisions(&self) -> crate::decision::DecisionReceiver {
-        self.decision_tx.subscribe()
+        self.shared.decision_tx.subscribe()
     }
 
     /// Clone of the decision sender so emit sites outside the executor
@@ -72,7 +72,7 @@ impl ExecutorHandle {
     /// and the executor never lifts the channel; closure of the sender
     /// is observed by subscribers as `RecvError::Closed` on shutdown.
     pub fn decision_sender(&self) -> crate::decision::DecisionSender {
-        self.decision_tx.clone()
+        self.shared.decision_tx.clone()
     }
 
     /// Stamp every subsequent decision with the supplied
@@ -84,12 +84,12 @@ impl ExecutorHandle {
     /// carry a `sequence_run_id`; emitters that compose the event
     /// themselves can override it.
     pub fn set_active_sequence_run_id(&self, run_id: Option<i64>) {
-        let mut guard = self.active_sequence_run_id.write();
+        let mut guard = self.shared.active_sequence_run_id.write();
         *guard = run_id;
     }
 
     /// Read the currently-active sequence_runs id. `None` between runs.
     pub fn active_sequence_run_id(&self) -> Option<i64> {
-        *self.active_sequence_run_id.read()
+        *self.shared.active_sequence_run_id.read()
     }
 }

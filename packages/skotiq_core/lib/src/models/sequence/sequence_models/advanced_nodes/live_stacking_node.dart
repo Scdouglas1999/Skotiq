@@ -33,8 +33,8 @@ enum LiveStackingMode {
 
 /// Stack-combine method for the live stack.
 ///
-/// Wire form is snake_case to match the Rust `StackMethod` enum
-/// (see `native/skotiq_native/sequencer/src/lib.rs`).
+/// Wire form is snake_case to match the Rust `StackMethod` enum (see
+/// `native/skotiq_native/sequencer/src/node/instructions/live_stacking/wire.rs`).
 enum LiveStackingMethod {
   average,
   medianRej,
