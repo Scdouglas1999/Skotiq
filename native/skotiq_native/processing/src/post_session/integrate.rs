@@ -4,10 +4,7 @@ use super::{
     FRACTION_WRITE,
 };
 use crate::output::{ensure_parent_dir, write_preview_png};
-use crate::post_session::args::{
-    transform_kind_wire, transform_to_row_major, IntegrateSessionArgs, IntegrateSessionResult,
-    PerFrameRecord,
-};
+use crate::post_session::args::{IntegrateSessionArgs, IntegrateSessionResult, PerFrameRecord};
 use crate::post_session::calibration_report::build_calibration_report;
 use crate::post_session::cancel::{check_stage, RUNS};
 use crate::post_session::helpers::{
@@ -211,7 +208,7 @@ pub(crate) fn run_integration(
                 "noise": q.map(|q| q.noise),
                 "snr": q.map(|q| q.snr),
                 "rmsPx": r.rms_residual_px,
-                "transform": r.transform.as_ref().map(transform_to_row_major),
+                "transform": r.transform.as_ref().map(|t| t.to_row_major().to_vec()),
                 "matched": matched,
                 "inliers": inliers,
                 "ms": elapsed_ms(started),
@@ -644,11 +641,8 @@ pub(crate) fn run_integration(
             star_count: r.quality.map(|q| q.star_count),
             fwhm: r.quality.map(|q| q.fwhm),
             eccentricity: r.quality.and_then(|q| q.eccentricity),
-            transform: r.transform.as_ref().map(transform_to_row_major),
-            transform_kind: r
-                .transform
-                .as_ref()
-                .map(|t| transform_kind_wire(t.kind).to_string()),
+            transform: r.transform.as_ref().map(|t| t.to_row_major().to_vec()),
+            transform_kind: r.transform.as_ref().map(|t| t.kind.as_wire().to_string()),
         });
     }
     let rms_residual = if residual_n > 0 {

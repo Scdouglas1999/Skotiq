@@ -1,7 +1,7 @@
 //! The filter-name rule. A filter's name stands for the bands it names: the
 //! words (split at spaces, slashes, dashes, underscores, plus signs and bars)
 //! and runs of up to three adjacent words that are a known band or product,
-//! long spellings folded onto the short ones ("Luminance" and "Clear" are L,
+//! long spellings folded onto the short ones ("Luminance", "Clear" and "C" are L,
 //! "Red" is R, "H-alpha" is HA, "Sulfur II" is SII, "L-eXtreme" is HA and
 //! OIII). Every other word, a brand, a product line, "CCD", a bandwidth such
 //! as "7nm", is not a band: "Baader Ha 7nm" is HA, "ZWO R" is R. A band with
@@ -22,14 +22,16 @@ use std::collections::BTreeSet;
 /// ("L-Pro") does not make it a luminance filter.
 fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
     Some(match letters {
-        "L" | "LUM" | "LUMINANCE" | "LUMINOSITY" | "CLEAR" => &["L"],
+        "L" | "LUM" | "LUMA" | "LUMINANCE" | "LUMINOSITY" | "LRGBL" | "C" | "CL" | "CLEAR" => {
+            &["L"]
+        }
         "R" | "RED" => &["R"],
         "G" | "GREEN" => &["G"],
         "B" | "BLUE" => &["B"],
         "H" | "HA" | "HALPHA" | "HYDROGEN" | "HYDROGENALPHA" => &["HA"],
         "HB" | "HBETA" | "HYDROGENBETA" => &["HB"],
-        "OIII" | "O3" | "OXYGEN" | "OXYGENIII" => &["OIII"],
-        "SII" | "S2" | "SULFUR" | "SULPHUR" | "SULFURII" | "SULPHURII" => &["SII"],
+        "O" | "OIII" | "O3" | "OXYGEN" | "OXYGENIII" => &["OIII"],
+        "S" | "SII" | "S2" | "SULFUR" | "SULPHUR" | "SULFURII" | "SULPHURII" => &["SII"],
         "NII" | "N2" | "NITROGEN" | "NITROGENII" => &["NII"],
         // Multi-band narrowband products, by their makers' stated passbands.
         "LEXTREME" | "LULTIMATE" | "ALPT" | "NBZ" | "DUOBAND" => &["HA", "OIII"],
@@ -38,8 +40,8 @@ fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
         // Broadband products, each its own band.
         "LPRO" => &["LPRO"],
         "CLS" => &["CLS"],
-        "UHC" => &["UHC"],
-        "UVIRCUT" | "IRCUT" => &["UVIRCUT"],
+        "UHC" | "UHCS" => &["UHC"],
+        "UVIRCUT" | "IRCUT" | "UVIR" | "UVIRBLOCK" | "UVIRCUTOFF" => &["UVIRCUT"],
         _ => return None,
     })
 }

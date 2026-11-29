@@ -260,17 +260,15 @@ pub(crate) fn write_channel(
 }
 
 pub(crate) fn build_registration_config(a: &AlignArgs) -> Result<RegistrationConfig, String> {
-    let transform_kind = match a.model.trim().to_ascii_lowercase().as_str() {
-        "similarity" => TransformKind::Similarity,
-        "" | "affine" => TransformKind::Affine,
-        "homography" => TransformKind::Homography,
-        other => return Err(format!("unknown align model '{other}'")),
+    let transform_kind = match a.model.trim() {
+        "" => TransformKind::Affine,
+        token => TransformKind::from_wire(token)
+            .ok_or_else(|| format!("unknown align model '{}'", token.to_ascii_lowercase()))?,
     };
-    let interpolator = match a.resampler.trim().to_ascii_lowercase().as_str() {
-        "bilinear" => Interpolator::Bilinear,
-        "catmullrom" | "catmull_rom" => Interpolator::CatmullRom,
-        "" | "lanczos3" | "lanczos" => Interpolator::Lanczos3,
-        other => return Err(format!("unknown resampler '{other}'")),
+    let interpolator = match a.resampler.trim() {
+        "" => Interpolator::Lanczos3,
+        token => Interpolator::from_wire(token)
+            .ok_or_else(|| format!("unknown resampler '{}'", token.to_ascii_lowercase()))?,
     };
     let mut cfg = RegistrationConfig {
         transform_kind,
@@ -323,35 +321,30 @@ pub(crate) fn apply_detection_overrides(
 /// what the weight means — so this is left as-is deliberately rather than
 /// renamed or "corrected" toward PI.
 pub(crate) fn build_weight_formula(a: &WeightingArgs) -> Result<WeightFormula, String> {
-    Ok(match a.formula.trim().to_ascii_lowercase().as_str() {
-        "snr" => WeightFormula::Snr,
-        "" | "snrsquared" | "snr_squared" => WeightFormula::SnrSquared,
-        "fwhminverse" | "fwhm_inverse" => WeightFormula::FwhmInverse,
-        "custom" => WeightFormula::Custom {
-            snr_pow: a.snr_pow,
-            fwhm_pow: a.fwhm_pow,
-            ecc_pow: a.ecc_pow,
-        },
-        other => return Err(format!("unknown weight formula '{other}'")),
-    })
+    match a.formula.trim() {
+        "" => Ok(WeightFormula::SnrSquared),
+        token => WeightFormula::from_wire(token, a.snr_pow, a.fwhm_pow, a.ecc_pow)
+            .ok_or_else(|| format!("unknown weight formula '{}'", token.to_ascii_lowercase())),
+    }
 }
 
 pub(crate) fn build_normalization_config(
     a: &NormalizationArgs,
 ) -> Result<NormalizationConfig, String> {
-    let mode = match a.mode.trim().to_ascii_lowercase().as_str() {
-        "" | "global" => NormMode::Global,
-        "local" => {
-            if a.local_rows == 0 || a.local_cols == 0 {
-                return Err("local normalization requires localRows and localCols > 0".to_string());
-            }
-            NormMode::Local {
-                rows: a.local_rows,
-                cols: a.local_cols,
-            }
-        }
-        other => return Err(format!("unknown normalization mode '{other}'")),
+    let mode = match a.mode.trim() {
+        "" => NormMode::Global,
+        token => NormMode::from_wire(token, a.local_rows, a.local_cols).ok_or_else(|| {
+            format!(
+                "unknown normalization mode '{}'",
+                token.to_ascii_lowercase()
+            )
+        })?,
     };
+    if let NormMode::Local { rows, cols } = mode {
+        if rows == 0 || cols == 0 {
+            return Err("local normalization requires localRows and localCols > 0".to_string());
+        }
+    }
     Ok(NormalizationConfig {
         mode,
         ..NormalizationConfig::default()
@@ -362,10 +355,10 @@ pub(crate) fn build_integration_config(
     a: &IntegrationArgs,
     sub_count: usize,
 ) -> Result<IntegrationConfig, String> {
-    let combine = match a.combine.trim().to_ascii_lowercase().as_str() {
-        "" | "mean" => Combine::Mean,
-        "median" => Combine::Median,
-        other => return Err(format!("unknown combine '{other}'")),
+    let combine = match a.combine.trim() {
+        "" => Combine::Mean,
+        token => Combine::from_wire(token)
+            .ok_or_else(|| format!("unknown combine '{}'", token.to_ascii_lowercase()))?,
     };
     let bounds = RejectBounds {
         low_high: Some((a.reject_low, a.reject_high)),

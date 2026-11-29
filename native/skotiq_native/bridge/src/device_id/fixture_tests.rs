@@ -45,3 +45,33 @@ fn the_bridge_parses_every_fixture_id_as_recorded() {
         assert_eq!(bridge_answer(id), case["bridge"], "{id:?}");
     }
 }
+
+/// `test_fixtures/device_id/simulator_names.json`: the name discovery gives
+/// each simulator, which the app shows for a simulator id it has no record
+/// for (`friendlyNameFromDeviceId`). The camera is listed by its body names:
+/// in DSLR mode it is named by the record, which the app then has.
+/// Regenerate with
+/// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_bridge --lib simulator_names_fixture`.
+#[test]
+fn simulator_names_fixture() {
+    use crate::device::DeviceType;
+    use crate::simulator::camera::{
+        SIM_CAMERA_NAME, SIM_GUIDE_CAMERA_ID, SIM_GUIDE_CAMERA_NAME, SIM_IMAGING_CAMERA_ID,
+    };
+    let mut names = serde_json::Map::new();
+    names.insert(SIM_IMAGING_CAMERA_ID.into(), SIM_CAMERA_NAME.into());
+    names.insert(SIM_GUIDE_CAMERA_ID.into(), SIM_GUIDE_CAMERA_NAME.into());
+    for device_type in DeviceType::ALL {
+        if device_type == DeviceType::Camera {
+            continue;
+        }
+        if let Some((id, name)) = crate::simulator::listed_simulator(device_type) {
+            names.insert(id.into(), name.into());
+        }
+    }
+    skotiq_wire_fixtures::pin_json(
+        "device_id/simulator_names.json",
+        &Value::Object(names),
+        "a simulator's name changed; regenerate the fixture and the app follows it",
+    );
+}

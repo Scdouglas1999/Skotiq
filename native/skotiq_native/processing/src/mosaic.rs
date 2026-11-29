@@ -80,7 +80,7 @@ impl From<WcsArgs> for SipWcs {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct StitchConfigArgs {
-    /// `"lanczos3"` (default) | `"catmullrom"` | `"bilinear"`.
+    /// An [`Interpolator`] word; unset or blank is Lanczos-3.
     resampler: Option<String>,
     /// Cross-panel photometric matching. Default `true`.
     normalize: Option<bool>,
@@ -246,11 +246,10 @@ fn stitch_mosaic_impl(args: StitchMosaicArgs) -> Result<StitchMosaicResult, Stri
 fn build_config(args: &StitchConfigArgs) -> Result<MosaicStitchConfig, String> {
     let mut cfg = MosaicStitchConfig::default();
     if let Some(r) = args.resampler.as_ref() {
-        cfg.resampler = match r.trim().to_ascii_lowercase().as_str() {
-            "" | "lanczos3" | "lanczos" => Interpolator::Lanczos3,
-            "catmullrom" | "catmull-rom" | "catmull" => Interpolator::CatmullRom,
-            "bilinear" | "linear" => Interpolator::Bilinear,
-            other => return Err(format!("unknown resampler '{other}'")),
+        cfg.resampler = match r.trim() {
+            "" => Interpolator::Lanczos3,
+            token => Interpolator::from_wire(token)
+                .ok_or_else(|| format!("unknown resampler '{}'", token.to_ascii_lowercase()))?,
         };
     }
     if let Some(n) = args.normalize {
@@ -304,6 +303,58 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    /// The registration warp, the mosaic and the atlas read one resampler
+    /// vocabulary: every spelling one of them takes, all of them take.
+    #[test]
+    fn every_warp_reads_the_same_resampler_words() {
+        use crate::post_session::args::AlignArgs;
+        use crate::post_session::helpers::build_registration_config;
+        for (word, kernel) in [
+            ("bilinear", Interpolator::Bilinear),
+            ("linear", Interpolator::Bilinear),
+            ("catmullRom", Interpolator::CatmullRom),
+            ("catmull_rom", Interpolator::CatmullRom),
+            ("catmull-rom", Interpolator::CatmullRom),
+            ("catmull", Interpolator::CatmullRom),
+            ("lanczos3", Interpolator::Lanczos3),
+            ("Lanczos", Interpolator::Lanczos3),
+            ("", Interpolator::Lanczos3),
+        ] {
+            let align = AlignArgs {
+                resampler: word.to_string(),
+                ..AlignArgs::default()
+            };
+            let registration = build_registration_config(&align).expect(word);
+            assert_eq!(registration.interpolator, kernel, "align {word:?}");
+            let stitch = StitchConfigArgs {
+                resampler: Some(word.to_string()),
+                ..StitchConfigArgs::default()
+            };
+            assert_eq!(
+                build_config(&stitch).expect(word).resampler,
+                kernel,
+                "mosaic {word:?}"
+            );
+            assert_eq!(
+                crate::sky_atlas::parse_interp(word),
+                Ok(kernel),
+                "atlas {word:?}"
+            );
+        }
+        let align = AlignArgs {
+            resampler: "cubic".to_string(),
+            ..AlignArgs::default()
+        };
+        assert_eq!(
+            build_registration_config(&align).unwrap_err(),
+            "unknown resampler 'cubic'"
+        );
+        assert_eq!(
+            crate::sky_atlas::parse_interp(" Cubic "),
+            Err("unknown interpolator 'cubic'".to_string())
+        );
+    }
 
     /// A scratch directory that deletes itself when the test ends. Cleanup runs
     /// from `Drop`, so it happens even while a panic unwinds out of a failing test.

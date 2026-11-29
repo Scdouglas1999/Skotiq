@@ -137,6 +137,7 @@ class SchedulerConfig extends Equatable {
     // through `altitudeFloorProvider`.
     this.minAltitudeDegrees = 30.0,
     this.moonAvoidanceRadiusDegrees = 60.0,
+    // The native run's default as well (wire_words/run_defaults.json).
     this.maxSunAltitudeDegrees = -12.0,
     this.weights = SchedulerWeights.defaults,
   });

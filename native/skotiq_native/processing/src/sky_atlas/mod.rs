@@ -48,14 +48,12 @@ pub(crate) const DEFAULT_MEMORY_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
 
 // Shared JSON helpers
 
-/// Parse an interpolator token (`bilinear` | `catmullRom` | `lanczos3`), falling
-/// back to Lanczos-3 (the atlas / mosaic default) when unset or empty.
+/// The [`Interpolator`] a request's word names; blank is Lanczos-3.
 pub(crate) fn parse_interp(s: &str) -> Result<Interpolator, String> {
-    match s.trim().to_ascii_lowercase().as_str() {
-        "" | "lanczos3" | "lanczos" => Ok(Interpolator::Lanczos3),
-        "catmullrom" | "catmull-rom" | "catmull" => Ok(Interpolator::CatmullRom),
-        "bilinear" | "linear" => Ok(Interpolator::Bilinear),
-        other => Err(format!("unknown interpolator '{other}'")),
+    match s.trim() {
+        "" => Ok(Interpolator::Lanczos3),
+        token => Interpolator::from_wire(token)
+            .ok_or_else(|| format!("unknown interpolator '{}'", token.to_ascii_lowercase())),
     }
 }
 

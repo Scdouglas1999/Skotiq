@@ -18,6 +18,10 @@ import 'bridge_events.dart';
 /// started the flip (`test_fixtures/wire_words/run_ids.json`).
 const String kMeridianFlipInstruction = 'MeridianFlip';
 
+/// The node id a meridian flip's progress arrives under: a flip a trigger
+/// fires is no node of the plan (`test_fixtures/wire_words/run_ids.json`).
+const String kMeridianFlipProgressNodeId = 'trigger:meridian_flip';
+
 /// The sequencer event [event] carries; null for any other event.
 SequencerEvent? sequencerEventOf(wire.SkotiqEvent event) {
   if (event.category != wire.EventCategory.sequencer) return null;

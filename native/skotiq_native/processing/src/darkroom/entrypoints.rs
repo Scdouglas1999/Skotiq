@@ -353,20 +353,7 @@ pub fn darkroom_cancel(args_json: String) -> Result<String, String> {
     if id.is_empty() {
         return Err("renderId is required".to_string());
     }
-    let op = match args.op.trim() {
-        "" => "cancel",
-        other => other,
-    };
-    let outcome = match op {
-        "cancel" => RENDERS.request_cancel(id)?,
-        "status" => RENDERS.status(id),
-        "clear" => RENDERS.clear(id)?,
-        other => {
-            return Err(format!(
-                "unknown cancel op '{other}'; expected cancel/status/clear"
-            ))
-        }
-    };
+    let (op, outcome) = RENDERS.apply(&args.op, id)?;
     let result = DarkroomCancelResult {
         render_id: id.to_string(),
         op: op.to_string(),

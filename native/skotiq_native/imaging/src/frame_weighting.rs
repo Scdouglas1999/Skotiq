@@ -51,8 +51,10 @@ use rayon::prelude::*;
 /// Every field is derived from primitives already computed elsewhere in the
 /// crate, so building one is cheap relative to reading and calibrating the
 /// frame. Values are in the frame's native ADU domain except the dimensionless
-/// `snr`/`eccentricity`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// `snr`/`eccentricity`. A request names the fields in camelCase
+/// (`starCount`); a missing one is `0` (`None` for `eccentricity`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct FrameQuality {
     /// Robust per-pixel noise σ (ADU), MAD of the 3×3-median residual × 1.4826.
     pub noise: f64,
@@ -116,6 +118,34 @@ pub enum WeightFormula {
         /// Exponent on the roundness factor `(1 − eccentricity)`.
         ecc_pow: f64,
     },
+}
+
+impl WeightFormula {
+    /// The word a request names this formula by.
+    pub const fn as_wire(&self) -> &'static str {
+        match self {
+            Self::Snr => "snr",
+            Self::SnrSquared => "snrSquared",
+            Self::FwhmInverse => "fwhmInverse",
+            Self::Custom { .. } => "custom",
+        }
+    }
+
+    /// The formula `token` names, ignoring case, surrounding space and the
+    /// snake_case spellings; `custom` takes the three exponents.
+    pub fn from_wire(token: &str, snr_pow: f64, fwhm_pow: f64, ecc_pow: f64) -> Option<Self> {
+        Some(match token.trim().to_ascii_lowercase().as_str() {
+            "snr" => Self::Snr,
+            "snrsquared" | "snr_squared" => Self::SnrSquared,
+            "fwhminverse" | "fwhm_inverse" => Self::FwhmInverse,
+            "custom" => Self::Custom {
+                snr_pow,
+                fwhm_pow,
+                ecc_pow,
+            },
+            _ => return None,
+        })
+    }
 }
 
 impl Default for WeightFormula {

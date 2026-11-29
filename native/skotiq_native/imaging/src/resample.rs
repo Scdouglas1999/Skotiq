@@ -23,6 +23,29 @@ pub enum Interpolator {
 }
 
 impl Interpolator {
+    /// Every kernel, in the order the app lists them.
+    pub const ALL: [Self; 3] = [Self::Bilinear, Self::CatmullRom, Self::Lanczos3];
+
+    /// The word a request names this kernel by.
+    pub const fn as_wire(self) -> &'static str {
+        match self {
+            Self::Bilinear => "bilinear",
+            Self::CatmullRom => "catmullRom",
+            Self::Lanczos3 => "lanczos3",
+        }
+    }
+
+    /// The kernel `token` names, ignoring case and surrounding space, with
+    /// the short and separated spellings requests also use.
+    pub fn from_wire(token: &str) -> Option<Self> {
+        Some(match token.trim().to_ascii_lowercase().as_str() {
+            "bilinear" | "linear" => Self::Bilinear,
+            "catmullrom" | "catmull_rom" | "catmull-rom" | "catmull" => Self::CatmullRom,
+            "lanczos3" | "lanczos" => Self::Lanczos3,
+            _ => return None,
+        })
+    }
+
     /// Half-width of the kernel: taps span `[-radius + 1, radius]` around the
     /// floor of the sample position.
     fn radius(self) -> i64 {

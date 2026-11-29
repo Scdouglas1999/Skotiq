@@ -103,7 +103,7 @@ impl FailureChain {
             ExecutorEvent::NodeCompleted {
                 id,
                 status: NodeStatus::Success,
-            } if !id.starts_with("trigger:") => {
+            } if !id.starts_with(crate::triggers::TRIGGER_NODE_ID_PREFIX) => {
                 self.since_carried_on = self.links.len();
             }
             _ => {}

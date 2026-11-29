@@ -60,6 +60,28 @@ pub enum TransformKind {
     Homography,
 }
 
+impl TransformKind {
+    /// Every transform family, in the order the app lists them.
+    pub const ALL: [Self; 3] = [Self::Similarity, Self::Affine, Self::Homography];
+
+    /// The word a request and a reply name this family by.
+    pub const fn as_wire(self) -> &'static str {
+        match self {
+            Self::Similarity => "similarity",
+            Self::Affine => "affine",
+            Self::Homography => "homography",
+        }
+    }
+
+    /// The family `token` names, ignoring case and surrounding space.
+    pub fn from_wire(token: &str) -> Option<Self> {
+        let token = token.trim();
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.as_wire().eq_ignore_ascii_case(token))
+    }
+}
+
 /// A fitted 2-D coordinate transform mapping *source* (frame B) pixel
 /// coordinates to *reference* (frame A) pixel coordinates.
 ///
@@ -77,6 +99,34 @@ pub struct TransformModel {
 }
 
 impl TransformModel {
+    /// The matrix flattened row by row, `[m00, m01, m02, m10, …, m22]`: the
+    /// shape requests and replies carry a transform in.
+    pub fn to_row_major(&self) -> [f64; 9] {
+        let m = &self.matrix;
+        [
+            m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2],
+        ]
+    }
+
+    /// The transform a row-major 9-element matrix states. The family is not
+    /// carried, so it reads as [`TransformKind::Homography`], the one whose
+    /// bottom row is unconstrained.
+    pub fn from_row_major(m: &[f64]) -> Result<Self, String> {
+        if m.len() != 9 {
+            return Err(format!(
+                "transform must be a row-major 3x3 (9 elements), got {}",
+                m.len()
+            ));
+        }
+        if !m.iter().all(|v| v.is_finite()) {
+            return Err("transform contains a non-finite element".to_string());
+        }
+        Ok(Self {
+            matrix: [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]],
+            kind: TransformKind::Homography,
+        })
+    }
+
     pub fn identity() -> Self {
         Self {
             matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],

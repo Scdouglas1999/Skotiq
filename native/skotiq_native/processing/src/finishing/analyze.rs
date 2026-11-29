@@ -40,52 +40,6 @@ use std::path::Path;
 
 // analyze_night — marginal-SNR optimizer
 
-/// One per-sub quality descriptor (mirrors
-/// [`skotiq_imaging::frame_weighting::FrameQuality`]). `eccentricity` is
-/// optional: omit it (or pass `null`) when too few reliable stars were available
-/// to measure it honestly — the optimizer treats a missing value as neutral.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-struct FrameQualityArgs {
-    /// Robust per-pixel noise σ (ADU).
-    noise: f64,
-    /// Sky-background level (ADU).
-    background: f64,
-    /// Frame signal-to-noise proxy.
-    snr: f64,
-    /// Median star FWHM (px); `0.0` when no stars were measurable.
-    fwhm: f64,
-    /// Median star eccentricity (0 = round, →1 = trailed), or `null`.
-    eccentricity: Option<f64>,
-    star_count: u32,
-}
-
-impl Default for FrameQualityArgs {
-    fn default() -> Self {
-        Self {
-            noise: 0.0,
-            background: 0.0,
-            snr: 0.0,
-            fwhm: 0.0,
-            eccentricity: None,
-            star_count: 0,
-        }
-    }
-}
-
-impl From<&FrameQualityArgs> for FrameQuality {
-    fn from(a: &FrameQualityArgs) -> Self {
-        FrameQuality {
-            noise: a.noise,
-            background: a.background,
-            snr: a.snr,
-            fwhm: a.fwhm,
-            eccentricity: a.eccentricity,
-            star_count: a.star_count,
-        }
-    }
-}
-
 /// Optimizer tunables (subset of [`OptimizerConfig`]). Each unset field keeps
 /// the production default (`aggressiveness = 0.7`, `min_keep = 1`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -104,7 +58,7 @@ struct OptimizerArgs {
 #[serde(default, rename_all = "camelCase")]
 struct AnalyzeNightArgs {
     /// Per-sub quality descriptors.
-    qualities: Vec<FrameQualityArgs>,
+    qualities: Vec<FrameQuality>,
     /// Per-sub integration weights, aligned to `qualities`. Must match length.
     weights: Vec<f64>,
     /// Per-sub exposure seconds, aligned to `qualities`. May be shorter (missing
@@ -165,7 +119,7 @@ pub fn analyze_night(args_json: String) -> Result<String, String> {
 }
 
 fn analyze_night_impl(args: AnalyzeNightArgs) -> Result<AnalyzeNightResult, String> {
-    let qualities: Vec<FrameQuality> = args.qualities.iter().map(FrameQuality::from).collect();
+    let qualities = args.qualities;
 
     let cfg = {
         let mut c = OptimizerConfig::default();
