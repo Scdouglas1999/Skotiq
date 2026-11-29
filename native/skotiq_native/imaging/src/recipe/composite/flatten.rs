@@ -441,7 +441,8 @@ fn least_squares(samples: &[&(f64, f64, f64)], terms: &[(u32, u32)]) -> Option<V
             }
         }
     }
-    crate::numeric::solve_dense(ata, atb, 1e-12).filter(|x| x.iter().all(|v| v.is_finite()))
+    skotiq_frame_codec::linear::solve_dense(ata, atb, 1e-12)
+        .filter(|x| x.iter().all(|v| v.is_finite()))
 }
 
 fn surface_range(surface: &Surface, width: usize, height: usize) -> (f64, f64) {

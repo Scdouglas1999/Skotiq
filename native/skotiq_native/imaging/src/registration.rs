@@ -36,10 +36,11 @@
 //!
 //! The public entry point is [`register_frame`].
 
-use crate::numeric::{det3, solve_dense};
+use crate::numeric::det3;
 pub use crate::resample::{kernel_inside, Interpolator};
 use crate::{detect_stars, DetectedStar, ImageData, PixelType, StarDetectionConfig};
 use rayon::prelude::*;
+use skotiq_frame_codec::linear::solve_dense;
 
 /// Which transform family to fit between the two frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -59,10 +59,10 @@ use thiserror::Error;
 use crate::normalization::{
     estimate_normalization, CoverageMask, NormEstimator, NormalizationConfig,
 };
-use crate::numeric::solve_dense;
 use crate::resample::Interpolator;
 use crate::robust_stats::median_in_place;
 use crate::{ImageData, SipWcs};
+use skotiq_frame_codec::linear::solve_dense;
 
 /// Hard upper bound on the output canvas in pixels (per channel-plane). At
 /// ~400 megapixels a single F32 plane is 1.6 GB; beyond this the caller almost
