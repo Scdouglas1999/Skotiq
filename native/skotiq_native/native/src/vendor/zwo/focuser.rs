@@ -249,7 +249,7 @@ impl DeviceDriver for ZwoFocuser {
         check_eaf_error(result)?;
 
         self.max_position = info.max_step;
-        self.name = safe_cstr_to_string(info.name.as_ptr(), 64);
+        self.name = c_text(&info.name);
 
         self.step_size_um = crate::quirks::get_focuser_step_size_um(&Vendor::Zwo, &self.name);
         if self.step_size_um.is_none() {
@@ -492,23 +492,9 @@ pub fn get_eaf_sdk_status() -> (bool, String) {
     }
 }
 
-pub(crate) fn sdk_static_cstr(ptr: *const c_char) -> Option<String> {
-    if ptr.is_null() {
-        return None;
-    }
-
-    // SAFETY: vendor SDK version functions return pointers to static,
-    // NUL-terminated strings owned by the loaded SDK library.
-    let value = unsafe { CStr::from_ptr(ptr) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!value.is_empty()).then_some(value)
-}
-
 pub(crate) fn eaf_sdk_version_from_sdk(sdk: &EafSdk) -> Option<String> {
     // SAFETY: EAFGetSDKVersion takes no arguments and returns a static C string.
-    sdk_static_cstr(unsafe { (sdk.get_sdk_version)() })
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
         .map(|version| format!("ZWO EAF SDK v{version}"))
 }
 
@@ -606,7 +592,7 @@ pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverE
                 let _ = unsafe { (sdk.close)(id) };
                 continue;
             }
-            let name = safe_cstr_to_string(info.name.as_ptr(), 64);
+            let name = c_text(&info.name);
 
             // Try to get serial number (must be done before close)
             // SAFETY: EAFSerialNumber is `#[repr(C)]` POD (just `id: [u8; 8]`); zeroed is valid.

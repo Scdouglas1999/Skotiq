@@ -24,11 +24,7 @@ pub(crate) unsafe fn gphoto2_version_from_array(versions: *const *const c_char) 
     }
 
     // SAFETY: libgphoto2 returns static, NUL-terminated version strings.
-    let version = unsafe { CStr::from_ptr(first) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!version.is_empty()).then_some(format!("libgphoto2 v{version}"))
+    unsafe { c_static_text(first) }.map(|version| format!("libgphoto2 v{version}"))
 }
 
 pub(crate) fn sdk_version_from_sdk(sdk: &GPhoto2Sdk) -> Option<String> {

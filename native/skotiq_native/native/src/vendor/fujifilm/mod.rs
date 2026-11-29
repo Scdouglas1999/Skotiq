@@ -77,6 +77,8 @@ use live_view::LiveViewDemand;
 #[cfg(target_os = "windows")]
 use crate::camera_core::{CameraCore, FrameRead, SdkHandle};
 #[cfg(target_os = "windows")]
+use crate::utils::c_text;
+#[cfg(target_os = "windows")]
 use async_trait::async_trait;
 #[cfg(target_os = "windows")]
 pub use camera::*;

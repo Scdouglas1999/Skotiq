@@ -37,7 +37,7 @@ pub async fn discover_devices() -> Result<Vec<PlayerOneCameraInfo>, DriverError>
 
         if result == 0 {
             // Fixed-size fields; userCustomID holds up to 16 bytes with no room for a NUL.
-            let text = |field: &[c_char]| safe_cstr_to_string(field.as_ptr(), field.len());
+            let text = |field: &[c_char]| c_text(field);
             let present = |value: String| (!value.trim().is_empty()).then_some(value);
             let name = text(&info.camera_model_name);
             let serial_number = present(text(&info.sn));

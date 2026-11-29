@@ -21,13 +21,13 @@
 #![allow(clippy::unnecessary_cast)]
 
 use crate::buffer_pool::global_u8_pool;
-use crate::utils::{calculate_buffer_size_i32, safe_cstr_to_string, CleanupGuard};
+use crate::utils::{c_static_text, c_text, calculate_buffer_size_i32, CleanupGuard};
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_long, c_uchar, CStr};
+use std::ffi::{c_char, c_int, c_long, c_uchar};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 

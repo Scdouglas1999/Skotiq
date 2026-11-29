@@ -536,10 +536,7 @@ impl CameraDriver for QhyCamera {
             let result =
                 unsafe { (sdk.get_qhyccd_read_mode_name)(handle, i, name_buf.as_mut_ptr()) };
             if result == QHYCCD_SUCCESS {
-                // SAFETY: the SDK wrote a NUL-terminated name.
-                let name = unsafe { CStr::from_ptr(name_buf.as_ptr()) }
-                    .to_string_lossy()
-                    .to_string();
+                let name = c_text(&name_buf);
                 modes.push(ReadoutMode {
                     // QHY cameras have at most 8 read modes (MAX_READMODE_NUMBER).
                     index: i as i32,

@@ -256,27 +256,9 @@ pub(crate) fn check_poa_pw_error(code: c_int, operation: &str) -> Result<(), Dri
     }
 }
 
-pub(crate) fn pw_cstr<const N: usize>(value: &[c_char; N]) -> String {
-    safe_cstr_to_string(value.as_ptr(), N)
-}
-
-pub(crate) fn player_one_static_cstr(ptr: *const c_char) -> Option<String> {
-    if ptr.is_null() {
-        return None;
-    }
-
-    // SAFETY: Player One version functions return static, NUL-terminated C strings
-    // owned by the loaded SDK library.
-    let value = unsafe { CStr::from_ptr(ptr) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!value.is_empty()).then_some(value)
-}
-
 pub(crate) fn pw_sdk_version_from_sdk(sdk: &PoaPwSdk) -> Option<String> {
     // SAFETY: POAGetPWSDKVer takes no arguments and returns a static C string.
-    player_one_static_cstr(unsafe { (sdk.get_sdk_version)() })
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
         .map(|version| format!("Player One PW SDK v{version}"))
 }
 
@@ -287,6 +269,5 @@ pub fn is_pw_sdk_available() -> bool {
 pub(crate) fn camera_sdk_version_from_sdk(sdk: &PoaSdk) -> Option<String> {
     let get_sdk_version = sdk.get_sdk_version?;
     // SAFETY: POAGetSDKVersion takes no arguments and returns a static C string.
-    player_one_static_cstr(unsafe { get_sdk_version() })
-        .map(|version| format!("Player One SDK v{version}"))
+    unsafe { c_static_text(get_sdk_version()) }.map(|version| format!("Player One SDK v{version}"))
 }

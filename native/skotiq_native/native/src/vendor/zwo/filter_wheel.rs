@@ -310,7 +310,7 @@ impl DeviceDriver for ZwoFilterWheel {
         let info = read_property(&sdk, self.filterwheel_id).await?;
 
         self.slot_count = info.slot_num;
-        self.name = safe_cstr_to_string(info.name.as_ptr(), 64);
+        self.name = c_text(&info.name);
 
         self.filter_names = (0..self.slot_count)
             .map(skotiq_device::default_filter_name)
@@ -542,7 +542,7 @@ pub fn get_efw_sdk_status() -> (bool, String) {
 
 pub(crate) fn efw_sdk_version_from_sdk(sdk: &EfwSdk) -> Option<String> {
     // SAFETY: EFWGetSDKVersion takes no arguments and returns a static C string.
-    sdk_static_cstr(unsafe { (sdk.get_sdk_version)() })
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
         .map(|version| format!("ZWO EFW SDK v{version}"))
 }
 
@@ -636,7 +636,7 @@ pub async fn discover_filter_wheels() -> Result<Vec<ZwoFilterWheelDiscoveryInfo>
                     continue;
                 }
             };
-            let name = safe_cstr_to_string(info.name.as_ptr(), 64);
+            let name = c_text(&info.name);
             let slot_count = info.slot_num;
 
             // Try to get serial number (must be done before close)

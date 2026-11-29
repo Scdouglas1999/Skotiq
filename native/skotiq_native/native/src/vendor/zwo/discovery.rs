@@ -40,7 +40,7 @@ pub fn get_sdk_status() -> (bool, String) {
 
 pub(crate) fn asi_sdk_version_from_sdk(sdk: &AsiSdk) -> Option<String> {
     // SAFETY: ASIGetSDKVersion takes no arguments and returns a static C string.
-    sdk_static_cstr(unsafe { (sdk.get_sdk_version)() })
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
         .map(|version| format!("ZWO ASI SDK v{version}"))
 }
 
@@ -224,7 +224,7 @@ fn discover_devices_locked(
         let result = unsafe { (sdk.get_camera_property)(&mut info, i) };
 
         if result == 0 {
-            let name = safe_cstr_to_string(info.name.as_ptr(), 64);
+            let name = c_text(&info.name);
             tracing::info!(
                 "Found ZWO camera: {} (ID: {}, index: {})",
                 name,

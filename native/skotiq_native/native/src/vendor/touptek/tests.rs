@@ -364,9 +364,11 @@ fn the_sdk_version_is_read_in_the_sdks_character_type() {
         .bytes()
         .map(|byte| byte as OgmacamChar)
         .collect();
+    // SAFETY: `text` is NUL-terminated and outlives the call.
     assert_eq!(
-        touptek_static_str(text.as_ptr()).as_deref(),
+        unsafe { touptek_static_str(text.as_ptr()) }.as_deref(),
         Some("60.33015.20261024")
     );
-    assert_eq!(touptek_static_str(std::ptr::null()), None);
+    // SAFETY: a null pointer is allowed.
+    assert_eq!(unsafe { touptek_static_str(std::ptr::null()) }, None);
 }

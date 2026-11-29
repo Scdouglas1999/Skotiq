@@ -39,9 +39,7 @@ pub(crate) fn touptek_device_string(value: &[OgmacamChar; 64]) -> String {
 
 #[cfg(not(windows))]
 pub(crate) fn touptek_device_string(value: &[OgmacamChar; 64]) -> String {
-    let len = value.iter().position(|&c| c == 0).unwrap_or(value.len());
-    let bytes: Vec<u8> = value[..len].iter().map(|&c| c as u8).collect();
-    String::from_utf8_lossy(&bytes).into_owned()
+    c_text(value)
 }
 
 pub(crate) fn enumerate_brand_devices_from_sdk(

@@ -74,14 +74,14 @@ pub(crate) async fn list_cameras(
             if !cam.b_valid {
                 return None;
             }
-            let name = cstr_to_string(&cam.str_product);
-            let serial = cstr_to_string(&cam.str_serial_no);
+            let name = c_text(&cam.str_product);
+            let serial = c_text(&cam.str_serial_no);
             Some(FujifilmDeviceInfo {
                 model: FujifilmModel::from_product_name(&name),
                 name,
                 serial_number: (!serial.is_empty()).then_some(serial),
                 firmware_version: None,
-                connection_type: cstr_to_string(&cam.str_framework),
+                connection_type: c_text(&cam.str_framework),
             })
         })
         .collect())

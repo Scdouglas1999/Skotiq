@@ -266,18 +266,6 @@ pub(crate) fn discovered_efw_serials() -> &'static Mutex<HashMap<c_int, String>>
     DISCOVERED_EFW_SERIALS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// A NUL-terminated string the SDK wrote into a buffer or struct field. An
-/// empty string is no answer.
-pub(crate) fn c_text(buffer: &[c_char]) -> Option<String> {
-    let bytes: Vec<u8> = buffer
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u8)
-        .collect();
-    let text = String::from_utf8_lossy(&bytes).trim().to_string();
-    (!text.is_empty()).then_some(text)
-}
-
 /// The camera at a device index: its name and USB serial, or `None` when the
 /// index holds no camera now.
 ///
@@ -294,14 +282,14 @@ pub(crate) fn camera_at(sdk: &AtikSdk, index: c_int) -> Option<(String, Option<S
     let mut name_buf = [0 as c_char; 100];
     // SAFETY: the SDK writes at most 100 bytes into the buffer (AtikCameras.h).
     let name = if unsafe { (sdk.device_name)(index, name_buf.as_mut_ptr()) } != 0 {
-        c_text(&name_buf)
+        c_text_present(&name_buf)
     } else {
         None
     };
     let mut serial_buf = [0 as c_char; 100];
     // SAFETY: as for the name.
     let serial = if unsafe { (sdk.device_serial)(index, serial_buf.as_mut_ptr()) } != 0 {
-        c_text(&serial_buf)
+        c_text_present(&serial_buf)
     } else {
         None
     };
@@ -362,7 +350,7 @@ pub(crate) fn efw_at(efw: &EfwApi, index: c_int) -> Option<(c_int, Option<String
         );
         return None;
     }
-    Some((efw_type, c_text(&serial_buf)))
+    Some((efw_type, c_text_present(&serial_buf)))
 }
 
 /// The index an external filter wheel has now, found by serial when it has one.

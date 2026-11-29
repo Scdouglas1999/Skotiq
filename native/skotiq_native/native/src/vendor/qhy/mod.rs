@@ -22,11 +22,12 @@
 //! 5. **Quirks Integration**: Discovery respects quirks from the vendor database
 
 use crate::buffer_pool::global_u8_pool;
+use crate::utils::c_text;
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
-use std::ffi::{c_char, c_double, c_int, c_uint, c_void, CStr, CString};
+use std::ffi::{c_char, c_double, c_int, c_uint, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

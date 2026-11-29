@@ -304,10 +304,7 @@ fn read_text(fill: impl FnOnce(*mut c_char, usize) -> bool) -> Option<String> {
     if !fill(buffer.as_mut_ptr(), buffer.len()) {
         return None;
     }
-    buffer[buffer.len() - 1] = 0;
-    // SAFETY: the buffer is zero-initialized and its last byte is NUL.
-    let text = unsafe { std::ffi::CStr::from_ptr(buffer.as_ptr()) };
-    Some(text.to_string_lossy().trim().to_string())
+    Some(c_text(&buffer[..buffer.len() - 1]).trim().to_string())
 }
 
 /// The Windows drivers return INVALID_HANDLE_VALUE when a camera cannot be

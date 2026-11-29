@@ -221,7 +221,7 @@ impl ZwoCamera {
 
     pub(crate) fn camera_name(&self) -> String {
         if let Some(info) = &self.camera_info {
-            safe_cstr_to_string(info.name.as_ptr(), 64)
+            c_text(&info.name)
         } else {
             format!("ZWO Camera {}", self.camera_id)
         }

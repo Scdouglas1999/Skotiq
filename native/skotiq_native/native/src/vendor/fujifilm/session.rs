@@ -194,10 +194,10 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
     }
 
     let mut info = XsdkDeviceInformation::default();
-    // SAFETY: `handle` was just opened; `&mut info` is a valid stack out-pointer to a `#[repr(C, packed)]` XsdkDeviceInformation that the SDK fills. `cstr_to_string` reads its packed [c_char; N] fields through slice references (no misaligned pointer reads).
+    // SAFETY: `handle` was just opened; `&mut info` is a valid stack out-pointer to a `#[repr(C, packed)]` XsdkDeviceInformation that the SDK fills. `c_text` reads its packed [c_char; N] fields through slice references (no misaligned pointer reads).
     unsafe { (sdk.get_device_info)(handle.0, &mut info) };
-    let serial = cstr_to_string(&info.str_serial_no);
-    let product = cstr_to_string(&info.str_product);
+    let serial = c_text(&info.str_serial_no);
+    let product = c_text(&info.str_product);
     // Compared field by field: either record may leave the serial empty, and
     // a product name never matches a serial number.
     let other_body = match (
@@ -225,6 +225,6 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
     Ok(Opened {
         handle: handle.0,
         product,
-        firmware: cstr_to_string(&info.str_firmware),
+        firmware: c_text(&info.str_firmware),
     })
 }

@@ -359,12 +359,7 @@ impl QhyCamera {
         {
             return None;
         }
-        Some(
-            // SAFETY: the SDK wrote a NUL-terminated name.
-            unsafe { CStr::from_ptr(name.as_ptr()) }
-                .to_string_lossy()
-                .into_owned(),
-        )
+        Some(c_text(&name))
     }
 
     /// Put the camera's binning and readout window where `bin` and `subframe`

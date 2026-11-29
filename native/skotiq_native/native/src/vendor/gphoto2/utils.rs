@@ -1,17 +1,5 @@
 //! Utility helpers shared by the gPhoto2 driver.
 
-use super::*;
-
-/// Convert a fixed-size c_char array to a Rust String.
-pub(crate) fn cstr_from_array(arr: &[c_char]) -> String {
-    let bytes: Vec<u8> = arr.iter().map(|&c| c as u8).collect();
-    // Why: no NUL terminator → the whole fixed-size
-    // array is the string (this happens for C arrays that are completely
-    // full). `bytes.len()` is the correct upper bound for the slice.
-    let null_pos = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..null_pos]).to_string()
-}
-
 /// Sanitize a camera model name into a safe ID component.
 pub(crate) fn sanitize_id(model: &str) -> String {
     model
