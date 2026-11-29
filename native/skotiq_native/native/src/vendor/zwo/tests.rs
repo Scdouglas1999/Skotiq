@@ -386,3 +386,45 @@ fn the_rig_errors_after_a_usb_drop_mean_a_broken_session() {
         "Failed to download image: Injected simulator fault: the driver reported a failure"
     ));
 }
+
+/// Each ASI error code reads as the failure the SDK header names, in the
+/// words recorded sessions and the broken-session check know.
+#[test]
+fn asi_error_codes_read_as_the_header_names_them() {
+    let texts = [
+        (3, "SDK error: ASI_ERROR_INVALID_CONTROL_TYPE: Invalid control type"),
+        (6, "SDK error: ASI_ERROR_INVALID_PATH: Cannot find file path"),
+        (7, "SDK error: ASI_ERROR_INVALID_FILEFORMAT: Invalid file format"),
+        (8, "SDK error: ASI_ERROR_INVALID_SIZE: Invalid video format size"),
+        (9, "SDK error: ASI_ERROR_INVALID_IMGTYPE: Unsupported image format"),
+        (10, "SDK error: ASI_ERROR_OUTOF_BOUNDARY: Start position out of boundary"),
+        (11, "Operation timeout: ASI_ERROR_TIMEOUT: Operation timed out"),
+        (12, "SDK error: ASI_ERROR_INVALID_SEQUENCE: Invalid operation sequence - stop capture first"),
+        (13, "SDK error: ASI_ERROR_BUFFER_TOO_SMALL: Buffer size is too small"),
+        (14, "SDK error: ASI_ERROR_VIDEO_MODE_ACTIVE: Camera is in video mode - may be in use by another application"),
+        (15, "SDK error: ASI_ERROR_EXPOSURE_IN_PROGRESS: Exposure in progress"),
+        (16, "SDK error: ASI_ERROR_GENERAL_ERROR: General error - camera may be in use by another application (NINA, SharpCap, etc.)"),
+        (17, "SDK error: ASI_ERROR_INVALID_MODE: Invalid mode"),
+        (18, "SDK error: ASI_ERROR_GPS_NOT_SUPPORTED: Camera does not support GPS"),
+        (23, "SDK error: Unknown ASI error code: 23"),
+        (-1, "SDK error: Unknown ASI error code: -1"),
+    ];
+    for (code, text) in texts {
+        assert_eq!(
+            check_asi_error(code).unwrap_err().to_string(),
+            text,
+            "{code}"
+        );
+    }
+    assert!(check_asi_error(0).is_ok());
+    assert_eq!(
+        check_asi_error(1).unwrap_err().to_string(),
+        "Invalid device: ASI_ERROR_INVALID_INDEX: No camera connected or camera index out of bounds"
+    );
+    assert_eq!(
+        check_asi_error(2).unwrap_err().to_string(),
+        "Invalid device: ASI_ERROR_INVALID_ID: Invalid camera ID - camera may have been disconnected"
+    );
+    assert!(matches!(check_asi_error(4), Err(DriverError::NotConnected)));
+    assert!(matches!(check_asi_error(5), Err(DriverError::Disconnected)));
+}

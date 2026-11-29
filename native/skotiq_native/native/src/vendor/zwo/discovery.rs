@@ -243,36 +243,16 @@ fn discover_devices_locked(
             });
         } else {
             failed_count += 1;
-            let error_desc = match result {
-                1 => "INVALID_INDEX - camera may be in use by another application",
-                2 => "INVALID_ID",
-                3 => "INVALID_CONTROL_TYPE",
-                4 => "CAMERA_CLOSED",
-                5 => "CAMERA_REMOVED - camera was disconnected",
-                6 => "INVALID_PATH",
-                7 => "INVALID_FILEFORMAT",
-                8 => "INVALID_SIZE",
-                9 => "INVALID_IMGTYPE",
-                10 => "OUTOF_BOUNDARY",
-                11 => "TIMEOUT",
-                12 => "INVALID_SEQUENCE",
-                13 => "BUFFER_TOO_SMALL",
-                14 => "VIDEO_MODE_ACTIVE",
-                15 => "EXPOSURE_IN_PROGRESS",
-                16 => "GENERAL_ERROR - camera may be in use by another application",
-                17 => "INVALID_MODE",
-                18 => "GPS_NOT_SUPPORTED",
-                19 => "GPS_VER_ERROR",
-                20 => "GPS_FPGA_ERROR",
-                21 => "GPS_DATA_ERROR",
-                22 => "END",
-                _ => "UNKNOWN",
+            let hint = match result {
+                1 | 16 => " - camera may be in use by another application",
+                _ => "",
             };
             tracing::warn!(
-                "Failed to query camera index {}: ASI error {} ({})",
+                "Failed to query camera index {}: ASI error {} ({}{})",
                 i,
                 result,
-                error_desc
+                asi_error_words(result),
+                hint
             );
         }
     }
