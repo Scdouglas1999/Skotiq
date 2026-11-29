@@ -10,8 +10,8 @@
 use crate::vendor::lx200::Lx200MountType;
 use crate::vendor::serial_link::sanitize_port_name;
 use skotiq_device::{
-    CameraDriver, DeviceKind, DriverError, FilterWheelDriver, FocuserDriver, MountDriver,
-    SiteSource, Vendor,
+    CameraDriver, CoverCalibratorDriver, DeviceKind, DriverError, FilterWheelDriver, FocuserDriver,
+    MountDriver, SiteSource, SwitchDriver, Vendor,
 };
 use std::future::Future;
 use std::pin::Pin;
@@ -41,8 +41,12 @@ pub struct Found {
 pub enum Discover {
     /// Ask the vendor SDK.
     Sdk(DiscoverFn),
-    /// Probe the serial ports.
+    /// Probe the serial ports with mount protocol commands.
     SerialPorts(SerialDiscoverFn),
+    /// Ask the serial ports a device's identity question only, on the USB
+    /// bridges the device uses. Runs before the mount scans, which then
+    /// leave the ports it found alone.
+    SerialIdentity(SerialDiscoverFn),
     /// Reported by another family's scan.
     ByAnotherFamily,
     /// The vendor SDK does not exist for this operating system.
@@ -69,7 +73,24 @@ pub enum NativeHandle {
     Mount(Box<dyn MountDriver + Send + Sync>),
     Focuser(Box<dyn FocuserDriver + Send + Sync>),
     FilterWheel(Box<dyn FilterWheelDriver + Send + Sync>),
+    CoverCalibrator(std::sync::Arc<dyn NativeCoverCalibrator>),
+    Switch(std::sync::Arc<dyn NativeSwitch>),
 }
+
+/// How an accessory driver of this crate is connected before it is held.
+/// The accessory traits close and probe a device but do not open one.
+#[async_trait::async_trait]
+pub trait NativeAccessory: Send + Sync {
+    /// Opens the device and reads its state. Sends no command that moves,
+    /// lights or powers anything.
+    async fn connect(&self) -> Result<(), DriverError>;
+}
+
+pub trait NativeCoverCalibrator: NativeAccessory + CoverCalibratorDriver {}
+impl<T: NativeAccessory + CoverCalibratorDriver> NativeCoverCalibrator for T {}
+
+pub trait NativeSwitch: NativeAccessory + SwitchDriver {}
+impl<T: NativeAccessory + SwitchDriver> NativeSwitch for T {}
 
 /// The address in a device id does not name a device of this family. The
 /// text is shown to the user as is.
@@ -119,6 +140,19 @@ impl Family {
 
     pub fn device_id(&self, address: &str) -> String {
         format!("{}:{}:{}", ID_PREFIX, self.token(), address)
+    }
+
+    /// Whether the family's devices are reached over a serial port, whose
+    /// name is then the first segment of the address: every mount and the
+    /// Gemini accessories.
+    pub fn reached_over_serial(&self) -> bool {
+        self.kind == DeviceKind::Mount || self.found_by_identity_scan()
+    }
+
+    /// Whether the family's devices are found by an identity-only scan
+    /// ([`Discover::SerialIdentity`]), directly or by another family's.
+    pub fn found_by_identity_scan(&self) -> bool {
+        self.base == "gemini"
     }
 
     fn answers_to(&self, token: &str) -> bool {
@@ -183,9 +217,12 @@ pub fn family_of_id(id: &str) -> Option<(&'static Family, &str)> {
 /// guider) are served by the camera family of the same token.
 pub fn family(token: &str, kind: DeviceKind) -> Option<&'static Family> {
     let wanted = match kind {
-        DeviceKind::Camera | DeviceKind::Mount | DeviceKind::Focuser | DeviceKind::FilterWheel => {
-            kind
-        }
+        DeviceKind::Camera
+        | DeviceKind::Mount
+        | DeviceKind::Focuser
+        | DeviceKind::FilterWheel
+        | DeviceKind::CoverCalibrator
+        | DeviceKind::Switch => kind,
         _ => DeviceKind::Camera,
     };
     FAMILIES
@@ -1028,7 +1065,94 @@ pub static FAMILIES: &[Family] = &[
         discover: Discover::ByAnotherFamily,
         open: Open::Now(|r| open_lx200(r, Lx200MountType::TenMicron)),
     },
+    Family {
+        base: "gemini",
+        subtype: Some("focuser"),
+        aliases: &[],
+        kind: DeviceKind::Focuser,
+        vendor: crate::vendor::gemini::vendor,
+        label: "Gemini",
+        subtype_label: Some("Focuser"),
+        noun: "Gemini focuser",
+        sdk_present: None,
+        discover: Discover::SerialIdentity(|ports_in_use| {
+            Box::pin(async { gemini_found(ports_in_use).await })
+        }),
+        open: Open::Now(|r| {
+            let (port, _) = port_and_baud(r.address)?;
+            Ok(NativeHandle::Focuser(Box::new(
+                crate::vendor::gemini::GeminiFocuser::new(
+                    format!("{ID_PREFIX}:gemini_focuser:{}", r.address),
+                    r.name.to_string(),
+                    port,
+                ),
+            )))
+        }),
+    },
+    Family {
+        base: "gemini",
+        subtype: Some("panel"),
+        aliases: &[],
+        kind: DeviceKind::CoverCalibrator,
+        vendor: crate::vendor::gemini::vendor,
+        label: "Gemini",
+        subtype_label: Some("Flat Panel"),
+        noun: "Gemini flat panel",
+        sdk_present: None,
+        // The focuser's scan finds the panels too.
+        discover: Discover::ByAnotherFamily,
+        open: Open::Now(|r| {
+            let (port, _) = port_and_baud(r.address)?;
+            Ok(NativeHandle::CoverCalibrator(std::sync::Arc::new(
+                crate::vendor::gemini::GeminiFlatPanel::new(r.name.to_string(), port),
+            )))
+        }),
+    },
+    Family {
+        base: "gemini",
+        subtype: Some("hub"),
+        aliases: &[],
+        kind: DeviceKind::Switch,
+        vendor: crate::vendor::gemini::vendor,
+        label: "Gemini",
+        subtype_label: Some("Power Hub"),
+        noun: "Gemini power hub",
+        sdk_present: None,
+        // The focuser's scan finds the hubs too.
+        discover: Discover::ByAnotherFamily,
+        open: Open::Now(|r| {
+            let (port, _) = port_and_baud(r.address)?;
+            Ok(NativeHandle::Switch(std::sync::Arc::new(
+                crate::vendor::gemini::GeminiPowerHub::new(r.name.to_string(), port),
+            )))
+        }),
+    },
 ];
+
+/// One scan finds every Gemini device; each is reported under its own
+/// family.
+async fn gemini_found(ports_in_use: Vec<String>) -> Result<Vec<Found>, DriverError> {
+    use crate::vendor::gemini::GeminiKind;
+    Ok(crate::vendor::gemini::discover(ports_in_use)
+        .await?
+        .into_iter()
+        .map(|d| {
+            let (kind, subtype) = match d.kind {
+                GeminiKind::Focuser => (DeviceKind::Focuser, "focuser"),
+                GeminiKind::FlatPanel(_) => (DeviceKind::CoverCalibrator, "panel"),
+                GeminiKind::PowerHub => (DeviceKind::Switch, "hub"),
+            };
+            let family = FAMILIES
+                .iter()
+                .find(|f| f.kind == kind && f.base == "gemini" && f.subtype == Some(subtype))
+                .expect("every Gemini device has a catalog row");
+            Found {
+                family: Some(family),
+                ..serial_found(&d.port, d.baud_rate, d.name, d.firmware)
+            }
+        })
+        .collect())
+}
 
 /// The Fujifilm X Acquire SDK ships for Windows only.
 #[cfg(not(target_os = "windows"))]
@@ -1178,6 +1302,9 @@ mod tests {
             "native:pegasus:0",
             "native:losmandy:0",
             "native:10micron:0",
+            "native:gemini_focuser:0",
+            "native:gemini_panel:0",
+            "native:gemini_hub:0",
         ];
         assert_eq!(ids, expected);
     }

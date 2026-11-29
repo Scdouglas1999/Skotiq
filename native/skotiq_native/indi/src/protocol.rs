@@ -23,6 +23,21 @@ pub mod names {
     pub const DEBUG_LEVEL: &str = "DEBUG_LEVEL";
     pub const DEVICE_PORT: &str = "DEVICE_PORT";
     pub const DEVICE_PORT_SCAN: &str = "DEVICE_PORT_SCAN";
+    pub const CONNECTION_MODE: &str = "CONNECTION_MODE";
+    pub const CONNECTION_TYPE: &str = "CONNECTION_TYPE";
+    pub const USEJOYSTICK: &str = "USEJOYSTICK";
+
+    // Power interface (libindi `PowerInterface`)
+    pub const POWER_CHANNELS: &str = "POWER_CHANNELS";
+    pub const POWER_LABELS: &str = "POWER_LABELS";
+    pub const DEW_CHANNELS: &str = "DEW_CHANNELS";
+    pub const DEW_LABELS: &str = "DEW_LABELS";
+    pub const DEW_DUTY_CYCLES: &str = "DEW_DUTY_CYCLES";
+    pub const USB_PORTS: &str = "USB_PORTS";
+    pub const USB_LABELS: &str = "USB_LABELS";
+    pub const VARIABLE_CHANNELS: &str = "VARIABLE_CHANNELS";
+    pub const VARIABLE_LABELS: &str = "VARIABLE_LABELS";
+    pub const VARIABLE_VOLTAGES: &str = "VARIABLE_VOLTAGES";
     pub const DISCONNECT: &str = "DISCONNECT";
     pub const DRIVER_INFO: &str = "DRIVER_INFO";
     pub const DRIVER_INTERFACE: &str = "DRIVER_INTERFACE";
@@ -149,13 +164,19 @@ pub mod names {
     pub const FOCUS_ABORT_MOTION: &str = "FOCUS_ABORT_MOTION";
     pub const FOCUS_ABSOLUTE_POSITION: &str = "FOCUS_ABSOLUTE_POSITION";
     pub const FOCUS_BACKLASH_STEPS: &str = "FOCUS_BACKLASH_STEPS";
+    /// myFocuserPro2's backlash, one pair per direction.
+    pub const BACKLASH_IN_TOGGLE: &str = "BACKLASH_IN_TOGGLE";
+    pub const BACKLASH_IN_VALUE: &str = "BACKLASH_IN_VALUE";
+    pub const BACKLASH_OUT_TOGGLE: &str = "BACKLASH_OUT_TOGGLE";
+    pub const BACKLASH_OUT_VALUE: &str = "BACKLASH_OUT_VALUE";
+    pub const BACKLASH_STEPS: &str = "Steps";
     pub const FOCUS_BACKLASH_TOGGLE: &str = "FOCUS_BACKLASH_TOGGLE";
     pub const FOCUS_BACKLASH_VALUE: &str = "FOCUS_BACKLASH_VALUE";
-    pub const FOCUS_IN: &str = "FOCUS_IN";
+    pub const FOCUS_INWARD: &str = "FOCUS_INWARD";
     pub const FOCUS_MAX: &str = "FOCUS_MAX";
     pub const FOCUS_MAX_VALUE: &str = "FOCUS_MAX_VALUE";
     pub const FOCUS_MOTION: &str = "FOCUS_MOTION";
-    pub const FOCUS_OUT: &str = "FOCUS_OUT";
+    pub const FOCUS_OUTWARD: &str = "FOCUS_OUTWARD";
     pub const FOCUS_RELATIVE_POSITION: &str = "FOCUS_RELATIVE_POSITION";
     pub const FOCUS_SPEED: &str = "FOCUS_SPEED";
     pub const FOCUS_STEP: &str = "FOCUS_STEP";

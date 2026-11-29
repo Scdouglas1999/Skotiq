@@ -59,8 +59,15 @@ fn is_newer_update(before_ms: Option<u64>, after_ms: Option<u64>) -> bool {
     }
 }
 
-/// How long a driver gets to read a device back as connected or disconnected.
-const DEVICE_CONFIRM_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a driver gets to read a device back as connected. A libindi
+/// driver runs its handshake before it answers CONNECT, and some take more
+/// than ten seconds: the Gemini flat panel driver gives an older firmware's
+/// ping 10 s before it tries the current one, MyFocuserPro2 makes three
+/// attempts a second apart with a 5 s read each.
+const DEVICE_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How long a driver gets to read a device back as disconnected.
+const DEVICE_DISCONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Number element limits (min, max, step)
 #[derive(Debug, Clone, Default)]

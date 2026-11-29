@@ -335,7 +335,7 @@ fn focuser_defs(device: &str) -> String {
             Some("OneOfMany"),
             "Ok",
             "rw",
-            &[("FOCUS_IN", true), ("FOCUS_OUT", false)],
+            &[("FOCUS_INWARD", true), ("FOCUS_OUTWARD", false)],
         ),
         number_def(
             device,
@@ -495,7 +495,7 @@ async fn focuser_results_and_sent_xml() {
 
     rig.record(
         &mut log,
-        "move_relative_with_timeout, inward, driver goes Busy then Ok",
+        "move_relative_with_timeout, outward, driver goes Busy then Ok",
         focuser("FRelOk")
             .move_relative_with_timeout(100, wait)
             .await,
@@ -503,7 +503,7 @@ async fn focuser_results_and_sent_xml() {
     .await;
     rig.record(
         &mut log,
-        "move_relative_with_timeout, outward",
+        "move_relative_with_timeout, inward",
         focuser("FRelOut")
             .move_relative_with_timeout(-50, wait)
             .await,

@@ -1,0 +1,192 @@
+<defTextVector device="Gemini Flatpanel" name="ACTIVE_DEVICES" label="Snoop devices" group="Options" state="Idle" perm="rw" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defText name="ACTIVE_FILTER" label="Filter">
+Filter Simulator
+    </defText>
+</defTextVector>
+<defTextVector device="Gemini Flatpanel" name="ACTIVE_DEVICES" label="Snoop devices" group="Options" state="Idle" perm="rw" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defText name="ACTIVE_FILTER" label="Filter">
+Filter Simulator
+    </defText>
+</defTextVector>
+<defSwitchVector device="Gemini Flatpanel" name="CONNECTION" label="Connection" group="Main Control" state="Ok" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="CONNECT" label="Connect">
+On
+    </defSwitch>
+    <defSwitch name="DISCONNECT" label="Disconnect">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="Gemini Flatpanel" name="DRIVER_INFO" label="Driver Info" group="Connection" state="Idle" perm="ro" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defText name="DRIVER_NAME" label="Name">
+Gemini Flatpanel
+    </defText>
+    <defText name="DRIVER_EXEC" label="Exec">
+indi_gemini_flatpanel
+    </defText>
+    <defText name="DRIVER_VERSION" label="Version">
+1.2
+    </defText>
+    <defText name="DRIVER_INTERFACE" label="Interface">
+34304
+    </defText>
+</defTextVector>
+<defSwitchVector device="Gemini Flatpanel" name="DEBUG" label="Debug" group="Options" state="Ok" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="ENABLE" label="Enable">
+Off
+    </defSwitch>
+    <defSwitch name="DISABLE" label="Disable">
+On
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="SIMULATION" label="Simulation" group="Options" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="ENABLE" label="Enable">
+Off
+    </defSwitch>
+    <defSwitch name="DISABLE" label="Disable">
+On
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="CONFIG_PROCESS" label="Configuration" group="Options" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="CONFIG_LOAD" label="Load">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_SAVE" label="Save">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_DEFAULT" label="Default">
+Off
+    </defSwitch>
+    <defSwitch name="CONFIG_PURGE" label="Purge">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="Gemini Flatpanel" name="POLLING_PERIOD" label="Polling" group="Options" state="Ok" perm="rw" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defNumber name="PERIOD_MS" label="Period (ms)" format="%.f" min="10" max="600000" step="1000">
+1000
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="Gemini Flatpanel" name="CONNECTION_MODE" label="Connection Mode" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="CONNECTION_SERIAL" label="Serial">
+On
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="Gemini Flatpanel" name="DEVICE_PORT" label="Ports" group="Connection" state="Ok" perm="rw" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defText name="PORT" label="Port">
+/dev/ttyUSB0
+    </defText>
+</defTextVector>
+<defSwitchVector device="Gemini Flatpanel" name="DEVICE_BAUD_RATE" label="Baud Rate" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="9600" label="9600">
+On
+    </defSwitch>
+    <defSwitch name="19200" label="19200">
+Off
+    </defSwitch>
+    <defSwitch name="38400" label="38400">
+Off
+    </defSwitch>
+    <defSwitch name="57600" label="57600">
+Off
+    </defSwitch>
+    <defSwitch name="115200" label="115200">
+Off
+    </defSwitch>
+    <defSwitch name="230400" label="230400">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="DEVICE_AUTO_SEARCH" label="Auto Search" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="INDI_ENABLED" label="Enabled">
+Off
+    </defSwitch>
+    <defSwitch name="INDI_DISABLED" label="Disabled">
+On
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="DEVICE_PORT_SCAN" label="Refresh" group="Connection" state="Idle" perm="rw" rule="OneOfMany" timeout="60" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="Scan Ports" label="Scan Ports">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defTextVector device="Gemini Flatpanel" name="STATUS" label="Status" group="Main Control" state="Idle" perm="ro" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defText name="COVER" label="Cover">
+Closed
+    </defText>
+    <defText name="LIGHT" label="Light">
+Off
+    </defText>
+    <defText name="MOTOR" label="Motor">
+Stopped
+    </defText>
+</defTextVector>
+<defTextVector device="Gemini Flatpanel" name="CONFIGURATION" label="Configuration" group="Main Control" state="Idle" perm="ro" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defText name="CONFIGURATION" label="Configuration">
+Ready
+    </defText>
+</defTextVector>
+<defSwitchVector device="Gemini Flatpanel" name="BEEP" label="Beep" group="Main Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="BEEP_OFF" label="Off">
+On
+    </defSwitch>
+    <defSwitch name="BEEP_ON" label="On">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="CONFIGURE" label="Configure" group="Motion Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="CONFIGURE" label="Configure">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="CLOSE_LIMIT" label="Close position" group="Motion Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="45" label="-45">
+Off
+    </defSwitch>
+    <defSwitch name="10" label="-10">
+Off
+    </defSwitch>
+    <defSwitch name="1" label="-1">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="SET_CLOSE_LIMIT" label="Set closed" group="Motion Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="SET_CLOSED" label="Set closed">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="OPEN_LIMIT" label="Open position" group="Motion Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="45" label="45">
+Off
+    </defSwitch>
+    <defSwitch name="10" label="10">
+Off
+    </defSwitch>
+    <defSwitch name="1" label="1">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="SET_OPEN_LIMIT" label="Set open" group="Motion Control" state="Idle" perm="rw" rule="AtMostOne" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="SET_OPEN" label="Set open">
+Off
+    </defSwitch>
+</defSwitchVector>
+<defSwitchVector device="Gemini Flatpanel" name="FLAT_LIGHT_CONTROL" label="Flat Light" group="Main Control" state="Idle" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="FLAT_LIGHT_ON" label="On">
+Off
+    </defSwitch>
+    <defSwitch name="FLAT_LIGHT_OFF" label="Off">
+On
+    </defSwitch>
+</defSwitchVector>
+<defNumberVector device="Gemini Flatpanel" name="FLAT_LIGHT_INTENSITY" label="Brightness" group="Main Control" state="Idle" perm="rw" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defNumber name="FLAT_LIGHT_INTENSITY_VALUE" label="Value" format="%.f" min="0" max="511" step="10">
+0
+    </defNumber>
+</defNumberVector>
+<defSwitchVector device="Gemini Flatpanel" name="CAP_PARK" label="Dust Cover" group="Main Control" state="Ok" perm="rw" rule="OneOfMany" timeout="0" timestamp="2026-11-28T22:56:00">
+    <defSwitch name="PARK" label="Park">
+On
+    </defSwitch>
+    <defSwitch name="UNPARK" label="Unpark">
+Off
+    </defSwitch>
+</defSwitchVector>

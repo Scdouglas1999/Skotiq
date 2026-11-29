@@ -32,7 +32,8 @@ pub fn camera_session_broken(message: &str) -> bool {
     zwo::session_broken(message)
 }
 
-// Mount protocols (serial communication)
+// Serial protocols
+pub mod gemini;
 pub mod ioptron;
 pub mod lx200;
 pub mod serial_link;

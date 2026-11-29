@@ -513,7 +513,7 @@ fn port(path: &str) -> serialport::SerialPortInfo {
 }
 
 /// The scan order: a port that cannot be opened first, then the fakes.
-fn scan_list(fakes: &[(&str, &FakeMount)]) -> Vec<serialport::SerialPortInfo> {
+pub(super) fn scan_list(fakes: &[(&str, &FakeMount)]) -> Vec<serialport::SerialPortInfo> {
     let mut ports = vec![port(MISSING_PORT)];
     ports.extend(fakes.iter().map(|(_, fake)| port(&fake.path)));
     ports
@@ -521,7 +521,7 @@ fn scan_list(fakes: &[(&str, &FakeMount)]) -> Vec<serialport::SerialPortInfo> {
 
 /// One section per scanned port with what crossed it, then what the scan
 /// reported, with each pty path replaced by the port's label.
-fn scan_transcript(fakes: &[(&str, &FakeMount)], found: Vec<String>) -> Vec<String> {
+pub(super) fn scan_transcript(fakes: &[(&str, &FakeMount)], found: Vec<String>) -> Vec<String> {
     let mut lines = Vec::new();
     for (label, fake) in fakes {
         fake.mark("(scan over)");

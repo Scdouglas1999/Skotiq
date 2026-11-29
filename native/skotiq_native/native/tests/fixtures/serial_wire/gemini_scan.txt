@@ -1,0 +1,61 @@
+== port silent ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+> :03#
+> >H#
+> :03#
+> >H#
+> :03#
+@ port baud=19200 data=8 parity=none stop=1 flow=none
+> >H#
+> \r\n>H#
+> \r\n>H#
+>? \r\n
+(scan over)
+== port other-device ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< E#
+> :03#
+< E#
+(scan over)
+== port focuser ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+> :03#
+< F310#
+(scan over)
+== port panel ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanel#
+(scan over)
+== port panel-pro ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanelPro#
+(scan over)
+== port panel-lite ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiFlatPanelLite#
+(scan over)
+== port hub ==
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> >H#
+> :03#
+> >H#
+> :03#
+> >H#
+> :03#
+@ port baud=19200 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiPowerBoxPlusAdv3#
+>? \r\n
+(scan over)
+== found ==
+port=<focuser> kind=Focuser name="Gemini focuser (<focuser>)" firmware=Some("310") baud=9600
+port=<panel> kind=FlatPanel(Standard) name="Gemini Flat Panel (<panel>)" firmware=None baud=9600
+port=<panel-pro> kind=FlatPanel(Pro) name="Gemini Flat Panel Pro (<panel-pro>)" firmware=None baud=9600
+port=<panel-lite> kind=FlatPanel(Lite) name="Gemini Flat Panel Lite (<panel-lite>)" firmware=None baud=9600
+port=<hub> kind=PowerHub name="Gemini Power Box Hub Advanced v3 (<hub>)" firmware=None baud=19200

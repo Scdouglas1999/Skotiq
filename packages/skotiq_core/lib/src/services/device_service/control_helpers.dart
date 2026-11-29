@@ -236,7 +236,10 @@ extension _DeviceServiceControlHelpers on DeviceService {
   /// Verify focuser reached target position with polling and timeout.
   ///
   /// Polls the focuser position every 500ms until it reaches the target
-  /// (within 1 step tolerance). Times out after 300 seconds.
+  /// (within 1 step tolerance). Times out after 300 seconds. A focuser that
+  /// reads stopped short of the target is a stall only once its position
+  /// has held for [DeviceService._focuserStallSettle]: some drivers report
+  /// the stop before their last position read.
   Future<void> _verifyFocuserPosition({
     required String deviceId,
     required int targetPosition,
@@ -244,6 +247,7 @@ extension _DeviceServiceControlHelpers on DeviceService {
   }) async {
     final deadline = DateTime.now().add(DeviceService._focuserMoveTimeout);
     final focuserNotifier = _ref.read(focuserStateProvider.notifier);
+    ({int position, DateTime since})? stoppedShort;
 
     while (true) {
       if (_disposed || generation != _focuserVerifyGeneration) {
@@ -265,12 +269,19 @@ extension _DeviceServiceControlHelpers on DeviceService {
         return;
       }
 
-      // Check if focuser stopped moving but hasn't reached target (stall)
-      if (!status.moving && (status.position - targetPosition).abs() > 1) {
-        throw Exception(
-          'Focuser stalled at position ${status.position}, '
-          'target was $targetPosition.',
-        );
+      if (status.moving) {
+        stoppedShort = null;
+      } else {
+        if (stoppedShort?.position != status.position) {
+          stoppedShort = (position: status.position, since: DateTime.now());
+        }
+        if (DateTime.now().difference(stoppedShort!.since) >=
+            DeviceService._focuserStallSettle) {
+          throw Exception(
+            'Focuser stalled at position ${status.position}, '
+            'target was $targetPosition.',
+          );
+        }
       }
 
       if (DateTime.now().isAfter(deadline)) {

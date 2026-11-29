@@ -30,6 +30,9 @@ macro_rules! step {
 }
 
 mod fakes;
+mod gemini_fakes;
+mod gemini_harness;
+mod gemini_sessions;
 mod ioptron_documented;
 mod sessions;
 mod skywatcher_independent;
@@ -65,6 +68,17 @@ impl FakeMount {
     /// Opens a pseudo-terminal whose master side answers with `respond`.
     /// `terminator` ends a command (`#` for LX200 and iOptron, CR for SynScan).
     pub(super) fn spawn(terminator: u8, respond: Responder) -> Self {
+        Self::spawn_ticking(terminator, respond, None)
+    }
+
+    /// As [`FakeMount::spawn`], and while the driver writes nothing the fake
+    /// is asked every `tick` for what the device sends on its own: the
+    /// responder gets an empty command and returns the bytes, empty for none.
+    pub(super) fn spawn_ticking(
+        terminator: u8,
+        respond: Responder,
+        tick: Option<Duration>,
+    ) -> Self {
         let mut master: libc::c_int = 0;
         let mut slave: libc::c_int = 0;
         // SAFETY: openpty writes two descriptors into the provided ints; the
@@ -116,8 +130,11 @@ impl FakeMount {
             serve(
                 port,
                 slave,
-                terminator,
-                respond,
+                Device {
+                    terminator,
+                    respond,
+                    tick,
+                },
                 thread_lines,
                 mark_done,
                 thread_stop,
@@ -187,20 +204,49 @@ impl Drop for FakeMount {
     }
 }
 
+/// What the fake answers and how it frames commands.
+struct Device {
+    terminator: u8,
+    respond: Responder,
+    tick: Option<Duration>,
+}
+
 fn serve(
     mut port: File,
     slave: RawFd,
-    terminator: u8,
-    mut respond: Responder,
+    device: Device,
     lines: Arc<Mutex<Vec<(Instant, String)>>>,
     mark_done: Sender<()>,
     stop: Arc<AtomicBool>,
 ) {
+    let Device {
+        terminator,
+        mut respond,
+        tick,
+    } = device;
     let mut pending: Vec<u8> = Vec::new();
     let mut last_settings = String::new();
     let mut buf = [0u8; 1024];
+    let mut last_tick = Instant::now();
 
     while !stop.load(Ordering::SeqCst) {
+        if let Some(every) = tick {
+            if last_tick.elapsed() >= every {
+                last_tick = Instant::now();
+                let (_, baud) = port_settings(slave);
+                let unsolicited = respond(&[], baud);
+                if !unsolicited.is_empty() {
+                    lines
+                        .lock()
+                        .unwrap()
+                        .push((Instant::now(), format!("<! {}", escape(&unsolicited))));
+                    if port.write_all(&unsolicited).is_err() {
+                        continue;
+                    }
+                }
+            }
+        }
+
         // The driver opens the port exclusively, and on a pty that flag
         // outlives the driver's handle because the fake keeps the slave open.
         // A real port forgets it on close; clear it so a reopen works here too.

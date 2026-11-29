@@ -1,0 +1,65 @@
+call connect
+@ port baud=19200 data=8 parity=none stop=1 flow=none
+> >H#
+< *HGeminiPowerBoxPlusAdv3#
+> \r\n>V#
+< *V309#
+> \r\n>G#
+< *G1000D110000U1A1T0A1M0B1M0C0C24.5S8.2T71.0H3.2D12.40V1.25C15.50P#
+>? \r\n
+  -> Ok(())
+  switch 0: "DC 2" writable=true range=0..1 step 1 state=Ok(true) value=Ok(1.0)
+  switch 1: "DC 3" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 2: "DC 4" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 3: "DC 5" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 4: "DEW 6" writable=true range=0..100 step 10 state=Ok(false) value=Ok(0.0)
+  switch 5: "DEW 7" writable=true range=0..100 step 10 state=Ok(false) value=Ok(0.0)
+  switch 6: "USB A" writable=true range=0..1 step 1 state=Ok(true) value=Ok(1.0)
+  switch 7: "USB B" writable=true range=0..1 step 1 state=Ok(true) value=Ok(1.0)
+  switch 8: "USB C" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 9: "USB D" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 10: "USB E" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 11: "USB F" writable=true range=0..1 step 1 state=Ok(false) value=Ok(0.0)
+  switch 12: "DEW 6 mode" writable=true range=0..2 step 1 state=Ok(true) value=Ok(1.0)
+  switch 13: "DEW 7 mode" writable=true range=0..2 step 1 state=Ok(true) value=Ok(1.0)
+  switch 14: "DEW 6 output (%)" writable=false range=0..100 step 1 state=Ok(false) value=Ok(0.0)
+  switch 15: "DEW 7 output (%)" writable=false range=0..100 step 1 state=Ok(false) value=Ok(0.0)
+  switch 16: "Input voltage (V)" writable=false range=0..30 step 0.01 state=Ok(true) value=Ok(12.4)
+  switch 17: "Output current (A)" writable=false range=0..30 step 0.01 state=Ok(true) value=Ok(1.25)
+  switch 18: "Output power (W)" writable=false range=0..500 step 0.01 state=Ok(true) value=Ok(15.5)
+  switch 19: "Hub temperature (C)" writable=false range=-50..100 step 0.1 state=Ok(true) value=Ok(24.5)
+  switch 20: "Air temperature (C)" writable=false range=-50..100 step 0.1 state=Ok(true) value=Ok(8.2)
+  switch 21: "Humidity (%)" writable=false range=0..100 step 1 state=Ok(true) value=Ok(71.0)
+  switch 22: "Dew point (C)" writable=false range=-50..100 step 0.1 state=Ok(true) value=Ok(3.2)
+call set_state(8, true)
+> >O8#
+>? \r\n
+  -> Ok(())
+call set_state(0, false)
+> >C2#
+>? \r\n
+  -> Ok(())
+call set_value(4, 40)
+> >X40#
+>? \r\n
+  -> Ok(())
+call set_state(4, true)
+> >Z11#
+>? \r\n
+  -> Ok(())
+call set_value(12, 1)
+> >M11#
+>? \r\n
+  -> Ok(())
+call set_value(4, 140)
+  -> Err(InvalidParameter("DEW 6 takes 0 to 100, not 140"))
+call set_value(16, 1)
+  -> Err(InvalidParameter("Input voltage (V) is a reading and cannot be set"))
+call set_state(23, true)
+  -> Err(InvalidParameter("The Gemini hub has no switch 23; it has 0 to 22"))
+call heartbeat
+  -> Ok(())
+call disconnect
+  -> Ok(())
+call state(0)
+  -> Err(NotConnected)

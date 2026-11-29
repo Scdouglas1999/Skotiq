@@ -403,15 +403,28 @@ impl IndiClient {
     /// undo this connection. CONNECT is sent again every 250 ms while waiting,
     /// because some Alpaca bridges acknowledge their own disconnect before the
     /// shared driver's Off arrives, and a later CONNECT then wins that race.
+    /// A newer update in Alert with the device still disconnected is the
+    /// driver's own failed handshake and ends the wait: another CONNECT would
+    /// only start the handshake again.
     pub async fn connect_and_confirm(&mut self, device: &str) -> IndiResult<()> {
         let before = self.get_property_last_update_ms(device, CONNECTION).await;
         self.connect_device(device).await?;
-        let deadline = tokio::time::Instant::now() + DEVICE_CONFIRM_TIMEOUT;
+        let deadline = tokio::time::Instant::now() + DEVICE_CONNECT_TIMEOUT;
         let mut last_write = tokio::time::Instant::now();
         loop {
             let after = self.get_property_last_update_ms(device, CONNECTION).await;
-            if is_newer_update(before, after) && self.is_device_connected(device).await {
-                return Ok(());
+            if is_newer_update(before, after) {
+                if self.is_device_connected(device).await {
+                    return Ok(());
+                }
+                if self.get_property_state(device, CONNECTION).await
+                    == Some(IndiPropertyState::Alert)
+                {
+                    return Err(IndiError::DeviceAlert(format!(
+                        "INDI driver for {} could not connect to the device",
+                        device
+                    )));
+                }
             }
             if tokio::time::Instant::now() >= deadline {
                 return Err(IndiError::Incomplete(format!(
@@ -432,7 +445,7 @@ impl IndiClient {
     /// readback can have its connect undone by the pending disconnect.
     pub async fn disconnect_and_confirm(&mut self, device: &str) -> IndiResult<()> {
         self.disconnect_device(device).await?;
-        self.wait_until_device_disconnected(device, DEVICE_CONFIRM_TIMEOUT)
+        self.wait_until_device_disconnected(device, DEVICE_DISCONNECT_TIMEOUT)
             .await
     }
 

@@ -1,0 +1,65 @@
+call connect
+@ port baud=9600 data=8 parity=none stop=1 flow=none
+> :03#
+< F310#
+> :08#
+< M60000#
+> :83#
+< c1#
+  -> Ok(())
+  max=60000 step_size=0 absolute=true can_halt=true
+call get_position
+> :00#
+< P5000#
+  -> Ok(5000)
+call get_temperature
+> :06#
+< Z12.50#
+  -> Ok(Some(12.5))
+call move_to(6000)
+> :056000#
+  -> Ok(())
+call is_moving
+> :01#
+< I1#
+  -> Ok(true)
+call is_moving
+> :01#
+< I1#
+  -> Ok(true)
+call is_moving
+> :01#
+< I0#
+  -> Ok(false)
+call get_position
+> :00#
+< P6000#
+  -> Ok(6000)
+call move_relative(-800)
+> :00#
+< P6000#
+> :055200#
+  -> Ok(())
+call is_moving
+> :01#
+< I1#
+  -> Ok(true)
+call halt
+> :27#
+  -> Ok(())
+call get_position
+> :00#
+< P5600#
+  -> Ok(5600)
+call move_to(60001)
+  -> Err(InvalidParameter("Gemini focuser position 60001 is outside 0 to 60000"))
+call move_to(-1)
+  -> Err(InvalidParameter("Gemini focuser position -1 is outside 0 to 60000"))
+call heartbeat
+> :00#
+< P5600#
+  -> Ok(true)
+call disconnect
+  -> Ok(())
+call get_position
+  -> Err(NotConnected)

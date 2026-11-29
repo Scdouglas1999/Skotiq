@@ -309,6 +309,7 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
         DeviceType::CoverCalibrator => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
+            DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
@@ -316,10 +317,11 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
         // INDI guiders also fall under (Guider, Indi).
         DeviceType::Guider => vec![DriverType::Native, DriverType::Indi],
         // ASCOM exposes a Switch interface; Alpaca and INDI do too (INDI via
-        // generic switch properties). Native vendor SDKs do not ship switches.
+        // generic switch properties), and native serial power boxes.
         DeviceType::Switch => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
+            DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
@@ -590,7 +592,7 @@ pub(crate) fn native_scope(
     };
     let mut vendors_left_alone = Vec::new();
     if asker == Asker::Background {
-        for device in native {
+        for device in &native {
             if let Some((family, _)) = skotiq_native::catalog::family_of_id(&device.id) {
                 let vendor = (family.vendor)();
                 if !vendors_left_alone.contains(&vendor) {
@@ -599,8 +601,21 @@ pub(crate) fn native_scope(
             }
         }
     }
+    // The identity scans send no mount command, so a mount of unknown port
+    // does not stop them; they still skip what connected devices hold.
+    let identity_serial = if asker == Asker::Background {
+        SerialPorts::None
+    } else {
+        SerialPorts::AllBut(
+            native
+                .iter()
+                .filter_map(|d| skotiq_native::serial_port_of_id(&d.id))
+                .collect(),
+        )
+    };
     skotiq_native::DiscoveryScope {
         serial,
+        identity_serial,
         vendors_left_alone,
     }
 }
@@ -997,6 +1012,29 @@ pub(crate) mod tests {
             )],
         );
         assert_eq!(scope.serial, SerialPorts::None);
+    }
+
+    /// The identity scans write no mount command, so they still run while a
+    /// mount of unknown port is connected, leaving connected devices' ports
+    /// alone; a discovery nobody asked for runs none.
+    #[test]
+    fn the_identity_scans_run_while_a_mount_of_unknown_port_is_connected() {
+        let connected_devices = [
+            connected("indi:Pegasus NYX-101", DeviceType::Mount, DriverType::Indi),
+            connected(
+                "native:gemini_panel:_dev_ttyUSB2:9600",
+                DeviceType::CoverCalibrator,
+                DriverType::Native,
+            ),
+        ];
+        let scope = native_scope(Asker::User, &connected_devices);
+        assert_eq!(scope.serial, SerialPorts::None);
+        assert_eq!(
+            scope.identity_serial,
+            SerialPorts::AllBut(vec!["_dev_ttyUSB2".to_string()])
+        );
+        let background = native_scope(Asker::Background, &connected_devices);
+        assert_eq!(background.identity_serial, SerialPorts::None);
     }
 
     /// Convenience wrapper matching how `scan_ascom_for_type` calls the filter:

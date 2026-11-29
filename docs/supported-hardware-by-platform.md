@@ -65,6 +65,27 @@ Known release-planning gaps from the hardware audit:
 - INDI weather and switch parity is not fully verified and may require Alpaca
   bridges for release-critical observatory safety.
 
+## Gemini Accessories (supported, untested on hardware)
+
+Skotiq drives these over USB serial with its own drivers, on every desktop
+platform, and through their upstream INDI drivers. Neither path has been run
+against the hardware: both were tested against scripted devices built from the
+INDI drivers' protocol, and the INDI path against the real INDI drivers.
+
+| Device | Native (USB serial) | INDI driver |
+| --- | --- | --- |
+| Gemini focuser (myFocuserPro2 protocol) | Focuser | `indi_myfocuserpro2_focus` |
+| Gemini Motorized Flat Panel Standard and Plus (firmware 402 or later), Pro, and Lite on USB (firmware 205 or later) | Cover calibrator | `indi_gemini_flatpanel` |
+| Gemini Power & Data Hub Advanced 3 (firmware 308 or later) | Switch: DC and USB outputs, dew heaters, readings | `indi_gemini_pbh` |
+
+- Discovery opens only ports behind the CH340 USB bridge (1a86:7523) and sends
+  identity questions only. Connecting reads state and never moves the cover,
+  lights the panel or switches an output.
+- The first-revision flat panel (the one that answers `>P000#`) is not driven
+  natively; use the INDI driver.
+- The Wi-Fi Lite panel's network interface is not supported: no public
+  description of it was found.
+
 ## Linux Packaging And Permissions
 
 Linux support must be treated as package- and host-specific until the external
