@@ -270,7 +270,9 @@ impl SvbonyCamera {
             bit_depth,
             color: is_color,
             bayer_pattern: (is_color && self.image_type.is_mosaic())
-                .then(|| bayer_from_asi_index(prop.bayer_pattern).into()),
+                .then(|| bayer_from_asi_index(prop.bayer_pattern))
+                .flatten()
+                .map(Into::into),
             saturation_adu: None,
         };
 

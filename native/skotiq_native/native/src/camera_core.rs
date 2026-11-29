@@ -369,14 +369,16 @@ pub(crate) fn image_dimension(vendor: &str, axis: &str, value: usize) -> Result<
 }
 
 /// The Bayer index the ASI-style SDKs (ZWO, Player One, SVBony) report:
-/// 0 RGGB, 1 BGGR, 2 GRBG, 3 GBRG. Anything else reads as RGGB.
-pub(crate) fn bayer_from_asi_index(index: i32) -> BayerPattern {
+/// 0 RGGB, 1 BGGR, 2 GRBG, 3 GBRG. An order the SDK does not name stays
+/// unknown, so its frames keep their raw pixels instead of being debayered
+/// in a guessed order.
+pub(crate) fn bayer_from_asi_index(index: i32) -> Option<BayerPattern> {
     match index {
-        0 => BayerPattern::Rggb,
-        1 => BayerPattern::Bggr,
-        2 => BayerPattern::Grbg,
-        3 => BayerPattern::Gbrg,
-        _ => BayerPattern::Rggb,
+        0 => Some(BayerPattern::Rggb),
+        1 => Some(BayerPattern::Bggr),
+        2 => Some(BayerPattern::Grbg),
+        3 => Some(BayerPattern::Gbrg),
+        _ => None,
     }
 }
 
@@ -517,16 +519,18 @@ mod tests {
     }
 
     #[test]
-    fn asi_bayer_index_matches_the_table_the_three_drivers_carried() {
-        let legacy = |index: i32| match index {
-            0 => BayerPattern::Rggb,
-            1 => BayerPattern::Bggr,
-            2 => BayerPattern::Grbg,
-            3 => BayerPattern::Gbrg,
-            _ => BayerPattern::Rggb,
-        };
-        for index in [-1, 0, 1, 2, 3, 4, 99] {
-            assert_eq!(bayer_from_asi_index(index), legacy(index));
+    fn asi_bayer_index_names_four_orders_and_no_other() {
+        let named = [
+            BayerPattern::Rggb,
+            BayerPattern::Bggr,
+            BayerPattern::Grbg,
+            BayerPattern::Gbrg,
+        ];
+        for (index, pattern) in named.into_iter().enumerate() {
+            assert_eq!(bayer_from_asi_index(index as i32), Some(pattern));
+        }
+        for index in [-1, 4, 99] {
+            assert_eq!(bayer_from_asi_index(index), None);
         }
     }
 

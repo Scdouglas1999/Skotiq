@@ -180,7 +180,7 @@ fn write_cstr(buf: &mut [c_char], text: &[u8]) {
         v.max_width = c.width;
         v.max_height = c.height;
         v.is_color_cam = c.color as c_int;
-        v.bayer_pattern = 0;
+        v.bayer_pattern = env_number("FAKE_SVB_BAYER").unwrap_or(0) as c_int;
         v.supported_bins[0] = 1;
         v.supported_bins[1] = 2;
         v.supported_bins[2] = 4;

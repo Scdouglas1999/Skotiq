@@ -57,6 +57,11 @@ fn a_bin_the_camera_cannot_make_is_refused() {
 }
 
 #[test]
+fn a_color_order_the_sdk_does_not_name_stays_unknown() {
+    run_scenario("unnamed_color_order", &[("FAKE_SVB_BAYER", "7")]);
+}
+
+#[test]
 fn a_failed_download_leaves_the_camera_ready_for_the_next_exposure() {
     run_scenario("failed_download", &[("FAKE_SVB_FAIL_FRAME", "1")]);
 }
@@ -321,6 +326,20 @@ mod scenario {
         ));
         camera.set_binning(2, 2).await.expect("a square bin");
         assert_eq!(camera.get_binning().await.unwrap(), (2, 2));
+    }
+
+    #[tokio::test]
+    #[ignore = "run in a child process by its parent test, with the fake SDK on the loader path"]
+    async fn unnamed_color_order() {
+        let mut camera = SvbonyCamera::new(0);
+        camera.connect().await.expect("connect");
+        let sensor = camera.get_sensor_info();
+        assert!(sensor.color);
+        assert_eq!(sensor.bayer_pattern, None);
+        let frame = take(&mut camera, exposure(0.01, 1, None))
+            .await
+            .expect("frame");
+        assert_eq!(frame.bayer_pattern, None);
     }
 
     #[tokio::test]
