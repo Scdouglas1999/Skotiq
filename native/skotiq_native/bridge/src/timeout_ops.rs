@@ -167,19 +167,14 @@ where
     .await
 }
 
-/// Focuser move with timeout based on step distance
-pub async fn focuser_move_with_timeout<F>(
-    future: F,
-    focuser_id: &str,
+/// How long a focuser move from `current_position` to `target_position`
+/// may take, scaled by distance when the start is known.
+pub(crate) fn focuser_move_timeout(
     target_position: i32,
     current_position: Option<i32>,
     max_position: i32,
-) -> Result<(), SkotiqError>
-where
-    F: Future<Output = Result<(), SkotiqError>>,
-{
-    // Estimate move time based on distance
-    let timeout_duration = if let Some(current) = current_position {
+) -> Duration {
+    if let Some(current) = current_position {
         let distance = (target_position - current).abs();
         let full_travel_time = 120.0; // 120s for full travel
         let estimated_secs =
@@ -187,9 +182,33 @@ where
         Duration::from_secs_f64(estimated_secs.max(30.0).min(180.0))
     } else {
         Timeouts::focuser_move()
-    };
+    }
+}
 
-    with_timeout(future, timeout_duration, focuser_id, "move").await
+/// [`with_timeout`] for a device-layer operation: a failure keeps its kind,
+/// worded as the FFI error words it.
+pub(crate) async fn with_device_timeout<T, F>(
+    future: F,
+    timeout_duration: Duration,
+    device_id: &str,
+    operation: &str,
+) -> Result<T, crate::dispatch::error::DeviceOpError>
+where
+    F: Future<Output = Result<T, crate::dispatch::error::DeviceOpError>>,
+{
+    use crate::dispatch::error::DeviceOpError;
+    match timeout(timeout_duration, future).await {
+        Ok(Ok(value)) => Ok(value),
+        Ok(Err(error)) => {
+            let words = SkotiqError::from(error.clone()).to_string();
+            Err(DeviceOpError::caused_by(None, words, error))
+        }
+        Err(_elapsed) => Err(DeviceOpError::from(SkotiqError::DeviceTimeout {
+            device_id: device_id.to_string(),
+            operation: operation.to_string(),
+            timeout_secs: timeout_duration.as_secs_f64(),
+        })),
+    }
 }
 
 #[cfg(test)]

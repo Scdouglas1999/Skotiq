@@ -11,6 +11,22 @@ const INVALID_VALUE: i32 = 0x401;
 const NOT_CONNECTED: i32 = 0x407;
 const ACTION_NOT_IMPLEMENTED: i32 = 0x40C;
 
+/// What ASCOM focuser drivers say, in their own words, when they refuse a
+/// move because the focuser is already moving ("Move Failure" is the common
+/// answer), lowercased.
+const BUSY_ANSWERS: [&str; 4] = [
+    "move failure",
+    "already moving",
+    "device busy",
+    "focuser is busy",
+];
+
+/// Whether a driver's own account of a refusal says the device is busy.
+pub fn says_busy(message: &str) -> bool {
+    let message = message.to_lowercase();
+    BUSY_ANSWERS.iter().any(|answer| message.contains(answer))
+}
+
 /// The kind of failure an ASCOM error number stands for, in either the Alpaca
 /// or the COM form, or `None` when the number names a failure the app treats
 /// like any other driver fault.

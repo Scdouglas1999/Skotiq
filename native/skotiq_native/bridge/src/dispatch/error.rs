@@ -118,6 +118,15 @@ pub enum DeviceOpError {
         detail: String,
     },
 
+    /// The device refused because it is busy with an earlier command (a
+    /// focuser still moving). Otherwise a hardware failure: only the app's
+    /// own moves answer it as busy.
+    #[error("{detail}")]
+    Busy {
+        device_id: Option<String>,
+        detail: String,
+    },
+
     /// The device did not finish in the time allowed. Retrying can work.
     #[error("{detail}")]
     Timeout {
@@ -201,6 +210,7 @@ impl DeviceOpError {
             K::SessionLost => DeviceOpError::SessionLost { device_id, detail },
             K::FileGone => DeviceOpError::FileGone { device_id, detail },
             K::Timeout => DeviceOpError::Timeout { device_id, detail },
+            K::Busy => DeviceOpError::Busy { device_id, detail },
             K::Fault => DeviceOpError::Hardware { device_id, detail },
         }
     }
@@ -254,6 +264,10 @@ impl DeviceOpError {
                 device_id: device_id.or(own),
                 detail,
             },
+            DeviceOpError::Busy { device_id: own, .. } => DeviceOpError::Busy {
+                device_id: device_id.or(own),
+                detail,
+            },
             DeviceOpError::Message(_) => DeviceOpError::Hardware { device_id, detail },
         }
     }
@@ -271,6 +285,7 @@ impl DeviceOpError {
             DeviceOpError::Timeout { .. } => K::Timeout,
             DeviceOpError::SessionLost { .. } => K::SessionLost,
             DeviceOpError::FileGone { .. } => K::FileGone,
+            DeviceOpError::Busy { .. } => K::Busy,
             DeviceOpError::InvalidState { .. }
             | DeviceOpError::Hardware { .. }
             | DeviceOpError::Message(_) => K::Fault,

@@ -172,9 +172,13 @@ impl AscomError {
                 ..
             }
             | AscomError::UnknownMember { .. } => FailureKind::NotSupported,
-            AscomError::Invoke {
-                code: Some(code), ..
-            } => skotiq_device::ascom::error_number_kind(*code).unwrap_or(FailureKind::Fault),
+            AscomError::Invoke { code, cause, .. } => code
+                .and_then(skotiq_device::ascom::error_number_kind)
+                .unwrap_or(if skotiq_device::ascom::says_busy(cause) {
+                    FailureKind::Busy
+                } else {
+                    FailureKind::Fault
+                }),
             AscomError::InvalidArgument(_) => FailureKind::InvalidParameter,
             AscomError::Context { source, .. } => source.kind(),
             _ => FailureKind::Fault,
@@ -243,6 +247,14 @@ mod tests {
             }),
             FailureKind::NotConnected
         );
+
+        let moving = AscomError::Invoke {
+            dispatch: Dispatch::Method,
+            member: "Move".to_string(),
+            cause: "Move Failure".to_string(),
+            code: Some(0x8004_0500_u32 as i32),
+        };
+        assert_eq!(kind(moving), FailureKind::Busy);
 
         let parked = DriverError::from(raised(0x8004_0408));
         assert_eq!(parked.kind(), FailureKind::Fault);

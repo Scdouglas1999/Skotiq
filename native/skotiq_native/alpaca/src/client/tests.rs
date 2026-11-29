@@ -296,6 +296,16 @@ fn alpaca_errors_reach_drivers_as_the_failure_they_name_in_their_words() {
         "{timeout}"
     );
 
+    assert_eq!(
+        failure(0x40B, "Focuser is already moving").kind(),
+        FailureKind::Busy
+    );
+    assert_eq!(
+        failure(0x401, "Move Failure").kind(),
+        FailureKind::InvalidParameter,
+        "the error number names the kind first"
+    );
+
     let parked = failure(0x408, "Mount is parked");
     assert_eq!(parked.kind(), FailureKind::Fault);
     assert_eq!(parked.to_string(), "Device error 1032: Mount is parked");

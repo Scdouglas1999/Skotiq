@@ -3,31 +3,17 @@ use crate::device_manager::get_device_manager;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 
-/// What focuser drivers say when they refuse a move because the focuser is
-/// already moving (ASCOM drivers answer "Move Failure"), lowercased.
-const BUSY_ANSWERS: [&str; 4] = [
-    "move failure",
-    "already moving",
-    "device busy",
-    "focuser is busy",
-];
-
 /// A move the driver refused because the focuser is moving is a busy
 /// device (`DeviceBusy` over the FFI, 409 on the host), not a fault. Only
 /// the app's moves: the run's own moves keep the driver's failure, which its
 /// device retry takes as transient (the focuser stops moving).
 fn refused_while_moving(device_id: &str, error: DeviceOpError) -> DeviceOpError {
-    if matches!(error, DeviceOpError::InvalidState { .. }) {
-        return error;
-    }
-    let words = error.to_string().to_lowercase();
-    if BUSY_ANSWERS.iter().any(|answer| words.contains(answer)) {
-        DeviceOpError::InvalidState {
+    match error {
+        DeviceOpError::Busy { detail, .. } => DeviceOpError::InvalidState {
             device_id: device_id.to_string(),
-            detail: error.to_string(),
-        }
-    } else {
-        error
+            detail,
+        },
+        error => error,
     }
 }
 

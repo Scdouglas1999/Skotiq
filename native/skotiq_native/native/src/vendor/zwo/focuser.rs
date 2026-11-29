@@ -119,8 +119,9 @@ pub(crate) fn check_eaf_error(code: c_int) -> Result<(), DriverError> {
             "EAF_ERROR_INVALID_VALUE".to_string(),
         )),
         4 => Err(DriverError::Disconnected),
-        5 => Err(DriverError::SdkError(
-            "EAF_ERROR_MOVING: Focuser is moving".to_string(),
+        5 => Err(DriverError::failed(
+            FailureKind::Busy,
+            "EAF_ERROR_MOVING: Focuser is moving",
         )),
         6 => Err(DriverError::SdkError(
             "EAF_ERROR_ERROR_STATE: Focuser in error state".to_string(),

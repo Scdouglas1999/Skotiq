@@ -221,8 +221,16 @@ impl AlpacaError {
                 last_error.kind()
             }
             AlpacaError::Timeout { .. } => FailureKind::Timeout,
-            AlpacaError::DeviceError { code, .. } => {
-                skotiq_device::ascom::error_number_kind(*code).unwrap_or(FailureKind::Fault)
+            AlpacaError::DeviceError { code, message } => skotiq_device::ascom::error_number_kind(
+                *code,
+            )
+            .unwrap_or(if skotiq_device::ascom::says_busy(message) {
+                FailureKind::Busy
+            } else {
+                FailureKind::Fault
+            }),
+            AlpacaError::HttpError { message, .. } if skotiq_device::ascom::says_busy(message) => {
+                FailureKind::Busy
             }
             _ => FailureKind::Fault,
         }

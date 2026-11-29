@@ -75,6 +75,9 @@ pub enum FailureKind {
     SessionLost,
     /// See [`DriverError::FileGone`].
     FileGone,
+    /// The device refused because it is busy with an earlier command (a
+    /// focuser that is still moving). It is free again once that ends.
+    Busy,
     /// A device, SDK, protocol or host fault of no other kind.
     Fault,
 }

@@ -1,6 +1,7 @@
-//! R1B-1 focuser: a focuser driver that refuses an app's move because it is
-//! moving answers as busy (`DeviceBusy` over the FFI, 409 on the host), not
-//! as a hardware fault the host had to read the words of.
+//! A focuser driver that refuses an app's move because it is moving answers
+//! as busy (`DeviceBusy` over the FFI, 409 on the host), not as a hardware
+//! fault. The refusal here is an Alpaca server's (InvalidOperation, 0x40B,
+//! in the driver's words), which the Alpaca client names busy.
 
 use super::*;
 use crate::device_manager::handle::DeviceHandle;
@@ -40,7 +41,10 @@ impl skotiq_device::DeviceDriver for RefusingFocuser {
 #[async_trait::async_trait]
 impl skotiq_device::FocuserDriver for RefusingFocuser {
     async fn move_to(&mut self, _position: i32) -> Result<(), DriverError> {
-        Err(DriverError::SdkError(self.answer.to_string()))
+        Err(DriverError::from(skotiq_alpaca::AlpacaError::DeviceError {
+            code: 0x40B,
+            message: self.answer.to_string(),
+        }))
     }
     async fn get_position(&self) -> Result<i32, DriverError> {
         Ok(1000)
@@ -126,7 +130,17 @@ async fn the_runs_move_keeps_the_drivers_failure() {
         .focuser_move_abs(id, 2000)
         .await
         .expect_err("refused");
-    assert!(matches!(error, DeviceOpError::Hardware { .. }), "{error:?}");
+    assert!(
+        !matches!(error, DeviceOpError::InvalidState { .. }),
+        "{error:?}"
+    );
+    let run_error = crate::device_manager::capture::sequencer_error::<DeviceOpError>(
+        skotiq_sequencer::DeviceKind::Focuser,
+    )(error);
+    assert!(
+        matches!(run_error, skotiq_sequencer::DeviceError::Failed(_)),
+        "{run_error:?}"
+    );
 }
 
 #[tokio::test]

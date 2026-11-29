@@ -21,7 +21,7 @@ use crate::device_capabilities::types::{FilterWheelCapabilities, FocuserCapabili
 use crate::device_manager::failure::DeviceFailure;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
-use crate::timeout_ops::{focuser_move_with_timeout, Timeouts};
+use crate::timeout_ops::{focuser_move_timeout, with_device_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::ascom::{optional, NotImplemented};
 use skotiq_device::DriverError;
@@ -239,13 +239,12 @@ impl<M: FocuserMembers> AscomFocuser<M> {
         )
     }
 
-    async fn send_move(&self, value: i32, from: Option<i32>) -> Result<(), SkotiqError> {
-        focuser_move_with_timeout(
-            async { self.members.move_to(value).await.map_err(SkotiqError::from) },
+    async fn send_move(&self, value: i32, from: Option<i32>) -> Result<(), DeviceOpError> {
+        with_device_timeout(
+            self.members.move_to(value),
+            focuser_move_timeout(value, from, 1),
             &self.device_id,
-            value,
-            from,
-            1,
+            "move",
         )
         .await
     }

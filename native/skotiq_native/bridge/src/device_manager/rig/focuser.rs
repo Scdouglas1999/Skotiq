@@ -1,7 +1,7 @@
 //! The focuser behind its handle, once per protocol.
 //!
-//! A move is the driver's own move command under [`focuser_move_with_timeout`]
-//! or [`with_timeout_str`]; whoever needs the focuser at rest polls
+//! A move is the driver's own move command under [`with_device_timeout`];
+//! whoever needs the focuser at rest polls
 //! `is_moving` afterwards. `halt` is one command, so it waits only for the
 //! driver call in flight. The ASCOM focuser, over Alpaca or COM, is
 //! [`super::ascom::AscomFocuser`].
@@ -13,7 +13,7 @@ use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
-use crate::timeout_ops::{focuser_move_with_timeout, with_timeout, Timeouts};
+use crate::timeout_ops::{focuser_move_timeout, with_device_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::{DriverError, FocuserDriver};
 
@@ -43,7 +43,7 @@ pub(crate) trait Focuser: RigDriver {
     async fn capabilities(&self, device_id: &str) -> Result<FocuserCapabilities, SkotiqError>;
 }
 
-fn move_failed(protocol: &str, device: &str, position: i32, error: &SkotiqError) -> String {
+fn move_failed(protocol: &str, device: &str, position: i32, error: &DeviceOpError) -> String {
     format!(
         "Failed to move {} focuser {} to position {}: {}",
         protocol, device, position, error
@@ -137,17 +137,11 @@ impl Focuser for DriverFocuser {
     async fn move_to(&self, position: i32) -> Result<(), DeviceOpError> {
         let device_id = &self.device_id;
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
-        focuser_move_with_timeout(
-            async {
-                focuser
-                    .move_to(position)
-                    .await
-                    .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))
-            },
+        with_device_timeout(
+            async { focuser.move_to(position).await.map_err(DeviceOpError::from) },
+            focuser_move_timeout(position, None, 1),
             device_id,
-            position,
-            None,
-            1,
+            "move",
         )
         .await
         .map_err(|e| {
@@ -161,19 +155,18 @@ impl Focuser for DriverFocuser {
 
     async fn move_by(&self, steps: i32) -> Result<(), DeviceOpError> {
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
-        with_timeout(
+        with_device_timeout(
             async {
                 focuser
                     .move_relative(steps)
                     .await
-                    .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))
+                    .map_err(DeviceOpError::from)
             },
             Timeouts::focuser_move(),
             &self.device_id,
             "move_relative",
         )
         .await
-        .map_err(DeviceOpError::from)
     }
 
     async fn halt(&self) -> Result<(), DeviceOpError> {

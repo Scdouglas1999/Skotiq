@@ -22,7 +22,7 @@ pub mod telescope;
 mod types;
 
 pub use device_type::AscomDeviceType;
-pub use errors::error_number_kind;
+pub use errors::{error_number_kind, says_busy};
 pub use types::*;
 
 use crate::DriverError;
