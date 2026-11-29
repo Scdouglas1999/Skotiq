@@ -190,6 +190,103 @@ fn obliquity_rad(days_since_j2000: f64) -> f64 {
     (23.439 - 0.0000004 * days_since_j2000).to_radians()
 }
 
+/// The app's (skotiq_astro's) answers in `test_fixtures/ephemeris/cases.json`,
+/// written by `skotiq_astro/test/ephemeris_fixture_test.dart` and read by this
+/// module's and `scheduling::ephemeris`'s tests.
+#[cfg(test)]
+pub(crate) mod app_ephemeris {
+    use chrono::{DateTime, Utc};
+    use serde::Deserialize;
+    use std::collections::HashMap;
+
+    #[derive(Deserialize)]
+    pub(crate) struct Cases {
+        pub tolerances: Tolerances,
+        pub sites: HashMap<String, Site>,
+        pub instants: Vec<Instant>,
+        pub twilight: Vec<Night>,
+    }
+
+    #[derive(Deserialize)]
+    pub(crate) struct Tolerances {
+        pub julian_date_seconds: f64,
+        pub lst_seconds: f64,
+        pub sun_position_degrees: f64,
+        pub sun_altitude_degrees: f64,
+        pub sun_azimuth_degrees: f64,
+        pub moon_position_degrees: f64,
+        pub moon_illumination_percent: f64,
+        pub twilight_bracket_seconds: i64,
+    }
+
+    #[derive(Deserialize, Clone, Copy)]
+    pub(crate) struct Site {
+        pub latitude: f64,
+        pub longitude: f64,
+    }
+
+    #[derive(Deserialize)]
+    pub(crate) struct Instant {
+        pub at: DateTime<Utc>,
+        pub site: String,
+        pub julian_date: f64,
+        pub lst_hours: f64,
+        pub sun_ra_hours: f64,
+        pub sun_dec_degrees: f64,
+        pub sun_altitude_degrees: f64,
+        pub sun_azimuth_degrees: f64,
+        pub moon_ra_degrees: f64,
+        pub moon_dec_degrees: f64,
+        pub moon_illumination_percent: f64,
+    }
+
+    /// One night after the site's mean solar `noon`; a missing event is one
+    /// the Sun never reaches that night.
+    #[derive(Deserialize)]
+    pub(crate) struct Night {
+        pub site: String,
+        pub noon: DateTime<Utc>,
+        pub civil_dusk: Option<DateTime<Utc>>,
+        pub nautical_dusk: Option<DateTime<Utc>>,
+        pub astronomical_dusk: Option<DateTime<Utc>>,
+        pub astronomical_dawn: Option<DateTime<Utc>>,
+        pub nautical_dawn: Option<DateTime<Utc>>,
+        pub civil_dawn: Option<DateTime<Utc>>,
+    }
+
+    impl Night {
+        /// `(level, dusk, dawn)` for civil, nautical and astronomical twilight.
+        pub fn levels(&self) -> [(f64, Option<DateTime<Utc>>, Option<DateTime<Utc>>); 3] {
+            [
+                (-6.0, self.civil_dusk, self.civil_dawn),
+                (-12.0, self.nautical_dusk, self.nautical_dawn),
+                (-18.0, self.astronomical_dusk, self.astronomical_dawn),
+            ]
+        }
+
+        /// The site's mean solar midnight that night.
+        pub fn midnight(&self) -> DateTime<Utc> {
+            self.noon + chrono::Duration::hours(12)
+        }
+    }
+
+    pub(crate) fn cases() -> Cases {
+        skotiq_wire_fixtures::fixture_json("ephemeris/cases.json")
+    }
+
+    /// Hours apart on the 24-hour circle.
+    pub fn hours_apart(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(24.0);
+        d.min(24.0 - d)
+    }
+
+    /// Degrees apart on the 360-degree circle.
+    pub fn degrees_apart(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(360.0);
+        d.min(360.0 - d)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -444,6 +541,88 @@ mod tests {
             time_of_sun_altitude_at(86.0, 0.0, -18.0, SunCrossing::Rising, &at(2026, 12, 21, 0)),
             SUN_ALTITUDE_NEVER_REACHED
         );
+    }
+
+    #[test]
+    fn sidereal_time_and_the_sun_match_the_app() {
+        use super::app_ephemeris::{cases, degrees_apart, hours_apart};
+        let cases = cases();
+        let tol = &cases.tolerances;
+        for c in &cases.instants {
+            let site = cases.sites[&c.site];
+            let jd = crate::meridian::julian_day(&c.at);
+            let jd_off = (jd - c.julian_date).abs() * 86_400.0;
+            let lst_off = hours_apart(
+                crate::meridian::local_sidereal_time(jd, site.longitude),
+                c.lst_hours,
+            ) * 3600.0;
+            let (ra, dec) = sun_equatorial(jd);
+            let pos_off = skotiq_astro_math::angular_separation(
+                ra * 15.0,
+                dec,
+                c.sun_ra_hours * 15.0,
+                c.sun_dec_degrees,
+            );
+            let alt_off = (sun_altitude_degrees(site.latitude, site.longitude, &c.at)
+                - c.sun_altitude_degrees)
+                .abs();
+            let az_off = degrees_apart(
+                sun_azimuth_degrees(site.latitude, site.longitude, &c.at),
+                c.sun_azimuth_degrees,
+            );
+            assert!(
+                jd_off <= tol.julian_date_seconds,
+                "{}: Julian date {jd_off:.3} s from the app's",
+                c.at
+            );
+            assert!(
+                lst_off <= tol.lst_seconds,
+                "{} at {}: sidereal time {lst_off:.3} s from the app's",
+                c.site,
+                c.at
+            );
+            assert!(
+                pos_off <= tol.sun_position_degrees,
+                "{}: the Sun is {pos_off:.4} deg from the app's",
+                c.at
+            );
+            assert!(
+                alt_off <= tol.sun_altitude_degrees,
+                "{} at {}: Sun altitude {alt_off:.4} deg from the app's",
+                c.site,
+                c.at
+            );
+            assert!(
+                az_off <= tol.sun_azimuth_degrees,
+                "{} at {}: Sun azimuth {az_off:.4} deg from the app's",
+                c.site,
+                c.at
+            );
+        }
+    }
+
+    /// At each dusk and dawn the app reports, the run's Sun stands at that
+    /// twilight's level: the altitude the twilight wait and the daylight gate
+    /// compare against.
+    #[test]
+    fn the_sun_stands_at_the_level_at_the_apps_dusks_and_dawns() {
+        use super::app_ephemeris::cases;
+        let cases = cases();
+        let tol = cases.tolerances.sun_altitude_degrees;
+        for night in &cases.twilight {
+            let site = cases.sites[&night.site];
+            for (level, dusk, dawn) in night.levels() {
+                for at in [dusk, dawn].into_iter().flatten() {
+                    let off =
+                        (sun_altitude_degrees(site.latitude, site.longitude, &at) - level).abs();
+                    assert!(
+                        off <= tol,
+                        "{} at {at}: the Sun is {off:.4} deg from the app's {level} deg",
+                        night.site
+                    );
+                }
+            }
+        }
     }
 
     #[test]

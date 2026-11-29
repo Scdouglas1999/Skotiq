@@ -1,18 +1,11 @@
-//! Low-precision sun + moon ephemeris and twilight brackets for the scheduler.
+//! Low-precision Sun and Moon ephemeris and twilight brackets for the
+//! scheduler's moon-avoidance and darkness scores.
 //!
-//! the `TargetScheduler` built its live [`ObserverContext`] with
-//! `moon: None, moon_illumination: 0.0, twilight: None`, so moon-avoidance and
-//! darkness scoring (together ~40% of the scoring weight) were fed dead inputs
-//! — the "self-driving" scheduler never actually considered the moon or the
-//! sky darkness. The scoring math was fully built to consume these; it just
-//! never received them. This module provides them.
-//!
-//! Precision: the formulae here are the standard low-precision sun position
-//! (Astronomical Almanac, ~0.01°) and low-precision moon position (Astronomical
-//! Almanac abbreviated series, ~0.3° in longitude / ~0.2° in latitude). That is
-//! far more than enough for the scheduler, whose moon-distance score is bucketed
-//! over tens of degrees and whose darkness score only asks "is the sun below
-//! −6 / −12 / −18°". We deliberately avoid a full ELP/VSOP implementation.
+//! Precision: the Astronomical Almanac's low-precision Sun (~0.01 deg) and
+//! abbreviated Moon series (~0.3 deg in longitude, ~0.2 deg in latitude). The
+//! moon-distance score is bucketed over tens of degrees and the darkness score
+//! only asks whether the Sun is below -6, -12 or -18 deg. The app's planner
+//! answers the same cases (`test_fixtures/ephemeris/cases.json`).
 
 use super::astronomy::object_alt_az;
 use super::scoring::TwilightBracket;
@@ -210,6 +203,65 @@ mod tests {
                 (ours - illum).abs() < 1.0,
                 "{at}: {ours:.2} % lit, astropy {illum} %"
             );
+        }
+    }
+
+    #[test]
+    fn the_moon_matches_the_app() {
+        use crate::solar::app_ephemeris::cases;
+        let cases = cases();
+        let tol = &cases.tolerances;
+        for c in &cases.instants {
+            let (ra, dec) = moon_equatorial(&c.at);
+            let off = angular_separation(ra, dec, c.moon_ra_degrees, c.moon_dec_degrees);
+            let lit = (moon_illumination_percent(&c.at) - c.moon_illumination_percent).abs();
+            assert!(
+                off <= tol.moon_position_degrees,
+                "{}: the Moon is {off:.3} deg from the app's",
+                c.at
+            );
+            assert!(
+                lit <= tol.moon_illumination_percent,
+                "{}: Moon {lit:.2} % lit apart from the app's",
+                c.at
+            );
+        }
+    }
+
+    /// The scheduler's twilight bracket, asked at the site's solar midnight,
+    /// against the planner's night.
+    #[test]
+    fn the_scheduler_twilight_matches_the_app() {
+        use crate::solar::app_ephemeris::cases;
+        let cases = cases();
+        let tol = cases.tolerances.twilight_bracket_seconds;
+        for night in &cases.twilight {
+            let site = cases.sites[&night.site];
+            let tw = twilight_bracket(&night.midnight(), site.latitude, site.longitude);
+            for ((level, dusk, dawn), (got_dusk, got_dawn)) in night.levels().into_iter().zip([
+                (tw.civil_dusk, tw.civil_dawn),
+                (tw.nautical_dusk, tw.nautical_dawn),
+                (tw.astronomical_dusk, tw.astronomical_dawn),
+            ]) {
+                for (what, expected, got) in [("dusk", dusk, got_dusk), ("dawn", dawn, got_dawn)] {
+                    match (expected, got) {
+                        (None, None) => {}
+                        (Some(expected), Some(got)) => {
+                            let off = (got - expected.timestamp()).abs();
+                            assert!(
+                                off <= tol,
+                                "{} after {}: {level} deg {what} is {off} s from the app's {expected}",
+                                night.site,
+                                night.noon
+                            );
+                        }
+                        (expected, got) => panic!(
+                            "{} after {}: {level} deg {what} is {got:?}, the app's {expected:?}",
+                            night.site, night.noon
+                        ),
+                    }
+                }
+            }
         }
     }
 
