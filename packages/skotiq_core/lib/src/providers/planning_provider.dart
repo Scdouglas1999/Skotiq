@@ -248,17 +248,6 @@ final projectProgressProvider = FutureProvider.autoDispose
       return ref.watch(projectServiceProvider).buildProgress(id);
     });
 
-/// The roll-up for the active project, or `null` when no project is active.
-///
-/// Delegates to [projectProgressProvider] for the active id so the
-/// recomputation triggers (captures / goals / membership) are inherited.
-final activeProjectProgressProvider =
-    FutureProvider.autoDispose<CampaignProgress?>((ref) async {
-      final activeId = ref.watch(activeProjectIdProvider);
-      if (activeId == null) return null;
-      return ref.watch(projectProgressProvider(activeId).future);
-    });
-
 /// Factory seam that builds the [LocationCloudForecastService] used by
 /// [weekForecastProvider].
 ///

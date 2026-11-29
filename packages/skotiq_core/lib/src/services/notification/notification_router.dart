@@ -281,28 +281,6 @@ class NotificationRouter {
         false;
   }
 
-  /// Whether a [category] notice at [severity] is shown in the app: the
-  /// in-app transport is set up and either the category is always shown or,
-  /// under the operator's rules, notifications and the category's rule are
-  /// on, the severity clears the rule's floor and the rule names the in-app
-  /// notice.
-  bool wouldShowInApp(
-    NotificationCategory category, {
-    EventSeverity severity = EventSeverity.critical,
-  }) {
-    if (category.alwaysShownInApp) {
-      return _transports[NotificationTransportKind.inApp]?.isConfigured ??
-          false;
-    }
-    if (!_matrix.enabled) return false;
-    final rule = _ruleFor(category);
-    if (!rule.enabled || severity.index < rule.minSeverity.index) return false;
-    if (!rule.transports.contains(NotificationTransportKind.inApp)) {
-      return false;
-    }
-    return _transports[NotificationTransportKind.inApp]?.isConfigured ?? false;
-  }
-
   /// Whether the notice for [event] is the router's: it routes every event
   /// the classifier knows and every Notification node that names its own
   /// transports. Its row and the routing switch are then the operator's answer

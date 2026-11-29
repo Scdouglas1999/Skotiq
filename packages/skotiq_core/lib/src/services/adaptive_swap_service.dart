@@ -257,7 +257,4 @@ class AdaptiveSwapDriver {
     await backend.sequencerUpdateConditionsScore(score);
     return score;
   }
-
-  Future<AdaptiveSwapSnapshot?> pullSnapshot() =>
-      backend.sequencerGetAdaptiveSwapSnapshot();
 }

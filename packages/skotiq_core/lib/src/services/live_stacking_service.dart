@@ -467,12 +467,6 @@ class LiveStackingService {
     return list.map(LiveStackFilterSummary.fromBridge).toList(growable: false);
   }
 
-  /// Read recent per-frame alignment/rejection events (newest first).
-  Future<List<LiveStackFrameEvent>> getEvents({String? filterKey}) async {
-    final list = await bridge.apiStackingGetEvents(filterKey: filterKey);
-    return list.map(LiveStackFrameEvent.fromBridge).toList(growable: false);
-  }
-
   /// Apply runtime-mutable config changes to active native stack(s) without
   /// resetting accumulated frames.
   Future<void> updateLiveConfig(
@@ -611,10 +605,6 @@ class LinkedLiveStackingService extends LiveStackingService {
 
   @override
   Future<List<LiveStackFilterSummary>> listFilters() async => const [];
-
-  @override
-  Future<List<LiveStackFrameEvent>> getEvents({String? filterKey}) async =>
-      const [];
 
   @override
   Future<void> updateLiveConfig(

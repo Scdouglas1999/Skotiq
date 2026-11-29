@@ -66,7 +66,6 @@ List<Override> _allTabOverrides() {
         .overrideWith((ref, _) async => <IntegrationGoalProgress>[]),
     // Projects tab.
     projectListProvider.overrideWith((ref) => Stream.value(const <Project>[])),
-    activeProjectProgressProvider.overrideWith((ref) async => null),
     // This Week tab (C10) — fail-closed forecast double, no HTTP.
     weekForecastProvider.overrideWith(
       (ref) async => const WeekForecast.unavailable(

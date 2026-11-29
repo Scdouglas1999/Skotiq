@@ -232,43 +232,6 @@ extension _DeviceServiceMountControls on DeviceService {
     mountNotifier.setSlewing(false);
   }
 
-  Future<void> _slewMountToAltAz(double altitude, double azimuth) async {
-    final deviceId = await _getMountDeviceId();
-    if (deviceId == null || deviceId.isEmpty) {
-      throw Exception('No mount connected');
-    }
-
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
-
-    mountNotifier.setSlewing(true);
-    final operationId = operationsNotifier.startOperation(
-      type: OperationType.slewToTarget,
-      description:
-          'Slewing to Alt ${altitude.toStringAsFixed(1)}, Az ${azimuth.toStringAsFixed(1)}',
-      canCancel: true,
-    );
-
-    try {
-      _noteGuiderForMove(
-        await _backend.mountSlewAltAz(
-          deviceId,
-          altitude,
-          azimuth,
-          guiderSilentOk: _ref.read(guiderSilentMoveAcceptedProvider),
-        ),
-        'GoTo',
-      );
-      mountNotifier.setParked(false);
-    } finally {
-      mountNotifier.setSlewing(false);
-      operationsNotifier.completeOperation(
-        OperationType.slewToTarget,
-        operationId: operationId,
-      );
-    }
-  }
-
   /// Send the mount home and watch until it is there.
   ///
   /// Homing never parks and never unparks: a parked mount is refused here

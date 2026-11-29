@@ -1,6 +1,10 @@
 part of '../imaging_service.dart';
 
 extension _ImagingServiceExposureState on ImagingService {
+  /// [settings] stamped with the filter the connected wheel is parked on, so
+  /// the FITS `FILTER` card, the `$FILTER` filename token and the
+  /// `captured_images.filter` column name the glass the photons went through.
+  /// With no wheel, or one that cannot name its slot, [settings] is kept.
   ExposureSettings _withLiveFilter(ExposureSettings settings) {
     final FilterWheelState wheel;
     try {

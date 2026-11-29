@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
 import '../backend/skotiq_backend.dart';
-import '../models/equipment/equipment_models.dart';
 import '../models/equipment_profile.dart' as remote_profile;
 import '../models/equipment_profile_validation.dart';
 import '../models/equipment_profile_model.dart';
@@ -34,18 +32,14 @@ class ProfileService {
     required ProfileWriter Function() profiles,
     required void Function() onHostProfilesChanged,
     required EquipmentProfilesDao Function() profilesDao,
-    required EquipmentProfileModel? Function() activeProfile,
     required Future<bool> Function() autoConnectOnStartup,
-    required FilterWheelState Function() filterWheel,
     required DeviceService Function() deviceService,
   }) : _hostProfiles = hostProfiles,
        _beginAuthority = beginAuthority,
        _profiles = profiles,
        _onHostProfilesChanged = onHostProfilesChanged,
        _profilesDao = profilesDao,
-       _activeProfile = activeProfile,
        _autoConnectOnStartup = autoConnectOnStartup,
-       _filterWheel = filterWheel,
        _deviceService = deviceService;
 
   final HostProfiles? _hostProfiles;
@@ -53,9 +47,7 @@ class ProfileService {
   final ProfileWriter Function() _profiles;
   final void Function() _onHostProfilesChanged;
   final EquipmentProfilesDao Function() _profilesDao;
-  final EquipmentProfileModel? Function() _activeProfile;
   final Future<bool> Function() _autoConnectOnStartup;
-  final FilterWheelState Function() _filterWheel;
   final DeviceService Function() _deviceService;
 
   _BackendAuthority get _authority => _beginAuthority();
@@ -163,12 +155,6 @@ class ProfileService {
     return jsonEncode(profileExportEnvelope([exportData.toJson()]));
   }
 
-  Future<void> exportProfileToFile(int profileId, String filePath) async {
-    final json = await exportProfileToJson(profileId);
-    final file = File(filePath);
-    await file.writeAsString(json);
-  }
-
   Future<String> exportAllProfilesToJson() async {
     final authority = _authority;
     final host = _hostProfiles;
@@ -195,12 +181,6 @@ class ProfileService {
     );
   }
 
-  Future<void> exportAllProfilesToFile(String filePath) async {
-    final json = await exportAllProfilesToJson();
-    final file = File(filePath);
-    await file.writeAsString(json);
-  }
-
   Future<int> importProfileFromJson(String json) async {
     final authority = _authority;
     final profiles = profilesFromExportDocument(json);
@@ -212,12 +192,6 @@ class ProfileService {
 
     final exportData = parseExportedProfile(profiles.first, index: 0);
     return await _createProfileFromExport(exportData, authority: authority);
-  }
-
-  Future<int> importProfileFromFile(String filePath) async {
-    final file = File(filePath);
-    final json = await file.readAsString();
-    return await importProfileFromJson(json);
   }
 
   Future<List<int>> importAllProfilesFromJson(String json) async {
@@ -247,12 +221,6 @@ class ProfileService {
     }
 
     return ids;
-  }
-
-  Future<List<int>> importAllProfilesFromFile(String filePath) async {
-    final file = File(filePath);
-    final json = await file.readAsString();
-    return await importAllProfilesFromJson(json);
   }
 
   Future<int> duplicateProfile(int sourceId, String newName) async {
@@ -312,32 +280,6 @@ class ProfileService {
     );
   }
 
-  Future<void> updateProfileCameraDefaults(
-    int profileId, {
-    int? defaultGain,
-    int? defaultOffset,
-    int? defaultBinX,
-    int? defaultBinY,
-    double? defaultCoolingTemp,
-  }) async {
-    final authority = _authority;
-    final profile = await _getProfileModelById(profileId, authority: authority);
-    if (profile == null) {
-      throw Exception('Profile not found');
-    }
-
-    await _persistProfileModel(
-      profile.copyWith(
-        defaultGain: defaultGain ?? profile.defaultGain,
-        defaultOffset: defaultOffset ?? profile.defaultOffset,
-        defaultBinX: defaultBinX ?? profile.defaultBinX,
-        defaultBinY: defaultBinY ?? profile.defaultBinY,
-        defaultCoolingTemp: defaultCoolingTemp ?? profile.defaultCoolingTemp,
-      ),
-      authority: authority,
-    );
-  }
-
   /// State the camera read mode the profile's frames are taken in, by the
   /// name the camera lists; null states none and leaves the camera in the
   /// mode it is in.
@@ -354,119 +296,5 @@ class ProfileService {
       ),
       authority: authority,
     );
-  }
-
-  Future<void> updateProfileFilters(
-    int profileId, {
-    List<String>? filterNames,
-    Map<String, int>? filterFocusOffsets,
-  }) async {
-    final authority = _authority;
-    final profile = await _getProfileModelById(profileId, authority: authority);
-    if (profile == null) {
-      throw Exception('Profile not found');
-    }
-
-    await _persistProfileModel(
-      profile.copyWith(
-        filterNames: filterNames ?? profile.filterNames,
-        filterFocusOffsets: filterFocusOffsets ?? profile.filterFocusOffsets,
-      ),
-      authority: authority,
-    );
-  }
-
-  /// Sync filter names from connected filter wheel to the active profile
-  /// Returns true if filters were synced, false otherwise
-  Future<bool> syncFiltersFromHardware() async {
-    final authority = _authority;
-    final activeProfile = await _getActiveProfileModel(authority: authority);
-
-    if (activeProfile == null) {
-      Log.warning(
-        'ProfileService: No active profile to sync filters to',
-        source: 'ProfileService',
-      );
-      return false;
-    }
-
-    final filterWheelState = _filterWheel();
-
-    if (filterWheelState.connectionState != DeviceConnectionState.connected) {
-      Log.warning(
-        'ProfileService: Filter wheel not connected',
-        source: 'ProfileService',
-      );
-      return false;
-    }
-
-    final hwFilterNames = filterWheelState.filterNames;
-    if (hwFilterNames.isEmpty) {
-      Log.warning(
-        'ProfileService: No filter names from hardware',
-        source: 'ProfileService',
-      );
-      return false;
-    }
-
-    final existingOffsets = Map<String, int>.from(
-      activeProfile.filterFocusOffsets,
-    );
-
-    // Build new offsets map, preserving existing offsets for matching filter names
-    final newOffsets = <String, int>{};
-    for (final filterName in hwFilterNames) {
-      newOffsets[filterName] = existingOffsets[filterName] ?? 0;
-    }
-
-    await _persistProfileModel(
-      activeProfile.copyWith(
-        filterNames: hwFilterNames,
-        filterFocusOffsets: newOffsets,
-      ),
-      authority: authority,
-    );
-
-    Log.info(
-      'ProfileService: Synced ${hwFilterNames.length} filters to profile "${activeProfile.name}"',
-      source: 'ProfileService',
-    );
-    return true;
-  }
-
-  /// Sync filter names from connected filter wheel to a specific profile
-  Future<bool> syncFiltersToProfile(int profileId) async {
-    final authority = _authority;
-    final profile = await _getProfileModelById(profileId, authority: authority);
-    if (profile == null) {
-      throw Exception('Profile not found');
-    }
-
-    final filterWheelState = _filterWheel();
-
-    if (filterWheelState.connectionState != DeviceConnectionState.connected) {
-      return false;
-    }
-
-    final hwFilterNames = filterWheelState.filterNames;
-    if (hwFilterNames.isEmpty) {
-      return false;
-    }
-
-    final existingOffsets = Map<String, int>.from(profile.filterFocusOffsets);
-    final newOffsets = <String, int>{};
-    for (final filterName in hwFilterNames) {
-      newOffsets[filterName] = existingOffsets[filterName] ?? 0;
-    }
-
-    await _persistProfileModel(
-      profile.copyWith(
-        filterNames: hwFilterNames,
-        filterFocusOffsets: newOffsets,
-      ),
-      authority: authority,
-    );
-
-    return true;
   }
 }

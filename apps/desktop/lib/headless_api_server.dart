@@ -623,22 +623,6 @@ class HeadlessApiServer {
   PushTokenStore get pushTokenStore =>
       DatabasePushTokenStore(_ensurePairingService().database);
 
-  /// Explicit development helper that wires [MockRemotePushDelivery].
-  /// delivery. Every critical push that reaches the cellular tap is then
-  /// enumerated against the registered tokens (filtered by per-device prefs)
-  /// and recorded into the mock's `delivered` list / logged as "would-send".
-  ///
-  /// Production bootstrap never calls this implicitly: a mock records a
-  /// would-send but cannot page an operator, so it must only be enabled by an
-  /// explicit `mock:true` push configuration or a test/dev caller.
-  MockRemotePushDelivery wireMockRemotePushDelivery({
-    void Function(String message)? log,
-  }) {
-    final mock = MockRemotePushDelivery(store: pushTokenStore, log: log);
-    _setRemotePushDelivery(mock);
-    return mock;
-  }
-
   /// Load [PushConfig] from [appSupportDir] (or the
   /// `SKOTIQ_PUSH_CONFIG` env override) and wire the resulting delivery:
   ///

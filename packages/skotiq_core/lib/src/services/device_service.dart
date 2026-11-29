@@ -605,8 +605,6 @@ class DeviceService {
   Future<void> setMountTrackingRate(int rate) =>
       _trackInFlight(() => _setMountTrackingRate(rate));
   Future<void> abortMountSlew() => _trackInFlight(_abortMountSlew);
-  Future<void> slewMountToAltAz(double altitude, double azimuth) =>
-      _trackInFlight(() => _slewMountToAltAz(altitude, azimuth));
   Future<MountHomeOutcome> findMountHome() => _trackInFlight(_findMountHome);
   Future<void> setMountParkHere() => _trackInFlight(_setMountParkHere);
   Future<void> pulseGuidMount({
@@ -690,8 +688,6 @@ class DeviceService {
       _trackInFlight(() => _setFilterWheelNames(names));
 
   Future<void> stopGuiding() => _stopGuiding();
-  Future<void> startSequence() => _startSequence();
-  Future<void> stopSequence() => _stopSequence();
   Future<void> pauseSequence({String? origin}) =>
       _pauseSequence(origin: origin);
   Future<void> resumeSequence() => _resumeSequence();
@@ -700,6 +696,4 @@ class DeviceService {
   /// [SequencerBackend.sequencerRequestMeridianFlip]; throws with the reason
   /// when the flip cannot run now.
   Future<void> requestSequenceMeridianFlip() => _requestSequenceMeridianFlip();
-  Future<void> loadSequence(String json) => _loadSequence(json);
-  Future<SequencerStatus> getSequencerStatus() => _getSequencerStatus();
 }

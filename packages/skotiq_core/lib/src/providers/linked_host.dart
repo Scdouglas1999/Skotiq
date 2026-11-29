@@ -36,8 +36,6 @@ final linkedHostFocusModelsProvider = linkedOnlyProvider(
 
 final linkedHostProfilesProvider = linkedOnlyProvider((host) => host.profiles);
 
-final linkedHostBackupsProvider = linkedOnlyProvider((host) => host.backups);
-
 final linkedHostCatalogsProvider = linkedOnlyProvider((host) => host.catalogs);
 
 final linkedHostCloudSyncProvider = linkedOnlyProvider(

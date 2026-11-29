@@ -171,53 +171,6 @@ class SkyBrightnessTracker {
     return midpointAduPerSec * exposureTime;
   }
 
-  double? calculateOptimalExposure({
-    required double targetAdu,
-    required double minExposure,
-    required double maxExposure,
-  }) {
-    final samples = _recentSamples();
-    if (samples.isEmpty) return null;
-
-    final rate = calculateRate();
-    final currentAduPerSec = samples.last.aduPerSecond;
-
-    if (currentAduPerSec <= 0) return null;
-
-    // Simple case: no rate change
-    if (rate == null || rate.abs() < 0.001) {
-      final exposure = targetAdu / currentAduPerSec;
-      return exposure.clamp(minExposure, maxExposure);
-    }
-
-    // With rate change, solve iteratively
-    // Start with naive estimate
-    double exposure = targetAdu / currentAduPerSec;
-
-    for (int i = 0; i < 5; i++) {
-      final predictedAdu = predictAdu(
-        exposureTime: exposure,
-        futureOffset: Duration.zero,
-      );
-
-      if (predictedAdu == null || predictedAdu <= 0) break;
-
-      final ratio = targetAdu / predictedAdu;
-      exposure = (exposure * ratio).clamp(minExposure, maxExposure);
-
-      if ((ratio - 1.0).abs() < 0.02) break;
-    }
-
-    return exposure.clamp(minExposure, maxExposure);
-  }
-
-  /// Whether sky is getting brighter (dawn) or darker (dusk)
-  bool? isBrightening() {
-    final rate = calculateRate();
-    if (rate == null) return null;
-    return rate > 0;
-  }
-
   int get sampleCount => _recentSamples().length;
 
   void clear() => _samples.clear();
