@@ -133,23 +133,9 @@ fn read_setting(
     }
 }
 
-/// A failed operation in the server's own words, of the
-/// kind the Alpaca error names.
-fn own(error: AlpacaError) -> DriverError {
-    DriverError::failed(error.kind(), error)
-}
-
 /// `error` as the failure of one step of an operation, keeping its kind.
 fn failed(what: &str, error: AlpacaError) -> DriverError {
-    let words = format!("Failed to {what}: {error}");
-    match DriverError::from(error) {
-        DriverError::NotConnected => DriverError::NotConnected,
-        DriverError::Disconnected => DriverError::Disconnected,
-        DriverError::NotSupported => DriverError::NotSupported,
-        DriverError::Timeout(_) => DriverError::Timeout(words),
-        DriverError::InvalidParameter(_) => DriverError::InvalidParameter(words),
-        _ => DriverError::fault(words),
-    }
+    DriverError::failed(error.kind(), format!("Failed to {what}: {error}"))
 }
 
 #[async_trait]
@@ -173,11 +159,11 @@ impl DeviceDriver for AlpacaCameraDriver {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
-        self.camera.connect().await.map_err(own)
+        self.camera.connect().await.map_err(DriverError::from)
     }
 
     async fn disconnect(&mut self) -> Result<(), DriverError> {
-        self.camera.disconnect().await.map_err(own)
+        self.camera.disconnect().await.map_err(DriverError::from)
     }
 }
 
@@ -376,7 +362,7 @@ impl CameraDriver for AlpacaCameraDriver {
         camera
             .start_exposure(params.duration_secs, exposes_to_light(params.frame_type))
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         *self
             .commanded_seconds
             .lock()
@@ -385,11 +371,14 @@ impl CameraDriver for AlpacaCameraDriver {
     }
 
     async fn abort_exposure(&mut self) -> Result<(), DriverError> {
-        self.camera.abort_exposure().await.map_err(own)
+        self.camera
+            .abort_exposure()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
-        self.camera.image_ready().await.map_err(own)
+        self.camera.image_ready().await.map_err(DriverError::from)
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
@@ -503,26 +492,35 @@ impl CameraDriver for AlpacaCameraDriver {
             self.camera.can_set_ccd_temperature().await.ok(),
         );
         if let Some(temp) = setpoint {
-            self.camera.set_ccd_temperature(temp).await.map_err(own)?;
+            self.camera
+                .set_ccd_temperature(temp)
+                .await
+                .map_err(DriverError::from)?;
         }
-        self.camera.set_cooler_on(enabled).await.map_err(own)
+        self.camera
+            .set_cooler_on(enabled)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_temperature(&self) -> Result<f64, DriverError> {
-        self.camera.ccd_temperature().await.map_err(own)
+        self.camera
+            .ccd_temperature()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_cooler_power(&self) -> Result<f64, DriverError> {
-        self.camera.cooler_power().await.map_err(own)
+        self.camera.cooler_power().await.map_err(DriverError::from)
     }
 
     async fn set_gain(&mut self, gain: i32) -> Result<(), DriverError> {
         let wire = self.camera.controls().await.gain.to_wire(gain, "Gain")?;
-        self.camera.set_gain(wire).await.map_err(own)
+        self.camera.set_gain(wire).await.map_err(DriverError::from)
     }
 
     async fn get_gain(&self) -> Result<i32, DriverError> {
-        let wire = self.camera.gain().await.map_err(own)?;
+        let wire = self.camera.gain().await.map_err(DriverError::from)?;
         Ok(self.camera.controls().await.gain.from_wire(wire))
     }
 
@@ -533,25 +531,34 @@ impl CameraDriver for AlpacaCameraDriver {
             .await
             .offset
             .to_wire(offset, "Offset")?;
-        self.camera.set_offset(wire).await.map_err(own)
+        self.camera
+            .set_offset(wire)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_offset(&self) -> Result<i32, DriverError> {
-        let wire = self.camera.offset().await.map_err(own)?;
+        let wire = self.camera.offset().await.map_err(DriverError::from)?;
         Ok(self.camera.controls().await.offset.from_wire(wire))
     }
 
     async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
-        self.camera.set_bin_x(bin_x).await.map_err(own)?;
-        self.camera.set_bin_y(bin_y).await.map_err(own)?;
+        self.camera
+            .set_bin_x(bin_x)
+            .await
+            .map_err(DriverError::from)?;
+        self.camera
+            .set_bin_y(bin_y)
+            .await
+            .map_err(DriverError::from)?;
         self.remember_bin((bin_x, bin_y));
         Ok(())
     }
 
     async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
         Ok((
-            self.camera.bin_x().await.map_err(own)?,
-            self.camera.bin_y().await.map_err(own)?,
+            self.camera.bin_x().await.map_err(DriverError::from)?,
+            self.camera.bin_y().await.map_err(DriverError::from)?,
         ))
     }
 
@@ -570,7 +577,7 @@ impl CameraDriver for AlpacaCameraDriver {
             .camera
             .readout_modes()
             .await
-            .map_err(own)?
+            .map_err(DriverError::from)?
             .into_iter()
             .enumerate()
             .map(|(index, name)| ReadoutMode {
@@ -591,7 +598,10 @@ impl CameraDriver for AlpacaCameraDriver {
     }
 
     async fn set_readout_mode(&mut self, mode: &ReadoutMode) -> Result<(), DriverError> {
-        self.camera.set_readout_mode(mode.index).await.map_err(own)
+        self.camera
+            .set_readout_mode(mode.index)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_iso_speeds(&self) -> Result<Vec<i32>, DriverError> {
@@ -600,15 +610,15 @@ impl CameraDriver for AlpacaCameraDriver {
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
         Ok((
-            self.camera.gain_min().await.map_err(own)?,
-            self.camera.gain_max().await.map_err(own)?,
+            self.camera.gain_min().await.map_err(DriverError::from)?,
+            self.camera.gain_max().await.map_err(DriverError::from)?,
         ))
     }
 
     async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
         Ok((
-            self.camera.offset_min().await.map_err(own)?,
-            self.camera.offset_max().await.map_err(own)?,
+            self.camera.offset_min().await.map_err(DriverError::from)?,
+            self.camera.offset_max().await.map_err(DriverError::from)?,
         ))
     }
 }

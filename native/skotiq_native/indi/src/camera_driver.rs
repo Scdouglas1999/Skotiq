@@ -21,22 +21,8 @@ impl std::fmt::Debug for IndiCamera {
     }
 }
 
-/// A failed operation in the driver's own words, of the
-/// kind the INDI error names.
-fn own(error: IndiError) -> DriverError {
-    DriverError::failed(error.kind(), error)
-}
-
 fn failed(what: &str, error: IndiError) -> DriverError {
-    let words = format!("{what}: {error}");
-    match DriverError::from(error) {
-        DriverError::NotConnected => DriverError::NotConnected,
-        DriverError::Disconnected => DriverError::Disconnected,
-        DriverError::NotSupported => DriverError::NotSupported,
-        DriverError::Timeout(_) => DriverError::Timeout(words),
-        DriverError::InvalidParameter(_) => DriverError::InvalidParameter(words),
-        _ => DriverError::fault(words),
-    }
+    DriverError::failed(error.kind(), format!("{what}: {error}"))
 }
 
 /// Whether the word a driver puts in `CCD_SENSOR_TYPE` names a colour sensor.
@@ -156,11 +142,13 @@ impl DeviceDriver for IndiCamera {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
-        IndiCamera::connect(self).await.map_err(own)
+        IndiCamera::connect(self).await.map_err(DriverError::from)
     }
 
     async fn disconnect(&mut self) -> Result<(), DriverError> {
-        IndiCamera::disconnect(self).await.map_err(own)
+        IndiCamera::disconnect(self)
+            .await
+            .map_err(DriverError::from)
     }
 }
 
@@ -172,7 +160,7 @@ impl CameraDriver for IndiCamera {
     }
 
     async fn heartbeat(&self) -> Result<bool, DriverError> {
-        self.check().await.map_err(own)
+        self.check().await.map_err(DriverError::from)
     }
 
     async fn report(&self) -> Result<CameraReport, DriverError> {
@@ -374,11 +362,13 @@ impl CameraDriver for IndiCamera {
                 params.duration_secs,
             )
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn abort_exposure(&mut self) -> Result<(), DriverError> {
-        IndiCamera::abort_exposure(self).await.map_err(own)
+        IndiCamera::abort_exposure(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
@@ -402,7 +392,7 @@ impl CameraDriver for IndiCamera {
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
-        let data = self.read_frame().await.map_err(own)?;
+        let data = self.read_frame().await.map_err(DriverError::from)?;
         let device = self.device_name();
         // Only a BLOB that does not say its own size is given the sensor's.
         let sensor = (
@@ -435,7 +425,7 @@ impl CameraDriver for IndiCamera {
         let gain = setting(self.get_gain().await, "gain");
         let offset = setting(self.get_offset().await, "offset");
         let readout_mode = self.get_active_readout_mode().await.map(|mode| mode.label);
-        let frame = decode_frame(&data, sensor).map_err(own)?;
+        let frame = decode_frame(&data, sensor).map_err(DriverError::from)?;
         Ok(ImageData {
             width: frame.width,
             height: frame.height,
@@ -466,18 +456,20 @@ impl CameraDriver for IndiCamera {
         client
             .set_switch(&device, CCD_COOLER, element, true)
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         if let Some(temp) = target_temp {
             client
                 .set_number(&device, CCD_TEMPERATURE, CCD_TEMPERATURE_VALUE, temp)
                 .await
-                .map_err(own)?;
+                .map_err(DriverError::from)?;
         }
         Ok(())
     }
 
     async fn get_temperature(&self) -> Result<f64, DriverError> {
-        IndiCamera::get_temperature(self).await.map_err(own)
+        IndiCamera::get_temperature(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_cooler_power(&self) -> Result<f64, DriverError> {
@@ -493,11 +485,11 @@ impl CameraDriver for IndiCamera {
             .await
             .set_number(&device, CCD_CONTROLS, CONTROLS_GAIN, f64::from(gain))
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_gain(&self) -> Result<i32, DriverError> {
-        IndiCamera::get_gain(self).await.map_err(own)
+        IndiCamera::get_gain(self).await.map_err(DriverError::from)
     }
 
     async fn set_offset(&mut self, offset: i32) -> Result<(), DriverError> {
@@ -507,11 +499,13 @@ impl CameraDriver for IndiCamera {
             .await
             .set_number(&device, CCD_CONTROLS, CONTROLS_OFFSET, f64::from(offset))
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_offset(&self) -> Result<i32, DriverError> {
-        IndiCamera::get_offset(self).await.map_err(own)
+        IndiCamera::get_offset(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
@@ -520,15 +514,15 @@ impl CameraDriver for IndiCamera {
         client
             .set_number(&device, CCD_BINNING, HOR_BIN, f64::from(bin_x))
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         client
             .set_number(&device, CCD_BINNING, VER_BIN, f64::from(bin_y))
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
-        match self.try_get_binning().await.map_err(own)? {
+        match self.try_get_binning().await.map_err(DriverError::from)? {
             Some(binning) => Ok(binning),
             None => Err(self.missing("CCD_BINNING", "current binning")),
         }
@@ -544,8 +538,8 @@ impl CameraDriver for IndiCamera {
                     roi.height as i32,
                 )
                 .await
-                .map_err(own),
-            None => self.reset_frame().await.map_err(own),
+                .map_err(DriverError::from),
+            None => self.reset_frame().await.map_err(DriverError::from),
         }
     }
 

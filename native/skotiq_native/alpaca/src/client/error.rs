@@ -229,21 +229,9 @@ impl AlpacaError {
     }
 }
 
-/// A failure of no particular kind stays the protocol's own error, for its
-/// wording.
+/// An Alpaca failure in the protocol's own words, of the kind it names.
 impl From<AlpacaError> for skotiq_device::DriverError {
     fn from(err: AlpacaError) -> Self {
-        use skotiq_device::{DriverError, FailureKind};
-        match err.kind() {
-            FailureKind::NotConnected => DriverError::NotConnected,
-            FailureKind::Disconnected => DriverError::Disconnected,
-            FailureKind::Timeout => DriverError::Timeout(err.to_string()),
-            FailureKind::NotSupported => DriverError::NotSupported,
-            FailureKind::InvalidParameter => DriverError::InvalidParameter(match err {
-                AlpacaError::DeviceError { message, .. } => message,
-                other => other.to_string(),
-            }),
-            kind => DriverError::failed(kind, err),
-        }
+        skotiq_device::DriverError::failed(err.kind(), err)
     }
 }

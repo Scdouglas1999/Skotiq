@@ -51,12 +51,6 @@ fn stopped(
     }
 }
 
-/// A failed operation in the driver's own words, of the
-/// kind the INDI error names.
-fn own(error: IndiError) -> DriverError {
-    DriverError::failed(error.kind(), error)
-}
-
 /// `GEOGRAPHIC_COORD.LONG` runs 0 to 360 degrees east; a site's longitude is
 /// east positive, west negative.
 fn site_longitude(indi_long: f64) -> f64 {
@@ -210,18 +204,18 @@ impl DeviceDriver for IndiMount {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
-        IndiMount::connect(self).await.map_err(own)
+        IndiMount::connect(self).await.map_err(DriverError::from)
     }
 
     async fn disconnect(&mut self) -> Result<(), DriverError> {
-        IndiMount::disconnect(self).await.map_err(own)
+        IndiMount::disconnect(self).await.map_err(DriverError::from)
     }
 }
 
 #[async_trait]
 impl MountDriver for IndiMount {
     async fn heartbeat(&self) -> Result<bool, DriverError> {
-        self.check().await.map_err(own)
+        self.check().await.map_err(DriverError::from)
     }
 
     async fn slew_to_coordinates(
@@ -231,7 +225,7 @@ impl MountDriver for IndiMount {
     ) -> Result<(), DriverError> {
         IndiMount::slew_to_coordinates(self, ra_hours, dec_degrees)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn slew_to_alt_az(
@@ -241,11 +235,13 @@ impl MountDriver for IndiMount {
     ) -> Result<(), DriverError> {
         IndiMount::slew_to_alt_az(self, altitude_deg, azimuth_deg)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_coordinates(&self) -> Result<(f64, f64), DriverError> {
-        IndiMount::get_coordinates(self).await.map_err(own)
+        IndiMount::get_coordinates(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn sync_to_coordinates(
@@ -255,23 +251,23 @@ impl MountDriver for IndiMount {
     ) -> Result<(), DriverError> {
         IndiMount::sync_to_coordinates(self, ra_hours, dec_degrees)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn park(&mut self) -> Result<(), DriverError> {
-        IndiMount::park(self).await.map_err(own)
+        IndiMount::park(self).await.map_err(DriverError::from)
     }
 
     async fn unpark(&mut self) -> Result<(), DriverError> {
-        IndiMount::unpark(self).await.map_err(own)
+        IndiMount::unpark(self).await.map_err(DriverError::from)
     }
 
     async fn is_slewing(&self) -> Result<bool, DriverError> {
-        self.try_is_slewing().await.map_err(own)
+        self.try_is_slewing().await.map_err(DriverError::from)
     }
 
     async fn is_parked(&self) -> Result<bool, DriverError> {
-        self.try_is_parked().await.map_err(own)
+        self.try_is_parked().await.map_err(DriverError::from)
     }
 
     async fn can_park(&self) -> Result<bool, DriverError> {
@@ -285,11 +281,11 @@ impl MountDriver for IndiMount {
     ) -> Result<(), DriverError> {
         IndiMount::pulse_guide(self, direction, duration_ms)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn abort_slew(&mut self) -> Result<(), DriverError> {
-        IndiMount::abort_slew(self).await.map_err(own)
+        IndiMount::abort_slew(self).await.map_err(DriverError::from)
     }
 
     /// INDI moves an axis by direction, at the driver's slew rate: a
@@ -298,18 +294,18 @@ impl MountDriver for IndiMount {
     async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
         if axis == 0 {
             if rate > 0.0 {
-                self.move_east(true).await.map_err(own)
+                self.move_east(true).await.map_err(DriverError::from)
             } else if rate < 0.0 {
-                self.move_west(true).await.map_err(own)
+                self.move_west(true).await.map_err(DriverError::from)
             } else {
                 let east = self.move_east(false).await;
                 let west = self.move_west(false).await;
                 stopped(("east", east), ("west", west))
             }
         } else if rate > 0.0 {
-            self.move_north(true).await.map_err(own)
+            self.move_north(true).await.map_err(DriverError::from)
         } else if rate < 0.0 {
-            self.move_south(true).await.map_err(own)
+            self.move_south(true).await.map_err(DriverError::from)
         } else {
             let north = self.move_north(false).await;
             let south = self.move_south(false).await;
@@ -318,11 +314,13 @@ impl MountDriver for IndiMount {
     }
 
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {
-        IndiMount::set_tracking(self, enabled).await.map_err(own)
+        IndiMount::set_tracking(self, enabled)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_tracking(&self) -> Result<bool, DriverError> {
-        self.try_is_tracking().await.map_err(own)
+        self.try_is_tracking().await.map_err(DriverError::from)
     }
 
     async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
@@ -332,7 +330,9 @@ impl MountDriver for IndiMount {
             .into_iter()
             .find_map(|(offered, element)| (offered == rate).then_some(element))
             .ok_or(DriverError::NotSupported)?;
-        self.set_track_mode(&element).await.map_err(own)
+        self.set_track_mode(&element)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {
@@ -371,7 +371,9 @@ impl MountDriver for IndiMount {
     }
 
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {
-        self.get_horizontal_coordinates().await.map_err(own)
+        self.get_horizontal_coordinates()
+            .await
+            .map_err(DriverError::from)
     }
 
     /// `TIME_LST` is optional and not read.
@@ -380,15 +382,17 @@ impl MountDriver for IndiMount {
     }
 
     async fn status(&self) -> Result<MountReadings, DriverError> {
-        let (right_ascension, declination) = IndiMount::get_coordinates(self).await.map_err(own)?;
-        let tracking = self.try_is_tracking().await.map_err(own)?;
-        let slewing = self.try_is_slewing().await.map_err(own)?;
-        let parked = self.try_is_parked().await.map_err(own)?;
+        let (right_ascension, declination) = IndiMount::get_coordinates(self)
+            .await
+            .map_err(DriverError::from)?;
+        let tracking = self.try_is_tracking().await.map_err(DriverError::from)?;
+        let slewing = self.try_is_slewing().await.map_err(DriverError::from)?;
+        let parked = self.try_is_parked().await.map_err(DriverError::from)?;
         let (altitude, azimuth) = match self.get_horizontal_coordinates().await {
             Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
             Err(e) => {
                 let words = e.to_string();
-                (Err(own(e)), Err(DriverError::fault(words)))
+                (Err(DriverError::from(e)), Err(DriverError::fault(words)))
             }
         };
         let side_of_pier = self.get_side_of_pier().await;
@@ -528,7 +532,7 @@ impl MountDriver for IndiMount {
                 ],
             )
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     /// `TIME_UTC`: the time in UTC and the site's offset in hours.
@@ -567,7 +571,7 @@ impl MountDriver for IndiMount {
         client
             .set_texts(&device, TIME_UTC, &[(UTC, &utc), (OFFSET, &offset)])
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     /// `find_home` drives `TELESCOPE_HOME.GO`, so that element is the
@@ -577,7 +581,7 @@ impl MountDriver for IndiMount {
     }
 
     async fn find_home(&mut self) -> Result<(), DriverError> {
-        IndiMount::find_home(self).await.map_err(own)
+        IndiMount::find_home(self).await.map_err(DriverError::from)
     }
 
     async fn can_set_park(&self) -> Result<bool, DriverError> {
@@ -585,7 +589,7 @@ impl MountDriver for IndiMount {
     }
 
     async fn set_park(&mut self) -> Result<(), DriverError> {
-        self.set_park_to_current().await.map_err(own)
+        self.set_park_to_current().await.map_err(DriverError::from)
     }
 }
 

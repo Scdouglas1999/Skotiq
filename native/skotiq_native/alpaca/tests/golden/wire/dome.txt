@@ -1093,7 +1093,7 @@
 
 ## dome.slew_to_azimuth (DomeDriver, 370) [ascom 0x400]
 > PUT /api/v1/dome/#/slewtoazimuth query[] form[Azimuth=10&ClientID=<id>&ClientTransactionID=0]
-= Err(Operation not supported)
+= Err(Device error 1024: Property or method is not implemented)
 
 ## dome.slew_to_azimuth (DomeDriver, 370) [ascom 0x4FF without Value]
 > PUT /api/v1/dome/#/slewtoazimuth query[] form[Azimuth=10&ClientID=<id>&ClientTransactionID=0]
@@ -1168,7 +1168,7 @@
 > GET /api/v1/dome/#/cansyncazimuth query[ClientID=<id>&ClientTransactionID=<txn>]
 > GET /api/v1/dome/#/shutterstatus query[ClientID=<id>&ClientTransactionID=<txn>]
 > GET /api/v1/dome/#/slewing query[ClientID=<id>&ClientTransactionID=<txn>]
-= Err(Operation not supported)
+= Err(Device error 1024: Property or method is not implemented)
 
 ## dome.status (DomeDriver) [ascom 0x4FF without Value]
 > GET /api/v1/dome/#/canfindhome query[ClientID=<id>&ClientTransactionID=<txn>]

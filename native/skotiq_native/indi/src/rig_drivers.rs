@@ -4,15 +4,9 @@
 //! one call is the same device as any other.
 
 use crate::protocol::names::*;
-use crate::{IndiError, IndiFilterWheel, IndiFocuser, IndiPermission};
+use crate::{IndiFilterWheel, IndiFocuser, IndiPermission};
 use async_trait::async_trait;
 use skotiq_device::{DeviceDriver, DriverError, FilterWheelDriver, FocuserDriver, Vendor};
-
-/// A failed operation in the driver's own words, of the
-/// kind the INDI error names.
-fn own(error: IndiError) -> DriverError {
-    DriverError::failed(error.kind(), error)
-}
 
 macro_rules! indi_device_driver {
     ($device:ty, $label:literal) => {
@@ -43,11 +37,11 @@ macro_rules! indi_device_driver {
             }
 
             async fn connect(&mut self) -> Result<(), DriverError> {
-                <$device>::connect(self).await.map_err(own)
+                <$device>::connect(self).await.map_err(DriverError::from)
             }
 
             async fn disconnect(&mut self) -> Result<(), DriverError> {
-                <$device>::disconnect(self).await.map_err(own)
+                <$device>::disconnect(self).await.map_err(DriverError::from)
             }
         }
     };
@@ -69,7 +63,7 @@ impl IndiFocuser {
 #[async_trait]
 impl FocuserDriver for IndiFocuser {
     async fn heartbeat(&self) -> Result<bool, DriverError> {
-        self.check().await.map_err(own)
+        self.check().await.map_err(DriverError::from)
     }
 
     async fn is_absolute(&self) -> bool {
@@ -81,15 +75,21 @@ impl FocuserDriver for IndiFocuser {
     }
 
     async fn move_to(&mut self, position: i32) -> Result<(), DriverError> {
-        IndiFocuser::move_to(self, position).await.map_err(own)
+        IndiFocuser::move_to(self, position)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn move_relative(&mut self, steps: i32) -> Result<(), DriverError> {
-        IndiFocuser::move_relative(self, steps).await.map_err(own)
+        IndiFocuser::move_relative(self, steps)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_position(&self) -> Result<i32, DriverError> {
-        IndiFocuser::get_position(self).await.map_err(own)
+        IndiFocuser::get_position(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn is_moving(&self) -> Result<bool, DriverError> {
@@ -101,7 +101,7 @@ impl FocuserDriver for IndiFocuser {
     }
 
     async fn halt(&mut self) -> Result<(), DriverError> {
-        self.abort_motion().await.map_err(own)
+        self.abort_motion().await.map_err(DriverError::from)
     }
 
     /// A focuser that advertises a temperature sensor and fails the read has
@@ -134,7 +134,7 @@ impl FocuserDriver for IndiFocuser {
 #[async_trait]
 impl FilterWheelDriver for IndiFilterWheel {
     async fn heartbeat(&self) -> Result<bool, DriverError> {
-        self.check().await.map_err(own)
+        self.check().await.map_err(DriverError::from)
     }
 
     /// Whether the driver lets a client write `FILTER_NAME`.
@@ -158,11 +158,13 @@ impl FilterWheelDriver for IndiFilterWheel {
     async fn move_to_position(&mut self, position: i32) -> Result<(), DriverError> {
         IndiFilterWheel::move_to_position(self, position)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_position(&self) -> Result<i32, DriverError> {
-        IndiFilterWheel::get_position(self).await.map_err(own)
+        IndiFilterWheel::get_position(self)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn is_moving(&self) -> Result<bool, DriverError> {
@@ -193,7 +195,7 @@ impl FilterWheelDriver for IndiFilterWheel {
     }
 
     async fn get_filter_names(&self) -> Result<Vec<String>, DriverError> {
-        self.get_names().await.map_err(own)
+        self.get_names().await.map_err(DriverError::from)
     }
 
     /// Skotiq does not write an INDI wheel's filter names.

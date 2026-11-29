@@ -267,51 +267,37 @@ fn test_retry_config_prefers_retry_after_header() {
 }
 
 #[test]
-fn alpaca_errors_reach_drivers_as_the_failure_they_name() {
-    use skotiq_device::DriverError;
+fn alpaca_errors_reach_drivers_as_the_failure_they_name_in_their_words() {
+    use skotiq_device::{DriverError, FailureKind};
 
-    let not_connected = AlpacaError::DeviceError {
-        code: 0x407,
-        message: "Telescope is not connected".to_string(),
+    let failure = |code: i32, message: &str| {
+        DriverError::from(AlpacaError::DeviceError {
+            code,
+            message: message.to_string(),
+        })
     };
-    assert!(matches!(
-        DriverError::from(not_connected),
-        DriverError::NotConnected
-    ));
-    let not_implemented = AlpacaError::DeviceError {
-        code: 0x400,
-        message: "PulseGuide is not implemented".to_string(),
-    };
-    assert!(matches!(
-        DriverError::from(not_implemented),
-        DriverError::NotSupported
-    ));
-    let invalid = AlpacaError::DeviceError {
-        code: 0x401,
-        message: "Gain 900 is out of range".to_string(),
-    };
-    assert!(matches!(
-        DriverError::from(invalid),
-        DriverError::InvalidParameter(message) if message == "Gain 900 is out of range"
-    ));
+    let not_connected = failure(0x407, "Telescope is not connected");
+    assert_eq!(not_connected.kind(), FailureKind::NotConnected);
+    assert_eq!(
+        not_connected.to_string(),
+        "Device error 1031: Telescope is not connected"
+    );
+    assert_eq!(
+        failure(0x400, "PulseGuide is not implemented").kind(),
+        FailureKind::NotSupported
+    );
+    let invalid = failure(0x401, "Gain 900 is out of range");
+    assert_eq!(invalid.kind(), FailureKind::InvalidParameter);
+    assert!(invalid.to_string().contains("Gain 900 is out of range"));
     let timeout = DriverError::from(AlpacaError::timeout("test_operation", 5000));
+    assert_eq!(timeout.kind(), FailureKind::Timeout);
     assert!(
-        matches!(&timeout, DriverError::Timeout(text) if text.contains("5000ms") && text.contains("test_operation")),
-        "{timeout:?}"
+        timeout.to_string().contains("5000ms") && timeout.to_string().contains("test_operation"),
+        "{timeout}"
     );
 
-    // A failure of no particular kind keeps the protocol's wording.
-    let parked = DriverError::from(AlpacaError::DeviceError {
-        code: 0x408,
-        message: "Mount is parked".to_string(),
-    });
-    assert!(matches!(
-        parked,
-        DriverError::Failed {
-            kind: skotiq_device::FailureKind::Fault,
-            ..
-        }
-    ));
+    let parked = failure(0x408, "Mount is parked");
+    assert_eq!(parked.kind(), FailureKind::Fault);
     assert_eq!(parked.to_string(), "Device error 1032: Mount is parked");
 }
 

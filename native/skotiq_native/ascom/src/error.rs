@@ -155,17 +155,10 @@ pub type AscomResult<T> = Result<T, AscomError>;
 /// of ASCOM's `NotImplementedException`.
 const E_NOTIMPL: i32 = 0x8000_4001_u32 as i32;
 
-/// A failure of no particular kind stays the protocol's own error, for its
-/// wording.
+/// An ASCOM failure in the protocol's own words, of the kind it names.
 impl From<AscomError> for skotiq_device::DriverError {
     fn from(err: AscomError) -> Self {
-        use skotiq_device::{DriverError, FailureKind};
-        match err.kind() {
-            FailureKind::NotConnected => DriverError::NotConnected,
-            FailureKind::NotSupported => DriverError::NotSupported,
-            FailureKind::InvalidParameter => DriverError::InvalidParameter(err.driver_words()),
-            kind => DriverError::failed(kind, err),
-        }
+        skotiq_device::DriverError::failed(err.kind(), err)
     }
 }
 
@@ -185,16 +178,6 @@ impl AscomError {
             AscomError::InvalidArgument(_) => FailureKind::InvalidParameter,
             AscomError::Context { source, .. } => source.kind(),
             _ => FailureKind::Fault,
-        }
-    }
-
-    /// The driver's own account of the failure, without the call it failed.
-    fn driver_words(&self) -> String {
-        match self {
-            AscomError::Invoke { cause, .. } => cause.clone(),
-            AscomError::InvalidArgument(message) => message.clone(),
-            AscomError::Context { source, .. } => source.driver_words(),
-            other => other.to_string(),
         }
     }
 }
@@ -234,8 +217,8 @@ mod tests {
     }
 
     #[test]
-    fn ascom_errors_reach_drivers_as_the_failure_they_name() {
-        use skotiq_device::DriverError;
+    fn ascom_errors_reach_drivers_as_the_failure_they_name_in_their_words() {
+        use skotiq_device::{DriverError, FailureKind};
 
         let raised = |code: u32| AscomError::Invoke {
             dispatch: Dispatch::Method,
@@ -243,38 +226,26 @@ mod tests {
             cause: "said the driver".to_string(),
             code: Some(code as i32),
         };
-        assert!(matches!(
-            DriverError::from(raised(0x8004_0407)),
-            DriverError::NotConnected
-        ));
-        assert!(matches!(
-            DriverError::from(raised(0x8004_0400)),
-            DriverError::NotSupported
-        ));
-        assert!(matches!(
-            DriverError::from(raised(0x8000_4001)),
-            DriverError::NotSupported
-        ));
-        assert!(matches!(
-            DriverError::from(raised(0x8004_0401)),
-            DriverError::InvalidParameter(cause) if cause == "said the driver"
-        ));
-        assert!(matches!(
-            DriverError::from(AscomError::Context {
+        let kind = |e: AscomError| DriverError::from(e).kind();
+        assert_eq!(kind(raised(0x8004_0407)), FailureKind::NotConnected);
+        assert_eq!(kind(raised(0x8004_0400)), FailureKind::NotSupported);
+        assert_eq!(kind(raised(0x8000_4001)), FailureKind::NotSupported);
+        let invalid = DriverError::from(raised(0x8004_0401));
+        assert_eq!(invalid.kind(), FailureKind::InvalidParameter);
+        assert_eq!(
+            invalid.to_string(),
+            "Failed to call method SlewToCoordinatesAsync: said the driver"
+        );
+        assert_eq!(
+            kind(AscomError::Context {
                 context: "Failed to slew ASCOM mount",
                 source: Box::new(raised(0x8004_0407)),
             }),
-            DriverError::NotConnected
-        ));
+            FailureKind::NotConnected
+        );
 
         let parked = DriverError::from(raised(0x8004_0408));
-        assert!(matches!(
-            parked,
-            DriverError::Failed {
-                kind: skotiq_device::FailureKind::Fault,
-                ..
-            }
-        ));
+        assert_eq!(parked.kind(), FailureKind::Fault);
         assert_eq!(
             parked.to_string(),
             "Failed to call method SlewToCoordinatesAsync: said the driver"
