@@ -1,0 +1,10 @@
+{
+  "cancelled": false,
+  "completed": false,
+  "failed": false,
+  "idle": false,
+  "paused": true,
+  "recovering": true,
+  "running": true,
+  "stopping": true
+}

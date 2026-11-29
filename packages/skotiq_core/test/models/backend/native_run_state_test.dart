@@ -14,21 +14,35 @@ void main() {
     );
   });
 
-  test('terminal, in-flight and under-way answer as the callers need', () {
-    String row(NativeRunState s) =>
-        '${s.name} ${s.isTerminal} ${s.mayBeInFlight} ${s.isUnderWay}';
-    expect(NativeRunState.values.map(row).toList(), [
-      'idle true false false',
-      'running false true true',
-      'paused false true true',
-      'stopping false true true',
-      'cancelled true false false',
-      'completed true false false',
-      'failed true false false',
-      'recovering false true true',
-      'unknown false true false',
-    ]);
-    expect(NativeRunState.parse('RUNNING'), NativeRunState.running);
-    expect(NativeRunState.parse('finalizing'), NativeRunState.unknown);
+  test('in flight is the native executor\'s rule', () {
+    // The file `in_flight_matches_the_app` in executor/types.rs writes.
+    final native =
+        (fixture('wire_words/native_run_states_in_flight.json')! as Map)
+            .cast<String, bool>();
+    expect({
+      for (final word in native.keys)
+        word: NativeRunState.parse(word).isInFlight,
+    }, native);
   });
+
+  test(
+    'terminal, may-be-in-flight and in-flight answer as the callers need',
+    () {
+      String row(NativeRunState s) =>
+          '${s.name} ${s.isTerminal} ${s.mayBeInFlight} ${s.isInFlight}';
+      expect(NativeRunState.values.map(row).toList(), [
+        'idle true false false',
+        'running false true true',
+        'paused false true true',
+        'stopping false true true',
+        'cancelled true false false',
+        'completed true false false',
+        'failed true false false',
+        'recovering false true true',
+        'unknown false true false',
+      ]);
+      expect(NativeRunState.parse('RUNNING'), NativeRunState.running);
+      expect(NativeRunState.parse('finalizing'), NativeRunState.unknown);
+    },
+  );
 }

@@ -179,8 +179,7 @@ impl RunCell {
     /// Whether a run is under way or stopping: started and not yet at its
     /// end.
     pub(crate) fn run_in_flight(&self) -> bool {
-        let state = self.get();
-        state.is_under_way() || state == ExecutorState::Stopping
+        self.get().is_in_flight()
     }
 
     /// The progress snapshot, state included.

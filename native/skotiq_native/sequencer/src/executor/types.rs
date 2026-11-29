@@ -242,6 +242,12 @@ impl ExecutorState {
     pub fn is_under_way(self) -> bool {
         matches!(self, Self::Running | Self::Paused | Self::Recovering)
     }
+
+    /// A run is under way or stopping: started and not yet at its end (the
+    /// app's `NativeRunState.isInFlight`).
+    pub fn is_in_flight(self) -> bool {
+        self.is_under_way() || self == Self::Stopping
+    }
 }
 
 #[cfg(test)]
@@ -259,6 +265,21 @@ mod executor_state_tests {
             .map(|state| state.as_wire().to_string())
             .collect();
         assert_eq!(sent, expected);
+    }
+
+    /// The app's `NativeRunState.isInFlight` answers as this does; its
+    /// `native_run_state_test.dart` reads the same file.
+    #[test]
+    fn in_flight_matches_the_app() {
+        let in_flight: serde_json::Map<String, serde_json::Value> = ExecutorState::ALL
+            .into_iter()
+            .map(|state| (state.as_wire().to_string(), state.is_in_flight().into()))
+            .collect();
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/native_run_states_in_flight.json",
+            &serde_json::Value::Object(in_flight),
+            "which states are in flight changed: update NativeRunState.isInFlight",
+        );
     }
 
     /// A checkpoint written before the state had its status words still

@@ -40,8 +40,9 @@ enum NativeRunState {
   /// leaving a run alone.
   bool get mayBeInFlight => !isTerminal;
 
-  /// A run is known to be under way (running, paused, stopping, recovering).
-  bool get isUnderWay => switch (this) {
+  /// A run is known to be in flight: under way or stopping (the native
+  /// `ExecutorState::is_in_flight`).
+  bool get isInFlight => switch (this) {
     running || paused || stopping || recovering => true,
     _ => false,
   };
