@@ -7,16 +7,15 @@ import 'package:skotiq_core/src/models/backend/device_capabilities.dart';
 ///   - [MountCapabilities.minPulseGuideMs] / [MountCapabilities.maxPulseGuideMs]
 ///   - [RotatorCapabilities.minAngleDeg] / [RotatorCapabilities.maxAngleDeg]
 ///
-/// Each field follows the established dual-key (camelCase ?? snake_case)
-/// `fromJson` + `toJson` pattern. These tests lock in:
-///   1. camelCase and snake_case keys decode to identical values.
+/// Keys are camelCase only, as `toJson` writes them. These tests lock in:
+///   1. camelCase keys decode; snake_case spellings are not read.
 ///   2. Maps missing the new keys decode to `null` (back-compat — these are
 ///      honest-`null` optionals, never fabricated defaults).
 ///   3. `toJson` always emits the new keys.
 ///   4. A `toJson` -> `fromJson` round-trip preserves populated values.
 void main() {
   group('CameraCapabilities cooler temperature range', () {
-    test('camelCase and snake_case keys decode to the same values', () {
+    test('camelCase keys decode; snake_case spellings are not read', () {
       final camel = CameraCapabilities.fromJson(const {
         'maxWidth': 100,
         'maxHeight': 100,
@@ -34,8 +33,8 @@ void main() {
 
       expect(camel.coolerMinTempC, -45.0);
       expect(camel.coolerMaxTempC, 30.5);
-      expect(snake.coolerMinTempC, camel.coolerMinTempC);
-      expect(snake.coolerMaxTempC, camel.coolerMaxTempC);
+      expect(snake.coolerMinTempC, isNull);
+      expect(snake.coolerMaxTempC, isNull);
     });
 
     test('integer JSON numbers are coerced to double', () {
@@ -108,7 +107,7 @@ void main() {
   });
 
   group('MountCapabilities pulse-guide range', () {
-    test('camelCase and snake_case keys decode to the same values', () {
+    test('camelCase keys decode; snake_case spellings are not read', () {
       final camel = MountCapabilities.fromJson(const {
         'minPulseGuideMs': 10.0,
         'maxPulseGuideMs': 9999.0,
@@ -120,8 +119,8 @@ void main() {
 
       expect(camel.minPulseGuideMs, 10.0);
       expect(camel.maxPulseGuideMs, 9999.0);
-      expect(snake.minPulseGuideMs, camel.minPulseGuideMs);
-      expect(snake.maxPulseGuideMs, camel.maxPulseGuideMs);
+      expect(snake.minPulseGuideMs, isNull);
+      expect(snake.maxPulseGuideMs, isNull);
     });
 
     test('integer JSON numbers are coerced to double', () {
@@ -177,7 +176,7 @@ void main() {
   });
 
   group('RotatorCapabilities angle range', () {
-    test('camelCase and snake_case keys decode to the same values', () {
+    test('camelCase keys decode; snake_case spellings are not read', () {
       final camel = RotatorCapabilities.fromJson(const {
         'minAngleDeg': 0.0,
         'maxAngleDeg': 360.0,
@@ -189,8 +188,8 @@ void main() {
 
       expect(camel.minAngleDeg, 0.0);
       expect(camel.maxAngleDeg, 360.0);
-      expect(snake.minAngleDeg, camel.minAngleDeg);
-      expect(snake.maxAngleDeg, camel.maxAngleDeg);
+      expect(snake.minAngleDeg, isNull);
+      expect(snake.maxAngleDeg, isNull);
     });
 
     test('integer JSON numbers are coerced to double', () {

@@ -22,7 +22,7 @@ class FocusDataPoint {
       position: json['position'] as int,
       hfr: (json['hfr'] as num).toDouble(),
       fwhm: (json['fwhm'] as num?)?.toDouble(),
-      starCount: json['starCount'] as int? ?? json['star_count'] as int? ?? 0,
+      starCount: json['starCount'] as int? ?? 0,
     );
   }
 
@@ -58,22 +58,16 @@ class AutofocusResult {
 
   factory AutofocusResult.fromJson(Map<String, dynamic> json) {
     return AutofocusResult(
-      bestPosition:
-          json['bestPosition'] as int? ?? json['best_position'] as int,
-      bestHfr: (json['bestHfr'] as num? ?? json['best_hfr'] as num).toDouble(),
-      focusData: (json['focusData'] as List? ?? json['focus_data'] as List)
+      bestPosition: json['bestPosition'] as int,
+      bestHfr: (json['bestHfr'] as num).toDouble(),
+      focusData: (json['focusData'] as List)
           .map((e) => FocusDataPoint.fromJson(e as Map<String, dynamic>))
           .toList(),
       method: json['method'] as String,
       temperature: (json['temperature'] as num?)?.toDouble(),
       timestamp: json['timestamp'] as int,
-      curveFitQuality:
-          (json['curveFitQuality'] as num? ?? json['curve_fit_quality'] as num)
-              .toDouble(),
-      backlashApplied:
-          json['backlashApplied'] as bool? ??
-          json['backlash_applied'] as bool? ??
-          false,
+      curveFitQuality: (json['curveFitQuality'] as num).toDouble(),
+      backlashApplied: json['backlashApplied'] as bool? ?? false,
     );
   }
 
@@ -108,11 +102,9 @@ class AutofocusConfig {
 
   factory AutofocusConfig.fromJson(Map<String, dynamic> json) {
     return AutofocusConfig(
-      exposureTime:
-          (json['exposureTime'] as num? ?? json['exposure_time'] as num)
-              .toDouble(),
-      stepSize: json['stepSize'] as int? ?? json['step_size'] as int,
-      stepsOut: json['stepsOut'] as int? ?? json['steps_out'] as int,
+      exposureTime: (json['exposureTime'] as num).toDouble(),
+      stepSize: json['stepSize'] as int,
+      stepsOut: json['stepsOut'] as int,
       method: json['method'] as String,
       binning: json['binning'] as int,
     );

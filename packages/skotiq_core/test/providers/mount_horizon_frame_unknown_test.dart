@@ -50,7 +50,7 @@ void main() {
       'connected': true,
       'altitude': 0.0,
       'azimuth': 0.0,
-      'sidereal_time': 0.0,
+      'siderealTime': 0.0,
     });
 
     expect(status.altitude, 0.0);

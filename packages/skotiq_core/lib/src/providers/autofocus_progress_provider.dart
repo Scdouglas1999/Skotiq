@@ -268,7 +268,13 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
       focusData: [
         if (points is List)
           for (final point in points)
-            if (point is Map<String, dynamic>) FocusDataPoint.fromJson(point),
+            if (point is Map<String, dynamic>)
+              FocusDataPoint(
+                position: point['position'] as int,
+                hfr: (point['hfr'] as num).toDouble(),
+                fwhm: (point['fwhm'] as num?)?.toDouble(),
+                starCount: point['star_count'] as int? ?? 0,
+              ),
       ],
       method: json['method_used']?.toString() ?? '',
       temperature: (json['temperature_celsius'] as num?)?.toDouble(),

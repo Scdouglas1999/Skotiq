@@ -68,9 +68,9 @@ class CameraStatus {
     return CameraStatus(
       connected: json['connected'] as bool? ?? false,
       state: _parseCameraState(json['state']),
-      sensorTemp: (json['sensorTemp'] ?? json['temperature'])?.toDouble(),
+      sensorTemp: json['sensorTemp']?.toDouble(),
       coolerPower: json['coolerPower']?.toDouble(),
-      targetTemp: (json['targetTemp'] ?? json['setpoint'])?.toDouble(),
+      targetTemp: json['targetTemp']?.toDouble(),
       coolerOn: json['coolerOn'] as bool?,
       gain: json['gain'] as int?,
       offset: json['offset'] as int?,
@@ -188,29 +188,21 @@ class MountStatus {
       tracking: json['tracking'] as bool? ?? false,
       slewing: json['slewing'] as bool? ?? false,
       parked: json['parked'] as bool? ?? false,
-      atHome: json['at_home'] ?? json['atHome'] ?? false,
-      sideOfPier: _parsePierSide(json['side_of_pier'] ?? json['sideOfPier']),
-      rightAscension:
-          (json['right_ascension'] ?? json['rightAscension'] ?? json['ra'])
-              ?.toDouble() ??
-          0.0,
-      declination: (json['declination'] ?? json['dec'])?.toDouble() ?? 0.0,
+      atHome: json['atHome'] ?? false,
+      sideOfPier: _parsePierSide(json['sideOfPier']),
+      rightAscension: json['rightAscension']?.toDouble() ?? 0.0,
+      declination: json['declination']?.toDouble() ?? 0.0,
       // No `?? 0.0`: a missing horizon-frame field means the mount could not
       // say, and 0° is a real altitude (the horizon), not a blank.
-      altitude: (json['altitude'] ?? json['alt'])?.toDouble(),
-      azimuth: (json['azimuth'] ?? json['az'])?.toDouble(),
-      siderealTime:
-          (json['sidereal_time'] ?? json['siderealTime'] ?? json['lst'])
-              ?.toDouble(),
-      trackingRate: _parseTrackingRate(
-        json['tracking_rate'] ?? json['trackingRate'],
-      ),
-      canPark: json['can_park'] ?? json['canPark'] ?? false,
-      canSlew: json['can_slew'] ?? json['canSlew'] ?? false,
-      canSync: json['can_sync'] ?? json['canSync'] ?? false,
-      canPulseGuide: json['can_pulse_guide'] ?? json['canPulseGuide'] ?? false,
-      canSetTrackingRate:
-          json['can_set_tracking_rate'] ?? json['canSetTrackingRate'] ?? false,
+      altitude: json['altitude']?.toDouble(),
+      azimuth: json['azimuth']?.toDouble(),
+      siderealTime: json['siderealTime']?.toDouble(),
+      trackingRate: _parseTrackingRate(json['trackingRate']),
+      canPark: json['canPark'] ?? false,
+      canSlew: json['canSlew'] ?? false,
+      canSync: json['canSync'] ?? false,
+      canPulseGuide: json['canPulseGuide'] ?? false,
+      canSetTrackingRate: json['canSetTrackingRate'] ?? false,
       availability:
           (json['availability'] as Map?)?.map(
             (key, value) => MapEntry(key.toString(), value.toString()),
@@ -338,7 +330,7 @@ class FocuserStatus {
     return FocuserStatus(
       connected: json['connected'] as bool? ?? false,
       position: json['position'] as int? ?? 0,
-      moving: (json['moving'] ?? json['isMoving']) as bool? ?? false,
+      moving: json['moving'] as bool? ?? false,
       temperature: json['temperature']?.toDouble(),
       maxPosition: json['maxPosition'] as int? ?? 0,
       stepSize: json['stepSize']?.toDouble() ?? 0.0,
