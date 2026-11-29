@@ -8,11 +8,6 @@ extension MountDeviceHandlers on DeviceHandlers {
     final ra = requireDouble(payload, 'ra', min: 0, max: 24);
     final dec = requireDouble(payload, 'dec', min: -90, max: 90);
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.mountSlew,
-      deviceId: deviceId,
-    );
-
     final backend = container.read(deviceBackendProvider);
     final guider = await mountMoveFields(
       'GoTo',
@@ -24,11 +19,7 @@ extension MountDeviceHandlers on DeviceHandlers {
       ),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'slewing',
-      ...guider,
-    });
+    return jsonOk({'status': 'slewing', ...guider});
   }
 
   Future<Response> handleMountSync(Request request) async {
@@ -49,11 +40,6 @@ extension MountDeviceHandlers on DeviceHandlers {
     final payload = await readJsonObject(request);
     final deviceId = requireString(payload, 'deviceId');
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.mountPark,
-      deviceId: deviceId,
-    );
-
     final backend = container.read(deviceBackendProvider);
     final guider = await mountMoveFields(
       'park',
@@ -63,11 +49,7 @@ extension MountDeviceHandlers on DeviceHandlers {
       ),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'parking',
-      ...guider,
-    });
+    return jsonOk({'status': 'parking', ...guider});
   }
 
   Future<Response> handleMountUnpark(Request request) async {
@@ -75,18 +57,10 @@ extension MountDeviceHandlers on DeviceHandlers {
     final payload = await readJsonObject(request);
     final deviceId = requireString(payload, 'deviceId');
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.mountUnpark,
-      deviceId: deviceId,
-    );
-
     final backend = container.read(deviceBackendProvider);
     await backend.mountUnpark(deviceId);
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'unparked',
-    });
+    return jsonOk({'status': 'unparked'});
   }
 
   Future<Response> handleMountSetTracking(Request request) async {
@@ -308,11 +282,6 @@ extension MountDeviceHandlers on DeviceHandlers {
     final altitude = requireDouble(payload, 'altitude', min: -90, max: 90);
     final azimuth = requireDouble(payload, 'azimuth', min: 0, max: 360);
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.mountSlewAltAz,
-      deviceId: deviceId,
-    );
-
     final backend = container.read(deviceBackendProvider);
     final guider = await mountMoveFields(
       'GoTo',
@@ -324,11 +293,7 @@ extension MountDeviceHandlers on DeviceHandlers {
       ),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'slewing',
-      ...guider,
-    });
+    return jsonOk({'status': 'slewing', ...guider});
   }
 
   /// POST `/api/mount/home` (and its older spelling `/api/mount/find-home`).
@@ -380,21 +345,12 @@ extension MountDeviceHandlers on DeviceHandlers {
       );
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.mountHome,
-      deviceId: deviceId,
-    );
-
     final guider = await mountMoveFields(
       'home',
       () => backend.mountFindHome(deviceId),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'homing',
-      ...guider,
-    });
+    return jsonOk({'status': 'homing', ...guider});
   }
 
   /// POST `/api/mount/set-park`.

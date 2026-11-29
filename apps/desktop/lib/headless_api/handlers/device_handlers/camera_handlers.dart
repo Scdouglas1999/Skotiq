@@ -265,10 +265,6 @@ extension CameraDeviceHandlers on DeviceHandlers {
     // FrameAccepted event that arrives during `await
     // backend.cameraStartExposure` (rare but possible on fast cameras) can
     // still be correlated.
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.cameraExpose,
-      deviceId: deviceId,
-    );
 
     final inFlight = container.read(rawCameraExposureInFlightProvider.notifier);
     inFlight.state = true;
@@ -335,7 +331,6 @@ extension CameraDeviceHandlers on DeviceHandlers {
       );
     }
     return jsonOk({
-      if (commandId != null) 'commandId': commandId,
       // `complete` = the exposure ran to completion and the frame is stored;
       // fetch it from /api/camera/last-image[/jpeg] or /api/imaging/raw-data.
       'status': 'complete',
@@ -385,18 +380,9 @@ extension CameraDeviceHandlers on DeviceHandlers {
       });
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.cameraAbort,
-      deviceId: deviceId,
-    );
-
     await backend.cameraAbortExposure(deviceId);
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'aborted',
-      kWasRunningField: true,
-    });
+    return jsonOk({'status': 'aborted', kWasRunningField: true});
   }
 
   /// The route that lists the frames already written to disk, named by the

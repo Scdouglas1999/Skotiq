@@ -31,7 +31,6 @@ import 'headless_api/auth/timing.dart';
 import 'headless_api/auth/token_resolver.dart';
 import 'headless_api/auth/ws_ticket_manager.dart';
 import 'headless_api/auth_policy.dart';
-import 'headless_api/command_correlator.dart';
 import 'headless_api/event_replay_buffer.dart';
 import 'headless_api/night_event_log.dart';
 import 'headless_api/handler_timeout.dart';
@@ -329,12 +328,6 @@ class HeadlessApiServer {
   late final EventReplayBuffer _eventReplayBuffer;
   final NightEventLog _nightEventLog = NightEventLog();
 
-  late final CommandCorrelator _commandCorrelator;
-
-  /// Periodic sweep that evicts expired pending commands from the
-  /// correlator. Cheap to run; the table is usually tiny.
-  Timer? _commandCorrelatorSweepTimer;
-
   /// long-running operation manager. Autofocus, plate-solve,
   /// center-on-target, polar alignment, and similar multi-minute ops
   /// register as Jobs and return `{jobId}` immediately rather than
@@ -427,7 +420,6 @@ class HeadlessApiServer {
     this.eventReplayBufferSize = 5000,
     PairingService? pairingService,
     PairingService Function()? pairingServiceFactory,
-    CommandCorrelator? commandCorrelator,
     String? serverInstanceId,
     LanPushBroadcaster? lanPushBroadcaster,
     RemotePushDelivery? remotePushDelivery,
@@ -440,9 +432,6 @@ class HeadlessApiServer {
     // synchronously without waiting for start().
     _serverInstanceId = serverInstanceId ?? _generateUuidV4();
     _eventReplayBuffer = EventReplayBuffer(capacity: eventReplayBufferSize);
-    // caller may inject a deterministic correlator for tests; the
-    // default uses Random.secure + DateTime.now.
-    _commandCorrelator = commandCorrelator ?? CommandCorrelator();
     final tokensByValue = <String, HeadlessAuthGrant>{};
 
     if (authToken != null) {
@@ -698,11 +687,6 @@ class HeadlessApiServer {
   /// oldest event seq retained in the replay buffer, or null when
   /// no events have been emitted yet.
   int? get eventReplayBufferOldestSeq => _eventReplayBuffer.oldestSeq;
-
-  /// command correlator owned by this server. Handlers call
-  /// [CommandCorrelator.beginCommand] before kicking off an action so the
-  /// response can include the commandId and later events get tagged.
-  CommandCorrelator get commandCorrelator => _commandCorrelator;
 
   /// in-memory job manager. Exposed so the GUI / tests can
   /// drive it directly without going through HTTP, and so handlers in

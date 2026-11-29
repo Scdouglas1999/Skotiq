@@ -293,9 +293,6 @@ extension _SequencerLifecycle on SequencerHandlers {
               .state =
           true;
     }
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerStart,
-    );
     // Editor sequences use the Dart executor and lifecycle hooks. Headless
     // sequences are validated by handleSequencerLoad before entering the native
     // executor, so this branch may start the already-loaded tree directly. The
@@ -403,10 +400,7 @@ extension _SequencerLifecycle on SequencerHandlers {
       entityType: HostMutationEntity.sequencer,
       action: HostMutationAction.started,
     );
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'started',
-    });
+    return jsonOk({'status': 'started'});
   }
 
   /// Stop the sequencer via the canonical [SequenceExecutor.stop] path —
@@ -466,9 +460,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       );
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerStop,
-    );
     final executor = container.read(sequenceExecutorProvider);
     final stopped = executor.stop(preserveCheckpoint: preserveCheckpoint);
     void published() => publishHostMutationFromContainer(
@@ -480,7 +471,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       await stopped;
       published();
       return jsonOk({
-        if (commandId != null) 'commandId': commandId,
         'status': 'stopped',
         'preserveCheckpoint': preserveCheckpoint,
         kWasRunningField: false,
@@ -501,7 +491,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       ),
     );
     return jsonOk({
-      if (commandId != null) 'commandId': commandId,
       'status': 'stopping',
       'preserveCheckpoint': preserveCheckpoint,
       kWasRunningField: true,
@@ -618,9 +607,6 @@ extension _SequencerLifecycle on SequencerHandlers {
     final forAction = optionalBool(body, RunHoldFields.forAction);
     final origin = optionalString(body, RunHoldFields.origin, maxLength: 200);
     await _requireRunInFlight('pause');
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerPause,
-    );
     final backend = container.read(sequencerBackendProvider);
     if (forAction == true) {
       await _unlessHeld(
@@ -637,11 +623,7 @@ extension _SequencerLifecycle on SequencerHandlers {
       entityType: HostMutationEntity.sequencer,
       action: HostMutationAction.paused,
     );
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'paused',
-      kWasRunningField: true,
-    });
+    return jsonOk({'status': 'paused', kWasRunningField: true});
   }
 
   /// A body of `{"releasesHold": true}` is the end of the caller's manual
@@ -655,9 +637,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       RunHoldFields.releasesHold,
     );
     await _requireRunInFlight('resume', refusedWhileHeld: releasesHold != true);
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerResume,
-    );
     final backend = container.read(sequencerBackendProvider);
     final resumed = await _unlessHeld(
       'resume',
@@ -675,7 +654,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       );
     }
     return jsonOk({
-      if (commandId != null) 'commandId': commandId,
       RunHoldFields.status: resumed
           ? RunHoldFields.resumed
           : RunHoldFields.released,
@@ -686,16 +664,9 @@ extension _SequencerLifecycle on SequencerHandlers {
   Future<Response> _handleSequencerSkip(Request request) async {
     _logInfo('[API] POST /api/sequencer/skip');
     await _requireRunInFlight('skip', refusedWhileHeld: true);
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerSkip,
-    );
     final backend = container.read(sequencerBackendProvider);
     await _unlessHeld('skip', backend.sequencerSkip);
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'skipped',
-      kWasRunningField: true,
-    });
+    return jsonOk({'status': 'skipped', kWasRunningField: true});
   }
 
   /// End the caller's manual-action hold without resuming the run.
@@ -952,9 +923,6 @@ extension _SequencerLifecycle on SequencerHandlers {
       });
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerLoadAndStart,
-    );
     try {
       await container.read(sequenceExecutorProvider).start();
     } on SequenceValidationException catch (e) {
@@ -979,11 +947,7 @@ extension _SequencerLifecycle on SequencerHandlers {
       entityType: HostMutationEntity.sequencer,
       action: HostMutationAction.started,
     );
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'started',
-      'sequenceId': sequenceId,
-    });
+    return jsonOk({'status': 'started', 'sequenceId': sequenceId});
   }
 }
 

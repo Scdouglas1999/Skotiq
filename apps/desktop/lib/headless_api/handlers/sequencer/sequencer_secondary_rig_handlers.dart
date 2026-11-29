@@ -84,9 +84,6 @@ extension _SequencerSecondaryRig on SequencerHandlers {
     final gain = optionalInt(decoded, 'gain');
     final offset = optionalInt(decoded, 'offset');
     final rigLabel = (decoded['rigLabel'] as String?) ?? 'Secondary';
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerSecondaryRigStart,
-    );
     await container
         .read(secondaryRigDriveProvider)
         .start(
@@ -118,22 +115,13 @@ extension _SequencerSecondaryRig on SequencerHandlers {
           ),
           saveBasePath,
         );
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'started',
-    });
+    return jsonOk({'status': 'started'});
   }
 
   /// POST /api/sequencer/secondary-rig/stop — stop the secondary loop.
   Future<Response> _handleSecondaryRigStop(Request request) async {
     _logInfo('[API] POST /api/sequencer/secondary-rig/stop');
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.sequencerSecondaryRigStop,
-    );
     await container.read(secondaryRigDriveProvider).stop();
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'stopped',
-    });
+    return jsonOk({'status': 'stopped'});
   }
 }

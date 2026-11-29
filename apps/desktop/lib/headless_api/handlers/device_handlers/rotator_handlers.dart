@@ -7,20 +7,12 @@ extension RotatorDeviceHandlers on DeviceHandlers {
     final deviceId = requireString(payload, 'deviceId');
     final angle = requireDouble(payload, 'angle');
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.rotatorMoveTo,
-      deviceId: deviceId,
-    );
-
     await runDeviceCommand(
       deviceId,
       () => deviceCommandsOf(container).rotatorMoveTo(deviceId, angle),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'moving',
-    });
+    return jsonOk({'status': 'moving'});
   }
 
   Future<Response> handleRotatorMoveRelative(Request request) async {

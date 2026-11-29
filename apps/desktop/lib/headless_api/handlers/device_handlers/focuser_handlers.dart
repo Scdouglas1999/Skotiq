@@ -76,10 +76,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       field: 'position',
     );
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserMoveTo,
-      deviceId: deviceId,
-    );
     try {
       await runDeviceCommand(
         deviceId,
@@ -97,10 +93,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       rethrow;
     }
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'moving',
-    });
+    return jsonOk({'status': 'moving'});
   }
 
   Future<Response> handleFocuserMoveRelative(Request request) async {
@@ -125,10 +118,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       );
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserMoveRelative,
-      deviceId: deviceId,
-    );
     try {
       await runDeviceCommand(
         deviceId,
@@ -146,10 +135,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
       rethrow;
     }
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'moving',
-    });
+    return jsonOk({'status': 'moving'});
   }
 
   Future<Response> handleFocuserHalt(Request request) async {
@@ -185,23 +171,13 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     }
     final deviceId = autofocusRequest.deviceId;
 
-    // register the command so any later event with a matching
-    // operation kind picks up `correlatingCommandId`. We still register
-    // even in the job-model path because the event correlator's matching is
-    // independent of the job's own jobId — the two evolve in parallel.
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserAutofocusStart,
-      deviceId: deviceId,
-    );
-
-    // Answers `{jobId, status: queued, commandId}` at once and runs the
+    // Answers `{jobId, status: queued}` at once and runs the
     // autofocus in the background. Progress and completion arrive as WS
     // events (category=job).
     final recordFocusModel = await _focusModelRecorder(autofocusRequest.method);
     final job = jobManager.start(
       operation: JobOperation.autofocus,
       deviceId: deviceId,
-      commandId: commandId,
       work: (sink, cancellation) async {
         sink.update(null, 'Starting autofocus');
         final backend = container.read(deviceBackendProvider);
@@ -246,7 +222,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     return jsonOk({
       'jobId': job.jobId,
       'status': job.state.wireName,
-      if (commandId != null) 'commandId': commandId,
       'operation': job.operation,
     });
   }
@@ -285,15 +260,9 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     final cameraId = requireString(payload, 'cameraId');
     final configJson = _requireCalibrationConfig(payload);
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserBacklashCalibrationStart,
-      deviceId: deviceId,
-    );
-
     final job = jobManager.start(
       operation: JobOperation.backlashCalibration,
       deviceId: deviceId,
-      commandId: commandId,
       work: (sink, cancellation) async {
         sink.update(null, 'Starting the from-below scan');
         final backend = container.read(deviceBackendProvider);
@@ -331,7 +300,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     return jsonOk({
       'jobId': job.jobId,
       'status': job.state.wireName,
-      if (commandId != null) 'commandId': commandId,
       'operation': job.operation,
     });
   }
@@ -340,9 +308,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     Request request,
   ) async {
     _logInfo('[API] POST /api/focuser/backlash-calibration/cancel');
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserBacklashCalibrationCancel,
-    );
     final activeJobs = jobManager
         .list(operation: JobOperation.backlashCalibration.wire)
         .where((job) => !job.state.isTerminal)
@@ -352,7 +317,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         jobManager.cancel(job.jobId);
       }
       return jsonOk({
-        if (commandId != null) 'commandId': commandId,
         'status': 'cancellation_requested',
         'jobIds': activeJobs.map((job) => job.jobId).toList(growable: false),
       });
@@ -360,10 +324,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
 
     final backend = container.read(deviceBackendProvider);
     await backend.focuserBacklashCalibrationCancel();
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'cancellation_requested',
-    });
+    return jsonOk({'status': 'cancellation_requested'});
   }
 
   /// What a calibration run would cost, without running it, so a remote client
@@ -413,9 +374,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
 
   Future<Response> handleAutofocusCancel(Request request) async {
     _logInfo('[API] POST /api/focuser/autofocus/cancel');
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.focuserAutofocusCancel,
-    );
     final activeJobs = jobManager
         .list(operation: JobOperation.autofocus.wire)
         .where((job) => !job.state.isTerminal)
@@ -428,7 +386,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         jobManager.cancel(job.jobId);
       }
       return jsonOk({
-        if (commandId != null) 'commandId': commandId,
         'status': 'cancellation_requested',
         'jobIds': activeJobs.map((job) => job.jobId).toList(growable: false),
       });
@@ -438,9 +395,6 @@ extension FocuserDeviceHandlers on DeviceHandlers {
     final backend = container.read(deviceBackendProvider);
     await backend.autofocusCancel();
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'cancellation_requested',
-    });
+    return jsonOk({'status': 'cancellation_requested'});
   }
 }

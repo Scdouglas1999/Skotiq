@@ -102,7 +102,7 @@ Map<String, dynamic> buildOpenApiSpec({
       'version': skotiqRelease,
       'description':
           'Event envelope now carries `seq`, `serverInstanceId`, and '
-          '`correlatingCommandId`. Action POSTs return a `commandId`. '
+          '`correlatingCommandId`. '
           'GET /api/info exposes `currentEventSeq`, '
           '`eventReplayBufferOldestSeq`, and `eventReplayBufferSize` '
           'so clients can decide between WS `?since=` replay and a '

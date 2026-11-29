@@ -10,10 +10,6 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
   /// snapshot consumers, and future replay subscribers see a consistent
   /// shape.
   ///
-  /// An event that completes a command ([commandCompletionOf]) gets its
-  /// originating `correlatingCommandId` stamped from the correlator on a
-  /// best-effort basis.
-  ///
   /// The replay buffer append is done BEFORE the early-return on empty
   /// sockets: SSE clients and the snapshot endpoint can still pick up
   /// the buffered events even if no WS clients are connected.
@@ -40,7 +36,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
   }
 
   /// Stamp a SkotiqEvent (or coerce a Map into one) with the next
-  /// sequence number, the server-instance id, and any matching commandId.
+  /// sequence number and the server-instance id.
   ///
   /// Returns null when [raw] is neither a SkotiqEvent nor an
   /// event-shaped Map that we can reconstruct. The caller falls back to a
@@ -60,24 +56,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     }
 
     _eventSeq += 1;
-    var correlatingCommandId = base.correlatingCommandId;
-    final completion = correlatingCommandId == null
-        ? commandCompletionOf(base)
-        : null;
-    if (completion != null) {
-      for (final operation in completion.operations) {
-        correlatingCommandId = _commandCorrelator.stampEvent(
-          operation: operation,
-          deviceId: completion.deviceId,
-        );
-        if (correlatingCommandId != null) break;
-      }
-    }
-    return base.copyWith(
-      seq: _eventSeq,
-      serverInstanceId: _serverInstanceId,
-      correlatingCommandId: correlatingCommandId,
-    );
+    return base.copyWith(seq: _eventSeq, serverInstanceId: _serverInstanceId);
   }
 
   /// Serialise a stamped event and push to every connected socket, with

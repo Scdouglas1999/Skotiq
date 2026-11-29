@@ -11,7 +11,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:shelf/shelf.dart';
 
-import '../command_correlator.dart';
 import '../device_commands_route.dart';
 import '../display_buffer_jpeg.dart';
 import '../job_manager.dart';
@@ -106,23 +105,12 @@ class DeviceHandlers implements RouteSource {
 
   final ProviderContainer container;
 
-  /// optional command correlator. When set, every action POST
-  /// generates a UUID v4 commandId and includes it in the response. The
-  /// later SkotiqEvent that completes the command picks the id back
-  /// up via `correlatingCommandId`. Null in unit tests that don't care
-  /// about correlation.
-  final CommandCorrelator? commandCorrelator;
-
   /// Runs the long-running endpoints (autofocus, backlash calibration): they
-  /// answer `{jobId, status: queued, commandId}` at once and report progress
+  /// answer `{jobId, status: queued}` at once and report progress
   /// on the WS event stream.
   final JobManager jobManager;
 
-  DeviceHandlers(
-    this.container, {
-    this.commandCorrelator,
-    required this.jobManager,
-  });
+  DeviceHandlers(this.container, {required this.jobManager});
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 

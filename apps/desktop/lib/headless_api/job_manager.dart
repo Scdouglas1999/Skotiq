@@ -589,8 +589,7 @@ class JobManager {
   }
 }
 
-/// Default RFC 4122 §4.4 UUID v4 generator. Mirrors the approach in
-/// [CommandCorrelator] so jobIds and commandIds share a format.
+/// Default RFC 4122 §4.4 UUID v4 generator.
 String _defaultUuidV4Generator() {
   final rng = _secureRng;
   final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
