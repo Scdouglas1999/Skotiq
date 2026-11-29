@@ -8,11 +8,10 @@
 //! * [`sky_atlas`] — the **dispatcher** matching `docs/skotiq_5_0_contracts.md`
 //!   §2.1, switched on an `"action"` field (`fold` / `finalize` / `tilePng` /
 //!   `coverage` / `exportDelta` / `info`). The Dart `SkyAtlasService` calls this.
-//! * Four **named convenience wrappers** — [`sky_atlas_add_frame`],
-//!   [`sky_atlas_query_cutout`], [`sky_atlas_region_info`],
-//!   [`sky_atlas_growth`] — the higher-level operations a UI wants directly:
-//!   fold one plate-solved capture, co-add a cone into a sharable cutout, summarise
-//!   a region, and report a deepening growth curve.
+//! * Three **named convenience wrappers** — [`sky_atlas_query_cutout`],
+//!   [`sky_atlas_region_info`], [`sky_atlas_growth`] — the higher-level
+//!   operations a UI wants directly: co-add a cone into a sharable cutout,
+//!   summarise a region, and report a deepening growth curve.
 //!
 //! Every call is **stateless per call** (the atlas state lives entirely in the
 //! on-disk tile sidecars under `<atlasRoot>/tiles/<order>/<tileId>.skt`); the

@@ -30,7 +30,7 @@ pub(crate) struct FoldFrameArgs {
     pub(crate) label: Option<String>,
 }
 
-pub(crate) fn default_weight() -> f64 {
+fn default_weight() -> f64 {
     1.0
 }
 

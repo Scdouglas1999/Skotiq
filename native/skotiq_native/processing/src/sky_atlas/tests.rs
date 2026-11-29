@@ -1,6 +1,6 @@
 use super::*;
 use crate::sky_atlas::fold::{FinalizeResult, FoldResult};
-use crate::sky_atlas::frames::{sky_atlas_add_frame, sky_atlas_query_cutout, QueryCutoutResult};
+use crate::sky_atlas::frames::{sky_atlas_query_cutout, QueryCutoutResult};
 use crate::sky_atlas::regions::{
     sky_atlas_growth, sky_atlas_merge_delta, sky_atlas_region_info, GrowthResult, MergeDeltaResult,
     RegionInfoResult,
@@ -13,6 +13,24 @@ use skotiq_imaging::{write_fits, FitsHeader, SipWcs};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// The `fold` action for one frame given at the top level of `args_json`.
+fn fold_one(args_json: String) -> Result<String, String> {
+    let mut args: serde_json::Value = serde_json::from_str(&args_json).unwrap();
+    let fields = args.as_object_mut().unwrap();
+    let mut frame = serde_json::Map::new();
+    for key in ["framePath", "weight", "exposureSec", "wcs"] {
+        if let Some(value) = fields.remove(key) {
+            frame.insert(key.to_string(), value);
+        }
+    }
+    fields.insert("action".into(), "fold".into());
+    fields.insert(
+        "frames".into(),
+        serde_json::Value::Array(vec![frame.into()]),
+    );
+    sky_atlas(args.to_string())
+}
 
 /// A scratch directory that deletes itself when the test ends.
 ///
@@ -141,25 +159,6 @@ fn fold_then_coverage_then_finalize() {
 }
 
 #[test]
-fn add_frame_wrapper_matches_fold() {
-    let dir = temp_dir("addframe");
-    let order = ATLAS_HEALPIX_ORDER;
-    let tid = radec_to_tile(45.0, -10.0, order);
-    let (frame, wcs) = write_frame_on_tile(&dir, "light.fits", tid, order, 555.0);
-
-    let args = serde_json::json!({
-        "atlasRoot": dir.to_string_lossy(), "order": order, "label": "2026-06-19",
-        "framePath": frame.to_string_lossy(), "weight": 1.0, "exposureSec": 120.0,
-        "wcs": sip_to_json(&wcs)
-    })
-    .to_string();
-    let fold: FoldResult = serde_json::from_str(&sky_atlas_add_frame(args).unwrap()).unwrap();
-    assert!(fold.ok);
-    assert!(fold.tiles_touched.contains(&tid));
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
 fn query_cutout_recovers_signal_and_coverage() {
     let dir = temp_dir("cutout");
     let order = ATLAS_HEALPIX_ORDER;
@@ -172,7 +171,7 @@ fn query_cutout_recovers_signal_and_coverage() {
         "wcs": sip_to_json(&wcs)
     })
     .to_string();
-    sky_atlas_add_frame(add).unwrap();
+    fold_one(add).unwrap();
 
     let out = temp_file(&dir, "cutout.fits");
     let png = temp_file(&dir, "cutout.png");
@@ -221,7 +220,7 @@ fn region_info_and_growth_track_folds() {
             "wcs": sip_to_json(&wcs)
         })
         .to_string();
-        sky_atlas_add_frame(add).unwrap();
+        fold_one(add).unwrap();
     }
 
     let ri = serde_json::json!({
@@ -284,7 +283,7 @@ fn merge_delta_federates_two_contributors() {
         "weight": 1.0, "exposureSec": 100.0, "wcs": sip_to_json(&wa)
     })
     .to_string();
-    sky_atlas_add_frame(add_a).unwrap();
+    fold_one(add_a).unwrap();
 
     let alice_atlas = SkyAtlas::open(dir.join("alice"), order, DEFAULT_MEMORY_BUDGET_BYTES);
     let alice_tile_path = alice_atlas.tile_path(tid);
@@ -321,7 +320,7 @@ fn export_delta_blocks_mixed_pre_and_post_anchor_own_folds() {
 
     // Old own night (pre-anchor).
     let (f0, w0) = write_frame_on_tile(&dir, "old.fits", tid, order, 1000.0);
-    sky_atlas_add_frame(
+    fold_one(
         serde_json::json!({
             "atlasRoot": dir.to_string_lossy(), "order": order, "label": "2026-05-20",
             "contributor": "", "framePath": f0.to_string_lossy(),
@@ -332,7 +331,7 @@ fn export_delta_blocks_mixed_pre_and_post_anchor_own_folds() {
     .unwrap();
     // New own night (post-anchor).
     let (f1, w1) = write_frame_on_tile(&dir, "new.fits", tid, order, 1000.0);
-    sky_atlas_add_frame(
+    fold_one(
         serde_json::json!({
             "atlasRoot": dir.to_string_lossy(), "order": order, "label": "2026-06-10",
             "contributor": "", "framePath": f1.to_string_lossy(),
@@ -371,7 +370,7 @@ fn export_delta_allows_all_post_anchor_dated_folds() {
         "weight": 1.0, "exposureSec": 100.0, "wcs": sip_to_json(&wcs)
     })
     .to_string();
-    sky_atlas_add_frame(add).unwrap();
+    fold_one(add).unwrap();
 
     let out = dir.join("delta.skt");
     let export = serde_json::json!({
@@ -410,7 +409,7 @@ fn export_delta_only_post_anchor_local() {
 
     // Foreign (pulled) fold — community depth, must never re-upload.
     let (ff, fw) = write_frame_on_tile(&dir, "bob.fits", tid, order, 1000.0);
-    sky_atlas_add_frame(
+    fold_one(
         serde_json::json!({
             "atlasRoot": dir.to_string_lossy(), "order": order, "label": "2026-06-08",
             "contributor": "bob", "framePath": ff.to_string_lossy(),
@@ -421,7 +420,7 @@ fn export_delta_only_post_anchor_local() {
     .unwrap();
     // New own night (post-anchor) — the only thing we should ship.
     let (nf, nw) = write_frame_on_tile(&dir, "mine.fits", tid, order, 1000.0);
-    sky_atlas_add_frame(
+    fold_one(
         serde_json::json!({
             "atlasRoot": dir.to_string_lossy(), "order": order, "label": "2026-06-10",
             "contributor": "", "framePath": nf.to_string_lossy(),
@@ -471,7 +470,7 @@ fn fold_requires_invertible_wcs() {
         "framePath": frame.to_string_lossy(), "weight": 1.0, "wcs": sip_to_json(&wcs)
     })
     .to_string();
-    let err = sky_atlas_add_frame(args).unwrap_err();
+    let err = fold_one(args).unwrap_err();
     assert!(err.contains("degenerate"), "got: {err}");
     std::fs::remove_dir_all(&dir).ok();
 }

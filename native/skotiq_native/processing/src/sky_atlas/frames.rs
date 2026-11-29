@@ -1,67 +1,12 @@
 use super::{describe_atlas_error, open_atlas, parse_interp};
 use crate::output::ensure_parent_dir;
 use crate::output::write_preview_png;
-use crate::sky_atlas::fold::{default_order, default_weight, fold_impl, FoldArgs, FoldFrameArgs};
+use crate::sky_atlas::fold::default_order;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::wcs_sip::SipWcs;
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{write_fits, FitsHeader};
 use std::path::Path;
-
-// Named convenience wrappers over the sky_atlas actions
-
-/// Fold one plate-solved capture into the atlas: the `"fold"` action for a
-/// single frame, its fields given at the top level instead of in a `frames`
-/// array. Replies with the same [`FoldResult`] JSON.
-pub fn sky_atlas_add_frame(args_json: String) -> Result<String, String> {
-    let one: AddFrameArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid addFrame args: {e}"))?;
-    let fold = FoldArgs {
-        atlas_root: one.atlas_root,
-        order: one.order,
-        contributor: one.contributor,
-        interp: one.interp,
-        label: one.label,
-        layer: one.layer,
-        online_clip_low: one.online_clip_low,
-        online_clip_high: one.online_clip_high,
-        frames: vec![FoldFrameArgs {
-            frame_path: one.frame_path,
-            weight: one.weight,
-            exposure_sec: one.exposure_sec,
-            wcs: one.wcs,
-            label: None,
-        }],
-    };
-    let result = fold_impl(fold)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct AddFrameArgs {
-    pub(crate) atlas_root: String,
-    #[serde(default = "default_order")]
-    pub(crate) order: u32,
-    #[serde(default)]
-    pub(crate) contributor: String,
-    #[serde(default)]
-    pub(crate) interp: String,
-    #[serde(default)]
-    pub(crate) label: String,
-    #[serde(default)]
-    pub(crate) layer: Option<String>,
-    #[serde(default)]
-    pub(crate) online_clip_low: Option<f64>,
-    #[serde(default)]
-    pub(crate) online_clip_high: Option<f64>,
-    pub(crate) frame_path: String,
-    #[serde(default = "default_weight")]
-    pub(crate) weight: f64,
-    #[serde(default)]
-    pub(crate) exposure_sec: f64,
-    pub(crate) wcs: SipWcs,
-}
 
 /// The work behind the bridge's `api_sky_atlas_query_cutout`, which describes the request
 /// and the reply.
