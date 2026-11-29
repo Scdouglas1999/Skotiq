@@ -11,28 +11,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
 
-/// The integration-goals editor for one target in a dialog. Plan > Projects
-/// and Analytics > Projects open it, so a goal set in one is the goal the
-/// other shows.
-Future<void> showIntegrationGoalsDialog(
-  BuildContext context,
-  WidgetRef ref, {
-  required int targetId,
-  required String targetName,
-}) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => SkotiqDialog(
-      title: 'Goals for $targetName',
-      width: 640,
-      child: IntegrationGoalsEditor(
-        targetId: targetId,
-        targetName: targetName,
-      ),
-    ),
-  );
-}
-
 /// Per-target integration-goals editor.
 ///
 /// One row per existing goal (filter, exposure seconds, frame count,
