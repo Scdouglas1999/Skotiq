@@ -8,11 +8,69 @@ use crate::event::system::SystemEvent;
 use crate::state::get_state;
 use crate::storage::{ProfileStore, SettingsStore};
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
-/// Start the native side on `paths`. The data root comes first: the device
-/// manager keeps its positions under it.
+/// The directories a host started on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StartedOn {
+    data: String,
+    log: String,
+    profile: String,
+}
+
+impl StartedOn {
+    fn of(paths: &HostPaths) -> Self {
+        Self {
+            data: paths.data_directory.clone(),
+            log: paths.log_directory.clone(),
+            profile: paths.profile_directory.clone(),
+        }
+    }
+}
+
+impl std::fmt::Display for StartedOn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "data={} log={} profile={}",
+            self.data, self.log, self.profile
+        )
+    }
+}
+
+static STARTED: Mutex<Option<StartedOn>> = Mutex::new(None);
+
+/// Start the native side on `paths`, once per process. Asking again with the
+/// same directories is a no-op; other directories are refused, since the
+/// stores and the log already live in the first ones.
 pub(crate) fn start(paths: &HostPaths) -> Result<(), SkotiqError> {
+    start_once(&STARTED, paths, start_on)
+}
+
+fn start_once(
+    started: &Mutex<Option<StartedOn>>,
+    paths: &HostPaths,
+    run: impl FnOnce(&HostPaths) -> Result<(), SkotiqError>,
+) -> Result<(), SkotiqError> {
+    let mut started = started.lock().unwrap_or_else(PoisonError::into_inner);
+    let asked = StartedOn::of(paths);
+    match started.as_ref() {
+        Some(on) if *on == asked => return Ok(()),
+        Some(on) => {
+            return Err(SkotiqError::OperationFailed(format!(
+                "The native side already runs on {on}; it cannot start again on {asked}"
+            )))
+        }
+        None => {}
+    }
+    run(paths)?;
+    *started = Some(asked);
+    Ok(())
+}
+
+/// The data root comes first: the device manager keeps its positions under
+/// it.
+fn start_on(paths: &HostPaths) -> Result<(), SkotiqError> {
     crate::data_root::set(std::path::PathBuf::from(&paths.data_directory))
         .map_err(SkotiqError::OperationFailed)?;
     crate::init_panic_handler();
@@ -88,4 +146,58 @@ pub(crate) fn settings() -> Result<&'static SettingsStore, String> {
 pub(crate) fn install_hooks() {
     crate::api::post_session::publish_pass_reports();
     crate::api::live_stacking::register_darkroom_live_stack_resolver();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    fn paths(root: &str) -> HostPaths {
+        HostPaths {
+            data_directory: format!("{root}/data"),
+            log_directory: format!("{root}/logs"),
+            profile_directory: format!("{root}/profile"),
+        }
+    }
+
+    #[test]
+    fn a_second_start_on_the_same_directories_does_nothing() {
+        let started = Mutex::new(None);
+        let runs = Cell::new(0);
+        let run = |_: &HostPaths| {
+            runs.set(runs.get() + 1);
+            Ok(())
+        };
+        start_once(&started, &paths("/srv/a"), run).unwrap();
+        start_once(&started, &paths("/srv/a"), run).unwrap();
+        assert_eq!(runs.get(), 1);
+    }
+
+    #[test]
+    fn a_start_on_other_directories_is_refused() {
+        let started = Mutex::new(None);
+        start_once(&started, &paths("/srv/a"), |_| Ok(())).unwrap();
+        let error = start_once(&started, &paths("/srv/b"), |_| {
+            panic!("the native side started twice")
+        })
+        .expect_err("other directories");
+        assert!(error.to_string().contains("/srv/a/profile"), "{error}");
+    }
+
+    #[test]
+    fn a_failed_start_can_be_tried_again() {
+        let started = Mutex::new(None);
+        start_once(&started, &paths("/srv/a"), |_| {
+            Err(SkotiqError::OperationFailed("disk full".into()))
+        })
+        .expect_err("first start fails");
+        let runs = Cell::new(0);
+        start_once(&started, &paths("/srv/a"), |_| {
+            runs.set(1);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(runs.get(), 1);
+    }
 }
