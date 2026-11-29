@@ -31,6 +31,7 @@ pub(crate) fn sequencer_error<E: Into<DeviceOpError>>(
             | DeviceOpError::InvalidState { .. } => DeviceError::Rejected(message),
             DeviceOpError::SessionLost { .. } => DeviceError::SessionLost(message),
             DeviceOpError::Hardware { .. }
+            | DeviceOpError::Busy { .. }
             | DeviceOpError::FileGone { .. }
             | DeviceOpError::Message(_) => DeviceError::Failed(message),
         }

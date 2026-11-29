@@ -278,7 +278,8 @@ async fn indi_health_check_attempts_reader_recovery_when_server_disconnected() {
     let err = manager
         .perform_health_check(&device_id, &DeviceType::Mount, &DriverType::Indi)
         .await
-        .expect_err("disconnected INDI client must attempt recovery and surface failure");
+        .expect_err("disconnected INDI client must attempt recovery and surface failure")
+        .to_string();
 
     assert!(
         err.contains("reader recovery failed"),

@@ -459,15 +459,7 @@ impl skotiq_device::DomeDriver for IndiDome {
                     "Failed to slew INDI dome {} to azimuth {:.2}: {}",
                     self.device_name, azimuth_deg, e
                 );
-                match skotiq_device::DriverError::from(e) {
-                    skotiq_device::DriverError::Backend(_) => {
-                        skotiq_device::DriverError::Backend(detail.into())
-                    }
-                    skotiq_device::DriverError::Timeout(_) => {
-                        skotiq_device::DriverError::Timeout(detail)
-                    }
-                    kind => kind,
-                }
+                skotiq_device::DriverError::failed(e.kind(), detail)
             })
     }
 
@@ -511,9 +503,10 @@ impl skotiq_device::DomeDriver for IndiDome {
             .get_number(name, ABS_DOME_POSITION, DOME_ABSOLUTE_POSITION)
             .await
             .ok_or_else(|| {
-                skotiq_device::DriverError::Backend(
-                    format!("Failed to read INDI dome azimuth for {}", name).into(),
-                )
+                skotiq_device::DriverError::fault(format!(
+                    "Failed to read INDI dome azimuth for {}",
+                    name
+                ))
             })?;
         let (shutter, open, close, shutter_busy) = shutter_from_switches(&client, name).await;
         let azimuth_busy = client.is_property_busy(name, ABS_DOME_POSITION).await;

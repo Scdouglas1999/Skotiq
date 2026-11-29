@@ -7,6 +7,7 @@
 
 use super::{no_preview, Camera, ExposureAborts};
 use crate::device::DriverType;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
@@ -126,14 +127,16 @@ impl RigDriver for DriverCamera {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(camera) = self.driver.read().await else {
             return Ok(false);
         };
-        camera
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} camera liveness probe failed: {}", self.protocol.name, e))
+        camera.heartbeat().await.map_err(|e| {
+            DeviceFailure::of_driver(
+                format!("{} camera liveness probe failed: {}", self.protocol.name, e),
+                &e,
+            )
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {
@@ -265,7 +268,9 @@ impl Camera for DriverCamera {
     async fn capture_preview(&self) -> Result<Vec<u8>, DeviceOpError> {
         let camera = self.driver.read().await.ok_or_else(|| self.gone())?;
         camera.capture_preview().await.map_err(|e| match e {
-            DriverError::NotSupported if self.protocol.driver_type != DriverType::Native => {
+            e if e.kind() == skotiq_device::FailureKind::NotSupported
+                && self.protocol.driver_type != DriverType::Native =>
+            {
                 no_preview(self.protocol.driver_type, &self.device_id)
             }
             e => DeviceOpError::from(e),

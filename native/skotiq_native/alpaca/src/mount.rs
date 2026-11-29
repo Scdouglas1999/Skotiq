@@ -62,12 +62,6 @@ fn reading<T>(read: Result<T, AlpacaError>) -> Result<T, DriverError> {
     read.map_err(DriverError::from)
 }
 
-/// A failed operation in the server's own words. Whoever shows it reads its
-/// kind from the Alpaca error inside.
-fn own(error: AlpacaError) -> DriverError {
-    DriverError::Backend(Box::new(error))
-}
-
 #[async_trait]
 impl DeviceDriver for AlpacaMount {
     fn id(&self) -> &str {
@@ -89,11 +83,11 @@ impl DeviceDriver for AlpacaMount {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
-        self.telescope.connect().await.map_err(own)
+        self.telescope.connect().await.map_err(DriverError::from)
     }
 
     async fn disconnect(&mut self) -> Result<(), DriverError> {
-        self.telescope.disconnect().await.map_err(own)
+        self.telescope.disconnect().await.map_err(DriverError::from)
     }
 }
 
@@ -122,7 +116,7 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .slew_to_coordinates_async(ra_hours, dec_degrees)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn slew_to_alt_az(
@@ -133,12 +127,20 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .slew_to_alt_az_async(altitude_deg, azimuth_deg)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn get_coordinates(&self) -> Result<(f64, f64), DriverError> {
-        let ra = self.telescope.right_ascension().await.map_err(own)?;
-        let dec = self.telescope.declination().await.map_err(own)?;
+        let ra = self
+            .telescope
+            .right_ascension()
+            .await
+            .map_err(DriverError::from)?;
+        let dec = self
+            .telescope
+            .declination()
+            .await
+            .map_err(DriverError::from)?;
         Ok((ra, dec))
     }
 
@@ -150,27 +152,27 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .sync_to_coordinates(ra_hours, dec_degrees)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     async fn park(&mut self) -> Result<(), DriverError> {
-        self.telescope.park().await.map_err(own)
+        self.telescope.park().await.map_err(DriverError::from)
     }
 
     async fn unpark(&mut self) -> Result<(), DriverError> {
-        self.telescope.unpark().await.map_err(own)
+        self.telescope.unpark().await.map_err(DriverError::from)
     }
 
     async fn is_slewing(&self) -> Result<bool, DriverError> {
-        self.telescope.slewing().await.map_err(own)
+        self.telescope.slewing().await.map_err(DriverError::from)
     }
 
     async fn is_parked(&self) -> Result<bool, DriverError> {
-        self.telescope.at_park().await.map_err(own)
+        self.telescope.at_park().await.map_err(DriverError::from)
     }
 
     async fn can_park(&self) -> Result<bool, DriverError> {
-        self.telescope.can_park().await.map_err(own)
+        self.telescope.can_park().await.map_err(DriverError::from)
     }
 
     async fn pulse_guide(
@@ -195,24 +197,30 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .pulse_guide(direction, duration)
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         wait_for_pulse_end(started, duration_ms, || self.telescope.is_pulse_guiding()).await
     }
 
     async fn abort_slew(&mut self) -> Result<(), DriverError> {
-        self.telescope.abort_slew().await.map_err(own)
+        self.telescope.abort_slew().await.map_err(DriverError::from)
     }
 
     async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
-        self.telescope.move_axis(axis, rate).await.map_err(own)
+        self.telescope
+            .move_axis(axis, rate)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {
-        self.telescope.set_tracking(enabled).await.map_err(own)
+        self.telescope
+            .set_tracking(enabled)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_tracking(&self) -> Result<bool, DriverError> {
-        self.telescope.tracking().await.map_err(own)
+        self.telescope.tracking().await.map_err(DriverError::from)
     }
 
     /// `DriveRates` has no custom rate: a custom rate is set as offsets.
@@ -224,7 +232,10 @@ impl MountDriver for AlpacaMount {
             TrackingRate::King => DriveRate::King,
             TrackingRate::Custom => return Err(DriverError::NotSupported),
         };
-        self.telescope.set_tracking_rate(rate).await.map_err(own)
+        self.telescope
+            .set_tracking_rate(rate)
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {
@@ -232,7 +243,7 @@ impl MountDriver for AlpacaMount {
             .tracking_rate()
             .await
             .map(tracking_rate)
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     /// `TrackingRates` lists the rates `TrackingRate` takes.
@@ -259,26 +270,32 @@ impl MountDriver for AlpacaMount {
     }
 
     async fn get_side_of_pier(&self) -> Result<PierSide, DriverError> {
-        self.telescope.side_of_pier().await.map_err(own)
+        self.telescope
+            .side_of_pier()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {
-        let altitude = self.telescope.altitude().await.map_err(own)?;
-        let azimuth = self.telescope.azimuth().await.map_err(own)?;
+        let altitude = self.telescope.altitude().await.map_err(DriverError::from)?;
+        let azimuth = self.telescope.azimuth().await.map_err(DriverError::from)?;
         Ok((altitude, azimuth))
     }
 
     async fn get_sidereal_time(&self) -> Result<f64, DriverError> {
-        self.telescope.sidereal_time().await.map_err(own)
+        self.telescope
+            .sidereal_time()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn status(&self) -> Result<MountReadings, DriverError> {
         let mount = &self.telescope;
-        let right_ascension = mount.right_ascension().await.map_err(own)?;
-        let declination = mount.declination().await.map_err(own)?;
-        let tracking = mount.tracking().await.map_err(own)?;
-        let slewing = mount.slewing().await.map_err(own)?;
-        let parked = mount.at_park().await.map_err(own)?;
+        let right_ascension = mount.right_ascension().await.map_err(DriverError::from)?;
+        let declination = mount.declination().await.map_err(DriverError::from)?;
+        let tracking = mount.tracking().await.map_err(DriverError::from)?;
+        let slewing = mount.slewing().await.map_err(DriverError::from)?;
+        let parked = mount.at_park().await.map_err(DriverError::from)?;
 
         let altitude = reading(mount.altitude().await);
         let azimuth = reading(mount.azimuth().await);
@@ -326,8 +343,16 @@ impl MountDriver for AlpacaMount {
     }
 
     async fn get_site(&self) -> Result<MountSiteInfo, DriverError> {
-        let latitude_deg = self.telescope.site_latitude().await.map_err(own)?;
-        let longitude_deg = self.telescope.site_longitude().await.map_err(own)?;
+        let latitude_deg = self
+            .telescope
+            .site_latitude()
+            .await
+            .map_err(DriverError::from)?;
+        let longitude_deg = self
+            .telescope
+            .site_longitude()
+            .await
+            .map_err(DriverError::from)?;
         Ok(MountSiteInfo {
             latitude_deg,
             longitude_deg,
@@ -339,11 +364,11 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .set_site_latitude(site.latitude_deg)
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         self.telescope
             .set_site_longitude(site.longitude_deg)
             .await
-            .map_err(own)?;
+            .map_err(DriverError::from)?;
         if let Some(elevation) = site.elevation_m {
             if let Err(e) = self.telescope.set_site_elevation(elevation).await {
                 tracing::warn!(
@@ -358,7 +383,7 @@ impl MountDriver for AlpacaMount {
 
     /// `UTCDate` is UTC: the mount has no offset of its own to report.
     async fn get_clock(&self) -> Result<MountClock, DriverError> {
-        let iso = self.telescope.utc_date().await.map_err(own)?;
+        let iso = self.telescope.utc_date().await.map_err(DriverError::from)?;
         Ok(MountClock {
             utc_unix_seconds: unix_seconds_of_utc_date(&iso)?,
             utc_offset_hours: 0.0,
@@ -369,7 +394,7 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .set_utc_date(&utc_date(clock.utc_unix_seconds)?)
             .await
-            .map_err(own)
+            .map_err(DriverError::from)
     }
 
     /// `ITelescope` has the site and the clock as members.
@@ -383,7 +408,10 @@ impl MountDriver for AlpacaMount {
     }
 
     async fn can_find_home(&self) -> Result<bool, DriverError> {
-        self.telescope.can_find_home().await.map_err(own)
+        self.telescope
+            .can_find_home()
+            .await
+            .map_err(DriverError::from)
     }
 
     /// Every `CanXxx` member is optional: a server answers `NotImplemented`
@@ -414,18 +442,21 @@ impl MountDriver for AlpacaMount {
     }
 
     async fn find_home(&mut self) -> Result<(), DriverError> {
-        self.telescope.find_home().await.map_err(own)
+        self.telescope.find_home().await.map_err(DriverError::from)
     }
 
     async fn at_home(&self) -> Result<bool, DriverError> {
-        self.telescope.at_home().await.map_err(own)
+        self.telescope.at_home().await.map_err(DriverError::from)
     }
 
     async fn can_set_park(&self) -> Result<bool, DriverError> {
-        self.telescope.can_set_park().await.map_err(own)
+        self.telescope
+            .can_set_park()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn set_park(&mut self) -> Result<(), DriverError> {
-        self.telescope.set_park().await.map_err(own)
+        self.telescope.set_park().await.map_err(DriverError::from)
     }
 }

@@ -11,11 +11,9 @@ use skotiq_device::ascom::{AlignmentMode, AxisRate, DriveRate, PierSide, Telesco
 fn capability_or_unsupported(result: Result<bool, AlpacaError>) -> Result<bool, AlpacaError> {
     match result {
         Ok(value) => Ok(value),
-        Err(AlpacaError::DeviceError { code, ref message })
-            if matches!(
-                skotiq_device::ascom::classify_error_number(code, message),
-                Some(skotiq_device::DriverError::NotSupported)
-            ) =>
+        Err(AlpacaError::DeviceError { code, .. })
+            if skotiq_device::ascom::error_number_kind(code)
+                == Some(skotiq_device::FailureKind::NotSupported) =>
         {
             Ok(false)
         }

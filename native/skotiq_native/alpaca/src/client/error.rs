@@ -204,31 +204,42 @@ impl From<serde_json::Error> for AlpacaError {
     }
 }
 
-/// The kind of failure an Alpaca error names. A failure of no particular kind
-/// stays the protocol's own error, for its wording.
+impl AlpacaError {
+    /// The kind of failure this error names.
+    pub fn kind(&self) -> skotiq_device::FailureKind {
+        use skotiq_device::FailureKind;
+        match self {
+            AlpacaError::NotConnected => FailureKind::NotConnected,
+            // Nothing listens at the server's address: the device was lost.
+            AlpacaError::ConnectionRefused { .. } => FailureKind::Disconnected,
+            AlpacaError::RetryExhausted { last_error, .. }
+                if matches!(
+                    **last_error,
+                    AlpacaError::ConnectionRefused { .. } | AlpacaError::Timeout { .. }
+                ) =>
+            {
+                last_error.kind()
+            }
+            AlpacaError::Timeout { .. } => FailureKind::Timeout,
+            AlpacaError::DeviceError { code, message } => skotiq_device::ascom::error_number_kind(
+                *code,
+            )
+            .unwrap_or(if skotiq_device::ascom::says_busy(message) {
+                FailureKind::Busy
+            } else {
+                FailureKind::Fault
+            }),
+            AlpacaError::HttpError { message, .. } if skotiq_device::ascom::says_busy(message) => {
+                FailureKind::Busy
+            }
+            _ => FailureKind::Fault,
+        }
+    }
+}
+
+/// An Alpaca failure in the protocol's own words, of the kind it names.
 impl From<AlpacaError> for skotiq_device::DriverError {
     fn from(err: AlpacaError) -> Self {
-        use skotiq_device::DriverError;
-        match &err {
-            AlpacaError::NotConnected => DriverError::NotConnected,
-            // Nothing listens at the server's address: the device was lost.
-            AlpacaError::ConnectionRefused { .. } => DriverError::Disconnected,
-            AlpacaError::RetryExhausted { last_error, .. }
-                if matches!(**last_error, AlpacaError::ConnectionRefused { .. }) =>
-            {
-                DriverError::Disconnected
-            }
-            AlpacaError::RetryExhausted { last_error, .. }
-                if matches!(**last_error, AlpacaError::Timeout { .. }) =>
-            {
-                DriverError::Timeout(err.to_string())
-            }
-            AlpacaError::Timeout { .. } => DriverError::Timeout(err.to_string()),
-            AlpacaError::DeviceError { code, message } => {
-                skotiq_device::ascom::classify_error_number(*code, message)
-                    .unwrap_or_else(|| DriverError::Backend(Box::new(err)))
-            }
-            _ => DriverError::Backend(Box::new(err)),
-        }
+        skotiq_device::DriverError::failed(err.kind(), err)
     }
 }

@@ -13,6 +13,7 @@ use crate::device::{
 };
 use crate::device_capabilities::driver::mount_capabilities;
 use crate::device_capabilities::types::DeviceCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
@@ -109,8 +110,10 @@ impl DriverMount {
     /// `error` in the driver's words, or in `sentence` when the driver says
     /// the mount has no such operation.
     fn or_unsupported(error: DriverError, sentence: Option<&'static str>) -> DeviceOpError {
-        match (&error, sentence) {
-            (DriverError::NotSupported, Some(sentence)) => DeviceOpError::unsupported(sentence),
+        match (error.kind(), sentence) {
+            (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
+                DeviceOpError::unsupported(sentence)
+            }
             _ => DeviceOpError::from(error),
         }
     }
@@ -133,17 +136,19 @@ impl RigDriver for DriverMount {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let mount = self.driver.read().await.ok_or_else(|| {
-            format!(
+            DeviceFailure::words(format!(
                 "{} mount {} not registered in device manager",
                 self.protocol.name, self.device_id
-            )
+            ))
         })?;
-        mount
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} mount liveness probe failed: {}", self.protocol.name, e))
+        mount.heartbeat().await.map_err(|e| {
+            DeviceFailure::of_driver(
+                format!("{} mount liveness probe failed: {}", self.protocol.name, e),
+                &e,
+            )
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {

@@ -1,7 +1,7 @@
 //! The accessory driver traits over the simulator singletons.
 //!
 //! A simulated device refuses with the same error a real arm would, so each
-//! failure is a [`DeviceOpError`] carried through [`DriverError::Backend`]
+//! failure is a [`DeviceOpError`] carried through [`DriverError::Failed`]
 //! and handed back unchanged by the ops layer.
 //!
 //! A simulator's capabilities take what the simulator models (a rotator's
@@ -30,7 +30,7 @@ use skotiq_device::{
 };
 
 fn refuse(error: impl Into<DeviceOpError>) -> DriverError {
-    DriverError::Backend(Box::new(error.into()))
+    DriverError::from(error.into())
 }
 
 pub(crate) struct SimDome {

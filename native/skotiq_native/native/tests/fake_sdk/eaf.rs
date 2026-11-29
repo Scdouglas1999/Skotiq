@@ -14,7 +14,9 @@ fn gone()->bool{ std::env::var("FAKE_EAF_GONE").is_ok() }
 #[no_mangle] pub extern "C" fn EAFOpen(id:c_int)->c_int{if id==0&&ENUMERATED.load(Ordering::SeqCst){0}else{2}}
 #[no_mangle] pub extern "C" fn EAFClose(_id:c_int)->c_int{0}
 #[no_mangle] pub unsafe extern "C" fn EAFGetProperty(id:c_int,info:*mut EAFInfo)->c_int{ if info.is_null()||id!=0{return 2;} let mut value:EAFInfo=std::mem::zeroed(); value.id=id; value.max_step=MAX_STEP.load(Ordering::SeqCst); write_cstr(&mut value.name,b"ZWO EAF"); *info=value; 0}
-#[no_mangle] pub extern "C" fn EAFMove(_id:c_int,position:c_int)->c_int{if gone(){return 2;} POSITION.store(position,Ordering::SeqCst);0}
+// FAKE_EAF_MOVING=1: the focuser is still moving and refuses the move with
+// EAF_ERROR_MOVING.
+#[no_mangle] pub extern "C" fn EAFMove(_id:c_int,position:c_int)->c_int{if gone(){return 2;} if std::env::var("FAKE_EAF_MOVING").is_ok(){return 5;} POSITION.store(position,Ordering::SeqCst);0}
 #[no_mangle] pub extern "C" fn EAFStop(_id:c_int)->c_int{if gone(){2}else{0}}
 #[no_mangle] pub unsafe extern "C" fn EAFIsMoving(_id:c_int,moving:*mut bool,hand_control:*mut bool)->c_int{ if gone(){return 2;} if moving.is_null()||hand_control.is_null(){return 7;} *moving=false; *hand_control=false; 0}
 #[no_mangle] pub unsafe extern "C" fn EAFGetPosition(_id:c_int,position:*mut c_int)->c_int{ if gone(){return 2;} if position.is_null(){return 7;} *position=POSITION.load(Ordering::SeqCst); 0}

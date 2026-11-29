@@ -120,7 +120,7 @@ impl DeviceManager {
                 Self::set_mount_availability(availability, field, FieldAvailability::Available);
                 Some(v)
             }
-            Err(skotiq_device::DriverError::NotSupported) => {
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
                 Self::set_mount_availability(availability, field, FieldAvailability::Unsupported);
                 None
             }

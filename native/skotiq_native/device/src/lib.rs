@@ -20,7 +20,7 @@ pub use driver::{
     ExposureAbort, FilterWheelDriver, FocuserDriver, MountDriver, RotatorDriver,
     SafetyMonitorDriver, SwitchDriver, WeatherDriver, WeatherReadings,
 };
-pub use error::DriverError;
+pub use error::{DriverError, FailureKind};
 pub use kind::DeviceKind;
 pub use mount::{
     GuideDirection, MountClock, MountDescription, MountReadings, MountSiteAbilities, MountSiteInfo,

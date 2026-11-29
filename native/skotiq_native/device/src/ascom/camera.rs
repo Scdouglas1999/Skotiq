@@ -36,7 +36,7 @@ impl<T> From<Result<T, DriverError>> for Probe<T> {
     fn from(read: Result<T, DriverError>) -> Self {
         match read {
             Ok(value) => Probe::Value(value),
-            Err(DriverError::NotSupported) => Probe::Absent,
+            Err(e) if e.kind() == crate::FailureKind::NotSupported => Probe::Absent,
             Err(_) => Probe::NoValue,
         }
     }

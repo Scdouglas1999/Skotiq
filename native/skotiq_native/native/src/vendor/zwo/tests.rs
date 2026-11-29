@@ -357,32 +357,56 @@ fn an_unknown_id_on_an_open_device_reads_as_disconnected() {
     }
 }
 
-/// The two errors the rig logged on 2026-11-16 after the camera's USB path
-/// dropped for 4 s, in the words the run saw them, mean a broken session;
-/// a timeout or a refused value does not.
+/// A start refused with ASI_ERROR_GENERAL_ERROR, as after a USB drop, is a
+/// lost session; a timeout is not.
 #[test]
-fn the_rig_errors_after_a_usb_drop_mean_a_broken_session() {
-    assert!(crate::camera_session_broken(
-        "Failed to check exposure status: SDK error: ZWO camera reported a failed exposure"
-    ));
-    assert!(crate::camera_session_broken(
-        "Failed to start native SDK camera exposure on native:zwo:1: SDK error: \
-         ASI_ERROR_GENERAL_ERROR: General error - camera may be in use by another application"
-    ));
+fn a_general_error_is_a_lost_session_and_a_timeout_is_not() {
     let started = check_asi_error(16).unwrap_err();
     assert!(
         matches!(started, DriverError::SessionLost(_)),
         "{started:?}"
     );
-    assert!(
-        crate::camera_session_broken(&started.to_string()),
-        "{started}"
-    );
     assert!(matches!(check_asi_error(11), Err(DriverError::Timeout(_))));
-    assert!(!crate::camera_session_broken(
-        "Operation timeout: ASI_ERROR_TIMEOUT: Operation timed out"
-    ));
-    assert!(!crate::camera_session_broken(
-        "Failed to download image: Injected simulator fault: the driver reported a failure"
-    ));
+}
+
+/// Each ASI error code reads as the failure the SDK header names, in the
+/// words recorded sessions and the broken-session check know.
+#[test]
+fn asi_error_codes_read_as_the_header_names_them() {
+    let texts = [
+        (3, "SDK error: ASI_ERROR_INVALID_CONTROL_TYPE: Invalid control type"),
+        (6, "SDK error: ASI_ERROR_INVALID_PATH: Cannot find file path"),
+        (7, "SDK error: ASI_ERROR_INVALID_FILEFORMAT: Invalid file format"),
+        (8, "SDK error: ASI_ERROR_INVALID_SIZE: Invalid video format size"),
+        (9, "SDK error: ASI_ERROR_INVALID_IMGTYPE: Unsupported image format"),
+        (10, "SDK error: ASI_ERROR_OUTOF_BOUNDARY: Start position out of boundary"),
+        (11, "Operation timeout: ASI_ERROR_TIMEOUT: Operation timed out"),
+        (12, "SDK error: ASI_ERROR_INVALID_SEQUENCE: Invalid operation sequence - stop capture first"),
+        (13, "SDK error: ASI_ERROR_BUFFER_TOO_SMALL: Buffer size is too small"),
+        (14, "SDK error: ASI_ERROR_VIDEO_MODE_ACTIVE: Camera is in video mode - may be in use by another application"),
+        (15, "SDK error: ASI_ERROR_EXPOSURE_IN_PROGRESS: Exposure in progress"),
+        (16, "SDK error: ASI_ERROR_GENERAL_ERROR: General error - camera may be in use by another application (NINA, SharpCap, etc.)"),
+        (17, "SDK error: ASI_ERROR_INVALID_MODE: Invalid mode"),
+        (18, "SDK error: ASI_ERROR_GPS_NOT_SUPPORTED: Camera does not support GPS"),
+        (23, "SDK error: Unknown ASI error code: 23"),
+        (-1, "SDK error: Unknown ASI error code: -1"),
+    ];
+    for (code, text) in texts {
+        assert_eq!(
+            check_asi_error(code).unwrap_err().to_string(),
+            text,
+            "{code}"
+        );
+    }
+    assert!(check_asi_error(0).is_ok());
+    assert_eq!(
+        check_asi_error(1).unwrap_err().to_string(),
+        "Invalid device: ASI_ERROR_INVALID_INDEX: No camera connected or camera index out of bounds"
+    );
+    assert_eq!(
+        check_asi_error(2).unwrap_err().to_string(),
+        "Invalid device: ASI_ERROR_INVALID_ID: Invalid camera ID - camera may have been disconnected"
+    );
+    assert!(matches!(check_asi_error(4), Err(DriverError::NotConnected)));
+    assert!(matches!(check_asi_error(5), Err(DriverError::Disconnected)));
 }

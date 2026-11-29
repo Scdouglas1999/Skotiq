@@ -46,7 +46,6 @@ pub use discovery::*;
 use ffi::*;
 pub use filter_wheel::*;
 pub use focuser::*;
-pub use sdk::session_broken;
 use sdk::*;
 
 // Connected-device registries (EAF + EFW)

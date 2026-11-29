@@ -322,6 +322,27 @@ async fn a_camera_unplugged_while_connected_reads_as_disconnected() {
 
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
+async fn a_focuser_that_is_still_moving_refuses_a_move_as_busy() {
+    let mut focuser = ZwoFocuser::new(0);
+    focuser.connect().await.expect("connect");
+    std::env::set_var("FAKE_EAF_MOVING", "1");
+    let moved = focuser.move_to(2_000).await;
+    std::env::remove_var("FAKE_EAF_MOVING");
+    let refusal = moved.expect_err("moving");
+    assert_eq!(
+        refusal.kind(),
+        skotiq_device::FailureKind::Busy,
+        "{refusal:?}"
+    );
+    assert!(
+        refusal.to_string().contains("EAF_ERROR_MOVING"),
+        "{refusal}"
+    );
+    focuser.disconnect().await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_focuser_unplugged_while_connected_reads_as_disconnected() {
     let mut focuser = ZwoFocuser::new(0);
     focuser.connect().await.expect("connect");

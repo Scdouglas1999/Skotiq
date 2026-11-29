@@ -1,18 +1,19 @@
 //! The focuser behind its handle, once per protocol.
 //!
-//! A move is the driver's own move command under [`focuser_move_with_timeout`]
-//! or [`with_timeout_str`]; whoever needs the focuser at rest polls
+//! A move is the driver's own move command under [`with_device_timeout`];
+//! whoever needs the focuser at rest polls
 //! `is_moving` afterwards. `halt` is one command, so it waits only for the
 //! driver call in flight. The ASCOM focuser, over Alpaca or COM, is
 //! [`super::ascom::AscomFocuser`].
 
 use super::{RigDriver, Slot};
 use crate::device_capabilities::types::FocuserCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
-use crate::timeout_ops::{focuser_move_with_timeout, with_timeout, Timeouts};
+use crate::timeout_ops::{focuser_move_timeout, with_device_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::{DriverError, FocuserDriver};
 
@@ -42,7 +43,7 @@ pub(crate) trait Focuser: RigDriver {
     async fn capabilities(&self, device_id: &str) -> Result<FocuserCapabilities, SkotiqError>;
 }
 
-fn move_failed(protocol: &str, device: &str, position: i32, error: &SkotiqError) -> String {
+fn move_failed(protocol: &str, device: &str, position: i32, error: &DeviceOpError) -> String {
     format!(
         "Failed to move {} focuser {} to position {}: {}",
         protocol, device, position, error
@@ -107,14 +108,16 @@ impl RigDriver for DriverFocuser {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(focuser) = self.driver.read().await else {
             return Ok(false);
         };
-        focuser
-            .heartbeat()
-            .await
-            .map_err(|e| format!("{} focuser liveness probe failed: {}", self.protocol, e))
+        focuser.heartbeat().await.map_err(|e| {
+            DeviceFailure::of_driver(
+                format!("{} focuser liveness probe failed: {}", self.protocol, e),
+                &e,
+            )
+        })
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {
@@ -134,17 +137,11 @@ impl Focuser for DriverFocuser {
     async fn move_to(&self, position: i32) -> Result<(), DeviceOpError> {
         let device_id = &self.device_id;
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
-        focuser_move_with_timeout(
-            async {
-                focuser
-                    .move_to(position)
-                    .await
-                    .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))
-            },
+        with_device_timeout(
+            async { focuser.move_to(position).await.map_err(DeviceOpError::from) },
+            focuser_move_timeout(position, None, 1),
             device_id,
-            position,
-            None,
-            1,
+            "move",
         )
         .await
         .map_err(|e| {
@@ -158,19 +155,18 @@ impl Focuser for DriverFocuser {
 
     async fn move_by(&self, steps: i32) -> Result<(), DeviceOpError> {
         let mut focuser = self.driver.write().await.ok_or_else(|| self.gone())?;
-        with_timeout(
+        with_device_timeout(
             async {
                 focuser
                     .move_relative(steps)
                     .await
-                    .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))
+                    .map_err(DeviceOpError::from)
             },
             Timeouts::focuser_move(),
             &self.device_id,
             "move_relative",
         )
         .await
-        .map_err(DeviceOpError::from)
     }
 
     async fn halt(&self) -> Result<(), DeviceOpError> {
@@ -298,6 +294,70 @@ mod tests {
         async fn get_step_size(&self) -> f64 {
             0.0
         }
+    }
+
+    /// A focuser whose server link dropped: its position read fails with the
+    /// INDI client's own sentence, which does not say "disconnected".
+    #[derive(Debug)]
+    struct LinkDropped;
+
+    #[async_trait]
+    impl DeviceDriver for LinkDropped {
+        fn id(&self) -> &str {
+            "indi:test_focuser"
+        }
+        fn name(&self) -> &str {
+            "Focuser"
+        }
+        fn vendor(&self) -> Vendor {
+            Vendor::Zwo
+        }
+        fn is_connected(&self) -> bool {
+            true
+        }
+        async fn connect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn disconnect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl FocuserDriver for LinkDropped {
+        async fn move_to(&mut self, _position: i32) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_position(&self) -> Result<i32, DriverError> {
+            Err(DriverError::from(skotiq_indi::IndiError::ChannelClosed(
+                "Failed to send INDI command to 127.0.0.1:7624: channel closed".to_string(),
+            )))
+        }
+        async fn is_moving(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn halt(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_temperature(&self) -> Result<Option<f64>, DriverError> {
+            Ok(None)
+        }
+        async fn get_max_position(&self) -> i32 {
+            1000
+        }
+        async fn get_step_size(&self) -> f64 {
+            1.0
+        }
+    }
+
+    /// Recovery reads a failed heartbeat by the kind the driver named, so a
+    /// focuser whose link dropped is gone even when the words do not say so.
+    #[tokio::test]
+    async fn a_heartbeat_that_finds_the_link_dropped_reads_as_gone() {
+        let focuser = DriverFocuser::vendor("indi:test_focuser", Box::new(LinkDropped));
+        let failure = focuser.heartbeat().await.expect_err("link dropped");
+        assert!(!failure.says_gone(), "{failure}");
+        assert!(failure.gone(), "{failure}");
     }
 
     /// Every vendor focuser was offered a Halt, and the lens answered it

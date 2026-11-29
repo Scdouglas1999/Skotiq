@@ -161,7 +161,7 @@ async fn a_camera_whose_status_read_finds_it_gone_fails_the_probe() {
         .perform_health_check(device_id, &DeviceType::Camera, &DriverType::Native)
         .await;
     assert!(
-        matches!(&result, Err(e) if e.contains("disconnected")),
+        matches!(&result, Err(e) if e.to_string().contains("disconnected")),
         "{result:?}"
     );
 }

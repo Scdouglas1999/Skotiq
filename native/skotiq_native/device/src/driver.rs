@@ -392,7 +392,7 @@ pub trait MountDriver: DeviceDriver {
     async fn can_park(&self) -> Result<bool, DriverError> {
         match self.is_parked().await {
             Ok(_) => Ok(true),
-            Err(DriverError::NotSupported) => Ok(false),
+            Err(e) if e.kind() == crate::FailureKind::NotSupported => Ok(false),
             Err(e) => Err(e),
         }
     }
@@ -452,17 +452,14 @@ pub trait MountDriver: DeviceDriver {
         let slewing = self.is_slewing().await?;
         let parked = match self.is_parked().await {
             Ok(parked) => Some(parked),
-            Err(DriverError::NotSupported) => None,
+            Err(e) if e.kind() == crate::FailureKind::NotSupported => None,
             Err(e) => return Err(e),
         };
         let side_of_pier = self.get_side_of_pier().await;
         let (altitude, azimuth) = match self.get_alt_az().await {
             Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
             Err(e) => {
-                let again = match &e {
-                    DriverError::NotSupported => DriverError::NotSupported,
-                    other => DriverError::Backend(other.to_string().into()),
-                };
+                let again = DriverError::failed(e.kind(), e.to_string());
                 (Err(e), Err(again))
             }
         };
@@ -545,8 +542,8 @@ pub trait MountDriver: DeviceDriver {
     /// answers `NotSupported` by not implementing them, and one that has
     /// them can write what it can read.
     async fn site_abilities(&self) -> Result<MountSiteAbilities, DriverError> {
-        let can_read_site = !matches!(self.get_site().await, Err(DriverError::NotSupported));
-        let can_read_time = !matches!(self.get_clock().await, Err(DriverError::NotSupported));
+        let can_read_site = !matches!(self.get_site().await, Err(e) if e.kind() == crate::FailureKind::NotSupported);
+        let can_read_time = !matches!(self.get_clock().await, Err(e) if e.kind() == crate::FailureKind::NotSupported);
         Ok(MountSiteAbilities {
             can_read_site,
             can_write_site: can_read_site,

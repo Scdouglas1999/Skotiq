@@ -12,6 +12,7 @@ use crate::device::{
     MountTimeInfo,
 };
 use crate::device_capabilities::types::DeviceCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_to_ole};
 use crate::device_manager::rig::{Exclusive, RigDriver};
 use crate::device_manager::DeviceManager;
@@ -46,7 +47,7 @@ impl RigDriver for ComMount {
 
     /// A light COM command through the worker, so the answer says the mount
     /// responds and not merely that a flag is set.
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let device_id = self.device_id.as_str();
         let mount_guard = self.mount.read().await;
         match mount_guard.get_tracking().await {
@@ -317,7 +318,7 @@ impl Mount for ComMount {
                 );
                 (Some(DeviceManager::tracking_rate_from_native(rate)), true)
             }
-            Err(skotiq_device::DriverError::NotSupported) => {
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
                 DeviceManager::set_mount_availability(
                     &mut availability,
                     mount_status_field::TRACKING_RATE,

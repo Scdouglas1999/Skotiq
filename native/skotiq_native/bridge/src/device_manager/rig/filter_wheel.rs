@@ -4,6 +4,7 @@
 
 use super::{closed, RigDriver, Slot};
 use crate::device_capabilities::types::FilterWheelCapabilities;
+use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -124,14 +125,17 @@ impl RigDriver for DriverFilterWheel {
         }
     }
 
-    async fn heartbeat(&self) -> Result<bool, String> {
+    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let Some(wheel) = self.driver.read().await else {
             return Ok(false);
         };
         wheel.heartbeat().await.map_err(|e| {
-            format!(
-                "{} filter wheel liveness probe failed: {}",
-                self.protocol, e
+            DeviceFailure::of_driver(
+                format!(
+                    "{} filter wheel liveness probe failed: {}",
+                    self.protocol, e
+                ),
+                &e,
             )
         })
     }
@@ -253,8 +257,8 @@ impl FilterWheel for DriverFilterWheel {
             wheel
                 .set_filter_name(slot as i32, name.clone())
                 .await
-                .map_err(|e| match (&e, self.no_names) {
-                    (DriverError::NotSupported, Some(sentence)) => {
+                .map_err(|e| match (e.kind(), self.no_names) {
+                    (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
                         tracing::warn!("filter_wheel_set_filter_names: {}", sentence);
                         DeviceOpError::unsupported(sentence)
                     }

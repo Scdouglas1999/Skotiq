@@ -22,7 +22,7 @@ pub mod telescope;
 mod types;
 
 pub use device_type::AscomDeviceType;
-pub use errors::classify_error_number;
+pub use errors::{error_number_kind, says_busy};
 pub use types::*;
 
 use crate::DriverError;
@@ -35,7 +35,7 @@ pub trait NotImplemented {
 
 impl NotImplemented for DriverError {
     fn is_not_implemented(&self) -> bool {
-        matches!(self, DriverError::NotSupported)
+        self.kind() == crate::FailureKind::NotSupported
     }
 }
 
