@@ -22,9 +22,8 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=build_support.rs");
 
-    // Get the workspace root (where libraw.dll/.lib lives)
-    // CARGO_MANIFEST_DIR is native/skotiq_native/imaging
-    // We need to go up 3 levels to reach the workspace root
+    // The repository root, three levels above native/skotiq_native/frame_codec:
+    // libraw.dll/.lib and version.yaml live there.
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set");
     let workspace_root = PathBuf::from(&manifest_dir)
         .parent() // native/skotiq_native

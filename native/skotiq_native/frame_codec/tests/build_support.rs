@@ -4,7 +4,7 @@ mod build_support;
 use build_support::target_profile_dir;
 use std::path::{Path, PathBuf};
 
-const PACKAGE: &str = "skotiq_imaging";
+const PACKAGE: &str = "skotiq_frame_codec";
 const HASH: &str = "09a33ac4d11a0ae0";
 
 fn out_dir(profile: &Path, split: bool) -> PathBuf {

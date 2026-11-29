@@ -60,7 +60,9 @@ pub(crate) fn resolve_max_adu(measured_white_level: Option<u32>, bit_depth: u32)
 
 /// Decode a RAF buffer into its linear color-filter mosaic (one sample per
 /// pixel, never a demosaiced rendering).
-pub(crate) fn process_raf_buffer(buffer: &[u8]) -> Result<skotiq_frame_codec::RawFrame, DriverError> {
+pub(crate) fn process_raf_buffer(
+    buffer: &[u8],
+) -> Result<skotiq_frame_codec::RawFrame, DriverError> {
     skotiq_frame_codec::read_raw_bytes(buffer)
         .map_err(|e| DriverError::SdkError(format!("LibRaw processing failed: {}", e)))
 }

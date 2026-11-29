@@ -2,12 +2,6 @@
 
 /// Solve `M x = b` for a square `M` by Gauss-Jordan elimination with partial
 /// pivoting. Returns `None` if `M` is singular (a near-zero pivot).
-///
-/// `needless_range_loop` is allowed here for the same reason as
-/// `skotiq_imaging::registration`'s solver: this is textbook elimination where the
-/// inner loop reads the *pivot* row `m[col]` while mutating row `m[r]`, and the
-/// outer loop swaps whole rows. Index arithmetic is the clearest and most
-/// borrow-checker-friendly way to express the simultaneous cross-row access.
 #[allow(clippy::needless_range_loop)]
 pub fn solve_linear_system(mut m: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
     let n = b.len();

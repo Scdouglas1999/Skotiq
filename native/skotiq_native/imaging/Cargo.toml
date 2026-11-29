@@ -17,15 +17,11 @@ tracing.workspace = true
 image.workspace = true
 chrono.workspace = true
 
-# Rayon for data parallelism
 rayon = "1.10"
 
 # Pure-Rust libm: star detection must give the same bits on every platform,
 # and the system libm differs between glibc releases and from Apple's.
 libm = "0.2"
-
-# Bytemuck for safe byte casting
-bytemuck = { version = "1.14", features = ["derive"] }
 
 # Free disk space, asked before a master build spills decoded frames to disk
 fs2 = "0.4"

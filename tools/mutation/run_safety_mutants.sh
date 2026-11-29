@@ -35,8 +35,8 @@ jobs="${MUTANTS_JOBS:-3}"
 # target dir; a shared CARGO_TARGET_DIR would make parallel mutants clobber
 # each other.
 unset CARGO_TARGET_DIR
-# imaging/build.rs reads version.yaml three directories above its manifest,
-# which for a copy at $TMPDIR/cargo-mutants-*/imaging is $TMPDIR/.. — so the
+# frame_codec/build.rs reads version.yaml three directories above its manifest,
+# which for a copy at $TMPDIR/cargo-mutants-*/frame_codec is $TMPDIR/.. — so the
 # copies live one level below a directory holding a copy of version.yaml.
 mutants_tmp="${MUTANTS_TMP:-$HOME/.cache/sk-tmp/mutants}"
 mkdir -p "$mutants_tmp/copies" "$out_root"

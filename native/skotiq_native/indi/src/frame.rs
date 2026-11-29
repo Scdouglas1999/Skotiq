@@ -286,7 +286,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("frame.xisf");
         let image = skotiq_frame_codec::ImageData::from_u16(2, 2, 1, &[1, 2, 3, 60000]);
-        skotiq_frame_codec::write_frame(&path, &image, &skotiq_frame_codec::FitsHeader::new()).unwrap();
+        skotiq_frame_codec::write_frame(&path, &image, &skotiq_frame_codec::FitsHeader::new())
+            .unwrap();
         let blob = std::fs::read(&path).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         let frame = decode_frame(&blob, (9, 9)).unwrap();

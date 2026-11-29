@@ -1,12 +1,6 @@
-//! Skotiq Imaging Library
-//!
-//! Provides real image I/O, processing, and analysis functionality:
-//! - FITS file reading and writing
-//! - XISF file support (PixInsight format)
-//! - Image debayering for color cameras
-//! - Image statistics and star detection
-//! - Auto-stretch algorithms
-//! - Buffer pooling for efficient image capture
+//! Image processing and analysis: calibration, debayering, statistics, star
+//! detection, registration, integration and the Darkroom recipes. Frames and
+//! their files come from `skotiq_frame_codec`, re-exported here.
 
 mod airmass;
 pub mod background_extraction;
