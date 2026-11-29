@@ -5,14 +5,20 @@
 use crate::state::EquipmentProfile;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
 use std::fs;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
-/// One JSON document on disk. A missing file reads as `T::default()`.
+/// One JSON document on disk. A missing or unreadable file reads as
+/// `T::default()`; a save writes a sibling and renames it into place.
 pub(crate) struct JsonStore<T> {
     path: PathBuf,
     name: &'static str,
+    /// Held by every save, so two writers never share the staged file and an
+    /// edit is not lost to a concurrent one.
+    writing: Mutex<()>,
     _document: PhantomData<fn() -> T>,
 }
 
@@ -26,6 +32,7 @@ impl<T: Serialize + DeserializeOwned + Default> JsonStore<T> {
         Ok(Self {
             path: dir.join(file_name),
             name: file_name,
+            writing: Mutex::new(()),
             _document: PhantomData,
         })
     }
@@ -36,13 +43,40 @@ impl<T: Serialize + DeserializeOwned + Default> JsonStore<T> {
         }
         let data = fs::read_to_string(&self.path)
             .map_err(|e| format!("Failed to read {}: {}", self.name, e))?;
-        serde_json::from_str(&data).map_err(|e| format!("Failed to parse {}: {}", self.name, e))
+        match serde_json::from_str(&data) {
+            Ok(document) => Ok(document),
+            // Builds that wrote in place could leave half a file after a
+            // crash. What it held is lost either way; refusing it would
+            // refuse every later save too.
+            Err(e) => {
+                tracing::warn!(
+                    "{} is not readable JSON ({}); starting it over",
+                    self.path.display(),
+                    e
+                );
+                Ok(T::default())
+            }
+        }
     }
 
     pub(crate) fn save(&self, document: &T) -> Result<(), String> {
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        self.write(document)
+    }
+
+    fn write(&self, document: &T) -> Result<(), String> {
         let json = serde_json::to_string_pretty(document)
             .map_err(|e| format!("Failed to serialize {}: {}", self.name, e))?;
-        fs::write(&self.path, json).map_err(|e| format!("Failed to write {}: {}", self.name, e))
+        let staged = self.path.with_file_name(format!("{}.tmp", self.name));
+        replace_file(&self.path, &staged, Replace::DURABLE, |staged| {
+            fs::write(staged, &json)
+        })
+        .map_err(|e| {
+            let error = match e {
+                ReplaceError::Write { error, .. } | ReplaceError::Place { error, .. } => error,
+            };
+            format!("Failed to write {}: {}", self.name, error)
+        })
     }
 
     /// Load the document, change it with `edit`, and save it.
@@ -50,9 +84,10 @@ impl<T: Serialize + DeserializeOwned + Default> JsonStore<T> {
         &self,
         edit: impl FnOnce(&mut T) -> Result<R, String>,
     ) -> Result<R, String> {
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
         let mut document = self.load()?;
         let result = edit(&mut document)?;
-        self.save(&document)?;
+        self.write(&document)?;
         Ok(result)
     }
 }
@@ -252,6 +287,48 @@ mod tests {
 
         let retrieved = storage.get_profile("test-profile").unwrap();
         assert_eq!(retrieved.name, "Test Profile");
+    }
+
+    /// A file cut short by a crash in an older build reads as empty, and the
+    /// next save replaces it.
+    #[test]
+    fn a_truncated_file_does_not_lock_the_store() {
+        let temp_dir = TempDir::new().unwrap();
+        std::fs::write(
+            temp_dir.path().join("profiles.json"),
+            r#"{"profiles":[{"id":"a","na"#,
+        )
+        .unwrap();
+        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
+        assert!(storage.load_profiles().unwrap().is_empty());
+        storage.save_profile(&profile("b")).unwrap();
+        assert_eq!(storage.get_profile("b").unwrap().id, "b");
+    }
+
+    /// A save puts a complete new file in place by rename: it never writes
+    /// into the old one, so a crash cannot leave half a file.
+    #[cfg(unix)]
+    #[test]
+    fn a_save_replaces_the_file_instead_of_writing_into_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp_dir = TempDir::new().unwrap();
+        let path = temp_dir.path().join("settings.json");
+        std::fs::write(&path, r#"{"location":null}"#).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        let storage = SettingsStore::open_in(temp_dir.path()).unwrap();
+        storage
+            .save_location(Some(ObserverLocation {
+                latitude: 1.0,
+                longitude: 2.0,
+                elevation: 3.0,
+            }))
+            .unwrap();
+        assert_eq!(storage.load_location().unwrap().unwrap().longitude, 2.0);
+        let names: Vec<_> = std::fs::read_dir(temp_dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("settings.json")]);
     }
 
     #[test]
