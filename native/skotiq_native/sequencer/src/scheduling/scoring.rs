@@ -12,8 +12,9 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::scheduling::astronomy::{
-    airmass, angular_separation, calculate_object_visibility, object_alt_az, ObjectVisibility,
+    airmass, calculate_object_visibility, object_alt_az, ObjectVisibility,
 };
+use skotiq_astro_math::angular_separation;
 
 /// One weight per scoring axis.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]

@@ -215,6 +215,10 @@ const _dartPackages = <String, _DartPackage>{
 /// The layering of the Rust workspace (`native/skotiq_native`), lowest first.
 const _rustCrates = <String, Set<String>>{
   _rustTestSupport: {},
+  // Positional astronomy: sidereal time, precession, alt/az, refraction,
+  // separation. Below every crate that points a telescope or reads a sky
+  // position, so a driver and the sequencer share one sky.
+  'skotiq_astro_math': {},
   // The frame vocabulary: the color filter array a camera reports and the
   // imaging code demosaics, and the filter-name rule, one crate below both.
   'skotiq_frame': {},
@@ -234,6 +238,7 @@ const _rustCrates = <String, Set<String>>{
   'skotiq_indi': {'skotiq_device', 'skotiq_imaging'},
   'skotiq_native': {'skotiq_frame', 'skotiq_device', 'skotiq_imaging'},
   'skotiq_sequencer': {
+    'skotiq_astro_math',
     'skotiq_frame',
     'skotiq_device',
     'skotiq_imaging',

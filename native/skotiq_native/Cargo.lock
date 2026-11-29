@@ -2086,6 +2086,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "skotiq_astro_math"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+]
+
+[[package]]
 name = "skotiq_bridge"
 version = "0.1.0"
 dependencies = [
@@ -2280,6 +2287,7 @@ dependencies = [
  "rand",
  "serde",
  "serde_json",
+ "skotiq_astro_math",
  "skotiq_device",
  "skotiq_frame",
  "skotiq_imaging",

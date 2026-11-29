@@ -880,7 +880,7 @@ impl ExecutionContext {
     pub fn calculate_moon_separation(&self) -> Option<f64> {
         let (moon_ra_deg, moon_dec) =
             crate::scheduling::ephemeris::moon_equatorial(&self.run.clock.now_utc());
-        Some(crate::scheduling::astronomy::angular_separation(
+        Some(skotiq_astro_math::angular_separation(
             self.target_ra? * 15.0,
             self.target_dec?,
             moon_ra_deg,

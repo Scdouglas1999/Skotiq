@@ -1,9 +1,9 @@
 //! Astronomy primitives mirrored from `astronomy_calculations.dart`.
 //!
-//! Only the calls the scheduler needs are ported: `objectAltAz`,
-//! `angularSeparation`, `airmass`, `calculateObjectVisibility`, with the Dart
-//! conventions (RA in degrees). The Julian Day and sidereal time under them
-//! are the sequencer's one copy in [`crate::meridian`].
+//! Only the calls the scheduler needs are ported: `objectAltAz`, `airmass`,
+//! `calculateObjectVisibility`, with the Dart conventions (RA in degrees).
+//! The Julian Day, sidereal time and angular separation under them are
+//! `skotiq_astro_math`.
 //!
 //! [`airmass`] is the one deliberate exception: it delegates to
 //! `skotiq_imaging::calculate_airmass` rather than carrying its own copy,
@@ -50,17 +50,6 @@ pub fn airmass(altitude_deg: f64) -> f64 {
         return f64::INFINITY;
     }
     skotiq_imaging::calculate_airmass(altitude_deg).unwrap_or(f64::INFINITY)
-}
-
-/// Great-circle angle between two sky positions, degrees: RA (or azimuth) and
-/// Dec (or altitude) in degrees. The haversine form keeps small angles exact,
-/// which a centering offset of arcseconds needs.
-pub fn angular_separation(ra1_deg: f64, dec1_deg: f64, ra2_deg: f64, dec2_deg: f64) -> f64 {
-    let (ra1, dec1) = (ra1_deg * DEG2RAD, dec1_deg * DEG2RAD);
-    let (ra2, dec2) = (ra2_deg * DEG2RAD, dec2_deg * DEG2RAD);
-    let h = ((dec2 - dec1) / 2.0).sin().powi(2)
-        + dec1.cos() * dec2.cos() * ((ra2 - ra1) / 2.0).sin().powi(2);
-    2.0 * h.sqrt().min(1.0).asin() * RAD2DEG
 }
 
 /// Rise/transit/set times + transit altitude for a target.
@@ -184,17 +173,5 @@ mod tests {
             );
             h += 0.25;
         }
-    }
-
-    #[test]
-    fn angular_separation_self_is_zero() {
-        let sep = angular_separation(15.0, 30.0, 15.0, 30.0);
-        assert!(sep < 1e-6);
-    }
-
-    #[test]
-    fn angular_separation_pole_to_equator_is_ninety() {
-        let sep = angular_separation(0.0, 90.0, 0.0, 0.0);
-        assert!((sep - 90.0).abs() < 1e-6, "got {sep}");
     }
 }

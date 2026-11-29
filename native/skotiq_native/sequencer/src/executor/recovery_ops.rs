@@ -73,7 +73,7 @@ async fn recovery_displacement_arcmin(
         .origin
         .get_or_insert(position);
     Some(
-        crate::scheduling::astronomy::angular_separation(
+        skotiq_astro_math::angular_separation(
             origin.0 * 15.0,
             origin.1,
             position.0 * 15.0,

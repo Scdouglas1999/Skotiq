@@ -210,12 +210,12 @@ pub(crate) fn pointing_error(target: (f64, f64), solved: (f64, f64)) -> Pointing
     PointingError {
         ra_arcsec: ra_offset_hours * 15.0 * 3600.0 * target_dec.to_radians().cos(),
         dec_arcsec: (solved_dec - target_dec) * 3600.0,
-        total_arcsec: calculate_separation_arcsec(
+        total_arcsec: skotiq_astro_math::angular_separation(
             target_ra_hours * 15.0,
             target_dec,
             solved_ra_deg,
             solved_dec,
-        ),
+        ) * 3600.0,
     }
 }
 
@@ -1097,26 +1097,4 @@ pub(crate) fn current_target_hour_angle(ctx: &InstructionContext) -> Option<f64>
     let jd = crate::meridian::julian_day(&now);
     let lst = crate::meridian::local_sidereal_time(jd, longitude);
     Some(crate::meridian::hour_angle(ra_hours, lst))
-}
-
-/// Calculate separation between two coordinates in arcseconds
-pub(crate) fn calculate_separation_arcsec(
-    ra1_deg: f64,
-    dec1_deg: f64,
-    ra2_deg: f64,
-    dec2_deg: f64,
-) -> f64 {
-    let dec1_rad = dec1_deg.to_radians();
-    let dec2_rad = dec2_deg.to_radians();
-    let delta_ra = (ra2_deg - ra1_deg).to_radians();
-    let delta_dec = (dec2_deg - dec1_deg).to_radians();
-
-    // Haversine (not law-of-cosines) — at sub-arcsecond centering tolerances
-    // the LoC formula loses precision near zero separation due to acos(~1.0)
-    // rounding to 1.0 exactly.
-    let a = (delta_dec / 2.0).sin().powi(2)
-        + dec1_rad.cos() * dec2_rad.cos() * (delta_ra / 2.0).sin().powi(2);
-    let c = 2.0 * a.sqrt().asin();
-
-    c.to_degrees() * 3600.0
 }
