@@ -4,12 +4,13 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.4.0**. Its release notes cover a cleanup release: manual actions hold the run, the guider and the site clock, and the phone's remote control checked end to end. [9.4.0 release notes](v9.4.0.md)
+This source tree is **Skotiq 9.5.0**. Its release notes cover the phone reaching every host setting, DepthLock on the host, real trigger pauses, and helper programs on Linux. [9.5.0 release notes](v9.5.0.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 
 ## Earlier releases
 
+- [9.4.0](v9.4.0.md)
 - [9.3.5](v9.3.5.md)
 - [9.3.4](v9.3.4.md)
 - [9.3.3](v9.3.3.md)
