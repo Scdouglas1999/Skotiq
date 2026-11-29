@@ -429,12 +429,14 @@ impl FocuserDriver for ZwoFocuser {
         // SAFETY: `temp` is a valid stack pointer; focuser_id is valid (connected=true checked).
         let result = unsafe { (sdk.get_temp)(self.focuser_id, &mut temp) };
 
-        // Temperature of -273 means invalid/unavailable
-        if result == 0 && temp > -273.0 {
-            Ok(Some(temp as f64))
-        } else {
-            Ok(None)
+        // EAF_focuser.h EAFGetTemp: after a move by hand the reading is -273
+        // and the call answers EAF_ERROR_GENERAL_ERROR.
+        const EAF_ERROR_GENERAL_ERROR: c_int = 7;
+        if result == EAF_ERROR_GENERAL_ERROR || (result == 0 && temp <= -273.0) {
+            return Ok(None);
         }
+        check_open_focuser_error(result)?;
+        Ok(Some(temp as f64))
     }
 
     async fn get_max_position(&self) -> i32 {

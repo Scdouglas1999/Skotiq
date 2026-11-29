@@ -328,12 +328,30 @@ async fn a_focuser_unplugged_while_connected_reads_as_disconnected() {
     std::env::set_var("FAKE_EAF_GONE", "1");
     let position = focuser.get_position().await;
     let moved = focuser.move_to(2_000).await;
+    let temperature = focuser.get_temperature().await;
     std::env::remove_var("FAKE_EAF_GONE");
     assert!(
         matches!(position, Err(DriverError::Disconnected)),
         "{position:?}"
     );
     assert!(matches!(moved, Err(DriverError::Disconnected)), "{moved:?}");
+    assert!(
+        matches!(temperature, Err(DriverError::Disconnected)),
+        "{temperature:?}"
+    );
+    focuser.disconnect().await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "run by zwo_drivers_against_the_fake_sdks"]
+async fn a_focuser_moved_by_hand_has_no_temperature_reading() {
+    let mut focuser = ZwoFocuser::new(0);
+    focuser.connect().await.expect("connect");
+    assert_eq!(focuser.get_temperature().await.unwrap(), Some(21.5));
+    std::env::set_var("FAKE_EAF_TEMP_UNUSABLE", "1");
+    let temperature = focuser.get_temperature().await;
+    std::env::remove_var("FAKE_EAF_TEMP_UNUSABLE");
+    assert_eq!(temperature.unwrap(), None);
     focuser.disconnect().await.unwrap();
 }
 
