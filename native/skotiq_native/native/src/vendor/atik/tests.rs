@@ -1027,3 +1027,13 @@ fn an_unknown_cooler_scale_is_not_a_zero_power_reading() {
     assert_eq!(camera.status(&sdk).unwrap().cooler_power, Some(0.0));
     assert_eq!(camera.cooler_power(&sdk).unwrap(), 0.0);
 }
+
+#[tokio::test]
+async fn an_efw_refuses_a_rename_it_cannot_keep() {
+    let mut wheel = AtikFilterWheel::new(0);
+    assert!(!wheel.can_set_filter_names().await);
+    assert!(matches!(
+        wheel.set_filter_name(0, "Ha".to_string()).await,
+        Err(DriverError::NotSupported)
+    ));
+}

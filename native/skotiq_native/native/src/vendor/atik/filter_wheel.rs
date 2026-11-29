@@ -200,8 +200,12 @@ impl FilterWheelDriver for AtikFilterWheel {
             .collect())
     }
 
+    /// The EFW firmware keeps no filter names.
+    async fn can_set_filter_names(&self) -> bool {
+        false
+    }
+
     async fn set_filter_name(&mut self, _position: i32, _name: String) -> Result<(), DriverError> {
-        // Atik EFW firmware does not persist filter names; callers maintain labels.
-        Ok(())
+        Err(DriverError::NotSupported)
     }
 }

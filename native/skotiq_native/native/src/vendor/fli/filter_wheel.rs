@@ -229,9 +229,13 @@ impl FilterWheelDriver for FliFilterWheel {
             .collect())
     }
 
+    /// libfli has no call to store a filter name.
+    async fn can_set_filter_names(&self) -> bool {
+        false
+    }
+
     async fn set_filter_name(&mut self, _position: i32, _name: String) -> Result<(), DriverError> {
-        // libfli has no call to store a filter name
-        Ok(())
+        Err(DriverError::NotSupported)
     }
 }
 

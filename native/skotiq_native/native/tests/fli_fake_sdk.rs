@@ -8,7 +8,8 @@
 mod harness;
 
 use skotiq_device::{
-    CameraDriver, DeviceDriver, ExposureParams, FocuserDriver, FrameType, SubFrame,
+    CameraDriver, DeviceDriver, ExposureParams, FilterWheelDriver, FocuserDriver, FrameType,
+    SubFrame,
 };
 use skotiq_native::vendor::fli;
 use skotiq_native::vendor::serial_link::sanitize_port_name;
@@ -157,6 +158,24 @@ async fn devices_listed_under_linux_driver_names_connect() {
     let mut missing = fli::FliCamera::new("_dev_fliusb7".to_string());
     let error = missing.connect().await.unwrap_err().to_string();
     assert!(error.contains("not attached"), "{error}");
+    switches(&[]);
+}
+
+/// libfli cannot store a filter name, so the wheel says so instead of
+/// taking a rename and keeping nothing.
+#[tokio::test]
+#[ignore = "run by fli_drivers_against_the_fake_sdk"]
+async fn a_wheel_refuses_a_rename_it_cannot_keep() {
+    let _guard = SERIAL.lock().await;
+    switches(&["SK_FLI_KERNEL_NAMES"]);
+    let mut wheel = fli::FliFilterWheel::new(sanitize_port_name("/dev/fliusb2"));
+    wheel.connect().await.expect("wheel connects");
+    assert!(!wheel.can_set_filter_names().await);
+    assert!(matches!(
+        wheel.set_filter_name(0, "Ha".to_string()).await,
+        Err(skotiq_device::DriverError::NotSupported)
+    ));
+    wheel.disconnect().await.unwrap();
     switches(&[]);
 }
 
