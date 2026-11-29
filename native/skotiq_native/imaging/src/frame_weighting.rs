@@ -199,7 +199,7 @@ pub fn analyze_frame_quality(image: &ImageData, cfg: &FrameQualityConfig) -> Opt
 ///
 /// Exposed (crate-public) so the integration pipeline can reuse the exact same
 /// estimator when it needs a noise figure outside of [`analyze_frame_quality`].
-pub fn robust_noise_u16(pixels: &[u16], width: usize, height: usize) -> f64 {
+fn robust_noise_u16(pixels: &[u16], width: usize, height: usize) -> f64 {
     if width == 0 || height == 0 || pixels.len() < width * height {
         return 0.0;
     }

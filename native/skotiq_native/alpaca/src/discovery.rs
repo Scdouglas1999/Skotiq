@@ -19,11 +19,10 @@ use tracing::{debug, info, warn};
 /// Alpaca discovery probe (ASCOM Alpaca protocol).
 pub const ALPACA_DISCOVERY_MESSAGE: &[u8] = b"alpacadiscovery1";
 
-/// Process-global dedupe for device-fetch failure warnings. Discovery runs
-/// once per device type (~11x per startup sweep) and re-queries every known
-/// Alpaca server each time, so a single non-compliant/unreachable server would
-/// otherwise emit the identical WARN ~11x. Returns `true` the first time a
-/// given `ip:port` fails so we WARN once and DEBUG the repeats.
+/// Whether this is the first device-fetch failure for `addr` in this process.
+/// Discovery re-runs on every scan and on every reconnect's re-enumeration
+/// (which drops the sweep cache first), so an unreachable or non-compliant
+/// server would otherwise repeat the same WARN all night; repeats go to DEBUG.
 fn first_device_fetch_failure(addr: &str) -> bool {
     use std::sync::{Mutex, OnceLock};
     static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
@@ -180,32 +179,6 @@ pub fn send_ipv6_discovery_probes(message: &[u8], port: u16) {
     }
 }
 
-impl DiscoveryConfig {
-    pub fn quick() -> Self {
-        Self {
-            discovery_timeout: Duration::from_secs(2),
-            response_wait: Duration::from_millis(200),
-            http_timeout: Duration::from_secs(5),
-            broadcast_count: 1,
-            broadcast_delay: Duration::from_millis(100),
-            use_ipv4: true,
-            use_ipv6: true,
-        }
-    }
-
-    pub fn thorough() -> Self {
-        Self {
-            discovery_timeout: Duration::from_secs(10),
-            response_wait: Duration::from_millis(1000),
-            http_timeout: Duration::from_secs(15),
-            broadcast_count: 5,
-            broadcast_delay: Duration::from_millis(500),
-            use_ipv4: true,
-            use_ipv6: true,
-        }
-    }
-}
-
 /// Discover Alpaca servers including supported management API versions.
 pub async fn discover_servers_detailed_with_config(
     config: DiscoveryConfig,
@@ -271,9 +244,6 @@ pub async fn discover_servers_detailed_with_config(
                 if let Ok(response) = serde_json::from_slice::<DiscoveryResponse>(&buf[..len]) {
                     let server = (addr.ip().to_string(), response.alpaca_port);
                     if servers.insert(server.clone()) {
-                        // debug, not info: discovery runs once per device-type
-                        // (Camera, Mount, Focuser, ...), so the same server is
-                        // re-discovered ~11x per startup sweep — noise at INFO.
                         debug!("Discovered Alpaca server at {}:{}", server.0, server.1);
                     }
                 } else {
@@ -486,13 +456,6 @@ mod tests {
     }
 
     #[test]
-    fn test_discovery_config_quick() {
-        let config = DiscoveryConfig::quick();
-        assert_eq!(config.discovery_timeout, Duration::from_secs(2));
-        assert_eq!(config.broadcast_count, 1);
-    }
-
-    #[test]
     fn test_ipv4_broadcast_targets_non_empty_on_loopback_free_host() {
         let targets = ipv4_broadcast_targets(ALPACA_DISCOVERY_PORT);
         for addr in &targets {
@@ -521,12 +484,5 @@ mod tests {
         };
 
         assert_eq!(server.negotiated_api_version(), None);
-    }
-
-    #[test]
-    fn test_discovery_config_thorough() {
-        let config = DiscoveryConfig::thorough();
-        assert_eq!(config.discovery_timeout, Duration::from_secs(10));
-        assert_eq!(config.broadcast_count, 5);
     }
 }

@@ -21,12 +21,26 @@
 use crate::post_session::args::{transform_to_row_major, AlignArgs};
 use crate::post_session::entrypoints::integrate_session;
 use crate::post_session::helpers::build_registration_config;
-use crate::post_session::report::{report_to_current_test, PassReport};
+use crate::post_session::report::PassReport;
 use crate::post_session::telemetry::emit_pass_telemetry;
 use skotiq_imaging::registration::solve_registration;
 use skotiq_imaging::{read_frame, read_frame_header, ImageData};
 use std::path::Path;
 use std::sync::Mutex;
+
+/// Test runs share the process listener but observe only their own synchronous
+/// pass. Register from the thread that calls the pipeline entry point.
+pub(super) fn report_to_current_test(listener: fn(PassReport)) {
+    thread_local! {
+        static CURRENT: std::cell::Cell<Option<fn(PassReport)>> = const { std::cell::Cell::new(None) };
+    }
+    CURRENT.set(Some(listener));
+    crate::post_session::report::report_to(|event| {
+        if let Some(hear) = CURRENT.get() {
+            hear(event);
+        }
+    });
+}
 
 /// Every report since the last [`take_heard`], with the time it was made.
 static HEARD: Mutex<Vec<(i64, PassReport)>> = Mutex::new(Vec::new());

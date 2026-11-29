@@ -316,7 +316,7 @@ pub fn extract_background(
 /// A model whose dimensions do not match `image` is a no-op on the mismatched
 /// channels (the per-channel coefficient lookup simply yields nothing); callers
 /// that built the model from the same frame never hit that path.
-pub fn subtract_background(image: &mut ImageData, model: &BackgroundModel) {
+fn subtract_background(image: &mut ImageData, model: &BackgroundModel) {
     if image.is_empty() {
         return;
     }

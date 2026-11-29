@@ -29,14 +29,7 @@ import '../harness/args_fixture.dart';
 /// orchestration services run end-to-end without native code.
 
 /// The accumulate ops whose native request a Rust test traces.
-const _accumulateOps = {
-  'create',
-  'add',
-  'finalize',
-  'info',
-  'build',
-  'deliver',
-};
+const _accumulateOps = {'create', 'add', 'finalize', 'info', 'build'};
 
 class FakePostSessionSeam implements PostSessionSeam {
   final List<Map<String, dynamic>> integrateCalls = [];

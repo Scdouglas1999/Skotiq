@@ -50,8 +50,6 @@ crate::load_vendor_sdk! {
     symbols: {
         init: b"XSDK_Init\0"
             => unsafe extern "C" fn(h_lib: *mut c_void) -> c_long,
-        exit: b"XSDK_Exit\0"
-            => unsafe extern "C" fn() -> c_long,
         detect: b"XSDK_Detect\0"
             => unsafe extern "C" fn(
                 l_interface: c_long,
@@ -228,15 +226,6 @@ pub(crate) fn discard_buffered_frames(h_camera: XsdkHandle, sdk: &FujifilmSdk) -
 }
 
 pub(crate) fn cstr_to_string(arr: &[c_char; 256]) -> String {
-    let bytes: Vec<u8> = arr
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u8)
-        .collect();
-    String::from_utf8_lossy(&bytes).into_owned()
-}
-
-pub(crate) fn cstr_to_string_32(arr: &[c_char; 32]) -> String {
     let bytes: Vec<u8> = arr
         .iter()
         .take_while(|&&c| c != 0)

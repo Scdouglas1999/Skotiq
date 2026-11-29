@@ -1580,7 +1580,7 @@ fn cancelling_a_live_run_stops_it_inside_a_per_frame_loop() {
     // Registration precedes the first stage boundary. Wait for the actual
     // first frame instead, then issue the normal cancel command from another
     // thread before the pipeline can reach the next frame.
-    crate::post_session::report::report_to_current_test(|report| {
+    crate::post_session::pass_view_capture_tests::report_to_current_test(|report| {
         if matches!(report, crate::post_session::report::PassReport::Progress {
             phase, frames_done: Some(1), ..
         } if phase == "calibrating")

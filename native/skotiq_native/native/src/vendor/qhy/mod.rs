@@ -21,8 +21,6 @@
 //!    which a timed-out scan keeps until the SDK returns
 //! 5. **Quirks Integration**: Discovery respects quirks from the vendor database
 
-#![allow(dead_code)] // FFI types must match SDK headers even if not all variants are used
-
 use crate::buffer_pool::global_u8_pool;
 use async_trait::async_trait;
 use skotiq_device::camera::*;

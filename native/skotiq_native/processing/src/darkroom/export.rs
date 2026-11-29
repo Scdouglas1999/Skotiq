@@ -65,12 +65,6 @@ use crate::darkroom::state::{registry, RENDERS};
 /// Marker every recipe-payload `HISTORY` card starts with.
 const HISTORY_RECIPE_MARKER: &str = "SKRECIPE-B64";
 
-/// The marker exports stamped before the rebrand. Accepted on replay so
-/// recipes embedded in older FITS still decode; replay is only exercised by
-/// the tests today.
-#[cfg(test)]
-const LEGACY_HISTORY_RECIPE_MARKER: &str = "NSRECIPE-B64";
-
 /// Base64 characters per `HISTORY` card. A commentary card holds 72 bytes of
 /// text; the marker and the four-digit index take 18, leaving room for this with
 /// margin to spare.
@@ -654,51 +648,4 @@ fn file_size(path: &Path) -> Value {
             Value::Null
         }
     }
-}
-
-/// Read a canonical recipe back out of a FITS header's `HISTORY` cards.
-///
-/// The inverse of [`recipe_payload_cards`]: the numbered chunks are ordered by
-/// their index, concatenated and decoded. A gap in the numbering is an error —
-/// a recipe reassembled from a partial payload would describe a stack nobody
-/// rendered.
-#[cfg(test)]
-pub(crate) fn recipe_from_history(history: &[String]) -> Result<String, String> {
-    use base64::Engine;
-    let mut chunks: Vec<(usize, String)> = Vec::new();
-    for line in history {
-        let Some(rest) = line
-            .strip_prefix(HISTORY_RECIPE_MARKER)
-            .or_else(|| line.strip_prefix(LEGACY_HISTORY_RECIPE_MARKER))
-        else {
-            continue;
-        };
-        let mut parts = rest.trim().splitn(2, ' ');
-        let index = parts
-            .next()
-            .ok_or_else(|| "a recipe card carries no index".to_string())?;
-        let payload = parts
-            .next()
-            .ok_or_else(|| format!("recipe card {index} carries no payload"))?;
-        let index: usize = index
-            .parse()
-            .map_err(|e| format!("recipe card index '{index}' is not a number: {e}"))?;
-        chunks.push((index, payload.trim().to_string()));
-    }
-    if chunks.is_empty() {
-        return Err("this header carries no Darkroom recipe payload".to_string());
-    }
-    chunks.sort_by_key(|(index, _)| *index);
-    for (position, (index, _)) in chunks.iter().enumerate() {
-        if position != *index {
-            return Err(format!(
-                "the recipe payload is missing card {position}; the cards present start at {index}"
-            ));
-        }
-    }
-    let joined: String = chunks.into_iter().map(|(_, chunk)| chunk).collect();
-    let decoded = base64::engine::general_purpose::STANDARD
-        .decode(joined.as_bytes())
-        .map_err(|e| format!("the recipe payload does not decode: {e}"))?;
-    String::from_utf8(decoded).map_err(|e| format!("the recipe payload is not text: {e}"))
 }

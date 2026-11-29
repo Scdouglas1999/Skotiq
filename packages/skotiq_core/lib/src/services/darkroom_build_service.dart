@@ -800,13 +800,11 @@ class DarkroomBuildService {
               'normalization': buildPlan.processing.nativeNormalization,
             },
             // PixInsight's default: the rejection algorithm is chosen by the
-            // number of frames. Native builds that still fold online use the
-            // clip thresholds instead.
+            // number of frames.
             'rejection': 'auto',
             if (buildPlan.processing.nativeDrizzle != null)
               'drizzle': buildPlan.processing.nativeDrizzle,
             'memoryBudgetMb': darkroomSpoolMemoryBudgetMb,
-            'clip': {'onlineClipLow': 4, 'onlineClipHigh': 4},
             'masterFitsPath': p.join(directory.path, 'full-$key.fits'),
             'previewPngPath': p.join(directory.path, 'full-$key.png'),
             'coverageFitsPath': p.join(directory.path, 'coverage-$key.fits'),

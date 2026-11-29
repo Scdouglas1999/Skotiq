@@ -17,7 +17,6 @@
 //!   [`MasterFrameKind::Flat`](crate::stacking::MasterFrameKind), which already
 //!   sigma-clips the stack and normalises the result to unit mean.
 //! - defect *correction* goes through
-//!   [`correct_frame_u16`](crate::defect_map::correct_frame_u16) /
 //!   [`correct_u16_slice`](crate::defect_map::correct_u16_slice), the same
 //!   neighbourhood-median repair the live capture path uses.
 //!

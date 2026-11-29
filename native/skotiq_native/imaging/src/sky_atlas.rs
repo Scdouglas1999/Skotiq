@@ -1255,7 +1255,7 @@ pub struct AtlasBatchFold {
 /// Normalize a filter name into a layer directory key: ASCII letters, digits,
 /// `-` and `_` only, at most 32 characters. Returns `None` for a blank or
 /// unusable name, which folds into the base layer.
-pub fn layer_key(filter: &str) -> Option<String> {
+fn layer_key(filter: &str) -> Option<String> {
     let key: String = filter
         .trim()
         .chars()

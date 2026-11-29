@@ -3,7 +3,6 @@ use crate::post_session::calibration_master::{
     build_calibration_master_impl, BuildCalibrationMasterArgs,
 };
 use crate::post_session::cancel::{cancel_op, PostSessionCancelArgs};
-use crate::post_session::delivery::master_deliver;
 use crate::post_session::integrate::run_integration;
 use crate::post_session::masters::{
     build_master_flat_impl, master_add, master_create, master_finalize, master_info,
@@ -75,10 +74,9 @@ fn master_accumulate_op(op: &str, args_json: &str) -> Result<String, String> {
         "registrationPreview" => serde_json::to_string(
             &super::registration_preview::registration_preview(args_json)?,
         ),
-        "deliver" => serde_json::to_string(&master_deliver(args_json)?),
         other => {
             return Err(format!(
-                "unknown master op '{other}'; expected create/add/finalize/info/build/checkCalibration/deliver/deliverUniform/registrationPreview"
+                "unknown master op '{other}'; expected create/add/finalize/info/build/checkCalibration/deliverUniform/registrationPreview"
             ))
         }
     };

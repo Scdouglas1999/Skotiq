@@ -19,7 +19,6 @@
 // fires on whichever platform the cast is the identity — allow it file-wide
 // rather than decorating every site; each cast carries its own comment.
 #![allow(clippy::unnecessary_cast)]
-#![allow(dead_code)] // FFI types must match SDK headers even if not all variants are used
 
 use crate::buffer_pool::global_u8_pool;
 use crate::utils::{calculate_buffer_size_i32, safe_cstr_to_string, CleanupGuard};

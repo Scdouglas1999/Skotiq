@@ -18,7 +18,9 @@ use skotiq_imaging::recipe::composite::{
 use skotiq_imaging::recipe::{MasterSource, OpContext, OpImage, Recipe, RecipeStep};
 
 use crate::darkroom::state::{base_pyramid, LoadedMaster};
-use crate::post_session::delivery::CHECK_WINDOW_PX;
+
+/// Side of the central window the registration check measures.
+const CHECK_WINDOW_PX: u32 = 2048;
 
 /// One master offered to a composite.
 #[derive(Debug, Clone, Default, Deserialize)]

@@ -34,8 +34,9 @@
 //! - XAPI.dll (main SDK)
 //! - FF0000API.dll through FF0020API.dll (model-specific modules)
 
-// FFI types mirror the SDK headers in full, and off Windows only tests use the rules.
-#![allow(dead_code)]
+// The camera rules below drive the Windows-only SDK driver; elsewhere only
+// their tests call them.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 mod errors;
 mod exposure;

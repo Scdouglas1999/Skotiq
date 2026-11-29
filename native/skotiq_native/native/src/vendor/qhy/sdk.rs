@@ -15,8 +15,6 @@ crate::load_vendor_sdk! {
     symbols: {
         init_sdk: b"InitQHYCCDResource\0"
             => unsafe extern "C" fn() -> c_uint,
-        release_sdk: b"ReleaseQHYCCDResource\0"
-            => unsafe extern "C" fn() -> c_uint,
         scan_qhyccd: b"ScanQHYCCD\0"
             => unsafe extern "C" fn() -> c_uint,
         get_qhyccd_id: b"GetQHYCCDId\0"

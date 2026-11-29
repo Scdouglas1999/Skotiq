@@ -13,7 +13,6 @@ use crate::darkroom::entrypoints::{
     darkroom_cancel, darkroom_registry, darkroom_render_export, darkroom_render_preview,
     darkroom_validate,
 };
-use crate::darkroom::export::recipe_from_history;
 use crate::darkroom::schema::{example_params, ParamKind, OP_DOCS};
 use crate::run_cancel::MAX_TRACKED as MAX_TRACKED_RENDERS;
 
@@ -1996,4 +1995,47 @@ fn darkroom_render_export_reply_fixture() {
         "darkroom_render_export",
         &stable_reply(&reply, dir.path()),
     );
+}
+
+/// Read a canonical recipe back out of a FITS header's `HISTORY` cards.
+///
+/// The inverse of the export's recipe payload cards: the numbered chunks are ordered by
+/// their index, concatenated and decoded. A gap in the numbering is an error —
+/// a recipe reassembled from a partial payload would describe a stack nobody
+/// rendered.
+fn recipe_from_history(history: &[String]) -> Result<String, String> {
+    use base64::Engine;
+    let mut chunks: Vec<(usize, String)> = Vec::new();
+    for line in history {
+        let Some(rest) = line.strip_prefix("SKRECIPE-B64") else {
+            continue;
+        };
+        let mut parts = rest.trim().splitn(2, ' ');
+        let index = parts
+            .next()
+            .ok_or_else(|| "a recipe card carries no index".to_string())?;
+        let payload = parts
+            .next()
+            .ok_or_else(|| format!("recipe card {index} carries no payload"))?;
+        let index: usize = index
+            .parse()
+            .map_err(|e| format!("recipe card index '{index}' is not a number: {e}"))?;
+        chunks.push((index, payload.trim().to_string()));
+    }
+    if chunks.is_empty() {
+        return Err("this header carries no Darkroom recipe payload".to_string());
+    }
+    chunks.sort_by_key(|(index, _)| *index);
+    for (position, (index, _)) in chunks.iter().enumerate() {
+        if position != *index {
+            return Err(format!(
+                "the recipe payload is missing card {position}; the cards present start at {index}"
+            ));
+        }
+    }
+    let joined: String = chunks.into_iter().map(|(_, chunk)| chunk).collect();
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(joined.as_bytes())
+        .map_err(|e| format!("the recipe payload does not decode: {e}"))?;
+    String::from_utf8(decoded).map_err(|e| format!("the recipe payload is not text: {e}"))
 }

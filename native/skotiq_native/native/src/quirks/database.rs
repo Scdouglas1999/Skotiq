@@ -150,7 +150,7 @@ pub fn quirks_for(vendor: &Vendor, kind: DeviceKind, model: &str) -> Vec<Quirk> 
 }
 
 /// The quirks every device of `vendor` has, whatever its kind and model.
-pub fn get_vendor_quirks(vendor: &Vendor) -> Vec<Quirk> {
+pub fn get_quirks_for_vendor(vendor: &Vendor) -> Vec<Quirk> {
     ROWS.iter()
         .filter(|row| row.vendor == *vendor && row.is_vendor_wide())
         .flat_map(|row| row.quirks.iter().cloned())
@@ -211,11 +211,11 @@ mod tests {
             connect_delay(&quirks_for(&Vendor::Svbony, DeviceKind::Camera, "SV605CC")),
             Some(100)
         );
-        assert!(get_vendor_quirks(&Vendor::Qhy)
+        assert!(get_quirks_for_vendor(&Vendor::Qhy)
             .iter()
             .any(|q| matches!(q, Quirk::Discovery(_))));
         assert!(
-            get_vendor_quirks(&Vendor::Zwo).is_empty(),
+            get_quirks_for_vendor(&Vendor::Zwo).is_empty(),
             "a row for one kind or model is not vendor wide"
         );
     }

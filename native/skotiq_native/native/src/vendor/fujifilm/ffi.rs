@@ -1,5 +1,8 @@
 //! FUJIFILM X SDK FFI types and constants (from XAPI.h).
 
+// The declarations mirror the SDK header in full, used or not.
+#![allow(dead_code)]
+
 use super::*;
 
 pub(crate) type XsdkHandle = *mut c_void;
@@ -91,38 +94,28 @@ impl Default for XsdkImageInformation {
 
 // Return values (XAPI.h lines 2264-2267)
 pub(crate) const XSDK_COMPLETE: c_long = 0;
-#[allow(dead_code)]
 pub(crate) const XSDK_ERROR: c_long = -1;
 
 // Connection interface (XAPI.h lines 259-261)
 pub(crate) const XSDK_DSC_IF_USB: c_long = 0x00000001;
-#[allow(dead_code)]
 pub(crate) const XSDK_DSC_IF_WIFI_LOCAL: c_long = 0x00000010;
-#[allow(dead_code)]
 pub(crate) const XSDK_DSC_IF_WIFI_IP: c_long = 0x00000020;
 
 // Priority mode (XAPI.h lines 270-271)
-#[allow(dead_code)]
 pub(crate) const XSDK_PRIORITY_CAMERA: c_long = 0x0001;
 pub(crate) const XSDK_PRIORITY_PC: c_long = 0x0002;
 
 // Release mode - ON modes (XAPI.h lines 276-290)
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_SHOOT: c_long = 0x0100;
 pub(crate) const XSDK_RELEASE_S1ON: c_long = 0x0200;
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_S2: c_long = 0x0300;
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_BULB_ON: c_long = 0x0400;
 pub(crate) const XSDK_RELEASE_BULBS2_ON: c_long = 0x0500;
 
 // Release mode - OFF modes (XAPI.h lines 292-310)
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_N_S1OFF: c_long = 0x0004;
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_N_BULBOFF: c_long = 0x0008;
 pub(crate) const XSDK_RELEASE_N_BULBS1OFF: c_long = 0x000C; // BULBS2OFF | S1OFF
-#[allow(dead_code)]
 pub(crate) const XSDK_RELEASE_CANCEL: c_long = 0x000F;
 
 // Combined release modes (XAPI.h lines 313-324)
@@ -131,9 +124,7 @@ pub(crate) const XSDK_RELEASE_SHOOT_S1OFF: c_long = 0x0104; // Normal single sho
 // Image format (XAPI.h lines 376-393)
 pub(crate) const XSDK_IMAGEFORMAT_RAW: c_long = 1;
 pub(crate) const XSDK_IMAGEFORMAT_LIVE: c_long = 4;
-#[allow(dead_code)]
 pub(crate) const XSDK_IMAGEFORMAT_NONE: c_long = 5;
-#[allow(dead_code)]
 pub(crate) const XSDK_IMAGEFORMAT_JPEG: c_long = 7;
 
 // Live View control (XAPIOpt.h lines 366-384)
@@ -141,21 +132,16 @@ pub(crate) const API_CODE_START_LIVE_VIEW: c_long = 0x3301;
 pub(crate) const API_CODE_STOP_LIVE_VIEW: c_long = 0x3302;
 pub(crate) const API_CODE_SET_LIVE_VIEW_IMAGE_QUALITY: c_long = 0x3323;
 pub(crate) const API_CODE_SET_LIVE_VIEW_IMAGE_SIZE: c_long = 0x3325;
-#[allow(dead_code)]
 pub(crate) const API_CODE_GET_LIVE_VIEW_STATUS: c_long = 0x332D;
 
 // Live view quality (XAPIOpt.h lines 574-579)
 pub(crate) const SDK_LIVEVIEW_QUALITY_FINE: c_long = 0x0001;
-#[allow(dead_code)]
 pub(crate) const SDK_LIVEVIEW_QUALITY_NORMAL: c_long = 0x0002;
-#[allow(dead_code)]
 pub(crate) const SDK_LIVEVIEW_QUALITY_BASIC: c_long = 0x0003;
 
 // Live view size (XAPIOpt.h lines 582-590)
 pub(crate) const SDK_LIVEVIEW_SIZE_L: c_long = 0x0001; // 1280px
-#[allow(dead_code)]
 pub(crate) const SDK_LIVEVIEW_SIZE_M: c_long = 0x0002; // 800px
-#[allow(dead_code)]
 pub(crate) const SDK_LIVEVIEW_SIZE_S: c_long = 0x0003; // 640px
 
 // Focus control (XAPIOpt.h: API codes 265-316, SDK_FOCUS_* 944-946).
@@ -192,9 +178,7 @@ pub(crate) const SDK_FOCUS_POS_CAP_VERSION: c_long = 0x0001_0000;
 // 16-bit RAW output, which changes the container full scale of every delivered
 // frame from 16383 to 65535.
 pub(crate) const API_CODE_GET_RAW_OUTPUT_DEPTH: c_long = 0x2161;
-#[allow(dead_code)]
 pub(crate) const API_CODE_SET_RAW_OUTPUT_DEPTH: c_long = 0x2160;
-#[allow(dead_code)]
 pub(crate) const API_CODE_CAP_RAW_OUTPUT_DEPTH: c_long = 0x2193;
 
 // RAW output depth values (XAPIOpt.H lines 584-585)
@@ -216,9 +200,7 @@ pub(crate) const API_PARAM_ONE_VALUE: c_long = 1;
 
 // Dynamic range (XAPI.h lines 2087-2090)
 pub(crate) const XSDK_DR_100: c_long = 100;
-#[allow(dead_code)]
 pub(crate) const XSDK_DR_200: c_long = 200;
-#[allow(dead_code)]
 pub(crate) const XSDK_DR_400: c_long = 400;
 
 // Shutter speed codes (XAPI.h lines 405-533)

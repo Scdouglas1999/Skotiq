@@ -1,5 +1,8 @@
 //! libgphoto2 FFI type definitions.
 
+// The declarations mirror the SDK header in full, used or not.
+#![allow(dead_code)]
+
 use super::*;
 
 /// Opaque camera handle

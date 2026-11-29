@@ -1,5 +1,8 @@
 //! Player One POA SDK FFI type definitions.
 
+// The declarations mirror the SDK header in full, used or not.
+#![allow(dead_code)]
+
 use super::*;
 
 /// POA Camera handle (index-based)
