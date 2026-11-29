@@ -3,6 +3,7 @@
 //! [`crate::solver`].
 
 use crate::error::SkotiqError;
+use crate::solver::preference::PlateSolverPreference;
 
 /// Plate solve result
 #[derive(Debug, Clone)]
@@ -138,39 +139,6 @@ pub struct PlateSolverInfo {
     pub version_line: String,
 }
 
-/// Persisted plate-solver UX configuration. Mirrors `storage::PlateSolverPreference`
-/// 1:1; lives in this module so flutter_rust_bridge can generate Dart
-/// bindings without exporting the storage internals.
-#[derive(Debug, Clone)]
-pub struct PlateSolverConfigPayload {
-    pub astap_path: String,
-    pub astrometry_path: String,
-    pub catalog_path: String,
-    pub solver_choice: String,
-}
-
-impl PlateSolverConfigPayload {
-    fn into_pref(self) -> crate::storage::PlateSolverPreference {
-        crate::storage::PlateSolverPreference {
-            astap_path: self.astap_path,
-            astrometry_path: self.astrometry_path,
-            catalog_path: self.catalog_path,
-            solver_choice: self.solver_choice,
-        }
-    }
-}
-
-impl From<crate::storage::PlateSolverPreference> for PlateSolverConfigPayload {
-    fn from(pref: crate::storage::PlateSolverPreference) -> Self {
-        Self {
-            astap_path: pref.astap_path,
-            astrometry_path: pref.astrometry_path,
-            catalog_path: pref.catalog_path,
-            solver_choice: pref.solver_choice,
-        }
-    }
-}
-
 /// Detect installed plate solvers and catalogs. Honours the user-configured
 /// override paths from the persisted plate-solver preference, if any. Does
 /// not run the binaries — that's `api_platesolve_verify`.
@@ -178,43 +146,23 @@ impl From<crate::storage::PlateSolverPreference> for PlateSolverConfigPayload {
 pub fn api_platesolve_detect() -> Result<PlateSolverDetection, SkotiqError> {
     use std::path::Path;
 
-    // Why: first-run / no-saved-prefs is the dominant case — return defaults
-    // so detection still scans standard install paths. A storage IO error
-    // here is non-fatal because the only state read is overlay-on-defaults;
-    // the user can still set explicit paths in the Plate Solving settings.
-    let pref = crate::state::get_platesolver_preference()
-        .unwrap_or_else(|_| crate::storage::PlateSolverPreference::default());
-
-    let configured_astap = if pref.astap_path.is_empty() {
-        None
-    } else {
-        Some(pref.astap_path.clone())
-    };
-    let configured_astrometry = if pref.astrometry_path.is_empty() {
-        None
-    } else {
-        Some(pref.astrometry_path.clone())
-    };
-    let configured_catalog = if pref.catalog_path.is_empty() {
-        None
-    } else {
-        Some(pref.catalog_path.clone())
-    };
+    // A store that cannot be read still leaves the standard install paths to
+    // scan.
+    let pref =
+        crate::solver::preference::load().unwrap_or_else(|_| PlateSolverPreference::default());
 
     // Probing involves filesystem reads which are fast but blocking. The
     // function is sync — callers can wrap it if they need it off the UI
     // isolate.
     skotiq_platesolve::invalidate_solver_availability_cache();
 
-    let astap_path =
-        skotiq_platesolve::find_astap_with_override(configured_astap.as_deref().map(Path::new));
-    let astrometry_path = skotiq_platesolve::find_astrometry_with_override(
-        configured_astrometry.as_deref().map(Path::new),
-    );
+    let astap_path = skotiq_platesolve::find_astap_with_override(pref.astap().map(Path::new));
+    let astrometry_path =
+        skotiq_platesolve::find_astrometry_with_override(pref.astrometry().map(Path::new));
 
     let catalog = skotiq_platesolve::detect_astap_catalog(
         astap_path.as_deref(),
-        configured_catalog.as_deref().map(Path::new),
+        pref.catalog().map(Path::new),
     );
 
     Ok(PlateSolverDetection {
@@ -254,9 +202,8 @@ pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo,
 /// Read the persisted plate-solver configuration. Falls back to defaults if
 /// the storage was never written.
 #[flutter_rust_bridge::frb(sync)]
-pub fn api_platesolve_get_config() -> Result<PlateSolverConfigPayload, SkotiqError> {
-    let pref = crate::state::get_platesolver_preference().map_err(SkotiqError::OperationFailed)?;
-    Ok(pref.into())
+pub fn api_platesolve_get_config() -> Result<PlateSolverPreference, SkotiqError> {
+    crate::solver::preference::load().map_err(SkotiqError::OperationFailed)
 }
 
 /// Persist a new plate-solver configuration. Immediately propagates the new
@@ -266,9 +213,8 @@ pub fn api_platesolve_get_config() -> Result<PlateSolverConfigPayload, SkotiqErr
 /// cache so the next `api_is_plate_solver_available()` call re-probes the
 /// filesystem with the new paths.
 #[flutter_rust_bridge::frb(sync)]
-pub fn api_platesolve_set_config(config: PlateSolverConfigPayload) -> Result<(), SkotiqError> {
-    crate::solver::save_solver_preference(&config.into_pref())
-        .map_err(SkotiqError::OperationFailed)?;
+pub fn api_platesolve_set_config(config: PlateSolverPreference) -> Result<(), SkotiqError> {
+    crate::solver::preference::save(&config).map_err(SkotiqError::OperationFailed)?;
     skotiq_platesolve::invalidate_solver_availability_cache();
     Ok(())
 }

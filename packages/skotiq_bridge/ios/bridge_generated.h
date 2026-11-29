@@ -209,12 +209,12 @@ typedef struct wire_cst_mount_guard_settings {
   double solve_mismatch_degrees;
 } wire_cst_mount_guard_settings;
 
-typedef struct wire_cst_plate_solver_config_payload {
+typedef struct wire_cst_plate_solver_preference {
   struct wire_cst_list_prim_u_8_strict *astap_path;
   struct wire_cst_list_prim_u_8_strict *astrometry_path;
   struct wire_cst_list_prim_u_8_strict *catalog_path;
   struct wire_cst_list_prim_u_8_strict *solver_choice;
-} wire_cst_plate_solver_config_payload;
+} wire_cst_plate_solver_preference;
 
 typedef struct wire_cst_api_scheduler_target {
   struct wire_cst_list_prim_u_8_strict *id;
@@ -3429,7 +3429,7 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_pla
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_get_config(void);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_set_config(struct wire_cst_plate_solver_config_payload *config);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_set_config(struct wire_cst_plate_solver_preference *config);
 
 void frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_verify(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *executable_path);
@@ -3963,7 +3963,7 @@ struct wire_cst_observer_location *frbgen_skotiq_bridge_cst_new_box_autoadd_obse
 
 int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_pier_side(int32_t value);
 
-struct wire_cst_plate_solver_config_payload *frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload(void);
+struct wire_cst_plate_solver_preference *frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference(void);
 
 struct wire_cst_polar_alignment_event *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event(void);
 
@@ -4128,7 +4128,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_mount_position_unknown_info);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_observer_location);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_pier_side);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_image_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_status);

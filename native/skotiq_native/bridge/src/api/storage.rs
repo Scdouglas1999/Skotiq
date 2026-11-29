@@ -4,89 +4,46 @@ use crate::storage::ObserverLocation;
 
 // Equipment profiles
 
-/// Open the equipment profile store in `storage_path`.
-pub(crate) fn init_profile_storage(storage_path: String) -> Result<(), SkotiqError> {
-    crate::state::init_profile_storage(std::path::PathBuf::from(storage_path))
-        .map_err(|e| SkotiqError::OperationFailed(e))
+fn profiles() -> Result<&'static crate::storage::ProfileStore, SkotiqError> {
+    crate::host::profiles().map_err(SkotiqError::OperationFailed)
 }
 
 /// Get all equipment profiles
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_get_profiles() -> Result<Vec<EquipmentProfile>, SkotiqError> {
-    get_state()
+    profiles()?
         .load_profiles()
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(SkotiqError::OperationFailed)
 }
 
 /// Save an equipment profile
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_save_profile(profile: EquipmentProfile) -> Result<(), SkotiqError> {
-    get_state()
-        .save_profile_to_storage(&profile)
-        .map_err(|e| SkotiqError::OperationFailed(e))
+    profiles()?
+        .save_profile(&profile)
+        .map_err(SkotiqError::OperationFailed)
 }
 
 /// Delete an equipment profile
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_delete_profile(profile_id: String) -> Result<(), SkotiqError> {
-    get_state()
-        .delete_profile_from_storage(&profile_id)
-        .map_err(|e| SkotiqError::OperationFailed(e))
+    profiles()?
+        .delete_profile(&profile_id)
+        .map_err(SkotiqError::OperationFailed)
 }
 
 /// Load a profile and set as active
 pub async fn api_load_profile(profile_id: String) -> Result<(), SkotiqError> {
-    get_state()
-        .load_and_set_profile(&profile_id)
-        .await
-        .map_err(|e| SkotiqError::OperationFailed(e))
+    let profile = profiles()?
+        .get_profile(&profile_id)
+        .map_err(SkotiqError::OperationFailed)?;
+    get_state().set_profile(Some(profile)).await;
+    Ok(())
 }
 
 /// Get the currently active profile
 pub async fn api_get_active_profile() -> Result<Option<EquipmentProfile>, SkotiqError> {
     Ok(get_state().get_profile().await)
-}
-
-/// Open the settings, plate-solver and DepthLock stores in `storage_path` and
-/// load the observer location into memory.
-pub(crate) fn init_settings_storage(storage_path: String) -> Result<(), SkotiqError> {
-    let path = std::path::PathBuf::from(storage_path);
-    crate::state::init_settings_storage(path.clone())
-        .map_err(|e| SkotiqError::OperationFailed(e))?;
-    // Plate-solver preferences share the settings directory. Errors here are
-    // not fatal — the API falls back to in-memory defaults if storage is
-    // unavailable — but a hard failure to initialise still surfaces.
-    crate::state::init_platesolver_storage(path.clone())
-        .map_err(|e| SkotiqError::OperationFailed(e))?;
-    // DepthLock goals share the settings directory too, and its verdict
-    // source is installed on the executor here so a bound plan is honored
-    // from the first run of the launch.
-    crate::depthlock_service::init(&path).map_err(SkotiqError::OperationFailed)?;
-
-    // Every solve this launch (blind, near, sequencer centering, auto-solve)
-    // uses the saved solver paths from here on.
-    if let Ok(pref) = crate::state::get_platesolver_preference() {
-        crate::solver::apply_solver_preference(&pref);
-        tracing::info!(
-            "Plate-solver preference loaded at startup: astap={:?} catalog={:?}",
-            if pref.astap_path.is_empty() {
-                "(auto)"
-            } else {
-                &pref.astap_path
-            },
-            if pref.catalog_path.is_empty() {
-                "(auto)"
-            } else {
-                &pref.catalog_path
-            },
-        );
-    }
-
-    // Load observer location from persisted settings into in-memory state
-    // This ensures the sequencer and other Rust components have access to location
-    get_state().load_observer_location_from_settings();
-
-    Ok(())
 }
 
 /// Get observer location

@@ -56,6 +56,7 @@ mod filter_matching;
 mod frame_display;
 mod frame_header;
 mod guider;
+mod host;
 mod hotplug;
 mod last_frame;
 mod sequence_run;

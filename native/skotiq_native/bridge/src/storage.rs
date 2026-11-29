@@ -1,101 +1,106 @@
-//! Profile storage layer for Equipment Profiles
-//!
-//! Provides JSON-based persistence for equipment profiles.
+//! The JSON files the native side keeps in the host's profile directory:
+//! `profiles.json`, `settings.json` and `platesolver.json`, each one
+//! [`JsonStore`].
 
 use crate::state::EquipmentProfile;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::marker::PhantomData;
+use std::path::{Path, PathBuf};
 
-/// Container for all profiles
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct ProfilesData {
-    profiles: Vec<EquipmentProfile>,
+/// One JSON document on disk. A missing file reads as `T::default()`.
+pub(crate) struct JsonStore<T> {
+    path: PathBuf,
+    name: &'static str,
+    _document: PhantomData<fn() -> T>,
 }
 
-pub struct ProfileStorage {
-    storage_path: PathBuf,
-}
-
-impl ProfileStorage {
-    /// Create a new profile storage
-    pub fn new(storage_dir: PathBuf) -> Result<Self, String> {
-        if !storage_dir.exists() {
-            fs::create_dir_all(&storage_dir)
+impl<T: Serialize + DeserializeOwned + Default> JsonStore<T> {
+    /// The store for `file_name` in `dir`, creating `dir` when it is missing.
+    pub(crate) fn open(dir: &Path, file_name: &'static str) -> Result<Self, String> {
+        if !dir.exists() {
+            fs::create_dir_all(dir)
                 .map_err(|e| format!("Failed to create storage directory: {}", e))?;
         }
-
-        let storage_path = storage_dir.join("profiles.json");
-
-        Ok(Self { storage_path })
+        Ok(Self {
+            path: dir.join(file_name),
+            name: file_name,
+            _document: PhantomData,
+        })
     }
 
-    /// Load all profiles from disk
-    pub fn load_profiles(&self) -> Result<Vec<EquipmentProfile>, String> {
-        if !self.storage_path.exists() {
-            return Ok(Vec::new());
+    pub(crate) fn load(&self) -> Result<T, String> {
+        if !self.path.exists() {
+            return Ok(T::default());
         }
-
-        let data = fs::read_to_string(&self.storage_path)
-            .map_err(|e| format!("Failed to read profiles file: {}", e))?;
-
-        let profiles_data: ProfilesData = serde_json::from_str(&data)
-            .map_err(|e| format!("Failed to parse profiles JSON: {}", e))?;
-
-        Ok(profiles_data.profiles)
+        let data = fs::read_to_string(&self.path)
+            .map_err(|e| format!("Failed to read {}: {}", self.name, e))?;
+        serde_json::from_str(&data).map_err(|e| format!("Failed to parse {}: {}", self.name, e))
     }
 
-    /// Save all profiles to disk
-    fn save_profiles(&self, profiles: &[EquipmentProfile]) -> Result<(), String> {
-        let profiles_data = ProfilesData {
-            profiles: profiles.to_vec(),
-        };
-
-        let json = serde_json::to_string_pretty(&profiles_data)
-            .map_err(|e| format!("Failed to serialize profiles: {}", e))?;
-
-        fs::write(&self.storage_path, json)
-            .map_err(|e| format!("Failed to write profiles file: {}", e))?;
-
-        Ok(())
+    pub(crate) fn save(&self, document: &T) -> Result<(), String> {
+        let json = serde_json::to_string_pretty(document)
+            .map_err(|e| format!("Failed to serialize {}: {}", self.name, e))?;
+        fs::write(&self.path, json).map_err(|e| format!("Failed to write {}: {}", self.name, e))
     }
 
-    /// Save a single profile (creates or updates)
-    pub fn save_profile(&self, profile: &EquipmentProfile) -> Result<(), String> {
-        let mut profiles = self.load_profiles()?;
+    /// Load the document, change it with `edit`, and save it.
+    pub(crate) fn update<R>(
+        &self,
+        edit: impl FnOnce(&mut T) -> Result<R, String>,
+    ) -> Result<R, String> {
+        let mut document = self.load()?;
+        let result = edit(&mut document)?;
+        self.save(&document)?;
+        Ok(result)
+    }
+}
 
-        profiles.retain(|p| p.id != profile.id);
+/// `profiles.json`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) struct ProfilesFile {
+    pub(crate) profiles: Vec<EquipmentProfile>,
+}
 
-        profiles.push(profile.clone());
+pub(crate) type ProfileStore = JsonStore<ProfilesFile>;
 
-        self.save_profiles(&profiles)
+impl ProfileStore {
+    pub(crate) fn open_in(dir: &Path) -> Result<Self, String> {
+        Self::open(dir, "profiles.json")
     }
 
-    pub fn delete_profile(&self, profile_id: &str) -> Result<(), String> {
-        let mut profiles = self.load_profiles()?;
-
-        let initial_len = profiles.len();
-        profiles.retain(|p| p.id != profile_id);
-
-        if profiles.len() == initial_len {
-            return Err(format!("Profile not found: {}", profile_id));
-        }
-
-        self.save_profiles(&profiles)
+    pub(crate) fn load_profiles(&self) -> Result<Vec<EquipmentProfile>, String> {
+        Ok(self.load()?.profiles)
     }
 
-    /// Get a specific profile by ID
-    pub fn get_profile(&self, profile_id: &str) -> Result<EquipmentProfile, String> {
-        let profiles = self.load_profiles()?;
+    /// Save `profile`, replacing the one with its id.
+    pub(crate) fn save_profile(&self, profile: &EquipmentProfile) -> Result<(), String> {
+        self.update(|file| {
+            file.profiles.retain(|p| p.id != profile.id);
+            file.profiles.push(profile.clone());
+            Ok(())
+        })
+    }
 
-        profiles
+    pub(crate) fn delete_profile(&self, profile_id: &str) -> Result<(), String> {
+        self.update(|file| {
+            let before = file.profiles.len();
+            file.profiles.retain(|p| p.id != profile_id);
+            if file.profiles.len() == before {
+                return Err(format!("Profile not found: {}", profile_id));
+            }
+            Ok(())
+        })
+    }
+
+    pub(crate) fn get_profile(&self, profile_id: &str) -> Result<EquipmentProfile, String> {
+        self.load_profiles()?
             .into_iter()
             .find(|p| p.id == profile_id)
             .ok_or_else(|| format!("Profile not found: {}", profile_id))
     }
 }
-
-// Settings storage
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ObserverLocation {
@@ -108,7 +113,7 @@ pub struct ObserverLocation {
 /// there. `theme`, `language` and `auto_connect` are still written because
 /// older builds require them to read the file; nothing reads them.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct SettingsFile {
+pub(crate) struct SettingsFile {
     location: Option<ObserverLocation>,
     #[serde(default = "SettingsFile::legacy_theme")]
     theme: String,
@@ -143,124 +148,24 @@ impl Default for SettingsFile {
     }
 }
 
-pub struct SettingsStorage {
-    storage_path: PathBuf,
-}
+pub(crate) type SettingsStore = JsonStore<SettingsFile>;
 
-impl SettingsStorage {
-    /// Create a new settings storage
-    pub fn new(storage_dir: PathBuf) -> Result<Self, String> {
-        if !storage_dir.exists() {
-            fs::create_dir_all(&storage_dir)
-                .map_err(|e| format!("Failed to create storage directory: {}", e))?;
-        }
-
-        let storage_path = storage_dir.join("settings.json");
-
-        Ok(Self { storage_path })
-    }
-
-    fn load(&self) -> Result<SettingsFile, String> {
-        if !self.storage_path.exists() {
-            return Ok(SettingsFile::default());
-        }
-
-        let data = fs::read_to_string(&self.storage_path)
-            .map_err(|e| format!("Failed to read settings file: {}", e))?;
-
-        serde_json::from_str(&data).map_err(|e| format!("Failed to parse settings JSON: {}", e))
+impl SettingsStore {
+    pub(crate) fn open_in(dir: &Path) -> Result<Self, String> {
+        Self::open(dir, "settings.json")
     }
 
     /// The observing site the file records.
-    pub fn load_location(&self) -> Result<Option<ObserverLocation>, String> {
+    pub(crate) fn load_location(&self) -> Result<Option<ObserverLocation>, String> {
         Ok(self.load()?.location)
     }
 
     /// Record `location` as the observing site, keeping the rest of the file.
-    pub fn save_location(&self, location: Option<ObserverLocation>) -> Result<(), String> {
-        let mut file = self.load()?;
-        file.location = location;
-        let json = serde_json::to_string_pretty(&file)
-            .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-
-        fs::write(&self.storage_path, json)
-            .map_err(|e| format!("Failed to write settings file: {}", e))?;
-
-        Ok(())
-    }
-}
-
-// Plate solver settings storage
-
-/// Persisted plate-solver UX configuration: user-overridden executable +
-/// catalog paths and the active solver preference. Lives in its own
-/// `platesolver.json` so it can evolve independently of `settings.json`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PlateSolverPreference {
-    /// User-configured ASTAP executable path. Empty string means "auto".
-    #[serde(default)]
-    pub astap_path: String,
-    /// User-configured Astrometry.net `solve-field` path. Empty string means "auto".
-    #[serde(default)]
-    pub astrometry_path: String,
-    /// User-configured ASTAP star catalog directory. Empty string means
-    /// "look next to the executable / in well-known catalog locations".
-    #[serde(default)]
-    pub catalog_path: String,
-    /// `"astap" | "astrometry" | "auto"`. `auto` falls back to ASTAP first,
-    /// Astrometry.net second.
-    #[serde(default = "default_solver_choice")]
-    pub solver_choice: String,
-}
-
-fn default_solver_choice() -> String {
-    "auto".to_string()
-}
-
-impl Default for PlateSolverPreference {
-    fn default() -> Self {
-        Self {
-            astap_path: String::new(),
-            astrometry_path: String::new(),
-            catalog_path: String::new(),
-            solver_choice: default_solver_choice(),
-        }
-    }
-}
-
-/// Plate-solver preference storage manager.
-pub struct PlateSolverStorage {
-    storage_path: PathBuf,
-}
-
-impl PlateSolverStorage {
-    pub fn new(storage_dir: PathBuf) -> Result<Self, String> {
-        if !storage_dir.exists() {
-            fs::create_dir_all(&storage_dir)
-                .map_err(|e| format!("Failed to create plate-solver storage directory: {}", e))?;
-        }
-        Ok(Self {
-            storage_path: storage_dir.join("platesolver.json"),
+    pub(crate) fn save_location(&self, location: Option<ObserverLocation>) -> Result<(), String> {
+        self.update(|file| {
+            file.location = location;
+            Ok(())
         })
-    }
-
-    pub fn load(&self) -> Result<PlateSolverPreference, String> {
-        if !self.storage_path.exists() {
-            return Ok(PlateSolverPreference::default());
-        }
-        let data = fs::read_to_string(&self.storage_path)
-            .map_err(|e| format!("Failed to read platesolver.json: {}", e))?;
-        let pref: PlateSolverPreference = serde_json::from_str(&data)
-            .map_err(|e| format!("Failed to parse platesolver.json: {}", e))?;
-        Ok(pref)
-    }
-
-    pub fn save(&self, pref: &PlateSolverPreference) -> Result<(), String> {
-        let json = serde_json::to_string_pretty(pref)
-            .map_err(|e| format!("Failed to serialize platesolver.json: {}", e))?;
-        fs::write(&self.storage_path, json)
-            .map_err(|e| format!("Failed to write platesolver.json: {}", e))?;
-        Ok(())
     }
 }
 
@@ -281,7 +186,7 @@ mod tests {
                "theme":"light","language":"de","auto_connect":false}"#,
         )
         .unwrap();
-        let storage = SettingsStorage::new(temp_dir.path().to_path_buf()).unwrap();
+        let storage = SettingsStore::open_in(temp_dir.path()).unwrap();
         let site = storage.load_location().unwrap().expect("site");
         assert_eq!((site.latitude, site.longitude), (41.5, -71.25));
 
@@ -313,13 +218,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_save_and_load_profile() {
-        let temp_dir = TempDir::new().unwrap();
-        let storage = ProfileStorage::new(temp_dir.path().to_path_buf()).unwrap();
-
-        let profile = EquipmentProfile {
-            id: "test-profile".to_string(),
+    fn profile(id: &str) -> EquipmentProfile {
+        EquipmentProfile {
+            id: id.to_string(),
             name: "Test Profile".to_string(),
             camera_id: Some("camera1".to_string()),
             mount_id: None,
@@ -335,9 +236,15 @@ mod tests {
             cover_calibrator_id: None,
             telescope_focal_length: 1000.0,
             telescope_aperture: 200.0,
-        };
+        }
+    }
 
-        storage.save_profile(&profile).unwrap();
+    #[test]
+    fn test_save_and_load_profile() {
+        let temp_dir = TempDir::new().unwrap();
+        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
+
+        storage.save_profile(&profile("test-profile")).unwrap();
 
         let loaded = storage.load_profiles().unwrap();
         assert_eq!(loaded.len(), 1);
@@ -350,32 +257,11 @@ mod tests {
     #[test]
     fn test_delete_profile() {
         let temp_dir = TempDir::new().unwrap();
-        let storage = ProfileStorage::new(temp_dir.path().to_path_buf()).unwrap();
+        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
 
-        let profile = EquipmentProfile {
-            id: "test-profile".to_string(),
-            name: "Test Profile".to_string(),
-            camera_id: None,
-            mount_id: None,
-            focuser_id: None,
-            filter_wheel_id: None,
-            guider_id: None,
-            guide_camera_id: None,
-            guide_focal_length_mm: None,
-            rotator_id: None,
-            dome_id: None,
-            weather_id: None,
-            safety_monitor_id: None,
-            cover_calibrator_id: None,
-            telescope_focal_length: 1000.0,
-            telescope_aperture: 200.0,
-        };
-
-        storage.save_profile(&profile).unwrap();
+        storage.save_profile(&profile("test-profile")).unwrap();
         storage.delete_profile("test-profile").unwrap();
 
-        // Should be empty
-        let loaded = storage.load_profiles().unwrap();
-        assert_eq!(loaded.len(), 0);
+        assert_eq!(storage.load_profiles().unwrap().len(), 0);
     }
 }

@@ -204,7 +204,7 @@ Future<void> _run(SandboxConfig cfg) async {
     throw StateError('libskotiq_bridge.so did not load');
   }
   bridge.apiPlatesolveSetConfig(
-    config: bridge.PlateSolverConfigPayload(
+    config: bridge.PlateSolverPreference(
       astapPath: cfg.astapPath,
       astrometryPath: '',
       catalogPath: cfg.astapDbDir,

@@ -75,6 +75,7 @@ import 'event/system.dart';
 import 'frb_generated.dart';
 import 'guider.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
+import 'solver/preference.dart';
 import 'state.dart';
 import 'storage.dart';
 
@@ -373,7 +374,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide dco_decode_box_autoadd_pier_side(dynamic raw);
 
   @protected
-  PlateSolverConfigPayload dco_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference dco_decode_box_autoadd_plate_solver_preference(
     dynamic raw,
   );
 
@@ -908,13 +909,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolveResult dco_decode_plate_solve_result(dynamic raw);
 
   @protected
-  PlateSolverConfigPayload dco_decode_plate_solver_config_payload(dynamic raw);
-
-  @protected
   PlateSolverDetection dco_decode_plate_solver_detection(dynamic raw);
 
   @protected
   PlateSolverInfo dco_decode_plate_solver_info(dynamic raw);
+
+  @protected
+  PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw);
 
   @protected
   PolarAlignmentEvent dco_decode_polar_alignment_event(dynamic raw);
@@ -1466,7 +1467,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide sse_decode_box_autoadd_pier_side(SseDeserializer deserializer);
 
   @protected
-  PlateSolverConfigPayload sse_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
     SseDeserializer deserializer,
   );
 
@@ -2123,17 +2124,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolveResult sse_decode_plate_solve_result(SseDeserializer deserializer);
 
   @protected
-  PlateSolverConfigPayload sse_decode_plate_solver_config_payload(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   PlateSolverDetection sse_decode_plate_solver_detection(
     SseDeserializer deserializer,
   );
 
   @protected
   PlateSolverInfo sse_decode_plate_solver_info(SseDeserializer deserializer);
+
+  @protected
+  PlateSolverPreference sse_decode_plate_solver_preference(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PolarAlignmentEvent sse_decode_polar_alignment_event(
@@ -2816,13 +2817,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<wire_cst_plate_solver_config_payload>
-  cst_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload raw,
-  ) {
+  ffi.Pointer<wire_cst_plate_solver_preference>
+  cst_encode_box_autoadd_plate_solver_preference(PlateSolverPreference raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    final ptr = wire.cst_new_box_autoadd_plate_solver_config_payload();
-    cst_api_fill_to_wire_plate_solver_config_payload(raw, ptr.ref);
+    final ptr = wire.cst_new_box_autoadd_plate_solver_preference();
+    cst_api_fill_to_wire_plate_solver_preference(raw, ptr.ref);
     return ptr;
   }
 
@@ -4662,11 +4661,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload apiObj,
-    ffi.Pointer<wire_cst_plate_solver_config_payload> wireObj,
+  void cst_api_fill_to_wire_box_autoadd_plate_solver_preference(
+    PlateSolverPreference apiObj,
+    ffi.Pointer<wire_cst_plate_solver_preference> wireObj,
   ) {
-    cst_api_fill_to_wire_plate_solver_config_payload(apiObj, wireObj.ref);
+    cst_api_fill_to_wire_plate_solver_preference(apiObj, wireObj.ref);
   }
 
   @protected
@@ -6532,17 +6531,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_plate_solver_config_payload(
-    PlateSolverConfigPayload apiObj,
-    wire_cst_plate_solver_config_payload wireObj,
-  ) {
-    wireObj.astap_path = cst_encode_String(apiObj.astapPath);
-    wireObj.astrometry_path = cst_encode_String(apiObj.astrometryPath);
-    wireObj.catalog_path = cst_encode_String(apiObj.catalogPath);
-    wireObj.solver_choice = cst_encode_String(apiObj.solverChoice);
-  }
-
-  @protected
   void cst_api_fill_to_wire_plate_solver_detection(
     PlateSolverDetection apiObj,
     wire_cst_plate_solver_detection wireObj,
@@ -6564,6 +6552,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.path = cst_encode_String(apiObj.path);
     wireObj.flavour = cst_encode_String(apiObj.flavour);
     wireObj.version_line = cst_encode_String(apiObj.versionLine);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_plate_solver_preference(
+    PlateSolverPreference apiObj,
+    wire_cst_plate_solver_preference wireObj,
+  ) {
+    wireObj.astap_path = cst_encode_String(apiObj.astapPath);
+    wireObj.astrometry_path = cst_encode_String(apiObj.astrometryPath);
+    wireObj.catalog_path = cst_encode_String(apiObj.catalogPath);
+    wireObj.solver_choice = cst_encode_String(apiObj.solverChoice);
   }
 
   @protected
@@ -8707,8 +8706,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
+  void sse_encode_box_autoadd_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   );
 
@@ -9565,12 +9564,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_plate_solver_detection(
     PlateSolverDetection self,
     SseSerializer serializer,
@@ -9579,6 +9572,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_plate_solver_info(
     PlateSolverInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   );
 
@@ -14388,7 +14387,7 @@ class RustLibWire implements BaseWire {
           .asFunction<WireSyncRust2DartDco Function()>();
 
   WireSyncRust2DartDco wire__crate__api__plate_solve__api_platesolve_set_config(
-    ffi.Pointer<wire_cst_plate_solver_config_payload> config,
+    ffi.Pointer<wire_cst_plate_solver_preference> config,
   ) {
     return _wire__crate__api__plate_solve__api_platesolve_set_config(config);
   }
@@ -14397,7 +14396,7 @@ class RustLibWire implements BaseWire {
       _lookup<
         ffi.NativeFunction<
           WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_plate_solver_config_payload>,
+            ffi.Pointer<wire_cst_plate_solver_preference>,
           )
         >
       >(
@@ -14407,7 +14406,7 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__plate_solve__api_platesolve_set_configPtr
           .asFunction<
             WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_plate_solver_config_payload>,
+              ffi.Pointer<wire_cst_plate_solver_preference>,
             )
           >();
 
@@ -18409,21 +18408,21 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_pier_side = _cst_new_box_autoadd_pier_sidePtr
       .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
-  ffi.Pointer<wire_cst_plate_solver_config_payload>
-  cst_new_box_autoadd_plate_solver_config_payload() {
-    return _cst_new_box_autoadd_plate_solver_config_payload();
+  ffi.Pointer<wire_cst_plate_solver_preference>
+  cst_new_box_autoadd_plate_solver_preference() {
+    return _cst_new_box_autoadd_plate_solver_preference();
   }
 
-  late final _cst_new_box_autoadd_plate_solver_config_payloadPtr =
+  late final _cst_new_box_autoadd_plate_solver_preferencePtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Pointer<wire_cst_plate_solver_config_payload> Function()
+          ffi.Pointer<wire_cst_plate_solver_preference> Function()
         >
-      >('frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload');
-  late final _cst_new_box_autoadd_plate_solver_config_payload =
-      _cst_new_box_autoadd_plate_solver_config_payloadPtr
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference');
+  late final _cst_new_box_autoadd_plate_solver_preference =
+      _cst_new_box_autoadd_plate_solver_preferencePtr
           .asFunction<
-            ffi.Pointer<wire_cst_plate_solver_config_payload> Function()
+            ffi.Pointer<wire_cst_plate_solver_preference> Function()
           >();
 
   ffi.Pointer<wire_cst_polar_alignment_event>
@@ -19588,7 +19587,7 @@ final class wire_cst_mount_guard_settings extends ffi.Struct {
   external double solve_mismatch_degrees;
 }
 
-final class wire_cst_plate_solver_config_payload extends ffi.Struct {
+final class wire_cst_plate_solver_preference extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> astap_path;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> astrometry_path;

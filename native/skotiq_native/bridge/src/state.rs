@@ -9,9 +9,7 @@ use crate::event::equipment::{EquipmentEvent, EventCategory, EventSeverity};
 use crate::event::guiding::GuidingEvent;
 use crate::event::imaging::ImagingEvent;
 use crate::event::system::{SafetyEvent, SystemEvent};
-use crate::storage::{
-    ObserverLocation, PlateSolverPreference, PlateSolverStorage, ProfileStorage, SettingsStorage,
-};
+use crate::storage::ObserverLocation;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 
@@ -27,62 +25,6 @@ pub struct AppState {
     /// Guarded by a *sync* lock, unlike the fields above: reads must never be
     /// allowed to give up and report "no site" (see `get_observer_location`).
     observer_location: std::sync::RwLock<Option<ObserverLocation>>,
-}
-
-static PROFILE_STORAGE: OnceLock<ProfileStorage> = OnceLock::new();
-
-/// Initialize profile storage
-pub fn init_profile_storage(storage_dir: std::path::PathBuf) -> Result<(), String> {
-    let storage = ProfileStorage::new(storage_dir)?;
-    PROFILE_STORAGE
-        .set(storage)
-        .map_err(|_| "Profile storage already initialized".to_string())
-}
-
-fn get_profile_storage() -> Result<&'static ProfileStorage, String> {
-    PROFILE_STORAGE
-        .get()
-        .ok_or_else(|| "Profile storage not initialized".to_string())
-}
-
-static SETTINGS_STORAGE: OnceLock<SettingsStorage> = OnceLock::new();
-
-pub fn init_settings_storage(storage_dir: std::path::PathBuf) -> Result<(), String> {
-    let storage = SettingsStorage::new(storage_dir)?;
-    SETTINGS_STORAGE
-        .set(storage)
-        .map_err(|_| "Settings storage already initialized".to_string())
-}
-
-fn get_settings_storage() -> Result<&'static SettingsStorage, String> {
-    SETTINGS_STORAGE
-        .get()
-        .ok_or_else(|| "Settings storage not initialized".to_string())
-}
-
-/// Global plate-solver preference storage. Shares the settings directory so
-/// callers only need to initialise one storage root.
-static PLATESOLVER_STORAGE: OnceLock<PlateSolverStorage> = OnceLock::new();
-
-pub fn init_platesolver_storage(storage_dir: std::path::PathBuf) -> Result<(), String> {
-    let storage = PlateSolverStorage::new(storage_dir)?;
-    PLATESOLVER_STORAGE
-        .set(storage)
-        .map_err(|_| "Plate-solver storage already initialized".to_string())
-}
-
-fn get_platesolver_storage() -> Result<&'static PlateSolverStorage, String> {
-    PLATESOLVER_STORAGE
-        .get()
-        .ok_or_else(|| "Plate-solver storage not initialized".to_string())
-}
-
-pub fn get_platesolver_preference() -> Result<PlateSolverPreference, String> {
-    get_platesolver_storage()?.load()
-}
-
-pub fn save_platesolver_preference(pref: &PlateSolverPreference) -> Result<(), String> {
-    get_platesolver_storage()?.save(pref)
 }
 
 /// Equipment profile containing device selections
@@ -130,27 +72,6 @@ impl AppState {
     pub async fn set_profile(&self, profile: Option<EquipmentProfile>) {
         let mut p = self.profile.write().await;
         *p = profile;
-    }
-
-    /// Load all profiles from storage
-    pub fn load_profiles(&self) -> Result<Vec<EquipmentProfile>, String> {
-        get_profile_storage()?.load_profiles()
-    }
-
-    pub fn save_profile_to_storage(&self, profile: &EquipmentProfile) -> Result<(), String> {
-        get_profile_storage()?.save_profile(profile)
-    }
-
-    pub fn delete_profile_from_storage(&self, profile_id: &str) -> Result<(), String> {
-        get_profile_storage()?.delete_profile(profile_id)
-    }
-
-    /// Load a specific profile from storage and set it as active
-    pub async fn load_and_set_profile(&self, profile_id: &str) -> Result<(), String> {
-        let profile = get_profile_storage()?.get_profile(profile_id)?;
-
-        self.set_profile(Some(profile)).await;
-        Ok(())
     }
 
     /// Get observer location from in-memory state
@@ -240,7 +161,7 @@ impl AppState {
         tracing::debug!("Observer location updated in memory");
 
         // Also persist to settings file if storage is initialized (best-effort)
-        if let Ok(storage) = get_settings_storage() {
+        if let Ok(storage) = crate::host::settings() {
             if let Err(e) = storage.save_location(location) {
                 tracing::warn!("Failed to persist observer location to file: {}", e);
                 // Don't fail - in-memory state is already updated
@@ -260,7 +181,7 @@ impl AppState {
     /// settings that named it, and absence is the one state whose whole job is
     /// to survive.
     pub fn load_observer_location_from_settings(&self) {
-        if let Ok(location) = get_settings_storage().and_then(|storage| storage.load_location()) {
+        if let Ok(location) = crate::host::settings().and_then(|storage| storage.load_location()) {
             match &location {
                 Some(loc) => tracing::info!(
                     "Loading observer location from settings: lat={}, lon={}, elev={}",

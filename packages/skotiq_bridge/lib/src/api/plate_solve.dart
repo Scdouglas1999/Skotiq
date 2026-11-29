@@ -5,10 +5,11 @@
 
 import '../error.dart';
 import '../frb_generated.dart';
+import '../solver/preference.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `into_pref`, `solve_file`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `solve_file`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Blind solve of the image file at `file_path`, told the field scale.
 Future<PlateSolveResult> apiPlateSolveBlind({
@@ -52,7 +53,7 @@ Future<PlateSolverInfo> apiPlatesolveVerify({required String executablePath}) =>
 
 /// Read the persisted plate-solver configuration. Falls back to defaults if
 /// the storage was never written.
-PlateSolverConfigPayload apiPlatesolveGetConfig() =>
+PlateSolverPreference apiPlatesolveGetConfig() =>
     RustLib.instance.api.crateApiPlateSolveApiPlatesolveGetConfig();
 
 /// Persist a new plate-solver configuration. Immediately propagates the new
@@ -61,10 +62,10 @@ PlateSolverConfigPayload apiPlatesolveGetConfig() =>
 /// without requiring a restart. Also invalidates the solver availability
 /// cache so the next `api_is_plate_solver_available()` call re-probes the
 /// filesystem with the new paths.
-void apiPlatesolveSetConfig({required PlateSolverConfigPayload config}) =>
-    RustLib.instance.api.crateApiPlateSolveApiPlatesolveSetConfig(
-      config: config,
-    );
+void apiPlatesolveSetConfig({required PlateSolverPreference config}) => RustLib
+    .instance
+    .api
+    .crateApiPlateSolveApiPlatesolveSetConfig(config: config);
 
 /// Plate solve result
 class PlateSolveResult {
@@ -164,40 +165,6 @@ class PlateSolveResult {
           sipBpOrder == other.sipBpOrder &&
           sipApCoeffs == other.sipApCoeffs &&
           sipBpCoeffs == other.sipBpCoeffs;
-}
-
-/// Persisted plate-solver UX configuration. Mirrors `storage::PlateSolverPreference`
-/// 1:1; lives in this module so flutter_rust_bridge can generate Dart
-/// bindings without exporting the storage internals.
-class PlateSolverConfigPayload {
-  final String astapPath;
-  final String astrometryPath;
-  final String catalogPath;
-  final String solverChoice;
-
-  const PlateSolverConfigPayload({
-    required this.astapPath,
-    required this.astrometryPath,
-    required this.catalogPath,
-    required this.solverChoice,
-  });
-
-  @override
-  int get hashCode =>
-      astapPath.hashCode ^
-      astrometryPath.hashCode ^
-      catalogPath.hashCode ^
-      solverChoice.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PlateSolverConfigPayload &&
-          runtimeType == other.runtimeType &&
-          astapPath == other.astapPath &&
-          astrometryPath == other.astrometryPath &&
-          catalogPath == other.catalogPath &&
-          solverChoice == other.solverChoice;
 }
 
 /// Detection snapshot returned to the settings UI. Contains everything

@@ -76,6 +76,7 @@ import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
 import 'guider.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'solver/preference.dart';
 import 'state.dart';
 import 'storage.dart';
 
@@ -856,10 +857,10 @@ abstract class RustLibApi extends BaseApi {
 
   PlateSolverDetection crateApiPlateSolveApiPlatesolveDetect();
 
-  PlateSolverConfigPayload crateApiPlateSolveApiPlatesolveGetConfig();
+  PlateSolverPreference crateApiPlateSolveApiPlatesolveGetConfig();
 
   void crateApiPlateSolveApiPlatesolveSetConfig({
-    required PlateSolverConfigPayload config,
+    required PlateSolverPreference config,
   });
 
   Future<PlateSolverInfo> crateApiPlateSolveApiPlatesolveVerify({
@@ -6801,7 +6802,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_platesolve_detect", argNames: []);
 
   @override
-  PlateSolverConfigPayload crateApiPlateSolveApiPlatesolveGetConfig() {
+  PlateSolverPreference crateApiPlateSolveApiPlatesolveGetConfig() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -6809,7 +6810,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               .wire__crate__api__plate_solve__api_platesolve_get_config();
         },
         codec: DcoCodec(
-          decodeSuccessData: dco_decode_plate_solver_config_payload,
+          decodeSuccessData: dco_decode_plate_solver_preference,
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPlateSolveApiPlatesolveGetConfigConstMeta,
@@ -6824,12 +6825,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   void crateApiPlateSolveApiPlatesolveSetConfig({
-    required PlateSolverConfigPayload config,
+    required PlateSolverPreference config,
   }) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
-          var arg0 = cst_encode_box_autoadd_plate_solver_config_payload(config);
+          var arg0 = cst_encode_box_autoadd_plate_solver_preference(config);
           return wire.wire__crate__api__plate_solve__api_platesolve_set_config(
             arg0,
           );
@@ -11878,11 +11879,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload dco_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference dco_decode_box_autoadd_plate_solver_preference(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_plate_solver_config_payload(raw);
+    return dco_decode_plate_solver_preference(raw);
   }
 
   @protected
@@ -14037,20 +14038,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload dco_decode_plate_solver_config_payload(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return PlateSolverConfigPayload(
-      astapPath: dco_decode_String(arr[0]),
-      astrometryPath: dco_decode_String(arr[1]),
-      catalogPath: dco_decode_String(arr[2]),
-      solverChoice: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
   PlateSolverDetection dco_decode_plate_solver_detection(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -14075,6 +14062,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       path: dco_decode_String(arr[0]),
       flavour: dco_decode_String(arr[1]),
       versionLine: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PlateSolverPreference(
+      astapPath: dco_decode_String(arr[0]),
+      astrometryPath: dco_decode_String(arr[1]),
+      catalogPath: dco_decode_String(arr[2]),
+      solverChoice: dco_decode_String(arr[3]),
     );
   }
 
@@ -16552,11 +16553,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload sse_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_plate_solver_config_payload(deserializer));
+    return (sse_decode_plate_solver_preference(deserializer));
   }
 
   @protected
@@ -19632,23 +19633,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload sse_decode_plate_solver_config_payload(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_astapPath = sse_decode_String(deserializer);
-    var var_astrometryPath = sse_decode_String(deserializer);
-    var var_catalogPath = sse_decode_String(deserializer);
-    var var_solverChoice = sse_decode_String(deserializer);
-    return PlateSolverConfigPayload(
-      astapPath: var_astapPath,
-      astrometryPath: var_astrometryPath,
-      catalogPath: var_catalogPath,
-      solverChoice: var_solverChoice,
-    );
-  }
-
-  @protected
   PlateSolverDetection sse_decode_plate_solver_detection(
     SseDeserializer deserializer,
   ) {
@@ -19679,6 +19663,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       path: var_path,
       flavour: var_flavour,
       versionLine: var_versionLine,
+    );
+  }
+
+  @protected
+  PlateSolverPreference sse_decode_plate_solver_preference(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_astapPath = sse_decode_String(deserializer);
+    var var_astrometryPath = sse_decode_String(deserializer);
+    var var_catalogPath = sse_decode_String(deserializer);
+    var var_solverChoice = sse_decode_String(deserializer);
+    return PlateSolverPreference(
+      astapPath: var_astapPath,
+      astrometryPath: var_astrometryPath,
+      catalogPath: var_catalogPath,
+      solverChoice: var_solverChoice,
     );
   }
 
@@ -22562,12 +22563,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
+  void sse_encode_box_autoadd_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_plate_solver_config_payload(self, serializer);
+    sse_encode_plate_solver_preference(self, serializer);
   }
 
   @protected
@@ -25133,18 +25134,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.astapPath, serializer);
-    sse_encode_String(self.astrometryPath, serializer);
-    sse_encode_String(self.catalogPath, serializer);
-    sse_encode_String(self.solverChoice, serializer);
-  }
-
-  @protected
   void sse_encode_plate_solver_detection(
     PlateSolverDetection self,
     SseSerializer serializer,
@@ -25166,6 +25155,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.path, serializer);
     sse_encode_String(self.flavour, serializer);
     sse_encode_String(self.versionLine, serializer);
+  }
+
+  @protected
+  void sse_encode_plate_solver_preference(
+    PlateSolverPreference self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.astapPath, serializer);
+    sse_encode_String(self.astrometryPath, serializer);
+    sse_encode_String(self.catalogPath, serializer);
+    sse_encode_String(self.solverChoice, serializer);
   }
 
   @protected

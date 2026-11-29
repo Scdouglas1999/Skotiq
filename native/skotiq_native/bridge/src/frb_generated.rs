@@ -4394,7 +4394,7 @@ fn wire__crate__api__plate_solve__api_platesolve_get_config_impl(
     )
 }
 fn wire__crate__api__plate_solve__api_platesolve_set_config_impl(
-    config: impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>,
+    config: impl CstDecode<crate::solver::preference::PlateSolverPreference>,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -11902,22 +11902,6 @@ impl SseDecode for crate::api::plate_solve::PlateSolveResult {
     }
 }
 
-impl SseDecode for crate::api::plate_solve::PlateSolverConfigPayload {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_astapPath = <String>::sse_decode(deserializer);
-        let mut var_astrometryPath = <String>::sse_decode(deserializer);
-        let mut var_catalogPath = <String>::sse_decode(deserializer);
-        let mut var_solverChoice = <String>::sse_decode(deserializer);
-        return crate::api::plate_solve::PlateSolverConfigPayload {
-            astap_path: var_astapPath,
-            astrometry_path: var_astrometryPath,
-            catalog_path: var_catalogPath,
-            solver_choice: var_solverChoice,
-        };
-    }
-}
-
 impl SseDecode for crate::api::plate_solve::PlateSolverDetection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11946,6 +11930,22 @@ impl SseDecode for crate::api::plate_solve::PlateSolverInfo {
             path: var_path,
             flavour: var_flavour,
             version_line: var_versionLine,
+        };
+    }
+}
+
+impl SseDecode for crate::solver::preference::PlateSolverPreference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_astapPath = <String>::sse_decode(deserializer);
+        let mut var_astrometryPath = <String>::sse_decode(deserializer);
+        let mut var_catalogPath = <String>::sse_decode(deserializer);
+        let mut var_solverChoice = <String>::sse_decode(deserializer);
+        return crate::solver::preference::PlateSolverPreference {
+            astap_path: var_astapPath,
+            astrometry_path: var_astrometryPath,
+            catalog_path: var_catalogPath,
+            solver_choice: var_solverChoice,
         };
     }
 }
@@ -17077,29 +17077,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolveResult
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::plate_solve::PlateSolverConfigPayload {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.astap_path.into_into_dart().into_dart(),
-            self.astrometry_path.into_into_dart().into_dart(),
-            self.catalog_path.into_into_dart().into_dart(),
-            self.solver_choice.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::plate_solve::PlateSolverConfigPayload
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolverConfigPayload>
-    for crate::api::plate_solve::PlateSolverConfigPayload
-{
-    fn into_into_dart(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::plate_solve::PlateSolverDetection {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -17142,6 +17119,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolverInfo>
     for crate::api::plate_solve::PlateSolverInfo
 {
     fn into_into_dart(self) -> crate::api::plate_solve::PlateSolverInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::solver::preference::PlateSolverPreference {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.astap_path.into_into_dart().into_dart(),
+            self.astrometry_path.into_into_dart().into_dart(),
+            self.catalog_path.into_into_dart().into_dart(),
+            self.solver_choice.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::solver::preference::PlateSolverPreference
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::solver::preference::PlateSolverPreference>
+    for crate::solver::preference::PlateSolverPreference
+{
+    fn into_into_dart(self) -> crate::solver::preference::PlateSolverPreference {
         self
     }
 }
@@ -22067,16 +22067,6 @@ impl SseEncode for crate::api::plate_solve::PlateSolveResult {
     }
 }
 
-impl SseEncode for crate::api::plate_solve::PlateSolverConfigPayload {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.astap_path, serializer);
-        <String>::sse_encode(self.astrometry_path, serializer);
-        <String>::sse_encode(self.catalog_path, serializer);
-        <String>::sse_encode(self.solver_choice, serializer);
-    }
-}
-
 impl SseEncode for crate::api::plate_solve::PlateSolverDetection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22094,6 +22084,16 @@ impl SseEncode for crate::api::plate_solve::PlateSolverInfo {
         <String>::sse_encode(self.path, serializer);
         <String>::sse_encode(self.flavour, serializer);
         <String>::sse_encode(self.version_line, serializer);
+    }
+}
+
+impl SseEncode for crate::solver::preference::PlateSolverPreference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.astap_path, serializer);
+        <String>::sse_encode(self.astrometry_path, serializer);
+        <String>::sse_encode(self.catalog_path, serializer);
+        <String>::sse_encode(self.solver_choice, serializer);
     }
 }
 
@@ -24666,13 +24666,13 @@ mod io {
             CstDecode::<crate::device::PierSide>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>
-        for *mut wire_cst_plate_solver_config_payload
+    impl CstDecode<crate::solver::preference::PlateSolverPreference>
+        for *mut wire_cst_plate_solver_preference
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
+        fn cst_decode(self) -> crate::solver::preference::PlateSolverPreference {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::plate_solve::PlateSolverConfigPayload>::cst_decode(*wrap).into()
+            CstDecode::<crate::solver::preference::PlateSolverPreference>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::event::imaging::PolarAlignmentEvent> for *mut wire_cst_polar_alignment_event {
@@ -26687,19 +26687,6 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>
-        for wire_cst_plate_solver_config_payload
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
-            crate::api::plate_solve::PlateSolverConfigPayload {
-                astap_path: self.astap_path.cst_decode(),
-                astrometry_path: self.astrometry_path.cst_decode(),
-                catalog_path: self.catalog_path.cst_decode(),
-                solver_choice: self.solver_choice.cst_decode(),
-            }
-        }
-    }
     impl CstDecode<crate::api::plate_solve::PlateSolverDetection> for wire_cst_plate_solver_detection {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::plate_solve::PlateSolverDetection {
@@ -26719,6 +26706,19 @@ mod io {
                 path: self.path.cst_decode(),
                 flavour: self.flavour.cst_decode(),
                 version_line: self.version_line.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::solver::preference::PlateSolverPreference>
+        for wire_cst_plate_solver_preference
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::solver::preference::PlateSolverPreference {
+            crate::solver::preference::PlateSolverPreference {
+                astap_path: self.astap_path.cst_decode(),
+                astrometry_path: self.astrometry_path.cst_decode(),
+                catalog_path: self.catalog_path.cst_decode(),
+                solver_choice: self.solver_choice.cst_decode(),
             }
         }
     }
@@ -29612,21 +29612,6 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
-    impl NewWithNullPtr for wire_cst_plate_solver_config_payload {
-        fn new_with_null_ptr() -> Self {
-            Self {
-                astap_path: core::ptr::null_mut(),
-                astrometry_path: core::ptr::null_mut(),
-                catalog_path: core::ptr::null_mut(),
-                solver_choice: core::ptr::null_mut(),
-            }
-        }
-    }
-    impl Default for wire_cst_plate_solver_config_payload {
-        fn default() -> Self {
-            Self::new_with_null_ptr()
-        }
-    }
     impl NewWithNullPtr for wire_cst_plate_solver_detection {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -29653,6 +29638,21 @@ mod io {
         }
     }
     impl Default for wire_cst_plate_solver_info {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_plate_solver_preference {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                astap_path: core::ptr::null_mut(),
+                astrometry_path: core::ptr::null_mut(),
+                catalog_path: core::ptr::null_mut(),
+                solver_choice: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_plate_solver_preference {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -31953,7 +31953,7 @@ mod io {
 
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_set_config(
-        config: *mut wire_cst_plate_solver_config_payload,
+        config: *mut wire_cst_plate_solver_preference,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__plate_solve__api_platesolve_set_config_impl(config)
     }
@@ -33484,10 +33484,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload(
-    ) -> *mut wire_cst_plate_solver_config_payload {
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference(
+    ) -> *mut wire_cst_plate_solver_preference {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
-            wire_cst_plate_solver_config_payload::new_with_null_ptr(),
+            wire_cst_plate_solver_preference::new_with_null_ptr(),
         )
     }
 
@@ -36120,14 +36120,6 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
-    pub struct wire_cst_plate_solver_config_payload {
-        astap_path: *mut wire_cst_list_prim_u_8_strict,
-        astrometry_path: *mut wire_cst_list_prim_u_8_strict,
-        catalog_path: *mut wire_cst_list_prim_u_8_strict,
-        solver_choice: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
     pub struct wire_cst_plate_solver_detection {
         astap_path: *mut wire_cst_list_prim_u_8_strict,
         astrometry_path: *mut wire_cst_list_prim_u_8_strict,
@@ -36141,6 +36133,14 @@ mod io {
         path: *mut wire_cst_list_prim_u_8_strict,
         flavour: *mut wire_cst_list_prim_u_8_strict,
         version_line: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_plate_solver_preference {
+        astap_path: *mut wire_cst_list_prim_u_8_strict,
+        astrometry_path: *mut wire_cst_list_prim_u_8_strict,
+        catalog_path: *mut wire_cst_list_prim_u_8_strict,
+        solver_choice: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

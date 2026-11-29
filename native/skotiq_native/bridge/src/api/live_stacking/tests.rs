@@ -587,6 +587,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     assert!(r_l.last_event.as_ref().is_some_and(|e| e.accepted));
 
     // Direct Darkroom preview & auto-draft over in-memory live stack.
+    crate::host::install_hooks();
     let reg_json = crate::api::darkroom::entrypoints::api_darkroom_registry(
         serde_json::json!({
             "liveStackKey": "Ha",

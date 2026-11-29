@@ -10,6 +10,7 @@ export 'src/device.dart';
 export 'src/guider.dart';
 export 'src/state.dart';
 export 'src/storage.dart';
+export 'src/solver/preference.dart';
 export 'src/native_bridge.dart';
 export 'src/api_barrel.dart';
 

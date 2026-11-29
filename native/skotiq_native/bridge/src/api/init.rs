@@ -17,7 +17,7 @@ pub fn api_init_with_logging(log_directory: Option<String>) -> Result<(), Skotiq
     crate::simulator::faults::arm_from_env();
 
     let _ = get_state();
-    crate::api::post_session::publish_pass_reports();
+    crate::host::install_hooks();
 
     // Start OS device-change notifications after state/runtime initialization
     // so hotplug messages can invalidate discovery caches and fan out through
@@ -60,8 +60,9 @@ pub fn api_init_host(paths: HostPaths) -> Result<(), SkotiqError> {
         paths.log_directory,
         paths.profile_directory
     );
-    crate::api::storage::init_profile_storage(paths.profile_directory.clone())?;
-    crate::api::storage::init_settings_storage(paths.profile_directory)?;
+    let profile_directory = std::path::Path::new(&paths.profile_directory);
+    crate::host::open_profile_store(profile_directory).map_err(SkotiqError::OperationFailed)?;
+    crate::host::open_settings_stores(profile_directory).map_err(SkotiqError::OperationFailed)?;
     crate::api::sequencer::event_bridge::start_sequencer_event_bridges()?;
     Ok(())
 }
