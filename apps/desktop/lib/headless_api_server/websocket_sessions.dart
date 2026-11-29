@@ -99,7 +99,6 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
 
     _socketSubscriptions[socket] = socket.stream.listen(
       (message) {
-        // Handle incoming messages (e.g. pings)
         try {
           _socketLastSeenAt[socket] = DateTime.now();
           final data = jsonDecode(message) as Map<String, dynamic>;
@@ -116,11 +115,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
             _handleCollaborationSocketMessage(socket, data);
           }
         } on Object catch (e) {
-          // Why: malformed inbound socket frame must not tear down the socket
-          // listener — the remote client may recover on the next frame. We
-          // log the parse error so a flood of malformed frames is visible in
-          // diagnostics; we deliberately do NOT close the socket here because
-          // that's `onError`'s job.
+          // A malformed frame is logged and skipped; the socket stays open.
           _logWarning('WebSocket inbound frame parse failed: $e');
         }
       },

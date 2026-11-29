@@ -33,30 +33,9 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   Middleware _authMiddleware() {
     return (innerHandler) {
       return (request) {
-        // FAIL CLOSED when unconfigured. Short-circuiting every request
-        // because no tokens are configured would serve a fresh appliance wide
-        // open, so that path is reachable only behind the explicit
-        // `--allow-unauthenticated` / SKOTIQ_ALLOW_UNAUTHENTICATED opt-in
-        // (a prominent warning is logged at startup, see server_lifecycle).
-        //
-        // Without the opt-in the request falls through to the public-path
-        // allowlist below: an unconfigured server exposes only the
-        // pairing/discovery/dashboard bootstrap surface so the appliance can be
-        // onboarded, while every privileged endpoint requires a bearer token
-        // and returns 401 until a token is configured or a device pairs.
-        //
-        // The override only opens a server that has NO configured tokens.
-        // [isAuthRequired] is this test, and it is also what `authRequired` on
-        // GET /api/info and the discovery advertisement publish, so a client
-        // is told to pair exactly when this check would refuse it. A
-        // configured token also moves the socket onto the LAN
-        // (`bindLocalOnly`); if the override beat configured tokens, a server
-        // announced as locked would serve every endpoint open on the network,
-        // so `--allow-unauthenticated` must never outrank a token.
-        // Restored PAIRING sessions are a different matter and are deliberately
-        // NOT part of this test: they must not silently re-enable auth after an
-        // operator asked for an open server, which is why `_pairedSessionTokens`
-        // is not consulted here.
+        // Open only behind `--allow-unauthenticated` with no configured token
+        // ([isAuthRequired], which GET /api/info also publishes). Restored
+        // pairing sessions do not re-lock a server the operator opened.
         if (!isAuthRequired) {
           return innerHandler(
             request.change(
@@ -399,14 +378,8 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
         if (!RouteTable.of(request).policy.sessionOwner) {
           return null;
         }
-        // Reaching this branch means: (a) an authenticated request, (b)
-        // a mutating verb, (c) a path on the destructive allow-list. If
-        // there is no owner yet, the slot is unclaimed and every
-        // control-scope client falls back to the legacy "first-come,
-        // first-served" semantics — we do NOT block when nobody has
-        // claimed the rig, because the dashboard's initial pairing flow
-        // (which has not yet POSTed /api/session/claim) must still be
-        // able to drive the gear.
+        // An unclaimed rig takes any control client, so a dashboard that has
+        // not claimed the session yet can still drive it.
         final owner = _sessionOwnership.current;
         if (owner == null) {
           return null;

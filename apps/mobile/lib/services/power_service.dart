@@ -28,10 +28,6 @@ class PowerService {
 
   static const _batteryCheckInterval = Duration(seconds: 30);
 
-  bool get wakeLockActive => _wakeLockActive;
-  BatteryState get currentBatteryState => _currentBatteryState;
-  bool get isMonitoring => _isMonitoring;
-
   Future<void> initialize() async {
     _currentBatteryState = await _battery.batteryState;
 

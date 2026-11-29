@@ -26,14 +26,9 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     return createMiddleware(
       requestHandler: (request) {
         final path = '/${request.url.path}';
-        // per-token / route-class bucket runs first. It supersedes
-        // the endpoint window for authenticated requests because (a) it
-        // is keyed by the principal rather than by the public IP (NAT-
-        // safe), and (b) its route classes carve a per-token budget that
-        // the endpoint window cannot express. The endpoint window stays
-        // as a defence-in-depth backstop in case the route-class bucket
-        // is somehow bypassed (unauthenticated path that still reaches
-        // the rate limiter).
+        // An authenticated request is limited per token and route class
+        // (keyed by the principal, so clients behind one NAT do not share a
+        // budget). The endpoint window below then applies to every request.
         final identity = _authIdentityFrom(request);
         final routeClass = _authRouteClassFrom(request);
         if (identity != null && routeClass != null) {
@@ -52,11 +47,7 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
           }
         }
 
-        // Defence-in-depth: legacy sliding-window check keyed on IP/
-        // path. Triggers for unauthenticated requests (which the auth
-        // gate above already mostly rejected) and stays useful for
-        // catching pathological per-endpoint bursts even after the
-        // token bucket allowed the request.
+        // Per client and endpoint.
         final decision = _rateLimiter.check(
           clientKey: _rateLimitClientKey(request),
           method: request.method,

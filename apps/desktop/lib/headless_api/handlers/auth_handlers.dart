@@ -4,8 +4,7 @@
 /// browser dashboard or mobile client needs once the user has paired
 /// (the pairing flow itself lives in [PairingHandlers]):
 ///   * `POST /api/ws/ticket` — mint a single-use WebSocket-upgrade
-///     ticket so the browser doesn't have to leak the bearer token via
-///     `?token=`.
+///     ticket, since a browser cannot set the bearer header on the upgrade.
 ///   * `POST /api/auth/cookie` — exchange a freshly-paired bearer token
 ///     for an HttpOnly session cookie + CSRF token. JS cannot read the
 ///     cookie; the SPA must echo the CSRF token on every state change.
