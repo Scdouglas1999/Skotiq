@@ -78,7 +78,7 @@ pub struct AutofocusConfig {
     /// Minimum number of stars per V-curve frame for the result to count as
     /// a valid sample. Frames with fewer stars are rejected;
     /// if more than half the frames are rejected the autofocus run fails.
-    /// Default 10 — matches the previous hardcoded `MIN_STAR_COUNT` constant.
+    /// Default 10.
     #[serde(default = "default_af_min_star_count")]
     pub min_star_count: u32,
     /// Full-sweep attempts before reporting failure.

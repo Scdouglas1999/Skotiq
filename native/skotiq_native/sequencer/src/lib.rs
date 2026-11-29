@@ -3,34 +3,22 @@
 //! Implements a behavior tree-based sequencer for automated imaging.
 
 pub mod all_sky_polar;
+#[cfg(test)]
+mod app_matched_ids_tests;
 pub mod autofocus;
 #[cfg(test)]
+mod autofocus_config_fixture_tests;
+#[cfg(test)]
 mod autofocus_screen_tests;
-// live-stacking broadcast service.
 pub mod broadcast;
 pub mod checkpoint;
-// Replay Debug: structured decision logging that powers the
-// retrospective Replay view (every scheduler pick, trigger firing,
-// recovery transition, frame verdict, plugin invocation, manual action,
-// and system event).
 pub mod decision;
 pub mod depth_goal;
 pub mod device_ops;
-// Dual-rig / multi-camera synchronized imaging: dither-coordination barrier
-// + secondary capture-loop driver.
 pub mod dual_rig;
 mod executor;
-// Variables / expression interpolation engine. Powers user-authored
-// templates in node names, notification text, RunScript args, and FITS save
-// paths. See `expressions/mod.rs` for syntax + variable catalog.
 pub mod expressions;
 pub mod flat_wizard;
-// Measuring a focuser's mechanical backlash instead of asking the operator
-// for a figure the app has never been able to work out for itself.
-#[cfg(test)]
-mod app_matched_ids_tests;
-#[cfg(test)]
-mod autofocus_config_fixture_tests;
 pub mod focuser_calibration;
 mod frame_naming;
 #[cfg(test)]
@@ -38,26 +26,16 @@ mod frame_naming_fixture_tests;
 pub mod frame_watch;
 pub mod guiding_stop;
 pub mod instructions;
+pub(crate) mod limit_backoff;
 pub mod meridian;
 pub mod meridian_events;
 pub mod meridian_flip_executor;
 mod node;
 mod polar_align;
-// Image Grading: per-frame Pass/Reject grading + reject-folder routing.
 pub mod quality;
-// Recovery Mode — first-class executor state machine wired up so the
-// UI can render a visible "Recovering" LED + banner + Try Now/Abort controls
-// instead of users having to guess whether a stalled sequence is broken or
-// retrying. Types live here so they are reachable from the executor, the
-// bridge, and downstream wire formats.
 pub mod recovery;
-// TargetScheduler — native port of the planetarium scoring math
-// so the executor has a runtime authority for scheduling decisions.
-pub(crate) mod limit_backoff;
 pub mod scheduling;
 pub mod slew_arrival;
-// Solar position: the one answer to "where is the Sun" that the daylight gate,
-// the WaitTime twilight instruction and the DawnApproaching trigger all share.
 pub mod solar;
 pub mod temperature_compensation;
 mod tracking_check;
@@ -66,8 +44,6 @@ pub mod wizard;
 
 pub use all_sky_polar::*;
 pub use checkpoint::*;
-// Replay Debug — hoist the decision types so the bridge can use
-// them without pathing through `skotiq_sequencer::decision::…`.
 pub use decision::{
     emit_decision, DecisionCategory, DecisionEvent, DecisionReceiver, DecisionSender, RunNotice,
     RunStop, DEFAULT_DECISION_CHANNEL_CAPACITY,
@@ -81,10 +57,6 @@ pub use dual_rig::{
     SecondaryRigState, SecondaryRigStatus, DEFAULT_DITHER_MAX_WAIT_SECS,
 };
 pub use executor::*;
-pub use frame_naming::{FrameSavePathRenderer, FrameToName};
-// interpolation engine — surface the most common entry points so
-// callers outside the sequencer (bridge, integration tests) can build
-// templates without pathing through `expressions::resolver`.
 pub use expressions::{
     interpolate, interpolate_optional, EvaluationFrame, InterpolationError, TemplatePart,
     VariableEntry, VariableGroup, VariableValue,
@@ -94,6 +66,7 @@ pub use focuser_calibration::{
     BacklashAnalysisThresholds, CalibrationConfidence, CalibrationRefusal, DirectionalScan,
     FocuserBacklashCalibration, MeasurementContext,
 };
+pub use frame_naming::{FrameSavePathRenderer, FrameToName};
 pub use guiding_stop::{
     stop_guider_for_move, stop_guider_for_park, GuiderForMove, GuidingStopReason, GUIDER_STOP_BOUND,
 };
@@ -102,21 +75,17 @@ pub use meridian_events::*;
 pub use meridian_flip_executor::*;
 pub use node::*;
 pub use polar_align::*;
-// hoist the recovery types so the bridge can use them without
-// pathing through `skotiq_sequencer::recovery::…`.
 pub use recovery::{
     compute_max_attempts, AttemptOutcome, RecoveryCause, RecoveryContext, RecoveryHistoryEntry,
     RecoveryPhase, RecoveryRuntimeConfig, RecoverySignals,
 };
 pub use triggers::*;
 
-// Re-export autofocus types (with alias to avoid conflict)
 pub use autofocus::{
     AutofocusMethod as AfMethod, AutofocusResult, BacklashCompensation,
     FocusDataPoint as AfDataPoint, VCurveAutofocus,
 };
 
-// Re-export temperature compensation types
 pub use temperature_compensation::{CompensationMode, TemperatureCompensationConfig};
 
 pub(crate) use node::instructions::autofocus::wire::{
@@ -519,12 +488,8 @@ impl NodeType {
     /// True for the variants whose executor actually descends into children.
     ///
     /// Every other variant is a leaf: its instruction runs, returns a status,
-    /// and the node tree never looks at `children`. Anything parented under a
-    /// leaf is therefore UNREACHABLE — it is stored, drawn in the builder's
-    /// flat list, counted in the header chip, and then silently never
-    /// executed. That is what made a run of Target → Unpark → SlewToTarget →
-    /// TakeExposure (each nested inside the previous) execute one instruction
-    /// and report `completed` with 0 frames and no errors.
+    /// and the node tree never looks at `children`, so anything parented under
+    /// a leaf never runs.
     pub fn accepts_children(&self) -> bool {
         matches!(
             self,

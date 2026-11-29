@@ -127,17 +127,12 @@ pub struct SequenceExecutor {
     run_completion_rx: Option<watch::Receiver<bool>>,
     is_cancelled: Arc<AtomicBool>,
     root_node: Option<Box<dyn Node>>,
-    /// Device operations handler - None indicates no device ops have been configured.
-    /// Device ops MUST be set via set_device_ops() before starting a sequence.
+    /// Set by `set_device_ops()`; a sequence cannot start without it.
     device_ops: Option<SharedDeviceOps>,
     /// Base save path for images
     pub save_path: Option<std::path::PathBuf>,
-    /// Checkpoint manager for crash recovery.
-    /// stored behind an `Arc` so the streaming-checkpoint task
-    /// (spawned inside `start()`) shares the SAME instance — including its
-    /// `info_cache` — instead of constructing a second
-    /// `CheckpointManager::new(checkpoint_dir)` that bypasses the cache and
-    /// causes UI staleness on `has_recoverable_checkpoint`.
+    /// Checkpoint manager for crash recovery, shared with the run's
+    /// streaming-checkpoint task so both use one `info_cache`.
     checkpoint_manager: Option<Arc<crate::checkpoint::CheckpointManager>>,
     /// The run in flight, or the last one, until another sequence is loaded.
     run: Option<Arc<start::Run>>,

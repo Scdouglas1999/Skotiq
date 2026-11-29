@@ -35,8 +35,7 @@ pub enum TriggerType {
         duration_secs: f64,
         /// how many seconds of guiding-RMS history to retain.
         /// `update_guiding_rms` trims the rolling window to this duration so
-        /// older (stale) samples cannot mask a recent spike. Default 300s
-        /// (5 minutes) — preserves the previous hardcoded behaviour.
+        /// older (stale) samples cannot mask a recent spike. Default 300 s.
         #[serde(default = "default_guiding_rms_retention_secs")]
         rms_retention_secs: u64,
     },
