@@ -14,6 +14,7 @@
 // A variant is encoded as its name and its fields under snake_case keys.
 // Everything that differs from that rule is listed in `event_wire_spec.dart`.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'event_wire_spec.dart';
@@ -479,7 +480,7 @@ const Map<EventCategory, List<String>> eventWireTypes = {''');
   }
 
   String _enumWire(String name, String value) =>
-      enumWireNames[name]?[value] ?? snake(value);
+      _wireNames[name]?[value] ?? snake(value);
 
   void _enum(String name, List<String> values) {
     out.writeln('String encode$name($name value) => switch (value) {');
@@ -638,9 +639,49 @@ String _format(String path, String source) {
   return File(path).readAsStringSync();
 }
 
+late final Map<String, Map<String, String>> _wireNames;
+
+/// [enumWireNames] with the names [enumWireWordFiles] read: each word is the
+/// Rust variant, and the Dart value is its lowerCamel name (with a trailing
+/// `_` where the name is a Dart keyword). A word with no value, or a value
+/// with no word, stops the generator.
+Map<String, Map<String, String>> resolveWireNames(
+  Model model,
+  Directory fixtures,
+) => {
+  ...enumWireNames,
+  for (final MapEntry(key: name, value: file) in enumWireWordFiles.entries)
+    name: () {
+      final values = model.enums[name];
+      if (values == null) throw StateError('$name is not an event enum');
+      final words =
+          (jsonDecode(File('${fixtures.path}/$file').readAsStringSync())
+                  as List)
+              .cast<String>();
+      final names = <String, String>{};
+      for (final word in words) {
+        final camel = '${word[0].toLowerCase()}${word.substring(1)}';
+        final value = values.contains(camel) ? camel : '${camel}_';
+        if (!values.contains(value)) {
+          throw StateError('$file names $word, which $name does not have');
+        }
+        names[value] = word;
+      }
+      final unnamed = values.where((v) => !names.containsKey(v)).toList();
+      if (unnamed.isNotEmpty) {
+        throw StateError('$file does not name $name ${unnamed.join(', ')}');
+      }
+      return names;
+    }(),
+};
+
 void main(List<String> args) {
   final package = Directory.fromUri(Platform.script.resolve('..'));
   final model = readModel(Directory('${package.path}lib/src/event'));
+  _wireNames = resolveWireNames(
+    model,
+    Directory('${package.path}../../test_fixtures'),
+  );
   final outputs = {
     '${package.path}lib/src/event_wire/event_wire.g.dart': Generator(
       model,

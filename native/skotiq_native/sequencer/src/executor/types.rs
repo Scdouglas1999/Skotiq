@@ -272,6 +272,131 @@ mod executor_state_tests {
     }
 }
 
+#[cfg(test)]
+mod action_word_tests {
+    use super::{RecoveryAction, TriggerFiredAction};
+    use crate::{DitherConfig, MeridianFlipConfig};
+    use skotiq_wire_fixtures::assert_lists_every_variant;
+
+    /// Each recovery action a plan may name, with its serde tag and the keys
+    /// of its payload (null for a bare word). The app's serializer writes
+    /// these; its `recovery_action_words_test.dart` reads the same file.
+    #[test]
+    fn recovery_action_words_match_the_app() {
+        let all = [
+            RecoveryAction::Continue,
+            RecoveryAction::Pause,
+            RecoveryAction::Autofocus,
+            RecoveryAction::NextTarget,
+            RecoveryAction::Retry { max_attempts: 3 },
+            RecoveryAction::ParkAndAbort,
+            RecoveryAction::CustomBranch,
+            RecoveryAction::MeridianFlip(MeridianFlipConfig::default()),
+            RecoveryAction::Dither(DitherConfig::default()),
+            RecoveryAction::Recenter,
+            RecoveryAction::PauseAndWaitForClear,
+            RecoveryAction::SlewToGapAndContinue,
+            RecoveryAction::SwitchTargetOrFilter,
+            RecoveryAction::Notify,
+        ];
+        assert_lists_every_variant!(
+            all,
+            [
+                RecoveryAction::Continue,
+                RecoveryAction::Pause,
+                RecoveryAction::Autofocus,
+                RecoveryAction::NextTarget,
+                RecoveryAction::Retry { .. },
+                RecoveryAction::ParkAndAbort,
+                RecoveryAction::CustomBranch,
+                RecoveryAction::MeridianFlip(_),
+                RecoveryAction::Dither(_),
+                RecoveryAction::Recenter,
+                RecoveryAction::PauseAndWaitForClear,
+                RecoveryAction::SlewToGapAndContinue,
+                RecoveryAction::SwitchTargetOrFilter,
+                RecoveryAction::Notify,
+            ]
+        );
+        let words: serde_json::Map<String, serde_json::Value> = all
+            .iter()
+            .map(
+                |action| match serde_json::to_value(action).expect("serialize") {
+                    serde_json::Value::String(word) => (word, serde_json::Value::Null),
+                    serde_json::Value::Object(tagged) => {
+                        let (tag, payload) = tagged.into_iter().next().expect("one tag");
+                        let mut keys: Vec<String> = payload
+                            .as_object()
+                            .expect("payload")
+                            .keys()
+                            .cloned()
+                            .collect();
+                        keys.sort();
+                        (tag, keys.into())
+                    }
+                    other => panic!("{other}"),
+                },
+            )
+            .collect();
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/recovery_actions.json",
+            &serde_json::Value::Object(words),
+            "a recovery action's wire form changed: update the app's sequence serializer",
+        );
+    }
+
+    /// The words a `TriggerFired` event names its action by. The event codec
+    /// generator (`generate_event_wire.dart`) reads the same file for the
+    /// bridge's `SequencerTriggerAction`.
+    #[test]
+    fn trigger_fired_action_words_match_the_app() {
+        let all = [
+            TriggerFiredAction::Continue,
+            TriggerFiredAction::Pause,
+            TriggerFiredAction::Autofocus,
+            TriggerFiredAction::NextTarget,
+            TriggerFiredAction::Retry,
+            TriggerFiredAction::ParkAndAbort,
+            TriggerFiredAction::CustomBranch,
+            TriggerFiredAction::MeridianFlip,
+            TriggerFiredAction::Dither,
+            TriggerFiredAction::Recenter,
+            TriggerFiredAction::PauseAndWaitForClear,
+            TriggerFiredAction::SlewToGapAndContinue,
+            TriggerFiredAction::SwitchTargetOrFilter,
+            TriggerFiredAction::Notify,
+            TriggerFiredAction::Abort,
+            TriggerFiredAction::SkipTarget,
+        ];
+        assert_lists_every_variant!(
+            all,
+            [
+                TriggerFiredAction::Continue,
+                TriggerFiredAction::Pause,
+                TriggerFiredAction::Autofocus,
+                TriggerFiredAction::NextTarget,
+                TriggerFiredAction::Retry,
+                TriggerFiredAction::ParkAndAbort,
+                TriggerFiredAction::CustomBranch,
+                TriggerFiredAction::MeridianFlip,
+                TriggerFiredAction::Dither,
+                TriggerFiredAction::Recenter,
+                TriggerFiredAction::PauseAndWaitForClear,
+                TriggerFiredAction::SlewToGapAndContinue,
+                TriggerFiredAction::SwitchTargetOrFilter,
+                TriggerFiredAction::Notify,
+                TriggerFiredAction::Abort,
+                TriggerFiredAction::SkipTarget,
+            ]
+        );
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/trigger_fired_actions.json",
+            &serde_json::to_value(all).expect("serialize"),
+            "a fired trigger's action word changed: regenerate the event wire codec",
+        );
+    }
+}
+
 /// Progress information for the sequence
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SequenceProgress {

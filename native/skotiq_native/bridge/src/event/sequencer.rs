@@ -241,6 +241,49 @@ impl From<skotiq_sequencer::TriggerFiredAction> for SequencerTriggerAction {
     }
 }
 
+#[cfg(test)]
+mod trigger_action_word_tests {
+    use super::SequencerTriggerAction;
+    use skotiq_wire_fixtures::assert_lists_every_variant;
+
+    /// The bridge's mirror reads and sends exactly the executor's words, the
+    /// ones the event codec generator reads from the same file.
+    #[test]
+    fn trigger_action_words_are_the_executors() {
+        let words: Vec<String> =
+            skotiq_wire_fixtures::fixture_json("wire_words/trigger_fired_actions.json");
+        let actions: Vec<SequencerTriggerAction> = words
+            .iter()
+            .map(|word| serde_json::from_value(word.as_str().into()).expect(word))
+            .collect();
+        assert_lists_every_variant!(
+            actions,
+            [
+                SequencerTriggerAction::Continue,
+                SequencerTriggerAction::Pause,
+                SequencerTriggerAction::Autofocus,
+                SequencerTriggerAction::NextTarget,
+                SequencerTriggerAction::Retry,
+                SequencerTriggerAction::ParkAndAbort,
+                SequencerTriggerAction::CustomBranch,
+                SequencerTriggerAction::MeridianFlip,
+                SequencerTriggerAction::Dither,
+                SequencerTriggerAction::Recenter,
+                SequencerTriggerAction::PauseAndWaitForClear,
+                SequencerTriggerAction::SlewToGapAndContinue,
+                SequencerTriggerAction::SwitchTargetOrFilter,
+                SequencerTriggerAction::Notify,
+                SequencerTriggerAction::Abort,
+                SequencerTriggerAction::SkipTarget,
+            ]
+        );
+        assert_eq!(
+            serde_json::to_value(&actions).expect("serialize"),
+            serde_json::json!(words)
+        );
+    }
+}
+
 /// What a `MeridianFlipOutcome` event reports. Mirrors
 /// `skotiq_sequencer::meridian_flip_executor::FlipOutcome`.
 #[frb]
