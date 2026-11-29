@@ -673,12 +673,12 @@ mod run_lifecycle_tests {
     #[tokio::test]
     async fn a_start_installs_the_rig_device_ops() {
         let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
-        let mut sequence = skotiq_sequencer::SequenceDefinition::new("Short wait".to_string());
+        let mut sequence = skotiq_sequencer::SequenceDefinition::new("Long wait".to_string());
         sequence.nodes.push(skotiq_sequencer::NodeDefinition {
             id: "wait".to_string(),
             name: "Wait".to_string(),
             node_type: skotiq_sequencer::NodeType::Delay(skotiq_sequencer::DelayConfig {
-                seconds: 0.01,
+                seconds: 120.0,
             }),
             enabled: true,
             children: vec![],
@@ -692,7 +692,7 @@ mod run_lifecycle_tests {
             .await
             .expect("the run starts without the app installing device ops");
         assert!(executor.has_device_ops());
-        executor.stop().await.ok();
+        executor.stop().await.expect("the run stops");
     }
 
     /// The run's start names the plan it runs (the app shows "Started
