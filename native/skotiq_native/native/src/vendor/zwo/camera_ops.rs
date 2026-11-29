@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `ZwoCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for ZwoCamera {
@@ -237,45 +237,27 @@ impl CameraDriver for ZwoCamera {
                 .is_ok()
         };
 
-        let cooler_power = if supports_cooler {
-            self.get_control(&sdk, ASIControlType::ASI_COOLER_POWER_PERC)
+        let cooler = supports_cooler.then(|| {
+            let power = self
+                .get_control(&sdk, ASIControlType::ASI_COOLER_POWER_PERC)
                 .ok()
-                .map(|v| v as f64)
-        } else {
-            None
-        };
-
-        // Report what the camera reads back for both the cooler switch and its
-        // set-point; this connection's last command answers when a read fails,
-        // and nothing when there was none. Cameras without a cooler always
-        // report `false`.
-        let (cooler_on, target_temp) = if supports_cooler {
-            let local = self.core.cooler();
-            let sdk_enabled = self
+                .map(|v| v as f64);
+            let enabled = self
                 .get_control(&sdk, ASIControlType::ASI_COOLER_ON)
                 .ok()
                 .map(|v| v != 0);
-            let sdk_target = self
+            let target_c = self
                 .get_control(&sdk, ASIControlType::ASI_TARGET_TEMP)
                 .ok()
                 .map(|v| v as f64);
-            (sdk_enabled.or(local.enabled), sdk_target.or(local.target_c))
-        } else {
-            (Some(false), None)
-        };
+            CoolerRead {
+                enabled,
+                target_c,
+                power,
+            }
+        });
 
-        Ok(CameraStatus {
-            state,
-            sensor_temp: temp,
-            target_temp,
-            cooler_on,
-            cooler_power,
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining: None,
-        })
+        Ok(self.core.status(state, temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
@@ -331,7 +313,7 @@ impl CameraDriver for ZwoCamera {
         let result = unsafe { (sdk.start_exposure)(self.camera_id, is_dark) };
         check_open_camera_error(result)?;
 
-        self.core.exposure_duration = params.duration_secs;
+        self.core.begin_exposure(params.duration_secs);
         self.exposure_active.store(true, Ordering::Release);
 
         tracing::info!("Started {}s exposure", params.duration_secs);
@@ -346,6 +328,7 @@ impl CameraDriver for ZwoCamera {
         let result = unsafe { (sdk.stop_exposure)(self.camera_id) };
         check_open_camera_error(result)?;
         self.exposure_active.store(false, Ordering::Release);
+        self.core.end_exposure();
 
         tracing::info!("Aborted exposure");
         Ok(())
@@ -491,14 +474,18 @@ impl CameraDriver for ZwoCamera {
 
         let width = roi_dimension("ZWO", "width", width)?;
         let height = roi_dimension("ZWO", "height", height)?;
+        self.core.end_exposure();
         let mut image = self.core.frame(
             width,
             height,
             data,
             self.core.sensor_info.bit_depth,
             bayer_pattern.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_data;
         Ok(image)
     }

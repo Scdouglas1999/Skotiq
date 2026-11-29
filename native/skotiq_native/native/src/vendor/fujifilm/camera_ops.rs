@@ -31,14 +31,14 @@ impl DeviceDriver for FujifilmCamera {
         let sdk = FujifilmSdk::lock().await?;
         let session = session::join(&sdk, &self.address).await?;
         self.core.begin_connection();
-        let camera_handle = session.handle();
+        let camera_handle = SdkHandle(session.handle());
         self.firmware_version = session.firmware().to_string();
         let actual_name = session.product().to_string();
 
         // 1. CRITICAL: Set dynamic range to 100 BEFORE ISO operations
         // SAFETY: `camera_handle` valid; XSDK_SetDynamicRange takes (handle, c_long) POD per XAPI.h. Must precede ISO operations per the module header's SDK behavior §1.
-        unsafe { (sdk.set_dynamic_range)(camera_handle, XSDK_DR_100) };
-        std::thread::sleep(Duration::from_millis(100));
+        unsafe { (sdk.set_dynamic_range)(camera_handle.0, XSDK_DR_100) };
+        tokio::time::sleep(Duration::from_millis(100)).await;
 
         if !actual_name.is_empty() {
             self.model = FujifilmModel::from_product_name(&actual_name);
@@ -62,7 +62,7 @@ impl DeviceDriver for FujifilmCamera {
             // SAFETY: `camera_handle` is the session's open handle; `&mut raw_output_depth` is a valid stack out-pointer to a c_long. API_PARAM_GetRAWOutputDepth is 1 (one out-pointer) in every model header that defines it.
             let result = unsafe {
                 (sdk.get_prop)(
-                    camera_handle,
+                    camera_handle.0,
                     API_CODE_GET_RAW_OUTPUT_DEPTH,
                     API_PARAM_ONE_VALUE,
                     &mut raw_output_depth,
@@ -92,18 +92,18 @@ impl DeviceDriver for FujifilmCamera {
         //    after the download stops waiting. The owner's NINA plugin turns it
         //    off by default; so does this driver, and says so.
         self.long_exposure_nr =
-            switch_off_long_exposure_nr(camera_handle, &sdk, &self.core.device_id);
+            switch_off_long_exposure_nr(camera_handle.0, &sdk, &self.core.device_id);
 
         // 4. Query ISO capabilities
         let mut iso_count: c_long = 0;
         // SAFETY: `camera_handle` valid; a NULL value buffer asks only for the count (SDK Programming Reference 4.1.9.13); `&mut iso_count` is a valid stack out-pointer.
         let result =
-            unsafe { (sdk.cap_sensitivity)(camera_handle, &mut iso_count, std::ptr::null_mut()) };
+            unsafe { (sdk.cap_sensitivity)(camera_handle.0, &mut iso_count, std::ptr::null_mut()) };
         self.supported_isos = if result == XSDK_COMPLETE && iso_count > 0 {
             let mut iso_values: Vec<c_long> = vec![0; iso_count as usize];
             // SAFETY: `iso_values` holds exactly the `iso_count` entries the first call reported, and `iso_count` tells the SDK that capacity.
             let result = unsafe {
-                (sdk.cap_sensitivity)(camera_handle, &mut iso_count, iso_values.as_mut_ptr())
+                (sdk.cap_sensitivity)(camera_handle.0, &mut iso_count, iso_values.as_mut_ptr())
             };
             iso_values.truncate(iso_count.max(0) as usize);
             if result == XSDK_COMPLETE {
@@ -118,11 +118,11 @@ impl DeviceDriver for FujifilmCamera {
         // 5. Get current ISO
         let mut current_iso: c_long = 0;
         // SAFETY: `camera_handle` valid; `&mut current_iso` is a valid stack out-pointer to c_long; XSDK_GetSensitivity writes the current ISO value per XAPI.h.
-        unsafe { (sdk.get_sensitivity)(camera_handle, &mut current_iso) };
+        unsafe { (sdk.get_sensitivity)(camera_handle.0, &mut current_iso) };
         self.core.gain = current_iso as i32;
 
         // 6. Frames left from before this session would be downloaded as ours.
-        discard_buffered_frames(camera_handle, &sdk);
+        discard_buffered_frames(camera_handle.0, &sdk);
 
         self.session = Some(session);
         self.core.connected = true;
@@ -162,8 +162,7 @@ impl DeviceDriver for FujifilmCamera {
         session::leave(&sdk, &session);
         self.core.end_exposure();
         self.is_bulb_mode = false;
-        // The next connection asks the body for bulb again.
-        self.bulb_refused = false;
+        self.bulb.reset();
 
         tracing::info!("Disconnected from Fujifilm {}", self.core.name);
 
@@ -220,7 +219,7 @@ impl FujifilmCamera {
     /// or HEIF companions of a RAW+JPEG shot. Returns the RAF bytes and the
     /// bit depth the SDK reported for them.
     async fn wait_for_raw_frame(&self) -> Result<(Vec<u8>, c_long), DriverError> {
-        let wait = frame_wait(self.core.exposure_duration, self.long_exposure_nr);
+        let wait = frame_wait(self.core.exposure_duration(), self.long_exposure_nr);
         let deadline = Instant::now() + wait;
         let mut skipped = 0;
         loop {
@@ -289,7 +288,7 @@ impl FujifilmCamera {
 #[async_trait]
 impl CameraDriver for FujifilmCamera {
     fn take_notices(&mut self) -> Vec<skotiq_device::DriverNotice> {
-        std::mem::take(&mut self.notices)
+        self.bulb.take_notices()
     }
 
     fn capabilities(&self) -> CameraCapabilities {
@@ -310,16 +309,9 @@ impl CameraDriver for FujifilmCamera {
         }
 
         Ok(CameraStatus {
-            state: self.core.state,
-            sensor_temp: None,
-            cooler_power: None,
-            target_temp: None,
-            cooler_on: Some(false),
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: self.core.exposure_remaining(),
+            ..self.core.status(self.core.state(), None, None)
         })
     }
 
@@ -354,45 +346,32 @@ impl CameraDriver for FujifilmCamera {
         let (code, seconds) = match shutter {
             Shutter::Timed { code, seconds } => (code as c_long, seconds),
             Shutter::Bulb { seconds: requested } => {
-                // A body that refused bulb on this connection is not asked
-                // again: what bulb would have made is made with the nearest
-                // timed speed, and the frame records that speed.
-                let refusal = if self.bulb_refused {
-                    None
-                } else {
-                    match self.start_bulb_exposure(&sdk, requested).await {
-                        Ok(()) => return Ok(()),
-                        // A camera that has gone is not one that refused bulb.
-                        Err(gone @ (DriverError::Disconnected | DriverError::NotConnected)) => {
-                            return Err(gone)
-                        }
-                        Err(refusal) => Some(refusal),
-                    }
+                // What bulb would have made is made with the nearest timed
+                // speed, and the frame records that speed.
+                let nearest = match speeds.nearest_timed(requested) {
+                    Some(Shutter::Timed { code, seconds }) => Some((code, seconds)),
+                    _ => None,
                 };
-                let Some(Shutter::Timed { code, seconds }) = speeds.nearest_timed(requested) else {
-                    return Err(refusal.unwrap_or_else(|| {
+                let (code, seconds) = if self.bulb.refused() {
+                    nearest.ok_or_else(|| {
                         DriverError::SdkError(format!(
                             "Fujifilm camera: bulb was refused and the camera lists no timed \
                              shutter speed, so a {requested} s exposure cannot be made. Set the \
                              shutter speed dial to T."
                         ))
-                    }));
+                    })?
+                } else {
+                    match self.start_bulb_exposure(&sdk, requested).await {
+                        Ok(()) => return Ok(()),
+                        Err(refusal) => self.bulb.fall_back(
+                            refusal,
+                            nearest,
+                            &self.core.name,
+                            requested,
+                            "set the shutter speed dial to B or T",
+                        )?,
+                    }
                 };
-                if let Some(refusal) = refusal {
-                    self.bulb_refused = true;
-                    self.notices.push(skotiq_device::DriverNotice {
-                        title: "Camera refused bulb".to_string(),
-                        message: format!(
-                            "{} did not open its shutter for a bulb exposure, so the \
-                             {requested} s exposure was taken with the camera's nearest shutter \
-                             speed, {seconds} s. Until the camera is reconnected, every exposure \
-                             that needs bulb is taken with the nearest shutter speed the camera \
-                             has. For bulb, set the shutter speed dial to B or T. What the \
-                             camera said: {refusal}",
-                            self.core.name
-                        ),
-                    });
-                }
                 (code as c_long, seconds)
             }
         };
@@ -437,7 +416,7 @@ impl CameraDriver for FujifilmCamera {
         Ok(!self.is_exposing()
             || self
                 .core
-                .exposure_remaining()
+                .exposure_time_left()
                 .is_none_or(|left| left <= 0.0))
     }
 
@@ -488,8 +467,11 @@ impl CameraDriver for FujifilmCamera {
             frame.data,
             frame.bits_per_pixel,
             Some(frame.cfa),
+            FrameRead {
+                temperature: frame.metadata.temperature.map(|t| t.celsius as f64),
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = frame.metadata.temperature.map(|t| t.celsius as f64);
         image.metadata.camera_file = Some(skotiq_device::CameraFile {
             file_name: "frame.RAF".to_string(),
             bytes: std::sync::Arc::new(buffer),

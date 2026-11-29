@@ -93,7 +93,6 @@ pub struct CameraStatus {
     pub offset: Option<i32>,
     pub bin_x: i32,
     pub bin_y: i32,
-    pub exposure_remaining: Option<f64>, // seconds
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

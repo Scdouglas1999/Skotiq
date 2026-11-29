@@ -35,11 +35,7 @@ pub struct FujifilmCamera {
     pub(crate) measured_white_level: Option<u32>,
 
     pub(crate) is_bulb_mode: bool,
-    /// The body refused to open its shutter for bulb on this connection, so
-    /// later exposures that need bulb take the nearest timed speed.
-    pub(crate) bulb_refused: bool,
-    /// What the user is to be told; see `CameraDriver::take_notices`.
-    pub(crate) notices: Vec<skotiq_device::DriverNotice>,
+    pub(crate) bulb: crate::dslr::BulbFallback,
 
     /// Shared with the task that stops live view once nobody watches it.
     pub(crate) live_view: Arc<Mutex<LiveViewDemand>>,
@@ -100,8 +96,7 @@ impl FujifilmCamera {
             measured_bit_depth: None,
             measured_white_level: None,
             is_bulb_mode: false,
-            bulb_refused: false,
-            notices: Vec::new(),
+            bulb: crate::dslr::BulbFallback::default(),
             live_view: Arc::default(),
             supported_isos: Vec::new(),
             long_exposure_nr: false,
@@ -111,7 +106,7 @@ impl FujifilmCamera {
     /// Whether an exposure is under way: started and not yet read, aborted
     /// or lost.
     pub(crate) fn is_exposing(&self) -> bool {
-        self.core.state == CameraState::Exposing
+        self.core.state() == CameraState::Exposing
     }
 
     /// The body's SDK handle; null while disconnected.
@@ -333,9 +328,7 @@ impl FujifilmCamera {
                 "closing the shutter of the bulb exposure",
             ));
         }
-        if let Some(opened) = self.core.exposure_started_at {
-            self.core.exposure_duration = opened.elapsed().as_secs_f64();
-        }
+        self.core.shutter_closed();
 
         self.is_bulb_mode = false;
         tokio::time::sleep(Duration::from_millis(100)).await;

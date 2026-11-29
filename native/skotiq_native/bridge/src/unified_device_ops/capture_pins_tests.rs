@@ -68,7 +68,6 @@ impl CameraDriver for FixedFrameCamera {
             offset: Some(0),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: None,
         })
     }
 

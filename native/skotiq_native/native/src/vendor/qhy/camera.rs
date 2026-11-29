@@ -1,7 +1,7 @@
 //! `QhyCamera` state and the SDK reads and writes its trait methods share.
 
 use super::*;
-use crate::camera_core::{CameraCore, SdkHandle};
+use crate::camera_core::{square_bin, CameraCore, SdkHandle};
 
 /// A rectangle of sensor pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -403,7 +403,7 @@ impl QhyCamera {
     }
 
     pub(crate) fn check_bin(&self, bin_x: i32, bin_y: i32) -> Result<i32, DriverError> {
-        if bin_x != bin_y || !self.supported_bins.contains(&bin_x) {
+        let Some(bin) = square_bin(bin_x, bin_y, &self.supported_bins) else {
             return Err(DriverError::InvalidParameter(format!(
                 "QHY camera {} bins {}; {}x{} was asked",
                 self.camera_id,
@@ -415,8 +415,8 @@ impl QhyCamera {
                 bin_x,
                 bin_y
             )));
-        }
-        Ok(bin_x)
+        };
+        Ok(bin)
     }
 
     /// The sensor temperature, when the camera has a thermometer and its
@@ -570,11 +570,6 @@ pub(crate) fn bayer_from_id(id: c_uint) -> Option<BayerPattern> {
     }
 }
 
-/// The 2x2 pattern seen from a pixel `dx` columns and `dy` rows further on.
-pub(crate) fn shifted_bayer(pattern: BayerPattern, dx: u32, dy: u32) -> BayerPattern {
-    pattern.shifted(i64::from(dx), i64::from(dy))
-}
-
 /// The color filter of a frame read at `bin` from a window starting `dx`, `dy`
 /// pixels into the imaging area. A binned color frame sums each 2x2 cell into
 /// one pixel, so it is no mosaic (NINA marks only 1x1 color frames Bayered).
@@ -588,7 +583,7 @@ pub(crate) fn frame_bayer(
         return None;
     }
     let (dx, dy) = subframe.map_or((0, 0), |s| (s.start_x, s.start_y));
-    Some(shifted_bayer(pattern, dx, dy))
+    Some(pattern.shifted(i64::from(dx), i64::from(dy)))
 }
 
 /// The imaging area: the effective area the SDK reports, or the whole chip

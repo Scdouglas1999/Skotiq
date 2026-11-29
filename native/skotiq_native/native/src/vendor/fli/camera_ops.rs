@@ -1,7 +1,7 @@
 //! `CameraDriver` implementation for `FliCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 /// The set-point that stands for "cooler off": libfli has no off switch and
 /// takes -55 to 45 C (libfli.c FLISetTemperature). NINA parks it at 40 C;
@@ -41,47 +41,21 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        let cooler_power = {
+        // libfli has no cooler switch and no getter for the set-point
+        // FLISetTemperature writes (libfli.h), so both are known only once
+        // this connection has set them; the power is the camera's.
+        let cooler = self.core.capabilities.can_cool.then(|| {
             let mut power: c_double = 0.0;
             // SAFETY: self.handle is valid (connection checked at entry); `power` is a valid stack pointer.
-            if unsafe { (sdk.get_cooler_power)(self.handle, &mut power) } == 0 {
-                Some(power)
-            } else {
-                None
+            let power =
+                (unsafe { (sdk.get_cooler_power)(self.handle, &mut power) } == 0).then_some(power);
+            CoolerRead {
+                power,
+                ..CoolerRead::default()
             }
-        };
+        });
 
-        let exposure_remaining = if self.core.state == CameraState::Exposing {
-            let mut timeleft: c_long = 0;
-            // SAFETY: self.handle is valid; `timeleft` is a valid stack pointer.
-            if unsafe { (sdk.get_exposure_status)(self.handle, &mut timeleft) } == 0 {
-                Some(timeleft as f64 / 1000.0) // Convert from ms to seconds
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        Ok(CameraStatus {
-            state: self.core.state,
-            sensor_temp,
-            cooler_power,
-            // libfli has no cooler switch and no getter for the set-point
-            // FLISetTemperature writes (libfli.h), so both are known only once
-            // this connection has set them; the power above is the camera's.
-            target_temp: self.core.cooler().target_c,
-            cooler_on: if self.core.capabilities.can_cool {
-                self.core.cooler().enabled
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining,
-        })
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
@@ -126,8 +100,7 @@ impl CameraDriver for FliCamera {
         check_fli_error(result, "expose frame")?;
 
         // The frame records what the camera was given, in whole milliseconds.
-        self.core.exposure_duration = exposure_ms as f64 / 1000.0;
-        self.core.state = CameraState::Exposing;
+        self.core.begin_exposure(exposure_ms as f64 / 1000.0);
 
         Ok(())
     }
@@ -141,7 +114,7 @@ impl CameraDriver for FliCamera {
         let result = unsafe { (sdk.cancel_exposure)(self.handle) };
         check_fli_error(result, "cancel exposure")?;
 
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         Ok(())
     }
 
@@ -168,7 +141,7 @@ impl CameraDriver for FliCamera {
 
         let sdk = FliSdk::lock().await?;
 
-        self.core.state = CameraState::Downloading;
+        self.core.begin_readout();
 
         let area = self.image_area;
         let width = area.width as usize;
@@ -185,7 +158,7 @@ impl CameraDriver for FliCamera {
                 // The rest of the frame is discarded, as after a failed row.
                 // SAFETY: self.handle is valid.
                 let _ = unsafe { (sdk.cancel_exposure)(self.handle) };
-                self.core.state = CameraState::Idle;
+                self.core.end_exposure();
                 return Err(self.core.read_given_up());
             }
             let row_offset = row * row_bytes;
@@ -207,7 +180,7 @@ impl CameraDriver for FliCamera {
                 // next exposure (NINA FLICamera.DownloadExposure).
                 // SAFETY: self.handle is valid.
                 let _ = unsafe { (sdk.cancel_exposure)(self.handle) };
-                self.core.state = CameraState::Error;
+                self.core.exposure_failed();
                 return Err(DriverError::SdkError(format!(
                     "Download from FLI camera '{}' stopped at row {} of {}: {}",
                     self.core.name,
@@ -230,17 +203,19 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
 
-        let mut image = self.core.frame(
+        Ok(self.core.frame(
             area.width,
             area.height,
             data,
             self.core.sensor_info.bit_depth,
-            self.core.sensor_info.bayer_pattern,
-        );
-        image.metadata.temperature = temperature;
-        Ok(image)
+            self.core.frame_pattern(false),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
+        ))
     }
 
     async fn set_cooler(

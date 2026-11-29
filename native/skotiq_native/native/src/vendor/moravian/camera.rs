@@ -126,6 +126,7 @@ impl MoravianCamera {
 
     /// Initialize the camera and read what it is.
     pub(crate) fn open(&mut self, api: &dyn Api) -> Result<(), DriverError> {
+        self.core.begin_connection();
         let handle = api.initialize(self.camera_id).ok_or_else(|| {
             DriverError::SdkError(format!(
                 "Moravian camera {} could not be opened through {}: it is unplugged, its USB driver is not installed, or another program (SIPS, NINA, an INDI server) has it open",
@@ -141,7 +142,7 @@ impl MoravianCamera {
             return Err(error);
         }
         self.core.connected = true;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         discovery::remember_open(self);
         tracing::info!(
             "Connected to Moravian camera: {} ({}x{}, serial {}, read mode {:?}, gain {})",
@@ -301,8 +302,7 @@ impl MoravianCamera {
         discovery::forget_open(self);
         self.handle = SdkHandle(std::ptr::null_mut());
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
         tracing::info!("Disconnected from Moravian camera: {}", self.core.name);
     }
 
@@ -315,28 +315,15 @@ impl MoravianCamera {
             );
             return Err(DriverError::Disconnected);
         }
-        let exposure_remaining = (self.core.state == CameraState::Exposing)
-            .then(|| self.core.exposure_remaining())
-            .flatten();
-        Ok(CameraStatus {
-            state: self.core.state,
-            sensor_temp: session.value(GV_CHIP_TEMPERATURE).map(f64::from),
-            cooler_power: cooler_percent(&session),
-            // gxccd reports neither the cooler switch nor its set-point
-            // (gxccd.h GV_*), so both are known only once this connection has
-            // set them; the power above is the camera's.
-            target_temp: self.core.cooler().target_c,
-            cooler_on: if self.core.capabilities.can_cool {
-                self.core.cooler().enabled
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining,
-        })
+        let sensor_temp = session.value(GV_CHIP_TEMPERATURE).map(f64::from);
+        // gxccd reports neither the cooler switch nor its set-point
+        // (gxccd.h GV_*), so both are known only once this connection has
+        // set them; the power is the camera's.
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            power: cooler_percent(&session),
+            ..CoolerRead::default()
+        });
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 
     /// Apply this frame's binning, gain and region, and start it. Returns at
@@ -447,9 +434,7 @@ impl MoravianCamera {
         self.core.bin_x = bin_x;
         self.core.bin_y = bin_y;
         self.core.subframe = params.subframe.clone();
-        self.core.exposure_duration = seconds;
-        self.core.exposure_started_at = Some(now);
-        self.core.state = CameraState::Exposing;
+        self.core.begin_exposure(seconds);
         tracing::info!(
             "Started {} s {} exposure on Moravian camera '{}' ({}x{} at {}x{} binning)",
             seconds,
@@ -470,7 +455,7 @@ impl MoravianCamera {
         let Some(exposure) = &self.exposure else {
             return Ok(true);
         };
-        if exposure.started.elapsed().as_secs_f64() < self.core.exposure_duration {
+        if exposure.started.elapsed().as_secs_f64() < self.core.exposure_duration() {
             return Ok(false);
         }
         let session = self.session(api);
@@ -513,15 +498,18 @@ impl MoravianCamera {
         let session = self.session(api);
         let (width, height) = (exposure.roi.w as u32, exposure.roi.h as u32);
         let mut pixels = vec![0u16; width as usize * height as usize];
-        self.core.state = CameraState::Downloading;
+        self.core.begin_readout();
         let (read, exposure_time) = match api.timing() {
-            Timing::Camera => (session.read_image(&mut pixels), self.core.exposure_duration),
+            Timing::Camera => (
+                session.read_image(&mut pixels),
+                self.core.exposure_duration(),
+            ),
             Timing::Computer => {
                 self.end_computer_timed(&session, exposure)?;
                 // The frame was exposed from the begin call to the end call.
                 let open = exposure
                     .ended_at()
-                    .map_or(self.core.exposure_duration, |ended| {
+                    .map_or(self.core.exposure_duration(), |ended| {
                         ended.duration_since(exposure.started).as_secs_f64()
                     });
                 (session.get_image(exposure.roi, &mut pixels), open)
@@ -531,8 +519,7 @@ impl MoravianCamera {
         if !read {
             let error = self.failure(&session, "download the frame");
             self.exposure = None;
-            self.core.exposure_started_at = None;
-            self.core.state = CameraState::Error;
+            self.core.exposure_failed();
             return Err(error);
         }
         if api.bottom_up() {
@@ -540,16 +527,18 @@ impl MoravianCamera {
         }
         let temperature = session.value(GV_CHIP_TEMPERATURE).map(f64::from);
         self.exposure = None;
-        self.core.exposure_started_at = None;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         let mut image = self.core.frame(
             width,
             height,
             pixels,
             self.core.sensor_info.bit_depth,
             bayer.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.exposure_time = exposure_time;
         Ok(image)
     }
@@ -574,8 +563,7 @@ impl MoravianCamera {
             }
             tracing::info!("Aborted exposure on Moravian camera '{}'", self.core.name);
         }
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
     }
 
     pub(crate) fn apply_gain(
@@ -691,7 +679,7 @@ impl MoravianCamera {
         let remaining = self
             .exposure
             .as_ref()
-            .map(|e| self.core.exposure_duration - e.started.elapsed().as_secs_f64())
+            .map(|e| self.core.exposure_duration() - e.started.elapsed().as_secs_f64())
             .unwrap_or(0.0);
         if remaining > 0.0 {
             tokio::time::sleep(Duration::from_secs_f64(remaining)).await;
@@ -703,7 +691,7 @@ impl MoravianCamera {
                 Ok(ready) => ready,
                 Err(error) => {
                     self.abort(sdk.api());
-                    self.core.state = CameraState::Error;
+                    self.core.exposure_failed();
                     return Err(error);
                 }
             };
@@ -714,7 +702,7 @@ impl MoravianCamera {
             if Instant::now() >= deadline {
                 let sdk = self.library.lock().await?;
                 self.abort(sdk.api());
-                self.core.state = CameraState::Error;
+                self.core.exposure_failed();
                 return Err(DriverError::Timeout(format!(
                     "Moravian camera '{}' did not finish reading the frame within {} s of the exposure's end",
                     self.core.name, READOUT_TIMEOUT_SECS

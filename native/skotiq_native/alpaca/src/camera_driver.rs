@@ -230,7 +230,6 @@ impl CameraDriver for AlpacaCameraDriver {
                 offset,
                 bin_x: self.bin_or_commanded("BinX", status.bin_x, |bin| bin.0),
                 bin_y: self.bin_or_commanded("BinY", status.bin_y, |bin| bin.1),
-                exposure_remaining: None,
             },
             sensor,
             can_cool,

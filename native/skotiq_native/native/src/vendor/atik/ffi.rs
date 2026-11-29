@@ -132,19 +132,6 @@ impl AtikSensorColour {
     }
 }
 
-/// The colour of the pixel at (x, y) of an RGGB mosaic, named as the 2x2 cell
-/// that starts there. The SDK's "normal offset" of a colour camera and an odd
-/// subframe origin both move the cell this way (INDI writes the offsets as
-/// XBAYROFF/YBAYROFF over RGGB, NINA as BayerOffsetX/Y).
-pub(crate) fn rggb_cell_at(x: i64, y: i64) -> BayerPattern {
-    match (x.rem_euclid(2), y.rem_euclid(2)) {
-        (0, 0) => BayerPattern::Rggb,
-        (1, 0) => BayerPattern::Grbg,
-        (0, _) => BayerPattern::Gbrg,
-        _ => BayerPattern::Bggr,
-    }
-}
-
 /// Classify an `ARTEMISCOLOURTYPE` value the SDK wrote into our out-parameter.
 ///
 /// `None` means the SDK declined to say — `ARTEMIS_COLOUR_UNKNOWN`, or a value

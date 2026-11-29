@@ -95,28 +95,6 @@ impl ExposureApplyTarget for AscomCamera {
     }
 }
 
-/// Compute remaining exposure time from ASCOM `PercentCompleted` (0..=100)
-/// and the total exposure duration we tracked at `StartExposure` time.
-///
-/// Why: ASCOM does not expose a "seconds remaining" property; per ICameraV3
-/// the only progress signal is `PercentCompleted`. Both inputs must be
-/// present and `pct` must be in range — anything else maps to `None` so
-/// the UI can render "unknown" rather than a fabricated value.
-fn compute_exposure_remaining(
-    percent_completed: Option<i32>,
-    total_secs: Option<f64>,
-) -> Option<f64> {
-    match (percent_completed, total_secs) {
-        (Some(pct), Some(total)) if (0..=100).contains(&pct) && total >= 0.0 => {
-            let remaining = ((100 - pct) as f64 / 100.0) * total;
-            // Why: floating point can produce tiny negatives near the end of
-            // the exposure; clamp at zero rather than surfacing -0.0001.
-            Some(remaining.max(0.0))
-        }
-        _ => None,
-    }
-}
-
 /// The frame the camera holds, with what it says about it.
 ///
 /// `ImageArray` is `[NumX][NumY]` and a SAFEARRAY stores its first dimension
@@ -375,20 +353,6 @@ impl AscomCameraWrapper {
                                     None
                                 };
 
-                            // ASCOM `PercentCompleted` is only valid while
-                            // CameraState is in {Exposing, Reading, Downloading}; outside
-                            // that window we treat it (and exposure_remaining) as None
-                            // rather than fabricating a stale residual.
-                            let exposure_remaining = match state {
-                                CameraState::Exposing
-                                | CameraState::Reading
-                                | CameraState::Downloading => compute_exposure_remaining(
-                                    full_status.percent_completed,
-                                    last_exposure_duration,
-                                ),
-                                _ => None,
-                            };
-
                             let status = CameraStatus {
                                 state,
                                 sensor_temp: full_status.thermal.temperature,
@@ -409,7 +373,6 @@ impl AscomCameraWrapper {
                                 ),
                                 bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
                                 bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
-                                exposure_remaining,
                             };
                             let _ = reply.send(Ok(status));
                         } else {
@@ -1455,63 +1418,5 @@ mod tests {
             ),
             other => panic!("expected SdkError, got {:?}", other),
         }
-    }
-
-    /// PercentCompleted (0..100) translates into a wall-clock
-    /// seconds-remaining figure when the total exposure duration is known.
-    #[test]
-    fn test_compute_exposure_remaining_typical() {
-        // 25% complete on a 100s exposure → 75s remaining.
-        assert_eq!(
-            compute_exposure_remaining(Some(25), Some(100.0)),
-            Some(75.0)
-        );
-        // 0% complete → full duration remaining.
-        assert_eq!(compute_exposure_remaining(Some(0), Some(60.0)), Some(60.0));
-        // 100% complete → zero remaining.
-        assert_eq!(compute_exposure_remaining(Some(100), Some(60.0)), Some(0.0));
-    }
-
-    /// missing inputs or out-of-range values map to None
-    /// rather than fabricating a residual.
-    #[test]
-    fn test_compute_exposure_remaining_invalid_inputs() {
-        assert_eq!(compute_exposure_remaining(None, Some(60.0)), None);
-        assert_eq!(compute_exposure_remaining(Some(50), None), None);
-        assert_eq!(compute_exposure_remaining(Some(-1), Some(60.0)), None);
-        assert_eq!(compute_exposure_remaining(Some(101), Some(60.0)), None);
-        assert_eq!(compute_exposure_remaining(Some(50), Some(-1.0)), None);
-    }
-
-    /// the wrapper plumbs an `exposure_remaining` value
-    /// reported by the worker through to the public `get_status` API.
-    #[tokio::test]
-    async fn test_get_status_plumbs_exposure_remaining() {
-        let wrapper = build_test_wrapper(move |cmd| {
-            if let AscomCommand::GetStatus(reply) = cmd {
-                let status = CameraStatus {
-                    state: CameraState::Exposing,
-                    sensor_temp: None,
-                    cooler_power: None,
-                    target_temp: None,
-                    cooler_on: Some(false),
-                    gain: Some(0),
-                    offset: Some(0),
-                    bin_x: 1,
-                    bin_y: 1,
-                    exposure_remaining: Some(7.5),
-                };
-                let _ = reply.send(Ok(status));
-                return true;
-            }
-            false
-        });
-
-        let status = wrapper.get_status().await.expect("get_status");
-        assert_eq!(
-            status.exposure_remaining,
-            Some(7.5),
-            "exposure_remaining must be plumbed through the wrapper"
-        );
     }
 }

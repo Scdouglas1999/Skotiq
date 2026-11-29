@@ -310,3 +310,27 @@ async fn the_camera_reports_its_serial_number() {
     assert_eq!(camera.serial_number().as_deref(), Some("OGMA-COOLED-0001"));
     camera.disconnect().await.unwrap();
 }
+
+#[tokio::test]
+#[ignore = "run by touptek_driver_against_the_fake_sdk"]
+async fn a_bin_the_camera_cannot_make_is_refused() {
+    let mut camera = connected(COOLED_COLOR).await;
+    // The SDK bins both axes alike: 2x1 is no frame the camera can make.
+    assert!(matches!(
+        camera.set_binning(2, 1).await,
+        Err(DriverError::InvalidParameter(_))
+    ));
+    assert_eq!(camera.get_binning().await.unwrap(), (1, 1));
+    let asked = ExposureParams {
+        bin_x: 2,
+        bin_y: 1,
+        ..exposure(0.01, 1, None)
+    };
+    assert!(matches!(
+        camera.start_exposure(asked).await,
+        Err(DriverError::InvalidParameter(_))
+    ));
+    camera.set_binning(2, 2).await.expect("a square bin");
+    assert_eq!(camera.get_binning().await.unwrap(), (2, 2));
+    camera.disconnect().await.unwrap();
+}

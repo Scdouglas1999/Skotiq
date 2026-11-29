@@ -166,16 +166,16 @@ fn bayer_ids_are_named_as_indi_and_nina_name_them() {
 fn a_window_moved_by_an_odd_pixel_sees_the_neighbouring_pattern() {
     use BayerPattern::*;
     for pattern in [Rggb, Grbg, Gbrg, Bggr] {
-        assert_eq!(shifted_bayer(pattern, 0, 0), pattern);
-        assert_eq!(shifted_bayer(pattern, 2, 4), pattern);
-        assert_eq!(shifted_bayer(shifted_bayer(pattern, 1, 0), 1, 0), pattern);
-        assert_eq!(shifted_bayer(shifted_bayer(pattern, 0, 1), 0, 1), pattern);
+        assert_eq!(pattern.shifted(0, 0), pattern);
+        assert_eq!(pattern.shifted(2, 4), pattern);
+        assert_eq!(pattern.shifted(1, 0).shifted(1, 0), pattern);
+        assert_eq!(pattern.shifted(0, 1).shifted(0, 1), pattern);
     }
-    assert_eq!(shifted_bayer(Rggb, 1, 0), Grbg);
-    assert_eq!(shifted_bayer(Rggb, 0, 1), Gbrg);
-    assert_eq!(shifted_bayer(Rggb, 1, 1), Bggr);
-    assert_eq!(shifted_bayer(Gbrg, 1, 0), Bggr);
-    assert_eq!(shifted_bayer(Gbrg, 0, 1), Rggb);
+    assert_eq!(Rggb.shifted(1, 0), Grbg);
+    assert_eq!(Rggb.shifted(0, 1), Gbrg);
+    assert_eq!(Rggb.shifted(1, 1), Bggr);
+    assert_eq!(Gbrg.shifted(1, 0), Bggr);
+    assert_eq!(Gbrg.shifted(0, 1), Rggb);
 }
 
 #[test]

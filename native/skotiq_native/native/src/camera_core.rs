@@ -13,7 +13,7 @@
 //! as its gain, offset 0, bin 1 and no cooler.
 
 use skotiq_device::camera::{
-    CameraCapabilities, CameraState, ImageData, ImageMetadata, SensorInfo, SubFrame,
+    CameraCapabilities, CameraState, CameraStatus, ImageData, ImageMetadata, SensorInfo, SubFrame,
 };
 use skotiq_device::{DriverError, ExposureAbort};
 use skotiq_frame::{BayerPattern, ColorFilterArray};
@@ -37,6 +37,25 @@ impl CoolerState {
     };
 }
 
+/// What a status read got from a camera's own cooler; `None` for a value it
+/// could not read or that its SDK does not report.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct CoolerRead {
+    pub(crate) enabled: Option<bool>,
+    pub(crate) target_c: Option<f64>,
+    pub(crate) power: Option<f64>,
+}
+
+/// What a driver read from the camera for a frame it downloaded; a gain or
+/// offset it did not read is this connection's last command, and a
+/// temperature it did not read is none.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct FrameRead {
+    pub(crate) gain: Option<i32>,
+    pub(crate) offset: Option<i32>,
+    pub(crate) temperature: Option<f64>,
+}
+
 /// An abort asked for while a frame read is in flight. The read checks it
 /// between SDK calls; the next exposure clears it.
 #[derive(Debug, Default)]
@@ -56,7 +75,8 @@ pub(crate) struct CameraCore {
     pub(crate) connected: bool,
     pub(crate) capabilities: CameraCapabilities,
     pub(crate) sensor_info: SensorInfo,
-    pub(crate) state: CameraState,
+    /// Changed only through the lifecycle steps below.
+    state: CameraState,
     /// Gain and offset in force. Each is the camera's own value (read at
     /// connect, or again after the camera changed it with its read mode) until
     /// this connection commands one; `gain_commanded` / `offset_commanded`
@@ -75,9 +95,9 @@ pub(crate) struct CameraCore {
     /// Behind a lock because some drivers refresh it from a status read,
     /// which only has `&self`.
     cooler: std::sync::Mutex<CoolerState>,
-    pub(crate) exposure_started_at: Option<std::time::Instant>,
+    exposure_started_at: Option<std::time::Instant>,
     /// Seconds requested for the exposure in progress or last taken.
-    pub(crate) exposure_duration: f64,
+    exposure_duration: f64,
     abort: Arc<AbortRequest>,
 }
 
@@ -180,6 +200,20 @@ impl CameraCore {
         self.state = CameraState::Exposing;
     }
 
+    /// The exposure is over and its frame is being read out.
+    pub(crate) fn begin_readout(&mut self) {
+        self.state = CameraState::Downloading;
+    }
+
+    /// A bulb exposure's shutter closed: the exposure lasted from its start
+    /// until now.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(crate) fn shutter_closed(&mut self) {
+        if let Some(opened) = self.exposure_started_at {
+            self.exposure_duration = opened.elapsed().as_secs_f64();
+        }
+    }
+
     /// The exposure was read, aborted or lost. Its duration stays as the
     /// last one taken.
     pub(crate) fn end_exposure(&mut self) {
@@ -187,17 +221,71 @@ impl CameraCore {
         self.state = CameraState::Idle;
     }
 
+    /// The exposure or its readout failed; the camera reports an error until
+    /// the next exposure or connection.
+    pub(crate) fn exposure_failed(&mut self) {
+        self.exposure_started_at = None;
+        self.state = CameraState::Error;
+    }
+
+    pub(crate) fn state(&self) -> CameraState {
+        self.state
+    }
+
+    /// When the exposure in progress started; `None` between exposures.
+    pub(crate) fn exposure_started_at(&self) -> Option<std::time::Instant> {
+        self.exposure_started_at
+    }
+
+    pub(crate) fn exposure_duration(&self) -> f64 {
+        self.exposure_duration
+    }
+
     /// Seconds left on the exposure clock, 0 once its time is up; `None`
     /// when no exposure was started or the last one has ended.
-    pub(crate) fn exposure_remaining(&self) -> Option<f64> {
+    pub(crate) fn exposure_time_left(&self) -> Option<f64> {
         self.exposure_started_at
             .map(|started| (self.exposure_duration - started.elapsed().as_secs_f64()).max(0.0))
     }
 
-    /// A frame described by the cached state: exposure time, gain, offset,
-    /// binning, subframe and read mode as last set, no temperature, no vendor
-    /// data. A driver sets the fields its SDK reports
-    /// for the frame itself.
+    /// The camera's status: `state` and `sensor_temp` as the driver read
+    /// them, gain, offset and binning as last set. `cooler` is `None` for a
+    /// camera without a cooler, which reports it off with no set-point or
+    /// power; for one with a cooler, a switch or set-point the read did not
+    /// get is this connection's last read-back or command.
+    pub(crate) fn status(
+        &self,
+        state: CameraState,
+        sensor_temp: Option<f64>,
+        cooler: Option<CoolerRead>,
+    ) -> CameraStatus {
+        let (cooler_on, target_temp, cooler_power) = match cooler {
+            Some(read) => {
+                let known = self.cooler();
+                (
+                    read.enabled.or(known.enabled),
+                    read.target_c.or(known.target_c),
+                    read.power,
+                )
+            }
+            None => (Some(false), None, None),
+        };
+        CameraStatus {
+            state,
+            sensor_temp,
+            cooler_power,
+            target_temp,
+            cooler_on,
+            gain: Some(self.gain),
+            offset: Some(self.offset),
+            bin_x: self.bin_x,
+            bin_y: self.bin_y,
+        }
+    }
+
+    /// A frame described by `read` and the cached state: exposure time,
+    /// binning, subframe and read mode as last set, no vendor data. A driver
+    /// sets the other fields its SDK reports for the frame itself.
     pub(crate) fn frame(
         &self,
         width: u32,
@@ -205,6 +293,7 @@ impl CameraCore {
         data: Vec<u16>,
         bits_per_pixel: u32,
         bayer_pattern: Option<ColorFilterArray>,
+        read: FrameRead,
     ) -> ImageData {
         ImageData {
             width,
@@ -214,8 +303,9 @@ impl CameraCore {
             bayer_pattern,
             metadata: ImageMetadata {
                 exposure_time: self.exposure_duration,
-                gain: Some(self.gain),
-                offset: Some(self.offset),
+                gain: Some(read.gain.unwrap_or(self.gain)),
+                offset: Some(read.offset.unwrap_or(self.offset)),
+                temperature: read.temperature,
                 bin_x: self.bin_x,
                 bin_y: self.bin_y,
                 subframe: self.subframe.clone(),
@@ -223,6 +313,12 @@ impl CameraCore {
                 ..Default::default()
             },
         }
+    }
+
+    /// The color filter of a frame: the sensor's, unless the camera merged
+    /// each color cell into one pixel (a color sensor binned to mono).
+    pub(crate) fn frame_pattern(&self, cells_merged: bool) -> Option<ColorFilterArray> {
+        self.sensor_info.bayer_pattern.filter(|_| !cells_merged)
     }
 }
 
@@ -261,6 +357,35 @@ pub(crate) fn unpack_samples(bytes: &[u8], layout: SampleLayout) -> Vec<u16> {
     }
 }
 
+/// The bin factor of a `bin_x` x `bin_y` request to a camera that bins both
+/// axes alike by one of `factors`; `None` for an asymmetric request or a
+/// factor the camera does not list.
+pub(crate) fn square_bin(bin_x: i32, bin_y: i32, factors: &[i32]) -> Option<i32> {
+    (bin_x == bin_y && factors.contains(&bin_x)).then_some(bin_x)
+}
+
+/// The steps an SDK takes a readout window in: its start, width and height
+/// are rounded down to multiples of these (each a power of two).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct WindowSteps {
+    pub(crate) start: u32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+}
+
+impl WindowSteps {
+    /// A subframe (binned pixels) rounded down to these steps.
+    pub(crate) fn align(&self, subframe: &SubFrame) -> SubFrame {
+        let down = |value: u32, step: u32| value & !(step - 1);
+        SubFrame {
+            start_x: down(subframe.start_x, self.start),
+            start_y: down(subframe.start_y, self.start),
+            width: down(subframe.width, self.width),
+            height: down(subframe.height, self.height),
+        }
+    }
+}
+
 /// A ROI dimension an SDK reported as a C `int`. A negative value is SDK
 /// corruption and is reported instead of wrapping into a huge `u32`.
 pub(crate) fn roi_dimension(vendor: &str, axis: &str, value: i32) -> Result<u32, DriverError> {
@@ -283,14 +408,16 @@ pub(crate) fn image_dimension(vendor: &str, axis: &str, value: usize) -> Result<
 }
 
 /// The Bayer index the ASI-style SDKs (ZWO, Player One, SVBony) report:
-/// 0 RGGB, 1 BGGR, 2 GRBG, 3 GBRG. Anything else reads as RGGB.
-pub(crate) fn bayer_from_asi_index(index: i32) -> BayerPattern {
+/// 0 RGGB, 1 BGGR, 2 GRBG, 3 GBRG. An order the SDK does not name stays
+/// unknown, so its frames keep their raw pixels instead of being debayered
+/// in a guessed order.
+pub(crate) fn bayer_from_asi_index(index: i32) -> Option<BayerPattern> {
     match index {
-        0 => BayerPattern::Rggb,
-        1 => BayerPattern::Bggr,
-        2 => BayerPattern::Grbg,
-        3 => BayerPattern::Gbrg,
-        _ => BayerPattern::Rggb,
+        0 => Some(BayerPattern::Rggb),
+        1 => Some(BayerPattern::Bggr),
+        2 => Some(BayerPattern::Grbg),
+        3 => Some(BayerPattern::Gbrg),
+        _ => None,
     }
 }
 
@@ -423,16 +550,61 @@ mod tests {
     }
 
     #[test]
-    fn asi_bayer_index_matches_the_table_the_three_drivers_carried() {
-        let legacy = |index: i32| match index {
-            0 => BayerPattern::Rggb,
-            1 => BayerPattern::Bggr,
-            2 => BayerPattern::Grbg,
-            3 => BayerPattern::Gbrg,
-            _ => BayerPattern::Rggb,
+    fn a_window_is_rounded_down_to_the_sdk_steps() {
+        let steps = WindowSteps {
+            start: 2,
+            width: 8,
+            height: 2,
         };
-        for index in [-1, 0, 1, 2, 3, 4, 99] {
-            assert_eq!(bayer_from_asi_index(index), legacy(index));
+        let asked = SubFrame {
+            start_x: 7,
+            start_y: 5,
+            width: 31,
+            height: 9,
+        };
+        let aligned = steps.align(&asked);
+        assert_eq!(
+            (
+                aligned.start_x,
+                aligned.start_y,
+                aligned.width,
+                aligned.height
+            ),
+            (6, 4, 24, 8)
+        );
+        let free = WindowSteps {
+            start: 1,
+            width: 1,
+            height: 1,
+        };
+        let kept = free.align(&asked);
+        assert_eq!(
+            (kept.start_x, kept.start_y, kept.width, kept.height),
+            (7, 5, 31, 9)
+        );
+    }
+
+    #[test]
+    fn a_square_bin_is_one_the_camera_lists_for_both_axes() {
+        assert_eq!(square_bin(2, 2, &[1, 2, 4]), Some(2));
+        assert_eq!(square_bin(2, 1, &[1, 2, 4]), None);
+        assert_eq!(square_bin(3, 3, &[1, 2, 4]), None);
+        assert_eq!(square_bin(1, 1, &[]), None);
+    }
+
+    #[test]
+    fn asi_bayer_index_names_four_orders_and_no_other() {
+        let named = [
+            BayerPattern::Rggb,
+            BayerPattern::Bggr,
+            BayerPattern::Grbg,
+            BayerPattern::Gbrg,
+        ];
+        for (index, pattern) in named.into_iter().enumerate() {
+            assert_eq!(bayer_from_asi_index(index as i32), Some(pattern));
+        }
+        for index in [-1, 4, 99] {
+            assert_eq!(bayer_from_asi_index(index), None);
         }
     }
 
@@ -502,16 +674,16 @@ mod tests {
     #[test]
     fn the_exposure_clock_runs_from_begin_to_end() {
         let mut core = CameraCore::new("native:test:0".into(), "Test".into());
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
         core.begin_exposure(30.0);
         assert_eq!(core.state, CameraState::Exposing);
-        let left = core.exposure_remaining().expect("an exposure is running");
+        let left = core.exposure_time_left().expect("an exposure is running");
         assert!(left > 29.0 && left <= 30.0, "{left}");
         core.begin_exposure(0.0);
-        assert_eq!(core.exposure_remaining(), Some(0.0));
+        assert_eq!(core.exposure_time_left(), Some(0.0));
         core.end_exposure();
         assert_eq!(core.state, CameraState::Idle);
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
         assert_eq!(core.exposure_duration, 0.0);
     }
 
@@ -534,11 +706,50 @@ mod tests {
         assert_eq!(core.readout_mode, None);
         assert_eq!((core.gain, core.offset), (0, 0));
         assert_eq!(core.cooler(), CoolerState::UNKNOWN);
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
     }
 
     #[test]
-    fn a_frame_takes_cached_state_unless_the_driver_sets_it() {
+    fn a_status_fills_what_the_cooler_read_did_not_get_from_the_last_command() {
+        let mut core = CameraCore::new("native:test:0".into(), "Test".into());
+        core.command_gain(120);
+        core.bin_x = 2;
+        core.bin_y = 2;
+        let no_cooler = core.status(CameraState::Idle, Some(20.0), None);
+        assert_eq!(
+            (
+                no_cooler.cooler_on,
+                no_cooler.target_temp,
+                no_cooler.cooler_power
+            ),
+            (Some(false), None, None)
+        );
+        assert_eq!((no_cooler.gain, no_cooler.offset), (Some(120), Some(0)));
+        assert_eq!((no_cooler.bin_x, no_cooler.bin_y), (2, 2));
+        assert_eq!(no_cooler.sensor_temp, Some(20.0));
+
+        let unread = core.status(CameraState::Exposing, None, Some(CoolerRead::default()));
+        assert_eq!((unread.cooler_on, unread.target_temp), (None, None));
+        assert_eq!(unread.state, CameraState::Exposing);
+
+        core.update_cooler(|cooler| {
+            cooler.enabled = Some(true);
+            cooler.target_c = Some(-10.0);
+        });
+        let read = CoolerRead {
+            enabled: Some(false),
+            target_c: None,
+            power: Some(37.0),
+        };
+        let status = core.status(CameraState::Idle, None, Some(read));
+        assert_eq!(
+            (status.cooler_on, status.target_temp, status.cooler_power),
+            (Some(false), Some(-10.0), Some(37.0))
+        );
+    }
+
+    #[test]
+    fn a_frame_takes_cached_state_unless_the_driver_read_it() {
         let mut core = CameraCore::new("native:test:0".into(), "Test".into());
         core.gain = 120;
         core.offset = 30;
@@ -552,9 +763,12 @@ mod tests {
             height: 8,
         });
         core.readout_mode = Some("High Gain Mode".into());
-        let mut image = core.frame(2, 1, vec![7, 9], 12, Some(BayerPattern::Grbg.into()));
-        image.metadata.gain = Some(121);
-        image.metadata.temperature = Some(-9.5);
+        let read = FrameRead {
+            gain: Some(121),
+            temperature: Some(-9.5),
+            ..FrameRead::default()
+        };
+        let image = core.frame(2, 1, vec![7, 9], 12, Some(BayerPattern::Grbg.into()), read);
         assert_eq!((image.width, image.height), (2, 1));
         assert_eq!(image.data, vec![7, 9]);
         assert_eq!(image.bits_per_pixel, 12);
@@ -581,7 +795,7 @@ mod mosaic_pattern_tests {
         let core = CameraCore::new("test".to_string(), "Mosaic camera".to_string());
         for letters in ["GBRG", "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG"] {
             let cfa = ColorFilterArray::parse(letters).unwrap();
-            let frame = core.frame(6, 6, vec![123; 36], 14, Some(cfa));
+            let frame = core.frame(6, 6, vec![123; 36], 14, Some(cfa), FrameRead::default());
             assert_eq!(frame.bayer_pattern, Some(cfa));
             assert_eq!(frame.bayer_pattern.unwrap().letters(), letters);
         }

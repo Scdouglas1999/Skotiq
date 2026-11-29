@@ -140,6 +140,57 @@ const ROWS: &[Row] = &[
     },
 ];
 
+/// The quirks each driver reads, by vendor and kind of device (`None`: read
+/// for the vendor as a whole, as the QHY scan does). A row for anything else
+/// would be ignored, so the database test refuses one.
+#[cfg(test)]
+const APPLIED: &[(Vendor, Option<DeviceKind>, &[QuirkKind])] = &[
+    (
+        Vendor::Zwo,
+        Some(DeviceKind::Camera),
+        &[
+            QuirkKind::SkipFirstTemperatureRead,
+            QuirkKind::DelayAfterConnect,
+        ],
+    ),
+    (
+        Vendor::Zwo,
+        Some(DeviceKind::FilterWheel),
+        &[QuirkKind::DelayAfterMove],
+    ),
+    (
+        Vendor::Zwo,
+        Some(DeviceKind::Focuser),
+        &[QuirkKind::FocuserStepSize],
+    ),
+    (Vendor::Qhy, None, &[QuirkKind::DiscoveryTimeout]),
+    (
+        Vendor::Qhy,
+        Some(DeviceKind::Camera),
+        &[QuirkKind::CoolerRange, QuirkKind::TemperatureDelay],
+    ),
+    (
+        Vendor::PlayerOne,
+        Some(DeviceKind::Camera),
+        &[QuirkKind::TemperatureDelay],
+    ),
+    (
+        Vendor::Svbony,
+        Some(DeviceKind::Camera),
+        &[QuirkKind::DelayAfterConnect],
+    ),
+    (
+        Vendor::Atik,
+        Some(DeviceKind::Camera),
+        &[QuirkKind::CoolerRange],
+    ),
+    (
+        Vendor::Touptek,
+        Some(DeviceKind::Camera),
+        &[QuirkKind::DelayAfterConnect],
+    ),
+];
+
 /// Every quirk of the device a driver describes with its vendor, its kind
 /// and the model name its SDK reports.
 pub fn quirks_for(vendor: &Vendor, kind: DeviceKind, model: &str) -> Vec<Quirk> {
@@ -160,6 +211,26 @@ pub fn get_quirks_for_vendor(vendor: &Vendor) -> Vec<Quirk> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A row only works when a driver reads that quirk for that vendor and
+    /// kind; a row for a vendor-wide read is read for any kind.
+    #[test]
+    fn every_row_is_read_by_a_driver() {
+        for row in ROWS {
+            for quirk in row.quirks {
+                let read = APPLIED.iter().any(|(vendor, kind, kinds)| {
+                    *vendor == row.vendor
+                        && (kind.is_none() || row.kind.is_none() || *kind == row.kind)
+                        && kinds.contains(&quirk.kind())
+                });
+                assert!(
+                    read,
+                    "no {:?} driver reads {:?} (row for {:?})",
+                    row.vendor, quirk, row.kind
+                );
+            }
+        }
+    }
 
     fn connect_delay(quirks: &[Quirk]) -> Option<u64> {
         quirks.iter().find_map(|q| match q {

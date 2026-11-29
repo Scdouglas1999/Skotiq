@@ -406,9 +406,6 @@ extern "C" fn image_failed(handle: ArtemisHandle) -> c_int {
 extern "C" fn camera_state(handle: ArtemisHandle) -> c_int {
     camera(handle, |_| CAMERA_IDLE).unwrap_or(CAMERA_ERROR)
 }
-extern "C" fn exposure_time_remaining(_handle: ArtemisHandle) -> c_float {
-    0.0
-}
 /// w and h are the binned image (the SDK example allocates w * h samples).
 extern "C" fn get_image_data(
     handle: ArtemisHandle,
@@ -714,7 +711,6 @@ fn sdk() -> AtikSdk {
         start_exposure,
         abort_exposure,
         image_ready,
-        exposure_time_remaining,
         get_image_data,
         image_buffer,
         set_cooling,

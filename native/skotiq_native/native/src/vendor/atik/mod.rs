@@ -3,10 +3,12 @@
 //! Native driver for Atik cameras and EFW filter wheels using the Atik
 //! (Artemis) SDK. Supports the Horizon, ACIS, Apx and CCD series.
 
-use crate::camera_core::{image_dimension, unpack_samples, CameraCore, SampleLayout, SdkHandle};
+use crate::camera_core::{
+    image_dimension, unpack_samples, CameraCore, CoolerRead, FrameRead, SampleLayout, SdkHandle,
+};
 use async_trait::async_trait;
 use skotiq_device::camera::{
-    CameraCapabilities, CameraState, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,
+    CameraCapabilities, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,
 };
 use skotiq_device::Vendor;
 use skotiq_device::{CameraDriver, DeviceDriver, DriverError, FilterWheelDriver};
@@ -47,7 +49,7 @@ mod sdk_loader_tests {
         );
         assert!(!required.contains(&"refresh_devices_count"));
         assert!(required.contains(&"device_count"));
-        assert_eq!(required.len(), 28);
+        assert_eq!(required.len(), 27);
     }
 }
 
@@ -84,7 +86,23 @@ mod colour_classification_tests {
         let colour = atik_sensor_colour(ARTEMIS_COLOUR_RGGB).expect("RGGB is determinate");
         assert_eq!(colour, AtikSensorColour::Rggb);
         assert!(colour.is_color());
-        assert_eq!(rggb_cell_at(0, 0), BayerPattern::Rggb);
+    }
+
+    /// The cell the driver names for an RGGB mosaic seen from (x, y) is the
+    /// one the table it carried named.
+    #[test]
+    fn an_rggb_offset_names_the_cell_the_atik_table_named() {
+        let table = |x: i64, y: i64| match (x.rem_euclid(2), y.rem_euclid(2)) {
+            (0, 0) => BayerPattern::Rggb,
+            (1, 0) => BayerPattern::Grbg,
+            (0, _) => BayerPattern::Gbrg,
+            _ => BayerPattern::Bggr,
+        };
+        for x in -3..=3 {
+            for y in -3..=3 {
+                assert_eq!(BayerPattern::Rggb.shifted(x, y), table(x, y), "({x}, {y})");
+            }
+        }
     }
 
     /// A colour type a future SDK adds is as undetermined as UNKNOWN for this

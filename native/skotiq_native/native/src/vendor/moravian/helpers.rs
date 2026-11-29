@@ -79,13 +79,7 @@ pub(crate) fn mirror_vertical_u16(buf: &mut [u16], width: usize, height: usize) 
 /// (`GBP_DEBAYER_X_ODD` / `_Y_ODD`, gxccd.h:249-252) shifts the RGGB cell by
 /// one column / row.
 pub(crate) fn delivered_bayer(x_odd: bool, y_odd: bool) -> BayerPattern {
-    shift_bayer(BayerPattern::Rggb, x_odd as u32, y_odd as u32)
-}
-
-/// The cell seen from a pixel `dx` columns right of and `dy` rows below one
-/// whose cell is `cell`.
-pub(crate) fn shift_bayer(cell: BayerPattern, dx: u32, dy: u32) -> BayerPattern {
-    cell.shifted(i64::from(dx), i64::from(dy))
+    BayerPattern::Rggb.shifted(i64::from(x_odd), i64::from(y_odd))
 }
 
 /// The cell at pixel (0, 0) of an unbinned frame as Skotiq hands it on (top
@@ -106,7 +100,7 @@ pub(crate) fn frame_bayer(
     } else {
         y
     };
-    shift_bayer(full_frame_cell, x, row)
+    full_frame_cell.shifted(i64::from(x), i64::from(row))
 }
 
 /// Bits that hold `max_pixel_value` (12 for 4095, 16 for 65535).

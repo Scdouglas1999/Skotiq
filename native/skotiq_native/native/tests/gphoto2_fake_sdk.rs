@@ -620,7 +620,6 @@ async fn a_timed_capture_leaves_the_caller_free_and_resets_a_sony_session() {
     );
     let status = sony.get_status().await.unwrap();
     assert_eq!(status.state, CameraState::Exposing);
-    assert!(status.exposure_remaining.unwrap() > 1.0);
     while !sony.is_exposure_complete().await.unwrap() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }

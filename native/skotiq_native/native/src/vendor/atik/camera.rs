@@ -83,6 +83,7 @@ impl AtikCamera {
         if self.core.connected {
             return Ok(());
         }
+        self.core.begin_connection();
         let (index, serial) =
             camera_index_now(sdk, self.device_index, self.serial_number.as_deref())?;
         // SAFETY: plain int argument; the result is null-checked below.
@@ -99,7 +100,7 @@ impl AtikCamera {
             Ok(()) => {
                 self.handle = SdkHandle(handle);
                 self.core.connected = true;
-                self.core.state = CameraState::Idle;
+                self.core.end_exposure();
                 Ok(())
             }
             Err(error) => {
@@ -258,7 +259,10 @@ impl AtikCamera {
             max_adu,
             bit_depth,
             color: cfa_offset.is_some(),
-            bayer_pattern: cfa_offset.map(|(x, y)| rggb_cell_at(x, y).into()),
+            // The SDK's "normal offset" of a colour camera moves the RGGB
+            // cell (INDI writes it as XBAYROFF/YBAYROFF over RGGB, NINA as
+            // BayerOffsetX/Y); an odd subframe origin moves it the same way.
+            bayer_pattern: cfa_offset.map(|(x, y)| BayerPattern::Rggb.shifted(x, y).into()),
             saturation_adu: None,
         };
         self.facts = AtikFacts {
@@ -335,7 +339,7 @@ impl AtikCamera {
         }
         self.handle = SdkHandle(std::ptr::null_mut());
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         tracing::info!("Disconnected from Atik camera: {}", self.core.name);
         Ok(())
     }

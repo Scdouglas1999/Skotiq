@@ -54,8 +54,6 @@ pub(crate) type ArtemisAbortExposure = unsafe extern "C" fn(handle: ArtemisHandl
 pub(crate) type ArtemisImageReady = unsafe extern "C" fn(handle: ArtemisHandle) -> c_int;
 pub(crate) type ArtemisImageFailed = unsafe extern "C" fn(handle: ArtemisHandle) -> c_int;
 pub(crate) type ArtemisCameraState = unsafe extern "C" fn(handle: ArtemisHandle) -> c_int;
-pub(crate) type ArtemisExposureTimeRemaining =
-    unsafe extern "C" fn(handle: ArtemisHandle) -> c_float;
 pub(crate) type ArtemisGetImageData = unsafe extern "C" fn(
     handle: ArtemisHandle,
     x: *mut c_int,
@@ -162,7 +160,6 @@ crate::load_vendor_sdk! {
         start_exposure: b"ArtemisStartExposure\0" => ArtemisStartExposure,
         abort_exposure: b"ArtemisAbortExposure\0" => ArtemisAbortExposure,
         image_ready: b"ArtemisImageReady\0" => ArtemisImageReady,
-        exposure_time_remaining: b"ArtemisExposureTimeRemaining\0" => ArtemisExposureTimeRemaining,
         get_image_data: b"ArtemisGetImageData\0" => ArtemisGetImageData,
         image_buffer: b"ArtemisImageBuffer\0" => ArtemisImageBuffer,
         set_cooling: b"ArtemisSetCooling\0" => ArtemisSetCooling,

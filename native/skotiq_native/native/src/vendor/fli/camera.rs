@@ -213,6 +213,7 @@ impl DeviceDriver for FliCamera {
         }
 
         let sdk = FliSdk::lock().await?;
+        self.core.begin_connection();
         let (handle, filename) = open_device(&sdk, &self.device_path, FliDeviceType::Camera)?;
         self.handle = handle;
         if let Err(error) = self.configure(&sdk) {
@@ -221,7 +222,7 @@ impl DeviceDriver for FliCamera {
         }
 
         self.core.connected = true;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
 
         tracing::info!(
             "Connected to FLI camera {} at '{}' ({}x{}, {} x {} um pixels, serial {:?})",
@@ -253,7 +254,7 @@ impl DeviceDriver for FliCamera {
 
         self.handle = FLI_INVALID_DEVICE;
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
 
         tracing::info!("Disconnected from FLI camera: {}", self.core.name);
 

@@ -53,13 +53,9 @@ impl Record {
     }
 }
 
-/// `exposure_remaining` depends on the wall clock; keep only whether it is reported.
 fn status_text(status: Result<CameraStatus, DriverError>) -> String {
     match status {
-        Ok(mut status) => {
-            let remaining = status.exposure_remaining.take().is_some();
-            format!("Ok({:?}) exposure_remaining_reported={}", status, remaining)
-        }
+        Ok(status) => format!("Ok({:?})", status),
         Err(error) => format!("Err({:?})", error),
     }
 }

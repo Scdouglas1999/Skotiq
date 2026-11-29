@@ -1964,6 +1964,27 @@ mod fake_sdk_contract {
         restore_env_var("SK_FUJIFILM_RELEASE_ERROR", old_release_error);
     }
 
+    /// The SDK's settle pauses in connect are runtime sleeps: on a paused
+    /// clock they advance it instead of blocking the thread that runs every
+    /// other task.
+    #[tokio::test(start_paused = true)]
+    #[ignore = "software-only fake SDK contract; run explicitly from compatibility matrix"]
+    async fn test_fujifilm_fake_sdk_connect_waits_on_the_runtime_clock() {
+        let _fake = fujifilm_fake_sdk().await;
+        let devices = fujifilm::discover_devices()
+            .await
+            .expect("Fujifilm discovery");
+        let mut camera = fujifilm::FujifilmCamera::new(&devices[0]);
+        let start = tokio::time::Instant::now();
+        camera.connect().await.expect("Fujifilm connect");
+        assert!(
+            start.elapsed() >= std::time::Duration::from_millis(100),
+            "connect waited {:?} on the runtime clock",
+            start.elapsed()
+        );
+        camera.disconnect().await.expect("Fujifilm disconnect");
+    }
+
     #[tokio::test]
     #[ignore = "software-only fake SDK contract; run explicitly from compatibility matrix"]
     async fn test_fujifilm_fake_sdk_live_view_runs_while_previews_are_asked_for() {

@@ -293,11 +293,7 @@ mod sdk_contract {
             .unwrap();
         assert!(!cam.is_exposure_complete().await.unwrap());
         let status = cam.get_status().await.unwrap();
-        assert_eq!(status.state, CameraState::Exposing);
-        assert!(
-            status.exposure_remaining.is_some_and(|left| left > 0.3),
-            "{status:?}"
-        );
+        assert_eq!(status.state, CameraState::Exposing, "{status:?}");
         while !cam.is_exposure_complete().await.unwrap() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }

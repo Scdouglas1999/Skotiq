@@ -189,7 +189,7 @@ impl AtikCamera {
         self.frame_bayer = self
             .facts
             .cfa_offset
-            .map(|(dx, dy)| rggb_cell_at(dx + i64::from(x), dy + i64::from(y)));
+            .map(|(dx, dy)| BayerPattern::Rggb.shifted(dx + i64::from(x), dy + i64::from(y)));
         Ok(())
     }
 
@@ -213,14 +213,14 @@ impl AtikCamera {
         if let Some(failed) = sdk.image_failed {
             // SAFETY: the handle is open and the lock is held.
             if unsafe { failed(handle) } != 0 {
-                self.core.state = CameraState::Error;
+                self.core.exposure_failed();
                 return Err(DriverError::SdkError(format!(
                     "Atik camera '{}' reported that the image download failed",
                     self.core.name
                 )));
             }
         }
-        self.core.state = CameraState::Downloading;
+        self.core.begin_readout();
 
         let (mut x, mut y, mut w, mut h, mut bin_x, mut bin_y) = (0, 0, 0, 0, 0, 0);
         // SAFETY: all six out-pointers are valid.
@@ -230,13 +230,13 @@ impl AtikCamera {
             )
         };
         if let Err(error) = check_artemis_error(result, "read the image size") {
-            self.core.state = CameraState::Error;
+            self.core.exposure_failed();
             return Err(error);
         }
         let width = image_dimension("Atik", "width", usize::try_from(w).unwrap_or(0))?;
         let height = image_dimension("Atik", "height", usize::try_from(h).unwrap_or(0))?;
         if width == 0 || height == 0 {
-            self.core.state = CameraState::Error;
+            self.core.exposure_failed();
             return Err(DriverError::SdkError(format!(
                 "Atik camera '{}' reported a {}x{} image",
                 self.core.name, w, h
@@ -246,7 +246,7 @@ impl AtikCamera {
         // SAFETY: the handle is open and the lock is held; null-checked below.
         let buffer = unsafe { (sdk.image_buffer)(handle) };
         if buffer.is_null() {
-            self.core.state = CameraState::Error;
+            self.core.exposure_failed();
             return Err(DriverError::SdkError(format!(
                 "Atik camera '{}' finished the exposure but has no image",
                 self.core.name
@@ -260,48 +260,36 @@ impl AtikCamera {
         let data = unpack_samples(bytes, SampleLayout::U16Little);
 
         let temperature = sensor_temperature(sdk, handle);
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         let mut image = self.core.frame(
             width,
             height,
             data,
             self.core.sensor_info.bit_depth,
             self.frame_bayer.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
         image.metadata.bin_x = bin_x;
         image.metadata.bin_y = bin_y;
-        image.metadata.temperature = temperature;
         Ok(image)
     }
 
     pub(crate) fn status(&self, sdk: &AtikSdk) -> Result<CameraStatus, DriverError> {
         self.require_present(sdk)?;
         let handle = self.handle();
-        let cooling = self
-            .facts
-            .has_cooling
-            .then(|| cooling_info(sdk, handle))
-            .flatten();
-        let exposure_remaining = (self.core.state == CameraState::Exposing).then(|| {
-            // SAFETY: the handle is open and the lock is held.
-            f64::from(unsafe { (sdk.exposure_time_remaining)(handle) })
+        let cooler = self.facts.has_cooling.then(|| {
+            let cooling = cooling_info(sdk, handle);
+            CoolerRead {
+                enabled: cooling.map(|c| c.is_cooling()),
+                target_c: cooling.map(|c| c.setpoint_c()),
+                power: cooling.and_then(|c| c.power_percent()),
+            }
         });
-        Ok(CameraStatus {
-            state: self.core.state,
-            sensor_temp: sensor_temperature(sdk, handle),
-            cooler_power: cooling.and_then(|c| c.power_percent()),
-            target_temp: cooling.map(|c| c.setpoint_c()),
-            cooler_on: if self.facts.has_cooling {
-                cooling.map_or(self.core.cooler().enabled, |c| Some(c.is_cooling()))
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining,
-        })
+        let sensor_temp = sensor_temperature(sdk, handle);
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 }
 
@@ -353,7 +341,7 @@ impl CameraDriver for AtikCamera {
         // SAFETY: the handle is open and the lock is held.
         let result = unsafe { (sdk.abort_exposure)(self.handle()) };
         check_artemis_error(result, "abort the exposure")?;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         Ok(())
     }
 

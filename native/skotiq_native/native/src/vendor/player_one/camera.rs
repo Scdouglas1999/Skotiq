@@ -63,7 +63,9 @@ fn player_one_sensor_info(info: &POACameraProperties) -> SensorInfo {
         bit_depth: u32::try_from(info.bit_depth).unwrap_or(0),
         color: info.is_color_camera != 0,
         bayer_pattern: (info.is_color_camera != 0)
-            .then(|| bayer_from_asi_index(info.bayer_pattern).into()),
+            .then(|| bayer_from_asi_index(info.bayer_pattern))
+            .flatten()
+            .map(Into::into),
         saturation_adu: None,
     }
 }
@@ -116,17 +118,23 @@ pub(crate) fn roi_for(
     let fits = u64::from(sf.start_x) + u64::from(sf.width) <= max_width.max(0) as u64
         && u64::from(sf.start_y) + u64::from(sf.height) <= max_height.max(0) as u64;
     let to_int = |v: u32| c_int::try_from(v).ok();
+    let aligned = WindowSteps {
+        start: 2,
+        width: 4,
+        height: 2,
+    }
+    .align(sf);
     let roi = match (
-        to_int(sf.start_x),
-        to_int(sf.start_y),
-        to_int(sf.width),
-        to_int(sf.height),
+        to_int(aligned.start_x),
+        to_int(aligned.start_y),
+        to_int(aligned.width),
+        to_int(aligned.height),
     ) {
         (Some(x), Some(y), Some(width), Some(height)) if fits => Roi {
-            x: x & !1,
-            y: y & !1,
-            width: width & !3,
-            height: height & !1,
+            x,
+            y,
+            width,
+            height,
         },
         _ => {
             return Err(DriverError::InvalidParameter(format!(
@@ -230,8 +238,8 @@ impl PlayerOneCamera {
         let info = self.camera_info.as_ref().ok_or(DriverError::NotConnected)?;
         let bins = listed_bins(info);
         let listed = if bins.is_empty() { vec![1] } else { bins };
-        if bin_x == bin_y && listed.contains(&bin_x) {
-            return Ok(bin_x);
+        if let Some(bin) = square_bin(bin_x, bin_y, &listed) {
+            return Ok(bin);
         }
         let names: Vec<String> = listed.iter().map(|b| format!("{b}x{b}")).collect();
         Err(DriverError::InvalidParameter(format!(

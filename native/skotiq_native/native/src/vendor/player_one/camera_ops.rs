@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `PlayerOneCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for PlayerOneCamera {
@@ -27,6 +27,7 @@ impl DeviceDriver for PlayerOneCamera {
 
     async fn connect(&mut self) -> Result<(), DriverError> {
         let sdk = PoaSdk::lock().await?;
+        self.core.begin_connection();
         self.find_in_scan(&sdk)?;
 
         // SAFETY: the scan above listed `self.camera_id`; POAOpenCamera takes it by value.
@@ -141,12 +142,8 @@ impl CameraDriver for PlayerOneCamera {
         check_open_poa_error(result, "GetCameraState")?;
 
         // POACameraState (PlayerOneCamera.h): 0=STATE_CLOSED, 1=STATE_OPENED
-        // (opened, NOT exposing = idle/ready), 2=STATE_EXPOSING. The previous
-        // mapping used ZWO's ASIGetExpStatus codes (0=Idle,1=Exposing,2=
-        // Downloading), so a connected idle camera (OPENED=1) was reported
-        // "Exposing" and true Idle was never reported while connected — hanging
-        // any automation gate that polls for state==Idle. Frame-ready is tracked
-        // separately via POAImageReady, so this need not report Downloading.
+        // (opened, NOT exposing = idle/ready), 2=STATE_EXPOSING. Frame-ready
+        // is POAImageReady, so this does not report Downloading.
         let state = match camera_state {
             0 => CameraState::Idle,     // STATE_CLOSED (not exposing)
             1 => CameraState::Idle,     // STATE_OPENED (idle, ready)
@@ -163,31 +160,18 @@ impl CameraDriver for PlayerOneCamera {
             .get_control_float(&sdk, POAConfig::POA_TEMPERATURE)
             .ok();
 
-        let has_cooler = self.core.capabilities.can_cool;
-
-        let cooler_power = if has_cooler {
-            self.get_control_int(&sdk, POAConfig::POA_COOLER_POWER)
-                .ok()
-                .map(|v| v as f64)
-        } else {
-            None
-        };
-
         // The camera's `POA_COOLER` / `POA_TARGET_TEMP` registers, kept in the
-        // core; when a read fails, the last read-back or command answers, and
-        // with neither the state is unknown. Cameras without a cooler report
-        // it off with no set-point.
-        let (cooler_on, target_temp) = if has_cooler {
-            let cached = self.core.cooler();
-
+        // core so later `&self` reads converge on the camera's own values.
+        let cooler = self.core.capabilities.can_cool.then(|| {
+            let power = self
+                .get_control_int(&sdk, POAConfig::POA_COOLER_POWER)
+                .ok()
+                .map(|v| v as f64);
             let live_enabled = self.get_control_bool(&sdk, POAConfig::POA_COOLER).ok();
             let live_target_c = self
                 .get_control_int(&sdk, POAConfig::POA_TARGET_TEMP)
                 .ok()
                 .map(|v| v as f64);
-
-            // Refresh cached state with whatever the SDK gave us so subsequent
-            // `&self` reads converge on the device's truth.
             if live_enabled.is_some() || live_target_c.is_some() {
                 self.core.update_cooler(|cooler| {
                     if live_enabled.is_some() {
@@ -198,21 +182,14 @@ impl CameraDriver for PlayerOneCamera {
                     }
                 });
             }
-
-            (
-                live_enabled.or(cached.enabled),
-                live_target_c.or(cached.target_c),
-            )
-        } else {
-            (Some(false), None)
-        };
+            CoolerRead {
+                enabled: live_enabled,
+                target_c: live_target_c,
+                power,
+            }
+        });
 
         Ok(CameraStatus {
-            state,
-            sensor_temp,
-            target_temp,
-            cooler_on,
-            cooler_power,
             // get_control_int returns c_long (i64 on Linux); CameraStatus stores i32.
             // A failed poll reports the last value this driver applied, not 0 — the
             // same rule the frame metadata follows in download_image.
@@ -226,9 +203,7 @@ impl CameraDriver for PlayerOneCamera {
                     .map(|v| v as i32)
                     .unwrap_or(self.core.offset),
             ),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining: None, // Not directly available from POA SDK
+            ..self.core.status(state, sensor_temp, cooler)
         })
     }
 
@@ -282,7 +257,7 @@ impl CameraDriver for PlayerOneCamera {
         let result = unsafe { (sdk.start_exposure)(self.camera_id, POA_TRUE) };
         check_open_poa_error(result, "StartExposure")?;
 
-        self.core.exposure_duration = seconds;
+        self.core.begin_exposure(seconds);
 
         tracing::info!("Started {}s exposure", seconds);
         Ok(())
@@ -296,6 +271,7 @@ impl CameraDriver for PlayerOneCamera {
         // SAFETY: the connection was checked at entry; POAStopExposure takes the camera ID by value.
         let result = unsafe { (sdk.stop_exposure)(self.camera_id) };
         check_open_poa_error(result, "StopExposure")?;
+        self.core.end_exposure();
 
         tracing::info!("Aborted exposure");
         Ok(())
@@ -372,7 +348,7 @@ impl CameraDriver for PlayerOneCamera {
         let gain = match self.get_control_int(&sdk, POAConfig::POA_GAIN) {
             Ok(value) => {
                 self.core.gain = value as i32;
-                self.core.gain
+                Some(self.core.gain)
             }
             Err(e) => {
                 tracing::warn!(
@@ -381,13 +357,13 @@ impl CameraDriver for PlayerOneCamera {
                     e,
                     self.core.gain
                 );
-                self.core.gain
+                None
             }
         };
         let offset = match self.get_control_int(&sdk, POAConfig::POA_OFFSET) {
             Ok(value) => {
                 self.core.offset = value as i32;
-                self.core.offset
+                Some(self.core.offset)
             }
             Err(e) => {
                 tracing::warn!(
@@ -396,7 +372,7 @@ impl CameraDriver for PlayerOneCamera {
                     e,
                     self.core.offset
                 );
-                self.core.offset
+                None
             }
         };
         let temperature = self
@@ -421,9 +397,9 @@ impl CameraDriver for PlayerOneCamera {
 
         // With POA_MONO_BIN on, a color camera bins neighbouring pixels and the
         // binned frame has no Bayer pattern (PlayerOneCamera.h).
-        let bayer_pattern = self.core.sensor_info.bayer_pattern.filter(|_| {
-            self.core.bin_x == 1
-                || !self
+        let cells_merged = self.core.sensor_info.bayer_pattern.is_some_and(|_| {
+            self.core.bin_x != 1
+                && self
                     .get_control_bool(&sdk, POAConfig::POA_MONO_BIN)
                     .unwrap_or(false)
         });
@@ -434,16 +410,19 @@ impl CameraDriver for PlayerOneCamera {
             .and_then(|info| u32::try_from(info.bit_depth).ok())
             .filter(|bits| (1..=32).contains(bits))
             .unwrap_or(if bytes_per_pixel == 2 { 16 } else { 8 });
+        self.core.end_exposure();
         let mut image = self.core.frame(
             roi_dimension("Player One", "width", width)?,
             roi_dimension("Player One", "height", height)?,
             data,
             bits_per_pixel,
-            bayer_pattern,
+            self.core.frame_pattern(cells_merged),
+            FrameRead {
+                gain,
+                offset,
+                temperature,
+            },
         );
-        image.metadata.gain = Some(gain);
-        image.metadata.offset = Some(offset);
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_features;
         Ok(image)
     }

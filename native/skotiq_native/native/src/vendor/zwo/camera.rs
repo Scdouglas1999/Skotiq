@@ -174,7 +174,10 @@ impl ZwoCamera {
             max_adu: raw16_container_max_adu(bit_depth),
             bit_depth,
             color,
-            bayer_pattern: color.then(|| bayer_from_asi_index(info.bayer_pattern).into()),
+            bayer_pattern: color
+                .then(|| bayer_from_asi_index(info.bayer_pattern))
+                .flatten()
+                .map(Into::into),
             saturation_adu: None,
         };
     }
@@ -668,7 +671,7 @@ impl ZwoCamera {
     /// (`FrameRoi::within`), so the start never moves the pattern.
     pub(crate) fn delivered_bayer_pattern(&self, sdk: &AsiSdk) -> Option<BayerPattern> {
         let info = self.camera_info.as_ref().filter(|i| i.is_color_cam != 0)?;
-        let sensor = bayer_from_asi_index(info.bayer_pattern);
+        let sensor = bayer_from_asi_index(info.bayer_pattern)?;
         let read = |control| {
             let value = match self.get_control(sdk, control) {
                 Ok(value) => Ok(value),

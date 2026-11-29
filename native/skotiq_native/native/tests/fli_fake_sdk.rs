@@ -24,11 +24,12 @@ fn fli_drivers_against_the_fake_sdk() {
 /// The tests share the fake's state and its environment switches.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-const SWITCHES: [&str; 4] = [
+const SWITCHES: [&str; 5] = [
     "SK_FLI_KERNEL_NAMES",
     "SK_FLI_STATUS_UNKNOWN",
     "SK_FLI_GRAB_ERROR",
     "SK_FLI_UNPLUGGED",
+    "SK_FLI_NO_THERMOMETER",
 ];
 
 fn switches(on: &[&str]) {
@@ -371,6 +372,25 @@ async fn a_cooler_libfli_cannot_read_is_unknown_until_set() {
     camera.set_cooler(false, None).await.unwrap();
     assert_eq!(camera.get_status().await.unwrap().cooler_on, Some(false));
     camera.disconnect().await.unwrap();
+}
+
+/// A camera whose thermometer does not answer has no cooler to report,
+/// even after a cooler command libfli accepted.
+#[tokio::test]
+#[ignore = "run by fli_drivers_against_the_fake_sdk"]
+async fn a_camera_without_a_cooler_reports_none() {
+    let _guard = SERIAL.lock().await;
+    switches(&["SK_FLI_NO_THERMOMETER"]);
+    let mut camera = connected_camera().await;
+    assert!(!camera.capabilities().can_cool);
+    let _ = camera.set_cooler(true, Some(-15.0)).await;
+    let status = camera.get_status().await.unwrap();
+    assert_eq!(
+        (status.cooler_on, status.target_temp, status.cooler_power),
+        (Some(false), None, None)
+    );
+    camera.disconnect().await.unwrap();
+    switches(&[]);
 }
 
 /// A focuser target outside its travel is refused before it is sent.

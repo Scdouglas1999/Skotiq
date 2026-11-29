@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `QhyCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout, SdkHandle};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout, SdkHandle};
 
 /// `ControlQHYCCDShutter` states (qhyccdstruct.h). Lights and flats leave the
 /// shutter to the camera ("free"), as INDI does.
@@ -65,7 +65,7 @@ impl DeviceDriver for QhyCamera {
         let lock = QhySdk::slot().lock_before_load().await;
         if let Some(handle) = self.handle.take() {
             if let Ok(sdk) = lock.table() {
-                if self.core.exposure_started_at.is_some() {
+                if self.core.exposure_started_at().is_some() {
                     self.core.end_exposure();
                     // The wheel on this camera may keep the session open, so
                     // CloseQHYCCD may not run; end the exposure here.
@@ -90,28 +90,17 @@ impl CameraDriver for QhyCamera {
     async fn get_status(&self) -> Result<CameraStatus, DriverError> {
         self.core.require_connected()?;
         let sdk = self.sdk().await?;
-        let (state, exposure_remaining) = match self.core.exposure_remaining() {
-            Some(left) if left > 0.0 => (CameraState::Exposing, Some(left)),
-            Some(_) => (CameraState::Reading, Some(0.0)),
-            None => (CameraState::Idle, None),
+        let state = match self.core.exposure_time_left() {
+            Some(left) if left > 0.0 => CameraState::Exposing,
+            Some(_) => CameraState::Reading,
+            None => CameraState::Idle,
         };
-        let cooler = self.core.cooler();
-        Ok(CameraStatus {
-            state,
-            sensor_temp: self.temperature(&sdk),
-            target_temp: cooler.target_c,
-            cooler_on: if self.core.capabilities.can_cool {
-                cooler.enabled
-            } else {
-                Some(false)
-            },
-            cooler_power: self.cooler_power(&sdk),
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining,
-        })
+        let sensor_temp = self.temperature(&sdk);
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            power: self.cooler_power(&sdk),
+            ..CoolerRead::default()
+        });
+        Ok(self.core.status(state, sensor_temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
@@ -139,7 +128,7 @@ impl CameraDriver for QhyCamera {
 
         let sdk = self.sdk().await?;
         let handle = self.connected_handle()?;
-        if self.core.exposure_started_at.is_some() {
+        if self.core.exposure_started_at().is_some() {
             self.core.end_exposure();
             // A frame that was started and never read nor aborted would make
             // the SDK refuse the new one.
@@ -231,13 +220,13 @@ impl CameraDriver for QhyCamera {
         self.connected_handle()?;
         Ok(self
             .core
-            .exposure_remaining()
+            .exposure_time_left()
             .is_none_or(|left| self.read_directly || left <= 0.0))
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
         self.connected_handle()?;
-        if self.core.exposure_started_at.is_none() {
+        if self.core.exposure_started_at().is_none() {
             return Err(DriverError::InvalidParameter(format!(
                 "QHY camera {} has no exposure to read",
                 self.camera_id
@@ -344,8 +333,11 @@ impl CameraDriver for QhyCamera {
                 self.core.subframe.as_ref(),
             )
             .map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_data;
         Ok(image)
     }

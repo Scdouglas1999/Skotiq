@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` / `Drop` implementations for `TouptekCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 /// What connect negotiated with the camera before the stream started.
 struct StreamSetup {
@@ -232,6 +232,7 @@ impl DeviceDriver for TouptekCamera {
         }
 
         get_sdk_for_brand(&self.brand)?;
+        self.core.begin_connection();
 
         let brand = self.brand.clone();
         let device_index = self.device_index;
@@ -462,7 +463,7 @@ impl DeviceDriver for TouptekCamera {
         }
 
         self.core.connected = true;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
 
         tracing::info!(
             "Connected to Touptek camera: {} ({}x{}, {}-bit{})",
@@ -510,8 +511,7 @@ impl DeviceDriver for TouptekCamera {
 
         self.handle = SdkHandle(std::ptr::null_mut());
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
         self.bytes_per_sample = 0;
 
         tracing::info!("Disconnected from Touptek camera: {}", self.core.name);
@@ -605,36 +605,15 @@ impl CameraDriver for TouptekCamera {
         // thermometer, a cooler and a black level are model options.
         let gain = self.read_gain_locked(&lock, handle)?;
         let sensor_temp = self.read_temperature_locked(&lock, handle)?;
-        let (cooler_on, cooler_power) = if self.core.capabilities.can_cool {
-            (
-                self.refresh_cooler_locked(&lock, handle),
-                self.cooler_power_locked(&lock, handle),
-            )
-        } else {
-            (Some(false), None)
-        };
-
-        let exposure_remaining = if self.core.state == CameraState::Exposing {
-            self.core.exposure_remaining()
-        } else {
-            None
-        };
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            enabled: self.refresh_cooler_locked(&lock, handle),
+            power: self.cooler_power_locked(&lock, handle),
+            ..CoolerRead::default()
+        });
 
         Ok(CameraStatus {
-            state: self.core.state,
-            sensor_temp,
-            cooler_power,
-            target_temp: if self.core.capabilities.can_cool {
-                self.core.cooler().target_c
-            } else {
-                None
-            },
-            cooler_on,
             gain: Some(gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-            exposure_remaining,
+            ..self.core.status(self.core.state(), sensor_temp, cooler)
         })
     }
 
@@ -716,9 +695,7 @@ impl CameraDriver for TouptekCamera {
             Ok(())
         })?;
 
-        self.core.exposure_duration = params.duration_secs;
-        self.core.exposure_started_at = Some(std::time::Instant::now());
-        self.core.state = CameraState::Exposing;
+        self.core.begin_exposure(params.duration_secs);
 
         Ok(())
     }
@@ -749,8 +726,7 @@ impl CameraDriver for TouptekCamera {
             es.clear_exposure();
         }
 
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
         tracing::info!("Aborted exposure on Touptek camera '{}'", self.core.name);
         Ok(())
     }
@@ -762,7 +738,7 @@ impl CameraDriver for TouptekCamera {
         // `image_ready` on EVENT_IMAGE and records EVENT_ERROR/NOFRAMETIMEOUT/DISCONNECTED.
         // We poll the atomics WITHOUT holding the Touptek SDK lock so unrelated SDK calls aren't
         // blocked for the whole exposure. Timeout = exposure + margin (>= the SDK frame timeout).
-        let timeout_secs = self.core.exposure_duration * 1.1 + 5.0;
+        let timeout_secs = self.core.exposure_duration() * 1.1 + 5.0;
         let poll_start = std::time::Instant::now();
         loop {
             let es = self.event_state.as_ref().ok_or_else(|| {
@@ -771,31 +747,27 @@ impl CameraDriver for TouptekCamera {
                 )
             })?;
             if es.disconnected.load(Ordering::SeqCst) {
-                self.core.state = CameraState::Idle;
-                self.core.exposure_started_at = None;
+                self.core.end_exposure();
                 return Err(DriverError::Disconnected);
             }
             match es.fault.load(Ordering::SeqCst) {
                 0 => {}
                 OGMACAM_EVENT_NOFRAMETIMEOUT => {
-                    self.core.state = CameraState::Idle;
-                    self.core.exposure_started_at = None;
+                    self.core.end_exposure();
                     return Err(DriverError::Timeout(format!(
                         "{} reported that no frame arrived from the sensor",
                         self.core.name
                     )));
                 }
                 OGMACAM_EVENT_TRIGGERFAIL => {
-                    self.core.state = CameraState::Idle;
-                    self.core.exposure_started_at = None;
+                    self.core.end_exposure();
                     return Err(DriverError::SdkError(format!(
                         "{} could not read out the frame (bad frame data or a timeout); check its USB cable and power",
                         self.core.name
                     )));
                 }
                 _ => {
-                    self.core.state = CameraState::Idle;
-                    self.core.exposure_started_at = None;
+                    self.core.end_exposure();
                     return Err(DriverError::SdkError(format!(
                         "{} reported an error during the exposure; check its USB cable and power",
                         self.core.name
@@ -811,8 +783,7 @@ impl CameraDriver for TouptekCamera {
                 return Err(self.core.read_given_up());
             }
             if poll_start.elapsed().as_secs_f64() > timeout_secs {
-                self.core.state = CameraState::Idle;
-                self.core.exposure_started_at = None;
+                self.core.end_exposure();
                 return Err(DriverError::Timeout(format!(
                     "Touptek camera '{}' did not deliver a frame within {:.1}s",
                     self.core.name, timeout_secs
@@ -926,8 +897,7 @@ impl CameraDriver for TouptekCamera {
             flip_rows(&mut data, info.width as usize);
         }
 
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
 
         // What the camera did for this frame: the frame info when the model fills it,
         // else the camera's current setting.
@@ -935,7 +905,7 @@ impl CameraDriver for TouptekCamera {
             if (info.flag & OGMACAM_FRAMEINFO_FLAG_EXPOTIME) != 0 && info.expotime > 0 {
                 f64::from(info.expotime) / 1_000_000.0
             } else {
-                self.core.exposure_duration
+                self.core.exposure_duration()
             };
         let gain = if (info.flag & OGMACAM_FRAMEINFO_FLAG_EXPOGAIN) != 0 {
             i32::from(info.expogain)
@@ -962,12 +932,14 @@ impl CameraDriver for TouptekCamera {
             info.height,
             data,
             self.core.sensor_info.bit_depth,
-            self.core.sensor_info.bayer_pattern,
+            self.core.frame_pattern(false),
+            FrameRead {
+                gain: Some(gain),
+                offset: Some(offset),
+                temperature,
+            },
         );
         image.metadata.exposure_time = exposure_time;
-        image.metadata.gain = Some(gain);
-        image.metadata.offset = Some(offset);
-        image.metadata.temperature = temperature;
         Ok(image)
     }
 
@@ -984,7 +956,7 @@ impl CameraDriver for TouptekCamera {
                 return Ok(true);
             }
         }
-        Ok(self.core.state != CameraState::Exposing)
+        Ok(self.core.state() != CameraState::Exposing)
     }
 
     async fn set_cooler(
@@ -1150,14 +1122,21 @@ impl CameraDriver for TouptekCamera {
             return Err(DriverError::NotSupported);
         }
 
+        // The SDK bins both axes alike.
+        if bin_x != bin_y {
+            return Err(DriverError::InvalidParameter(format!(
+                "{} bins both axes alike; bin {bin_x}x{bin_y} was requested",
+                self.core.name
+            )));
+        }
+        let bin_mode = bin_x;
+
         let brand = self.brand.clone();
 
         let lock = self.sdk_lock().await;
 
         let handle = self.handle.0;
 
-        // The SDK bins square only; the larger factor is the one applied.
-        let bin_mode = bin_x.max(bin_y);
         let name = self.core.name.clone();
         let max_bx = self.core.capabilities.max_bin_x;
         let max_by = self.core.capabilities.max_bin_y;

@@ -214,9 +214,6 @@ mod vendor_model {
         );
         let status = camera.get_status().await.unwrap();
         assert_eq!(status.state, CameraState::Exposing);
-        assert!(status
-            .exposure_remaining
-            .is_some_and(|r| r > 0.0 && r <= 0.4));
         tokio::time::sleep(Duration::from_millis(450)).await;
         assert!(camera.is_exposure_complete().await.unwrap());
         let frame = camera.download_image().await.unwrap();
