@@ -93,11 +93,7 @@ pub struct GPhoto2Camera {
     /// is never deleted by this driver's cleanup; none of them stops an
     /// exposure or a reconnect.
     pub(crate) retained: Vec<Retained>,
-    /// What the user is to be told; see `CameraDriver::take_notices`.
-    pub(crate) notices: Vec<skotiq_device::DriverNotice>,
-    /// The body refused to open its shutter for bulb on this connection, so
-    /// later exposures go straight to a timed speed.
-    pub(crate) bulb_refused: bool,
+    pub(crate) bulb: crate::dslr::BulbFallback,
     pub(crate) last_probe: std::sync::Mutex<Option<Instant>>,
 }
 
@@ -348,8 +344,7 @@ impl GPhoto2Camera {
             raw_format: None,
             exposure: ExposureState::Idle,
             retained: Vec::new(),
-            notices: Vec::new(),
-            bulb_refused: false,
+            bulb: crate::dslr::BulbFallback::default(),
             last_probe: std::sync::Mutex::new(None),
         }
     }

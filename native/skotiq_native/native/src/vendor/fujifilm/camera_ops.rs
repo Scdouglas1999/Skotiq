@@ -162,8 +162,7 @@ impl DeviceDriver for FujifilmCamera {
         session::leave(&sdk, &session);
         self.core.end_exposure();
         self.is_bulb_mode = false;
-        // The next connection asks the body for bulb again.
-        self.bulb_refused = false;
+        self.bulb.reset();
 
         tracing::info!("Disconnected from Fujifilm {}", self.core.name);
 
@@ -289,7 +288,7 @@ impl FujifilmCamera {
 #[async_trait]
 impl CameraDriver for FujifilmCamera {
     fn take_notices(&mut self) -> Vec<skotiq_device::DriverNotice> {
-        std::mem::take(&mut self.notices)
+        self.bulb.take_notices()
     }
 
     fn capabilities(&self) -> CameraCapabilities {
@@ -347,45 +346,32 @@ impl CameraDriver for FujifilmCamera {
         let (code, seconds) = match shutter {
             Shutter::Timed { code, seconds } => (code as c_long, seconds),
             Shutter::Bulb { seconds: requested } => {
-                // A body that refused bulb on this connection is not asked
-                // again: what bulb would have made is made with the nearest
-                // timed speed, and the frame records that speed.
-                let refusal = if self.bulb_refused {
-                    None
-                } else {
-                    match self.start_bulb_exposure(&sdk, requested).await {
-                        Ok(()) => return Ok(()),
-                        // A camera that has gone is not one that refused bulb.
-                        Err(gone @ (DriverError::Disconnected | DriverError::NotConnected)) => {
-                            return Err(gone)
-                        }
-                        Err(refusal) => Some(refusal),
-                    }
+                // What bulb would have made is made with the nearest timed
+                // speed, and the frame records that speed.
+                let nearest = match speeds.nearest_timed(requested) {
+                    Some(Shutter::Timed { code, seconds }) => Some((code, seconds)),
+                    _ => None,
                 };
-                let Some(Shutter::Timed { code, seconds }) = speeds.nearest_timed(requested) else {
-                    return Err(refusal.unwrap_or_else(|| {
+                let (code, seconds) = if self.bulb.refused() {
+                    nearest.ok_or_else(|| {
                         DriverError::SdkError(format!(
                             "Fujifilm camera: bulb was refused and the camera lists no timed \
                              shutter speed, so a {requested} s exposure cannot be made. Set the \
                              shutter speed dial to T."
                         ))
-                    }));
+                    })?
+                } else {
+                    match self.start_bulb_exposure(&sdk, requested).await {
+                        Ok(()) => return Ok(()),
+                        Err(refusal) => self.bulb.fall_back(
+                            refusal,
+                            nearest,
+                            &self.core.name,
+                            requested,
+                            "set the shutter speed dial to B or T",
+                        )?,
+                    }
                 };
-                if let Some(refusal) = refusal {
-                    self.bulb_refused = true;
-                    self.notices.push(skotiq_device::DriverNotice {
-                        title: "Camera refused bulb".to_string(),
-                        message: format!(
-                            "{} did not open its shutter for a bulb exposure, so the \
-                             {requested} s exposure was taken with the camera's nearest shutter \
-                             speed, {seconds} s. Until the camera is reconnected, every exposure \
-                             that needs bulb is taken with the nearest shutter speed the camera \
-                             has. For bulb, set the shutter speed dial to B or T. What the \
-                             camera said: {refusal}",
-                            self.core.name
-                        ),
-                    });
-                }
                 (code as c_long, seconds)
             }
         };

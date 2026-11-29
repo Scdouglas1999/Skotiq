@@ -3,7 +3,10 @@
 //! made with a body's timed shutter speeds or bulb, and which listed ISO a
 //! gain selects (gain is ISO on these bodies). Each driver hands in its
 //! body's speeds in its own codes and the rules it follows where the two
-//! drivers differ ([`PlanRules`]).
+//! drivers differ ([`PlanRules`]), and what follows when a body refuses bulb
+//! ([`BulbFallback`]).
+
+use skotiq_device::{DriverError, DriverNotice};
 
 /// A timed speed this close to the request, as a fraction of it, is the
 /// request.
@@ -159,6 +162,69 @@ where
     Ok(Plan::Timed(fallback))
 }
 
+/// A body that refuses to open its shutter for bulb is not asked again until
+/// it is reconnected: every exposure that needs bulb is taken with its
+/// nearest timed speed, and the user is told why.
+#[derive(Debug, Default)]
+pub(crate) struct BulbFallback {
+    refused: bool,
+    notices: Vec<DriverNotice>,
+}
+
+impl BulbFallback {
+    /// The body refused bulb on this connection.
+    pub(crate) fn refused(&self) -> bool {
+        self.refused
+    }
+
+    /// A new connection asks the body for bulb again.
+    pub(crate) fn reset(&mut self) {
+        self.refused = false;
+    }
+
+    /// For [`skotiq_device::CameraDriver::take_notices`].
+    pub(crate) fn take_notices(&mut self) -> Vec<DriverNotice> {
+        std::mem::take(&mut self.notices)
+    }
+
+    /// `camera` did not open its shutter for a bulb exposure of `requested`
+    /// seconds: the exposure is taken with `nearest`, its nearest timed
+    /// speed. A camera that has gone has not refused bulb, and one that lists
+    /// no timed speed has nothing to take instead, so for both the refusal
+    /// stands. `bulb_dial` says how the user sets the body for bulb.
+    pub(crate) fn fall_back<S: TimedSpeed>(
+        &mut self,
+        refusal: DriverError,
+        nearest: Option<S>,
+        camera: &str,
+        requested: f64,
+        bulb_dial: &str,
+    ) -> Result<S, DriverError> {
+        if matches!(
+            refusal,
+            DriverError::Disconnected | DriverError::NotConnected
+        ) {
+            return Err(refusal);
+        }
+        let Some(speed) = nearest else {
+            return Err(refusal);
+        };
+        self.refused = true;
+        self.notices.push(DriverNotice {
+            title: "Camera refused bulb".to_string(),
+            message: format!(
+                "{camera} did not open its shutter for a bulb exposure, so the {requested} s \
+                 exposure was taken with the camera's nearest shutter speed, {} s. Until the \
+                 camera is reconnected, every exposure that needs bulb is taken with the \
+                 nearest shutter speed the camera has. For bulb, {bulb_dial}. What the camera \
+                 said: {refusal}",
+                speed.seconds()
+            ),
+        });
+        Ok(speed)
+    }
+}
+
 /// The listed ISO speed nearest to `requested` by ratio, as ISO steps go
 /// (`speeds` lowest first; a tie goes to the lower speed; a request below 1
 /// counts as 1), or `None` when none is listed.
@@ -177,6 +243,40 @@ pub(crate) fn nearest_iso<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_bulb_takes_the_nearest_timed_speed_until_reconnect() {
+        let mut bulb = BulbFallback::default();
+        for gone in [DriverError::Disconnected, DriverError::NotConnected] {
+            assert!(bulb
+                .fall_back(gone, Some(30.0), "Body", 45.0, "dial")
+                .is_err());
+        }
+        let refusal = || DriverError::SdkError("busy".to_string());
+        assert!(bulb
+            .fall_back(refusal(), None::<f64>, "Body", 45.0, "dial")
+            .is_err());
+        assert!(!bulb.refused() && bulb.take_notices().is_empty());
+
+        let speed = bulb.fall_back(refusal(), Some(30.0), "Body", 45.0, "set the dial to B");
+        assert_eq!(speed.unwrap(), 30.0);
+        assert!(bulb.refused());
+        let notices = bulb.take_notices();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].title, "Camera refused bulb");
+        assert_eq!(
+            notices[0].message,
+            format!(
+                "Body did not open its shutter for a bulb exposure, so the 45 s exposure was \
+                 taken with the camera's nearest shutter speed, 30 s. Until the camera is \
+                 reconnected, every exposure that needs bulb is taken with the nearest shutter \
+                 speed the camera has. For bulb, set the dial to B. What the camera said: {}",
+                refusal()
+            )
+        );
+        bulb.reset();
+        assert!(!bulb.refused());
+    }
 
     impl TimedSpeed for f64 {
         fn seconds(&self) -> f64 {

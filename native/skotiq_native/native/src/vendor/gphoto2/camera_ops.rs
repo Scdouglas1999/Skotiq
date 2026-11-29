@@ -82,8 +82,7 @@ impl DeviceDriver for GPhoto2Camera {
             self.close(&sdk);
         }
         self.core.connected = false;
-        // The next connection asks the body for bulb again.
-        self.bulb_refused = false;
+        self.bulb.reset();
         tracing::info!("Disconnected from gPhoto2 camera: {}", self.core.name);
         Ok(())
     }
@@ -92,7 +91,7 @@ impl DeviceDriver for GPhoto2Camera {
 #[async_trait]
 impl CameraDriver for GPhoto2Camera {
     fn take_notices(&mut self) -> Vec<skotiq_device::DriverNotice> {
-        std::mem::take(&mut self.notices)
+        self.bulb.take_notices()
     }
 
     fn retained_captures(&self) -> Vec<skotiq_device::RetainedCapture> {
@@ -205,7 +204,7 @@ impl CameraDriver for GPhoto2Camera {
         let plan = match self.shutter.nearest_timed(requested) {
             // The body refused bulb on this connection: what bulb would have
             // made is made with the nearest timed speed.
-            Some(speed) if self.bulb_refused => ExposurePlan::Timed(speed.clone()),
+            Some(speed) if self.bulb.refused() => ExposurePlan::Timed(speed.clone()),
             _ => plan_exposure(
                 &self.core.name,
                 &self.shutter,
@@ -231,30 +230,15 @@ impl CameraDriver for GPhoto2Camera {
                 let Err(refusal) = self.open_bulb(&sdk, requested) else {
                     return Ok(());
                 };
-                // A camera that has gone is not one that refused bulb.
-                let fallback = self.shutter.nearest_timed(requested).cloned();
-                let (Some(speed), false) = (
-                    fallback,
-                    matches!(
-                        refusal,
-                        DriverError::Disconnected | DriverError::NotConnected
-                    ),
-                ) else {
-                    return Err(refusal);
-                };
-                self.bulb_refused = true;
-                self.notices.push(skotiq_device::DriverNotice {
-                    title: "Camera refused bulb".to_string(),
-                    message: format!(
-                        "{} did not open its shutter for a bulb exposure, so the {requested} s \
-                         exposure was taken with the camera's nearest shutter speed, {} s. \
-                         Until the camera is reconnected, every exposure that needs bulb is \
-                         taken with the nearest shutter speed the camera has. For bulb, set \
-                         the camera's mode dial to M or B (on a Fujifilm body, the shutter \
-                         dial to B or T). What the camera said: {refusal}",
-                        self.core.name, speed.seconds
-                    ),
-                });
+                let nearest = self.shutter.nearest_timed(requested).cloned();
+                let speed = self.bulb.fall_back(
+                    refusal,
+                    nearest,
+                    &self.core.name,
+                    requested,
+                    "set the camera's mode dial to M or B (on a Fujifilm body, the shutter dial \
+                     to B or T)",
+                )?;
                 self.start_timed(sdk, &speed)?;
                 tracing::warn!(
                     "gPhoto2: bulb refused; timed exposure {} started instead",

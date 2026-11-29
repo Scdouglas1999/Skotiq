@@ -35,11 +35,7 @@ pub struct FujifilmCamera {
     pub(crate) measured_white_level: Option<u32>,
 
     pub(crate) is_bulb_mode: bool,
-    /// The body refused to open its shutter for bulb on this connection, so
-    /// later exposures that need bulb take the nearest timed speed.
-    pub(crate) bulb_refused: bool,
-    /// What the user is to be told; see `CameraDriver::take_notices`.
-    pub(crate) notices: Vec<skotiq_device::DriverNotice>,
+    pub(crate) bulb: crate::dslr::BulbFallback,
 
     /// Shared with the task that stops live view once nobody watches it.
     pub(crate) live_view: Arc<Mutex<LiveViewDemand>>,
@@ -100,8 +96,7 @@ impl FujifilmCamera {
             measured_bit_depth: None,
             measured_white_level: None,
             is_bulb_mode: false,
-            bulb_refused: false,
-            notices: Vec::new(),
+            bulb: crate::dslr::BulbFallback::default(),
             live_view: Arc::default(),
             supported_isos: Vec::new(),
             long_exposure_nr: false,
