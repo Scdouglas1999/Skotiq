@@ -76,9 +76,9 @@ static void window_chrome_method_call_cb(FlMethodChannel* channel,
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
-  // Wayland app id + X11 WM_CLASS: the compositor maps this toplevel to
-  // com.skotiq.desktop.desktop so the taskbar and dock show the right icon
-  // and name. Must be set before the first window is realized — it is the
+  // Wayland app id + X11 WM_CLASS: the compositor maps this toplevel to the
+  // menu entry whose StartupWMClass is com.skotiq.desktop, so the taskbar and
+  // dock show the right icon and name. Must be set before the first window is realized — it is the
   // default the window below is created with.
   gdk_set_program_class(APPLICATION_ID);
 
