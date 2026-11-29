@@ -241,9 +241,6 @@ extern "C" fn image_failed(_handle: ArtemisHandle) -> c_int {
 extern "C" fn camera_state(_handle: ArtemisHandle) -> c_int {
     with(|f| f.states.pop_front().unwrap_or(CAMERA_IDLE))
 }
-extern "C" fn exposure_time_remaining(_handle: ArtemisHandle) -> c_float {
-    0.0
-}
 extern "C" fn get_image_data(
     _handle: ArtemisHandle,
     x: *mut c_int,
@@ -486,7 +483,6 @@ fn fake_sdk() -> AtikSdk {
         start_exposure,
         abort_exposure,
         image_ready,
-        exposure_time_remaining,
         get_image_data,
         image_buffer,
         set_cooling,

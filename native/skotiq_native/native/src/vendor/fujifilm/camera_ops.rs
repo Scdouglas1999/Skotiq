@@ -319,7 +319,6 @@ impl CameraDriver for FujifilmCamera {
             offset: Some(self.core.offset),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: self.core.exposure_remaining(),
         })
     }
 
@@ -437,7 +436,7 @@ impl CameraDriver for FujifilmCamera {
         Ok(!self.is_exposing()
             || self
                 .core
-                .exposure_remaining()
+                .exposure_time_left()
                 .is_none_or(|left| left <= 0.0))
     }
 

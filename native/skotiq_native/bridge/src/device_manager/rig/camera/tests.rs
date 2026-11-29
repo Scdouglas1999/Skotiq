@@ -109,7 +109,6 @@ impl CameraDriver for SlowCamera {
             offset: Some(0),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: None,
         })
     }
     async fn start_exposure(&mut self, _params: ExposureParams) -> Result<(), DriverError> {

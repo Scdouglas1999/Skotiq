@@ -274,7 +274,6 @@ impl CameraDriver for ZwoCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining: None,
         })
     }
 

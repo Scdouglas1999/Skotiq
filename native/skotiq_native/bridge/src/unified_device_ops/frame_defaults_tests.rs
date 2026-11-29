@@ -100,7 +100,6 @@ impl CameraDriver for SettingsCamera {
             offset: Some(sensor.offset),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: None,
         })
     }
 

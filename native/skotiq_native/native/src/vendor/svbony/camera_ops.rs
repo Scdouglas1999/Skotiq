@@ -166,11 +166,6 @@ impl CameraDriver for SvbonyCamera {
             (Some(false), None, None)
         };
 
-        let exposure_remaining = if self.core.state == CameraState::Exposing {
-            self.core.exposure_remaining()
-        } else {
-            None
-        };
         let gain = self.get_gain().await?;
         let offset = self.get_offset().await?;
 
@@ -184,7 +179,6 @@ impl CameraDriver for SvbonyCamera {
             offset: Some(offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 

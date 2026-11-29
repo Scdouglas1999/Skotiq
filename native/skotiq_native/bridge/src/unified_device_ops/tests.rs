@@ -101,7 +101,6 @@ impl CameraDriver for InstantCompleteCamera {
             offset: Some(0),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: None,
         })
     }
 

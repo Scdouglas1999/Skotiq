@@ -202,7 +202,6 @@ impl skotiq_device::CameraDriver for FakeRangedCamera {
             offset: Some(30),
             bin_x: 1,
             bin_y: 1,
-            exposure_remaining: None,
         })
     }
 

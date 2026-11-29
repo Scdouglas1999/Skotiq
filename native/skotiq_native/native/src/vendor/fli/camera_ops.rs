@@ -51,18 +51,6 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        let exposure_remaining = if self.core.state == CameraState::Exposing {
-            let mut timeleft: c_long = 0;
-            // SAFETY: self.handle is valid; `timeleft` is a valid stack pointer.
-            if unsafe { (sdk.get_exposure_status)(self.handle, &mut timeleft) } == 0 {
-                Some(timeleft as f64 / 1000.0) // Convert from ms to seconds
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
         Ok(CameraStatus {
             state: self.core.state,
             sensor_temp,
@@ -80,7 +68,6 @@ impl CameraDriver for FliCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 

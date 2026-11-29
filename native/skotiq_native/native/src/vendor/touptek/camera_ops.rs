@@ -614,12 +614,6 @@ impl CameraDriver for TouptekCamera {
             (Some(false), None)
         };
 
-        let exposure_remaining = if self.core.state == CameraState::Exposing {
-            self.core.exposure_remaining()
-        } else {
-            None
-        };
-
         Ok(CameraStatus {
             state: self.core.state,
             sensor_temp,
@@ -634,7 +628,6 @@ impl CameraDriver for TouptekCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 

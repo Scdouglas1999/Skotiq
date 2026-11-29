@@ -225,7 +225,6 @@ impl CameraDriver for IndiCamera {
                 offset: Some(offset.map_or(0, |v| v as i32)),
                 bin_x: bin_x as i32,
                 bin_y: bin_y as i32,
-                exposure_remaining: None,
             },
             sensor,
             can_cool: cooler_on.is_some(),

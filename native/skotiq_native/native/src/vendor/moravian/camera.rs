@@ -315,9 +315,6 @@ impl MoravianCamera {
             );
             return Err(DriverError::Disconnected);
         }
-        let exposure_remaining = (self.core.state == CameraState::Exposing)
-            .then(|| self.core.exposure_remaining())
-            .flatten();
         Ok(CameraStatus {
             state: self.core.state,
             sensor_temp: session.value(GV_CHIP_TEMPERATURE).map(f64::from),
@@ -335,7 +332,6 @@ impl MoravianCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 

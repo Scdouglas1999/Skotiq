@@ -228,7 +228,6 @@ impl CameraDriver for PlayerOneCamera {
             ),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining: None, // Not directly available from POA SDK
         })
     }
 

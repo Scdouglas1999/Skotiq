@@ -25,7 +25,6 @@ fn idle() -> Result<CameraStatus, DriverError> {
         offset: Some(0),
         bin_x: 1,
         bin_y: 1,
-        exposure_remaining: None,
     })
 }
 

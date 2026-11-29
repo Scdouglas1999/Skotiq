@@ -189,7 +189,7 @@ impl CameraCore {
 
     /// Seconds left on the exposure clock, 0 once its time is up; `None`
     /// when no exposure was started or the last one has ended.
-    pub(crate) fn exposure_remaining(&self) -> Option<f64> {
+    pub(crate) fn exposure_time_left(&self) -> Option<f64> {
         self.exposure_started_at
             .map(|started| (self.exposure_duration - started.elapsed().as_secs_f64()).max(0.0))
     }
@@ -502,16 +502,16 @@ mod tests {
     #[test]
     fn the_exposure_clock_runs_from_begin_to_end() {
         let mut core = CameraCore::new("native:test:0".into(), "Test".into());
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
         core.begin_exposure(30.0);
         assert_eq!(core.state, CameraState::Exposing);
-        let left = core.exposure_remaining().expect("an exposure is running");
+        let left = core.exposure_time_left().expect("an exposure is running");
         assert!(left > 29.0 && left <= 30.0, "{left}");
         core.begin_exposure(0.0);
-        assert_eq!(core.exposure_remaining(), Some(0.0));
+        assert_eq!(core.exposure_time_left(), Some(0.0));
         core.end_exposure();
         assert_eq!(core.state, CameraState::Idle);
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
         assert_eq!(core.exposure_duration, 0.0);
     }
 
@@ -534,7 +534,7 @@ mod tests {
         assert_eq!(core.readout_mode, None);
         assert_eq!((core.gain, core.offset), (0, 0));
         assert_eq!(core.cooler(), CoolerState::UNKNOWN);
-        assert_eq!(core.exposure_remaining(), None);
+        assert_eq!(core.exposure_time_left(), None);
     }
 
     #[test]

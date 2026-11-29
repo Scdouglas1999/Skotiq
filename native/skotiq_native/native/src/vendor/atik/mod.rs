@@ -47,7 +47,7 @@ mod sdk_loader_tests {
         );
         assert!(!required.contains(&"refresh_devices_count"));
         assert!(required.contains(&"device_count"));
-        assert_eq!(required.len(), 28);
+        assert_eq!(required.len(), 27);
     }
 }
 

@@ -282,10 +282,6 @@ impl AtikCamera {
             .has_cooling
             .then(|| cooling_info(sdk, handle))
             .flatten();
-        let exposure_remaining = (self.core.state == CameraState::Exposing).then(|| {
-            // SAFETY: the handle is open and the lock is held.
-            f64::from(unsafe { (sdk.exposure_time_remaining)(handle) })
-        });
         Ok(CameraStatus {
             state: self.core.state,
             sensor_temp: sensor_temperature(sdk, handle),
@@ -300,7 +296,6 @@ impl AtikCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 }

@@ -90,10 +90,10 @@ impl CameraDriver for QhyCamera {
     async fn get_status(&self) -> Result<CameraStatus, DriverError> {
         self.core.require_connected()?;
         let sdk = self.sdk().await?;
-        let (state, exposure_remaining) = match self.core.exposure_remaining() {
-            Some(left) if left > 0.0 => (CameraState::Exposing, Some(left)),
-            Some(_) => (CameraState::Reading, Some(0.0)),
-            None => (CameraState::Idle, None),
+        let state = match self.core.exposure_time_left() {
+            Some(left) if left > 0.0 => CameraState::Exposing,
+            Some(_) => CameraState::Reading,
+            None => CameraState::Idle,
         };
         let cooler = self.core.cooler();
         Ok(CameraStatus {
@@ -110,7 +110,6 @@ impl CameraDriver for QhyCamera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 
@@ -231,7 +230,7 @@ impl CameraDriver for QhyCamera {
         self.connected_handle()?;
         Ok(self
             .core
-            .exposure_remaining()
+            .exposure_time_left()
             .is_none_or(|left| self.read_directly || left <= 0.0))
     }
 

@@ -162,23 +162,19 @@ impl CameraDriver for GPhoto2Camera {
     async fn get_status(&self) -> Result<CameraStatus, DriverError> {
         self.core.require_connected()?;
 
-        let (state, exposure_remaining) = match &self.exposure {
+        let state = match &self.exposure {
             ExposureState::Idle => {
                 self.probe()?;
-                (CameraState::Idle, None)
+                CameraState::Idle
             }
             ExposureState::Timed { start, seconds, .. } => {
-                let remaining = seconds - start.elapsed().as_secs_f64();
-                if remaining > 0.0 {
-                    (CameraState::Exposing, Some(remaining))
+                if seconds - start.elapsed().as_secs_f64() > 0.0 {
+                    CameraState::Exposing
                 } else {
-                    (CameraState::Downloading, Some(0.0))
+                    CameraState::Downloading
                 }
             }
-            ExposureState::Bulb { opened, requested } => (
-                CameraState::Exposing,
-                Some((requested - opened.elapsed().as_secs_f64()).max(0.0)),
-            ),
+            ExposureState::Bulb { .. } => CameraState::Exposing,
         };
 
         Ok(CameraStatus {
@@ -191,7 +187,6 @@ impl CameraDriver for GPhoto2Camera {
             offset: Some(self.core.offset),
             bin_x: self.core.bin_x,
             bin_y: self.core.bin_y,
-            exposure_remaining,
         })
     }
 
