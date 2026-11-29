@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
 import '../../errors/skotiq_error.dart' show BackendErrorCategory;

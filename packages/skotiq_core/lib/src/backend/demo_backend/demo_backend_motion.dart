@@ -82,18 +82,15 @@ mixin _DemoMotionOps on _DemoRigCore {
     if (!azimuth.isFinite || azimuth < 0 || azimuth >= 360) {
       throw ValidationException.outOfRange('Azimuth', azimuth, 0, 360);
     }
-    final target = raDecOf(
-      altitudeDeg: altitude,
-      azimuthDeg: azimuth,
+    final (raDeg, decDeg) = AstronomyCalculations.horizontalToEquatorial(
+      altDeg: altitude,
+      azDeg: azimuth,
       latitudeDeg: _mount.latitudeDeg,
       lstHours: _mount.lstNow(),
     );
+    final raHours = raDeg / 15.0;
     final guider = _guiderForMove();
-    _startSlew(
-      _mount.slewTo(target.raHours, target.decDeg),
-      target.raHours,
-      target.decDeg,
-    );
+    _startSlew(_mount.slewTo(raHours, decDeg), raHours, decDeg);
     return guider;
   }
 
