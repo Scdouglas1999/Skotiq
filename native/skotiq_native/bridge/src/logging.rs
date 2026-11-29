@@ -28,11 +28,12 @@ fn console_only_subscriber<W>(writer: W) -> impl tracing::Subscriber + Send + Sy
 where
     W: for<'w> MakeWriter<'w> + Send + Sync + 'static,
 {
-    fmt()
-        .with_max_level(tracing::Level::INFO)
-        .with_target(false)
-        .with_writer(writer)
-        .finish()
+    tracing_subscriber::registry().with(
+        fmt::layer()
+            .with_target(false)
+            .with_writer(writer)
+            .with_filter(console_filter()),
+    )
 }
 
 /// Start the process's log, writing files into `log_dir`. Falls back to the
@@ -148,5 +149,41 @@ fn cleanup_old_logs(log_dir: &Path, keep_days: i64) {
                 tracing::debug!("Deleted old log file: {:?}", path);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct Captured(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Captured {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// Without a log directory the console gets the same filter as with one:
+    /// the renderer's per-frame wgpu INFO lines stay out.
+    #[test]
+    fn the_console_only_log_drops_per_frame_wgpu_lines() {
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = console_only_subscriber(move || writer.clone());
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::info!(target: "wgpu_core::device", "waiting for submission index 7");
+            tracing::info!("mount connected");
+        });
+        let text = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+        assert!(text.contains("mount connected"), "{text}");
+        assert!(!text.contains("submission index"), "{text}");
     }
 }
