@@ -66,7 +66,10 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
         }
     };
     let progress_context = progress_context.clone();
-    let progress_node_id = format!("trigger:{trigger_id}:autofocus");
+    let progress_node_id = format!(
+        "{}{trigger_id}:autofocus",
+        crate::triggers::TRIGGER_NODE_ID_PREFIX
+    );
     let completed_node_id = progress_node_id.clone();
     // A synthesized node has no tree entry to name it, so it names itself in
     // the shape a tree node uses before it reports progress.

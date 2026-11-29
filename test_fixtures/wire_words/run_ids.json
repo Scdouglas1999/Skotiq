@@ -1,6 +1,8 @@
 {
   "meridianFlipInstruction": "MeridianFlip",
+  "meridianFlipProgressNode": "trigger:meridian_flip",
   "targetBelowFloorTrigger": "target_below_floor",
   "targetEndWhenTrigger": "target_end_when",
+  "triggerNodePrefix": "trigger:",
   "weatherUnsafeTrigger": "weather_unsafe"
 }

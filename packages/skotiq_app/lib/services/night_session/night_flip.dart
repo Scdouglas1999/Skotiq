@@ -10,14 +10,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/backend.dart' show StepReport;
+import 'package:skotiq_core/backend.dart'
+    show StepReport, kMeridianFlipProgressNodeId;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
-
-/// The run's progress node for its meridian flip (the native
-/// `MERIDIAN_FLIP_RUN_PROGRESS_NODE_ID`).
-const String kMeridianFlipProgressNodeId = 'trigger:meridian_flip';
 
 /// Where the run's meridian flip stands.
 @immutable

@@ -4,12 +4,11 @@
 use super::*;
 
 /// The default maximum Sun altitude (degrees above the horizon) at which an
-/// on-sky LIGHT capture is permitted. `-12.0` mirrors the Dart scheduler's
-/// `SchedulerConfig.maxSunAltitudeDegrees` default (nautical darkness), so the
-/// structural native gate is never weaker than the Dart twilight gate it
-/// backstops: a `0.0` default would open a twilight gap between -12° and 0°
-/// where Dart rejects and the native gate allows, and the Sun in civil
-/// twilight is far too bright for science LIGHT frames.
+/// on-sky LIGHT capture is permitted: nautical darkness, the Dart scheduler's
+/// `SchedulerConfig.maxSunAltitudeDegrees` default too
+/// (`test_fixtures/wire_words/run_defaults.json`), so the native gate is never
+/// weaker than the Dart twilight gate it backstops. The Sun in civil twilight
+/// is far too bright for science LIGHT frames.
 ///
 /// The run config's `max_sun_altitude_degrees` can set a tighter or looser
 /// value; this constant is used when it sets none, or a non-finite one.

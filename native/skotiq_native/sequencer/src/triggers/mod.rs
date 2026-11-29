@@ -33,6 +33,11 @@ pub use state::*;
 pub use tracking_state::*;
 pub use trigger::*;
 
+/// What the id of a node a trigger runs beside the plan starts with
+/// (`trigger:<trigger id>:<action>`, `trigger:meridian_flip`): it is no node
+/// of the plan's tree.
+pub const TRIGGER_NODE_ID_PREFIX: &str = "trigger:";
+
 /// Hard upper bound on the FocusDrift rolling-window length.
 /// The window is user-configurable (`TriggerType::FocusDrift::window_size`,
 /// `lib.rs:1115`); enforcing a ceiling here keeps the in-memory footprint
