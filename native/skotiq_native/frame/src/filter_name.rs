@@ -30,8 +30,8 @@ fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
         "B" | "BLUE" => &["B"],
         "H" | "HA" | "HALPHA" | "HYDROGEN" | "HYDROGENALPHA" => &["HA"],
         "HB" | "HBETA" | "HYDROGENBETA" => &["HB"],
-        "OIII" | "O3" | "OXYGEN" | "OXYGENIII" => &["OIII"],
-        "SII" | "S2" | "SULFUR" | "SULPHUR" | "SULFURII" | "SULPHURII" => &["SII"],
+        "O" | "OIII" | "O3" | "OXYGEN" | "OXYGENIII" => &["OIII"],
+        "S" | "SII" | "S2" | "SULFUR" | "SULPHUR" | "SULFURII" | "SULPHURII" => &["SII"],
         "NII" | "N2" | "NITROGEN" | "NITROGENII" => &["NII"],
         // Multi-band narrowband products, by their makers' stated passbands.
         "LEXTREME" | "LULTIMATE" | "ALPT" | "NBZ" | "DUOBAND" => &["HA", "OIII"],
@@ -40,7 +40,7 @@ fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
         // Broadband products, each its own band.
         "LPRO" => &["LPRO"],
         "CLS" => &["CLS"],
-        "UHC" => &["UHC"],
+        "UHC" | "UHCS" => &["UHC"],
         "UVIRCUT" | "IRCUT" | "UVIR" | "UVIRBLOCK" | "UVIRCUTOFF" => &["UVIRCUT"],
         _ => return None,
     })

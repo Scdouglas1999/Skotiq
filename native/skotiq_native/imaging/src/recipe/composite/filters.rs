@@ -107,7 +107,7 @@ impl FilterRole {
 /// master whose name the filter-name rule ([`skotiq_frame::filter_bands`])
 /// reads as one band has that band's role, as the wheel and the live stack
 /// read it ("Baader Ha 7nm" is Ha). A UV/IR cut filter on a mono camera is the
-/// luminance, and a master named only "S" is SII.
+/// luminance.
 pub fn classify_filter(name: Option<&str>, channels: u32) -> FilterRole {
     if channels == 3 {
         return FilterRole::Color;
@@ -136,7 +136,7 @@ fn role_of_band(band: &str) -> Option<FilterRole> {
         "B" => FilterRole::Blue,
         "HA" => FilterRole::HAlpha,
         "OIII" => FilterRole::Oiii,
-        "SII" | "S" => FilterRole::Sii,
+        "SII" => FilterRole::Sii,
         _ => return None,
     })
 }
