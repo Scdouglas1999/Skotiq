@@ -20,7 +20,7 @@
 use rayon::prelude::*;
 
 use crate::detection_plane::DetectionPlane;
-use crate::numeric::det3;
+use crate::numeric::{det3, HFR_PER_SIGMA};
 use crate::recipe::ops::star_detect::detection_plane;
 use crate::recipe::{OpContext, OpError, OpImage, CANCEL_POLL_PIXELS};
 use crate::registration::{solve_registration_from_stars, RegistrationConfig, TransformKind};
@@ -286,10 +286,6 @@ fn precise_stars(image: &OpImage, plane: DetectionPlane, max: usize) -> Vec<(f64
         })
         .collect()
 }
-
-/// Gaussian sigma of a Gaussian star whose half-flux radius is `hfr`:
-/// `HFR = σ·sqrt(2·ln 2)`.
-const HFR_PER_SIGMA: f64 = 1.177_410_022_515_474_6;
 
 /// The Gaussian sigma, in pixels, of a typical star in `image`: the median
 /// half-flux radius of its isolated detections, measured on the linear pixels

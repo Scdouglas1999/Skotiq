@@ -4,6 +4,7 @@ use crate::post_session::helpers::image_to_f64;
 use crate::post_session::master_cards::copy_optics_cards;
 use rayon::prelude::*;
 use serde::Deserialize;
+use skotiq_imaging::robust_stats::{median_upper_in_place_f32, MAD_TO_SIGMA};
 use skotiq_imaging::{
     read_frame, read_frame_header, write_fits, FitsHeader, ImageData, RgbStretchMode,
     ADU_FULL_SCALE,
@@ -412,8 +413,7 @@ fn write_composites(
         let floor = if diffs.is_empty() {
             0.0
         } else {
-            let mid = diffs.len() / 2;
-            3.0 * 1.4826 * *diffs.select_nth_unstable_by(mid, f32::total_cmp).1
+            3.0 * MAD_TO_SIGMA as f32 * median_upper_in_place_f32(&mut diffs)
                 / std::f32::consts::SQRT_2
         };
         let mut lrgb = Vec::with_capacity(n * 3);

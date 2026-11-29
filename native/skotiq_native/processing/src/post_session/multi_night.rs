@@ -28,6 +28,7 @@ use crate::post_session::light_calibration::{
     CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
 };
 use crate::post_session::master_cards::{attach_wcs, copy_optics_cards, fits_header_of};
+use crate::post_session::telemetry::file_name;
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -41,6 +42,7 @@ use skotiq_imaging::normalization::{
     apply_normalization, estimate_normalization, CoverageMask, NormalizationCoeffs,
 };
 use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
+use skotiq_imaging::robust_stats::median_and_sigma_upper;
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
 use std::path::Path;
@@ -275,11 +277,8 @@ fn noise_of(image: &ImageData) -> Option<f64> {
             if diffs.is_empty() {
                 continue;
             }
-            diffs.sort_by(f64::total_cmp);
-            let median = diffs[diffs.len() / 2];
-            let mut deviations: Vec<f64> = diffs.iter().map(|d| (d - median).abs()).collect();
-            deviations.sort_by(f64::total_cmp);
-            tiles.push(1.4826 * deviations[deviations.len() / 2] / std::f64::consts::SQRT_2);
+            let (_, sigma) = median_and_sigma_upper(&mut diffs);
+            tiles.push(sigma / std::f64::consts::SQRT_2);
         }
     }
     tiles.sort_by(f64::total_cmp);
@@ -370,15 +369,6 @@ impl ReferenceSignal {
 /// Memory, in bytes, the batch integration may hold for one band of rows
 /// across every sub. Registered subs that do not fit are kept on disk.
 const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
-
-/// A sub named in a master's HISTORY by its file name: the master travels
-/// without the folders, and the full path would carry the user's name with it.
-fn file_name(path: &str) -> &str {
-    std::path::Path::new(path)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or(path)
-}
 
 /// Read a light and apply its night's calibration.
 fn calibrated_light(

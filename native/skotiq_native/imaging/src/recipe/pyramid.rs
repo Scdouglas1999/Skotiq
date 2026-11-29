@@ -59,6 +59,16 @@ impl ImagePyramid {
         Ok(Self { levels })
     }
 
+    /// Width and height of level `level` of a pyramid over a `width` ×
+    /// `height` base: each level halves the one above, rounding up.
+    pub fn dims_at(width: u32, height: u32, level: u32) -> (u32, u32) {
+        let (mut w, mut h) = (width, height);
+        for _ in 0..level {
+            (w, h) = (w.div_ceil(2), h.div_ceil(2));
+        }
+        (w, h)
+    }
+
     /// Number of levels, always at least one.
     pub fn level_count(&self) -> u32 {
         self.levels.len() as u32
@@ -116,8 +126,8 @@ pub fn downsample_2x(image: &OpImage) -> Result<OpImage, OpError> {
             found: width.min(height),
         });
     }
-    let out_width = width.div_ceil(2);
-    let out_height = height.div_ceil(2);
+    let (out_width, out_height) = ImagePyramid::dims_at(image.width(), image.height(), 1);
+    let (out_width, out_height) = (out_width as usize, out_height as usize);
     let src = image.data();
     let mut out = vec![0.0_f32; out_width * out_height * channels];
 

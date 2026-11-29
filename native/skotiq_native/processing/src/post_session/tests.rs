@@ -322,6 +322,56 @@ fn integrate_session_stamps_reference_wcs_into_master() {
     assert_eq!(h.get_string("CTYPE1"), Some("RA---TAN"));
 }
 
+/// A reference frame whose header has the WCS numbers but no `CTYPE1` naming
+/// RA holds no celestial solution, so the master is not stamped with one: the
+/// same rule the master's own WCS card check uses.
+#[test]
+fn integrate_session_stamps_no_wcs_from_a_reference_without_a_celestial_ctype() {
+    let dir =
+        temp_dir("integrate_session_stamps_no_wcs_from_a_reference_without_a_celestial_ctype");
+    let size = 256u32;
+    let stars = base_stars(size as f64);
+    let ref_wcs =
+        skotiq_imaging::SipWcs::from_pointing(83.822, -5.391, 12.0, 1.5, size, size).cd_only();
+
+    let mut light_paths = Vec::new();
+    let shifts = [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)];
+    for (i, (dx, dy)) in shifts.iter().enumerate() {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0);
+        let p = dir.join(format!("noctype{i}.fits"));
+        if i == 0 {
+            let mut h = FitsHeader::new();
+            h.set_string("IMAGETYP", "LIGHT");
+            ref_wcs.write_to_header(&mut h);
+            h.remove("CTYPE1");
+            h.remove("CTYPE2");
+            write_fits(&p, &field, &h).expect("write synthetic light");
+        } else {
+            write_field_fits(&p, &field);
+        }
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let master_path = dir.join("noctype_master.fits");
+
+    let args = serde_json::json!({
+        "lightPaths": light_paths,
+        "reference": light_paths[0],
+        "exposuresSec": [60.0, 60.0, 60.0],
+        "settings": {
+            "align": synthetic_align(),
+            "integration": { "reject": "auto", "outputBitDepth": "f32" }
+        },
+        "output": { "masterFitsPath": master_path.to_string_lossy() }
+    });
+
+    let resp = integrate_session(args.to_string()).expect("integration should succeed");
+    let result: IntegrateSessionResult = serde_json::from_str(&resp).unwrap();
+    assert_eq!(result.frames_integrated, 3);
+    let (_master_img, h) = read_frame(master_path.as_path()).expect("read master");
+    assert_eq!(h.get_float("CRVAL1"), None);
+    assert_eq!(h.get_string("CTYPE1"), None);
+}
+
 /// A reference frame solved with SIP distortion hands the master the same
 /// solution: the master is on the reference's pixel grid, so a master that
 /// kept only the CD matrix would put its corners where the optics do not.

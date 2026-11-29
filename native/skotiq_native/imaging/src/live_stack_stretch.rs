@@ -3,6 +3,7 @@
 //! level, both easing as frames accumulate. It is not the STF of
 //! [`crate::stretch`]; the live stack keeps its look (owner call N4).
 
+use crate::robust_stats::percentile_lower_rank;
 use rayon::prelude::*;
 
 /// An 8-bit RGBA preview of a live stack.
@@ -132,15 +133,6 @@ fn live_mtf_midtone(x: f64, target: f64) -> f64 {
     (((target - 1.0) * x) / denom).clamp(1e-6, 0.999999)
 }
 
-#[inline]
-fn sorted_quantile(sorted: &[f64], q: f64) -> f64 {
-    if sorted.is_empty() {
-        return 0.0;
-    }
-    let idx = ((sorted.len() - 1) as f64 * q.clamp(0.0, 1.0)) as usize;
-    sorted[idx.min(sorted.len() - 1)]
-}
-
 /// Compute progressive EAA live-stack stretch parameters for one channel from
 /// native full-resolution floating-point pixels.
 fn compute_live_stack_channel_stretch(
@@ -151,8 +143,10 @@ fn compute_live_stack_channel_stretch(
     channel_idx: usize,
     stacked_frame_count: u32,
 ) -> LiveStackChannelStretch {
+    // The full-precision 1/Φ⁻¹(0.75), not the kit's rounded
+    // `robust_stats::MAD_TO_SIGMA`: the live view's look is held as it is.
     const MAD_TO_SIGMA: f64 = 1.482602218505602;
-    const DIFF_TO_SIGMA: f64 = 1.482602218505602 / std::f64::consts::SQRT_2;
+    const DIFF_TO_SIGMA: f64 = MAD_TO_SIGMA / std::f64::consts::SQRT_2;
     const SAMPLE_BUDGET: usize = 131_072;
 
     let pixel_count = width * height;
@@ -183,13 +177,13 @@ fn compute_live_stack_channel_stretch(
     }
 
     samples.sort_unstable_by(f64::total_cmp);
-    let median = sorted_quantile(&samples, 0.5);
-    let p999 = sorted_quantile(&samples, 0.999);
+    let median = percentile_lower_rank(&samples, 0.5);
+    let p999 = percentile_lower_rank(&samples, 0.999);
     let max_val = *samples.last().unwrap_or(&65535.0);
 
     let mut deviations: Vec<f64> = samples.iter().map(|&v| (v - median).abs()).collect();
     deviations.sort_unstable_by(f64::total_cmp);
-    let sigma_global = sorted_quantile(&deviations, 0.5) * MAD_TO_SIGMA;
+    let sigma_global = percentile_lower_rank(&deviations, 0.5) * MAD_TO_SIGMA;
 
     let pair_dx = if width >= 4 { 2usize } else { 1usize };
     let usable_w = width.saturating_sub(pair_dx);
@@ -217,7 +211,7 @@ fn compute_live_stack_channel_stretch(
         }
         if diffs.len() >= 64 {
             diffs.sort_unstable_by(f64::total_cmp);
-            sigma_local = sorted_quantile(&diffs, 0.5) * DIFF_TO_SIGMA;
+            sigma_local = percentile_lower_rank(&diffs, 0.5) * DIFF_TO_SIGMA;
         }
     }
 

@@ -30,10 +30,16 @@ pub(crate) fn copy_optics_cards(header: &mut FitsHeader, source: &FitsHeader) {
 /// RA and the cards make a whole solution (a reference point and a linear
 /// part) that [`SipWcs::from_header`] reads.
 pub(crate) fn has_wcs(header: &FitsHeader) -> bool {
+    celestial_wcs(header).is_some()
+}
+
+/// The celestial WCS [`has_wcs`] accepts, read from `header`.
+pub(crate) fn celestial_wcs(header: &FitsHeader) -> Option<SipWcs> {
     header
         .get_string("CTYPE1")
         .is_some_and(|t| t.contains("RA"))
-        && SipWcs::from_header(header).is_some()
+        .then(|| SipWcs::from_header(header))
+        .flatten()
 }
 
 pub(crate) struct WcsAttachment {

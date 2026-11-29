@@ -59,10 +59,11 @@ use thiserror::Error;
 use crate::normalization::{
     estimate_normalization, CoverageMask, NormEstimator, NormalizationConfig,
 };
-use crate::numeric::solve_dense;
 use crate::resample::Interpolator;
 use crate::robust_stats::median_in_place;
 use crate::{ImageData, SipWcs};
+use skotiq_frame_codec::linear::solve_dense;
+use skotiq_frame_codec::wcs_sip::normalize_deg;
 
 /// Hard upper bound on the output canvas in pixels (per channel-plane). At
 /// ~400 megapixels a single F32 plane is 1.6 GB; beyond this the caller almost
@@ -183,15 +184,6 @@ pub enum MosaicError {
         /// Requested canvas size in pixels (`width × height`).
         pixels: u64,
     },
-}
-
-/// Normalise an angle in degrees to `[0, 360)`.
-fn normalize_deg(d: f64) -> f64 {
-    let mut v = d % 360.0;
-    if v < 0.0 {
-        v += 360.0;
-    }
-    v
 }
 
 /// The projection of a panel or canvas WCS; a singular CD matrix has none.

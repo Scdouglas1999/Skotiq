@@ -37,17 +37,11 @@
 use rayon::prelude::*;
 use serde_json::Value;
 
+use crate::numeric::{LUMA_B, LUMA_G, LUMA_R};
 use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
 
 const OP_ID: &str = "curves";
 const OP_VERSION: u32 = 1;
-
-/// Rec. 709 luminance weight of the red channel.
-const LUMA_R: f64 = 0.2126;
-/// Rec. 709 luminance weight of the green channel.
-const LUMA_G: f64 = 0.7152;
-/// Rec. 709 luminance weight of the blue channel.
-const LUMA_B: f64 = 0.0722;
 
 /// Fewest control points: the two domain ends.
 const POINTS_MIN: usize = 2;

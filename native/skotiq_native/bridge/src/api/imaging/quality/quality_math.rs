@@ -3,21 +3,7 @@
 
 use super::{QualityFrameMetricsApi, QualityMapsResultApi, QualityTileMetricApi};
 use crate::error::SkotiqError;
-
-pub(crate) fn percentile_sorted(sorted_values: &[f64], p: f64) -> f64 {
-    if sorted_values.is_empty() {
-        return 0.0;
-    }
-    let q = p.clamp(0.0, 1.0);
-    let pos = ((sorted_values.len() - 1) as f64) * q;
-    let lo = pos.floor() as usize;
-    let hi = pos.ceil() as usize;
-    if lo == hi {
-        return sorted_values[lo];
-    }
-    let t = pos - lo as f64;
-    sorted_values[lo] * (1.0 - t) + sorted_values[hi] * t
-}
+use skotiq_imaging::robust_stats::{percentile_interpolated, MAD_TO_SIGMA};
 
 pub(crate) fn percentile(values: &[f64], p: f64) -> f64 {
     let mut sorted = values
@@ -29,7 +15,7 @@ pub(crate) fn percentile(values: &[f64], p: f64) -> f64 {
         return 0.0;
     }
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    percentile_sorted(&sorted, p)
+    percentile_interpolated(&sorted, p)
 }
 
 pub(crate) fn median(values: &[f64]) -> f64 {
@@ -49,7 +35,7 @@ pub(crate) fn mad(values: &[f64], median_value: f64) -> f64 {
     median(&deviations)
 }
 
-/// Robust scatter of one tile's pixels: the median and `1.4826 * MAD` of the
+/// Robust scatter of one tile's pixels: the median and `MAD_TO_SIGMA * MAD` of the
 /// pixels left after iterative 3-sigma clipping about the median. Stars, a
 /// galaxy and hot pixels sit in the upper tail and are clipped, so the value is
 /// the sky noise and does not depend on how many sources the tile holds.
@@ -62,16 +48,16 @@ fn clipped_median_sigma(sorted: &[f64]) -> (f64, f64) {
     }
     let (mut lo, mut hi) = (0usize, sorted.len());
     let mut deviations = Vec::with_capacity(sorted.len());
-    let mut center = percentile_sorted(sorted, 0.5);
+    let mut center = percentile_interpolated(sorted, 0.5);
     let mut sigma = 0.0;
     for _ in 0..MAX_ITERATIONS {
         let kept = &sorted[lo..hi];
-        center = percentile_sorted(kept, 0.5);
+        center = percentile_interpolated(kept, 0.5);
         deviations.clear();
         deviations.extend(kept.iter().map(|v| (v - center).abs()));
         let mid = deviations.len() / 2;
         deviations.select_nth_unstable_by(mid, |a, b| a.total_cmp(b));
-        sigma = 1.4826 * deviations[mid];
+        sigma = MAD_TO_SIGMA * deviations[mid];
         if sigma <= 0.0 {
             // Quantized flat data: fall back to the plain scatter of the
             // kept pixels.
@@ -132,7 +118,7 @@ fn background_plane(points: &[(f64, f64, f64)]) -> Option<(f64, f64, f64)> {
         .map(|&(u, v, z)| z - (a + bx * u + by * v))
         .collect();
     let center = median(&residuals);
-    let sigma = 1.4826 * mad(&residuals, center);
+    let sigma = MAD_TO_SIGMA * mad(&residuals, center);
     if sigma <= 0.0 {
         return Some((a, bx, by));
     }
@@ -316,15 +302,15 @@ pub(crate) fn compute_quality_maps_from_linear_data(
             } else {
                 median(&in_tile)
             };
-            let p50 = percentile_sorted(&samples, 0.50);
+            let p50 = percentile_interpolated(&samples, 0.50);
             grid[row * cols + col] = Some(p50);
             tiles.push(TileStats {
                 row: row as u32,
                 col: col as u32,
                 count: samples.len(),
-                p05: percentile_sorted(&samples, 0.05),
+                p05: percentile_interpolated(&samples, 0.05),
                 p50,
-                p95: percentile_sorted(&samples, 0.95),
+                p95: percentile_interpolated(&samples, 0.95),
                 noise,
                 low_clip: tile_low_clip,
                 high_clip: tile_high_clip,
@@ -499,7 +485,7 @@ pub(crate) fn compute_quality_maps_from_linear_data(
             low_clip_percent: 100.0 * (global_low_clip as f64) / safe_count,
             high_clip_percent: 100.0 * (global_high_clip as f64) / safe_count,
             uniformity_cv: match background_scale {
-                Some(scale) => 1.4826 * mad_value / scale,
+                Some(scale) => MAD_TO_SIGMA * mad_value / scale,
                 None => 0.0,
             },
             gradient_x,

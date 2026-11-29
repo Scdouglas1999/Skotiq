@@ -485,6 +485,21 @@ fn grid_for(width: usize, height: usize, spacing: f64) -> usize {
     (count.clamp(GRID_MIN as i64, GRID_MAX as i64) as usize).min(shortest)
 }
 
+/// The lowest surface degree that earns its bend: the first of `fits`
+/// (degree and sky residual, lowest degree first) whose residual times `gain`
+/// is within the best residual, or is at or below `floor`, the residual a
+/// surface that follows the sky exactly still shows. `None` when `fits` is
+/// empty.
+pub fn choose_degree<D: Copy>(fits: &[(D, f64)], gain: f64, floor: f64) -> Option<D> {
+    let best = fits
+        .iter()
+        .map(|(_, sigma)| *sigma)
+        .fold(f64::INFINITY, f64::min);
+    fits.iter()
+        .find(|(_, sigma)| gain * sigma <= best || *sigma <= floor)
+        .map(|(degree, _)| *degree)
+}
+
 /// Side of a sample box, in pixels, for a spacing in render-level pixels.
 pub(crate) fn sample_box_side(spacing: f64) -> usize {
     sample_box_half(spacing) * 2 + 1

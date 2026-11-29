@@ -31,6 +31,7 @@ use crate::output::ensure_parent_dir;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::background_extraction::{self, BackgroundConfig};
 use skotiq_imaging::deconvolution::{self, DeconvConfig, PsfEstimateConfig, PsfKind, PsfModel};
+use skotiq_imaging::numeric::FWHM_PER_SIGMA;
 use skotiq_imaging::recipe::ops::star_reduce::reduce_stars_in_frame;
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{
@@ -332,9 +333,6 @@ fn build_psf_model(args: &PsfArgs) -> Result<PsfModel, String> {
             ))
         }
     };
-
-    // FWHM → σ for a Gaussian: FWHM = 2·√(2 ln 2)·σ.
-    const FWHM_PER_SIGMA: f64 = 2.354_820_045_030_949;
 
     let (kernel, beta) = match kind {
         PsfKind::Gaussian | PsfKind::Empirical => {
