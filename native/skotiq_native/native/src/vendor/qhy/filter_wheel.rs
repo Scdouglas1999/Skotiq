@@ -8,6 +8,7 @@
 //! open handle, see [`session`].
 
 use super::*;
+use crate::vendor::sdk_loader::SdkScan;
 
 pub(crate) const MAX_QHY_CFW_SLOTS: i32 = 16;
 pub(crate) const QHY_CFW_MOVE_TIMEOUT: Duration = Duration::from_secs(25);
@@ -76,6 +77,7 @@ pub(crate) fn attached_wheel(sdk: &QhySdk, handle: QhyCamHandle) -> Option<i32> 
     parse_cfw_slot_count(read_slots())
 }
 
+#[derive(Clone)]
 pub struct QhyFilterWheelInfo {
     /// Camera ID that the filter wheel is attached to
     pub camera_id: String,
@@ -366,10 +368,12 @@ pub(crate) fn discover_filter_wheels_internal(sdk: &QhySdk) -> Vec<QhyFilterWhee
     filter_wheels
 }
 
-/// Discover QHY filter wheels (CFW attached to cameras), with the safety
-/// measures of [`discover_devices`]. The search runs on a blocking thread
-/// that owns the SDK lock until the SDK returns, even after a timeout: it may
-/// use the handle of a camera a driver holds.
+static WHEEL_SCANS: SdkScan<Vec<QhyFilterWheelInfo>> = SdkScan::new("QHY CFW");
+
+/// Discover QHY filter wheels (CFW attached to cameras), bounded as
+/// [`discover_devices`] is. The search may use the handle of a camera a
+/// driver holds, so it keeps the SDK lock until the SDK returns, even after
+/// a timeout.
 pub async fn discover_filter_wheels() -> Result<Vec<QhyFilterWheelInfo>, DriverError> {
     let config = get_discovery_config();
     if !config.enabled {
@@ -377,25 +381,11 @@ pub async fn discover_filter_wheels() -> Result<Vec<QhyFilterWheelInfo>, DriverE
         return Ok(Vec::new());
     }
     QhySdk::ensure_initialized()?;
-    let sdk = QhySdk::lock().await?;
-    let search = tokio::task::spawn_blocking(move || {
-        catch_unwind(AssertUnwindSafe(|| discover_filter_wheels_internal(&sdk)))
-    });
-    match tokio::time::timeout(Duration::from_millis(config.timeout_ms), search).await {
-        Ok(Ok(Ok(wheels))) => Ok(wheels),
-        Ok(Ok(Err(panic))) => Err(DriverError::SdkError(format!(
-            "QHY CFW discovery failed: {}",
-            panic_text(&panic)
-        ))),
-        Ok(Err(e)) => Err(DriverError::SdkError(format!(
-            "QHY CFW discovery task failed: {e}"
-        ))),
-        Err(_) => {
-            tracing::error!("QHY CFW discovery timed out after {}ms", config.timeout_ms);
-            Err(DriverError::Timeout(format!(
-                "QHY CFW discovery timed out after {}ms",
-                config.timeout_ms
-            )))
-        }
-    }
+    QhySdk::slot()
+        .scan(
+            &WHEEL_SCANS,
+            Duration::from_millis(config.timeout_ms),
+            |lock| Ok(discover_filter_wheels_internal(&*lock.load()?)),
+        )
+        .await
 }

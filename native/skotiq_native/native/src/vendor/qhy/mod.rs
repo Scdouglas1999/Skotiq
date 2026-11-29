@@ -14,12 +14,11 @@
 //! The QHY SDK has been known to crash or hang during device enumeration on certain
 //! systems. This module includes several safety measures:
 //!
-//! 1. **Enable/Disable Flag**: Discovery can be globally disabled if it causes issues
-//! 2. **Panic Protection**: Discovery is wrapped in `catch_unwind` to prevent crashes
-//! 3. **Timeout**: Discovery has a configurable timeout (default 10 seconds)
-//! 4. **Lock Serialization**: All discovery calls are serialized by the `QhySdk` lock,
-//!    which a timed-out scan keeps until the SDK returns
-//! 5. **Quirks Integration**: Discovery respects quirks from the vendor database
+//! 1. **Enable/Disable Flag**: the user can switch QHY discovery off
+//! 2. **Bounded scan**: discovery runs as an `SdkScan` on a blocking task, so a
+//!    panic is reported as an error and a stall as a timeout (10 seconds unless
+//!    the quirks database sets another); a timed-out scan keeps the `QhySdk`
+//!    lock until the SDK returns, and the next discovery scans again
 
 use crate::buffer_pool::global_u8_pool;
 use crate::utils::c_text;
@@ -28,7 +27,6 @@ use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
 use std::ffi::{c_char, c_double, c_int, c_uint, c_void, CString};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -47,7 +45,6 @@ mod tests;
 // What the driver files share through `use super::*`; the public names
 // are the ones below.
 use camera::*;
-use discovery::*;
 use ffi::*;
 use sdk::*;
 

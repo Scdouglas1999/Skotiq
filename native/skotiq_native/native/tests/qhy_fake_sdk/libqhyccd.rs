@@ -275,8 +275,12 @@ pub unsafe extern "C" fn GetQHYCCDSDKVersion(
     SUCCESS
 }
 
+static STALL_NEXT_SCAN_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 #[no_mangle]
 pub extern "C" fn ScanQHYCCD() -> c_uint {
+    let stall = STALL_NEXT_SCAN_MS.swap(0, std::sync::atomic::Ordering::SeqCst);
+    std::thread::sleep(std::time::Duration::from_millis(u64::from(stall)));
     let mut state = state();
     let plugged: Vec<usize> = (0..state.cams.len())
         .filter(|&i| state.cams[i].plugged)
@@ -677,10 +681,18 @@ pub extern "C" fn IsQHYCCDCFWPlugged(handle: *mut c_void) -> c_uint {
     })
 }
 
+/// The next `ScanQHYCCD` takes `ms` milliseconds before it answers, as a
+/// hung USB enumeration does.
+#[no_mangle]
+pub extern "C" fn FakeQhyStallNextScan(ms: c_uint) {
+    STALL_NEXT_SCAN_MS.store(ms, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// Back to a fresh SDK: every camera plugged in, closed and at power-on settings.
 #[no_mangle]
 pub extern "C" fn FakeQhyReset() {
     *state() = fresh_state();
+    STALL_NEXT_SCAN_MS.store(0, std::sync::atomic::Ordering::SeqCst);
 }
 
 #[no_mangle]

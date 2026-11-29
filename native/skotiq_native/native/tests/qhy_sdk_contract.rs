@@ -87,6 +87,15 @@ mod sdk_contract {
             }
         }
 
+        fn stall_next_scan(&self, stall: Duration) {
+            // SAFETY: signature as exported by the fake.
+            unsafe {
+                self.0
+                    .get::<unsafe extern "C" fn(u32)>(b"FakeQhyStallNextScan\0")
+                    .unwrap()(stall.as_millis() as u32)
+            }
+        }
+
         fn plug(&self, camera: u32, plugged: bool) {
             // SAFETY: signature as exported by the fake.
             unsafe {
@@ -604,5 +613,37 @@ mod sdk_contract {
             "{refused:?}"
         );
         assert_eq!(fake.get(COLOR_CMOS, key::OPEN), 0.0);
+    }
+
+    /// A scan that hangs past the discovery timeout is reported as a timeout,
+    /// leaves the user's QHY switch alone, and the next discovery after the
+    /// SDK answers finds the cameras again.
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "run by qhy_driver_against_the_fake_sdk"]
+    async fn a_scan_that_times_out_is_reported_and_tried_again() {
+        let fake = Fake::new();
+        // The quirks database gives QHY discovery 10 s.
+        fake.stall_next_scan(Duration::from_millis(11_000));
+        let started = Instant::now();
+        let stalled = qhy::discover_devices().await;
+        assert!(
+            matches!(stalled, Err(DriverError::Timeout(_))),
+            "{:?}",
+            stalled.map(|found| found.len())
+        );
+        assert!(started.elapsed() < Duration::from_millis(10_800));
+        assert!(qhy::is_qhy_discovery_enabled());
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let found = loop {
+            match qhy::discover_devices().await {
+                Ok(found) => break found,
+                Err(DriverError::Timeout(_)) if Instant::now() < deadline => {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                Err(error) => panic!("discovery after the stall: {error}"),
+            }
+        };
+        assert_eq!(found.len(), IDS.len());
     }
 }
