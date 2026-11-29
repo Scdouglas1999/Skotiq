@@ -844,7 +844,9 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
 
     final DarkroomImportedRecipe imported;
     try {
-      imported = decodeDarkroomSidecar(pick.text);
+      imported = DarkroomImportedRecipe.fromSidecar(
+        decodeDarkroomSidecar(pick.text),
+      );
     } on DarkroomRecipeFormatException catch (error) {
       final detail = error.detail;
       state = state.copyWith(
