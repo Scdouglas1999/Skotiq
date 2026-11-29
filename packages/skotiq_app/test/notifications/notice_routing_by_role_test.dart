@@ -61,6 +61,7 @@ class _Happening {
     this.events, {
     this.waitForStopPush = false,
     this.label,
+    this.mountInSlot = false,
   });
 
   /// The routing row the row-off setting switches off; null for a happening
@@ -75,7 +76,12 @@ class _Happening {
 
   /// A stop's phone push waits out the authorship grace.
   final bool waitForStopPush;
+
+  /// The mount the events name ([_slotMount]) is in the app's mount slot.
+  final bool mountInSlot;
 }
+
+const _slotMount = 'mount1';
 
 SkotiqEvent _wire(
   sk.EventCategory category,
@@ -467,12 +473,13 @@ final List<_Happening> _happenings = [
     NotificationCategory.mountMoved,
     (_) => [
       _mount(const sk.EquipmentEvent.mountSlewCompleted(
-        deviceId: '',
+        deviceId: _slotMount,
         ra: 10,
         dec: 41,
       ))
     ],
     label: 'mountSlewIdle',
+    mountInSlot: true,
   ),
   _Happening(
     NotificationCategory.mountMoved,
@@ -480,22 +487,28 @@ final List<_Happening> _happenings = [
       _seq(const sk.SequencerEvent.started(
           sequenceName: 'Night', calibrationOnly: false)),
       _mount(const sk.EquipmentEvent.mountSlewCompleted(
-        deviceId: '',
+        deviceId: _slotMount,
         ra: 10,
         dec: 41,
       )),
     ],
     label: 'mountSlewInRun',
+    mountInSlot: true,
   ),
   _Happening(
     NotificationCategory.mountMoved,
-    (_) => [_mount(const sk.EquipmentEvent.mountParkCompleted(deviceId: ''))],
+    (_) => [
+      _mount(const sk.EquipmentEvent.mountParkCompleted(deviceId: _slotMount))
+    ],
     label: 'mountParked',
+    mountInSlot: true,
   ),
   _Happening(
     NotificationCategory.mountMoved,
-    (_) => [_mount(const sk.EquipmentEvent.mountUnparked(deviceId: ''))],
+    (_) =>
+        [_mount(const sk.EquipmentEvent.mountUnparked(deviceId: _slotMount))],
     label: 'mountUnparked',
+    mountInSlot: true,
   ),
 ];
 
@@ -591,6 +604,11 @@ Future<List<String>> _noticesFor(
     // A screen that shows none of the happenings, so a notice that keeps
     // quiet where its result is on screen still shows.
     container.read(currentScreenProvider.notifier).state = AppScreen.settings;
+    if (happening.mountInSlot) {
+      readDeviceConnectionNotifier(container, DeviceType.mount)
+        ..setConnecting(_slotMount, _slotMount)
+        ..setConnected();
+    }
     await pumpEventQueue();
     pushSub = container
         .read(pushNotificationServiceProvider)

@@ -366,14 +366,12 @@ extension _DeviceServiceEventHandling on DeviceService {
     }
   }
 
-  /// Whether a `deviceType`/`deviceId` event is about the profile's guide
-  /// camera, which has no slot of its own and must not take the camera's.
-  /// Whether a mount event is about the mount in the app's slot. An event
-  /// without an id (a host older than the id on mount events) is.
+  /// Whether a mount event is about the mount in the app's slot.
   bool _isSlotMount(String deviceId) =>
-      deviceId.isEmpty ||
       readDeviceSlot(_ref.container, DeviceType.mount).deviceId == deviceId;
 
+  /// Whether a `deviceType`/`deviceId` event is about the profile's guide
+  /// camera, which has no slot of its own and must not take the camera's.
   bool _isGuideCameraEvent(String? deviceType, String? deviceId) {
     if (deviceTypeFromWireName(deviceType ?? '') != DeviceType.camera ||
         deviceId == null) {
