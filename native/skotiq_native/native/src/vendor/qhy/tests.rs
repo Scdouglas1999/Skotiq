@@ -87,7 +87,7 @@ fn new_camera_publishes_the_container_ceiling_before_probing() {
 }
 
 /// The ceiling must agree with the pipeline's own saturation threshold
-/// (`skotiq_imaging::fits` uses 65024, documented as "4064 << 4").
+/// (`skotiq_frame_codec::fits` uses 65024, documented as "4064 << 4").
 #[test]
 fn container_max_adu_agrees_with_pipeline_saturation_threshold() {
     const PIPELINE_SATURATION_THRESHOLD: u32 = 65024;

@@ -10,6 +10,7 @@ publish.workspace = true
 skotiq_device = { path = "../device" }
 skotiq_astro_math = { path = "../astro" }
 skotiq_frame = { path = "../frame" }
+skotiq_frame_codec = { path = "../frame_codec" }
 tokio.workspace = true
 async-trait.workspace = true
 serde.workspace = true
@@ -24,8 +25,6 @@ libloading = "0.8"
 # Serial port communication for mount protocols
 serialport = "4.3"
 
-# Buffer pooling for efficient image capture
-skotiq_imaging = { path = "../imaging" }
 
 [dev-dependencies]
 skotiq_wire_fixtures = { path = "../wire_fixtures" }

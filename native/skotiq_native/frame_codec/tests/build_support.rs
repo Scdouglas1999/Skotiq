@@ -4,7 +4,7 @@ mod build_support;
 use build_support::target_profile_dir;
 use std::path::{Path, PathBuf};
 
-const PACKAGE: &str = "skotiq_imaging";
+const PACKAGE: &str = "skotiq_frame_codec";
 const HASH: &str = "09a33ac4d11a0ae0";
 
 fn out_dir(profile: &Path, split: bool) -> PathBuf {
@@ -42,17 +42,17 @@ fn resolves_both_cargo_layouts_without_assuming_the_target_directory_or_profile(
 #[test]
 fn rejects_unknown_suffixes_instead_of_searching_for_an_ancestor_named_build() {
     for output in [
-        "workspace/target/release/build/skotiq_imaging-09a33ac4d11a0ae0/cache",
-        "workspace/target/release/build/skotiq_imaging/09a33ac4d11a0ae0/cache",
+        "workspace/target/release/build/skotiq_frame_codec-09a33ac4d11a0ae0/cache",
+        "workspace/target/release/build/skotiq_frame_codec/09a33ac4d11a0ae0/cache",
         "workspace/target/release/build/another_crate-09a33ac4d11a0ae0/out",
         "workspace/target/release/build/another_crate/09a33ac4d11a0ae0/out",
-        "workspace/target/release/build/skotiq_imaging-/out",
-        "workspace/target/release/build/skotiq_imaging/not-a-hash/out",
-        "workspace/target/release/build/skotiq_imaging/extra/09a33ac4d11a0ae0/out",
-        "workspace/target/release/build/skotiq_imaging/09a33ac4d11a0ae0/out/nested/out",
-        "workspace/target/release/not-build/skotiq_imaging-09a33ac4d11a0ae0/out",
-        "workspace/target/release/build/../skotiq_imaging/09a33ac4d11a0ae0/out",
-        "build/skotiq_imaging-09a33ac4d11a0ae0/out",
+        "workspace/target/release/build/skotiq_frame_codec-/out",
+        "workspace/target/release/build/skotiq_frame_codec/not-a-hash/out",
+        "workspace/target/release/build/skotiq_frame_codec/extra/09a33ac4d11a0ae0/out",
+        "workspace/target/release/build/skotiq_frame_codec/09a33ac4d11a0ae0/out/nested/out",
+        "workspace/target/release/not-build/skotiq_frame_codec-09a33ac4d11a0ae0/out",
+        "workspace/target/release/build/../skotiq_frame_codec/09a33ac4d11a0ae0/out",
+        "build/skotiq_frame_codec-09a33ac4d11a0ae0/out",
         "out",
     ] {
         assert_eq!(
@@ -67,7 +67,7 @@ fn rejects_unknown_suffixes_instead_of_searching_for_an_ancestor_named_build() {
 #[test]
 fn resolves_the_mixed_separator_path_reported_by_windows_ci() {
     let output = Path::new(
-        r"D:\a\Skotiq\Skotiq\native\skotiq_native\target\release\build\skotiq_imaging/09a33ac4d11a0ae0\out",
+        r"D:\a\Skotiq\Skotiq\native\skotiq_native\target\release\build\skotiq_frame_codec/09a33ac4d11a0ae0\out",
     );
     assert_eq!(
         target_profile_dir(output, PACKAGE),

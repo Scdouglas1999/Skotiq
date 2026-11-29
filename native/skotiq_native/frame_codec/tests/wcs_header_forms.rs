@@ -8,7 +8,7 @@
 //! `generate.py` beside it regenerates them.
 
 use serde_json::Value;
-use skotiq_imaging::{FitsHeader, SipWcs};
+use skotiq_frame_codec::{FitsHeader, SipWcs};
 
 /// Far below a pixel at any plate scale an amateur rig has (1e-9° is 4 µas).
 const TOLERANCE_DEG: f64 = 1e-9;

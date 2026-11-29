@@ -35,11 +35,11 @@ use rayon::prelude::*;
 /// MAD → Gaussian-σ consistency constant, `1 / Φ⁻¹(0.75)`. Multiplying a
 /// median absolute deviation by this puts it on a standard-deviation footing
 /// for normally distributed data.
-pub(crate) const MAD_TO_SIGMA: f64 = 1.4826;
+pub const MAD_TO_SIGMA: f64 = 1.4826;
 
 /// Median of an already-sorted slice: the centre element, or the mean of the
 /// two centre elements for an even count.
-pub(crate) fn median_sorted(sorted: &[f64]) -> f64 {
+pub fn median_sorted(sorted: &[f64]) -> f64 {
     let n = sorted.len();
     if n == 0 {
         return 0.0;
@@ -52,20 +52,20 @@ pub(crate) fn median_sorted(sorted: &[f64]) -> f64 {
 }
 
 /// Median of `values`, sorting it in place.
-pub(crate) fn median_in_place(values: &mut [f64]) -> f64 {
+pub fn median_in_place(values: &mut [f64]) -> f64 {
     values.sort_unstable_by(f64::total_cmp);
     median_sorted(values)
 }
 
 /// Median of `values` without reordering them.
-pub(crate) fn median_of(values: &[f64]) -> f64 {
+pub fn median_of(values: &[f64]) -> f64 {
     median_in_place(&mut values.to_vec())
 }
 
 /// Median of `values` taking the upper of the two centre elements for an even
 /// count, which is what [`percentile_nearest_rank`] answers at `q = 0.5`.
 /// Selects rather than sorts, so `values` is left partitioned, not ordered.
-pub(crate) fn median_upper_in_place(values: &mut [f64]) -> f64 {
+pub fn median_upper_in_place(values: &mut [f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
@@ -74,7 +74,7 @@ pub(crate) fn median_upper_in_place(values: &mut [f64]) -> f64 {
 }
 
 /// [`median_upper_in_place`] for `f32` samples.
-pub(crate) fn median_upper_in_place_f32(values: &mut [f32]) -> f32 {
+pub fn median_upper_in_place_f32(values: &mut [f32]) -> f32 {
     if values.is_empty() {
         return 0.0;
     }
@@ -85,27 +85,27 @@ pub(crate) fn median_upper_in_place_f32(values: &mut [f32]) -> f32 {
 /// Robust standard deviation of `values` about `center`: the median absolute
 /// deviation times [`MAD_TO_SIGMA`]. The median inside is [`median_sorted`]'s
 /// (mean of the two centres).
-pub(crate) fn mad_sigma(values: &[f64], center: f64) -> f64 {
+pub fn mad_sigma(values: &[f64], center: f64) -> f64 {
     let mut deviations: Vec<f64> = values.iter().map(|v| (v - center).abs()).collect();
     median_in_place(&mut deviations) * MAD_TO_SIGMA
 }
 
 /// [`mad_sigma`] with the upper-centre median ([`median_upper_in_place`])
 /// inside, for the estimators defined that way.
-pub(crate) fn mad_sigma_upper(values: &[f64], center: f64) -> f64 {
+pub fn mad_sigma_upper(values: &[f64], center: f64) -> f64 {
     let mut deviations: Vec<f64> = values.iter().map(|v| (v - center).abs()).collect();
     median_upper_in_place(&mut deviations) * MAD_TO_SIGMA
 }
 
 /// Median and [`mad_sigma`] of `values`, which is left sorted.
-pub(crate) fn median_and_sigma(values: &mut [f64]) -> (f64, f64) {
+pub fn median_and_sigma(values: &mut [f64]) -> (f64, f64) {
     let median = median_in_place(values);
     (median, mad_sigma(values, median))
 }
 
 /// [`median_and_sigma`] by the upper-centre convention throughout. `values`
 /// is left partitioned, not ordered.
-pub(crate) fn median_and_sigma_upper(values: &mut [f64]) -> (f64, f64) {
+pub fn median_and_sigma_upper(values: &mut [f64]) -> (f64, f64) {
     let median = median_upper_in_place(values);
     (median, mad_sigma_upper(values, median))
 }
@@ -114,14 +114,14 @@ pub(crate) fn median_and_sigma_upper(values: &mut [f64]) -> (f64, f64) {
 /// buffer of something other than `f64` (a `u16` pixel histogram, say).
 ///
 /// `len` must be non-zero.
-pub(crate) fn nearest_rank_index(len: usize, q: f64) -> usize {
+pub fn nearest_rank_index(len: usize, q: f64) -> usize {
     let idx = ((len as f64 - 1.0) * q.clamp(0.0, 1.0)).round() as usize;
     idx.min(len - 1)
 }
 
 /// Value at fractional position `q` of an already-sorted slice, by nearest
 /// rank over `(n − 1)·q`. `q = 0` is the minimum, `q = 1` the maximum.
-pub(crate) fn percentile_nearest_rank(sorted: &[f64], q: f64) -> f64 {
+pub fn percentile_nearest_rank(sorted: &[f64], q: f64) -> f64 {
     if sorted.is_empty() {
         return 0.0;
     }
@@ -131,7 +131,7 @@ pub(crate) fn percentile_nearest_rank(sorted: &[f64], q: f64) -> f64 {
 /// The slice form of [`WeightedSorted::percentile_floor`], which the tests
 /// check the counted form against.
 #[cfg(test)]
-pub(crate) fn percentile_floor(sorted: &[f64], q: f64) -> f64 {
+pub fn percentile_floor(sorted: &[f64], q: f64) -> f64 {
     let n = sorted.len();
     if n == 0 {
         return 0.0;
@@ -143,7 +143,7 @@ pub(crate) fn percentile_floor(sorted: &[f64], q: f64) -> f64 {
 /// Value at fractional position `q` of an already-sorted slice, at rank
 /// `(n − 1)·q` truncated: the lower of the two bracketing ranks. Never above
 /// the interpolated value, which is what a conservative bound wants.
-pub(crate) fn percentile_lower_rank(sorted: &[f64], q: f64) -> f64 {
+pub fn percentile_lower_rank(sorted: &[f64], q: f64) -> f64 {
     if sorted.is_empty() {
         return 0.0;
     }
@@ -152,7 +152,7 @@ pub(crate) fn percentile_lower_rank(sorted: &[f64], q: f64) -> f64 {
 
 /// Value at fractional position `q` of an already-sorted slice, linearly
 /// interpolated between the two ranks bracketing `(n − 1)·q`.
-pub(crate) fn percentile_interpolated(sorted: &[f64], q: f64) -> f64 {
+pub fn percentile_interpolated(sorted: &[f64], q: f64) -> f64 {
     let n = sorted.len();
     if n == 0 {
         return 0.0;
@@ -176,7 +176,7 @@ pub(crate) fn percentile_interpolated(sorted: &[f64], q: f64) -> f64 {
 /// Order statistics of a 16-bit frame need no sort: the counts are the
 /// sorted frame. Every statistic read from them is the value a sort of the
 /// same samples would give, bit for bit.
-pub(crate) struct LevelCounts {
+pub struct LevelCounts {
     counts: Vec<u64>,
     total: u64,
 }
@@ -186,7 +186,7 @@ impl LevelCounts {
 
     /// Count the levels of little-endian `u16` samples. A trailing odd byte is
     /// ignored.
-    pub(crate) fn of_le_bytes(bytes: &[u8]) -> Self {
+    pub fn of_le_bytes(bytes: &[u8]) -> Self {
         Self::of_par_iter(
             bytes
                 .par_chunks_exact(2)
@@ -195,7 +195,7 @@ impl LevelCounts {
     }
 
     /// Count the levels of one channel of channel-interleaved samples.
-    pub(crate) fn of_channel(interleaved: &[u16], channel: usize, channels: usize) -> Self {
+    pub fn of_channel(interleaved: &[u16], channel: usize, channels: usize) -> Self {
         Self::of_par_iter(
             interleaved
                 .par_chunks_exact(channels.max(1))
@@ -229,12 +229,12 @@ impl LevelCounts {
     }
 
     /// Number of samples counted.
-    pub(crate) fn total(&self) -> u64 {
+    pub fn total(&self) -> u64 {
         self.total
     }
 
     /// Lowest and highest level present.
-    pub(crate) fn range(&self) -> Option<(u16, u16)> {
+    pub fn range(&self) -> Option<(u16, u16)> {
         let low = self.counts.iter().position(|&c| c > 0)?;
         let high = self.counts.iter().rposition(|&c| c > 0)?;
         Some((low as u16, high as u16))
@@ -242,7 +242,7 @@ impl LevelCounts {
 
     /// Sum of all samples. Exact: it fits `u64` for any frame under 2^48
     /// samples.
-    pub(crate) fn sum(&self) -> u64 {
+    pub fn sum(&self) -> u64 {
         self.counts
             .iter()
             .enumerate()
@@ -252,7 +252,7 @@ impl LevelCounts {
 
     /// The level at 0-based `rank` of the sorted samples. `rank` is clamped to
     /// the last sample; an empty count answers 0.
-    pub(crate) fn level_at(&self, rank: u64) -> u16 {
+    pub fn level_at(&self, rank: u64) -> u16 {
         let rank = rank.min(self.total.saturating_sub(1));
         let mut seen = 0u64;
         for (level, &count) in self.counts.iter().enumerate() {
@@ -265,7 +265,7 @@ impl LevelCounts {
     }
 
     /// Present levels and their counts, lowest first.
-    pub(crate) fn present(&self) -> impl Iterator<Item = (u16, u64)> + '_ {
+    pub fn present(&self) -> impl Iterator<Item = (u16, u64)> + '_ {
         self.counts
             .iter()
             .enumerate()
@@ -276,7 +276,7 @@ impl LevelCounts {
     /// The samples mapped through `value`, as a sorted weighted list: what
     /// sorting `value(sample)` over every sample would give, run-length
     /// encoded.
-    pub(crate) fn mapped(&self, value: impl Fn(u16) -> f64) -> WeightedSorted {
+    pub fn mapped(&self, value: impl Fn(u16) -> f64) -> WeightedSorted {
         let mut runs: Vec<(f64, u64)> = self
             .present()
             .map(|(level, count)| (value(level), count))
@@ -290,26 +290,26 @@ impl LevelCounts {
 }
 
 /// A sorted sample list held as `(value, count)` runs.
-pub(crate) struct WeightedSorted {
+pub struct WeightedSorted {
     runs: Vec<(f64, u64)>,
     total: u64,
 }
 
 impl WeightedSorted {
     /// Runs of `(value, count)`; sorted here, so the caller need not.
-    pub(crate) fn from_runs(mut runs: Vec<(f64, u64)>) -> Self {
+    pub fn from_runs(mut runs: Vec<(f64, u64)>) -> Self {
         runs.retain(|run| run.1 > 0);
         runs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
         let total = runs.iter().map(|run| run.1).sum();
         Self { runs, total }
     }
 
-    pub(crate) fn total(&self) -> u64 {
+    pub fn total(&self) -> u64 {
         self.total
     }
 
     /// The value at 0-based `rank`, clamped to the last sample; 0 when empty.
-    pub(crate) fn at(&self, rank: u64) -> f64 {
+    pub fn at(&self, rank: u64) -> f64 {
         let rank = rank.min(self.total.saturating_sub(1));
         let mut seen = 0u64;
         for &(value, count) in &self.runs {
@@ -322,7 +322,7 @@ impl WeightedSorted {
     }
 
     /// [`median_sorted`] of the list.
-    pub(crate) fn median(&self) -> f64 {
+    pub fn median(&self) -> f64 {
         if self.total == 0 {
             return 0.0;
         }
@@ -339,7 +339,7 @@ impl WeightedSorted {
     /// This is PixInsight's convention for integer-indexed order statistics,
     /// and it is *not* [`percentile_nearest_rank`]: for `q = 0.9` over 10
     /// samples it selects rank 9 where nearest-rank selects rank 8.
-    pub(crate) fn percentile_floor(&self, q: f64) -> f64 {
+    pub fn percentile_floor(&self, q: f64) -> f64 {
         if self.total == 0 {
             return 0.0;
         }

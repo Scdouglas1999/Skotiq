@@ -225,7 +225,11 @@ const _rustCrates = <String, Set<String>>{
   // imaging code demosaics, and the filter-name rule, one crate below both.
   'skotiq_frame': {},
   'skotiq_device': {'skotiq_frame'},
-  'skotiq_imaging': {'skotiq_astro_math', 'skotiq_frame'},
+  // A frame and its files: pixels, FITS header, the FITS, XISF and camera raw
+  // codecs. Below imaging and the drivers, so a driver decodes what its camera
+  // sends without the processing code.
+  'skotiq_frame_codec': {'skotiq_frame'},
+  'skotiq_imaging': {'skotiq_astro_math', 'skotiq_frame', 'skotiq_frame_codec'},
   // Runs a program to its exit status in a host whose runtime collects
   // every child process.
   'skotiq_process': {},
@@ -239,14 +243,14 @@ const _rustCrates = <String, Set<String>>{
   },
   'skotiq_alpaca': {'skotiq_device'},
   'skotiq_ascom': {'skotiq_device'},
-  // An INDI camera sends its frames as FITS or XISF files, which the imaging
-  // crate alone decodes, as the native drivers' camera raw files.
-  'skotiq_indi': {'skotiq_device', 'skotiq_imaging'},
+  // An INDI camera sends its frames as FITS or XISF files, which the frame
+  // codecs decode, as the native drivers' camera raw files.
+  'skotiq_indi': {'skotiq_device', 'skotiq_frame_codec'},
   'skotiq_native': {
     'skotiq_astro_math',
     'skotiq_frame',
+    'skotiq_frame_codec',
     'skotiq_device',
-    'skotiq_imaging',
   },
   'skotiq_sequencer': {
     'skotiq_astro_math',

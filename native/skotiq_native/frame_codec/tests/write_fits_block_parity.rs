@@ -3,7 +3,7 @@
 //! byte-for-byte against an independent per-sample reference so the block loop
 //! — including its boundary handling and the record padding — cannot drift.
 
-use skotiq_imaging::{write_fits, FitsHeader, ImageData, PixelType};
+use skotiq_frame_codec::{write_fits, FitsHeader, ImageData, PixelType};
 
 const RECORD: usize = 2880;
 
@@ -45,7 +45,7 @@ fn image_of(pixel_type: PixelType, width: u32, height: u32, data: Vec<u8>) -> Im
         channels: 1,
         pixel_type,
         data,
-        range: skotiq_imaging::SampleRange::of(pixel_type),
+        range: skotiq_frame_codec::SampleRange::of(pixel_type),
     }
 }
 

@@ -1,0 +1,35 @@
+[package]
+name = "skotiq_frame_codec"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+skotiq_frame = { path = "../frame" }
+serde.workspace = true
+chrono.workspace = true
+quick-xml.workspace = true
+rayon = "1.10"
+flate2 = "1.1"
+
+# XISF data block codecs and checksums (XISF 1.0 sections 10.5 and 10.6).
+# LZ4 and Zstandard are the reference C libraries (BSD), bound by MIT/BSD
+# crates; the hashes are RustCrypto (MIT OR Apache-2.0) on the digest 0.10
+# line sha2 already uses in this workspace.
+base64.workspace = true
+lz4 = "1.28"
+zstd = "0.13"
+sha1 = "0.10"
+sha2 = "0.10"
+sha3 = "0.10"
+
+[build-dependencies]
+cc = "1.1"
+
+[dev-dependencies]
+skotiq_wire_fixtures = { path = "../wire_fixtures" }
+tempfile = "3"
+serde_json.workspace = true

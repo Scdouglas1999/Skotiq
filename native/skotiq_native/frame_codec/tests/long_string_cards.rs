@@ -2,7 +2,7 @@
 //! convention (FITS 4.0 section 4.2.1.2: `&` and `CONTINUE`) and read back
 //! whole, so no value can stop a frame from being saved.
 
-use skotiq_imaging::{read_fits, read_fits_header, write_fits, FitsHeader, ImageData};
+use skotiq_frame_codec::{read_fits, read_fits_header, write_fits, FitsHeader, ImageData};
 use std::path::{Path, PathBuf};
 
 fn scratch(name: &str) -> PathBuf {
@@ -196,7 +196,7 @@ fn a_lone_ampersand_and_an_orphan_continue_read_as_cfitsio_reads_them() {
     bytes.resize(2880, b' ');
     bytes.push(7);
     bytes.resize(5760, 0);
-    let (_, header) = skotiq_imaging::read_fits_from_bytes(&bytes).unwrap();
+    let (_, header) = skotiq_frame_codec::read_fits_from_bytes(&bytes).unwrap();
     assert_eq!(header.get_string("OBJECT"), Some("AT&T&"));
     assert_eq!(header.get_string("FILTER"), Some("Ha"));
     assert_eq!(header.get_string("OBSERVER"), Some("first  secondthird"));
@@ -212,9 +212,9 @@ fn an_xisf_frame_keeps_a_long_value_in_one_keyword() {
     let dark = dark_path(150);
     let mut header = FitsHeader::new();
     header.set_string("DARKFILE", &dark);
-    skotiq_imaging::write_frame(&path, &frame(), &header).unwrap();
+    skotiq_frame_codec::write_frame(&path, &frame(), &header).unwrap();
 
-    let (_, read) = skotiq_imaging::read_frame(&path).unwrap();
+    let (_, read) = skotiq_frame_codec::read_frame(&path).unwrap();
     assert_eq!(read.get_string("DARKFILE"), Some(dark.as_str()));
     let text = String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned();
     assert!(

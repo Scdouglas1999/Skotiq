@@ -10,8 +10,8 @@
 //! and as XISF with every codec.
 
 use sha2::{Digest, Sha256};
-use skotiq_imaging::xisf::read_xisf_unit;
-use skotiq_imaging::{
+use skotiq_frame_codec::xisf::read_xisf_unit;
+use skotiq_frame_codec::{
     read_frame, write_frame_with, ChecksumAlgorithm, FitsHeader, FrameWriteOptions, ImageData,
     PixelType, XisfCodec, XisfCompression, XisfWriteOptions,
 };
@@ -29,7 +29,7 @@ fn image(w: u32, h: u32, channels: u32, pixel_type: PixelType) -> ImageData {
             PixelType::U32 => (100_000 + x * 7919 + (i * 31) % 997) as f64,
             PixelType::F32 | PixelType::F64 => (x as f64 / w as f64) * 0.5 + (i % 13) as f64 * 1e-3,
         };
-        skotiq_imaging::samples::sample_to_le(
+        skotiq_frame_codec::samples::sample_to_le(
             &mut image.data[i * size..(i + 1) * size],
             pixel_type,
             v,
@@ -206,7 +206,7 @@ fn bench(source: &Path, min_pixels: u64) {
         img.data.len() >> 20
     );
     let fits = dir.join("bench.fits");
-    let (_, w) = time(|| skotiq_imaging::write_frame(&fits, &img, &header).unwrap());
+    let (_, w) = time(|| skotiq_frame_codec::write_frame(&fits, &img, &header).unwrap());
     let (_, r) = time(|| read_frame(&fits).unwrap());
     let size = std::fs::metadata(&fits).unwrap().len();
     println!("| FITS | {w:.0} | {r:.0} | {} |", size >> 20);

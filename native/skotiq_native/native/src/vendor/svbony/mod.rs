@@ -105,7 +105,7 @@ mod tests {
     }
 
     /// The ceiling must agree with the pipeline's own saturation threshold
-    /// (`skotiq_imaging::fits` uses 65024, documented as "4064 << 4").
+    /// (`skotiq_frame_codec::fits` uses 65024, documented as "4064 << 4").
     /// A ceiling below that threshold can never reach saturation, which makes
     /// flat calibration impossible.
     #[test]

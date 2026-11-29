@@ -241,20 +241,6 @@ name = "bytemuck"
 version = "1.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c8efb64bd706a16a1bdde310ae86b351e4d21550d98d056f22f8a7f7a2183fec"
-dependencies = [
- "bytemuck_derive",
-]
-
-[[package]]
-name = "bytemuck_derive"
-version = "1.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9abbd1bc6865053c427f7198e6af43bfdedc55ab791faed4fbd361d789575ff"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.118",
-]
 
 [[package]]
 name = "byteorder"
@@ -2158,17 +2144,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "skotiq_imaging"
+name = "skotiq_frame_codec"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "bytemuck",
  "cc",
  "chrono",
  "flate2",
- "fs2",
- "image",
- "libm",
  "lz4",
  "quick-xml",
  "rayon",
@@ -2177,13 +2159,32 @@ dependencies = [
  "sha1",
  "sha2",
  "sha3",
+ "skotiq_frame",
+ "skotiq_wire_fixtures",
+ "tempfile",
+ "zstd",
+]
+
+[[package]]
+name = "skotiq_imaging"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "flate2",
+ "fs2",
+ "image",
+ "libm",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
  "skotiq_astro_math",
  "skotiq_frame",
+ "skotiq_frame_codec",
  "skotiq_wire_fixtures",
  "tempfile",
  "thiserror",
  "tracing",
- "zstd",
 ]
 
 [[package]]
@@ -2199,7 +2200,7 @@ dependencies = [
  "mdns-sd",
  "quick-xml",
  "skotiq_device",
- "skotiq_imaging",
+ "skotiq_frame_codec",
  "thiserror",
  "tokio",
  "tracing",
@@ -2219,7 +2220,7 @@ dependencies = [
  "skotiq_astro_math",
  "skotiq_device",
  "skotiq_frame",
- "skotiq_imaging",
+ "skotiq_frame_codec",
  "skotiq_wire_fixtures",
  "thiserror",
  "tokio",

@@ -2,6 +2,7 @@
 members = [
     "astro",
     "frame",
+    "frame_codec",
     "device",
     "bridge",
     "sequencer",
