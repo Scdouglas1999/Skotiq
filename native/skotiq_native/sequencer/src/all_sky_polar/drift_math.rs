@@ -2,17 +2,19 @@
 //!
 //! Solves for the mount's polar-axis misalignment `(Δaz, Δalt)` from
 //! the apparent drift of a tracked star between two solved frames.
-//! See [`compute_polar_misalignment_from_drift`] for the full
-//! derivation.
+//! See [`compute_polar_misalignment_from_drift`] for the derivation.
 
 use chrono::{DateTime, Utc};
-use skotiq_astro_math::{cross, dot, julian_day, local_sidereal_time, unit_vector};
+use skotiq_astro_math::{
+    apparent_place, cross, dot, julian_day, local_sidereal_time, precess_j2000_to_date, ra_dec_of,
+    unit_vector, SIDEREAL_DEGREES_PER_SECOND,
+};
 
-/// Earth's sidereal rotation rate in radians per second.
-/// 360° per sidereal day = 360° / 86164.0905s.
-pub(super) const SIDEREAL_RATE_RAD_PER_SEC: f64 = 7.292115146706979e-5;
+/// The sky's rotation about the pole of date, radians per second.
+const SIDEREAL_RATE_RAD_PER_SEC: f64 = SIDEREAL_DEGREES_PER_SECOND * std::f64::consts::PI / 180.0;
 
-/// Solved frame snapshot used by the drift calculation.
+/// Solved frame snapshot used by the drift calculation: the plate solve's
+/// J2000 field center and when the frame was taken.
 #[derive(Debug, Clone, Copy)]
 pub struct SolvedFrame {
     pub ra_deg: f64,
@@ -21,7 +23,8 @@ pub struct SolvedFrame {
 }
 
 /// Polar misalignment vector decomposed into azimuth and altitude
-/// components, expressed in arcseconds.
+/// components, expressed in arcseconds, in the convention three-point
+/// alignment reports ([`crate::calculate_alignment_error_arcmin`]).
 ///
 /// Sign conventions:
 ///   * `azimuth_error_arcsec` > 0: the mechanical polar axis sits
@@ -47,38 +50,22 @@ pub struct PolarMisalignment {
 ///
 /// # Math
 ///
-/// The mount rotates around `p_mech` at sidereal rate `Omega`. In the celestial
-/// frame this means the camera vector `v` traces an angular velocity:
+/// In the equatorial frame of date the ground turns about the pole `z` at the
+/// sidereal rate `Ω`, carrying the mount's axis `p` with it, and the tracking
+/// mount turns the telescope back about `p` at the same rate (`s` = +1 north,
+/// -1 south, the pole being `s·z`). The telescope direction `v` then moves as
 ///
 /// ```text
-/// omega_drift = Omega * (p_mech - p_true)
+/// dv/dt = -s Ω δ × v,   δ = p - s·z
 /// ```
 ///
-/// over the elapsed time. The drift of the camera pointing direction in the
-/// celestial frame is then:
+/// so `v × dv/dt = -s Ω (δ - v (v·δ))`: the drift over the pair gives the
+/// part of `δ` perpendicular to `v` (the part along `v` moves nothing). The
+/// axis `s·z + δ` is then reported against the pole like a three-point fit.
 ///
-/// ```text
-/// dv/dt = omega_drift cross v
-/// ```
-///
-/// We observe `Delta_v = v_current - v_baseline` over elapsed time `T`.
-/// Therefore:
-///
-/// ```text
-/// omega_drift cross v_baseline ~= Delta_v / T
-/// ```
-///
-/// We can recover the two components of `omega_drift` perpendicular to
-/// `v_baseline` (the component along `v_baseline` is unobservable from a
-/// single drift sample). Projecting those two components onto the
-/// horizontal (alt, az) basis at the celestial pole yields the (Delta_az,
-/// Delta_alt) misalignment vector in radians, which we scale to arcseconds.
-///
-/// Note that this technique works for **any** pointing direction in the
-/// sky, satisfying the "all-sky" requirement. The only configuration that
-/// produces poor results is when the optical axis points directly at the
-/// celestial pole (in which case the drift signal vanishes for any
-/// misalignment direction).
+/// `v` is where the telescope points: each solve is precessed to date and
+/// lifted by refraction, since a solve says where the stars are and the
+/// telescope points where they appear.
 pub fn compute_polar_misalignment_from_drift(
     baseline: &SolvedFrame,
     current: &SolvedFrame,
@@ -95,61 +82,38 @@ pub fn compute_polar_misalignment_from_drift(
         };
     }
 
-    let v_baseline = unit_vector(baseline.ra_deg, baseline.dec_deg);
-    let v_current = unit_vector(current.ra_deg, current.dec_deg);
+    let v_baseline = telescope_pointing(baseline, observer_lat_deg, observer_lon_deg);
+    let v_current = telescope_pointing(current, observer_lat_deg, observer_lon_deg);
+    let rate = [0, 1, 2].map(|k| (v_current[k] - v_baseline[k]) / dt_secs);
 
-    // Drift angular-velocity vector (in celestial frame, units rad/s):
-    //   ω_perp = v × (Δv / T)
-    // BAC-CAB identity: v × (ω × v) = ω(v·v) − v(v·ω) = ω − v(v·ω). For unit v
-    // this is the component of ω orthogonal to v.
-    let dv_over_t = [0, 1, 2].map(|k| (v_current[k] - v_baseline[k]) / dt_secs);
-    let omega_perp = cross(v_baseline, dv_over_t);
+    let s = if is_north { 1.0 } else { -1.0 };
+    let delta = cross(v_baseline, rate).map(|w| -s * w / SIDEREAL_RATE_RAD_PER_SEC);
+    let axis = [delta[0], delta[1], s + delta[2]];
+    let norm = dot(axis, axis).sqrt();
+    let (axis_ra, axis_dec) = ra_dec_of(axis.map(|c| c / norm));
 
-    // ω_drift = Ω · (p̂_mech − p̂_true) ⇒ p̂_mech − p̂_true = ω_drift / Ω. The
-    // perpendicular component we recovered is the same equation projected
-    // perpendicular to v. Divide by the sidereal rate to convert from
-    // angular velocity to a small unit-vector displacement.
-    let delta_unit_perp = omega_perp.map(|w| w / SIDEREAL_RATE_RAD_PER_SEC);
-
-    // Project the misalignment vector onto the horizontal (alt, az) basis at
-    // the celestial pole. With phi = observer latitude and LST in radians:
-    //
-    //     p̂_true   = (cos(LST)·cos(phi), sin(LST)·cos(phi), sin(phi))   [N]
-    //     alt_axis = (cos(LST)·(-sin(phi)), sin(LST)·(-sin(phi)), cos(phi))
-    //     az_axis  = (-sin(LST), cos(LST), 0)
-    //
-    // For the southern hemisphere we flip the pole and altitude axis.
-    let lst_hours = local_sidereal_time(julian_day(&current.when), observer_lon_deg);
-    let lst_rad = (lst_hours * 15.0).to_radians();
-    let phi_rad = observer_lat_deg.to_radians();
-
-    let (alt_axis, az_axis) = if is_north {
-        let alt_axis = [
-            lst_rad.cos() * (-phi_rad.sin()),
-            lst_rad.sin() * (-phi_rad.sin()),
-            phi_rad.cos(),
-        ];
-        let az_axis = [-lst_rad.sin(), lst_rad.cos(), 0.0];
-        (alt_axis, az_axis)
-    } else {
-        let alt_axis = [
-            lst_rad.cos() * phi_rad.sin(),
-            lst_rad.sin() * phi_rad.sin(),
-            -phi_rad.cos(),
-        ];
-        let az_axis = [lst_rad.sin(), -lst_rad.cos(), 0.0];
-        (alt_axis, az_axis)
-    };
-
-    let alt_component = dot(delta_unit_perp, alt_axis);
-    let az_component = dot(delta_unit_perp, az_axis);
-
-    const RAD_TO_ARCSEC: f64 = 206264.80624709636;
-
+    // The drift measures the axis at the middle of the pair.
+    let middle = baseline.when + (current.when - baseline.when) / 2;
+    let (az_arcmin, alt_arcmin, _) = crate::calculate_alignment_error_arcmin(
+        axis_ra,
+        axis_dec,
+        is_north,
+        observer_lat_deg,
+        observer_lon_deg,
+        middle,
+    );
     PolarMisalignment {
-        azimuth_error_arcsec: az_component * RAD_TO_ARCSEC,
-        altitude_error_arcsec: alt_component * RAD_TO_ARCSEC,
+        azimuth_error_arcsec: az_arcmin * 60.0,
+        altitude_error_arcsec: alt_arcmin * 60.0,
     }
+}
+
+/// Where the telescope pointed for a solved frame, as a unit vector of date.
+fn telescope_pointing(frame: &SolvedFrame, lat_deg: f64, lon_deg: f64) -> [f64; 3] {
+    let jd = julian_day(&frame.when);
+    let (ra, dec) = precess_j2000_to_date(frame.ra_deg, frame.dec_deg, jd);
+    let (ra, dec) = apparent_place(ra, dec, local_sidereal_time(jd, lon_deg) * 15.0, lat_deg);
+    unit_vector(ra, dec)
 }
 
 #[cfg(test)]
@@ -161,325 +125,255 @@ mod tests {
         Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
     }
 
-    /// Simulate an imperfectly aligned mount tracking a star for `dt_secs`.
-    /// Uses an exact rotation matrix so the simulator faithfully exercises
-    /// the algorithm.
+    fn lst_deg(when: DateTime<Utc>, lon: f64) -> f64 {
+        local_sidereal_time(julian_day(&when), lon) * 15.0
+    }
+
+    /// Rodrigues' rotation of `v` about unit `axis` by `theta` (right hand).
+    fn rotate(v: [f64; 3], axis: [f64; 3], theta: f64) -> [f64; 3] {
+        let (sin_t, cos_t) = theta.sin_cos();
+        let k = dot(axis, v);
+        let c = cross(axis, v);
+        [0, 1, 2].map(|i| v[i] * cos_t + c[i] * sin_t + axis[i] * k * (1.0 - cos_t))
+    }
+
+    /// A mount whose axis sits `pole_az_arcsec`/`pole_alt_arcsec` from the
+    /// pole (three-point convention: raw azimuth difference, altitude
+    /// difference), tracking for `dt_secs` from a telescope pointing (of date,
+    /// apparent) at `ra_deg`/`dec_deg`: the pointing at the end, worked out
+    /// from the rotations themselves. The ground turns about the pole of date;
+    /// the mount turns the telescope back about its own axis.
     #[allow(clippy::too_many_arguments)]
-    fn simulate_tracking_drift(
-        baseline_ra_deg: f64,
-        baseline_dec_deg: f64,
-        observer_lat_deg: f64,
-        observer_lon_deg: f64,
+    fn track(
+        ra_deg: f64,
+        dec_deg: f64,
+        lat: f64,
+        lon: f64,
         is_north: bool,
         when: DateTime<Utc>,
         dt_secs: f64,
-        pole_az_offset_arcsec: f64,
-        pole_alt_offset_arcsec: f64,
-    ) -> SolvedFrame {
-        let lst_hours = local_sidereal_time(julian_day(&when), observer_lon_deg);
-        let lst_rad = (lst_hours * 15.0).to_radians();
-        let phi_rad = observer_lat_deg.to_radians();
-
-        let (p_true, alt_axis, az_axis) = if is_north {
-            (
-                (
-                    lst_rad.cos() * phi_rad.cos(),
-                    lst_rad.sin() * phi_rad.cos(),
-                    phi_rad.sin(),
-                ),
-                (
-                    lst_rad.cos() * (-phi_rad.sin()),
-                    lst_rad.sin() * (-phi_rad.sin()),
-                    phi_rad.cos(),
-                ),
-                (-lst_rad.sin(), lst_rad.cos(), 0.0),
-            )
-        } else {
-            (
-                (
-                    -lst_rad.cos() * phi_rad.cos(),
-                    -lst_rad.sin() * phi_rad.cos(),
-                    -phi_rad.sin(),
-                ),
-                (
-                    lst_rad.cos() * phi_rad.sin(),
-                    lst_rad.sin() * phi_rad.sin(),
-                    -phi_rad.cos(),
-                ),
-                (lst_rad.sin(), -lst_rad.cos(), 0.0),
-            )
-        };
-
-        const ARCSEC_TO_RAD: f64 = 4.84813681109536e-6;
-        let dalt = pole_alt_offset_arcsec * ARCSEC_TO_RAD;
-        let daz = pole_az_offset_arcsec * ARCSEC_TO_RAD;
-
-        let p_mech_raw = (
-            p_true.0 + dalt * alt_axis.0 + daz * az_axis.0,
-            p_true.1 + dalt * alt_axis.1 + daz * az_axis.1,
-            p_true.2 + dalt * alt_axis.2 + daz * az_axis.2,
+        pole_az_arcsec: f64,
+        pole_alt_arcsec: f64,
+    ) -> (SolvedFrame, SolvedFrame) {
+        let s = if is_north { 1.0 } else { -1.0 };
+        let (axis_ra_h, axis_dec) = skotiq_astro_math::alt_az_to_ra_dec(
+            s * lat + pole_alt_arcsec / 3600.0,
+            if is_north { 0.0 } else { 180.0 } + pole_az_arcsec / 3600.0,
+            lat,
+            lon,
+            when,
         );
-        let pm_mag = (p_mech_raw.0.powi(2) + p_mech_raw.1.powi(2) + p_mech_raw.2.powi(2)).sqrt();
-        let p_mech = (
-            p_mech_raw.0 / pm_mag,
-            p_mech_raw.1 / pm_mag,
-            p_mech_raw.2 / pm_mag,
-        );
-
+        let axis = unit_vector(axis_ra_h * 15.0, axis_dec);
         let theta = SIDEREAL_RATE_RAD_PER_SEC * dt_secs;
-        let [x, y, z] = unit_vector(baseline_ra_deg, baseline_dec_deg);
-        let v0 = (x, y, z);
-        let v_after_mount = rotate_around_axis(v0, p_mech, theta);
-        let v1 = rotate_around_axis(v_after_mount, p_true, -theta);
-
-        let dec = v1.2.clamp(-1.0, 1.0).asin().to_degrees();
-        let mut ra = v1.1.atan2(v1.0).to_degrees();
-        if ra < 0.0 {
-            ra += 360.0;
-        }
-
-        SolvedFrame {
-            ra_deg: ra,
-            dec_deg: dec,
-            // Why: test helper; dt_secs is bounded by single-session durations
-            // (< 1 day = 86_400_000 ms, far below i64::MAX).
+        let v0 = unit_vector(ra_deg, dec_deg);
+        let v1 = rotate(rotate(v0, axis, -s * theta), [0.0, 0.0, 1.0], theta);
+        let (ra1, dec1) = ra_dec_of(v1);
+        let start = SolvedFrame {
+            ra_deg,
+            dec_deg,
+            when,
+        };
+        let end = SolvedFrame {
+            ra_deg: ra1,
+            dec_deg: dec1,
             when: when + ChronoDuration::milliseconds((dt_secs * 1000.0) as i64),
+        };
+        (start, end)
+    }
+
+    /// What a plate solver reports for a telescope pointing at `pointing`
+    /// (apparent, of date): the true J2000 place of the star there, which
+    /// sits lower by the refraction and in the J2000 frame.
+    fn solved(pointing: &SolvedFrame, lat: f64, lon: f64) -> SolvedFrame {
+        let jd = julian_day(&pointing.when);
+        let lst = local_sidereal_time(jd, lon) * 15.0;
+        let (mut ra, mut dec) = (pointing.ra_deg, pointing.dec_deg);
+        for _ in 0..8 {
+            let (ra_seen, dec_seen) = apparent_place(ra, dec, lst, lat);
+            ra += skotiq_astro_math::wrap_hours((pointing.ra_deg - ra_seen) / 15.0) * 15.0;
+            dec += pointing.dec_deg - dec_seen;
+        }
+        let (ra_seen, dec_seen) = apparent_place(ra, dec, lst, lat);
+        assert!(
+            skotiq_astro_math::angular_separation(
+                ra_seen,
+                dec_seen,
+                pointing.ra_deg,
+                pointing.dec_deg
+            ) < 1e-9,
+            "no true place found under {pointing:?}"
+        );
+        let (ra_deg, dec_deg) = skotiq_astro_math::precess_date_to_j2000(ra, dec, jd);
+        SolvedFrame {
+            ra_deg,
+            dec_deg,
+            when: pointing.when,
         }
     }
 
-    /// Rodrigues' rotation formula: rotate `v` around unit `axis` by
-    /// `theta` radians (right-hand rule).
-    fn rotate_around_axis(
-        v: (f64, f64, f64),
-        axis: (f64, f64, f64),
-        theta: f64,
-    ) -> (f64, f64, f64) {
-        let cos_t = theta.cos();
-        let sin_t = theta.sin();
-        let dot = axis.0 * v.0 + axis.1 * v.1 + axis.2 * v.2;
-        let cross = (
-            axis.1 * v.2 - axis.2 * v.1,
-            axis.2 * v.0 - axis.0 * v.2,
-            axis.0 * v.1 - axis.1 * v.0,
+    /// The drift pair a rig would hand the wizard for that mount, and what it
+    /// reads.
+    #[allow(clippy::too_many_arguments)]
+    fn reading(
+        ra_deg: f64,
+        dec_deg: f64,
+        lat: f64,
+        lon: f64,
+        is_north: bool,
+        dt_secs: f64,
+        pole_az_arcsec: f64,
+        pole_alt_arcsec: f64,
+    ) -> PolarMisalignment {
+        let (start, end) = track(
+            ra_deg,
+            dec_deg,
+            lat,
+            lon,
+            is_north,
+            epoch(),
+            dt_secs,
+            pole_az_arcsec,
+            pole_alt_arcsec,
         );
-        (
-            v.0 * cos_t + cross.0 * sin_t + axis.0 * dot * (1.0 - cos_t),
-            v.1 * cos_t + cross.1 * sin_t + axis.1 * dot * (1.0 - cos_t),
-            v.2 * cos_t + cross.2 * sin_t + axis.2 * dot * (1.0 - cos_t),
+        compute_polar_misalignment_from_drift(
+            &solved(&start, lat, lon),
+            &solved(&end, lat, lon),
+            lat,
+            lon,
+            is_north,
         )
     }
 
-    fn lst_deg(when: DateTime<Utc>, observer_lon_deg: f64) -> f64 {
-        let lst_hours = local_sidereal_time(julian_day(&when), observer_lon_deg);
-        let mut lst = lst_hours * 15.0;
-        lst = lst.rem_euclid(360.0);
-        lst
-    }
-
-    #[test]
-    fn perfect_alignment_reports_zero_drift_error() {
-        let when = epoch();
-        let baseline = SolvedFrame {
-            ra_deg: 83.633,
-            dec_deg: 22.014,
-            when,
-        };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            45.0,
-            -122.0,
-            true,
-            when,
-            60.0,
-            0.0,
-            0.0,
-        );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, 45.0, -122.0, true);
+    fn assert_reads(mis: PolarMisalignment, az: f64, alt: f64, tolerance: f64) {
         assert!(
-            mis.azimuth_error_arcsec.abs() < 1e-6,
-            "az error should be zero for perfect alignment, got {}",
-            mis.azimuth_error_arcsec
-        );
-        assert!(
-            mis.altitude_error_arcsec.abs() < 1e-6,
-            "alt error should be zero for perfect alignment, got {}",
-            mis.altitude_error_arcsec
-        );
-    }
-
-    #[test]
-    fn one_degree_east_azimuth_error_recovered_as_one_degree_azimuth() {
-        // Recovery is exact when v_baseline is perpendicular to the
-        // misalignment vector (meridian + Dec=lat).
-        let when = epoch();
-        let lat = 45.0;
-        let lon = -122.0;
-        let baseline = SolvedFrame {
-            ra_deg: lst_deg(when, lon),
-            dec_deg: lat,
-            when,
-        };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            lat,
-            lon,
-            true,
-            when,
-            60.0,
-            3600.0,
-            0.0,
-        );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, lat, lon, true);
-        assert!(
-            (mis.azimuth_error_arcsec - 3600.0).abs() < 25.0,
-            "expected az ≈ 3600″, got az={:.2}\", alt={:.2}\"",
+            (mis.azimuth_error_arcsec - az).abs() < tolerance
+                && (mis.altitude_error_arcsec - alt).abs() < tolerance,
+            "pole off by ({az}, {alt})\" read as ({:.1}, {:.1})\"",
             mis.azimuth_error_arcsec,
             mis.altitude_error_arcsec
         );
-        assert!(
-            mis.altitude_error_arcsec.abs() < 25.0,
-            "expected alt ≈ 0, got alt={:.2}\"",
-            mis.altitude_error_arcsec
+    }
+
+    /// A star 25° up in the east, tracked for a minute: its solves move by the
+    /// change of refraction as it rises, and they are J2000 while the pole the
+    /// mount turns about is of date. Neither is polar error.
+    #[test]
+    fn real_solves_of_an_aligned_mount_read_no_error() {
+        let (lat, lon) = (45.0, -122.0);
+        let ra = (lst_deg(epoch(), lon) + 60.0).rem_euclid(360.0);
+        let (alt, _) = skotiq_astro_math::calculate_alt_az(ra / 15.0, 10.0, lat, lon, epoch());
+        assert!((20.0..30.0).contains(&alt), "test star at {alt} deg");
+        assert_reads(
+            reading(ra, 10.0, lat, lon, true, 60.0, 0.0, 0.0),
+            0.0,
+            0.0,
+            2.0,
         );
     }
 
+    /// The drift-alignment rule, built by hand rather than from the rotations:
+    /// with the axis east of the pole a star on the meridian near the equator
+    /// moves north against the telescope's field center (its image drifts
+    /// south), and with the axis high a star six hours east moves south. One
+    /// arcsecond in a minute is a tilt of 1"/(Ω·60 s) = 228.5", which is
+    /// 323" of azimuth at latitude 45°.
     #[test]
-    fn one_degree_altitude_error_recovered_as_one_degree_altitude() {
-        let when = epoch();
-        let lat = 45.0;
-        let lon = -122.0;
-        let baseline = SolvedFrame {
-            ra_deg: lst_deg(when, lon),
-            dec_deg: lat,
+    fn the_drift_rule_sets_the_signs() {
+        let (lat, lon) = (45.0, -122.0);
+        let later = epoch() + ChronoDuration::seconds(60);
+        let frame = |ra: f64, dec: f64, when| SolvedFrame {
+            ra_deg: ra,
+            dec_deg: dec,
             when,
         };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            lat,
-            lon,
-            true,
-            when,
-            60.0,
+        let pair = |ra: f64, dec: f64, moved: f64| {
+            compute_polar_misalignment_from_drift(
+                &solved(&frame(ra, dec, epoch()), lat, lon),
+                &solved(&frame(ra, dec + moved / 3600.0, later), lat, lon),
+                lat,
+                lon,
+                true,
+            )
+        };
+        let meridian = lst_deg(epoch(), lon);
+        assert_reads(pair(meridian, 5.0, 1.0), 323.2, 0.0, 3.0);
+        let east = (meridian + 90.0).rem_euclid(360.0);
+        assert_reads(pair(east, 45.0, -1.0), 0.0, 228.5, 3.0);
+    }
+
+    /// An azimuth error tilts the axis east-west, perpendicular to a star on
+    /// the meridian, which then sees all of it.
+    #[test]
+    fn azimuth_error_is_recovered_from_a_star_on_the_meridian() {
+        let (lat, lon) = (45.0, -122.0);
+        let ra = lst_deg(epoch(), lon);
+        assert_reads(
+            reading(ra, lat - 1.0, lat, lon, true, 60.0, 3600.0, 0.0),
+            3600.0,
+            0.0,
+            6.0,
+        );
+        assert_reads(
+            reading(ra, 20.0, lat, lon, true, 60.0, -600.0, 0.0),
+            -600.0,
+            0.0,
+            5.0,
+        );
+    }
+
+    /// An altitude error tilts the axis along the meridian, perpendicular to a
+    /// star six hours east. A whole degree also moves the axis 22" along that
+    /// star, which one drift cannot see.
+    #[test]
+    fn altitude_error_is_recovered_from_a_star_six_hours_east() {
+        let (lat, lon) = (45.0, -122.0);
+        let ra = (lst_deg(epoch(), lon) + 90.0).rem_euclid(360.0);
+        assert_reads(
+            reading(ra, 45.0, lat, lon, true, 60.0, 0.0, 3600.0),
             0.0,
             3600.0,
+            20.0,
         );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, lat, lon, true);
-        assert!(
-            (mis.altitude_error_arcsec - 3600.0).abs() < 25.0,
-            "expected alt ≈ 3600″, got alt={:.2}\", az={:.2}\"",
-            mis.altitude_error_arcsec,
-            mis.azimuth_error_arcsec
-        );
-        assert!(
-            mis.azimuth_error_arcsec.abs() < 25.0,
-            "expected az ≈ 0, got az={:.2}\"",
-            mis.azimuth_error_arcsec
+        assert_reads(
+            reading(ra, 45.0, lat, lon, true, 60.0, 0.0, -600.0),
+            0.0,
+            -600.0,
+            5.0,
         );
     }
 
+    /// Near the pole every tilt is perpendicular to the star, so both
+    /// components come back, in either hemisphere.
     #[test]
-    fn combined_misalignment_recovered_in_both_components() {
-        let when = epoch();
-        let lat = 45.0;
-        let lon = -122.0;
-        let baseline = SolvedFrame {
-            ra_deg: lst_deg(when, lon),
-            dec_deg: lat,
-            when,
-        };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            lat,
-            lon,
-            true,
-            when,
-            60.0,
+    fn combined_misalignment_recovered_near_the_pole() {
+        let ra = 123.0;
+        assert_reads(
+            reading(ra, 88.0, 45.0, -122.0, true, 60.0, 1800.0, -2400.0),
             1800.0,
             -2400.0,
+            6.0,
         );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, lat, lon, true);
-        assert!(
-            (mis.azimuth_error_arcsec - 1800.0).abs() < 25.0,
-            "az expected ≈ 1800″, got {:.2}\"",
-            mis.azimuth_error_arcsec
-        );
-        assert!(
-            (mis.altitude_error_arcsec - (-2400.0)).abs() < 25.0,
-            "alt expected ≈ -2400″, got {:.2}\"",
-            mis.altitude_error_arcsec
-        );
-    }
-
-    #[test]
-    fn southern_hemisphere_combined_misalignment_recovered() {
-        let when = epoch();
-        let lat = -33.0;
-        let lon = 151.0;
-        let baseline = SolvedFrame {
-            ra_deg: lst_deg(when, lon),
-            dec_deg: lat,
-            when,
-        };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            lat,
-            lon,
-            false,
-            when,
-            60.0,
+        assert_reads(
+            reading(ra, -88.0, -33.0, 151.0, false, 60.0, 1500.0, 900.0),
             1500.0,
             900.0,
-        );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, lat, lon, false);
-        assert!(
-            (mis.azimuth_error_arcsec - 1500.0).abs() < 25.0,
-            "south az expected ≈ 1500″, got {:.2}\"",
-            mis.azimuth_error_arcsec
-        );
-        assert!(
-            (mis.altitude_error_arcsec - 900.0).abs() < 25.0,
-            "south alt expected ≈ 900″, got {:.2}\"",
-            mis.altitude_error_arcsec
+            6.0,
         );
     }
 
+    /// Away from the meridian only the part of the tilt perpendicular to the
+    /// star is seen: the reading is smaller than the truth but not nothing.
     #[test]
     fn off_meridian_target_has_bounded_recovery_error() {
-        let when = epoch();
-        let lat = 45.0;
-        let lon = -122.0;
-        let baseline = SolvedFrame {
-            ra_deg: 200.0,
-            dec_deg: 20.0,
-            when,
-        };
-        let current = simulate_tracking_drift(
-            baseline.ra_deg,
-            baseline.dec_deg,
-            lat,
-            lon,
-            true,
-            when,
-            60.0,
-            3600.0,
-            0.0,
-        );
-        let mis = compute_polar_misalignment_from_drift(&baseline, &current, lat, lon, true);
-        let total = (mis.azimuth_error_arcsec.powi(2) + mis.altitude_error_arcsec.powi(2)).sqrt();
+        let mis = reading(200.0, 20.0, 45.0, -122.0, true, 60.0, 3600.0, 0.0);
+        let total = mis.azimuth_error_arcsec.hypot(mis.altitude_error_arcsec);
         assert!(
-            total <= 3600.1,
-            "off-meridian recovery should not exceed true misalignment, got {:.2}\"",
-            total
+            total <= 3600.0 * 1.01,
+            "reads more than the truth: {total:.1}\""
         );
         assert!(
             total >= 1080.0,
-            "off-meridian recovery should be at least 30% of truth, got {:.2}\"",
-            total
+            "reads under 30% of the truth: {total:.1}\""
         );
     }
 
