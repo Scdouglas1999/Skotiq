@@ -412,6 +412,7 @@ impl DeviceDriver for SvbonyCamera {
 
         let svb = SvbonySdk::installed()?;
         let sdk = svb.lock().await;
+        self.core.begin_connection();
 
         // A saved profile connects before any discovery ran in this process;
         // the SDK only knows the CameraID after listing the cameras.
@@ -451,7 +452,7 @@ impl DeviceDriver for SvbonyCamera {
             return Err(e);
         }
         self.core.connected = true;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         self.unread_frame = false;
 
         // Control reads right after configuring can return stale firmware
@@ -498,8 +499,7 @@ impl DeviceDriver for SvbonyCamera {
         // The handle is gone either way (a camera unplugged answers
         // SVB_ERROR_INVALID_ID), so the next connect starts clean.
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
         self.roi = None;
         check(result, "close the camera")?;
         tracing::info!("Disconnected from SVBony camera: {}", self.core.name);

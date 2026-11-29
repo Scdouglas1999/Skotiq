@@ -11,8 +11,7 @@
 use crate::camera_core::{CameraCore, SdkHandle};
 use async_trait::async_trait;
 use skotiq_device::camera::{
-    CameraCapabilities, CameraState, CameraStatus, ExposureParams, ImageData, ReadoutMode,
-    SensorInfo, SubFrame,
+    CameraCapabilities, CameraStatus, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame,
 };
 use skotiq_device::Vendor;
 use skotiq_device::{CameraDriver, DeviceDriver, DriverError};

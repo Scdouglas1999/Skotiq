@@ -220,7 +220,7 @@ impl FujifilmCamera {
     /// or HEIF companions of a RAW+JPEG shot. Returns the RAF bytes and the
     /// bit depth the SDK reported for them.
     async fn wait_for_raw_frame(&self) -> Result<(Vec<u8>, c_long), DriverError> {
-        let wait = frame_wait(self.core.exposure_duration, self.long_exposure_nr);
+        let wait = frame_wait(self.core.exposure_duration(), self.long_exposure_nr);
         let deadline = Instant::now() + wait;
         let mut skipped = 0;
         loop {
@@ -310,7 +310,7 @@ impl CameraDriver for FujifilmCamera {
         }
 
         Ok(CameraStatus {
-            state: self.core.state,
+            state: self.core.state(),
             sensor_temp: None,
             cooler_power: None,
             target_temp: None,

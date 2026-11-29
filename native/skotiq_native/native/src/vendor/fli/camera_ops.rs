@@ -52,7 +52,7 @@ impl CameraDriver for FliCamera {
         };
 
         Ok(CameraStatus {
-            state: self.core.state,
+            state: self.core.state(),
             sensor_temp,
             cooler_power,
             // libfli has no cooler switch and no getter for the set-point
@@ -113,8 +113,7 @@ impl CameraDriver for FliCamera {
         check_fli_error(result, "expose frame")?;
 
         // The frame records what the camera was given, in whole milliseconds.
-        self.core.exposure_duration = exposure_ms as f64 / 1000.0;
-        self.core.state = CameraState::Exposing;
+        self.core.begin_exposure(exposure_ms as f64 / 1000.0);
 
         Ok(())
     }
@@ -128,7 +127,7 @@ impl CameraDriver for FliCamera {
         let result = unsafe { (sdk.cancel_exposure)(self.handle) };
         check_fli_error(result, "cancel exposure")?;
 
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         Ok(())
     }
 
@@ -155,7 +154,7 @@ impl CameraDriver for FliCamera {
 
         let sdk = FliSdk::lock().await?;
 
-        self.core.state = CameraState::Downloading;
+        self.core.begin_readout();
 
         let area = self.image_area;
         let width = area.width as usize;
@@ -172,7 +171,7 @@ impl CameraDriver for FliCamera {
                 // The rest of the frame is discarded, as after a failed row.
                 // SAFETY: self.handle is valid.
                 let _ = unsafe { (sdk.cancel_exposure)(self.handle) };
-                self.core.state = CameraState::Idle;
+                self.core.end_exposure();
                 return Err(self.core.read_given_up());
             }
             let row_offset = row * row_bytes;
@@ -194,7 +193,7 @@ impl CameraDriver for FliCamera {
                 // next exposure (NINA FLICamera.DownloadExposure).
                 // SAFETY: self.handle is valid.
                 let _ = unsafe { (sdk.cancel_exposure)(self.handle) };
-                self.core.state = CameraState::Error;
+                self.core.exposure_failed();
                 return Err(DriverError::SdkError(format!(
                     "Download from FLI camera '{}' stopped at row {} of {}: {}",
                     self.core.name,
@@ -217,7 +216,7 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
 
         let mut image = self.core.frame(
             area.width,

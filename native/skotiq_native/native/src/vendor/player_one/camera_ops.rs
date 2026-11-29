@@ -27,6 +27,7 @@ impl DeviceDriver for PlayerOneCamera {
 
     async fn connect(&mut self) -> Result<(), DriverError> {
         let sdk = PoaSdk::lock().await?;
+        self.core.begin_connection();
         self.find_in_scan(&sdk)?;
 
         // SAFETY: the scan above listed `self.camera_id`; POAOpenCamera takes it by value.
@@ -281,7 +282,7 @@ impl CameraDriver for PlayerOneCamera {
         let result = unsafe { (sdk.start_exposure)(self.camera_id, POA_TRUE) };
         check_open_poa_error(result, "StartExposure")?;
 
-        self.core.exposure_duration = seconds;
+        self.core.begin_exposure(seconds);
 
         tracing::info!("Started {}s exposure", seconds);
         Ok(())
@@ -295,6 +296,7 @@ impl CameraDriver for PlayerOneCamera {
         // SAFETY: the connection was checked at entry; POAStopExposure takes the camera ID by value.
         let result = unsafe { (sdk.stop_exposure)(self.camera_id) };
         check_open_poa_error(result, "StopExposure")?;
+        self.core.end_exposure();
 
         tracing::info!("Aborted exposure");
         Ok(())
@@ -433,6 +435,7 @@ impl CameraDriver for PlayerOneCamera {
             .and_then(|info| u32::try_from(info.bit_depth).ok())
             .filter(|bits| (1..=32).contains(bits))
             .unwrap_or(if bytes_per_pixel == 2 { 16 } else { 8 });
+        self.core.end_exposure();
         let mut image = self.core.frame(
             roi_dimension("Player One", "width", width)?,
             roi_dimension("Player One", "height", height)?,

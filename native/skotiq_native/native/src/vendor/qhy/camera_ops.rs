@@ -65,7 +65,7 @@ impl DeviceDriver for QhyCamera {
         let lock = QhySdk::slot().lock_before_load().await;
         if let Some(handle) = self.handle.take() {
             if let Ok(sdk) = lock.table() {
-                if self.core.exposure_started_at.is_some() {
+                if self.core.exposure_started_at().is_some() {
                     self.core.end_exposure();
                     // The wheel on this camera may keep the session open, so
                     // CloseQHYCCD may not run; end the exposure here.
@@ -138,7 +138,7 @@ impl CameraDriver for QhyCamera {
 
         let sdk = self.sdk().await?;
         let handle = self.connected_handle()?;
-        if self.core.exposure_started_at.is_some() {
+        if self.core.exposure_started_at().is_some() {
             self.core.end_exposure();
             // A frame that was started and never read nor aborted would make
             // the SDK refuse the new one.
@@ -236,7 +236,7 @@ impl CameraDriver for QhyCamera {
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
         self.connected_handle()?;
-        if self.core.exposure_started_at.is_none() {
+        if self.core.exposure_started_at().is_none() {
             return Err(DriverError::InvalidParameter(format!(
                 "QHY camera {} has no exposure to read",
                 self.camera_id

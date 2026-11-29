@@ -330,7 +330,7 @@ impl CameraDriver for ZwoCamera {
         let result = unsafe { (sdk.start_exposure)(self.camera_id, is_dark) };
         check_open_camera_error(result)?;
 
-        self.core.exposure_duration = params.duration_secs;
+        self.core.begin_exposure(params.duration_secs);
         self.exposure_active.store(true, Ordering::Release);
 
         tracing::info!("Started {}s exposure", params.duration_secs);
@@ -345,6 +345,7 @@ impl CameraDriver for ZwoCamera {
         let result = unsafe { (sdk.stop_exposure)(self.camera_id) };
         check_open_camera_error(result)?;
         self.exposure_active.store(false, Ordering::Release);
+        self.core.end_exposure();
 
         tracing::info!("Aborted exposure");
         Ok(())
@@ -490,6 +491,7 @@ impl CameraDriver for ZwoCamera {
 
         let width = roi_dimension("ZWO", "width", width)?;
         let height = roi_dimension("ZWO", "height", height)?;
+        self.core.end_exposure();
         let mut image = self.core.frame(
             width,
             height,

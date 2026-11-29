@@ -111,8 +111,7 @@ impl SvbonyCamera {
     fn end_failed_exposure(&mut self, sdk: &SvbonySdk) {
         stop_capture(sdk, self.camera_id);
         self.unread_frame = self.capture == Capture::SoftTrigger;
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
     }
 }
 
@@ -170,7 +169,7 @@ impl CameraDriver for SvbonyCamera {
         let offset = self.get_offset().await?;
 
         Ok(CameraStatus {
-            state: self.core.state,
+            state: self.core.state(),
             sensor_temp,
             cooler_power,
             target_temp,
@@ -219,9 +218,7 @@ impl CameraDriver for SvbonyCamera {
             self.unread_frame = true;
         }
 
-        self.core.exposure_started_at = Some(Instant::now());
-        self.core.exposure_duration = micros as f64 / 1_000_000.0;
-        self.core.state = CameraState::Exposing;
+        self.core.begin_exposure(micros as f64 / 1_000_000.0);
         Ok(())
     }
 
@@ -233,20 +230,19 @@ impl CameraDriver for SvbonyCamera {
         let result = unsafe { (sdk.stop_video_capture)(self.camera_id) };
         check(result, "abort the exposure")?;
 
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
         Ok(())
     }
 
     async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
         self.core.require_connected()?;
 
-        match self.core.state {
+        match self.core.state() {
             CameraState::Idle => Ok(true),
             CameraState::Exposing => {
-                if let Some(start) = self.core.exposure_started_at {
+                if let Some(start) = self.core.exposure_started_at() {
                     let elapsed = start.elapsed().as_secs_f64();
-                    Ok(elapsed >= self.core.exposure_duration)
+                    Ok(elapsed >= self.core.exposure_duration())
                 } else {
                     Ok(false)
                 }
@@ -267,12 +263,12 @@ impl CameraDriver for SvbonyCamera {
         }
         let exposure_end = self
             .core
-            .exposure_started_at
-            .map(|start| start + Duration::from_secs_f64(self.core.exposure_duration))
+            .exposure_started_at()
+            .map(|start| start + Duration::from_secs_f64(self.core.exposure_duration()))
             .unwrap_or_else(Instant::now);
         let deadline = exposure_end.max(Instant::now()) + READOUT_ALLOWANCE;
 
-        self.core.state = CameraState::Downloading;
+        self.core.begin_readout();
         let sdk = loop {
             let sdk = self.sdk().await?;
             if self.core.abort_requested() {
@@ -291,7 +287,7 @@ impl CameraDriver for SvbonyCamera {
                         "{} sent no frame within {} s after the {} s exposure ended. Check the USB cable and hub, and that no other program has the camera open",
                         self.core.name,
                         READOUT_ALLOWANCE.as_secs(),
-                        self.core.exposure_duration
+                        self.core.exposure_duration()
                     )));
                 }
                 error => {
@@ -320,8 +316,7 @@ impl CameraDriver for SvbonyCamera {
             "offset",
         )?;
 
-        self.core.state = CameraState::Idle;
-        self.core.exposure_started_at = None;
+        self.core.end_exposure();
 
         let bits_per_pixel = match self.image_type.bytes_per_sample() {
             1 => 8,
@@ -428,7 +423,7 @@ impl CameraDriver for SvbonyCamera {
 
     async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
         self.core.require_connected()?;
-        if self.core.state == CameraState::Exposing {
+        if self.core.state() == CameraState::Exposing {
             return Err(DriverError::InvalidParameter(format!(
                 "{} is exposing; binning changes after the frame",
                 self.core.name
@@ -445,7 +440,7 @@ impl CameraDriver for SvbonyCamera {
 
     async fn set_subframe(&mut self, subframe: Option<SubFrame>) -> Result<(), DriverError> {
         self.core.require_connected()?;
-        if self.core.state == CameraState::Exposing {
+        if self.core.state() == CameraState::Exposing {
             return Err(DriverError::InvalidParameter(format!(
                 "{} is exposing; the subframe changes after the frame",
                 self.core.name

@@ -111,7 +111,7 @@ impl FujifilmCamera {
     /// Whether an exposure is under way: started and not yet read, aborted
     /// or lost.
     pub(crate) fn is_exposing(&self) -> bool {
-        self.core.state == CameraState::Exposing
+        self.core.state() == CameraState::Exposing
     }
 
     /// The body's SDK handle; null while disconnected.
@@ -333,9 +333,7 @@ impl FujifilmCamera {
                 "closing the shutter of the bulb exposure",
             ));
         }
-        if let Some(opened) = self.core.exposure_started_at {
-            self.core.exposure_duration = opened.elapsed().as_secs_f64();
-        }
+        self.core.shutter_closed();
 
         self.is_bulb_mode = false;
         tokio::time::sleep(Duration::from_millis(100)).await;

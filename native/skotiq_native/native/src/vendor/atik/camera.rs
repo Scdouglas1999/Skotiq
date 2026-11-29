@@ -83,6 +83,7 @@ impl AtikCamera {
         if self.core.connected {
             return Ok(());
         }
+        self.core.begin_connection();
         let (index, serial) =
             camera_index_now(sdk, self.device_index, self.serial_number.as_deref())?;
         // SAFETY: plain int argument; the result is null-checked below.
@@ -99,7 +100,7 @@ impl AtikCamera {
             Ok(()) => {
                 self.handle = SdkHandle(handle);
                 self.core.connected = true;
-                self.core.state = CameraState::Idle;
+                self.core.end_exposure();
                 Ok(())
             }
             Err(error) => {
@@ -335,7 +336,7 @@ impl AtikCamera {
         }
         self.handle = SdkHandle(std::ptr::null_mut());
         self.core.connected = false;
-        self.core.state = CameraState::Idle;
+        self.core.end_exposure();
         tracing::info!("Disconnected from Atik camera: {}", self.core.name);
         Ok(())
     }

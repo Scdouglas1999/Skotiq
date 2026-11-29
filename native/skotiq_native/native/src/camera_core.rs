@@ -56,7 +56,8 @@ pub(crate) struct CameraCore {
     pub(crate) connected: bool,
     pub(crate) capabilities: CameraCapabilities,
     pub(crate) sensor_info: SensorInfo,
-    pub(crate) state: CameraState,
+    /// Changed only through the lifecycle steps below.
+    state: CameraState,
     /// Gain and offset in force. Each is the camera's own value (read at
     /// connect, or again after the camera changed it with its read mode) until
     /// this connection commands one; `gain_commanded` / `offset_commanded`
@@ -75,9 +76,9 @@ pub(crate) struct CameraCore {
     /// Behind a lock because some drivers refresh it from a status read,
     /// which only has `&self`.
     cooler: std::sync::Mutex<CoolerState>,
-    pub(crate) exposure_started_at: Option<std::time::Instant>,
+    exposure_started_at: Option<std::time::Instant>,
     /// Seconds requested for the exposure in progress or last taken.
-    pub(crate) exposure_duration: f64,
+    exposure_duration: f64,
     abort: Arc<AbortRequest>,
 }
 
@@ -180,11 +181,45 @@ impl CameraCore {
         self.state = CameraState::Exposing;
     }
 
+    /// The exposure is over and its frame is being read out.
+    pub(crate) fn begin_readout(&mut self) {
+        self.state = CameraState::Downloading;
+    }
+
+    /// A bulb exposure's shutter closed: the exposure lasted from its start
+    /// until now.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(crate) fn shutter_closed(&mut self) {
+        if let Some(opened) = self.exposure_started_at {
+            self.exposure_duration = opened.elapsed().as_secs_f64();
+        }
+    }
+
     /// The exposure was read, aborted or lost. Its duration stays as the
     /// last one taken.
     pub(crate) fn end_exposure(&mut self) {
         self.exposure_started_at = None;
         self.state = CameraState::Idle;
+    }
+
+    /// The exposure or its readout failed; the camera reports an error until
+    /// the next exposure or connection.
+    pub(crate) fn exposure_failed(&mut self) {
+        self.exposure_started_at = None;
+        self.state = CameraState::Error;
+    }
+
+    pub(crate) fn state(&self) -> CameraState {
+        self.state
+    }
+
+    /// When the exposure in progress started; `None` between exposures.
+    pub(crate) fn exposure_started_at(&self) -> Option<std::time::Instant> {
+        self.exposure_started_at
+    }
+
+    pub(crate) fn exposure_duration(&self) -> f64 {
+        self.exposure_duration
     }
 
     /// Seconds left on the exposure clock, 0 once its time is up; `None`
