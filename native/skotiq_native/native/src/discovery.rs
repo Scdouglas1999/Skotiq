@@ -7,7 +7,7 @@
 //! to ensure only one discovery operation runs at a time, plus caching to
 //! avoid redundant SDK queries.
 
-use crate::catalog::{Discover, Family, FAMILIES};
+use crate::catalog::{Discover, Family, Found, FAMILIES};
 use skotiq_device::DeviceKind;
 use skotiq_device::DriverError;
 use skotiq_device::Vendor;
@@ -70,7 +70,11 @@ pub struct NativeDeviceInfo {
 /// what is connected; the default touches everything.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiscoveryScope {
+    /// The ports the mount scans may write mount commands into.
     pub serial: SerialPorts,
+    /// The ports the identity-only scans may ask
+    /// ([`Discover::SerialIdentity`]).
+    pub identity_serial: SerialPorts,
     /// Vendors whose SDK is not asked to enumerate.
     pub vendors_left_alone: Vec<Vendor>,
 }
@@ -99,6 +103,7 @@ impl DiscoveryScope {
         match family.discover {
             Discover::Sdk(_) => true,
             Discover::SerialPorts(_) => self.serial != SerialPorts::None,
+            Discover::SerialIdentity(_) => self.identity_serial != SerialPorts::None,
             Discover::ByAnotherFamily | Discover::NotOnThisPlatform => false,
         }
     }
@@ -112,7 +117,12 @@ impl DiscoveryScope {
         if self.vendors_left_alone.contains(&(family.vendor)()) {
             return true;
         }
-        match (&self.serial, serial_port_of_id(device_id)) {
+        let serial = if family.found_by_identity_scan() {
+            &self.identity_serial
+        } else {
+            &self.serial
+        };
+        match (serial, serial_port_of_id(device_id)) {
             (_, None) => false,
             (SerialPorts::None, Some(_)) => true,
             (SerialPorts::AllBut(in_use), Some(port)) => in_use.contains(&port),
@@ -125,12 +135,14 @@ impl DiscoveryScope {
             .iter()
             .map(|vendor| format!("{} SDK", vendor.as_str()))
             .collect();
-        match &self.serial {
-            SerialPorts::None => left_alone.push("every serial port".to_string()),
-            SerialPorts::AllBut(in_use) if !in_use.is_empty() => {
-                left_alone.push(format!("serial ports {}", in_use.join(", ")))
+        for (scan, ports) in [("mount", &self.serial), ("identity", &self.identity_serial)] {
+            match ports {
+                SerialPorts::None => left_alone.push(format!("every serial port ({scan} scans)")),
+                SerialPorts::AllBut(in_use) if !in_use.is_empty() => {
+                    left_alone.push(format!("serial ports {} ({scan} scans)", in_use.join(", ")))
+                }
+                SerialPorts::AllBut(_) => {}
             }
-            SerialPorts::AllBut(_) => {}
         }
         if left_alone.is_empty() {
             String::new()
@@ -196,16 +208,58 @@ pub async fn discover_native_devices(
     Ok(devices)
 }
 
-/// Asks each of `families` that `scope` lets this discovery ask, in order.
+/// The serial ports found devices name, as ids write them.
+pub(crate) fn ports_of(found: &[Found]) -> Vec<String> {
+    found
+        .iter()
+        .map(|device| {
+            device
+                .address
+                .split(':')
+                .next()
+                .unwrap_or(&device.address)
+                .to_string()
+        })
+        .collect()
+}
+
+fn in_use(ports: &SerialPorts) -> Vec<String> {
+    match ports {
+        SerialPorts::AllBut(in_use) => in_use.clone(),
+        SerialPorts::None => Vec::new(),
+    }
+}
+
+/// Asks each of `families` that `scope` lets this discovery ask and reports
+/// in family order. The identity scans run first: a port that answered one
+/// is a known device, and the mount scans do not write into it.
 async fn discover_families(
     families: &'static [Family],
     scope: &DiscoveryScope,
 ) -> Vec<NativeDeviceInfo> {
-    let mut devices = Vec::new();
+    let mut results: Vec<Option<Result<Vec<Found>, DriverError>>> =
+        families.iter().map(|_| None).collect();
+    let mut identified_ports = Vec::new();
     let mut scanned_serial_ports = false;
 
-    for family in families {
+    for (at, family) in families.iter().enumerate() {
+        let Discover::SerialIdentity(scan) = family.discover else {
+            continue;
+        };
         if !scope.asks(family) {
+            continue;
+        }
+        tracing::debug!("Discovering {}s...", family.noun);
+        scanned_serial_ports = true;
+        let result = scan(in_use(&scope.identity_serial)).await;
+        if let Ok(found) = &result {
+            identified_ports.extend(ports_of(found));
+        }
+        results[at] = Some(result);
+    }
+
+    for (at, family) in families.iter().enumerate() {
+        if results[at].is_some() || !scope.asks(family) {
             continue;
         }
         tracing::debug!("Discovering {}s...", family.noun);
@@ -219,15 +273,22 @@ async fn discover_families(
                     tokio::time::sleep(SERIAL_SCAN_GAP).await;
                 }
                 scanned_serial_ports = true;
-                let ports_in_use = match &scope.serial {
-                    SerialPorts::AllBut(in_use) => in_use.clone(),
-                    SerialPorts::None => Vec::new(),
-                };
+                let mut ports_in_use = in_use(&scope.serial);
+                ports_in_use.extend(identified_ports.iter().cloned());
                 scan(ports_in_use).await
             }
-            Discover::ByAnotherFamily | Discover::NotOnThisPlatform => continue,
+            Discover::SerialIdentity(_)
+            | Discover::ByAnotherFamily
+            | Discover::NotOnThisPlatform => continue,
         };
+        results[at] = Some(result);
+    }
 
+    let mut devices = Vec::new();
+    for (family, result) in families.iter().zip(results) {
+        let Some(result) = result else {
+            continue;
+        };
         match result {
             Ok(found) => {
                 tracing::debug!("Found {} {}s", found.len(), family.noun);
@@ -341,6 +402,7 @@ mod tests {
         let scope = DiscoveryScope {
             serial: SerialPorts::None,
             vendors_left_alone: vec![Vendor::Zwo],
+            ..DiscoveryScope::default()
         };
         discover_families(&FAMILIES_UNDER_TEST, &scope).await;
         assert_eq!(
@@ -362,6 +424,7 @@ mod tests {
         let scope = DiscoveryScope {
             serial: SerialPorts::AllBut(vec!["COM4".to_string()]),
             vendors_left_alone: Vec::new(),
+            ..DiscoveryScope::default()
         };
         discover_families(&FAMILIES_UNDER_TEST, &scope).await;
         assert_eq!(
@@ -376,6 +439,7 @@ mod tests {
         let background = DiscoveryScope {
             serial: SerialPorts::None,
             vendors_left_alone: vec![Vendor::Zwo],
+            ..DiscoveryScope::default()
         };
         assert!(background.leaves_alone("native:zwo:1"));
         assert!(background.leaves_alone("native:zwo_eaf:0"));
@@ -385,10 +449,91 @@ mod tests {
         let user = DiscoveryScope {
             serial: SerialPorts::AllBut(vec!["COM4".to_string()]),
             vendors_left_alone: Vec::new(),
+            ..DiscoveryScope::default()
         };
         assert!(user.leaves_alone("native:skywatcher:COM4:9600"));
         assert!(!user.leaves_alone("native:skywatcher:COM3:9600"));
         assert!(!user.leaves_alone("native:zwo:1"));
+    }
+
+    static IDENTITY_ASKED: StdMutex<Vec<Vec<String>>> = StdMutex::new(Vec::new());
+
+    /// An identity scan that finds a device on `_dev_ttyUSB3`, listed after
+    /// the mount scan.
+    static IDENTITY_FIRST: [Family; 2] = [
+        Family {
+            kind: DeviceKind::Mount,
+            noun: "test mount",
+            ..camera(
+                "skywatcher",
+                || Vendor::SkyWatcher,
+                Discover::SerialPorts(|ports_in_use| {
+                    SERIAL_ASKED.lock().unwrap().push(ports_in_use);
+                    Box::pin(async { Ok(Vec::new()) })
+                }),
+            )
+        },
+        Family {
+            kind: DeviceKind::Focuser,
+            noun: "test identity",
+            ..camera(
+                "gemini",
+                || Vendor::Other("Gemini".to_string()),
+                Discover::SerialIdentity(|ports_in_use| {
+                    IDENTITY_ASKED.lock().unwrap().push(ports_in_use);
+                    Box::pin(async {
+                        Ok(vec![crate::catalog::Found {
+                            address: "_dev_ttyUSB3:9600".to_string(),
+                            name: "Gemini focuser".to_string(),
+                            display_name: "Gemini focuser".to_string(),
+                            serial_number: None,
+                            sdk_version: None,
+                            family: None,
+                        }])
+                    })
+                }),
+            )
+        },
+    ];
+
+    #[tokio::test]
+    async fn the_mount_scans_leave_alone_a_port_an_identity_scan_found() {
+        let _counters = COUNTERS.lock().await;
+        reset();
+        IDENTITY_ASKED.lock().unwrap().clear();
+        let scope = DiscoveryScope {
+            serial: SerialPorts::AllBut(vec!["COM4".to_string()]),
+            identity_serial: SerialPorts::AllBut(vec!["COM4".to_string()]),
+            vendors_left_alone: Vec::new(),
+        };
+        let found = discover_families(&IDENTITY_FIRST, &scope).await;
+        assert_eq!(
+            *IDENTITY_ASKED.lock().unwrap(),
+            vec![vec!["COM4".to_string()]]
+        );
+        assert_eq!(
+            *SERIAL_ASKED.lock().unwrap(),
+            vec![vec!["COM4".to_string(), "_dev_ttyUSB3".to_string()]]
+        );
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].id, "native:gemini:_dev_ttyUSB3:9600");
+    }
+
+    #[tokio::test]
+    async fn the_identity_scans_run_while_the_mount_scans_may_not() {
+        let _counters = COUNTERS.lock().await;
+        reset();
+        IDENTITY_ASKED.lock().unwrap().clear();
+        let scope = DiscoveryScope {
+            serial: SerialPorts::None,
+            identity_serial: SerialPorts::AllBut(Vec::new()),
+            vendors_left_alone: Vec::new(),
+        };
+        discover_families(&IDENTITY_FIRST, &scope).await;
+        assert_eq!(IDENTITY_ASKED.lock().unwrap().len(), 1);
+        assert!(SERIAL_ASKED.lock().unwrap().is_empty());
+        assert!(!scope.leaves_alone("native:gemini_hub:_dev_ttyUSB1:19200"));
+        assert!(scope.leaves_alone("native:ioptron:_dev_ttyUSB0:9600"));
     }
 
     #[test]

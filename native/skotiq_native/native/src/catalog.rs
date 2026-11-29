@@ -41,8 +41,12 @@ pub struct Found {
 pub enum Discover {
     /// Ask the vendor SDK.
     Sdk(DiscoverFn),
-    /// Probe the serial ports.
+    /// Probe the serial ports with mount protocol commands.
     SerialPorts(SerialDiscoverFn),
+    /// Ask the serial ports a device's identity question only, on the USB
+    /// bridges the device uses. Runs before the mount scans, which then
+    /// leave the ports it found alone.
+    SerialIdentity(SerialDiscoverFn),
     /// Reported by another family's scan.
     ByAnotherFamily,
     /// The vendor SDK does not exist for this operating system.
@@ -142,7 +146,13 @@ impl Family {
     /// name is then the first segment of the address: every mount and the
     /// Gemini accessories.
     pub fn reached_over_serial(&self) -> bool {
-        self.kind == DeviceKind::Mount || self.base == "gemini"
+        self.kind == DeviceKind::Mount || self.found_by_identity_scan()
+    }
+
+    /// Whether the family's devices are found by an identity-only scan
+    /// ([`Discover::SerialIdentity`]), directly or by another family's.
+    pub fn found_by_identity_scan(&self) -> bool {
+        self.base == "gemini"
     }
 
     fn answers_to(&self, token: &str) -> bool {
@@ -1065,7 +1075,7 @@ pub static FAMILIES: &[Family] = &[
         subtype_label: Some("Focuser"),
         noun: "Gemini focuser",
         sdk_present: None,
-        discover: Discover::SerialPorts(|ports_in_use| {
+        discover: Discover::SerialIdentity(|ports_in_use| {
             Box::pin(async { gemini_found(ports_in_use).await })
         }),
         open: Open::Now(|r| {
