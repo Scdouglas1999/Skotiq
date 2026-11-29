@@ -284,22 +284,64 @@ impl IndiFocuser {
             .await
     }
 
-    /// Backlash compensation step count (`FOCUS_BACKLASH_STEPS`).
-    pub async fn get_backlash(&self) -> Option<i32> {
+    /// Where the driver keeps its backlash: libindi's one property, or
+    /// myFocuserPro2's pair, one per direction.
+    async fn backlash_properties(&self) -> Backlash {
         let client = self.client.read().await;
-        client
-            .get_number(
-                &self.device_name,
-                FOCUS_BACKLASH_STEPS,
-                FOCUS_BACKLASH_VALUE,
-            )
+        if !client
+            .has_property(&self.device_name, FOCUS_BACKLASH_STEPS)
             .await
-            .map(|v| v as i32)
+            && client
+                .has_property(&self.device_name, BACKLASH_IN_VALUE)
+                .await
+        {
+            Backlash::PerDirection
+        } else {
+            Backlash::Standard
+        }
     }
 
-    /// Set backlash steps when supported.
+    /// Backlash compensation step count. A driver that keeps it per
+    /// direction reads as the larger of the two.
+    pub async fn get_backlash(&self) -> Option<i32> {
+        let where_kept = self.backlash_properties().await;
+        let client = self.client.read().await;
+        let read = |property| client.get_number(&self.device_name, property, BACKLASH_STEPS);
+        match where_kept {
+            Backlash::Standard => client
+                .get_number(
+                    &self.device_name,
+                    FOCUS_BACKLASH_STEPS,
+                    FOCUS_BACKLASH_VALUE,
+                )
+                .await
+                .map(|v| v as i32),
+            Backlash::PerDirection => {
+                let inward = read(BACKLASH_IN_VALUE).await;
+                let outward = read(BACKLASH_OUT_VALUE).await;
+                inward.zip(outward).map(|(i, o)| i.max(o) as i32)
+            }
+        }
+    }
+
+    /// Set backlash steps when supported; both directions on a driver that
+    /// keeps them apart.
     pub async fn set_backlash(&self, steps: i32) -> IndiResult<()> {
+        let per_direction = self.backlash_properties().await == Backlash::PerDirection;
         let mut client = self.client.write().await;
+        if per_direction {
+            for property in [BACKLASH_IN_VALUE, BACKLASH_OUT_VALUE] {
+                client
+                    .set_number(
+                        &self.device_name,
+                        property,
+                        BACKLASH_STEPS,
+                        f64::from(steps),
+                    )
+                    .await?;
+            }
+            return Ok(());
+        }
         client
             .set_number(
                 &self.device_name,
@@ -310,22 +352,51 @@ impl IndiFocuser {
             .await
     }
 
-    /// Whether backlash compensation is enabled (`FOCUS_BACKLASH_TOGGLE`).
+    /// Whether backlash compensation is enabled; on a driver that keeps it
+    /// per direction, in either direction.
     pub async fn is_backlash_enabled(&self) -> Option<bool> {
+        let where_kept = self.backlash_properties().await;
         let client = self.client.read().await;
-        client
-            .get_switch(&self.device_name, FOCUS_BACKLASH_TOGGLE, INDI_ENABLED)
-            .await
+        match where_kept {
+            Backlash::Standard => {
+                client
+                    .get_switch(&self.device_name, FOCUS_BACKLASH_TOGGLE, INDI_ENABLED)
+                    .await
+            }
+            Backlash::PerDirection => {
+                let inward = client
+                    .get_switch(&self.device_name, BACKLASH_IN_TOGGLE, INDI_ENABLED)
+                    .await;
+                let outward = client
+                    .get_switch(&self.device_name, BACKLASH_OUT_TOGGLE, INDI_ENABLED)
+                    .await;
+                inward.zip(outward).map(|(i, o)| i || o)
+            }
+        }
     }
 
-    /// Enable or disable backlash compensation.
+    /// Enable or disable backlash compensation, in both directions on a
+    /// driver that keeps them apart.
     pub async fn set_backlash_enabled(&self, enabled: bool) -> IndiResult<()> {
+        let toggles: &[&str] = match self.backlash_properties().await {
+            Backlash::Standard => &[FOCUS_BACKLASH_TOGGLE],
+            Backlash::PerDirection => &[BACKLASH_IN_TOGGLE, BACKLASH_OUT_TOGGLE],
+        };
         let mut client = self.client.write().await;
         let element = if enabled { INDI_ENABLED } else { INDI_DISABLED };
-        client
-            .set_switch_exclusive(&self.device_name, FOCUS_BACKLASH_TOGGLE, element)
-            .await
+        for toggle in toggles {
+            client
+                .set_switch_exclusive(&self.device_name, toggle, element)
+                .await?;
+        }
+        Ok(())
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Backlash {
+    Standard,
+    PerDirection,
 }
 
 indi_device!(IndiFocuser);

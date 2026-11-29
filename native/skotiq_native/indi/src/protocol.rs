@@ -164,6 +164,12 @@ pub mod names {
     pub const FOCUS_ABORT_MOTION: &str = "FOCUS_ABORT_MOTION";
     pub const FOCUS_ABSOLUTE_POSITION: &str = "FOCUS_ABSOLUTE_POSITION";
     pub const FOCUS_BACKLASH_STEPS: &str = "FOCUS_BACKLASH_STEPS";
+    /// myFocuserPro2's backlash, one pair per direction.
+    pub const BACKLASH_IN_TOGGLE: &str = "BACKLASH_IN_TOGGLE";
+    pub const BACKLASH_IN_VALUE: &str = "BACKLASH_IN_VALUE";
+    pub const BACKLASH_OUT_TOGGLE: &str = "BACKLASH_OUT_TOGGLE";
+    pub const BACKLASH_OUT_VALUE: &str = "BACKLASH_OUT_VALUE";
+    pub const BACKLASH_STEPS: &str = "Steps";
     pub const FOCUS_BACKLASH_TOGGLE: &str = "FOCUS_BACKLASH_TOGGLE";
     pub const FOCUS_BACKLASH_VALUE: &str = "FOCUS_BACKLASH_VALUE";
     pub const FOCUS_INWARD: &str = "FOCUS_INWARD";

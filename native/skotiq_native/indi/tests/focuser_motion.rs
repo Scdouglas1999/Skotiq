@@ -57,3 +57,36 @@ async fn a_relative_move_uses_the_directions_libindi_defines() {
         );
     }
 }
+
+/// The myFocuserPro2 driver keeps backlash per direction, in
+/// `BACKLASH_IN_*` and `BACKLASH_OUT_*`, not in libindi's `FOCUS_BACKLASH_*`.
+/// Skotiq's one backlash value is both.
+#[tokio::test]
+async fn the_backlash_of_a_focuser_that_keeps_it_per_direction_reads_and_sets() {
+    let (focuser, sent) = focuser().await;
+    assert_eq!(focuser.get_backlash().await, Some(0));
+    assert_eq!(focuser.is_backlash_enabled().await, Some(false));
+    focuser.set_backlash(40).await.expect("set the backlash");
+    focuser
+        .set_backlash_enabled(true)
+        .await
+        .expect("enable the backlash");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let sent = sent.lock().unwrap().join("\n");
+    for property in ["BACKLASH_IN_VALUE", "BACKLASH_OUT_VALUE"] {
+        assert!(
+            sent.contains(&format!(
+                "name=\"{property}\"><oneNumber name=\"Steps\">40</oneNumber>"
+            )),
+            "{property} got the steps: {sent}"
+        );
+    }
+    for property in ["BACKLASH_IN_TOGGLE", "BACKLASH_OUT_TOGGLE"] {
+        assert!(
+            sent.contains(&format!(
+                "name=\"{property}\"><oneSwitch name=\"INDI_ENABLED\">On"
+            )),
+            "{property} was enabled: {sent}"
+        );
+    }
+}

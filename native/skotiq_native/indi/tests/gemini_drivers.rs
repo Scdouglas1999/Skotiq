@@ -181,11 +181,19 @@ async fn focuser() {
         5500
     );
 
-    println!(
-        "focuser: backlash {:?} enabled {:?}",
-        focuser.get_backlash().await,
-        focuser.is_backlash_enabled().await
-    );
+    assert_eq!(focuser.get_backlash().await, Some(0));
+    focuser.set_backlash(40).await.expect("set the backlash");
+    focuser.set_backlash_enabled(true).await.expect("enable it");
+    wait_for("the driver to report the backlash", 10, || async {
+        focuser.get_backlash().await == Some(40)
+            && focuser.is_backlash_enabled().await == Some(true)
+    })
+    .await;
+    focuser
+        .set_backlash_enabled(false)
+        .await
+        .expect("disable it");
+    println!("focuser: backlash set to 40 and enabled, then disabled");
 
     // Halt: start a long move and stop it part way.
     let mover = {
