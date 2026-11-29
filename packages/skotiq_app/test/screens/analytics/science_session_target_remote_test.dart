@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/analytics/analytics_screen.dart';
-import 'package:skotiq_app/screens/analytics/widgets/science_session_summary.dart';
+import 'package:skotiq_app/screens/analytics/widgets/science_campaign_strip.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
@@ -19,7 +19,7 @@ class _FixedBackendNotifier extends BackendNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('science summary sources session images and target from the host',
+  test('the science tab reads session images and target from the host',
       () async {
     final backend = _MockNetworkBackend();
     final timestamp = DateTime.utc(2026, 7, 13);
