@@ -184,10 +184,10 @@ pub(crate) fn close_camera(h_camera: XsdkHandle, sdk: &FujifilmSdk) {
     *LAST_CLOSE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
 }
 
-pub(crate) fn wait_for_close_settle() {
+pub(crate) async fn wait_for_close_settle() {
     let closed = *LAST_CLOSE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(remaining) = closed.and_then(|at| CLOSE_SETTLE.checked_sub(at.elapsed())) {
-        std::thread::sleep(remaining);
+        tokio::time::sleep(remaining).await;
     }
 }
 

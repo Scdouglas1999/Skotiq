@@ -28,5 +28,7 @@ serialport = "4.3"
 
 [dev-dependencies]
 skotiq_wire_fixtures = { path = "../wire_fixtures" }
+# A paused clock (`start_paused`) for the tests of the drivers' waits.
+tokio = { workspace = true, features = ["test-util"] }
 # Pseudo-terminals for the serial mount tests
 libc = "0.2"

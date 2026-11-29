@@ -327,7 +327,8 @@
         { "id": "fujifilm-shim-edge-errors", "device": "Camera", "function": "Propagate release busy/SDK error through XSDK_GetErrorNumber", "capability": "error_handling", "symbols": [], "physical": false }
       ],
       "commands": [
-        { "name": "fujifilm_fake_sdk_contract", "cwd": "native/skotiq_native", "program": "cargo", "args": ["test", "-p", "skotiq_native", "--test", "native_driver_tests", "test_fujifilm_fake_sdk_shim_exercises_session_release_and_model_flows", "--", "--ignored", "--nocapture"] }
+        { "name": "fujifilm_fake_sdk_contract", "cwd": "native/skotiq_native", "program": "cargo", "args": ["test", "-p", "skotiq_native", "--test", "native_driver_tests", "test_fujifilm_fake_sdk_shim_exercises_session_release_and_model_flows", "--", "--ignored", "--nocapture"] },
+        { "name": "fujifilm_fake_sdk_connect_clock", "cwd": "native/skotiq_native", "program": "cargo", "args": ["test", "-p", "skotiq_native", "--test", "native_driver_tests", "test_fujifilm_fake_sdk_connect_waits_on_the_runtime_clock", "--", "--ignored", "--nocapture"] }
       ]
     },
     {

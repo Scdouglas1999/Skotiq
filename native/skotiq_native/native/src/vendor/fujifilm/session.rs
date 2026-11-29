@@ -170,15 +170,15 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
     let device = CString::new(format!("ENUM:{index}"))
         .map_err(|_| DriverError::InvalidParameter("Invalid camera index".into()))?;
 
-    let mut handle: XsdkHandle = std::ptr::null_mut();
+    let mut handle = SdkHandle::<XsdkHandle>(std::ptr::null_mut());
     let mut camera_mode: c_long = 0;
     for attempt in 1..=3 {
-        wait_for_close_settle();
+        wait_for_close_settle().await;
         // SAFETY: `device.as_ptr()` is a NUL-terminated CString owned by `device` for the whole loop; `&mut handle` and `&mut camera_mode` are valid stack out-pointers; the trailing NULL is the documented "use defaults for options" sentinel per XAPI.h.
         let result = unsafe {
             (sdk.open_ex)(
                 device.as_ptr(),
-                &mut handle,
+                &mut handle.0,
                 &mut camera_mode,
                 std::ptr::null_mut(),
             )
@@ -190,13 +190,12 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
         if attempt == 3 || err_code != XSDK_ERRCODE_SEQUENCE {
             return Err(sdk_failure("opening the camera", api_code, err_code));
         }
-        // A blocking pause: the raw handle must not be held across an await.
-        std::thread::sleep(Duration::from_millis(100 * (1 << attempt)));
+        tokio::time::sleep(Duration::from_millis(100 * (1 << attempt))).await;
     }
 
     let mut info = XsdkDeviceInformation::default();
     // SAFETY: `handle` was just opened; `&mut info` is a valid stack out-pointer to a `#[repr(C, packed)]` XsdkDeviceInformation that the SDK fills. `cstr_to_string` reads its packed [c_char; N] fields through slice references (no misaligned pointer reads).
-    unsafe { (sdk.get_device_info)(handle, &mut info) };
+    unsafe { (sdk.get_device_info)(handle.0, &mut info) };
     let serial = cstr_to_string(&info.str_serial_no);
     let product = cstr_to_string(&info.str_product);
     // Compared field by field: either record may leave the serial empty, and
@@ -211,7 +210,7 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
         _ => None,
     };
     if let Some(opened) = other_body {
-        close_camera(handle, sdk);
+        close_camera(handle.0, sdk);
         return Err(DriverError::DeviceNotFound(format!(
             "Fujifilm camera {address} moved in the SDK's camera list (ENUM:{index} is now \
              {opened}). Search for devices again and reconnect."
@@ -220,11 +219,11 @@ async fn open(sdk: &FujifilmSdk, address: &str) -> Result<Opened, DriverError> {
 
     // Live view, lens focus and remote shooting all need PC priority.
     // SAFETY: `handle` is open; XSDK_SetPriorityMode takes (handle, c_long) POD per XAPI.h.
-    unsafe { (sdk.set_priority_mode)(handle, XSDK_PRIORITY_PC) };
-    std::thread::sleep(Duration::from_millis(100));
+    unsafe { (sdk.set_priority_mode)(handle.0, XSDK_PRIORITY_PC) };
+    tokio::time::sleep(Duration::from_millis(100)).await;
 
     Ok(Opened {
-        handle,
+        handle: handle.0,
         product,
         firmware: cstr_to_string(&info.str_firmware),
     })

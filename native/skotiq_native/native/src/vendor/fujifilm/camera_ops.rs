@@ -31,14 +31,14 @@ impl DeviceDriver for FujifilmCamera {
         let sdk = FujifilmSdk::lock().await?;
         let session = session::join(&sdk, &self.address).await?;
         self.core.begin_connection();
-        let camera_handle = session.handle();
+        let camera_handle = SdkHandle(session.handle());
         self.firmware_version = session.firmware().to_string();
         let actual_name = session.product().to_string();
 
         // 1. CRITICAL: Set dynamic range to 100 BEFORE ISO operations
         // SAFETY: `camera_handle` valid; XSDK_SetDynamicRange takes (handle, c_long) POD per XAPI.h. Must precede ISO operations per the module header's SDK behavior §1.
-        unsafe { (sdk.set_dynamic_range)(camera_handle, XSDK_DR_100) };
-        std::thread::sleep(Duration::from_millis(100));
+        unsafe { (sdk.set_dynamic_range)(camera_handle.0, XSDK_DR_100) };
+        tokio::time::sleep(Duration::from_millis(100)).await;
 
         if !actual_name.is_empty() {
             self.model = FujifilmModel::from_product_name(&actual_name);
@@ -62,7 +62,7 @@ impl DeviceDriver for FujifilmCamera {
             // SAFETY: `camera_handle` is the session's open handle; `&mut raw_output_depth` is a valid stack out-pointer to a c_long. API_PARAM_GetRAWOutputDepth is 1 (one out-pointer) in every model header that defines it.
             let result = unsafe {
                 (sdk.get_prop)(
-                    camera_handle,
+                    camera_handle.0,
                     API_CODE_GET_RAW_OUTPUT_DEPTH,
                     API_PARAM_ONE_VALUE,
                     &mut raw_output_depth,
@@ -92,18 +92,18 @@ impl DeviceDriver for FujifilmCamera {
         //    after the download stops waiting. The owner's NINA plugin turns it
         //    off by default; so does this driver, and says so.
         self.long_exposure_nr =
-            switch_off_long_exposure_nr(camera_handle, &sdk, &self.core.device_id);
+            switch_off_long_exposure_nr(camera_handle.0, &sdk, &self.core.device_id);
 
         // 4. Query ISO capabilities
         let mut iso_count: c_long = 0;
         // SAFETY: `camera_handle` valid; a NULL value buffer asks only for the count (SDK Programming Reference 4.1.9.13); `&mut iso_count` is a valid stack out-pointer.
         let result =
-            unsafe { (sdk.cap_sensitivity)(camera_handle, &mut iso_count, std::ptr::null_mut()) };
+            unsafe { (sdk.cap_sensitivity)(camera_handle.0, &mut iso_count, std::ptr::null_mut()) };
         self.supported_isos = if result == XSDK_COMPLETE && iso_count > 0 {
             let mut iso_values: Vec<c_long> = vec![0; iso_count as usize];
             // SAFETY: `iso_values` holds exactly the `iso_count` entries the first call reported, and `iso_count` tells the SDK that capacity.
             let result = unsafe {
-                (sdk.cap_sensitivity)(camera_handle, &mut iso_count, iso_values.as_mut_ptr())
+                (sdk.cap_sensitivity)(camera_handle.0, &mut iso_count, iso_values.as_mut_ptr())
             };
             iso_values.truncate(iso_count.max(0) as usize);
             if result == XSDK_COMPLETE {
@@ -118,11 +118,11 @@ impl DeviceDriver for FujifilmCamera {
         // 5. Get current ISO
         let mut current_iso: c_long = 0;
         // SAFETY: `camera_handle` valid; `&mut current_iso` is a valid stack out-pointer to c_long; XSDK_GetSensitivity writes the current ISO value per XAPI.h.
-        unsafe { (sdk.get_sensitivity)(camera_handle, &mut current_iso) };
+        unsafe { (sdk.get_sensitivity)(camera_handle.0, &mut current_iso) };
         self.core.gain = current_iso as i32;
 
         // 6. Frames left from before this session would be downloaded as ours.
-        discard_buffered_frames(camera_handle, &sdk);
+        discard_buffered_frames(camera_handle.0, &sdk);
 
         self.session = Some(session);
         self.core.connected = true;
