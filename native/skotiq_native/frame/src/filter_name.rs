@@ -1,7 +1,7 @@
 //! The filter-name rule. A filter's name stands for the bands it names: the
 //! words (split at spaces, slashes, dashes, underscores, plus signs and bars)
 //! and runs of up to three adjacent words that are a known band or product,
-//! long spellings folded onto the short ones ("Luminance" and "Clear" are L,
+//! long spellings folded onto the short ones ("Luminance", "Clear" and "C" are L,
 //! "Red" is R, "H-alpha" is HA, "Sulfur II" is SII, "L-eXtreme" is HA and
 //! OIII). Every other word, a brand, a product line, "CCD", a bandwidth such
 //! as "7nm", is not a band: "Baader Ha 7nm" is HA, "ZWO R" is R. A band with
@@ -22,7 +22,9 @@ use std::collections::BTreeSet;
 /// ("L-Pro") does not make it a luminance filter.
 fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
     Some(match letters {
-        "L" | "LUM" | "LUMINANCE" | "LUMINOSITY" | "CLEAR" => &["L"],
+        "L" | "LUM" | "LUMA" | "LUMINANCE" | "LUMINOSITY" | "LRGBL" | "C" | "CL" | "CLEAR" => {
+            &["L"]
+        }
         "R" | "RED" => &["R"],
         "G" | "GREEN" => &["G"],
         "B" | "BLUE" => &["B"],
@@ -39,7 +41,7 @@ fn known_bands(letters: &str) -> Option<&'static [&'static str]> {
         "LPRO" => &["LPRO"],
         "CLS" => &["CLS"],
         "UHC" => &["UHC"],
-        "UVIRCUT" | "IRCUT" => &["UVIRCUT"],
+        "UVIRCUT" | "IRCUT" | "UVIR" | "UVIRBLOCK" | "UVIRCUTOFF" => &["UVIRCUT"],
         _ => return None,
     })
 }

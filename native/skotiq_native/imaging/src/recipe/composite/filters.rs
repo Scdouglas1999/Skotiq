@@ -106,70 +106,39 @@ impl FilterRole {
 /// filter on a one-shot-color camera still produces a Bayer image. A mono
 /// master whose name the filter-name rule ([`skotiq_frame::filter_bands`])
 /// reads as one band has that band's role, as the wheel and the live stack
-/// read it ("Baader Ha 7nm" is Ha). Other names are matched with case,
-/// spaces, dashes, underscores, brackets and a trailing bandwidth (`7nm`)
-/// ignored, which also takes the short forms the rule does not ("O", "S",
-/// "UV/IR cut" as luminance).
+/// read it ("Baader Ha 7nm" is Ha). A UV/IR cut filter on a mono camera is the
+/// luminance, and a master named only "S" is SII.
 pub fn classify_filter(name: Option<&str>, channels: u32) -> FilterRole {
     if channels == 3 {
         return FilterRole::Color;
     }
     let raw = name.unwrap_or("").trim();
-    if let Some(role) = role_of_one_band(raw) {
-        return role;
-    }
-    let key = normalize(raw);
-    match key.as_str() {
-        "l" | "lum" | "luma" | "luminance" | "clear" | "c" | "cl" | "uvircut" | "uvir"
-        | "ircut" | "uvirblock" | "uvircutoff" | "lrgbl" => FilterRole::Luminance,
-        "r" | "red" => FilterRole::Red,
-        "g" | "green" => FilterRole::Green,
-        "b" | "blue" => FilterRole::Blue,
-        "ha" | "halpha" | "h" | "hα" | "hydrogenalpha" => FilterRole::HAlpha,
-        "oiii" | "o3" | "o" | "oxygen" | "oxygeniii" => FilterRole::Oiii,
-        "sii" | "s2" | "s" | "sulfur" | "sulphur" | "sulfurii" | "sulphurii" => FilterRole::Sii,
-        _ => FilterRole::Other(if raw.is_empty() {
+    let bands = skotiq_frame::filter_bands(raw);
+    let mut bands = bands.iter();
+    let role = match (bands.next(), bands.next()) {
+        (Some(band), None) => role_of_band(band),
+        _ => None,
+    };
+    role.unwrap_or_else(|| {
+        FilterRole::Other(if raw.is_empty() {
             "no filter name".to_string()
         } else {
             raw.to_string()
-        }),
-    }
+        })
+    })
 }
 
-/// The role of the one band the filter-name rule reads in `name`.
-fn role_of_one_band(name: &str) -> Option<FilterRole> {
-    let bands = skotiq_frame::filter_bands(name);
-    let mut bands = bands.iter();
-    let (Some(band), None) = (bands.next(), bands.next()) else {
-        return None;
-    };
-    Some(match band.as_str() {
-        "L" => FilterRole::Luminance,
+fn role_of_band(band: &str) -> Option<FilterRole> {
+    Some(match band {
+        "L" | "UVIRCUT" => FilterRole::Luminance,
         "R" => FilterRole::Red,
         "G" => FilterRole::Green,
         "B" => FilterRole::Blue,
         "HA" => FilterRole::HAlpha,
         "OIII" => FilterRole::Oiii,
-        "SII" => FilterRole::Sii,
+        "SII" | "S" => FilterRole::Sii,
         _ => return None,
     })
-}
-
-/// Lower-case the name, drop separators and brackets, and strip a trailing
-/// bandwidth such as `7nm` or `3.5 nm`.
-fn normalize(raw: &str) -> String {
-    let mut key: String = raw
-        .chars()
-        .filter(|c| !matches!(c, ' ' | '-' | '_' | '/' | '[' | ']' | '(' | ')' | '.'))
-        .flat_map(char::to_lowercase)
-        .collect();
-    if let Some(stripped) = key.strip_suffix("nm") {
-        let without_digits = stripped.trim_end_matches(|c: char| c.is_ascii_digit());
-        if without_digits.len() < stripped.len() && !without_digits.is_empty() {
-            key = without_digits.to_string();
-        }
-    }
-    key
 }
 
 /// A color combination of a target's per-filter masters.

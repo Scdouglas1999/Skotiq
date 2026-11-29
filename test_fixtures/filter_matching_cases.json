@@ -750,6 +750,69 @@
       ],
       "requested": "Ha",
       "index": 0
+    },
+    {
+      "names": [
+        "L",
+        "R",
+        "G",
+        "B",
+        "Ha",
+        "OIII",
+        "SII"
+      ],
+      "requested": "C",
+      "index": 0
+    },
+    {
+      "names": [
+        "Clear",
+        "R",
+        "G",
+        "B"
+      ],
+      "requested": "C",
+      "index": 0
+    },
+    {
+      "names": [
+        "C",
+        "R",
+        "G",
+        "B"
+      ],
+      "requested": "Luminance",
+      "index": 0
+    },
+    {
+      "names": [
+        "UV/IR Cut",
+        "Ha"
+      ],
+      "requested": "UV/IR Block",
+      "index": 0
+    },
+    {
+      "names": [
+        "L",
+        "UV/IR Cut",
+        "Ha"
+      ],
+      "requested": "L",
+      "index": 0
+    },
+    {
+      "names": [
+        "L",
+        "R",
+        "G",
+        "B",
+        "Ha",
+        "OIII",
+        "SII"
+      ],
+      "requested": "O",
+      "index": null
     }
   ],
   "bands": [
@@ -1016,6 +1079,60 @@
       "name": "685nm",
       "bands": [
         "685NM"
+      ]
+    },
+    {
+      "name": "C",
+      "bands": [
+        "L"
+      ]
+    },
+    {
+      "name": "CL",
+      "bands": [
+        "L"
+      ]
+    },
+    {
+      "name": "Luma",
+      "bands": [
+        "L"
+      ]
+    },
+    {
+      "name": "Baader C",
+      "bands": [
+        "L"
+      ]
+    },
+    {
+      "name": "UV/IR Block",
+      "bands": [
+        "UVIRCUT"
+      ]
+    },
+    {
+      "name": "UVIR",
+      "bands": [
+        "UVIRCUT"
+      ]
+    },
+    {
+      "name": "UV-IR Cutoff",
+      "bands": [
+        "UVIRCUT"
+      ]
+    },
+    {
+      "name": "O",
+      "bands": [
+        "O"
+      ]
+    },
+    {
+      "name": "S",
+      "bands": [
+        "S"
       ]
     }
   ]
