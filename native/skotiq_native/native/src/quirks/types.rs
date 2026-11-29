@@ -64,7 +64,33 @@ pub enum CameraQuirk {
     CoolerRange { min_temp: f64, max_temp: f64 },
 }
 
+/// The sort of a [`Quirk`], without its value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuirkKind {
+    SkipFirstTemperatureRead,
+    TemperatureDelay,
+    DelayAfterMove,
+    FocuserStepSize,
+    DelayAfterConnect,
+    DiscoveryTimeout,
+    CoolerRange,
+}
+
 impl Quirk {
+    pub fn kind(&self) -> QuirkKind {
+        match self {
+            Quirk::Temperature(TemperatureQuirk::SkipFirstRead) => {
+                QuirkKind::SkipFirstTemperatureRead
+            }
+            Quirk::Temperature(TemperatureQuirk::RequiresDelayMs(_)) => QuirkKind::TemperatureDelay,
+            Quirk::Position(PositionQuirk::DelayAfterMoveMs(_)) => QuirkKind::DelayAfterMove,
+            Quirk::Position(PositionQuirk::FocuserStepSizeMicrons(_)) => QuirkKind::FocuserStepSize,
+            Quirk::Timing(TimingQuirk::DelayAfterConnect(_)) => QuirkKind::DelayAfterConnect,
+            Quirk::Discovery(DiscoveryQuirk::DiscoveryTimeoutMs(_)) => QuirkKind::DiscoveryTimeout,
+            Quirk::Camera(CameraQuirk::CoolerRange { .. }) => QuirkKind::CoolerRange,
+        }
+    }
+
     pub fn description(&self) -> String {
         match self {
             Quirk::Temperature(t) => match t {
