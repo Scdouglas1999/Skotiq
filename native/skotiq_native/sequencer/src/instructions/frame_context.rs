@@ -93,10 +93,10 @@ pub async fn sample_frame_context(
     device_ops: &dyn DeviceOps,
     facts: &CaptureFacts<'_>,
     image_data: &ImageData,
-) -> crate::scheduling::FrameContext {
+) -> crate::device_ops::FrameContext {
     let rig = facts.rig;
     let identity = facts.identity;
-    let mut frame_ctx = crate::scheduling::FrameContext::new_light(
+    let mut frame_ctx = crate::device_ops::FrameContext::new_light(
         "",
         facts.binning.0,
         facts.binning.1,
@@ -303,7 +303,7 @@ pub(crate) async fn build_frame_context_for_save(
     // rather than re-derived so the FITS card can never name a different filter
     // than the file it is written into.
     frame_filter: (Option<String>, Option<i32>),
-) -> crate::scheduling::FrameContext {
+) -> crate::device_ops::FrameContext {
     let binning = match config.binning {
         Binning::One => (1u32, 1u32),
         Binning::Two => (2, 2),

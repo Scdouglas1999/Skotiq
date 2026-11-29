@@ -16,7 +16,7 @@ async fn frame_event_carries_the_fits_writers_own_capture_context() {
     let mut ctx = ctx;
     ctx.run.event_tx = Some(event_tx);
 
-    let mut frame_ctx = crate::scheduling::FrameContext::new_light("sess-evt", 2, 2, 120.0, 7);
+    let mut frame_ctx = crate::device_ops::FrameContext::new_light("sess-evt", 2, 2, 120.0, 7);
     frame_ctx.frame_type = "Dark".to_string();
     frame_ctx.target_id = Some("tgt-evt".to_string());
     frame_ctx.gain = Some(139);
@@ -60,7 +60,7 @@ async fn frame_event_carries_the_fits_writers_own_capture_context() {
     let emitted = emitted.expect("a saved frame must emit FrameAccepted");
     assert_eq!(
         emitted,
-        crate::scheduling::FrameCaptureMetadata::from(&frame_ctx),
+        crate::device_ops::FrameCaptureMetadata::from(&frame_ctx),
         "the row's payload and the header's source must be the same struct"
     );
 }
@@ -175,7 +175,7 @@ async fn frame_event_is_stamped_from_the_context_save_fits_received() {
     for (index, (written, sent)) in saved.iter().zip(emitted.iter()).enumerate() {
         assert_eq!(
             *sent,
-            crate::scheduling::FrameCaptureMetadata::from(written),
+            crate::device_ops::FrameCaptureMetadata::from(written),
             "frame {} event carries a different capture than the FITS writer got",
             index + 1
         );
@@ -561,7 +561,7 @@ mod consecutive_reject_limit {
                     star_count: Some(3),
                 }
             };
-            let frame_ctx = crate::scheduling::FrameContext::new_light("sess", 1, 1, 60.0, frame);
+            let frame_ctx = crate::device_ops::FrameContext::new_light("sess", 1, 1, 60.0, frame);
             emit_grade_progress(
                 &self.ctx,
                 grade,

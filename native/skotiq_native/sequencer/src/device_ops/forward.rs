@@ -329,7 +329,7 @@ macro_rules! forward_device_ops {
             use $crate::device_ops::FrameStoreOps as _;
             #[$crate::device_ops::forward::async_trait]
             impl $crate::device_ops::FrameStoreOps for $ty {
-                async fn save_fits(&self, image_data: &$crate::device_ops::ImageData, file_path: &str, frame_ctx: &$crate::scheduling::FrameContext) -> $crate::device_ops::DeviceResult<()> {
+                async fn save_fits(&self, image_data: &$crate::device_ops::ImageData, file_path: &str, frame_ctx: &$crate::device_ops::FrameContext) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.save_fits(image_data, file_path, frame_ctx).await
                 }
                 fn frame_file_extension(&self) -> &'static str {

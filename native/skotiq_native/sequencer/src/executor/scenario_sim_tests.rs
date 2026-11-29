@@ -707,7 +707,7 @@ impl FrameStoreOps for ScriptedDeviceOps {
         &self,
         d: &ImageData,
         f: &str,
-        ctx: &crate::scheduling::FrameContext,
+        ctx: &crate::device_ops::FrameContext,
     ) -> DeviceResult<()> {
         self.saved_frames.lock().unwrap().push(f.to_string());
         self.inner.save_fits(d, f, ctx).await

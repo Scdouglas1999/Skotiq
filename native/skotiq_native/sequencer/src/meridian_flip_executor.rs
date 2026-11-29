@@ -3134,7 +3134,7 @@ mod tests {
             &self,
             _image_data: &ImageData,
             _file_path: &str,
-            _frame_ctx: &crate::scheduling::FrameContext,
+            _frame_ctx: &crate::device_ops::FrameContext,
         ) -> DeviceResult<()> {
             Ok(())
         }

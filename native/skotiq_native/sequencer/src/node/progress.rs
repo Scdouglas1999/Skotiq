@@ -170,7 +170,7 @@ pub enum ProgressDetail {
         /// landed with NULL gain / offset / temperature / pointing while the
         /// header written microseconds earlier had all of them.
         #[serde(default)]
-        capture: crate::scheduling::FrameCaptureMetadata,
+        capture: crate::device_ops::FrameCaptureMetadata,
     },
     /// Image Grading: the exposure failed at least one quality threshold and was
     /// routed to the reject folder. The integration-budget tracker listens for
@@ -229,7 +229,7 @@ pub enum ProgressDetail {
         /// still written to disk and still gets a `captured_images` row, so it
         /// needs the same one-source stamping as an accepted one.
         #[serde(default)]
-        capture: crate::scheduling::FrameCaptureMetadata,
+        capture: crate::device_ops::FrameCaptureMetadata,
     },
     /// Sky-brightness adaptive exposure decision, sent before a burst starts
     /// whenever the adapter was consulted, whether or not it changed the

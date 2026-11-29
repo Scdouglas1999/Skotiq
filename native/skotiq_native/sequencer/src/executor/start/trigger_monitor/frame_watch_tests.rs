@@ -143,7 +143,7 @@ impl Harness {
             .write()
             .await
             .set_filter(row.filter.clone());
-        let capture = crate::scheduling::FrameCaptureMetadata {
+        let capture = crate::device_ops::FrameCaptureMetadata {
             mount_ra_hours: self.mount_pointing.map(|(ra_deg, _)| ra_deg / 15.0),
             mount_dec_degrees: self.mount_pointing.map(|(_, dec_deg)| dec_deg),
             mount_altitude_deg: Some(row.alt),

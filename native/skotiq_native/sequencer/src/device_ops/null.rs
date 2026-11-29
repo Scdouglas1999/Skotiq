@@ -410,7 +410,7 @@ impl FrameStoreOps for NullDeviceOps {
         &self,
         _image_data: &ImageData,
         file_path: &str,
-        frame_ctx: &crate::scheduling::FrameContext,
+        frame_ctx: &crate::device_ops::FrameContext,
     ) -> DeviceResult<()> {
         tracing::info!(
             "[NULL] Saving FITS to {} ({})",

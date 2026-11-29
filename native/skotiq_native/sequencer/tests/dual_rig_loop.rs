@@ -11,10 +11,10 @@
 //!   * the loop blocks while a dither is pending and resumes after release.
 
 use async_trait::async_trait;
+use skotiq_sequencer::device_ops::FrameContext;
 use skotiq_sequencer::dual_rig::{
     DitherBarrier, InFlightDitherPolicy, SecondaryFrameMeta, SecondaryRig, SecondaryRigConfig,
 };
-use skotiq_sequencer::scheduling::FrameContext;
 use skotiq_sequencer::{CameraOps, FrameStoreOps};
 use skotiq_sequencer::{DeviceResult, ExposureRequest, ImageData, NullDeviceOps};
 use std::sync::atomic::{AtomicU32, Ordering};
