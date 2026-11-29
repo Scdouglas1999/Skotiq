@@ -18,7 +18,7 @@ pub async fn api_get_active_profile() -> Result<Option<EquipmentProfile>, Skotiq
 pub fn api_get_location() -> Result<Option<ObserverLocation>, SkotiqError> {
     get_state()
         .get_observer_location()
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }
 
 /// Set the observing site; `None` means the user has none.
@@ -26,5 +26,5 @@ pub fn api_get_location() -> Result<Option<ObserverLocation>, SkotiqError> {
 pub fn api_set_location(location: Option<ObserverLocation>) -> Result<(), SkotiqError> {
     get_state()
         .set_observer_location(location)
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }

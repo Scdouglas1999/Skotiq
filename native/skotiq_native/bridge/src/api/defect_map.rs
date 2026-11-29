@@ -46,7 +46,7 @@ fn defect_map_path(
             _ => '_',
         })
         .collect();
-    let dir = crate::data_root::defect_maps().map_err(SkotiqError::InvalidState)?;
+    let dir = crate::data_root::defect_maps().map_err(SkotiqError::invalid_state)?;
     Ok(dir.join(format!(
         "{}_{}x{}_{:+05}.ndm",
         camera, width, height, bucket_decicelsius
@@ -55,7 +55,7 @@ fn defect_map_path(
 
 fn require_camera(camera_id: &str) -> Result<(), SkotiqError> {
     if camera_id.trim().is_empty() {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "camera_id is empty".to_string(),
         ));
     }
@@ -106,7 +106,7 @@ pub async fn api_defect_map_build(
 ) -> Result<ApiDefectMapStatus, SkotiqError> {
     require_camera(&camera_id)?;
     if dark_frame_paths.len() < MIN_CONSISTENCY_FRAMES {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "defect map build requires at least {} dark frames; got {}",
             MIN_CONSISTENCY_FRAMES,
             dark_frame_paths.len()
@@ -124,18 +124,18 @@ pub async fn api_defect_map_build(
             .collect::<Result<Vec<_>, String>>()
     })
     .await
-    .map_err(|e| SkotiqError::ImageError(format!("join error reading darks: {}", e)))?
-    .map_err(SkotiqError::ImageError)?;
+    .map_err(|e| SkotiqError::image_error(format!("join error reading darks: {}", e)))?
+    .map_err(SkotiqError::image_error)?;
 
     let bucket = bucket_temperature(sensor_temperature_celsius);
     let dark_refs: Vec<&ImageData> = darks.iter().collect();
-    let map =
-        build_defect_map(&dark_refs, bucket).map_err(|e| SkotiqError::ImageError(e.to_string()))?;
+    let map = build_defect_map(&dark_refs, bucket)
+        .map_err(|e| SkotiqError::image_error(e.to_string()))?;
 
     let path = defect_map_path(&camera_id, map.width, map.height, bucket)?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| {
-            SkotiqError::ImageError(format!(
+            SkotiqError::image_error(format!(
                 "failed to create defect map directory {}: {}",
                 parent.display(),
                 e
@@ -145,7 +145,7 @@ pub async fn api_defect_map_build(
 
     let mut applied = APPLIED.lock().await;
     map.write_to_file(&path)
-        .map_err(|e| SkotiqError::ImageError(e.to_string()))?;
+        .map_err(|e| SkotiqError::image_error(e.to_string()))?;
     let status = ApiDefectMapStatus {
         camera_id,
         width: map.width,
@@ -195,7 +195,7 @@ pub async fn api_defect_map_set_correction(
     }
 
     let kernel = KernelSize::from_diameter(kernel_diameter).ok_or_else(|| {
-        SkotiqError::InvalidParameter(format!(
+        SkotiqError::invalid_parameter(format!(
             "kernel_diameter must be 3, 5, or 7; got {}",
             kernel_diameter
         ))
@@ -205,7 +205,7 @@ pub async fn api_defect_map_set_correction(
 
     let mut applied = APPLIED.lock().await;
     if !path.exists() {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "No defect map is stored for {} at {}x{} and {:.1} °C; build one from darks first.",
             camera_id,
             width,
@@ -214,7 +214,7 @@ pub async fn api_defect_map_set_correction(
         )));
     }
     let map =
-        DefectMap::read_from_file(&path).map_err(|e| SkotiqError::ImageError(e.to_string()))?;
+        DefectMap::read_from_file(&path).map_err(|e| SkotiqError::image_error(e.to_string()))?;
     let state = DefectMapApplyState {
         camera_id,
         map: Arc::new(map),
@@ -252,7 +252,7 @@ pub async fn api_defect_map_clear(
     let mut applied = APPLIED.lock().await;
     if path.exists() {
         std::fs::remove_file(&path).map_err(|e| {
-            SkotiqError::ImageError(format!(
+            SkotiqError::image_error(format!(
                 "failed to delete defect map {}: {}",
                 path.display(),
                 e
@@ -289,10 +289,10 @@ pub async fn api_defect_map_get_status(
         return Ok(None);
     }
     let map =
-        DefectMap::read_from_file(&path).map_err(|e| SkotiqError::ImageError(e.to_string()))?;
+        DefectMap::read_from_file(&path).map_err(|e| SkotiqError::image_error(e.to_string()))?;
     let modified = std::fs::metadata(&path)
         .map_err(|e| {
-            SkotiqError::ImageError(format!(
+            SkotiqError::image_error(format!(
                 "failed to stat defect map {}: {}",
                 path.display(),
                 e

@@ -446,7 +446,13 @@ void main() {
 
       test("the driver's own noImageAvailable answers the same", () async {
         await expectScopedRefusal(
-          await thumbnail(raise: const bridge.SkotiqError.noImageAvailable()),
+          await thumbnail(
+            raise: const bridge.SkotiqError(
+              kind: bridge.ErrorKind.noImageAvailable,
+              message: '',
+              retryable: false,
+            ),
+          ),
         );
       });
 
@@ -454,7 +460,12 @@ void main() {
         'any other backend failure keeps its own status and words',
         () async {
           final response = await thumbnail(
-            raise: const bridge.SkotiqError.notConnected('cam-1'),
+            raise: const bridge.SkotiqError(
+              kind: bridge.ErrorKind.notConnected,
+              message: 'cam-1',
+              deviceId: 'cam-1',
+              retryable: false,
+            ),
           );
           expect(
             response.statusCode,

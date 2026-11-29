@@ -88,19 +88,12 @@ class DepthLockHandlers implements RouteSource {
   /// definition the caller can fix (a reference file that is missing, say),
   /// so it answers 400 rather than claiming a host fault.
   static int _depthLockErrorStatus(bridge_error.SkotiqError error) {
-    if (error case bridge_error.SkotiqError_Refused(:final kind)) {
-      switch (kind) {
-        case bridge_error.Refusal.depthLockNoSuchGoal:
-          return 404;
-        case bridge_error.Refusal.depthLockStaleRevision:
-          return 409;
-        case bridge_error.Refusal.depthLockUnavailable:
-          return 503;
-        default:
-          break;
-      }
-    }
-    return 400;
+    return switch (error.kind) {
+      bridge_error.ErrorKind.depthLockNoSuchGoal => 404,
+      bridge_error.ErrorKind.depthLockStaleRevision => 409,
+      bridge_error.ErrorKind.depthLockUnavailable => 503,
+      _ => 400,
+    };
   }
 
   static String _depthLockErrorCode(int status) => switch (status) {

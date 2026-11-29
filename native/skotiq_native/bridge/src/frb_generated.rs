@@ -7462,6 +7462,51 @@ impl CstDecode<crate::device::DriverType> for i32 {
         }
     }
 }
+impl CstDecode<crate::error::ErrorKind> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::error::ErrorKind {
+        match self {
+            0 => crate::error::ErrorKind::DeviceNotFound,
+            1 => crate::error::ErrorKind::ConnectionFailed,
+            2 => crate::error::ErrorKind::NotConnected,
+            3 => crate::error::ErrorKind::Disconnected,
+            4 => crate::error::ErrorKind::Hardware,
+            5 => crate::error::ErrorKind::Timeout,
+            6 => crate::error::ErrorKind::InvalidParameter,
+            7 => crate::error::ErrorKind::InvalidInput,
+            8 => crate::error::ErrorKind::InvalidDeviceId,
+            9 => crate::error::ErrorKind::OperationFailed,
+            10 => crate::error::ErrorKind::NotSupported,
+            11 => crate::error::ErrorKind::Busy,
+            12 => crate::error::ErrorKind::InvalidState,
+            13 => crate::error::ErrorKind::RunStillPaused,
+            14 => crate::error::ErrorKind::Image,
+            15 => crate::error::ErrorKind::NoImageAvailable,
+            16 => crate::error::ErrorKind::ExposureCancelled,
+            17 => crate::error::ErrorKind::ExposureFailed,
+            18 => crate::error::ErrorKind::Io,
+            19 => crate::error::ErrorKind::Serialization,
+            20 => crate::error::ErrorKind::Internal,
+            21 => crate::error::ErrorKind::Cancelled,
+            22 => crate::error::ErrorKind::RuntimeInitFailed,
+            23 => crate::error::ErrorKind::NoLockPosition,
+            24 => crate::error::ErrorKind::NoStarSelected,
+            25 => crate::error::ErrorKind::NoGuideStarFound,
+            26 => crate::error::ErrorKind::ExecutorNotIdle,
+            27 => crate::error::ErrorKind::NoSequenceLoaded,
+            28 => crate::error::ErrorKind::RunHeldByAction,
+            29 => crate::error::ErrorKind::DepthLockNoSuchGoal,
+            30 => crate::error::ErrorKind::DepthLockStaleRevision,
+            31 => crate::error::ErrorKind::DepthLockUnavailable,
+            32 => crate::error::ErrorKind::LightLeak,
+            33 => crate::error::ErrorKind::LiveStackMisaligned,
+            34 => crate::error::ErrorKind::LiveStackOtherFilter,
+            35 => crate::error::ErrorKind::LiveStackUnreadable,
+            36 => crate::error::ErrorKind::LiveStackTooFewReferenceStars,
+            _ => unreachable!("Invalid variant for ErrorKind: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::event::equipment::EventCategory> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::event::equipment::EventCategory {
@@ -7566,28 +7611,6 @@ impl CstDecode<crate::device::PierSide> for i32 {
             1 => crate::device::PierSide::West,
             2 => crate::device::PierSide::Unknown,
             _ => unreachable!("Invalid variant for PierSide: {}", self),
-        }
-    }
-}
-impl CstDecode<crate::error::Refusal> for i32 {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    fn cst_decode(self) -> crate::error::Refusal {
-        match self {
-            0 => crate::error::Refusal::NoLockPosition,
-            1 => crate::error::Refusal::NoStarSelected,
-            2 => crate::error::Refusal::NoGuideStarFound,
-            3 => crate::error::Refusal::ExecutorNotIdle,
-            4 => crate::error::Refusal::NoSequenceLoaded,
-            5 => crate::error::Refusal::RunHeldByAction,
-            6 => crate::error::Refusal::DepthLockNoSuchGoal,
-            7 => crate::error::Refusal::DepthLockStaleRevision,
-            8 => crate::error::Refusal::DepthLockUnavailable,
-            9 => crate::error::Refusal::LightLeak,
-            10 => crate::error::Refusal::LiveStackMisaligned,
-            11 => crate::error::Refusal::LiveStackOtherFilter,
-            12 => crate::error::Refusal::LiveStackUnreadable,
-            13 => crate::error::Refusal::LiveStackTooFewReferenceStars,
-            _ => unreachable!("Invalid variant for Refusal: {}", self),
         }
     }
 }
@@ -9663,6 +9686,53 @@ impl SseDecode for crate::state::EquipmentProfile {
             cover_calibrator_id: var_coverCalibratorId,
             telescope_focal_length: var_telescopeFocalLength,
             telescope_aperture: var_telescopeAperture,
+        };
+    }
+}
+
+impl SseDecode for crate::error::ErrorKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::error::ErrorKind::DeviceNotFound,
+            1 => crate::error::ErrorKind::ConnectionFailed,
+            2 => crate::error::ErrorKind::NotConnected,
+            3 => crate::error::ErrorKind::Disconnected,
+            4 => crate::error::ErrorKind::Hardware,
+            5 => crate::error::ErrorKind::Timeout,
+            6 => crate::error::ErrorKind::InvalidParameter,
+            7 => crate::error::ErrorKind::InvalidInput,
+            8 => crate::error::ErrorKind::InvalidDeviceId,
+            9 => crate::error::ErrorKind::OperationFailed,
+            10 => crate::error::ErrorKind::NotSupported,
+            11 => crate::error::ErrorKind::Busy,
+            12 => crate::error::ErrorKind::InvalidState,
+            13 => crate::error::ErrorKind::RunStillPaused,
+            14 => crate::error::ErrorKind::Image,
+            15 => crate::error::ErrorKind::NoImageAvailable,
+            16 => crate::error::ErrorKind::ExposureCancelled,
+            17 => crate::error::ErrorKind::ExposureFailed,
+            18 => crate::error::ErrorKind::Io,
+            19 => crate::error::ErrorKind::Serialization,
+            20 => crate::error::ErrorKind::Internal,
+            21 => crate::error::ErrorKind::Cancelled,
+            22 => crate::error::ErrorKind::RuntimeInitFailed,
+            23 => crate::error::ErrorKind::NoLockPosition,
+            24 => crate::error::ErrorKind::NoStarSelected,
+            25 => crate::error::ErrorKind::NoGuideStarFound,
+            26 => crate::error::ErrorKind::ExecutorNotIdle,
+            27 => crate::error::ErrorKind::NoSequenceLoaded,
+            28 => crate::error::ErrorKind::RunHeldByAction,
+            29 => crate::error::ErrorKind::DepthLockNoSuchGoal,
+            30 => crate::error::ErrorKind::DepthLockStaleRevision,
+            31 => crate::error::ErrorKind::DepthLockUnavailable,
+            32 => crate::error::ErrorKind::LightLeak,
+            33 => crate::error::ErrorKind::LiveStackMisaligned,
+            34 => crate::error::ErrorKind::LiveStackOtherFilter,
+            35 => crate::error::ErrorKind::LiveStackUnreadable,
+            36 => crate::error::ErrorKind::LiveStackTooFewReferenceStars,
+            _ => unreachable!("Invalid variant for ErrorKind: {}", inner),
         };
     }
 }
@@ -12077,30 +12147,6 @@ impl SseDecode for (String, u32) {
     }
 }
 
-impl SseDecode for crate::error::Refusal {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::error::Refusal::NoLockPosition,
-            1 => crate::error::Refusal::NoStarSelected,
-            2 => crate::error::Refusal::NoGuideStarFound,
-            3 => crate::error::Refusal::ExecutorNotIdle,
-            4 => crate::error::Refusal::NoSequenceLoaded,
-            5 => crate::error::Refusal::RunHeldByAction,
-            6 => crate::error::Refusal::DepthLockNoSuchGoal,
-            7 => crate::error::Refusal::DepthLockStaleRevision,
-            8 => crate::error::Refusal::DepthLockUnavailable,
-            9 => crate::error::Refusal::LightLeak,
-            10 => crate::error::Refusal::LiveStackMisaligned,
-            11 => crate::error::Refusal::LiveStackOtherFilter,
-            12 => crate::error::Refusal::LiveStackUnreadable,
-            13 => crate::error::Refusal::LiveStackTooFewReferenceStars,
-            _ => unreachable!("Invalid variant for Refusal: {}", inner),
-        };
-    }
-}
-
 impl SseDecode for crate::api::devices::camera::RetainedCaptureInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13121,263 +13167,16 @@ impl SseDecode for crate::device_capabilities::types::ShutterStatus {
 impl SseDecode for crate::error::SkotiqError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::DeviceNotFound(var_field0);
-            }
-            1 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_reason = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ConnectionFailed {
-                    device_id: var_deviceId,
-                    reason: var_reason,
-                };
-            }
-            2 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::AlreadyConnected(var_field0);
-            }
-            3 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::NotConnected(var_field0);
-            }
-            4 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_reason = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::DeviceDisconnected {
-                    device_id: var_deviceId,
-                    reason: var_reason,
-                };
-            }
-            5 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                let mut var_errorCode = <Option<i32>>::sse_decode(deserializer);
-                return crate::error::SkotiqError::HardwareError {
-                    device_id: var_deviceId,
-                    message: var_message,
-                    error_code: var_errorCode,
-                };
-            }
-            6 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::CommunicationError {
-                    device_id: var_deviceId,
-                    message: var_message,
-                };
-            }
-            7 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::Timeout(var_field0);
-            }
-            8 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_operation = <String>::sse_decode(deserializer);
-                let mut var_timeoutSecs = <f64>::sse_decode(deserializer);
-                return crate::error::SkotiqError::DeviceTimeout {
-                    device_id: var_deviceId,
-                    operation: var_operation,
-                    timeout_secs: var_timeoutSecs,
-                };
-            }
-            9 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_timeoutSecs = <f64>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ConnectionTimeout {
-                    device_id: var_deviceId,
-                    timeout_secs: var_timeoutSecs,
-                };
-            }
-            10 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::InvalidParameter(var_field0);
-            }
-            11 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::InvalidInput(var_field0);
-            }
-            12 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_reason = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::InvalidDeviceId {
-                    device_id: var_deviceId,
-                    reason: var_reason,
-                };
-            }
-            13 => {
-                let mut var_paramName = <String>::sse_decode(deserializer);
-                let mut var_value = <String>::sse_decode(deserializer);
-                let mut var_min = <String>::sse_decode(deserializer);
-                let mut var_max = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ParameterOutOfRange {
-                    param_name: var_paramName,
-                    value: var_value,
-                    min: var_min,
-                    max: var_max,
-                };
-            }
-            14 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::OperationFailed(var_field0);
-            }
-            15 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_operation = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::NotSupported {
-                    device_id: var_deviceId,
-                    operation: var_operation,
-                };
-            }
-            16 => {
-                let mut var_deviceId = <String>::sse_decode(deserializer);
-                let mut var_currentOperation = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::DeviceBusy {
-                    device_id: var_deviceId,
-                    current_operation: var_currentOperation,
-                };
-            }
-            17 => {
-                let mut var_kind = <crate::error::Refusal>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::Refused {
-                    kind: var_kind,
-                    message: var_message,
-                };
-            }
-            18 => {
-                let mut var_pausedBy = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::RunStillPaused {
-                    paused_by: var_pausedBy,
-                };
-            }
-            19 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::InvalidState(var_field0);
-            }
-            20 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ImageError(var_field0);
-            }
-            21 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::CameraError(var_field0);
-            }
-            22 => {
-                return crate::error::SkotiqError::NoImageAvailable;
-            }
-            23 => {
-                return crate::error::SkotiqError::ExposureCancelled;
-            }
-            24 => {
-                let mut var_cameraId = <String>::sse_decode(deserializer);
-                let mut var_reason = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ExposureFailed {
-                    camera_id: var_cameraId,
-                    reason: var_reason,
-                };
-            }
-            25 => {
-                let mut var_cameraId = <String>::sse_decode(deserializer);
-                let mut var_reason = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::DownloadFailed {
-                    camera_id: var_cameraId,
-                    reason: var_reason,
-                };
-            }
-            26 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::IoError(var_field0);
-            }
-            27 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::SerializationError(var_field0);
-            }
-            28 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::PlateSolveError(var_field0);
-            }
-            29 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::SequenceError(var_field0);
-            }
-            30 => {
-                let mut var_progId = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                let mut var_errorCode = <i32>::sse_decode(deserializer);
-                return crate::error::SkotiqError::AscomError {
-                    prog_id: var_progId,
-                    message: var_message,
-                    error_code: var_errorCode,
-                };
-            }
-            31 => {
-                let mut var_baseUrl = <String>::sse_decode(deserializer);
-                let mut var_deviceNumber = <u32>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                let mut var_errorCode = <i32>::sse_decode(deserializer);
-                return crate::error::SkotiqError::AlpacaError {
-                    base_url: var_baseUrl,
-                    device_number: var_deviceNumber,
-                    message: var_message,
-                    error_code: var_errorCode,
-                };
-            }
-            32 => {
-                let mut var_server = <String>::sse_decode(deserializer);
-                let mut var_port = <u16>::sse_decode(deserializer);
-                let mut var_deviceName = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::IndiError {
-                    server: var_server,
-                    port: var_port,
-                    device_name: var_deviceName,
-                    message: var_message,
-                };
-            }
-            33 => {
-                let mut var_vendor = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                let mut var_errorCode = <i32>::sse_decode(deserializer);
-                return crate::error::SkotiqError::NativeError {
-                    vendor: var_vendor,
-                    message: var_message,
-                    error_code: var_errorCode,
-                };
-            }
-            34 => {
-                let mut var_message = <String>::sse_decode(deserializer);
-                let mut var_hresult = <u32>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ComError {
-                    message: var_message,
-                    hresult: var_hresult,
-                };
-            }
-            35 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::Internal(var_field0);
-            }
-            36 => {
-                return crate::error::SkotiqError::Cancelled;
-            }
-            37 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::RuntimeInitFailed(var_field0);
-            }
-            38 => {
-                let mut var_resource = <String>::sse_decode(deserializer);
-                let mut var_message = <String>::sse_decode(deserializer);
-                return crate::error::SkotiqError::ResourceExhausted {
-                    resource: var_resource,
-                    message: var_message,
-                };
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
+        let mut var_kind = <crate::error::ErrorKind>::sse_decode(deserializer);
+        let mut var_message = <String>::sse_decode(deserializer);
+        let mut var_deviceId = <Option<String>>::sse_decode(deserializer);
+        let mut var_retryable = <bool>::sse_decode(deserializer);
+        return crate::error::SkotiqError {
+            kind: var_kind,
+            message: var_message,
+            device_id: var_deviceId,
+            retryable: var_retryable,
+        };
     }
 }
 
@@ -15661,6 +15460,57 @@ impl flutter_rust_bridge::IntoIntoDart<crate::state::EquipmentProfile>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::error::ErrorKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::DeviceNotFound => 0.into_dart(),
+            Self::ConnectionFailed => 1.into_dart(),
+            Self::NotConnected => 2.into_dart(),
+            Self::Disconnected => 3.into_dart(),
+            Self::Hardware => 4.into_dart(),
+            Self::Timeout => 5.into_dart(),
+            Self::InvalidParameter => 6.into_dart(),
+            Self::InvalidInput => 7.into_dart(),
+            Self::InvalidDeviceId => 8.into_dart(),
+            Self::OperationFailed => 9.into_dart(),
+            Self::NotSupported => 10.into_dart(),
+            Self::Busy => 11.into_dart(),
+            Self::InvalidState => 12.into_dart(),
+            Self::RunStillPaused => 13.into_dart(),
+            Self::Image => 14.into_dart(),
+            Self::NoImageAvailable => 15.into_dart(),
+            Self::ExposureCancelled => 16.into_dart(),
+            Self::ExposureFailed => 17.into_dart(),
+            Self::Io => 18.into_dart(),
+            Self::Serialization => 19.into_dart(),
+            Self::Internal => 20.into_dart(),
+            Self::Cancelled => 21.into_dart(),
+            Self::RuntimeInitFailed => 22.into_dart(),
+            Self::NoLockPosition => 23.into_dart(),
+            Self::NoStarSelected => 24.into_dart(),
+            Self::NoGuideStarFound => 25.into_dart(),
+            Self::ExecutorNotIdle => 26.into_dart(),
+            Self::NoSequenceLoaded => 27.into_dart(),
+            Self::RunHeldByAction => 28.into_dart(),
+            Self::DepthLockNoSuchGoal => 29.into_dart(),
+            Self::DepthLockStaleRevision => 30.into_dart(),
+            Self::DepthLockUnavailable => 31.into_dart(),
+            Self::LightLeak => 32.into_dart(),
+            Self::LiveStackMisaligned => 33.into_dart(),
+            Self::LiveStackOtherFilter => 34.into_dart(),
+            Self::LiveStackUnreadable => 35.into_dart(),
+            Self::LiveStackTooFewReferenceStars => 36.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::error::ErrorKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::error::ErrorKind> for crate::error::ErrorKind {
+    fn into_into_dart(self) -> crate::error::ErrorKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::event::equipment::EventCategory {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -17248,34 +17098,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::diagnostics::QuirkInfo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::error::Refusal {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::NoLockPosition => 0.into_dart(),
-            Self::NoStarSelected => 1.into_dart(),
-            Self::NoGuideStarFound => 2.into_dart(),
-            Self::ExecutorNotIdle => 3.into_dart(),
-            Self::NoSequenceLoaded => 4.into_dart(),
-            Self::RunHeldByAction => 5.into_dart(),
-            Self::DepthLockNoSuchGoal => 6.into_dart(),
-            Self::DepthLockStaleRevision => 7.into_dart(),
-            Self::DepthLockUnavailable => 8.into_dart(),
-            Self::LightLeak => 9.into_dart(),
-            Self::LiveStackMisaligned => 10.into_dart(),
-            Self::LiveStackOtherFilter => 11.into_dart(),
-            Self::LiveStackUnreadable => 12.into_dart(),
-            Self::LiveStackTooFewReferenceStars => 13.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::error::Refusal {}
-impl flutter_rust_bridge::IntoIntoDart<crate::error::Refusal> for crate::error::Refusal {
-    fn into_into_dart(self) -> crate::error::Refusal {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::devices::camera::RetainedCaptureInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -18369,229 +18191,13 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device_capabilities::types::Shutte
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::error::SkotiqError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            crate::error::SkotiqError::DeviceNotFound(field0) => {
-                [0.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::ConnectionFailed { device_id, reason } => [
-                1.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                reason.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::AlreadyConnected(field0) => {
-                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::NotConnected(field0) => {
-                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::DeviceDisconnected { device_id, reason } => [
-                4.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                reason.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::HardwareError {
-                device_id,
-                message,
-                error_code,
-            } => [
-                5.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-                error_code.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::CommunicationError { device_id, message } => [
-                6.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::Timeout(field0) => {
-                [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::DeviceTimeout {
-                device_id,
-                operation,
-                timeout_secs,
-            } => [
-                8.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                operation.into_into_dart().into_dart(),
-                timeout_secs.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::ConnectionTimeout {
-                device_id,
-                timeout_secs,
-            } => [
-                9.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                timeout_secs.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::InvalidParameter(field0) => {
-                [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::InvalidInput(field0) => {
-                [11.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::InvalidDeviceId { device_id, reason } => [
-                12.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                reason.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::ParameterOutOfRange {
-                param_name,
-                value,
-                min,
-                max,
-            } => [
-                13.into_dart(),
-                param_name.into_into_dart().into_dart(),
-                value.into_into_dart().into_dart(),
-                min.into_into_dart().into_dart(),
-                max.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::OperationFailed(field0) => {
-                [14.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::NotSupported {
-                device_id,
-                operation,
-            } => [
-                15.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                operation.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::DeviceBusy {
-                device_id,
-                current_operation,
-            } => [
-                16.into_dart(),
-                device_id.into_into_dart().into_dart(),
-                current_operation.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::Refused { kind, message } => [
-                17.into_dart(),
-                kind.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::RunStillPaused { paused_by } => {
-                [18.into_dart(), paused_by.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::InvalidState(field0) => {
-                [19.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::ImageError(field0) => {
-                [20.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::CameraError(field0) => {
-                [21.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::NoImageAvailable => [22.into_dart()].into_dart(),
-            crate::error::SkotiqError::ExposureCancelled => [23.into_dart()].into_dart(),
-            crate::error::SkotiqError::ExposureFailed { camera_id, reason } => [
-                24.into_dart(),
-                camera_id.into_into_dart().into_dart(),
-                reason.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::DownloadFailed { camera_id, reason } => [
-                25.into_dart(),
-                camera_id.into_into_dart().into_dart(),
-                reason.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::IoError(field0) => {
-                [26.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::SerializationError(field0) => {
-                [27.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::PlateSolveError(field0) => {
-                [28.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::SequenceError(field0) => {
-                [29.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::AscomError {
-                prog_id,
-                message,
-                error_code,
-            } => [
-                30.into_dart(),
-                prog_id.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-                error_code.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::AlpacaError {
-                base_url,
-                device_number,
-                message,
-                error_code,
-            } => [
-                31.into_dart(),
-                base_url.into_into_dart().into_dart(),
-                device_number.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-                error_code.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::IndiError {
-                server,
-                port,
-                device_name,
-                message,
-            } => [
-                32.into_dart(),
-                server.into_into_dart().into_dart(),
-                port.into_into_dart().into_dart(),
-                device_name.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::NativeError {
-                vendor,
-                message,
-                error_code,
-            } => [
-                33.into_dart(),
-                vendor.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-                error_code.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::ComError { message, hresult } => [
-                34.into_dart(),
-                message.into_into_dart().into_dart(),
-                hresult.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::error::SkotiqError::Internal(field0) => {
-                [35.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::Cancelled => [36.into_dart()].into_dart(),
-            crate::error::SkotiqError::RuntimeInitFailed(field0) => {
-                [37.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::error::SkotiqError::ResourceExhausted { resource, message } => [
-                38.into_dart(),
-                resource.into_into_dart().into_dart(),
-                message.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            _ => {
-                unimplemented!("");
-            }
-        }
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+            self.device_id.into_into_dart().into_dart(),
+            self.retryable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::error::SkotiqError {}
@@ -20324,6 +19930,57 @@ impl SseEncode for crate::state::EquipmentProfile {
         <Option<String>>::sse_encode(self.cover_calibrator_id, serializer);
         <f64>::sse_encode(self.telescope_focal_length, serializer);
         <f64>::sse_encode(self.telescope_aperture, serializer);
+    }
+}
+
+impl SseEncode for crate::error::ErrorKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::error::ErrorKind::DeviceNotFound => 0,
+                crate::error::ErrorKind::ConnectionFailed => 1,
+                crate::error::ErrorKind::NotConnected => 2,
+                crate::error::ErrorKind::Disconnected => 3,
+                crate::error::ErrorKind::Hardware => 4,
+                crate::error::ErrorKind::Timeout => 5,
+                crate::error::ErrorKind::InvalidParameter => 6,
+                crate::error::ErrorKind::InvalidInput => 7,
+                crate::error::ErrorKind::InvalidDeviceId => 8,
+                crate::error::ErrorKind::OperationFailed => 9,
+                crate::error::ErrorKind::NotSupported => 10,
+                crate::error::ErrorKind::Busy => 11,
+                crate::error::ErrorKind::InvalidState => 12,
+                crate::error::ErrorKind::RunStillPaused => 13,
+                crate::error::ErrorKind::Image => 14,
+                crate::error::ErrorKind::NoImageAvailable => 15,
+                crate::error::ErrorKind::ExposureCancelled => 16,
+                crate::error::ErrorKind::ExposureFailed => 17,
+                crate::error::ErrorKind::Io => 18,
+                crate::error::ErrorKind::Serialization => 19,
+                crate::error::ErrorKind::Internal => 20,
+                crate::error::ErrorKind::Cancelled => 21,
+                crate::error::ErrorKind::RuntimeInitFailed => 22,
+                crate::error::ErrorKind::NoLockPosition => 23,
+                crate::error::ErrorKind::NoStarSelected => 24,
+                crate::error::ErrorKind::NoGuideStarFound => 25,
+                crate::error::ErrorKind::ExecutorNotIdle => 26,
+                crate::error::ErrorKind::NoSequenceLoaded => 27,
+                crate::error::ErrorKind::RunHeldByAction => 28,
+                crate::error::ErrorKind::DepthLockNoSuchGoal => 29,
+                crate::error::ErrorKind::DepthLockStaleRevision => 30,
+                crate::error::ErrorKind::DepthLockUnavailable => 31,
+                crate::error::ErrorKind::LightLeak => 32,
+                crate::error::ErrorKind::LiveStackMisaligned => 33,
+                crate::error::ErrorKind::LiveStackOtherFilter => 34,
+                crate::error::ErrorKind::LiveStackUnreadable => 35,
+                crate::error::ErrorKind::LiveStackTooFewReferenceStars => 36,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -22143,34 +21800,6 @@ impl SseEncode for (String, u32) {
     }
 }
 
-impl SseEncode for crate::error::Refusal {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::error::Refusal::NoLockPosition => 0,
-                crate::error::Refusal::NoStarSelected => 1,
-                crate::error::Refusal::NoGuideStarFound => 2,
-                crate::error::Refusal::ExecutorNotIdle => 3,
-                crate::error::Refusal::NoSequenceLoaded => 4,
-                crate::error::Refusal::RunHeldByAction => 5,
-                crate::error::Refusal::DepthLockNoSuchGoal => 6,
-                crate::error::Refusal::DepthLockStaleRevision => 7,
-                crate::error::Refusal::DepthLockUnavailable => 8,
-                crate::error::Refusal::LightLeak => 9,
-                crate::error::Refusal::LiveStackMisaligned => 10,
-                crate::error::Refusal::LiveStackOtherFilter => 11,
-                crate::error::Refusal::LiveStackUnreadable => 12,
-                crate::error::Refusal::LiveStackTooFewReferenceStars => 13,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
 impl SseEncode for crate::api::devices::camera::RetainedCaptureInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -23083,233 +22712,10 @@ impl SseEncode for crate::device_capabilities::types::ShutterStatus {
 impl SseEncode for crate::error::SkotiqError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {
-            crate::error::SkotiqError::DeviceNotFound(field0) => {
-                <i32>::sse_encode(0, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::ConnectionFailed { device_id, reason } => {
-                <i32>::sse_encode(1, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(reason, serializer);
-            }
-            crate::error::SkotiqError::AlreadyConnected(field0) => {
-                <i32>::sse_encode(2, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::NotConnected(field0) => {
-                <i32>::sse_encode(3, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::DeviceDisconnected { device_id, reason } => {
-                <i32>::sse_encode(4, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(reason, serializer);
-            }
-            crate::error::SkotiqError::HardwareError {
-                device_id,
-                message,
-                error_code,
-            } => {
-                <i32>::sse_encode(5, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(message, serializer);
-                <Option<i32>>::sse_encode(error_code, serializer);
-            }
-            crate::error::SkotiqError::CommunicationError { device_id, message } => {
-                <i32>::sse_encode(6, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(message, serializer);
-            }
-            crate::error::SkotiqError::Timeout(field0) => {
-                <i32>::sse_encode(7, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::DeviceTimeout {
-                device_id,
-                operation,
-                timeout_secs,
-            } => {
-                <i32>::sse_encode(8, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(operation, serializer);
-                <f64>::sse_encode(timeout_secs, serializer);
-            }
-            crate::error::SkotiqError::ConnectionTimeout {
-                device_id,
-                timeout_secs,
-            } => {
-                <i32>::sse_encode(9, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <f64>::sse_encode(timeout_secs, serializer);
-            }
-            crate::error::SkotiqError::InvalidParameter(field0) => {
-                <i32>::sse_encode(10, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::InvalidInput(field0) => {
-                <i32>::sse_encode(11, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::InvalidDeviceId { device_id, reason } => {
-                <i32>::sse_encode(12, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(reason, serializer);
-            }
-            crate::error::SkotiqError::ParameterOutOfRange {
-                param_name,
-                value,
-                min,
-                max,
-            } => {
-                <i32>::sse_encode(13, serializer);
-                <String>::sse_encode(param_name, serializer);
-                <String>::sse_encode(value, serializer);
-                <String>::sse_encode(min, serializer);
-                <String>::sse_encode(max, serializer);
-            }
-            crate::error::SkotiqError::OperationFailed(field0) => {
-                <i32>::sse_encode(14, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::NotSupported {
-                device_id,
-                operation,
-            } => {
-                <i32>::sse_encode(15, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(operation, serializer);
-            }
-            crate::error::SkotiqError::DeviceBusy {
-                device_id,
-                current_operation,
-            } => {
-                <i32>::sse_encode(16, serializer);
-                <String>::sse_encode(device_id, serializer);
-                <String>::sse_encode(current_operation, serializer);
-            }
-            crate::error::SkotiqError::Refused { kind, message } => {
-                <i32>::sse_encode(17, serializer);
-                <crate::error::Refusal>::sse_encode(kind, serializer);
-                <String>::sse_encode(message, serializer);
-            }
-            crate::error::SkotiqError::RunStillPaused { paused_by } => {
-                <i32>::sse_encode(18, serializer);
-                <String>::sse_encode(paused_by, serializer);
-            }
-            crate::error::SkotiqError::InvalidState(field0) => {
-                <i32>::sse_encode(19, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::ImageError(field0) => {
-                <i32>::sse_encode(20, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::CameraError(field0) => {
-                <i32>::sse_encode(21, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::NoImageAvailable => {
-                <i32>::sse_encode(22, serializer);
-            }
-            crate::error::SkotiqError::ExposureCancelled => {
-                <i32>::sse_encode(23, serializer);
-            }
-            crate::error::SkotiqError::ExposureFailed { camera_id, reason } => {
-                <i32>::sse_encode(24, serializer);
-                <String>::sse_encode(camera_id, serializer);
-                <String>::sse_encode(reason, serializer);
-            }
-            crate::error::SkotiqError::DownloadFailed { camera_id, reason } => {
-                <i32>::sse_encode(25, serializer);
-                <String>::sse_encode(camera_id, serializer);
-                <String>::sse_encode(reason, serializer);
-            }
-            crate::error::SkotiqError::IoError(field0) => {
-                <i32>::sse_encode(26, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::SerializationError(field0) => {
-                <i32>::sse_encode(27, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::PlateSolveError(field0) => {
-                <i32>::sse_encode(28, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::SequenceError(field0) => {
-                <i32>::sse_encode(29, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::AscomError {
-                prog_id,
-                message,
-                error_code,
-            } => {
-                <i32>::sse_encode(30, serializer);
-                <String>::sse_encode(prog_id, serializer);
-                <String>::sse_encode(message, serializer);
-                <i32>::sse_encode(error_code, serializer);
-            }
-            crate::error::SkotiqError::AlpacaError {
-                base_url,
-                device_number,
-                message,
-                error_code,
-            } => {
-                <i32>::sse_encode(31, serializer);
-                <String>::sse_encode(base_url, serializer);
-                <u32>::sse_encode(device_number, serializer);
-                <String>::sse_encode(message, serializer);
-                <i32>::sse_encode(error_code, serializer);
-            }
-            crate::error::SkotiqError::IndiError {
-                server,
-                port,
-                device_name,
-                message,
-            } => {
-                <i32>::sse_encode(32, serializer);
-                <String>::sse_encode(server, serializer);
-                <u16>::sse_encode(port, serializer);
-                <String>::sse_encode(device_name, serializer);
-                <String>::sse_encode(message, serializer);
-            }
-            crate::error::SkotiqError::NativeError {
-                vendor,
-                message,
-                error_code,
-            } => {
-                <i32>::sse_encode(33, serializer);
-                <String>::sse_encode(vendor, serializer);
-                <String>::sse_encode(message, serializer);
-                <i32>::sse_encode(error_code, serializer);
-            }
-            crate::error::SkotiqError::ComError { message, hresult } => {
-                <i32>::sse_encode(34, serializer);
-                <String>::sse_encode(message, serializer);
-                <u32>::sse_encode(hresult, serializer);
-            }
-            crate::error::SkotiqError::Internal(field0) => {
-                <i32>::sse_encode(35, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::Cancelled => {
-                <i32>::sse_encode(36, serializer);
-            }
-            crate::error::SkotiqError::RuntimeInitFailed(field0) => {
-                <i32>::sse_encode(37, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::error::SkotiqError::ResourceExhausted { resource, message } => {
-                <i32>::sse_encode(38, serializer);
-                <String>::sse_encode(resource, serializer);
-                <String>::sse_encode(message, serializer);
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
+        <crate::error::ErrorKind>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.message, serializer);
+        <Option<String>>::sse_encode(self.device_id, serializer);
+        <bool>::sse_encode(self.retryable, serializer);
     }
 }
 
@@ -27400,224 +26806,11 @@ mod io {
     impl CstDecode<crate::error::SkotiqError> for wire_cst_skotiq_error {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::error::SkotiqError {
-            match self.tag {
-                0 => {
-                    let ans = unsafe { self.kind.DeviceNotFound };
-                    crate::error::SkotiqError::DeviceNotFound(ans.field0.cst_decode())
-                }
-                1 => {
-                    let ans = unsafe { self.kind.ConnectionFailed };
-                    crate::error::SkotiqError::ConnectionFailed {
-                        device_id: ans.device_id.cst_decode(),
-                        reason: ans.reason.cst_decode(),
-                    }
-                }
-                2 => {
-                    let ans = unsafe { self.kind.AlreadyConnected };
-                    crate::error::SkotiqError::AlreadyConnected(ans.field0.cst_decode())
-                }
-                3 => {
-                    let ans = unsafe { self.kind.NotConnected };
-                    crate::error::SkotiqError::NotConnected(ans.field0.cst_decode())
-                }
-                4 => {
-                    let ans = unsafe { self.kind.DeviceDisconnected };
-                    crate::error::SkotiqError::DeviceDisconnected {
-                        device_id: ans.device_id.cst_decode(),
-                        reason: ans.reason.cst_decode(),
-                    }
-                }
-                5 => {
-                    let ans = unsafe { self.kind.HardwareError };
-                    crate::error::SkotiqError::HardwareError {
-                        device_id: ans.device_id.cst_decode(),
-                        message: ans.message.cst_decode(),
-                        error_code: ans.error_code.cst_decode(),
-                    }
-                }
-                6 => {
-                    let ans = unsafe { self.kind.CommunicationError };
-                    crate::error::SkotiqError::CommunicationError {
-                        device_id: ans.device_id.cst_decode(),
-                        message: ans.message.cst_decode(),
-                    }
-                }
-                7 => {
-                    let ans = unsafe { self.kind.Timeout };
-                    crate::error::SkotiqError::Timeout(ans.field0.cst_decode())
-                }
-                8 => {
-                    let ans = unsafe { self.kind.DeviceTimeout };
-                    crate::error::SkotiqError::DeviceTimeout {
-                        device_id: ans.device_id.cst_decode(),
-                        operation: ans.operation.cst_decode(),
-                        timeout_secs: ans.timeout_secs.cst_decode(),
-                    }
-                }
-                9 => {
-                    let ans = unsafe { self.kind.ConnectionTimeout };
-                    crate::error::SkotiqError::ConnectionTimeout {
-                        device_id: ans.device_id.cst_decode(),
-                        timeout_secs: ans.timeout_secs.cst_decode(),
-                    }
-                }
-                10 => {
-                    let ans = unsafe { self.kind.InvalidParameter };
-                    crate::error::SkotiqError::InvalidParameter(ans.field0.cst_decode())
-                }
-                11 => {
-                    let ans = unsafe { self.kind.InvalidInput };
-                    crate::error::SkotiqError::InvalidInput(ans.field0.cst_decode())
-                }
-                12 => {
-                    let ans = unsafe { self.kind.InvalidDeviceId };
-                    crate::error::SkotiqError::InvalidDeviceId {
-                        device_id: ans.device_id.cst_decode(),
-                        reason: ans.reason.cst_decode(),
-                    }
-                }
-                13 => {
-                    let ans = unsafe { self.kind.ParameterOutOfRange };
-                    crate::error::SkotiqError::ParameterOutOfRange {
-                        param_name: ans.param_name.cst_decode(),
-                        value: ans.value.cst_decode(),
-                        min: ans.min.cst_decode(),
-                        max: ans.max.cst_decode(),
-                    }
-                }
-                14 => {
-                    let ans = unsafe { self.kind.OperationFailed };
-                    crate::error::SkotiqError::OperationFailed(ans.field0.cst_decode())
-                }
-                15 => {
-                    let ans = unsafe { self.kind.NotSupported };
-                    crate::error::SkotiqError::NotSupported {
-                        device_id: ans.device_id.cst_decode(),
-                        operation: ans.operation.cst_decode(),
-                    }
-                }
-                16 => {
-                    let ans = unsafe { self.kind.DeviceBusy };
-                    crate::error::SkotiqError::DeviceBusy {
-                        device_id: ans.device_id.cst_decode(),
-                        current_operation: ans.current_operation.cst_decode(),
-                    }
-                }
-                17 => {
-                    let ans = unsafe { self.kind.Refused };
-                    crate::error::SkotiqError::Refused {
-                        kind: ans.kind.cst_decode(),
-                        message: ans.message.cst_decode(),
-                    }
-                }
-                18 => {
-                    let ans = unsafe { self.kind.RunStillPaused };
-                    crate::error::SkotiqError::RunStillPaused {
-                        paused_by: ans.paused_by.cst_decode(),
-                    }
-                }
-                19 => {
-                    let ans = unsafe { self.kind.InvalidState };
-                    crate::error::SkotiqError::InvalidState(ans.field0.cst_decode())
-                }
-                20 => {
-                    let ans = unsafe { self.kind.ImageError };
-                    crate::error::SkotiqError::ImageError(ans.field0.cst_decode())
-                }
-                21 => {
-                    let ans = unsafe { self.kind.CameraError };
-                    crate::error::SkotiqError::CameraError(ans.field0.cst_decode())
-                }
-                22 => crate::error::SkotiqError::NoImageAvailable,
-                23 => crate::error::SkotiqError::ExposureCancelled,
-                24 => {
-                    let ans = unsafe { self.kind.ExposureFailed };
-                    crate::error::SkotiqError::ExposureFailed {
-                        camera_id: ans.camera_id.cst_decode(),
-                        reason: ans.reason.cst_decode(),
-                    }
-                }
-                25 => {
-                    let ans = unsafe { self.kind.DownloadFailed };
-                    crate::error::SkotiqError::DownloadFailed {
-                        camera_id: ans.camera_id.cst_decode(),
-                        reason: ans.reason.cst_decode(),
-                    }
-                }
-                26 => {
-                    let ans = unsafe { self.kind.IoError };
-                    crate::error::SkotiqError::IoError(ans.field0.cst_decode())
-                }
-                27 => {
-                    let ans = unsafe { self.kind.SerializationError };
-                    crate::error::SkotiqError::SerializationError(ans.field0.cst_decode())
-                }
-                28 => {
-                    let ans = unsafe { self.kind.PlateSolveError };
-                    crate::error::SkotiqError::PlateSolveError(ans.field0.cst_decode())
-                }
-                29 => {
-                    let ans = unsafe { self.kind.SequenceError };
-                    crate::error::SkotiqError::SequenceError(ans.field0.cst_decode())
-                }
-                30 => {
-                    let ans = unsafe { self.kind.AscomError };
-                    crate::error::SkotiqError::AscomError {
-                        prog_id: ans.prog_id.cst_decode(),
-                        message: ans.message.cst_decode(),
-                        error_code: ans.error_code.cst_decode(),
-                    }
-                }
-                31 => {
-                    let ans = unsafe { self.kind.AlpacaError };
-                    crate::error::SkotiqError::AlpacaError {
-                        base_url: ans.base_url.cst_decode(),
-                        device_number: ans.device_number.cst_decode(),
-                        message: ans.message.cst_decode(),
-                        error_code: ans.error_code.cst_decode(),
-                    }
-                }
-                32 => {
-                    let ans = unsafe { self.kind.IndiError };
-                    crate::error::SkotiqError::IndiError {
-                        server: ans.server.cst_decode(),
-                        port: ans.port.cst_decode(),
-                        device_name: ans.device_name.cst_decode(),
-                        message: ans.message.cst_decode(),
-                    }
-                }
-                33 => {
-                    let ans = unsafe { self.kind.NativeError };
-                    crate::error::SkotiqError::NativeError {
-                        vendor: ans.vendor.cst_decode(),
-                        message: ans.message.cst_decode(),
-                        error_code: ans.error_code.cst_decode(),
-                    }
-                }
-                34 => {
-                    let ans = unsafe { self.kind.ComError };
-                    crate::error::SkotiqError::ComError {
-                        message: ans.message.cst_decode(),
-                        hresult: ans.hresult.cst_decode(),
-                    }
-                }
-                35 => {
-                    let ans = unsafe { self.kind.Internal };
-                    crate::error::SkotiqError::Internal(ans.field0.cst_decode())
-                }
-                36 => crate::error::SkotiqError::Cancelled,
-                37 => {
-                    let ans = unsafe { self.kind.RuntimeInitFailed };
-                    crate::error::SkotiqError::RuntimeInitFailed(ans.field0.cst_decode())
-                }
-                38 => {
-                    let ans = unsafe { self.kind.ResourceExhausted };
-                    crate::error::SkotiqError::ResourceExhausted {
-                        resource: ans.resource.cst_decode(),
-                        message: ans.message.cst_decode(),
-                    }
-                }
-                _ => unreachable!(),
+            crate::error::SkotiqError {
+                kind: self.kind.cst_decode(),
+                message: self.message.cst_decode(),
+                device_id: self.device_id.cst_decode(),
+                retryable: self.retryable.cst_decode(),
             }
         }
     }
@@ -30002,8 +29195,10 @@ mod io {
     impl NewWithNullPtr for wire_cst_skotiq_error {
         fn new_with_null_ptr() -> Self {
             Self {
-                tag: -1,
-                kind: SkotiqErrorKind { nil__: () },
+                kind: Default::default(),
+                message: core::ptr::null_mut(),
+                device_id: core::ptr::null_mut(),
+                retryable: Default::default(),
             }
         }
     }
@@ -36695,258 +35890,10 @@ mod io {
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_skotiq_error {
-        tag: i32,
-        kind: SkotiqErrorKind,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub union SkotiqErrorKind {
-        DeviceNotFound: wire_cst_SkotiqError_DeviceNotFound,
-        ConnectionFailed: wire_cst_SkotiqError_ConnectionFailed,
-        AlreadyConnected: wire_cst_SkotiqError_AlreadyConnected,
-        NotConnected: wire_cst_SkotiqError_NotConnected,
-        DeviceDisconnected: wire_cst_SkotiqError_DeviceDisconnected,
-        HardwareError: wire_cst_SkotiqError_HardwareError,
-        CommunicationError: wire_cst_SkotiqError_CommunicationError,
-        Timeout: wire_cst_SkotiqError_Timeout,
-        DeviceTimeout: wire_cst_SkotiqError_DeviceTimeout,
-        ConnectionTimeout: wire_cst_SkotiqError_ConnectionTimeout,
-        InvalidParameter: wire_cst_SkotiqError_InvalidParameter,
-        InvalidInput: wire_cst_SkotiqError_InvalidInput,
-        InvalidDeviceId: wire_cst_SkotiqError_InvalidDeviceId,
-        ParameterOutOfRange: wire_cst_SkotiqError_ParameterOutOfRange,
-        OperationFailed: wire_cst_SkotiqError_OperationFailed,
-        NotSupported: wire_cst_SkotiqError_NotSupported,
-        DeviceBusy: wire_cst_SkotiqError_DeviceBusy,
-        Refused: wire_cst_SkotiqError_Refused,
-        RunStillPaused: wire_cst_SkotiqError_RunStillPaused,
-        InvalidState: wire_cst_SkotiqError_InvalidState,
-        ImageError: wire_cst_SkotiqError_ImageError,
-        CameraError: wire_cst_SkotiqError_CameraError,
-        ExposureFailed: wire_cst_SkotiqError_ExposureFailed,
-        DownloadFailed: wire_cst_SkotiqError_DownloadFailed,
-        IoError: wire_cst_SkotiqError_IoError,
-        SerializationError: wire_cst_SkotiqError_SerializationError,
-        PlateSolveError: wire_cst_SkotiqError_PlateSolveError,
-        SequenceError: wire_cst_SkotiqError_SequenceError,
-        AscomError: wire_cst_SkotiqError_AscomError,
-        AlpacaError: wire_cst_SkotiqError_AlpacaError,
-        IndiError: wire_cst_SkotiqError_IndiError,
-        NativeError: wire_cst_SkotiqError_NativeError,
-        ComError: wire_cst_SkotiqError_ComError,
-        Internal: wire_cst_SkotiqError_Internal,
-        RuntimeInitFailed: wire_cst_SkotiqError_RuntimeInitFailed,
-        ResourceExhausted: wire_cst_SkotiqError_ResourceExhausted,
-        nil__: (),
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_DeviceNotFound {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ConnectionFailed {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        reason: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_AlreadyConnected {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_NotConnected {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_DeviceDisconnected {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        reason: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_HardwareError {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
-        error_code: *mut i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_CommunicationError {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_Timeout {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_DeviceTimeout {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        operation: *mut wire_cst_list_prim_u_8_strict,
-        timeout_secs: f64,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ConnectionTimeout {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        timeout_secs: f64,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_InvalidParameter {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_InvalidInput {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_InvalidDeviceId {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        reason: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ParameterOutOfRange {
-        param_name: *mut wire_cst_list_prim_u_8_strict,
-        value: *mut wire_cst_list_prim_u_8_strict,
-        min: *mut wire_cst_list_prim_u_8_strict,
-        max: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_OperationFailed {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_NotSupported {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        operation: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_DeviceBusy {
-        device_id: *mut wire_cst_list_prim_u_8_strict,
-        current_operation: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_Refused {
         kind: i32,
         message: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_RunStillPaused {
-        paused_by: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_InvalidState {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ImageError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_CameraError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ExposureFailed {
-        camera_id: *mut wire_cst_list_prim_u_8_strict,
-        reason: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_DownloadFailed {
-        camera_id: *mut wire_cst_list_prim_u_8_strict,
-        reason: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_IoError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_SerializationError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_PlateSolveError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_SequenceError {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_AscomError {
-        prog_id: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
-        error_code: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_AlpacaError {
-        base_url: *mut wire_cst_list_prim_u_8_strict,
-        device_number: u32,
-        message: *mut wire_cst_list_prim_u_8_strict,
-        error_code: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_IndiError {
-        server: *mut wire_cst_list_prim_u_8_strict,
-        port: u16,
-        device_name: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_NativeError {
-        vendor: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
-        error_code: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ComError {
-        message: *mut wire_cst_list_prim_u_8_strict,
-        hresult: u32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_Internal {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_RuntimeInitFailed {
-        field0: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_SkotiqError_ResourceExhausted {
-        resource: *mut wire_cst_list_prim_u_8_strict,
-        message: *mut wire_cst_list_prim_u_8_strict,
+        device_id: *mut wire_cst_list_prim_u_8_strict,
+        retryable: bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

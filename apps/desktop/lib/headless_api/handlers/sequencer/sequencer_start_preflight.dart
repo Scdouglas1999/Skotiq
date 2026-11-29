@@ -187,20 +187,35 @@ extension _SequencerStartPreflight on SequencerHandlers {
   /// operator-fixable setup mistake into a phantom appliance fault. The
   /// refusal text is already the right words; only the envelope changes.
   Response _nativeStartRefusal(Object error) {
-    final native = error is bridge_api.SkotiqError
-        ? error.maybeMap(
-            operationFailed: (failure) => failure.field0,
-            refused: (refusal) => refusal.message,
-            orElse: () => null,
-          )
-        : null;
+    final native = switch (error) {
+      bridge_api.SkotiqError(
+        kind: bridge_api.ErrorKind.operationFailed ||
+            bridge_api.ErrorKind.noLockPosition ||
+            bridge_api.ErrorKind.noStarSelected ||
+            bridge_api.ErrorKind.noGuideStarFound ||
+            bridge_api.ErrorKind.executorNotIdle ||
+            bridge_api.ErrorKind.noSequenceLoaded ||
+            bridge_api.ErrorKind.runHeldByAction ||
+            bridge_api.ErrorKind.depthLockNoSuchGoal ||
+            bridge_api.ErrorKind.depthLockStaleRevision ||
+            bridge_api.ErrorKind.depthLockUnavailable ||
+            bridge_api.ErrorKind.lightLeak ||
+            bridge_api.ErrorKind.liveStackMisaligned ||
+            bridge_api.ErrorKind.liveStackOtherFilter ||
+            bridge_api.ErrorKind.liveStackUnreadable ||
+            bridge_api.ErrorKind.liveStackTooFewReferenceStars,
+        :final message,
+      ) =>
+        message,
+      _ => null,
+    };
     final message = native ?? describeBackendError(error);
     _logInfo('[API] POST /api/sequencer/start refused by pre-flight: $message');
 
     // An executor that is not idle is a state conflict, not a bad request:
     // the caller's payload was fine, the appliance is simply busy.
-    if (error is bridge_api.SkotiqError_Refused &&
-        error.kind == bridge_api.Refusal.executorNotIdle) {
+    if (error is bridge_api.SkotiqError &&
+        error.kind == bridge_api.ErrorKind.executorNotIdle) {
       return jsonConflict({'error': 'sequencer_busy', 'message': message});
     }
     return jsonBadRequest({

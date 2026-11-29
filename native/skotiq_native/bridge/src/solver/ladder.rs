@@ -15,7 +15,7 @@ const MAX_SOLVER_TIMEOUT_SECS: u32 = 3600;
 pub(super) fn validate_solver_timeout(timeout_secs: Option<u32>) -> Result<u32, SkotiqError> {
     let timeout = timeout_secs.unwrap_or(DEFAULT_SOLVER_TIMEOUT_SECS);
     if timeout == 0 || timeout > MAX_SOLVER_TIMEOUT_SECS {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "Plate-solve timeout must be between 1 and {MAX_SOLVER_TIMEOUT_SECS} seconds"
         )));
     }
@@ -146,7 +146,7 @@ pub(super) async fn solve_ladder(
     }
     let total = f64::from(validate_solver_timeout(timeout_secs)?);
     if !std::path::Path::new(file_path).exists() {
-        return Err(SkotiqError::IoError(format!(
+        return Err(SkotiqError::io_error(format!(
             "File not found: {}",
             file_path
         )));
@@ -269,7 +269,7 @@ where
 
     match tokio::time::timeout(watchdog, ladder).await {
         Ok(result) => result,
-        Err(_) => Err(SkotiqError::OperationFailed(format!(
+        Err(_) => Err(SkotiqError::operation_failed(format!(
             "Plate solve did not return within {:.0} seconds",
             watchdog.as_secs_f64()
         ))),
@@ -348,7 +348,7 @@ async fn run_solver_worker(
         solve()
     })
     .await
-    .map_err(|error| SkotiqError::OperationFailed(format!("Plate-solve task failed: {error}")))
+    .map_err(|error| SkotiqError::operation_failed(format!("Plate-solve task failed: {error}")))
 }
 
 #[cfg(test)]

@@ -152,9 +152,10 @@ extension FocuserDeviceHandlers on DeviceHandlers {
   }
 
   /// The bridge answers a move the driver refused because the focuser is
-  /// moving as `deviceBusy`.
+  /// moving as `busy`.
   bool _isFocuserBusy(Object error) =>
-      error is bridge_error.SkotiqError_DeviceBusy;
+      error is bridge_error.SkotiqError &&
+      error.kind == bridge_error.ErrorKind.busy;
 
   Future<Response> handleAutofocusStart(Request request) async {
     _logInfo('[API] POST /api/focuser/autofocus/start');

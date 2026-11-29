@@ -451,11 +451,12 @@ void main() {
   });
 
   test('reference with too few stars returns a structured 422', () async {
-    fake.startError = const bridge.SkotiqError.refused(
-      kind: bridge.Refusal.liveStackTooFewReferenceStars,
+    fake.startError = const bridge.SkotiqError(
+      kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
       message:
           'Failed to initialize stacker: '
           'Reference frame has only 0 stars, need at least 5 for alignment',
+      retryable: false,
     );
 
     final response = await translateHandlerErrors(
@@ -482,11 +483,12 @@ void main() {
   });
 
   test('the too-few-stars 422 body is pinned for the native error', () async {
-    fake.startError = const bridge.SkotiqError.refused(
-      kind: bridge.Refusal.liveStackTooFewReferenceStars,
+    fake.startError = const bridge.SkotiqError(
+      kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
       message:
           'Failed to initialize stacker: '
           'Reference frame has only 3 stars, need at least 8 for alignment',
+      retryable: false,
     );
 
     final response = await translateHandlerErrors(

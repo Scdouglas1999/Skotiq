@@ -238,7 +238,7 @@ pub async fn api_disconnect_device(
     get_device_manager()
         .disconnect_device(&device_id)
         .await
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(|e| SkotiqError::operation_failed(e))
 }
 
 /// Get list of connected devices

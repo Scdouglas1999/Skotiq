@@ -140,8 +140,11 @@ void main() {
 
     test('409: a refused request carries the run\'s reason', () async {
       when(() => backend.sequencerRequestMeridianFlip()).thenThrow(
-        const bridge.SkotiqError.operationFailed(
-          "'M31' has not crossed the meridian yet; it transits in about 20 min.",
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.operationFailed,
+          message:
+              "'M31' has not crossed the meridian yet; it transits in about 20 min.",
+          retryable: true,
         ),
       );
 

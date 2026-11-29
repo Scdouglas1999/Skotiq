@@ -534,7 +534,13 @@ async fn a_stop_ends_a_settle_wait_at_once() {
     finish(done).await;
     assert!(stopped.is_ok(), "{stopped:?}");
     assert!(
-        matches!(started, Err(SkotiqError::OperationFailed(_))),
+        matches!(
+            started,
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                ..
+            })
+        ),
         "a stopped start is not a started guider, nor a slow settle: {started:?}"
     );
     assert!(elapsed < Duration::from_secs(5), "took {elapsed:?}");
@@ -554,7 +560,7 @@ async fn a_dither_settle_that_runs_out_is_a_timeout() {
     let dithered = dither(3.0, false, 2.0, 0.1, 5.0).await;
     finish(done).await;
     assert!(
-        matches!(&dithered, Err(SkotiqError::Timeout(text)) if text.contains("timed-out waiting for guider to settle")),
+        matches!(&dithered, Err(SkotiqError { kind: crate::error::ErrorKind::Timeout, message: text, .. }) if text.contains("timed-out waiting for guider to settle")),
         "{dithered:?}"
     );
 }

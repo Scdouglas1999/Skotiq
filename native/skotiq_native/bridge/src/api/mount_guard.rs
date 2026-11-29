@@ -146,12 +146,12 @@ pub fn api_mount_guard_set_settings(settings: MountGuardSettings) {
 
 /// The operator has checked the mount after it moved on its own.
 pub fn api_mount_guard_acknowledge_fault(device_id: String) -> Result<(), SkotiqError> {
-    response::acknowledge_fault(&device_id).map_err(SkotiqError::OperationFailed)
+    response::acknowledge_fault(&device_id).map_err(SkotiqError::operation_failed)
 }
 
 /// The operator has put the mount at its home position and confirms it.
 pub fn api_mount_guard_confirm_rehomed(device_id: String) -> Result<(), SkotiqError> {
-    response::confirm_rehomed(&device_id).map_err(SkotiqError::OperationFailed)
+    response::confirm_rehomed(&device_id).map_err(SkotiqError::operation_failed)
 }
 
 /// Take a frame and plate solve it blind, for the operator to decide on a
@@ -163,7 +163,7 @@ pub async fn api_mount_guard_solve(
 ) -> Result<MountGuardSolve, SkotiqError> {
     let solve = response::solve_for_recovery(&device_id, camera_id, exposure_secs)
         .await
-        .map_err(SkotiqError::OperationFailed)?;
+        .map_err(SkotiqError::operation_failed)?;
     Ok(MountGuardSolve {
         ra_hours: solve.ra_hours,
         dec_degrees: solve.dec_deg,
@@ -182,5 +182,5 @@ pub async fn api_mount_guard_recovery_sync(
 ) -> Result<(), SkotiqError> {
     response::recovery_sync(&device_id, ra_hours, dec_degrees)
         .await
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }

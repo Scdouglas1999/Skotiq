@@ -62,7 +62,7 @@ pub(crate) async fn store(
         }
     })
     .await
-    .map_err(|e| SkotiqError::OperationFailed(format!("Image analysis task failed: {}", e)))?;
+    .map_err(|e| SkotiqError::operation_failed(format!("Image analysis task failed: {}", e)))?;
     put(camera_id, frame).await;
     Ok(())
 }

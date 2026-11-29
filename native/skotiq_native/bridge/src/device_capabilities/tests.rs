@@ -111,7 +111,13 @@ async fn an_alpaca_camera_that_is_not_connected_is_not_opened_to_read_its_capabi
         .remove(&device_id);
 
     assert!(
-        matches!(result, Err(crate::error::SkotiqError::NotConnected(_))),
+        matches!(
+            result,
+            Err(crate::error::SkotiqError {
+                kind: crate::error::ErrorKind::NotConnected,
+                ..
+            })
+        ),
         "{result:?}"
     );
     assert!(!contacted, "the capability read opened the camera");
@@ -145,7 +151,13 @@ async fn a_simulated_camera_and_mount_that_are_not_connected_report_no_capabilit
             .await
             .remove(device_id);
         assert!(
-            matches!(result, Err(crate::error::SkotiqError::NotConnected(_))),
+            matches!(
+                result,
+                Err(crate::error::SkotiqError {
+                    kind: crate::error::ErrorKind::NotConnected,
+                    ..
+                })
+            ),
             "{device_id}: {result:?}"
         );
     }

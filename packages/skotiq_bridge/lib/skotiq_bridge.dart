@@ -16,6 +16,4 @@ export 'src/api_barrel.dart';
 
 export 'src/device_capabilities/types.dart';
 
-// Export the FRB-generated SkotiqError sealed class hierarchy so
-// consumers don't have to reach into `src/error.dart` directly.
 export 'src/error.dart';

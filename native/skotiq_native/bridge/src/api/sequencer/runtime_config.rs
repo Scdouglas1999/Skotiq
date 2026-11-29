@@ -25,14 +25,14 @@ pub async fn api_sequencer_set_devices(
 
     if let Some(names) = filter_names {
         if names.is_empty() {
-            return Err(SkotiqError::InvalidParameter(
+            return Err(SkotiqError::invalid_parameter(
                 "filter_names was provided but empty; provide at least one name or pass null."
                     .to_string(),
             ));
         }
 
         let filterwheel_id = filterwheel_for_names.ok_or_else(|| {
-            SkotiqError::InvalidParameter(
+            SkotiqError::invalid_parameter(
                 "filter_names was provided but filterwheel_id is null. Provide a filter wheel ID before setting filter names."
                     .to_string(),
             )
@@ -42,7 +42,7 @@ pub async fn api_sequencer_set_devices(
         mgr.filter_wheel_set_filter_names(&filterwheel_id, names)
             .await
             .map_err(|e| {
-                SkotiqError::OperationFailed(format!(
+                SkotiqError::operation_failed(format!(
                     "Failed to apply filter names to '{}': {}",
                     filterwheel_id, e
                 ))
@@ -72,12 +72,12 @@ pub async fn api_sequencer_set_save_path(path: Option<String>) -> Result<(), Sko
 /// says why. Never waits on the executor: the settings have their own lock.
 pub async fn api_sequencer_apply_run_config(config_json: String) -> Result<(), SkotiqError> {
     let config: skotiq_sequencer::RunConfig = serde_json::from_str(&config_json).map_err(|e| {
-        SkotiqError::InvalidParameter(format!("The sequencer settings could not be read: {e}"))
+        SkotiqError::invalid_parameter(format!("The sequencer settings could not be read: {e}"))
     })?;
     skotiq_sequencer::executor_handle()
         .apply_run_config(config)
         .await
-        .map_err(SkotiqError::InvalidParameter)
+        .map_err(SkotiqError::invalid_parameter)
 }
 
 /// stage per-target / per-filter carry-over integration so the
@@ -257,7 +257,7 @@ pub async fn api_sequencer_recovery_try_now() -> Result<(), SkotiqError> {
     executor
         .recovery_try_now()
         .await
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }
 
 /// Operator pressed "Abort" on the Run Dashboard banner — exits the recovery
@@ -269,7 +269,7 @@ pub async fn api_sequencer_recovery_abort() -> Result<(), SkotiqError> {
     executor
         .recovery_abort()
         .await
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }
 
 /// JSON-serialised snapshot of the current in-flight `RecoveryContext`.
@@ -287,7 +287,7 @@ pub async fn api_sequencer_get_current_recovery_json() -> Result<Option<String>,
         None => Ok(None),
         Some(c) => {
             let json = serde_json::to_string(&c).map_err(|e| {
-                SkotiqError::SerializationError(format!("Recovery context serialise: {}", e))
+                SkotiqError::serialization_error(format!("Recovery context serialise: {}", e))
             })?;
             Ok(Some(json))
         }
@@ -301,7 +301,7 @@ pub async fn api_sequencer_get_recovery_history_json() -> Result<String, SkotiqE
     let executor = skotiq_sequencer::executor_handle();
     let history = executor.recovery_history();
     serde_json::to_string(&history)
-        .map_err(|e| SkotiqError::SerializationError(format!("Recovery history serialise: {}", e)))
+        .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialise: {}", e)))
 }
 
 /// Replay Debug — stamp the active `sequence_runs.id` onto the
@@ -424,14 +424,21 @@ mod tests {
         )
         .await;
         match refused {
-            Err(SkotiqError::InvalidParameter(reason)) => {
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::InvalidParameter,
+                message: reason,
+                ..
+            }) => {
                 assert!(reason.contains("autofocus interval"), "{reason}")
             }
             other => panic!("expected a refusal, got {other:?}"),
         }
         assert!(matches!(
             api_sequencer_apply_run_config("not json".to_string()).await,
-            Err(SkotiqError::InvalidParameter(_))
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::InvalidParameter,
+                ..
+            })
         ));
         assert_eq!(skotiq_sequencer::executor_handle().run_config(), before);
     }

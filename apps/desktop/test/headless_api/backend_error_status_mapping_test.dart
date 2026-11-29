@@ -37,9 +37,11 @@ void main() {
         'Image is completely saturated (min value 65224 >= 65024) - '
         'significantly reduce exposure time or gain';
     final result = await call(
-      const bridge_error.SkotiqError.exposureFailed(
-        cameraId: 'native:zwo:0',
-        reason: reason,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.exposureFailed,
+        message: reason,
+        deviceId: 'native:zwo:0',
+        retryable: false,
       ),
     );
 
@@ -66,8 +68,10 @@ void main() {
 
   test('genuine internal faults still answer 500 internal_error', () async {
     final result = await call(
-      const bridge_error.SkotiqError.operationFailed(
-        'SDK error: Failed to call method StartExposure',
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.operationFailed,
+        message: 'SDK error: Failed to call method StartExposure',
+        retryable: true,
       ),
     );
 
@@ -83,140 +87,169 @@ void main() {
   test('no variant ever leaks the freezed constructor form', () async {
     final variants = <bridge_error.SkotiqError>[
       // zero-arg
-      const bridge_error.SkotiqError.noImageAvailable(),
-      const bridge_error.SkotiqError.exposureCancelled(),
-      const bridge_error.SkotiqError.cancelled(),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.noImageAvailable,
+        message: '',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.exposureCancelled,
+        message: '',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.cancelled,
+        message: '',
+        retryable: false,
+      ),
       // named-field
-      const bridge_error.SkotiqError.comError(
-        message: 'Member not found',
-        hresult: -2147352573,
-      ),
-      const bridge_error.SkotiqError.ascomError(
-        progId: 'ASCOM.ASICamera2.Camera',
-        message: 'Gain not implemented',
-        errorCode: 1024,
-      ),
-      const bridge_error.SkotiqError.alpacaError(
-        baseUrl: 'http://127.0.0.1:11111',
-        deviceNumber: 0,
-        message: 'NotImplemented',
-        errorCode: 1024,
-      ),
-      const bridge_error.SkotiqError.indiError(
-        server: 'localhost',
-        port: 7624,
-        deviceName: 'CCD Simulator',
-        message: 'BLOB timeout',
-      ),
-      const bridge_error.SkotiqError.nativeError(
-        vendor: 'ZWO',
-        message: 'ASI_ERROR_INVALID_SIZE',
-        errorCode: 6,
-      ),
-      const bridge_error.SkotiqError.hardwareError(
-        deviceId: 'native:zwo:0',
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.hardware,
         message: 'shutter jam',
-      ),
-      const bridge_error.SkotiqError.communicationError(
         deviceId: 'native:zwo:0',
-        message: 'usb stall',
+        retryable: true,
       ),
-      const bridge_error.SkotiqError.connectionFailed(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.connectionFailed,
+        message: 'device busy',
         deviceId: 'native:zwo:0',
-        reason: 'device busy',
+        retryable: true,
       ),
-      const bridge_error.SkotiqError.deviceDisconnected(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.disconnected,
+        message: 'cable pulled',
         deviceId: 'native:zwo:0',
-        reason: 'cable pulled',
+        retryable: true,
       ),
-      const bridge_error.SkotiqError.deviceTimeout(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.timeout,
+        message: 'native:zwo:0 timed out after 30s during download',
         deviceId: 'native:zwo:0',
-        operation: 'download',
-        timeoutSecs: 30,
+        retryable: true,
       ),
-      const bridge_error.SkotiqError.connectionTimeout(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.busy,
+        message: 'exposing',
         deviceId: 'native:zwo:0',
-        timeoutSecs: 10,
+        retryable: true,
       ),
-      const bridge_error.SkotiqError.parameterOutOfRange(
-        paramName: 'gain',
-        value: '99999',
-        min: '0',
-        max: '600',
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.invalidState,
+        message: 'Guiding is paused. Resume guiding before dithering.',
+        retryable: false,
       ),
-      const bridge_error.SkotiqError.deviceBusy(
-        deviceId: 'native:zwo:0',
-        currentOperation: 'exposing',
-      ),
-      const bridge_error.SkotiqError.invalidState(
-        'Guiding is paused. Resume guiding before dithering.',
-      ),
-      const bridge_error.SkotiqError.resourceExhausted(
-        resource: 'disk',
-        message: 'no space left',
-      ),
-      const bridge_error.SkotiqError.downloadFailed(
-        cameraId: 'native:zwo:0',
-        reason: 'usb reset',
-      ),
-      const bridge_error.SkotiqError.notSupported(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.notSupported,
+        message: 'Operation not supported',
         deviceId: '',
-        operation: 'Operation not supported',
+        retryable: false,
       ),
-      const bridge_error.SkotiqError.invalidDeviceId(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.invalidDeviceId,
+        message: 'Invalid INDI device ID format',
         deviceId: '',
-        reason: 'Invalid INDI device ID format',
+        retryable: false,
       ),
       // positional
-      const bridge_error.SkotiqError.operationFailed('sdk blew up'),
-      const bridge_error.SkotiqError.internal('bug'),
-      const bridge_error.SkotiqError.runtimeInitFailed('no tokio'),
-      const bridge_error.SkotiqError.alreadyConnected('native:zwo:0'),
-      const bridge_error.SkotiqError.imageError('bad stride'),
-      const bridge_error.SkotiqError.cameraError('no sensor'),
-      const bridge_error.SkotiqError.ioError('disk gone'),
-      const bridge_error.SkotiqError.serializationError('bad json'),
-      const bridge_error.SkotiqError.plateSolveError('no match'),
-      const bridge_error.SkotiqError.sequenceError('node missing'),
-      const bridge_error.SkotiqError.invalidInput('nope'),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.operationFailed,
+        message: 'sdk blew up',
+        retryable: true,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.internal,
+        message: 'bug',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.runtimeInitFailed,
+        message: 'no tokio',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.image,
+        message: 'bad stride',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.io,
+        message: 'disk gone',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.serialization,
+        message: 'bad json',
+        retryable: false,
+      ),
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.invalidInput,
+        message: 'nope',
+        retryable: false,
+      ),
     ];
 
     for (final variant in variants) {
       final result = await call(variant);
       final message = result.body['message'] as String?;
-      expect(
-        message,
-        isNotNull,
-        reason: '${variant.runtimeType} produced no message',
-      );
+      expect(message, isNotNull, reason: '${variant.kind} produced no message');
       expect(
         message,
         isNot(contains('SkotiqError')),
-        reason: '${variant.runtimeType} leaked the constructor form: $message',
+        reason: '${variant.kind} leaked the debug form: $message',
       );
       expect(
         message!.trim(),
         isNotEmpty,
-        reason: '${variant.runtimeType} produced an empty message',
+        reason: '${variant.kind} produced an empty message',
       );
     }
   });
 
   test('the rest of the mapping table is unchanged', () async {
     final expected = <bridge_error.SkotiqError, int>{
-      const bridge_error.SkotiqError.notSupported(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.notSupported,
+        message: 'setGain',
         deviceId: 'ascom:X',
-        operation: 'setGain',
+        retryable: false,
       ): 501,
-      const bridge_error.SkotiqError.notConnected('native:zwo:0'): 409,
-      const bridge_error.SkotiqError.deviceNotFound('native:zwo:9'): 404,
-      const bridge_error.SkotiqError.invalidParameter('gain'): 400,
-      const bridge_error.SkotiqError.exposureCancelled(): 409,
-      const bridge_error.SkotiqError.noImageAvailable(): 404,
-      const bridge_error.SkotiqError.timeout('slew'): 504,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.notConnected,
+        message: 'native:zwo:0',
+        deviceId: 'native:zwo:0',
+        retryable: false,
+      ): 409,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.deviceNotFound,
+        message: 'native:zwo:9',
+        deviceId: 'native:zwo:9',
+        retryable: false,
+      ): 404,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.invalidParameter,
+        message: 'gain',
+        retryable: false,
+      ): 400,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.exposureCancelled,
+        message: '',
+        retryable: false,
+      ): 409,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.noImageAvailable,
+        message: '',
+        retryable: false,
+      ): 404,
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.timeout,
+        message: 'slew',
+        retryable: true,
+      ): 504,
       // A paused guider asked to dither: the request does not fit the state.
-      const bridge_error.SkotiqError.invalidState(
-        'Guiding is paused. Resume guiding before dithering.',
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.invalidState,
+        message: 'Guiding is paused. Resume guiding before dithering.',
+        retryable: false,
       ): 409,
     };
 
@@ -255,9 +288,11 @@ void main() {
     // The exact rig case, kept as its own test because the label is the
     // finding: the status was right and the code pointed at the appliance.
     final result = await call(
-      const bridge_error.SkotiqError.notSupported(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.notSupported,
+        message: 'setCoolerOn',
         deviceId: 'native:zwo:1',
-        operation: 'setCoolerOn',
+        retryable: false,
       ),
     );
 

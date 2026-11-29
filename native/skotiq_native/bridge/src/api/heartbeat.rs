@@ -30,7 +30,7 @@ mod tests {
         let id = "health_probe_never_registered";
         let err = api_get_device_health(id.to_string()).await.unwrap_err();
         assert!(
-            matches!(&err, SkotiqError::DeviceNotFound(found) if found == id),
+            matches!(&err, SkotiqError { kind: crate::error::ErrorKind::DeviceNotFound, message: found, .. } if found == id),
             "{err:?}"
         );
     }

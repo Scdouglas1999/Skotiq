@@ -117,9 +117,9 @@ fn header_read(header: &FitsHeader) -> FrameHeaderRead {
 pub async fn api_read_frame_header(file_path: String) -> Result<FrameHeaderRead, SkotiqError> {
     tokio::task::spawn_blocking(move || skotiq_imaging::read_frame_header(Path::new(&file_path)))
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
+        .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
         .map(|header| header_read(&header))
-        .map_err(|e| SkotiqError::ImageError(format!("Could not read the frame's header: {e}")))
+        .map_err(|e| SkotiqError::image_error(format!("Could not read the frame's header: {e}")))
 }
 
 /// Write `wcs` into a frame file as its astrometry, in place of any it held,
@@ -129,8 +129,8 @@ pub async fn api_write_frame_wcs(file_path: String, wcs: FrameWcs) -> Result<(),
         skotiq_imaging::write_wcs_into_frame(Path::new(&file_path), &SipWcs::from(wcs))
     })
     .await
-    .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
-    .map_err(|e| SkotiqError::ImageError(format!("Could not write the frame's astrometry: {e}")))
+    .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
+    .map_err(|e| SkotiqError::image_error(format!("Could not write the frame's astrometry: {e}")))
 }
 
 /// One card to set in a frame file's metadata. Exactly one value is given.
@@ -167,8 +167,8 @@ pub async fn api_update_frame_cards(
         })
     })
     .await
-    .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
-    .map_err(|e| SkotiqError::ImageError(format!("Could not update the frame's metadata: {e}")))
+    .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
+    .map_err(|e| SkotiqError::image_error(format!("Could not update the frame's metadata: {e}")))
 }
 
 #[cfg(test)]

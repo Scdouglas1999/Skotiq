@@ -369,8 +369,8 @@ extension _SequencerLifecycle on SequencerHandlers {
       // a server fault. Every other sequencer verb (pause/resume/stop/skip)
       // already answers cleanly when idle; this one surfaced a 500.
       final isNoSequenceLoaded =
-          error is bridge_api.SkotiqError_Refused &&
-          error.kind == bridge_api.Refusal.noSequenceLoaded;
+          error is bridge_api.SkotiqError &&
+          error.kind == bridge_api.ErrorKind.noSequenceLoaded;
       if (isNoSequenceLoaded) {
         _logInfo(
           '[API] POST /api/sequencer/start rejected: no sequence loaded',
@@ -589,8 +589,8 @@ extension _SequencerLifecycle on SequencerHandlers {
   Future<T> _unlessHeld<T>(String verb, Future<T> Function() command) async {
     try {
       return await command();
-    } on bridge_api.SkotiqError_Refused catch (error) {
-      if (error.kind != bridge_api.Refusal.runHeldByAction) rethrow;
+    } on bridge_api.SkotiqError catch (error) {
+      if (error.kind != bridge_api.ErrorKind.runHeldByAction) rethrow;
       throw _runHeldByAction(verb, error);
     } on RunStillPaused catch (stillPaused) {
       throw _runStillPaused(stillPaused);

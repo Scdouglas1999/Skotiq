@@ -677,17 +677,12 @@ class RunWatchHandlers implements RouteSource {
     // `errorTranslationMiddleware`, which keeps its own status and its own
     // words. Repainting all of them as a 404 "Failed to fetch last image" told
     // the phone a disconnected camera and a driver timeout were the same thing
-    // as an empty buffer, and shipped the freezed constructor form as the
-    // reason.
+    // as an empty buffer, and shipped the error's debug form as the reason.
     CapturedImageResult? image;
     try {
       image = await backend.cameraGetLastImage(deviceId);
     } on bridge_error.SkotiqError catch (error) {
-      final isEmptyBuffer = error.maybeMap(
-        noImageAvailable: (_) => true,
-        orElse: () => false,
-      );
-      if (!isEmptyBuffer) rethrow;
+      if (error.kind != bridge_error.ErrorKind.noImageAvailable) rethrow;
       image = null;
     }
 

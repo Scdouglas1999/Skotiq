@@ -13,7 +13,7 @@ import 'package:skotiq_remote_protocol/wire.dart';
 /// that build their own error body instead of letting
 /// [errorTranslationMiddleware] do it.
 ///
-/// `$e` on a bridge error is the freezed constructor form, and remote clients
+/// `$e` on a bridge error is its debug form, and remote clients
 /// render `message` verbatim — so any handler interpolating a caught backend
 /// error into a user-facing string must route it through here.
 String describeBackendError(Object error) => error is bridge_error.SkotiqError
@@ -26,12 +26,10 @@ String describeBackendError(Object error) => error is bridge_error.SkotiqError
 /// The status lets a remote tablet react ("not supported", "not connected",
 /// "bad request") instead of an opaque 500; genuinely internal or driver
 /// faults stay 500. The sentence is the one core's error table gives
-/// ([bridgeErrorSentence]), not the freezed `toString()`
-/// (`SkotiqError.operationFailed(field0: <msg>)`), so the wire carries the
-/// text a remote client shows, not the Dart class plumbing.
+/// ([bridgeErrorSentence]), not the error's debug `toString()`.
 ///
-/// An EXHAUSTIVE `map` with no `orElse`: a variant added to the bridge union
-/// stops this function compiling instead of silently falling to a 500. Do not
+/// An EXHAUSTIVE switch over the kind: a kind added to the bridge stops this
+/// function compiling instead of silently falling to a 500. Do not
 /// reintroduce a catch-all.
 ///
 /// An exposure the camera delivered but validation rejected (saturated,
@@ -39,62 +37,51 @@ String describeBackendError(Object error) => error is bridge_error.SkotiqError
 /// driver worked, so it is not an internal fault, and a retry-on-5xx client
 /// must not retry a request that cannot succeed until the exposure changes.
 (int, String) _backendErrorReply(bridge_error.SkotiqError e) {
-  final status = e.map(
-    // Connection / presence
-    deviceNotFound: (_) => 404,
-    connectionFailed: (_) => 502,
-    alreadyConnected: (_) => 500,
-    notConnected: (_) => 409,
-    deviceDisconnected: (_) => 409,
-    // Hardware / transport
-    hardwareError: (_) => 500,
-    communicationError: (_) => 500,
-    timeout: (_) => 504,
-    deviceTimeout: (_) => 504,
-    connectionTimeout: (_) => 504,
-    // Caller input
-    invalidParameter: (_) => 400,
-    invalidInput: (_) => 400,
-    invalidDeviceId: (_) => 400,
-    parameterOutOfRange: (_) => 400,
-    // Operation
-    operationFailed: (_) => 500,
-    notSupported: (_) => 501,
-    deviceBusy: (_) => 409,
-    // The status of the variant each refusal was raised as before it had a
-    // kind; the handlers that answer a kind its own way catch it first.
-    refused: (v) => v.kind == bridge_error.Refusal.lightLeak ? 400 : 500,
+  final status = switch (e.kind) {
+    bridge_error.ErrorKind.deviceNotFound => 404,
+    bridge_error.ErrorKind.connectionFailed => 502,
+    bridge_error.ErrorKind.notConnected => 409,
+    bridge_error.ErrorKind.disconnected => 409,
+    bridge_error.ErrorKind.hardware => 500,
+    bridge_error.ErrorKind.timeout => 504,
+    bridge_error.ErrorKind.invalidParameter => 400,
+    bridge_error.ErrorKind.invalidInput => 400,
+    bridge_error.ErrorKind.invalidDeviceId => 400,
+    bridge_error.ErrorKind.lightLeak => 400,
+    bridge_error.ErrorKind.operationFailed => 500,
+    bridge_error.ErrorKind.notSupported => 501,
+    bridge_error.ErrorKind.busy => 409,
+    bridge_error.ErrorKind.invalidState => 409,
     // The release routes answer it as 409 run_still_paused first.
-    runStillPaused: (_) => 500,
-    invalidState: (_) => 409,
-    // Imaging
-    imageError: (_) => 500,
-    cameraError: (_) => 500,
-    noImageAvailable: (_) => 404,
-    exposureCancelled: (_) => 409,
-    exposureFailed: (_) => 422,
-    downloadFailed: (_) => 500,
-    // Host
-    ioError: (_) => 500,
-    serializationError: (_) => 500,
-    plateSolveError: (_) => 500,
-    sequenceError: (_) => 500,
-    // Driver-stack specific
-    ascomError: (_) => 500,
-    alpacaError: (_) => 500,
-    indiError: (_) => 500,
-    nativeError: (_) => 500,
-    comError: (_) => 500,
-    // Process
-    internal: (_) => 500,
-    cancelled: (_) => 409,
-    runtimeInitFailed: (_) => 500,
-    resourceExhausted: (_) => 409,
-  );
+    bridge_error.ErrorKind.runStillPaused => 500,
+    // The handlers that answer a refusal its own way catch it first.
+    bridge_error.ErrorKind.noLockPosition ||
+    bridge_error.ErrorKind.noStarSelected ||
+    bridge_error.ErrorKind.noGuideStarFound ||
+    bridge_error.ErrorKind.executorNotIdle ||
+    bridge_error.ErrorKind.noSequenceLoaded ||
+    bridge_error.ErrorKind.runHeldByAction ||
+    bridge_error.ErrorKind.depthLockNoSuchGoal ||
+    bridge_error.ErrorKind.depthLockStaleRevision ||
+    bridge_error.ErrorKind.depthLockUnavailable ||
+    bridge_error.ErrorKind.liveStackMisaligned ||
+    bridge_error.ErrorKind.liveStackOtherFilter ||
+    bridge_error.ErrorKind.liveStackUnreadable ||
+    bridge_error.ErrorKind.liveStackTooFewReferenceStars => 500,
+    bridge_error.ErrorKind.image => 500,
+    bridge_error.ErrorKind.noImageAvailable => 404,
+    bridge_error.ErrorKind.exposureCancelled => 409,
+    bridge_error.ErrorKind.exposureFailed => 422,
+    bridge_error.ErrorKind.io => 500,
+    bridge_error.ErrorKind.serialization => 500,
+    bridge_error.ErrorKind.internal => 500,
+    bridge_error.ErrorKind.cancelled => 409,
+    bridge_error.ErrorKind.runtimeInitFailed => 500,
+  };
 
-  // Belt and braces: a variant whose payload string is empty would otherwise
-  // put an empty `message` on the wire. Never fall back to `e.toString()` —
-  // that is the constructor form this function exists to keep off the wire.
+  // A kind whose payload string is empty would otherwise put an empty
+  // `message` on the wire. Never fall back to `e.toString()`: that is the
+  // debug form this function exists to keep off the wire.
   final trimmed = bridgeErrorSentence(e).trim();
   return (
     status,

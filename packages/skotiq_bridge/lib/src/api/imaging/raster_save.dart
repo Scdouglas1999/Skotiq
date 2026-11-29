@@ -34,7 +34,7 @@ Future<void> apiSavePngFile({
 ///
 /// The caller guarantees `rgba.len() == width * height * 4`. A mismatch is a
 /// programming error upstream (wrong stride, truncated buffer); we surface it
-/// as [`SkotiqError::ImageError`] rather than silently truncating or
+/// as [`SkotiqError::image_error`] rather than silently truncating or
 /// padding, which would write a corrupt/garbage image that looks plausible.
 Future<void> apiSaveRgbaPngFile({
   required String filePath,
@@ -56,7 +56,7 @@ Future<void> apiSaveRgbaPngFile({
 /// leaking whatever color bytes sit under a transparent pixel.
 ///
 /// Length validation matches [`api_save_rgba_png_file`]: a mismatch is an
-/// upstream bug and is surfaced as [`SkotiqError::ImageError`].
+/// upstream bug and is surfaced as [`SkotiqError::image_error`].
 Future<void> apiSaveRgbaJpegFile({
   required String filePath,
   required int width,

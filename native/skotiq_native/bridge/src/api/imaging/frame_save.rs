@@ -62,7 +62,7 @@ pub async fn api_save_fits_from_last_capture(
     );
 
     let frame = crate::last_frame::raw(&device_id).await.ok_or_else(|| {
-        SkotiqError::OperationFailed(format!(
+        SkotiqError::operation_failed(format!(
             "No captured image available for device {}. Please capture an image first.",
             device_id
         ))
@@ -131,7 +131,7 @@ pub async fn api_save_fits_from_last_capture(
         keep_camera_file,
     )
     .await
-    .map_err(|e| SkotiqError::OperationFailed(e.to_string()))?;
+    .map_err(|e| SkotiqError::operation_failed(e.to_string()))?;
     tracing::info!("Frame saved from last capture: {}", saved);
     Ok(saved)
 }

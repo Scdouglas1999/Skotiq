@@ -41,7 +41,11 @@ class _StillPausedNative extends Mock implements bridge_api.RustLibApi {
   @override
   Future<bool> crateApiSequencerLifecycleApiSequencerEndActionHold({
     required String holder,
-  }) async => throw bridge_api.SkotiqError.runStillPaused(pausedBy: pausedBy);
+  }) async => throw bridge_api.SkotiqError(
+    kind: bridge_api.ErrorKind.runStillPaused,
+    message: pausedBy,
+    retryable: true,
+  );
 }
 
 class _StoppedExecutor extends Fake implements SequenceExecutor {
@@ -54,9 +58,10 @@ class _StoppedExecutor extends Fake implements SequenceExecutor {
   }) async => stops++;
 }
 
-const _held = bridge_api.SkotiqError.refused(
-  kind: bridge_api.Refusal.runHeldByAction,
+const _held = bridge_api.SkotiqError(
+  kind: bridge_api.ErrorKind.runHeldByAction,
   message: 'A manual action holds the run paused.',
+  retryable: true,
 );
 
 Request _post(String path, {Object? body, String? identity}) => Request(

@@ -1,4 +1,4 @@
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 
 /// One-shot batch integration of a sub list into a linear FITS master.
 ///
@@ -67,7 +67,7 @@ pub fn api_build_master_flat(args_json: String) -> Result<String, String> {
 /// `args_json` is a [`BuildCalibrationMasterArgs`]; the result is a
 /// [`BuildCalibrationMasterResult`]. Frames that cannot make one master (too
 /// few, unreadable, disagreeing) are `InvalidInput` with the reason, and a
-/// light leak is refused as `Refusal::LightLeak`; a master that could not be
+/// light leak is refused as `ErrorKind::LightLeak`; a master that could not be
 /// written is `OperationFailed`.
 pub fn api_build_calibration_master(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::build_calibration_master(args_json)
@@ -79,9 +79,9 @@ fn master_build_failed(
 ) -> SkotiqError {
     use skotiq_imaging::calibration_master_stream::MasterBuildError;
     match e {
-        MasterBuildError::Refused(reason) => SkotiqError::InvalidInput(reason),
-        MasterBuildError::LightLeak(reason) => SkotiqError::refused(Refusal::LightLeak, reason),
-        MasterBuildError::Failed(reason) => SkotiqError::OperationFailed(reason),
+        MasterBuildError::Refused(reason) => SkotiqError::invalid_input(reason),
+        MasterBuildError::LightLeak(reason) => SkotiqError::refused(ErrorKind::LightLeak, reason),
+        MasterBuildError::Failed(reason) => SkotiqError::operation_failed(reason),
     }
 }
 
@@ -126,16 +126,16 @@ mod master_build_failed_tests {
     fn a_light_leak_is_refused_by_kind_and_reads_as_invalid_input() {
         let leak = master_build_failed(MasterBuildError::LightLeak("light leak: 3 of 9".into()));
         assert!(
-            matches!(&leak, SkotiqError::Refused { kind: Refusal::LightLeak, message }
+            matches!(&leak, SkotiqError { kind: ErrorKind::LightLeak, message, .. }
             if message == "light leak: 3 of 9")
         );
         assert_eq!(
             leak.to_string(),
-            SkotiqError::InvalidInput("light leak: 3 of 9".into()).to_string()
+            SkotiqError::invalid_input("light leak: 3 of 9".into()).to_string()
         );
         assert!(matches!(
             master_build_failed(MasterBuildError::Refused("too few".into())),
-            SkotiqError::InvalidInput(m) if m == "too few"
+            SkotiqError { kind: crate::error::ErrorKind::InvalidInput, message: m, .. } if m == "too few"
         ));
     }
 }

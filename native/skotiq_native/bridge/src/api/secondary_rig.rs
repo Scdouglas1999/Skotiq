@@ -129,23 +129,23 @@ impl Default for SecondaryRigStatusApi {
 /// enhancement could push a live barrier into the running executor.
 pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<(), SkotiqError> {
     if !config.exposure_secs.is_finite() || !(0.001..=86_400.0).contains(&config.exposure_secs) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "exposure_secs must be finite and between 0.001 and 86400".to_string(),
         ));
     }
     if config.camera_id.trim().is_empty() {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "camera_id must not be empty".to_string(),
         ));
     }
 
     if !(1..=16).contains(&config.bin_x) || !(1..=16).contains(&config.bin_y) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "bin_x and bin_y must each be between 1 and 16".to_string(),
         ));
     }
     if config.frame_count == Some(0) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "frame_count must be positive when provided".to_string(),
         ));
     }
@@ -153,14 +153,14 @@ pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<()
         .target_temp_c
         .is_some_and(|value| !value.is_finite() || !(-100.0..=60.0).contains(&value))
     {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "target_temp_c must be finite and between -100 and 60".to_string(),
         ));
     }
     if !config.dither_max_wait_secs.is_finite()
         || !(0.1..=600.0).contains(&config.dither_max_wait_secs)
     {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "dither_max_wait_secs must be finite and between 0.1 and 600 (default is {DEFAULT_DITHER_MAX_WAIT_SECS})"
         )));
     }
@@ -190,13 +190,13 @@ pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<()
         .as_ref()
         .filter(|path| !path.trim().is_empty())
         .ok_or_else(|| {
-            SkotiqError::InvalidParameter(
+            SkotiqError::invalid_parameter(
                 "save_base_path is required; secondary frames cannot be written to the process directory"
                     .to_string(),
             )
         })?;
     let policy = InFlightDitherPolicy::from_str_opt(&config.in_flight_policy).ok_or_else(|| {
-        SkotiqError::InvalidParameter(
+        SkotiqError::invalid_parameter(
             "in_flight_policy must be complete_if_short or abort_immediately".to_string(),
         )
     })?;
@@ -319,18 +319,18 @@ async fn await_rig_teardown(rig: SecondaryRig) -> Result<(), SkotiqError> {
         .await
         .map_err(|_| {
             handle.abort();
-            SkotiqError::Timeout(
+            SkotiqError::timeout(
                 "secondary rig did not acknowledge exposure abort within 10 seconds".to_string(),
             )
         })?;
     joined
         .map_err(|error| {
-            SkotiqError::OperationFailed(format!(
+            SkotiqError::operation_failed(format!(
                 "secondary rig task failed while stopping: {error}"
             ))
         })?
         .map_err(|error| {
-            SkotiqError::OperationFailed(format!("secondary rig did not stop safely: {error}"))
+            SkotiqError::operation_failed(format!("secondary rig did not stop safely: {error}"))
         })
 }
 
@@ -341,7 +341,7 @@ fn validate_optional_range(
     max: f64,
 ) -> Result<(), SkotiqError> {
     if value.is_some_and(|value| !value.is_finite() || value < min || value > max) {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "{name} must be finite and between {min} and {max}"
         )));
     }
@@ -350,7 +350,7 @@ fn validate_optional_range(
 
 fn validate_optional_positive(name: &str, value: Option<f64>) -> Result<(), SkotiqError> {
     if value.is_some_and(|value| !value.is_finite() || value <= 0.0) {
-        return Err(SkotiqError::InvalidParameter(format!(
+        return Err(SkotiqError::invalid_parameter(format!(
             "{name} must be finite and positive"
         )));
     }

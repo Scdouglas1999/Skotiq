@@ -45,29 +45,6 @@
       "describeBackendError": "Could not connect to native:zwo:0: USB device busy"
     }
   },
-  "alreadyConnected": {
-    "core": {
-      "category": "connection",
-      "message": "Device already connected: native:zwo:0",
-      "userMessage": "Device already connected: native:zwo:0",
-      "reason": "'native:zwo:0' is already connected",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": "native:zwo:0",
-      "errorCode": null,
-      "bridgeErrorMessage": "'native:zwo:0' is already connected"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "Device already connected: native:zwo:0",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Device already connected: native:zwo:0"
-    }
-  },
   "notConnected": {
     "core": {
       "category": "connection",
@@ -91,7 +68,7 @@
       "describeBackendError": "Device not connected: native:zwo:0"
     }
   },
-  "deviceDisconnected": {
+  "disconnected": {
     "core": {
       "category": "connection",
       "message": "Device disconnected unexpectedly: native:zwo:0 - cable pulled",
@@ -114,7 +91,7 @@
       "describeBackendError": "Device native:zwo:0 disconnected: cable pulled"
     }
   },
-  "hardwareError": {
+  "hardware": {
     "core": {
       "category": "hardware",
       "message": "Hardware error: native:zwo:0 - shutter jam",
@@ -124,7 +101,7 @@
       "shouldReconnect": false,
       "isTimeout": false,
       "deviceId": "native:zwo:0",
-      "errorCode": 7,
+      "errorCode": null,
       "bridgeErrorMessage": "shutter jam"
     },
     "host": {
@@ -137,7 +114,7 @@
       "describeBackendError": "Hardware error on native:zwo:0: shutter jam"
     }
   },
-  "hardwareErrorNoDevice": {
+  "hardwareNoDevice": {
     "core": {
       "category": "hardware",
       "message": "Hardware error:  - shutter jam",
@@ -158,29 +135,6 @@
         "requestId": "test-request-id"
       },
       "describeBackendError": "Hardware error on : shutter jam"
-    }
-  },
-  "communicationError": {
-    "core": {
-      "category": "hardware",
-      "message": "Communication error: native:zwo:0 - usb stall",
-      "userMessage": "Communication error with native:zwo:0: usb stall",
-      "reason": "usb stall",
-      "isRecoverable": true,
-      "shouldReconnect": true,
-      "isTimeout": false,
-      "deviceId": "native:zwo:0",
-      "errorCode": null,
-      "bridgeErrorMessage": "usb stall"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "Communication error with native:zwo:0: usb stall",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Communication error with native:zwo:0: usb stall"
     }
   },
   "timeout": {
@@ -206,10 +160,10 @@
       "describeBackendError": "slew"
     }
   },
-  "deviceTimeout": {
+  "timeoutOnDevice": {
     "core": {
       "category": "timeout",
-      "message": "Operation timed out: download after 30.3s",
+      "message": "Operation timed out: native:zwo:0 timed out after 30.25s during download",
       "userMessage": "native:zwo:0 timed out after 30.25s during download",
       "reason": null,
       "isRecoverable": true,
@@ -227,29 +181,6 @@
         "requestId": "test-request-id"
       },
       "describeBackendError": "native:zwo:0 timed out after 30.25s during download"
-    }
-  },
-  "connectionTimeout": {
-    "core": {
-      "category": "timeout",
-      "message": "Connection timeout: native:zwo:0 after 10.0s",
-      "userMessage": "Connecting to native:zwo:0 timed out after 10.0s",
-      "reason": null,
-      "isRecoverable": true,
-      "shouldReconnect": true,
-      "isTimeout": true,
-      "deviceId": "native:zwo:0",
-      "errorCode": null,
-      "bridgeErrorMessage": null
-    },
-    "host": {
-      "status": 504,
-      "body": {
-        "error": "device_timeout",
-        "message": "Connecting to native:zwo:0 timed out after 10.0s",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Connecting to native:zwo:0 timed out after 10.0s"
     }
   },
   "invalidParameter": {
@@ -344,29 +275,6 @@
       "describeBackendError": "Invalid INDI device ID format"
     }
   },
-  "parameterOutOfRange": {
-    "core": {
-      "category": "validation",
-      "message": "Parameter out of range: gain = 99999 (valid: 0 to 600)",
-      "userMessage": "gain 99999 is outside the valid range 0 to 600",
-      "reason": null,
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": null,
-      "bridgeErrorMessage": null
-    },
-    "host": {
-      "status": 400,
-      "body": {
-        "error": "device_error",
-        "message": "gain 99999 is outside the valid range 0 to 600",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "gain 99999 is outside the valid range 0 to 600"
-    }
-  },
   "operationFailed": {
     "core": {
       "category": "system",
@@ -436,7 +344,7 @@
       "describeBackendError": "setGain (device ascom:X)"
     }
   },
-  "deviceBusy": {
+  "busy": {
     "core": {
       "category": "busy",
       "message": "Device busy: native:zwo:0 - exposing",
@@ -459,7 +367,7 @@
       "describeBackendError": "native:zwo:0 is busy: exposing"
     }
   },
-  "refused": {
+  "noLockPosition": {
     "core": {
       "category": "system",
       "message": "Operation failed: Failed to get lock position: no lock",
@@ -482,7 +390,7 @@
       "describeBackendError": "Failed to get lock position: no lock"
     }
   },
-  "refusedLightLeak": {
+  "lightLeak": {
     "core": {
       "category": "validation",
       "message": "Invalid input: light leak: 3 of 9 frames",
@@ -528,7 +436,7 @@
       "describeBackendError": "Guiding is paused. Resume guiding before dithering."
     }
   },
-  "imageError": {
+  "image": {
     "core": {
       "category": "imaging",
       "message": "Image error: bad stride",
@@ -549,29 +457,6 @@
         "requestId": "test-request-id"
       },
       "describeBackendError": "bad stride"
-    }
-  },
-  "cameraError": {
-    "core": {
-      "category": "imaging",
-      "message": "Camera error: no sensor",
-      "userMessage": "Camera error: no sensor",
-      "reason": "no sensor",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": null,
-      "bridgeErrorMessage": "no sensor"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "no sensor",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "no sensor"
     }
   },
   "noImageAvailable": {
@@ -643,30 +528,7 @@
       "describeBackendError": "Image is completely saturated"
     }
   },
-  "downloadFailed": {
-    "core": {
-      "category": "imaging",
-      "message": "Image download failed: native:zwo:0 - usb reset",
-      "userMessage": "Image download failed: native:zwo:0 - usb reset",
-      "reason": "usb reset",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": "native:zwo:0",
-      "errorCode": null,
-      "bridgeErrorMessage": "usb reset"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "Image download failed: native:zwo:0 - usb reset",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Image download failed: native:zwo:0 - usb reset"
-    }
-  },
-  "ioError": {
+  "io": {
     "core": {
       "category": "io",
       "message": "I/O error: disk gone",
@@ -689,7 +551,7 @@
       "describeBackendError": "disk gone"
     }
   },
-  "serializationError": {
+  "serialization": {
     "core": {
       "category": "io",
       "message": "Serialization error: bad json",
@@ -710,167 +572,6 @@
         "requestId": "test-request-id"
       },
       "describeBackendError": "bad json"
-    }
-  },
-  "plateSolveError": {
-    "core": {
-      "category": "io",
-      "message": "Plate solve failed: no match",
-      "userMessage": "Plate solve failed: no match",
-      "reason": "no match",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": null,
-      "bridgeErrorMessage": "no match"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "no match",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "no match"
-    }
-  },
-  "sequenceError": {
-    "core": {
-      "category": "sequence",
-      "message": "Sequence error: node missing",
-      "userMessage": "Sequence error: node missing",
-      "reason": "node missing",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": null,
-      "bridgeErrorMessage": "node missing"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "node missing",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "node missing"
-    }
-  },
-  "ascomError": {
-    "core": {
-      "category": "driver",
-      "message": "ASCOM error: ASCOM.ASICamera2.Camera - Gain not implemented (code: 1024)",
-      "userMessage": "ASCOM driver ASCOM.ASICamera2.Camera reported: Gain not implemented (code 1024)",
-      "reason": "Gain not implemented",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": 1024,
-      "bridgeErrorMessage": "Gain not implemented"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "ASCOM driver ASCOM.ASICamera2.Camera reported: Gain not implemented (code 1024)",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "ASCOM driver ASCOM.ASICamera2.Camera reported: Gain not implemented (code 1024)"
-    }
-  },
-  "alpacaError": {
-    "core": {
-      "category": "driver",
-      "message": "Alpaca error: http://127.0.0.1:11111 device 0 - NotImplemented (code: 1024)",
-      "userMessage": "Alpaca device 0 at http://127.0.0.1:11111 reported: NotImplemented (code 1024)",
-      "reason": "NotImplemented",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": 1024,
-      "bridgeErrorMessage": "NotImplemented"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "Alpaca device 0 at http://127.0.0.1:11111 reported: NotImplemented (code 1024)",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Alpaca device 0 at http://127.0.0.1:11111 reported: NotImplemented (code 1024)"
-    }
-  },
-  "indiError": {
-    "core": {
-      "category": "driver",
-      "message": "INDI error: localhost:7624 device CCD Simulator - BLOB timeout",
-      "userMessage": "INDI device CCD Simulator on localhost:7624 reported: BLOB timeout",
-      "reason": "BLOB timeout",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": null,
-      "bridgeErrorMessage": "BLOB timeout"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "INDI device CCD Simulator on localhost:7624 reported: BLOB timeout",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "INDI device CCD Simulator on localhost:7624 reported: BLOB timeout"
-    }
-  },
-  "nativeError": {
-    "core": {
-      "category": "driver",
-      "message": "Native SDK error: ZWO - ASI_ERROR_INVALID_SIZE (code: 6)",
-      "userMessage": "ZWO SDK reported: ASI_ERROR_INVALID_SIZE (code 6)",
-      "reason": "ASI_ERROR_INVALID_SIZE",
-      "isRecoverable": false,
-      "shouldReconnect": false,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": 6,
-      "bridgeErrorMessage": "ASI_ERROR_INVALID_SIZE"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "ZWO SDK reported: ASI_ERROR_INVALID_SIZE (code 6)",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "ZWO SDK reported: ASI_ERROR_INVALID_SIZE (code 6)"
-    }
-  },
-  "comError": {
-    "core": {
-      "category": "driver",
-      "message": "COM error: Member not found (HRESULT: 0x80020003)",
-      "userMessage": "Windows COM call failed: Member not found (HRESULT 0x80020003)",
-      "reason": "Member not found",
-      "isRecoverable": false,
-      "shouldReconnect": true,
-      "isTimeout": false,
-      "deviceId": null,
-      "errorCode": 2147614723,
-      "bridgeErrorMessage": "Member not found"
-    },
-    "host": {
-      "status": 500,
-      "body": {
-        "error": "internal_error",
-        "message": "Windows COM call failed: Member not found (HRESULT 0x80020003)",
-        "requestId": "test-request-id"
-      },
-      "describeBackendError": "Windows COM call failed: Member not found (HRESULT 0x80020003)"
     }
   },
   "internal": {
@@ -942,27 +643,303 @@
       "describeBackendError": "no tokio"
     }
   },
-  "resourceExhausted": {
+  "runStillPaused": {
     "core": {
       "category": "system",
-      "message": "Resource exhausted: disk - no space left",
-      "userMessage": "disk exhausted: no space left",
-      "reason": "no space left",
+      "message": "Operation failed: The run is still paused: weather turned unsafe.",
+      "userMessage": "The run is still paused: weather turned unsafe.",
+      "reason": "The run is still paused: weather turned unsafe.",
       "isRecoverable": true,
       "shouldReconnect": false,
       "isTimeout": false,
       "deviceId": null,
       "errorCode": null,
-      "bridgeErrorMessage": "no space left"
+      "bridgeErrorMessage": "The run is still paused: weather turned unsafe."
     },
     "host": {
-      "status": 409,
+      "status": 500,
       "body": {
-        "error": "device_error",
-        "message": "disk exhausted: no space left",
+        "error": "internal_error",
+        "message": "The run is still paused: weather turned unsafe.",
         "requestId": "test-request-id"
       },
-      "describeBackendError": "disk exhausted: no space left"
+      "describeBackendError": "The run is still paused: weather turned unsafe."
+    }
+  },
+  "noStarSelected": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: PHD2 has no star selected",
+      "userMessage": "PHD2 has no star selected",
+      "reason": "PHD2 has no star selected",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "PHD2 has no star selected"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "PHD2 has no star selected",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "PHD2 has no star selected"
+    }
+  },
+  "noGuideStarFound": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: No guide star found in the frame",
+      "userMessage": "No guide star found in the frame",
+      "reason": "No guide star found in the frame",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "No guide star found in the frame"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "No guide star found in the frame",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "No guide star found in the frame"
+    }
+  },
+  "executorNotIdle": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: The sequencer is running",
+      "userMessage": "The sequencer is running",
+      "reason": "The sequencer is running",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "The sequencer is running"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "The sequencer is running",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "The sequencer is running"
+    }
+  },
+  "noSequenceLoaded": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: No sequence loaded",
+      "userMessage": "No sequence loaded",
+      "reason": "No sequence loaded",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "No sequence loaded"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "No sequence loaded",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "No sequence loaded"
+    }
+  },
+  "runHeldByAction": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: A manual action holds the run paused",
+      "userMessage": "A manual action holds the run paused",
+      "reason": "A manual action holds the run paused",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "A manual action holds the run paused"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "A manual action holds the run paused",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "A manual action holds the run paused"
+    }
+  },
+  "depthLockNoSuchGoal": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: no DepthLock goal m42",
+      "userMessage": "no DepthLock goal m42",
+      "reason": "no DepthLock goal m42",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "no DepthLock goal m42"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "no DepthLock goal m42",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "no DepthLock goal m42"
+    }
+  },
+  "depthLockStaleRevision": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: stale revision for DepthLock goal m42",
+      "userMessage": "stale revision for DepthLock goal m42",
+      "reason": "stale revision for DepthLock goal m42",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "stale revision for DepthLock goal m42"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "stale revision for DepthLock goal m42",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "stale revision for DepthLock goal m42"
+    }
+  },
+  "depthLockUnavailable": {
+    "core": {
+      "category": "system",
+      "message": "Operation failed: DepthLock storage is not initialized",
+      "userMessage": "DepthLock storage is not initialized",
+      "reason": "DepthLock storage is not initialized",
+      "isRecoverable": true,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "DepthLock storage is not initialized"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "DepthLock storage is not initialized",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "DepthLock storage is not initialized"
+    }
+  },
+  "liveStackMisaligned": {
+    "core": {
+      "category": "imaging",
+      "message": "Image error: Inconsistent star matches for alignment",
+      "userMessage": "Image error: Inconsistent star matches for alignment",
+      "reason": "Inconsistent star matches for alignment",
+      "isRecoverable": false,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "Inconsistent star matches for alignment"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "Inconsistent star matches for alignment",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "Inconsistent star matches for alignment"
+    }
+  },
+  "liveStackOtherFilter": {
+    "core": {
+      "category": "imaging",
+      "message": "Image error: Frame of another filter not stacked: R",
+      "userMessage": "Image error: Frame of another filter not stacked: R",
+      "reason": "Frame of another filter not stacked: R",
+      "isRecoverable": false,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "Frame of another filter not stacked: R"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "Frame of another filter not stacked: R",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "Frame of another filter not stacked: R"
+    }
+  },
+  "liveStackUnreadable": {
+    "core": {
+      "category": "imaging",
+      "message": "Image error: Failed to read frame image: gone",
+      "userMessage": "Image error: Failed to read frame image: gone",
+      "reason": "Failed to read frame image: gone",
+      "isRecoverable": false,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "Failed to read frame image: gone"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "Failed to read frame image: gone",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "Failed to read frame image: gone"
+    }
+  },
+  "liveStackTooFewReferenceStars": {
+    "core": {
+      "category": "imaging",
+      "message": "Image error: Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment",
+      "userMessage": "Image error: Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment",
+      "reason": "Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment",
+      "isRecoverable": false,
+      "shouldReconnect": false,
+      "isTimeout": false,
+      "deviceId": null,
+      "errorCode": null,
+      "bridgeErrorMessage": "Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment"
+    },
+    "host": {
+      "status": 500,
+      "body": {
+        "error": "internal_error",
+        "message": "Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment",
+        "requestId": "test-request-id"
+      },
+      "describeBackendError": "Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment"
     }
   }
 }

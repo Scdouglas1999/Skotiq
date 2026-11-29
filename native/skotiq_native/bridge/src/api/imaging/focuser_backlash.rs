@@ -48,19 +48,17 @@ pub async fn api_run_focuser_backlash_calibration(
 
     let config: BacklashCalibrationConfig =
         serde_json::from_str(&config_json).map_err(|error| {
-            SkotiqError::InvalidParameter(format!(
+            SkotiqError::invalid_parameter(format!(
                 "backlash calibration config is not valid: {}",
                 error
             ))
         })?;
-    validate_backlash_calibration_config(&config).map_err(SkotiqError::InvalidParameter)?;
+    validate_backlash_calibration_config(&config).map_err(SkotiqError::invalid_parameter)?;
 
     // The calibration drives the same camera and focuser as a sweep, so it
     // takes the autofocus admission gate rather than a gate of its own.
-    let guard = try_admit_autofocus_run().ok_or_else(|| SkotiqError::DeviceBusy {
-        device_id: device_id.clone(),
-        current_operation: "autofocus".to_string(),
-    })?;
+    let guard = try_admit_autofocus_run()
+        .ok_or_else(|| SkotiqError::device_busy(device_id.clone(), "autofocus"))?;
 
     // Only after admission, so a rejected second start cannot clear a pending
     // cancellation belonging to the run that is already going.
@@ -103,14 +101,14 @@ pub async fn api_run_focuser_backlash_calibration(
             // wizard must not tell them they did. The focuser has been returned
             // to where they left it either way.
             if error.starts_with(BACKLASH_CALIBRATION_CANCELLED) {
-                SkotiqError::Cancelled
+                SkotiqError::cancelled()
             } else {
-                SkotiqError::OperationFailed(error)
+                SkotiqError::operation_failed(error)
             }
         })?;
 
     serde_json::to_string(&outcome).map_err(|error| {
-        SkotiqError::OperationFailed(format!(
+        SkotiqError::operation_failed(format!(
             "backlash calibration finished but its result could not be encoded: {}",
             error
         ))
@@ -135,16 +133,16 @@ pub async fn api_plan_focuser_backlash_calibration(
 
     let config: BacklashCalibrationConfig =
         serde_json::from_str(&config_json).map_err(|error| {
-            SkotiqError::InvalidParameter(format!(
+            SkotiqError::invalid_parameter(format!(
                 "backlash calibration config is not valid: {}",
                 error
             ))
         })?;
-    validate_backlash_calibration_config(&config).map_err(SkotiqError::InvalidParameter)?;
+    validate_backlash_calibration_config(&config).map_err(SkotiqError::invalid_parameter)?;
 
     let plan = plan_backlash_calibration(&config, center_position);
     serde_json::to_string(&plan).map_err(|error| {
-        SkotiqError::OperationFailed(format!(
+        SkotiqError::operation_failed(format!(
             "backlash calibration plan could not be encoded: {}",
             error
         ))

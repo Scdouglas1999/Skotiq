@@ -118,7 +118,7 @@ pub(crate) fn ensure_runtime() -> Result<&'static Runtime, SkotiqError> {
                 .get()
                 .map(|s| s.as_str())
                 .unwrap_or("Unknown runtime initialization failure");
-            Err(SkotiqError::RuntimeInitFailed(msg.to_string()))
+            Err(SkotiqError::runtime_init_failed(msg.to_string()))
         }
     }
 }
@@ -201,7 +201,7 @@ pub(crate) fn init_panic_handler() {
 // FFI boundary panic safety
 
 /// Run a synchronous operation with panic catching: a panic becomes
-/// `SkotiqError::Internal` rather than unwinding across the FFI boundary,
+/// `SkotiqError::internal` rather than unwinding across the FFI boundary,
 /// which would be undefined behavior.
 pub(crate) fn catch_panic_sync<F, T>(f: F) -> Result<T, SkotiqError>
 where
@@ -212,7 +212,7 @@ where
         Err(panic_payload) => {
             let panic_msg = extract_panic_message(&panic_payload);
             tracing::error!("Panic caught at FFI boundary: {}", panic_msg);
-            Err(SkotiqError::Internal(format!(
+            Err(SkotiqError::internal(format!(
                 "Internal panic: {}",
                 panic_msg
             )))

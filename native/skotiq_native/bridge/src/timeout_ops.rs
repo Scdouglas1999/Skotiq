@@ -103,7 +103,7 @@ impl Timeouts {
 // Timeout wrapper functions
 
 /// Execute a future with a timeout, reporting an expiry as
-/// [`SkotiqError::DeviceTimeout`] naming `device_id` and `operation`.
+/// a timeout naming `device_id` and `operation`.
 pub async fn with_timeout<T, F>(
     future: F,
     timeout_duration: Duration,
@@ -115,11 +115,11 @@ where
 {
     match timeout(timeout_duration, future).await {
         Ok(result) => result,
-        Err(_elapsed) => Err(SkotiqError::DeviceTimeout {
-            device_id: device_id.to_string(),
-            operation: operation.to_string(),
-            timeout_secs: timeout_duration.as_secs_f64(),
-        }),
+        Err(_elapsed) => Err(SkotiqError::device_timeout(
+            device_id,
+            operation,
+            timeout_duration.as_secs_f64(),
+        )),
     }
 }
 
@@ -137,12 +137,12 @@ where
     F: Future<Output = Result<T, String>>,
 {
     match timeout(timeout_duration, future).await {
-        Ok(result) => result.map_err(|e| SkotiqError::OperationFailed(e)),
-        Err(_elapsed) => Err(SkotiqError::DeviceTimeout {
-            device_id: device_id.to_string(),
-            operation: operation.to_string(),
-            timeout_secs: timeout_duration.as_secs_f64(),
-        }),
+        Ok(result) => result.map_err(|e| SkotiqError::operation_failed(e)),
+        Err(_elapsed) => Err(SkotiqError::device_timeout(
+            device_id,
+            operation,
+            timeout_duration.as_secs_f64(),
+        )),
     }
 }
 
@@ -203,11 +203,11 @@ where
             let words = SkotiqError::from(error.clone()).to_string();
             Err(DeviceOpError::caused_by(None, words, error))
         }
-        Err(_elapsed) => Err(DeviceOpError::from(SkotiqError::DeviceTimeout {
-            device_id: device_id.to_string(),
-            operation: operation.to_string(),
-            timeout_secs: timeout_duration.as_secs_f64(),
-        })),
+        Err(_elapsed) => Err(DeviceOpError::from(SkotiqError::device_timeout(
+            device_id,
+            operation,
+            timeout_duration.as_secs_f64(),
+        ))),
     }
 }
 
@@ -252,13 +252,14 @@ mod tests {
 
         assert!(result.is_err());
         match result.unwrap_err() {
-            SkotiqError::DeviceTimeout {
+            SkotiqError {
+                kind: crate::error::ErrorKind::Timeout,
                 device_id,
-                operation,
+                message,
                 ..
             } => {
-                assert_eq!(device_id, "test_device");
-                assert_eq!(operation, "test_op");
+                assert_eq!(device_id.as_deref(), Some("test_device"));
+                assert!(message.ends_with("during test_op"), "{message}");
             }
             _ => panic!("Expected DeviceTimeout error"),
         }

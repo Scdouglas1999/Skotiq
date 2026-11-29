@@ -4,34 +4,61 @@ import 'package:skotiq_core/src/errors/bridge_error_message.dart';
 import 'package:skotiq_core/src/errors/skotiq_error.dart';
 
 void main() {
-  test('a refusal reads as the variant it was raised as before its kind', () {
+  test('a refusal reads as the kind it was raised as before its own', () {
     String fields(SkotiqError e) =>
         '${e.category} ${e.message} ${e.userMessage} ${e.reason} '
         '${e.isRecoverable} ${e.shouldReconnect} ${e.isTimeout}';
-    for (final kind in bridge.Refusal.values) {
+    for (final (kind, retryable) in const [
+      (bridge.ErrorKind.noLockPosition, true),
+      (bridge.ErrorKind.noStarSelected, true),
+      (bridge.ErrorKind.noGuideStarFound, true),
+      (bridge.ErrorKind.executorNotIdle, true),
+      (bridge.ErrorKind.noSequenceLoaded, true),
+      (bridge.ErrorKind.runHeldByAction, true),
+      (bridge.ErrorKind.depthLockNoSuchGoal, true),
+      (bridge.ErrorKind.depthLockStaleRevision, true),
+      (bridge.ErrorKind.depthLockUnavailable, true),
+      (bridge.ErrorKind.lightLeak, false),
+      (bridge.ErrorKind.liveStackMisaligned, false),
+      (bridge.ErrorKind.liveStackOtherFilter, false),
+      (bridge.ErrorKind.liveStackUnreadable, false),
+      (bridge.ErrorKind.liveStackTooFewReferenceStars, false),
+    ]) {
       final refused = skotiqErrorFromBridge(
-        bridge.SkotiqError.refused(kind: kind, message: 'words'),
+        bridge.SkotiqError(kind: kind, message: 'words', retryable: retryable),
       );
       final before = skotiqErrorFromBridge(switch (kind) {
-        bridge.Refusal.lightLeak => const bridge.SkotiqError.invalidInput(
-          'words',
+        bridge.ErrorKind.lightLeak => const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidInput,
+          message: 'words',
+          retryable: false,
         ),
-        bridge.Refusal.liveStackMisaligned ||
-        bridge.Refusal.liveStackOtherFilter ||
-        bridge.Refusal.liveStackUnreadable ||
-        bridge.Refusal.liveStackTooFewReferenceStars =>
-          const bridge.SkotiqError.imageError('words'),
-        _ => const bridge.SkotiqError.operationFailed('words'),
+        bridge.ErrorKind.liveStackMisaligned ||
+        bridge.ErrorKind.liveStackOtherFilter ||
+        bridge.ErrorKind.liveStackUnreadable ||
+        bridge.ErrorKind.liveStackTooFewReferenceStars =>
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.image,
+            message: 'words',
+            retryable: false,
+          ),
+        _ => const bridge.SkotiqError(
+          kind: bridge.ErrorKind.operationFailed,
+          message: 'words',
+          retryable: true,
+        ),
       });
       expect(fields(refused), fields(before), reason: '$kind');
     }
   });
 
   group('bridgeErrorMessage', () {
-    test('returns the authored reason, not the freezed debug rendering', () {
-      const error = bridge.SkotiqError.connectionFailed(
+    test('returns the authored reason, not the debug rendering', () {
+      const error = bridge.SkotiqError(
+        kind: bridge.ErrorKind.connectionFailed,
+        message: 'No Alpaca server answered on port 11111',
         deviceId: 'localhost:11111',
-        reason: 'No Alpaca server answered on port 11111',
+        retryable: true,
       );
 
       expect(
@@ -44,27 +71,36 @@ void main() {
     test('builds a sentence for variants that carry only identifiers', () {
       expect(
         bridgeErrorMessage(
-          const bridge.SkotiqError.notSupported(
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.notSupported,
+            message: 'pulse guiding',
             deviceId: 'Mount A',
-            operation: 'pulse guiding',
+            retryable: false,
           ),
         ),
         "'Mount A' does not support pulse guiding",
       );
       expect(
-        bridgeErrorMessage(const bridge.SkotiqError.deviceNotFound('Camera 1')),
+        bridgeErrorMessage(
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.deviceNotFound,
+            message: 'Camera 1',
+            deviceId: 'Camera 1',
+            retryable: false,
+          ),
+        ),
         "Device 'Camera 1' was not found",
       );
     });
 
-    test('returns null for a variant whose payload is only values', () {
+    test('returns null for a kind that carries no sentence of its own', () {
       expect(
         bridgeErrorMessage(
-          const bridge.SkotiqError.parameterOutOfRange(
-            paramName: 'gain',
-            value: '900',
-            min: '0',
-            max: '500',
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.timeout,
+            message: 'cam timed out after 30s during download',
+            deviceId: 'cam',
+            retryable: true,
           ),
         ),
         isNull,

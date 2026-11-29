@@ -340,8 +340,15 @@ void main() {
     });
   });
 
-  test('a bridge union after the catcher\'s words keeps the words and the '
+  test('a bridge error after the catcher\'s words keeps the words and the '
       'reason', () {
+    expect(
+      userFacingError(
+        'Failed to start: SkotiqError(operationFailed): No plate '
+        'solver (ASTAP) configured',
+      ),
+      'Failed to start: No plate solver (ASTAP) configured',
+    );
     expect(
       userFacingError(
         'Failed to start: SkotiqError.operationFailed(field0: No plate '
@@ -353,12 +360,15 @@ void main() {
 
   test('a refusal reads as the words it carries, as an operation failure '
       'does', () {
-    const refused = bridge.SkotiqError.refused(
-      kind: bridge.Refusal.noLockPosition,
+    const refused = bridge.SkotiqError(
+      kind: bridge.ErrorKind.noLockPosition,
       message: 'Failed to get lock position: no lock',
+      retryable: true,
     );
-    const failed = bridge.SkotiqError.operationFailed(
-      'Failed to get lock position: no lock',
+    const failed = bridge.SkotiqError(
+      kind: bridge.ErrorKind.operationFailed,
+      message: 'Failed to get lock position: no lock',
+      retryable: true,
     );
     for (final text in [
       '$refused',

@@ -48,7 +48,7 @@ pub async fn api_start_polar_alignment(
     let _control = polar_control_lock().lock().await;
 
     let generation = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::OperationFailed("Polar alignment already running".to_string())
+        SkotiqError::operation_failed("Polar alignment already running".to_string())
     })?;
 
     tracing::info!(
@@ -66,12 +66,12 @@ pub async fn api_start_polar_alignment(
 
     let camera_id = camera_id.ok_or_else(|| {
         release_polar_run_if_current(generation);
-        SkotiqError::DeviceNotFound("No camera connected".to_string())
+        SkotiqError::device_not_found("No camera connected".to_string())
     })?;
 
     let mount_id = mount_id.ok_or_else(|| {
         release_polar_run_if_current(generation);
-        SkotiqError::DeviceNotFound("No mount connected".to_string())
+        SkotiqError::device_not_found("No mount connected".to_string())
     })?;
 
     // Only the non-hardware options carry a fixed default. gain/offset stay
@@ -89,11 +89,11 @@ pub async fn api_start_polar_alignment(
         .get_observer_location()
         .map_err(|e| {
             release_polar_run_if_current(generation);
-            SkotiqError::OperationFailed(format!("Failed to read observer location: {}", e))
+            SkotiqError::operation_failed(format!("Failed to read observer location: {}", e))
         })?
         .ok_or_else(|| {
             release_polar_run_if_current(generation);
-            SkotiqError::OperationFailed(
+            SkotiqError::operation_failed(
                 "Observer latitude/longitude is required for polar alignment correction directions. \
                  Set your site location before starting."
                     .to_string(),

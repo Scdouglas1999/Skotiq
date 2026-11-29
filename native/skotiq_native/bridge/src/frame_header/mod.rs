@@ -565,7 +565,7 @@ pub(crate) async fn write_capture_frame(
 
     if let Some(parent) = std::path::Path::new(&file_path).parent() {
         std::fs::create_dir_all(parent).map_err(|e| {
-            SkotiqError::OperationFailed(format!("Failed to create directory: {}", e))
+            SkotiqError::operation_failed(format!("Failed to create directory: {}", e))
         })?;
     }
 
@@ -576,8 +576,8 @@ pub(crate) async fn write_capture_frame(
         .write_options();
     tokio::task::spawn_blocking(move || write_frame_with(&path, &image, &header, &options))
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {}", e)))?
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to save the frame: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {}", e)))?
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to save the frame: {}", e)))?;
     Ok(())
 }
 

@@ -1,218 +1,68 @@
-//! Error types for the Skotiq bridge
-//!
-//! This module provides comprehensive error types for the FFI bridge layer.
-//! All errors are designed to be:
-//! - Informative: Include context about what failed
-//! - Recoverable: Where possible, indicate how to recover
-//! - Safe: Never panic - this is the FFI boundary
-//!
-//! # Error Categories
-//!
-//! - Device errors: Connection, communication, timeout issues
-//! - Driver errors: ASCOM, Alpaca, INDI, Native SDK specific errors
-//! - Operation errors: Invalid parameters, unsupported operations
-//! - System errors: I/O, internal failures
+//! The one error every FFI function answers with: what kind of failure it
+//! is, the device it concerns, whether trying again can help, and the
+//! sentence a person reads. Dart decides by [ErrorKind] and shows
+//! [SkotiqError::message]; the `Display` text is for logs and the
+//! `Result<_, String>` paths inside Rust.
 
-use thiserror::Error;
+use flutter_rust_bridge::frb;
+use std::fmt;
 
-/// Main error type for the Skotiq native library
-///
-/// This enum covers all error cases that can occur at the FFI boundary.
-/// Each variant includes enough context for meaningful error messages
-/// and potential recovery actions.
-#[derive(Error, Debug, Clone)]
-pub enum SkotiqError {
-    // Device discovery & connection errors
-    #[error("Device not found: {0}")]
-    DeviceNotFound(String),
-
-    #[error("Device connection failed: {device_id} - {reason}")]
-    ConnectionFailed { device_id: String, reason: String },
-
-    #[error("Device already connected: {0}")]
-    AlreadyConnected(String),
-
-    #[error("Device not connected: {0}")]
-    NotConnected(String),
-
-    #[error("Device disconnected unexpectedly: {device_id} - {reason}")]
-    DeviceDisconnected { device_id: String, reason: String },
-
-    // Hardware errors
-    /// General hardware error from device
-    #[error("Hardware error: {device_id} - {message}")]
-    HardwareError {
-        device_id: String,
-        message: String,
-        /// Optional vendor-specific error code
-        error_code: Option<i32>,
-    },
-
-    /// Hardware communication error
-    #[error("Communication error: {device_id} - {message}")]
-    CommunicationError { device_id: String, message: String },
-
-    // Timeout errors
-    /// Generic timeout error (for backwards compatibility)
-    #[error("Operation timed out: {0}")]
-    Timeout(String),
-
-    /// Device-specific timeout with details
-    #[error("Device timeout: {device_id} operation '{operation}' after {timeout_secs:.1}s")]
-    DeviceTimeout {
-        device_id: String,
-        operation: String,
-        timeout_secs: f64,
-    },
-
-    /// Connection timeout
-    #[error("Connection timeout: {device_id} after {timeout_secs:.1}s")]
-    ConnectionTimeout {
-        device_id: String,
-        timeout_secs: f64,
-    },
-
-    // Parameter validation errors
-    #[error("Invalid parameter: {0}")]
-    InvalidParameter(String),
-
-    #[error("Invalid input: {0}")]
-    InvalidInput(String),
-
-    #[error("Invalid device ID: {device_id} - {reason}")]
-    InvalidDeviceId { device_id: String, reason: String },
-
-    #[error("Parameter out of range: {param_name} = {value} (valid: {min} to {max})")]
-    ParameterOutOfRange {
-        param_name: String,
-        value: String,
-        min: String,
-        max: String,
-    },
-
-    // Operation errors
-    #[error("Operation failed: {0}")]
-    OperationFailed(String),
-
-    #[error("Operation not supported: {operation} on device {device_id}")]
-    NotSupported {
-        device_id: String,
-        operation: String,
-    },
-
-    #[error("Device busy: {device_id} - {current_operation}")]
-    DeviceBusy {
-        device_id: String,
-        current_operation: String,
-    },
-
-    /// A refusal a caller answers by its kind (the host's HTTP status, a
-    /// report's sentence) rather than by its words. It displays as the
-    /// variant these refusals were raised as before they had a kind.
-    #[error("{}{}", .kind.display_prefix(), .message)]
-    Refused { kind: Refusal, message: String },
-
+/// What kind of failure an FFI call answered with. Dart switches on it (the
+/// host's HTTP status, a refusal answered its own way); it never reads the
+/// words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorKind {
+    /// No device has the id.
+    DeviceNotFound,
+    /// The device did not open.
+    ConnectionFailed,
+    /// The device is not connected.
+    NotConnected,
+    /// The device dropped its link.
+    Disconnected,
+    /// The device reported a fault.
+    Hardware,
+    /// The operation did not finish in the time allowed.
+    Timeout,
+    /// A caller-supplied parameter is not usable.
+    InvalidParameter,
+    /// The input data is not usable.
+    InvalidInput,
+    /// The device id is malformed for its driver.
+    InvalidDeviceId,
+    /// The operation failed.
+    OperationFailed,
+    /// The device or driver does not do this.
+    NotSupported,
+    /// The device is busy with another operation.
+    Busy,
+    /// The device cannot do this in the state it is in (a dither while
+    /// guiding is paused). The message is the whole sentence, including what
+    /// to do instead.
+    InvalidState,
     /// A manual action released its hold, and another pause that took the
     /// run over meanwhile (weather, a safety or device pause, the operator)
-    /// keeps it paused. `paused_by` names that pause in the words its origin
-    /// gave ("weather turned unsafe"); the sentence around it is the reader's.
-    #[error("Operation failed: The run is still paused: {paused_by}.")]
-    RunStillPaused { paused_by: String },
-
-    /// The device cannot do this in the state it is in (a dither while
-    /// guiding is paused, say). The message is the whole sentence a person
-    /// reads, including what to do instead.
-    #[error("{0}")]
-    InvalidState(String),
-
-    #[error("Image processing error: {0}")]
-    ImageError(String),
-
-    #[error("Camera error: {0}")]
-    CameraError(String),
-
-    #[error("No image available")]
+    /// keeps it paused. The message names that pause in the words its origin
+    /// gave ("weather turned unsafe").
+    RunStillPaused,
+    /// Image processing failed.
+    Image,
+    /// No image has been captured yet.
     NoImageAvailable,
-
-    #[error("Exposure cancelled")]
+    /// The exposure was canceled.
     ExposureCancelled,
-
-    #[error("Exposure failed: {camera_id} - {reason}")]
-    ExposureFailed { camera_id: String, reason: String },
-
-    #[error("Image download failed: {camera_id} - {reason}")]
-    DownloadFailed { camera_id: String, reason: String },
-
-    // I/O errors
-    #[error("File I/O error: {0}")]
-    IoError(String),
-
-    #[error("Serialization error: {0}")]
-    SerializationError(String),
-
-    #[error("Plate solving failed: {0}")]
-    PlateSolveError(String),
-
-    #[error("Sequence error: {0}")]
-    SequenceError(String),
-
-    // Driver-specific errors
-    /// ASCOM driver error (Windows only)
-    #[error("ASCOM error: {prog_id} - {message} (code: {error_code})")]
-    AscomError {
-        prog_id: String,
-        message: String,
-        error_code: i32,
-    },
-
-    /// Alpaca REST API error
-    #[error("Alpaca error: {base_url} device {device_number} - {message} (code: {error_code})")]
-    AlpacaError {
-        base_url: String,
-        device_number: u32,
-        message: String,
-        error_code: i32,
-    },
-
-    /// INDI protocol error
-    #[error("INDI error: {server}:{port} device '{device_name}' - {message}")]
-    IndiError {
-        server: String,
-        port: u16,
-        device_name: String,
-        message: String,
-    },
-
-    /// Native SDK error
-    #[error("Native SDK error: {vendor} - {message} (code: {error_code})")]
-    NativeError {
-        vendor: String,
-        message: String,
-        error_code: i32,
-    },
-
-    /// COM/OLE error (Windows ASCOM)
-    #[error("COM error: {message} (HRESULT: 0x{hresult:08X})")]
-    ComError { message: String, hresult: u32 },
-
-    // System errors
-    #[error("Internal error: {0}")]
-    Internal(String),
-
-    #[error("Operation cancelled")]
+    /// The camera delivered an exposure that validation rejected.
+    ExposureFailed,
+    /// A file could not be read or written.
+    Io,
+    /// A value could not be encoded or decoded.
+    Serialization,
+    /// A fault inside Skotiq.
+    Internal,
+    /// The operation was canceled.
     Cancelled,
-
-    #[error("Runtime initialization failed: {0}")]
-    RuntimeInitFailed(String),
-
-    #[error("Resource exhausted: {resource} - {message}")]
-    ResourceExhausted { resource: String, message: String },
-}
-
-/// Why a request was refused, for a caller that answers each reason its own
-/// way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refusal {
+    /// The async runtime did not start.
+    RuntimeInitFailed,
     /// PHD2 answered `get_lock_position` without a numeric x and y.
     NoLockPosition,
     /// PHD2 has no guide star selected.
@@ -226,8 +76,7 @@ pub enum Refusal {
     /// A manual action holds the run paused, and the command was not its
     /// release.
     RunHeldByAction,
-    /// No DepthLock goal has the id. Named so its rendering holds none of the
-    /// words error text is classified by ("not found", "busy", ...).
+    /// No DepthLock goal has the id.
     DepthLockNoSuchGoal,
     /// The caller's DepthLock goal revision is not the current one.
     DepthLockStaleRevision,
@@ -250,122 +99,280 @@ pub enum Refusal {
     LiveStackTooFewReferenceStars,
 }
 
-impl Refusal {
-    fn display_prefix(self) -> &'static str {
-        match self {
-            Refusal::LightLeak => "Invalid input: ",
-            Refusal::LiveStackMisaligned
-            | Refusal::LiveStackOtherFilter
-            | Refusal::LiveStackUnreadable
-            | Refusal::LiveStackTooFewReferenceStars => "Image error: ",
-            _ => "Operation failed: ",
-        }
+impl ErrorKind {
+    /// Whether trying the same call again can work.
+    fn retryable(self) -> bool {
+        use ErrorKind as K;
+        matches!(
+            self,
+            K::ConnectionFailed
+                | K::Disconnected
+                | K::Hardware
+                | K::Timeout
+                | K::OperationFailed
+                | K::Busy
+                | K::RunStillPaused
+                | K::NoLockPosition
+                | K::NoStarSelected
+                | K::NoGuideStarFound
+                | K::ExecutorNotIdle
+                | K::NoSequenceLoaded
+                | K::RunHeldByAction
+                | K::DepthLockNoSuchGoal
+                | K::DepthLockStaleRevision
+                | K::DepthLockUnavailable
+        )
     }
+}
+
+/// The failure an FFI call answers with.
+#[frb(dart_code = "
+  @override
+  String toString() => 'SkotiqError(${kind.name}): $message';
+")]
+#[derive(Debug, Clone, PartialEq)]
+pub struct SkotiqError {
+    pub kind: ErrorKind,
+    /// The sentence a person reads: the driver's or the operation's own
+    /// words, or the device id for the kinds that are about one device and
+    /// nothing else (not found, not connected).
+    pub message: String,
+    /// The device the failure concerns, when one does.
+    pub device_id: Option<String>,
+    /// Whether trying the same call again can work.
+    pub retryable: bool,
 }
 
 impl SkotiqError {
-    // Constructor helpers
-
-    pub fn refused(kind: Refusal, message: impl Into<String>) -> Self {
-        SkotiqError::Refused {
+    pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
+        SkotiqError {
             kind,
             message: message.into(),
+            device_id: None,
+            retryable: kind.retryable(),
         }
     }
 
-    /// Create a connection failed error
+    fn on_device(
+        kind: ErrorKind,
+        device_id: impl Into<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        SkotiqError {
+            device_id: Some(device_id.into()),
+            ..Self::new(kind, message)
+        }
+    }
+
+    /// A refusal a caller answers by its kind.
+    pub fn refused(kind: ErrorKind, message: impl Into<String>) -> Self {
+        Self::new(kind, message)
+    }
+
+    pub fn operation_failed(message: String) -> Self {
+        Self::new(ErrorKind::OperationFailed, message)
+    }
+
+    pub fn image_error(message: String) -> Self {
+        Self::new(ErrorKind::Image, message)
+    }
+
+    pub fn invalid_parameter(message: String) -> Self {
+        Self::new(ErrorKind::InvalidParameter, message)
+    }
+
+    pub fn invalid_input(message: String) -> Self {
+        Self::new(ErrorKind::InvalidInput, message)
+    }
+
+    pub fn invalid_state(message: String) -> Self {
+        Self::new(ErrorKind::InvalidState, message)
+    }
+
+    pub fn timeout(message: String) -> Self {
+        Self::new(ErrorKind::Timeout, message)
+    }
+
+    pub fn internal(message: String) -> Self {
+        Self::new(ErrorKind::Internal, message)
+    }
+
+    pub fn io_error(message: String) -> Self {
+        Self::new(ErrorKind::Io, message)
+    }
+
+    pub fn serialization_error(message: String) -> Self {
+        Self::new(ErrorKind::Serialization, message)
+    }
+
+    pub fn runtime_init_failed(message: String) -> Self {
+        Self::new(ErrorKind::RuntimeInitFailed, message)
+    }
+
+    pub fn no_image_available() -> Self {
+        Self::new(ErrorKind::NoImageAvailable, "")
+    }
+
+    pub fn exposure_cancelled() -> Self {
+        Self::new(ErrorKind::ExposureCancelled, "")
+    }
+
+    pub fn cancelled() -> Self {
+        Self::new(ErrorKind::Cancelled, "")
+    }
+
+    /// `paused_by` in the words its origin gave ("weather turned unsafe").
+    pub fn run_still_paused(paused_by: String) -> Self {
+        Self::new(ErrorKind::RunStillPaused, paused_by)
+    }
+
+    pub fn device_not_found(device_id: String) -> Self {
+        Self::on_device(ErrorKind::DeviceNotFound, device_id.clone(), device_id)
+    }
+
+    /// `who` is the device id, or the driver's own words when it named none.
+    pub fn not_connected(who: String) -> Self {
+        Self::on_device(ErrorKind::NotConnected, who.clone(), who)
+    }
+
     pub fn connection_failed(device_id: impl Into<String>, reason: impl Into<String>) -> Self {
-        SkotiqError::ConnectionFailed {
-            device_id: device_id.into(),
-            reason: reason.into(),
-        }
-    }
-
-    /// Create an invalid device ID error
-    pub fn invalid_device_id(device_id: impl Into<String>, reason: impl Into<String>) -> Self {
-        SkotiqError::InvalidDeviceId {
-            device_id: device_id.into(),
-            reason: reason.into(),
-        }
-    }
-
-    /// Create a not supported error
-    pub fn not_supported(device_id: impl Into<String>, operation: impl Into<String>) -> Self {
-        SkotiqError::NotSupported {
-            device_id: device_id.into(),
-            operation: operation.into(),
-        }
-    }
-
-    pub fn hardware_error(device_id: impl Into<String>, message: impl Into<String>) -> Self {
-        SkotiqError::HardwareError {
-            device_id: device_id.into(),
-            message: message.into(),
-            error_code: None,
-        }
+        Self::on_device(ErrorKind::ConnectionFailed, device_id, reason)
     }
 
     pub fn device_disconnected(device_id: impl Into<String>, reason: impl Into<String>) -> Self {
-        SkotiqError::DeviceDisconnected {
-            device_id: device_id.into(),
-            reason: reason.into(),
+        Self::on_device(ErrorKind::Disconnected, device_id, reason)
+    }
+
+    pub fn hardware_error(device_id: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::on_device(ErrorKind::Hardware, device_id, message)
+    }
+
+    /// `device_id` may be empty when the id itself is what could not be read.
+    pub fn invalid_device_id(device_id: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::on_device(ErrorKind::InvalidDeviceId, device_id, reason)
+    }
+
+    /// `device_id` may be empty when the driver named no device.
+    pub fn not_supported(device_id: impl Into<String>, operation: impl Into<String>) -> Self {
+        Self::on_device(ErrorKind::NotSupported, device_id, operation)
+    }
+
+    pub fn device_busy(device_id: impl Into<String>, current_operation: impl Into<String>) -> Self {
+        Self::on_device(ErrorKind::Busy, device_id, current_operation)
+    }
+
+    pub fn exposure_failed(camera_id: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::on_device(ErrorKind::ExposureFailed, camera_id, reason)
+    }
+
+    /// `operation` on `device_id` did not finish within `timeout_secs`.
+    pub fn device_timeout(
+        device_id: impl Into<String>,
+        operation: &str,
+        timeout_secs: f64,
+    ) -> Self {
+        let device_id = device_id.into();
+        let message = format!("{device_id} timed out after {timeout_secs}s during {operation}");
+        Self::on_device(ErrorKind::Timeout, device_id, message)
+    }
+}
+
+impl fmt::Display for SkotiqError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        use ErrorKind as K;
+        let m = &self.message;
+        let id = self.device_id.as_deref().unwrap_or_default();
+        match self.kind {
+            K::DeviceNotFound => write!(f, "Device not found: {m}"),
+            K::ConnectionFailed => write!(f, "Device connection failed: {id} - {m}"),
+            K::NotConnected => write!(f, "Device not connected: {m}"),
+            K::Disconnected => write!(f, "Device disconnected unexpectedly: {id} - {m}"),
+            K::Hardware => write!(f, "Hardware error: {id} - {m}"),
+            K::Timeout => write!(f, "Operation timed out: {m}"),
+            K::InvalidParameter => write!(f, "Invalid parameter: {m}"),
+            K::InvalidInput | K::LightLeak => write!(f, "Invalid input: {m}"),
+            K::InvalidDeviceId => write!(f, "Invalid device ID: {id} - {m}"),
+            K::NotSupported => write!(f, "Operation not supported: {m} on device {id}"),
+            K::Busy => write!(f, "Device busy: {id} - {m}"),
+            K::RunStillPaused => write!(f, "Operation failed: The run is still paused: {m}."),
+            K::InvalidState => write!(f, "{m}"),
+            K::Image => write!(f, "Image processing error: {m}"),
+            K::LiveStackMisaligned
+            | K::LiveStackOtherFilter
+            | K::LiveStackUnreadable
+            | K::LiveStackTooFewReferenceStars => write!(f, "Image error: {m}"),
+            K::NoImageAvailable => write!(f, "No image available"),
+            K::ExposureCancelled => write!(f, "Exposure cancelled"),
+            K::ExposureFailed => write!(f, "Exposure failed: {id} - {m}"),
+            K::Io => write!(f, "File I/O error: {m}"),
+            K::Serialization => write!(f, "Serialization error: {m}"),
+            K::Internal => write!(f, "Internal error: {m}"),
+            K::Cancelled => write!(f, "Operation cancelled"),
+            K::RuntimeInitFailed => write!(f, "Runtime initialization failed: {m}"),
+            K::OperationFailed
+            | K::NoLockPosition
+            | K::NoStarSelected
+            | K::NoGuideStarFound
+            | K::ExecutorNotIdle
+            | K::NoSequenceLoaded
+            | K::RunHeldByAction
+            | K::DepthLockNoSuchGoal
+            | K::DepthLockStaleRevision
+            | K::DepthLockUnavailable => write!(f, "Operation failed: {m}"),
         }
     }
 }
 
-// From implementations for standard library types
+impl std::error::Error for SkotiqError {}
 
 impl From<std::io::Error> for SkotiqError {
     fn from(e: std::io::Error) -> Self {
-        SkotiqError::IoError(e.to_string())
+        SkotiqError::io_error(e.to_string())
     }
 }
 
 impl From<anyhow::Error> for SkotiqError {
     fn from(e: anyhow::Error) -> Self {
-        SkotiqError::Internal(e.to_string())
+        SkotiqError::internal(e.to_string())
     }
 }
 
 impl From<tokio::time::error::Elapsed> for SkotiqError {
     fn from(_: tokio::time::error::Elapsed) -> Self {
-        SkotiqError::Timeout("Operation timed out".to_string())
+        SkotiqError::timeout("Operation timed out".to_string())
     }
 }
 
 impl From<tokio::task::JoinError> for SkotiqError {
     fn from(e: tokio::task::JoinError) -> Self {
         if e.is_cancelled() {
-            SkotiqError::Cancelled
+            SkotiqError::cancelled()
         } else if e.is_panic() {
-            SkotiqError::Internal("Task panicked".to_string())
+            SkotiqError::internal("Task panicked".to_string())
         } else {
-            SkotiqError::Internal(format!("Task join error: {}", e))
+            SkotiqError::internal(format!("Task join error: {}", e))
         }
     }
 }
 
 impl From<String> for SkotiqError {
     fn from(s: String) -> Self {
-        SkotiqError::Internal(s)
+        SkotiqError::internal(s)
     }
 }
 
 impl From<&str> for SkotiqError {
     fn from(s: &str) -> Self {
-        SkotiqError::Internal(s.to_string())
+        SkotiqError::internal(s.to_string())
     }
 }
 
-/// Convert SkotiqError to String for backward compatibility with APIs
-/// that return Result<T, String>
 impl From<SkotiqError> for String {
     fn from(e: SkotiqError) -> Self {
         e.to_string()
     }
 }
 
-/// Also support reference conversion
 impl From<&SkotiqError> for String {
     fn from(e: &SkotiqError) -> Self {
         e.to_string()
@@ -376,15 +383,103 @@ impl From<&SkotiqError> for String {
 mod tests {
     use super::*;
 
+    /// Rust-side strings (logs, `Result<_, String>` callers) read as they did
+    /// when each kind was its own enum variant.
     #[test]
-    fn a_refusal_displays_as_the_variant_it_was_raised_as() {
-        assert_eq!(
-            SkotiqError::refused(Refusal::NoLockPosition, "no lock").to_string(),
-            SkotiqError::OperationFailed("no lock".into()).to_string()
-        );
-        assert_eq!(
-            SkotiqError::refused(Refusal::LightLeak, "light leak: 3 of 9").to_string(),
-            SkotiqError::InvalidInput("light leak: 3 of 9".into()).to_string()
-        );
+    fn each_kind_renders_in_its_old_words() {
+        let cases: Vec<(SkotiqError, &str)> = vec![
+            (
+                SkotiqError::device_not_found("cam".into()),
+                "Device not found: cam",
+            ),
+            (
+                SkotiqError::connection_failed("cam", "busy"),
+                "Device connection failed: cam - busy",
+            ),
+            (
+                SkotiqError::not_connected("cam".into()),
+                "Device not connected: cam",
+            ),
+            (
+                SkotiqError::device_disconnected("cam", "cable"),
+                "Device disconnected unexpectedly: cam - cable",
+            ),
+            (
+                SkotiqError::hardware_error("cam", "jam"),
+                "Hardware error: cam - jam",
+            ),
+            (
+                SkotiqError::timeout("slew".into()),
+                "Operation timed out: slew",
+            ),
+            (
+                SkotiqError::invalid_parameter("gain".into()),
+                "Invalid parameter: gain",
+            ),
+            (
+                SkotiqError::invalid_input("nope".into()),
+                "Invalid input: nope",
+            ),
+            (
+                SkotiqError::refused(ErrorKind::LightLeak, "light leak: 3 of 9"),
+                "Invalid input: light leak: 3 of 9",
+            ),
+            (
+                SkotiqError::invalid_device_id("", "bad id"),
+                "Invalid device ID:  - bad id",
+            ),
+            (
+                SkotiqError::not_supported("", "readout"),
+                "Operation not supported: readout on device ",
+            ),
+            (
+                SkotiqError::device_busy("foc", "moving"),
+                "Device busy: foc - moving",
+            ),
+            (
+                SkotiqError::operation_failed("boom".into()),
+                "Operation failed: boom",
+            ),
+            (
+                SkotiqError::refused(ErrorKind::NoLockPosition, "no lock"),
+                "Operation failed: no lock",
+            ),
+            (
+                SkotiqError::run_still_paused("weather turned unsafe".into()),
+                "Operation failed: The run is still paused: weather turned unsafe.",
+            ),
+            (
+                SkotiqError::invalid_state("Resume first.".into()),
+                "Resume first.",
+            ),
+            (
+                SkotiqError::image_error("stride".into()),
+                "Image processing error: stride",
+            ),
+            (
+                SkotiqError::refused(ErrorKind::LiveStackMisaligned, "off"),
+                "Image error: off",
+            ),
+            (SkotiqError::no_image_available(), "No image available"),
+            (SkotiqError::exposure_cancelled(), "Exposure cancelled"),
+            (
+                SkotiqError::exposure_failed("cam", "saturated"),
+                "Exposure failed: cam - saturated",
+            ),
+            (SkotiqError::io_error("gone".into()), "File I/O error: gone"),
+            (
+                SkotiqError::serialization_error("json".into()),
+                "Serialization error: json",
+            ),
+            (SkotiqError::internal("bug".into()), "Internal error: bug"),
+            (SkotiqError::cancelled(), "Operation cancelled"),
+            (
+                SkotiqError::runtime_init_failed("tokio".into()),
+                "Runtime initialization failed: tokio",
+            ),
+        ];
+        for (error, words) in cases {
+            assert_eq!(error.to_string(), words, "{:?}", error.kind);
+        }
     }
 }

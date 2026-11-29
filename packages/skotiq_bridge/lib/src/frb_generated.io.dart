@@ -523,6 +523,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EquipmentProfile dco_decode_equipment_profile(dynamic raw);
 
   @protected
+  ErrorKind dco_decode_error_kind(dynamic raw);
+
+  @protected
   EventCategory dco_decode_event_category(dynamic raw);
 
   @protected
@@ -964,9 +967,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) dco_decode_record_string_u_32(dynamic raw);
-
-  @protected
-  Refusal dco_decode_refusal(dynamic raw);
 
   @protected
   RetainedCaptureInfo dco_decode_retained_capture_info(dynamic raw);
@@ -1651,6 +1651,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EquipmentProfile sse_decode_equipment_profile(SseDeserializer deserializer);
 
   @protected
+  ErrorKind sse_decode_error_kind(SseDeserializer deserializer);
+
+  @protected
   EventCategory sse_decode_event_category(SseDeserializer deserializer);
 
   @protected
@@ -2194,9 +2197,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) sse_decode_record_string_u_32(SseDeserializer deserializer);
-
-  @protected
-  Refusal sse_decode_refusal(SseDeserializer deserializer);
 
   @protected
   RetainedCaptureInfo sse_decode_retained_capture_info(
@@ -7628,292 +7628,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SkotiqError apiObj,
     wire_cst_skotiq_error wireObj,
   ) {
-    if (apiObj is SkotiqError_DeviceNotFound) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 0;
-      wireObj.kind.DeviceNotFound.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_ConnectionFailed) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 1;
-      wireObj.kind.ConnectionFailed.device_id = pre_device_id;
-      wireObj.kind.ConnectionFailed.reason = pre_reason;
-      return;
-    }
-    if (apiObj is SkotiqError_AlreadyConnected) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 2;
-      wireObj.kind.AlreadyConnected.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_NotConnected) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 3;
-      wireObj.kind.NotConnected.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_DeviceDisconnected) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 4;
-      wireObj.kind.DeviceDisconnected.device_id = pre_device_id;
-      wireObj.kind.DeviceDisconnected.reason = pre_reason;
-      return;
-    }
-    if (apiObj is SkotiqError_HardwareError) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_message = cst_encode_String(apiObj.message);
-      var pre_error_code = cst_encode_opt_box_autoadd_i_32(apiObj.errorCode);
-      wireObj.tag = 5;
-      wireObj.kind.HardwareError.device_id = pre_device_id;
-      wireObj.kind.HardwareError.message = pre_message;
-      wireObj.kind.HardwareError.error_code = pre_error_code;
-      return;
-    }
-    if (apiObj is SkotiqError_CommunicationError) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_message = cst_encode_String(apiObj.message);
-      wireObj.tag = 6;
-      wireObj.kind.CommunicationError.device_id = pre_device_id;
-      wireObj.kind.CommunicationError.message = pre_message;
-      return;
-    }
-    if (apiObj is SkotiqError_Timeout) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 7;
-      wireObj.kind.Timeout.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_DeviceTimeout) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_operation = cst_encode_String(apiObj.operation);
-      var pre_timeout_secs = cst_encode_f_64(apiObj.timeoutSecs);
-      wireObj.tag = 8;
-      wireObj.kind.DeviceTimeout.device_id = pre_device_id;
-      wireObj.kind.DeviceTimeout.operation = pre_operation;
-      wireObj.kind.DeviceTimeout.timeout_secs = pre_timeout_secs;
-      return;
-    }
-    if (apiObj is SkotiqError_ConnectionTimeout) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_timeout_secs = cst_encode_f_64(apiObj.timeoutSecs);
-      wireObj.tag = 9;
-      wireObj.kind.ConnectionTimeout.device_id = pre_device_id;
-      wireObj.kind.ConnectionTimeout.timeout_secs = pre_timeout_secs;
-      return;
-    }
-    if (apiObj is SkotiqError_InvalidParameter) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 10;
-      wireObj.kind.InvalidParameter.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_InvalidInput) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 11;
-      wireObj.kind.InvalidInput.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_InvalidDeviceId) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 12;
-      wireObj.kind.InvalidDeviceId.device_id = pre_device_id;
-      wireObj.kind.InvalidDeviceId.reason = pre_reason;
-      return;
-    }
-    if (apiObj is SkotiqError_ParameterOutOfRange) {
-      var pre_param_name = cst_encode_String(apiObj.paramName);
-      var pre_value = cst_encode_String(apiObj.value);
-      var pre_min = cst_encode_String(apiObj.min);
-      var pre_max = cst_encode_String(apiObj.max);
-      wireObj.tag = 13;
-      wireObj.kind.ParameterOutOfRange.param_name = pre_param_name;
-      wireObj.kind.ParameterOutOfRange.value = pre_value;
-      wireObj.kind.ParameterOutOfRange.min = pre_min;
-      wireObj.kind.ParameterOutOfRange.max = pre_max;
-      return;
-    }
-    if (apiObj is SkotiqError_OperationFailed) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 14;
-      wireObj.kind.OperationFailed.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_NotSupported) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_operation = cst_encode_String(apiObj.operation);
-      wireObj.tag = 15;
-      wireObj.kind.NotSupported.device_id = pre_device_id;
-      wireObj.kind.NotSupported.operation = pre_operation;
-      return;
-    }
-    if (apiObj is SkotiqError_DeviceBusy) {
-      var pre_device_id = cst_encode_String(apiObj.deviceId);
-      var pre_current_operation = cst_encode_String(apiObj.currentOperation);
-      wireObj.tag = 16;
-      wireObj.kind.DeviceBusy.device_id = pre_device_id;
-      wireObj.kind.DeviceBusy.current_operation = pre_current_operation;
-      return;
-    }
-    if (apiObj is SkotiqError_Refused) {
-      var pre_kind = cst_encode_refusal(apiObj.kind);
-      var pre_message = cst_encode_String(apiObj.message);
-      wireObj.tag = 17;
-      wireObj.kind.Refused.kind = pre_kind;
-      wireObj.kind.Refused.message = pre_message;
-      return;
-    }
-    if (apiObj is SkotiqError_RunStillPaused) {
-      var pre_paused_by = cst_encode_String(apiObj.pausedBy);
-      wireObj.tag = 18;
-      wireObj.kind.RunStillPaused.paused_by = pre_paused_by;
-      return;
-    }
-    if (apiObj is SkotiqError_InvalidState) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 19;
-      wireObj.kind.InvalidState.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_ImageError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 20;
-      wireObj.kind.ImageError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_CameraError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 21;
-      wireObj.kind.CameraError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_NoImageAvailable) {
-      wireObj.tag = 22;
-      return;
-    }
-    if (apiObj is SkotiqError_ExposureCancelled) {
-      wireObj.tag = 23;
-      return;
-    }
-    if (apiObj is SkotiqError_ExposureFailed) {
-      var pre_camera_id = cst_encode_String(apiObj.cameraId);
-      var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 24;
-      wireObj.kind.ExposureFailed.camera_id = pre_camera_id;
-      wireObj.kind.ExposureFailed.reason = pre_reason;
-      return;
-    }
-    if (apiObj is SkotiqError_DownloadFailed) {
-      var pre_camera_id = cst_encode_String(apiObj.cameraId);
-      var pre_reason = cst_encode_String(apiObj.reason);
-      wireObj.tag = 25;
-      wireObj.kind.DownloadFailed.camera_id = pre_camera_id;
-      wireObj.kind.DownloadFailed.reason = pre_reason;
-      return;
-    }
-    if (apiObj is SkotiqError_IoError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 26;
-      wireObj.kind.IoError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_SerializationError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 27;
-      wireObj.kind.SerializationError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_PlateSolveError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 28;
-      wireObj.kind.PlateSolveError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_SequenceError) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 29;
-      wireObj.kind.SequenceError.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_AscomError) {
-      var pre_prog_id = cst_encode_String(apiObj.progId);
-      var pre_message = cst_encode_String(apiObj.message);
-      var pre_error_code = cst_encode_i_32(apiObj.errorCode);
-      wireObj.tag = 30;
-      wireObj.kind.AscomError.prog_id = pre_prog_id;
-      wireObj.kind.AscomError.message = pre_message;
-      wireObj.kind.AscomError.error_code = pre_error_code;
-      return;
-    }
-    if (apiObj is SkotiqError_AlpacaError) {
-      var pre_base_url = cst_encode_String(apiObj.baseUrl);
-      var pre_device_number = cst_encode_u_32(apiObj.deviceNumber);
-      var pre_message = cst_encode_String(apiObj.message);
-      var pre_error_code = cst_encode_i_32(apiObj.errorCode);
-      wireObj.tag = 31;
-      wireObj.kind.AlpacaError.base_url = pre_base_url;
-      wireObj.kind.AlpacaError.device_number = pre_device_number;
-      wireObj.kind.AlpacaError.message = pre_message;
-      wireObj.kind.AlpacaError.error_code = pre_error_code;
-      return;
-    }
-    if (apiObj is SkotiqError_IndiError) {
-      var pre_server = cst_encode_String(apiObj.server);
-      var pre_port = cst_encode_u_16(apiObj.port);
-      var pre_device_name = cst_encode_String(apiObj.deviceName);
-      var pre_message = cst_encode_String(apiObj.message);
-      wireObj.tag = 32;
-      wireObj.kind.IndiError.server = pre_server;
-      wireObj.kind.IndiError.port = pre_port;
-      wireObj.kind.IndiError.device_name = pre_device_name;
-      wireObj.kind.IndiError.message = pre_message;
-      return;
-    }
-    if (apiObj is SkotiqError_NativeError) {
-      var pre_vendor = cst_encode_String(apiObj.vendor);
-      var pre_message = cst_encode_String(apiObj.message);
-      var pre_error_code = cst_encode_i_32(apiObj.errorCode);
-      wireObj.tag = 33;
-      wireObj.kind.NativeError.vendor = pre_vendor;
-      wireObj.kind.NativeError.message = pre_message;
-      wireObj.kind.NativeError.error_code = pre_error_code;
-      return;
-    }
-    if (apiObj is SkotiqError_ComError) {
-      var pre_message = cst_encode_String(apiObj.message);
-      var pre_hresult = cst_encode_u_32(apiObj.hresult);
-      wireObj.tag = 34;
-      wireObj.kind.ComError.message = pre_message;
-      wireObj.kind.ComError.hresult = pre_hresult;
-      return;
-    }
-    if (apiObj is SkotiqError_Internal) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 35;
-      wireObj.kind.Internal.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_Cancelled) {
-      wireObj.tag = 36;
-      return;
-    }
-    if (apiObj is SkotiqError_RuntimeInitFailed) {
-      var pre_field0 = cst_encode_String(apiObj.field0);
-      wireObj.tag = 37;
-      wireObj.kind.RuntimeInitFailed.field0 = pre_field0;
-      return;
-    }
-    if (apiObj is SkotiqError_ResourceExhausted) {
-      var pre_resource = cst_encode_String(apiObj.resource);
-      var pre_message = cst_encode_String(apiObj.message);
-      wireObj.tag = 38;
-      wireObj.kind.ResourceExhausted.resource = pre_resource;
-      wireObj.kind.ResourceExhausted.message = pre_message;
-      return;
-    }
+    wireObj.kind = cst_encode_error_kind(apiObj.kind);
+    wireObj.message = cst_encode_String(apiObj.message);
+    wireObj.device_id = cst_encode_opt_String(apiObj.deviceId);
+    wireObj.retryable = cst_encode_bool(apiObj.retryable);
   }
 
   @protected
@@ -8138,6 +7856,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_driver_type(DriverType raw);
 
   @protected
+  int cst_encode_error_kind(ErrorKind raw);
+
+  @protected
   int cst_encode_event_category(EventCategory raw);
 
   @protected
@@ -8166,9 +7887,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int cst_encode_pier_side(PierSide raw);
-
-  @protected
-  int cst_encode_refusal(Refusal raw);
 
   @protected
   int cst_encode_sequencer_error_kind(SequencerErrorKind raw);
@@ -8927,6 +8645,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_error_kind(ErrorKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_event_category(EventCategory self, SseSerializer serializer);
 
   @protected
@@ -9642,9 +9363,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     (String, int) self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_refusal(Refusal self, SseSerializer serializer);
 
   @protected
   void sse_encode_retained_capture_info(
@@ -23704,296 +23422,16 @@ final class wire_cst_sequencer_state extends ffi.Struct {
   external bool held_by_action;
 }
 
-final class wire_cst_SkotiqError_DeviceNotFound extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_ConnectionFailed extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
-}
-
-final class wire_cst_SkotiqError_AlreadyConnected extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_NotConnected extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_DeviceDisconnected extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
-}
-
-final class wire_cst_SkotiqError_HardwareError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-
-  external ffi.Pointer<ffi.Int32> error_code;
-}
-
-final class wire_cst_SkotiqError_CommunicationError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-}
-
-final class wire_cst_SkotiqError_Timeout extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_DeviceTimeout extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> operation;
-
-  @ffi.Double()
-  external double timeout_secs;
-}
-
-final class wire_cst_SkotiqError_ConnectionTimeout extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  @ffi.Double()
-  external double timeout_secs;
-}
-
-final class wire_cst_SkotiqError_InvalidParameter extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_InvalidInput extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_InvalidDeviceId extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
-}
-
-final class wire_cst_SkotiqError_ParameterOutOfRange extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> param_name;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> value;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> min;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> max;
-}
-
-final class wire_cst_SkotiqError_OperationFailed extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_NotSupported extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> operation;
-}
-
-final class wire_cst_SkotiqError_DeviceBusy extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> current_operation;
-}
-
-final class wire_cst_SkotiqError_Refused extends ffi.Struct {
+final class wire_cst_skotiq_error extends ffi.Struct {
   @ffi.Int32()
   external int kind;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-}
 
-final class wire_cst_SkotiqError_RunStillPaused extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> paused_by;
-}
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
 
-final class wire_cst_SkotiqError_InvalidState extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_ImageError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_CameraError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_ExposureFailed extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
-}
-
-final class wire_cst_SkotiqError_DownloadFailed extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
-}
-
-final class wire_cst_SkotiqError_IoError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_SerializationError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_PlateSolveError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_SequenceError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_AscomError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> prog_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-
-  @ffi.Int32()
-  external int error_code;
-}
-
-final class wire_cst_SkotiqError_AlpacaError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> base_url;
-
-  @ffi.Uint32()
-  external int device_number;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-
-  @ffi.Int32()
-  external int error_code;
-}
-
-final class wire_cst_SkotiqError_IndiError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> server;
-
-  @ffi.Uint16()
-  external int port;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_name;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-}
-
-final class wire_cst_SkotiqError_NativeError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> vendor;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-
-  @ffi.Int32()
-  external int error_code;
-}
-
-final class wire_cst_SkotiqError_ComError extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-
-  @ffi.Uint32()
-  external int hresult;
-}
-
-final class wire_cst_SkotiqError_Internal extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_RuntimeInitFailed extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> field0;
-}
-
-final class wire_cst_SkotiqError_ResourceExhausted extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> resource;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
-}
-
-final class SkotiqErrorKind extends ffi.Union {
-  external wire_cst_SkotiqError_DeviceNotFound DeviceNotFound;
-
-  external wire_cst_SkotiqError_ConnectionFailed ConnectionFailed;
-
-  external wire_cst_SkotiqError_AlreadyConnected AlreadyConnected;
-
-  external wire_cst_SkotiqError_NotConnected NotConnected;
-
-  external wire_cst_SkotiqError_DeviceDisconnected DeviceDisconnected;
-
-  external wire_cst_SkotiqError_HardwareError HardwareError;
-
-  external wire_cst_SkotiqError_CommunicationError CommunicationError;
-
-  external wire_cst_SkotiqError_Timeout Timeout;
-
-  external wire_cst_SkotiqError_DeviceTimeout DeviceTimeout;
-
-  external wire_cst_SkotiqError_ConnectionTimeout ConnectionTimeout;
-
-  external wire_cst_SkotiqError_InvalidParameter InvalidParameter;
-
-  external wire_cst_SkotiqError_InvalidInput InvalidInput;
-
-  external wire_cst_SkotiqError_InvalidDeviceId InvalidDeviceId;
-
-  external wire_cst_SkotiqError_ParameterOutOfRange ParameterOutOfRange;
-
-  external wire_cst_SkotiqError_OperationFailed OperationFailed;
-
-  external wire_cst_SkotiqError_NotSupported NotSupported;
-
-  external wire_cst_SkotiqError_DeviceBusy DeviceBusy;
-
-  external wire_cst_SkotiqError_Refused Refused;
-
-  external wire_cst_SkotiqError_RunStillPaused RunStillPaused;
-
-  external wire_cst_SkotiqError_InvalidState InvalidState;
-
-  external wire_cst_SkotiqError_ImageError ImageError;
-
-  external wire_cst_SkotiqError_CameraError CameraError;
-
-  external wire_cst_SkotiqError_ExposureFailed ExposureFailed;
-
-  external wire_cst_SkotiqError_DownloadFailed DownloadFailed;
-
-  external wire_cst_SkotiqError_IoError IoError;
-
-  external wire_cst_SkotiqError_SerializationError SerializationError;
-
-  external wire_cst_SkotiqError_PlateSolveError PlateSolveError;
-
-  external wire_cst_SkotiqError_SequenceError SequenceError;
-
-  external wire_cst_SkotiqError_AscomError AscomError;
-
-  external wire_cst_SkotiqError_AlpacaError AlpacaError;
-
-  external wire_cst_SkotiqError_IndiError IndiError;
-
-  external wire_cst_SkotiqError_NativeError NativeError;
-
-  external wire_cst_SkotiqError_ComError ComError;
-
-  external wire_cst_SkotiqError_Internal Internal;
-
-  external wire_cst_SkotiqError_RuntimeInitFailed RuntimeInitFailed;
-
-  external wire_cst_SkotiqError_ResourceExhausted ResourceExhausted;
-}
-
-final class wire_cst_skotiq_error extends ffi.Struct {
-  @ffi.Int32()
-  external int tag;
-
-  external SkotiqErrorKind kind;
+  @ffi.Bool()
+  external bool retryable;
 }
 
 final class wire_cst_skotiq_event extends ffi.Struct {

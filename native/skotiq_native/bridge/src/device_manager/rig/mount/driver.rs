@@ -196,11 +196,11 @@ impl Mount for DriverMount {
         match slew {
             Ok(Ok(())) => Ok(()),
             Ok(Err(e)) => Err(Self::or_unsupported(e, self.protocol.no_alt_az_slew)),
-            Err(_) => Err(DeviceOpError::from(SkotiqError::DeviceTimeout {
-                device_id: self.device_id.clone(),
-                operation: "slew_to_alt_az".to_string(),
-                timeout_secs: Timeouts::long_slew().as_secs_f64(),
-            })),
+            Err(_) => Err(DeviceOpError::from(SkotiqError::device_timeout(
+                self.device_id.clone(),
+                "slew_to_alt_az",
+                Timeouts::long_slew().as_secs_f64(),
+            ))),
         }
         .map_err(|e| {
             tracing::error!("mount_slew_alt_az {} error: {}", self.protocol.name, e);

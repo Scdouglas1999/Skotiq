@@ -129,7 +129,7 @@ where
         // answer is checked under the same lock used to choose a replacement.
         let wait = tokio::time::timeout_at(deadline, answer.wait_for(Option::is_some)).await;
         if let Ok(Err(error)) = wait {
-            return Err(SkotiqError::OperationFailed(format!(
+            return Err(SkotiqError::operation_failed(format!(
                 "Plate-solve result channel closed for {}: {error}",
                 frame.key
             )));
@@ -144,7 +144,7 @@ where
             "Plate solve ({label}): using the shared answer for {}",
             frame.key
         );
-        return outcome.clone().map_err(SkotiqError::OperationFailed);
+        return outcome.clone().map_err(SkotiqError::operation_failed);
     }
     let result = solve().await;
     frame

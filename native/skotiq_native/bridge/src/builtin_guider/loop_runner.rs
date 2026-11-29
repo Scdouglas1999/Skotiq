@@ -34,7 +34,7 @@ pub(crate) async fn ensure_connected() -> Result<(), SkotiqError> {
     if connected {
         Ok(())
     } else {
-        Err(SkotiqError::NotConnected(
+        Err(SkotiqError::not_connected(
             "Built-in multi-star guider".to_string(),
         ))
     }
@@ -103,13 +103,13 @@ pub(crate) async fn resolve_devices() -> Result<(String, String), SkotiqError> {
         imaging_camera.as_deref(),
         &connected_cameras,
     )
-    .map_err(SkotiqError::OperationFailed)?;
+    .map_err(SkotiqError::operation_failed)?;
 
     let Some(mount_id) = get_device_manager()
         .rig_device(RigRole::GuiderMount, None)
         .await
     else {
-        return Err(SkotiqError::OperationFailed(
+        return Err(SkotiqError::operation_failed(
             "Built-in guider requires a connected mount in the active profile".to_string(),
         ));
     };
@@ -119,13 +119,13 @@ pub(crate) async fn resolve_devices() -> Result<(String, String), SkotiqError> {
         .is_device_connected(DeviceType::Camera, &camera_id)
         .await
     {
-        return Err(SkotiqError::NotConnected(camera_id));
+        return Err(SkotiqError::not_connected(camera_id));
     }
     if !device_manager
         .is_device_connected(DeviceType::Mount, &mount_id)
         .await
     {
-        return Err(SkotiqError::NotConnected(mount_id));
+        return Err(SkotiqError::not_connected(mount_id));
     }
 
     Ok((camera_id, mount_id))
@@ -144,7 +144,7 @@ pub(crate) async fn resolve_unbinned_guide_pixel_scale(
     camera_id: &str,
 ) -> Result<f64, SkotiqError> {
     let profile = get_state().get_profile().await.ok_or_else(|| {
-        SkotiqError::OperationFailed(
+        SkotiqError::operation_failed(
             "Built-in guider requires an active equipment profile".to_string(),
         )
     })?;
@@ -158,7 +158,7 @@ pub(crate) async fn resolve_unbinned_guide_pixel_scale(
         || !camera_status.pixel_size_y.is_finite()
         || camera_status.pixel_size_y <= 0.0
     {
-        return Err(SkotiqError::OperationFailed(format!(
+        return Err(SkotiqError::operation_failed(format!(
             "Built-in guider requires positive camera pixel dimensions \
              (pixel_size_x_um={}, pixel_size_y_um={})",
             camera_status.pixel_size_x, camera_status.pixel_size_y
@@ -167,7 +167,7 @@ pub(crate) async fn resolve_unbinned_guide_pixel_scale(
     let pixel_size_um = (camera_status.pixel_size_x + camera_status.pixel_size_y) / 2.0;
 
     guide_pixel_scale_arcsec(pixel_size_um, focal_length_mm, 1).ok_or_else(|| {
-        SkotiqError::OperationFailed(format!(
+        SkotiqError::operation_failed(format!(
             "Built-in guider requires positive guide focal length and camera pixel size \
              (focal_length_mm={}, pixel_size_x_um={}, pixel_size_y_um={})",
             focal_length_mm, camera_status.pixel_size_x, camera_status.pixel_size_y
@@ -184,7 +184,7 @@ pub(crate) async fn capture_guide_frame() -> Result<GuideFrame, SkotiqError> {
             .unbinned_pixel_scale
             .and_then(|scale| binned_guide_pixel_scale(scale, guard.config.binning))
             .ok_or_else(|| {
-                SkotiqError::OperationFailed(
+                SkotiqError::operation_failed(
                     "Built-in guider has no valid guide-camera pixel scale".to_string(),
                 )
             })?;
@@ -223,7 +223,7 @@ pub(crate) async fn capture_guide_frame() -> Result<GuideFrame, SkotiqError> {
         }
         if Instant::now() >= capture_deadline {
             let _ = device_manager.camera_abort_exposure(&camera_id).await;
-            return Err(SkotiqError::OperationFailed(format!(
+            return Err(SkotiqError::operation_failed(format!(
                 "Guide exposure on {} did not complete within {:.0}s",
                 camera_id,
                 config.exposure_secs + 30.0
@@ -289,7 +289,7 @@ pub(crate) async fn ensure_frame_available() -> Result<GuideFrame, SkotiqError> 
     };
     match decision {
         Decision::Stored(frame) => Ok(frame),
-        Decision::Busy => Err(SkotiqError::OperationFailed(
+        Decision::Busy => Err(SkotiqError::operation_failed(
             "No guide frame available yet; waiting for the guider exposure".to_string(),
         )),
         Decision::Capture => {
@@ -502,7 +502,7 @@ pub(crate) async fn run_guiding_loop(
         let selected = choose_lock_star(&frame.stars, current_lock, None)
             .or_else(|| frame.stars.first())
             .cloned()
-            .ok_or_else(|| SkotiqError::OperationFailed("No guide stars detected".to_string()))?;
+            .ok_or_else(|| SkotiqError::operation_failed("No guide stars detected".to_string()))?;
 
         let offset = {
             let mut guard = controller.write().await;
@@ -536,7 +536,7 @@ pub(crate) async fn run_guiding_loop(
                         .publish_guiding_event(GuidingEvent::LostStar, EventSeverity::Warning);
                     continue;
                 }
-                return Err(SkotiqError::OperationFailed(
+                return Err(SkotiqError::operation_failed(
                     "Unable to match guide stars".to_string(),
                 ));
             };
@@ -552,7 +552,7 @@ pub(crate) async fn run_guiding_loop(
             }
             let offset_arcsec =
                 guide_offset_arcsec(offset, frame.pixel_scale_arcsec).ok_or_else(|| {
-                    SkotiqError::OperationFailed(
+                    SkotiqError::operation_failed(
                         "Built-in guider has no valid guide-camera pixel scale".to_string(),
                     )
                 })?;

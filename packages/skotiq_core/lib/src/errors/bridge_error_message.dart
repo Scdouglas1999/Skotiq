@@ -1,11 +1,9 @@
-/// The bridge's error union read once, as the core [SkotiqError].
+/// The bridge's error read once, as the core [SkotiqError].
 ///
-/// `SkotiqError` from the bridge is a flutter_rust_bridge freezed union, so
-/// its `toString()` is the debug rendering — `SkotiqError.connectionFailed(
-/// deviceId: localhost:11111, reason: …)`. Interpolating that into a status
-/// line or a snackbar ships the Dart class name, the variant name and the
-/// field names as product copy. [skotiqErrorFromBridge] is the one switch over
-/// the union: a new Rust variant lands here and nowhere else in Dart.
+/// The bridge error carries a kind, the device it concerns, whether a retry
+/// can help and the driver's or operation's own words. Its `toString()` is a
+/// debug rendering; [skotiqErrorFromBridge] is the one switch over the kind:
+/// a new Rust kind lands here and nowhere else in Dart.
 ///
 /// UI packages reach this through `package:skotiq_core`; the bridge stays
 /// an implementation detail of the backend layer (architecture §1).
@@ -29,7 +27,6 @@ SkotiqError skotiqErrorFromBridge(bridge.SkotiqError error) {
     shouldReconnect: core.shouldReconnect,
     isTimeout: core.isTimeout,
     deviceId: core.deviceId,
-    errorCode: core.errorCode,
     reason: core.reason,
   );
 }
@@ -43,416 +40,232 @@ String bridgeErrorSentence(bridge.SkotiqError error) =>
 /// remote client ([sentence]) and the one this app shows ([shown]).
 typedef _BridgeErrorTexts = ({SkotiqError core, String sentence, String shown});
 
-/// The one table over the bridge's error union: each variant as the core
-/// error and the sentence it is told in. A rewording lands here.
+/// The one table over the bridge's error kinds: each kind as the core error
+/// and the sentence it is told in. A rewording lands here.
 _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
+  final bridge.SkotiqError(:kind, :message, :retryable) = error;
+  final deviceId = error.deviceId ?? '';
   _BridgeErrorTexts told(SkotiqError core, String sentence) =>
       (core: core, sentence: sentence, shown: sentence);
-  // A variant whose published sentence is only the driver's payload (often a
-  // bare token: "slew", "set_simulation_mode(true)") is shown with the words
-  // that say what failed: [shown], or the technical message.
+  // A kind whose published sentence is only the driver's payload (often a
+  // bare token: "slew") is shown with the words that say what failed:
+  // [shown], or the technical message.
   _BridgeErrorTexts payloadOnly(
     SkotiqError core,
     String sentence, {
     String? shown,
   }) => (core: core, sentence: sentence, shown: shown ?? core.message);
-  // A variant whose payload is the driver's own sentence is shown as
-  // published unless the driver gave none.
-  _BridgeErrorTexts driverSentence(
-    SkotiqError core,
-    String sentence, {
-    required String payload,
-    String? shown,
-  }) => payload.trim().isEmpty
-      ? payloadOnly(core, sentence, shown: shown)
-      : told(core, sentence);
-  // `deviceId` is empty on the arms where the driver did not scope the
-  // failure to one device; appending "(device )" there would be noise.
-  String scoped(String sentence, String deviceId) =>
+  // A kind whose payload is the driver's own sentence is shown as published
+  // unless the driver gave none.
+  _BridgeErrorTexts driverSentence(SkotiqError core, {String? shown}) =>
+      message.trim().isEmpty
+      ? payloadOnly(core, message, shown: shown)
+      : told(core, message);
+  // `deviceId` is empty where the driver did not scope the failure to one
+  // device; appending "(device )" there would be noise.
+  String scoped(String sentence) =>
       deviceId.isEmpty ? sentence : '$sentence (device $deviceId)';
+  SkotiqError core(
+    BackendErrorCategory category,
+    String text, {
+    bool shouldReconnect = false,
+    bool isTimeout = false,
+    bool withDevice = false,
+    String? reason,
+  }) => SkotiqError(
+    category: category,
+    message: text,
+    isRecoverable: retryable,
+    shouldReconnect: shouldReconnect,
+    isTimeout: isTimeout,
+    deviceId: withDevice ? error.deviceId : null,
+    reason: reason,
+  );
   const connection = BackendErrorCategory.connection;
   const validation = BackendErrorCategory.validation;
   const imaging = BackendErrorCategory.imaging;
-  const io = BackendErrorCategory.io;
-  const driver = BackendErrorCategory.driver;
   const system = BackendErrorCategory.system;
-  SkotiqError timedOut(String operation, String? deviceId, double? secs) =>
-      SkotiqError(
-        category: BackendErrorCategory.timeout,
-        message:
-            'Operation timed out: $operation'
-            '${secs != null ? ' after ${secs.toStringAsFixed(1)}s' : ''}',
-        isRecoverable: true,
-        isTimeout: true,
-        deviceId: deviceId,
-        reason: deviceId == null ? operation : null,
-      );
-  const canceled = SkotiqError(
-    category: system,
-    message: 'Operation cancelled',
-  );
-  return error.when(
-    deviceNotFound: (deviceId) => told(
-      SkotiqError(
-        category: connection,
-        message: 'Device not found: $deviceId',
-        deviceId: deviceId,
-        reason: "Device '$deviceId' was not found",
+  const io = BackendErrorCategory.io;
+  const busy = BackendErrorCategory.busy;
+  SkotiqError failed() =>
+      core(system, 'Operation failed: $message', reason: message);
+  SkotiqError canceled() => core(system, 'Operation cancelled');
+  return switch (kind) {
+    bridge.ErrorKind.deviceNotFound => told(
+      core(
+        connection,
+        'Device not found: $message',
+        withDevice: true,
+        reason: "Device '$message' was not found",
       ),
-      'Device not found: $deviceId',
+      'Device not found: $message',
     ),
-    connectionFailed: (deviceId, reason) => told(
-      SkotiqError(
-        category: connection,
-        message: 'Device connection failed: $deviceId - $reason',
-        isRecoverable: true,
+    bridge.ErrorKind.connectionFailed => told(
+      core(
+        connection,
+        'Device connection failed: $deviceId - $message',
         shouldReconnect: true,
-        deviceId: deviceId,
-        reason: reason,
+        withDevice: true,
+        reason: message,
       ),
-      'Could not connect to $deviceId: $reason',
+      'Could not connect to $deviceId: $message',
     ),
-    alreadyConnected: (deviceId) => told(
-      SkotiqError(
-        category: connection,
-        message: 'Device already connected: $deviceId',
-        deviceId: deviceId,
-        reason: "'$deviceId' is already connected",
-      ),
-      'Device already connected: $deviceId',
-    ),
-    notConnected: (deviceId) => told(
-      SkotiqError(
-        category: connection,
-        message: 'Device not connected: $deviceId',
+    bridge.ErrorKind.notConnected => told(
+      core(
+        connection,
+        'Device not connected: $message',
         shouldReconnect: true,
-        deviceId: deviceId,
-        reason: "'$deviceId' is not connected",
+        withDevice: true,
+        reason: "'$message' is not connected",
       ),
-      'Device not connected: $deviceId',
+      'Device not connected: $message',
     ),
-    deviceDisconnected: (deviceId, reason) => told(
-      SkotiqError(
-        category: connection,
-        message: 'Device disconnected unexpectedly: $deviceId - $reason',
-        isRecoverable: true,
+    bridge.ErrorKind.disconnected => told(
+      core(
+        connection,
+        'Device disconnected unexpectedly: $deviceId - $message',
         shouldReconnect: true,
-        deviceId: deviceId,
-        reason: reason,
+        withDevice: true,
+        reason: message,
       ),
-      'Device $deviceId disconnected: $reason',
+      'Device $deviceId disconnected: $message',
     ),
-    hardwareError: (deviceId, message, errorCode) => told(
-      SkotiqError(
-        category: BackendErrorCategory.hardware,
-        message: 'Hardware error: $deviceId - $message',
-        isRecoverable: true,
-        deviceId: deviceId,
-        errorCode: errorCode,
+    bridge.ErrorKind.hardware => told(
+      core(
+        BackendErrorCategory.hardware,
+        'Hardware error: $deviceId - $message',
+        withDevice: true,
         reason: message,
       ),
       'Hardware error on $deviceId: $message',
     ),
-    communicationError: (deviceId, message) => told(
-      SkotiqError(
-        category: BackendErrorCategory.hardware,
-        message: 'Communication error: $deviceId - $message',
-        isRecoverable: true,
-        shouldReconnect: true,
-        deviceId: deviceId,
-        reason: message,
-      ),
-      'Communication error with $deviceId: $message',
-    ),
-    timeout: (message) => payloadOnly(timedOut(message, null, null), message),
-    deviceTimeout: (deviceId, operation, timeoutSecs) => told(
-      timedOut(operation, deviceId, timeoutSecs),
-      '$deviceId timed out after ${timeoutSecs}s during $operation',
-    ),
-    connectionTimeout: (deviceId, timeoutSecs) => told(
-      SkotiqError(
-        category: BackendErrorCategory.timeout,
-        message:
-            'Connection timeout: $deviceId after '
-            '${timeoutSecs.toStringAsFixed(1)}s',
-        isRecoverable: true,
+    // A timeout on one device carries the whole sentence ("cam timed out
+    // after 30s during download"); a bare one only the operation.
+    bridge.ErrorKind.timeout when error.deviceId != null => told(
+      core(
+        BackendErrorCategory.timeout,
+        'Operation timed out: $message',
         isTimeout: true,
-        shouldReconnect: true,
-        deviceId: deviceId,
+        withDevice: true,
       ),
-      'Connecting to $deviceId timed out after ${timeoutSecs}s',
+      message,
     ),
-    invalidParameter: (message) => payloadOnly(
-      SkotiqError(
-        category: validation,
-        message: 'Invalid parameter: $message',
+    bridge.ErrorKind.timeout => payloadOnly(
+      core(
+        BackendErrorCategory.timeout,
+        'Operation timed out: $message',
+        isTimeout: true,
         reason: message,
       ),
       message,
     ),
-    invalidInput: (message) => payloadOnly(
-      SkotiqError(
-        category: validation,
-        message: 'Invalid input: $message',
-        reason: message,
-      ),
+    bridge.ErrorKind.invalidParameter => payloadOnly(
+      core(validation, 'Invalid parameter: $message', reason: message),
       message,
     ),
-    invalidDeviceId: (deviceId, reason) => told(
-      SkotiqError(
-        category: validation,
-        message: 'Invalid device ID: $deviceId - $reason',
-        deviceId: deviceId,
-        reason: reason,
-      ),
-      scoped(reason, deviceId),
-    ),
-    parameterOutOfRange: (paramName, value, min, max) => told(
-      SkotiqError(
-        category: validation,
-        message:
-            'Parameter out of range: $paramName = $value (valid: $min to $max)',
-      ),
-      '$paramName $value is outside the valid range $min to $max',
-    ),
-    operationFailed: (message) => driverSentence(
-      SkotiqError(
-        category: system,
-        message: 'Operation failed: $message',
-        isRecoverable: true,
-        reason: message,
-      ),
-      message,
-      payload: message,
-    ),
-    notSupported: (deviceId, operation) => payloadOnly(
-      SkotiqError(
-        category: BackendErrorCategory.unsupported,
-        message: 'Operation not supported: $operation on device $deviceId',
-        deviceId: deviceId,
-        reason: "'$deviceId' does not support $operation",
-      ),
-      scoped(operation, deviceId),
-      shown: "'$deviceId' does not support: $operation",
-    ),
-    // A refusal reads as the variant it was raised as before it had a kind.
-    refused: (kind, message) => switch (kind) {
-      bridge.Refusal.liveStackMisaligned ||
-      bridge.Refusal.liveStackOtherFilter ||
-      bridge.Refusal.liveStackUnreadable ||
-      bridge.Refusal.liveStackTooFewReferenceStars => payloadOnly(
-        SkotiqError(
-          category: imaging,
-          message: 'Image error: $message',
-          reason: message,
-        ),
-        message,
-      ),
-      bridge.Refusal.lightLeak => payloadOnly(
-        SkotiqError(
-          category: validation,
-          message: 'Invalid input: $message',
-          reason: message,
-        ),
-        message,
-      ),
-      _ => driverSentence(
-        SkotiqError(
-          category: system,
-          message: 'Operation failed: $message',
-          isRecoverable: true,
-          reason: message,
-        ),
-        message,
-        payload: message,
-      ),
-    },
-    runStillPaused: (pausedBy) => told(
-      SkotiqError(
-        category: system,
-        message: 'Operation failed: The run is still paused: $pausedBy.',
-        isRecoverable: true,
-        reason: 'The run is still paused: $pausedBy.',
-      ),
-      'The run is still paused: $pausedBy.',
-    ),
-    deviceBusy: (deviceId, currentOperation) => told(
-      SkotiqError(
-        category: BackendErrorCategory.busy,
-        message: 'Device busy: $deviceId - $currentOperation',
-        isRecoverable: true,
-        deviceId: deviceId,
-        reason: "'$deviceId' is busy with $currentOperation",
-      ),
-      '$deviceId is busy: $currentOperation',
-    ),
-    invalidState: (message) => told(
-      SkotiqError(
-        category: BackendErrorCategory.busy,
-        message: message,
-        reason: message,
-      ),
+    bridge.ErrorKind.invalidInput || bridge.ErrorKind.lightLeak => payloadOnly(
+      core(validation, 'Invalid input: $message', reason: message),
       message,
     ),
-    imageError: (message) => payloadOnly(
-      SkotiqError(
-        category: imaging,
-        message: 'Image error: $message',
+    bridge.ErrorKind.invalidDeviceId => told(
+      core(
+        validation,
+        'Invalid device ID: $deviceId - $message',
+        withDevice: true,
         reason: message,
       ),
-      message,
+      scoped(message),
     ),
-    cameraError: (message) => payloadOnly(
-      SkotiqError(
-        category: imaging,
-        message: 'Camera error: $message',
-        reason: message,
+    bridge.ErrorKind.notSupported => payloadOnly(
+      core(
+        BackendErrorCategory.unsupported,
+        'Operation not supported: $message on device $deviceId',
+        withDevice: true,
+        reason: "'$deviceId' does not support $message",
       ),
+      scoped(message),
+      shown: "'$deviceId' does not support: $message",
+    ),
+    bridge.ErrorKind.busy => told(
+      core(
+        busy,
+        'Device busy: $deviceId - $message',
+        withDevice: true,
+        reason: "'$deviceId' is busy with $message",
+      ),
+      '$deviceId is busy: $message',
+    ),
+    bridge.ErrorKind.invalidState => told(
+      core(busy, message, reason: message),
       message,
     ),
-    noImageAvailable: () => told(
-      const SkotiqError(category: imaging, message: 'No image available'),
+    bridge.ErrorKind.runStillPaused => told(
+      core(
+        system,
+        'Operation failed: The run is still paused: $message.',
+        reason: 'The run is still paused: $message.',
+      ),
+      'The run is still paused: $message.',
+    ),
+    bridge.ErrorKind.image => payloadOnly(
+      core(imaging, 'Image error: $message', reason: message),
+      message,
+    ),
+    bridge.ErrorKind.liveStackMisaligned ||
+    bridge.ErrorKind.liveStackOtherFilter ||
+    bridge.ErrorKind.liveStackUnreadable ||
+    bridge.ErrorKind.liveStackTooFewReferenceStars => payloadOnly(
+      core(imaging, 'Image error: $message', reason: message),
+      message,
+    ),
+    bridge.ErrorKind.noImageAvailable => told(
+      core(imaging, 'No image available'),
       'No image is available yet — capture an exposure first',
     ),
-    exposureCancelled: () => told(canceled, 'Exposure canceled'),
-    exposureFailed: (cameraId, reason) => driverSentence(
-      SkotiqError(
-        category: imaging,
-        message: 'Exposure failed: $cameraId - $reason',
-        deviceId: cameraId,
-        reason: reason,
-      ),
-      reason,
-      payload: reason,
-      shown: "Exposure failed on '$cameraId'",
-    ),
-    downloadFailed: (cameraId, reason) => told(
-      SkotiqError(
-        category: imaging,
-        message: 'Image download failed: $cameraId - $reason',
-        deviceId: cameraId,
-        reason: reason,
-      ),
-      'Image download failed: $cameraId - $reason',
-    ),
-    ioError: (message) => payloadOnly(
-      SkotiqError(
-        category: io,
-        message: 'I/O error: $message',
+    bridge.ErrorKind.exposureCancelled => told(canceled(), 'Exposure canceled'),
+    bridge.ErrorKind.exposureFailed => driverSentence(
+      core(
+        imaging,
+        'Exposure failed: $deviceId - $message',
+        withDevice: true,
         reason: message,
       ),
+      shown: "Exposure failed on '$deviceId'",
+    ),
+    bridge.ErrorKind.io => payloadOnly(
+      core(io, 'I/O error: $message', reason: message),
       message,
     ),
-    serializationError: (message) => payloadOnly(
-      SkotiqError(
-        category: io,
-        message: 'Serialization error: $message',
-        reason: message,
-      ),
+    bridge.ErrorKind.serialization => payloadOnly(
+      core(io, 'Serialization error: $message', reason: message),
       message,
     ),
-    plateSolveError: (message) => payloadOnly(
-      SkotiqError(
-        category: io,
-        message: 'Plate solve failed: $message',
-        reason: message,
-      ),
+    bridge.ErrorKind.internal => payloadOnly(
+      core(system, 'Internal error: $message', reason: message),
       message,
     ),
-    sequenceError: (message) => payloadOnly(
-      SkotiqError(
-        category: BackendErrorCategory.sequence,
-        message: 'Sequence error: $message',
-        reason: message,
-      ),
+    bridge.ErrorKind.cancelled => told(canceled(), 'Operation canceled'),
+    bridge.ErrorKind.runtimeInitFailed => payloadOnly(
+      core(system, 'Runtime initialization failed: $message', reason: message),
       message,
     ),
-    ascomError: (progId, message, errorCode) => told(
-      SkotiqError(
-        category: driver,
-        message: 'ASCOM error: $progId - $message (code: $errorCode)',
-        errorCode: errorCode,
-        reason: message,
-      ),
-      'ASCOM driver $progId reported: $message (code $errorCode)',
-    ),
-    alpacaError: (baseUrl, deviceNumber, message, errorCode) => told(
-      SkotiqError(
-        category: driver,
-        message:
-            'Alpaca error: $baseUrl device $deviceNumber - $message '
-            '(code: $errorCode)',
-        errorCode: errorCode,
-        reason: message,
-      ),
-
-      'Alpaca device $deviceNumber at $baseUrl reported: $message (code $errorCode)',
-    ),
-    indiError: (server, port, deviceName, message) => told(
-      SkotiqError(
-        category: driver,
-        message: 'INDI error: $server:$port device $deviceName - $message',
-        reason: message,
-      ),
-      'INDI device $deviceName on $server:$port reported: $message',
-    ),
-    nativeError: (vendor, message, errorCode) => told(
-      SkotiqError(
-        category: driver,
-        message: 'Native SDK error: $vendor - $message (code: $errorCode)',
-        errorCode: errorCode,
-        reason: message,
-      ),
-      '$vendor SDK reported: $message (code $errorCode)',
-    ),
-    comError: (message, hresult) => told(
-      SkotiqError(
-        category: driver,
-        message:
-            'COM error: $message '
-            '(HRESULT: 0x${hresult.toRadixString(16).padLeft(8, '0')})',
-        errorCode: hresult,
-        shouldReconnect: true,
-        reason: message,
-      ),
-
-      'Windows COM call failed: $message (HRESULT 0x${hresult.toUnsigned(32).toRadixString(16)})',
-    ),
-    internal: (message) => payloadOnly(
-      SkotiqError(
-        category: system,
-        message: 'Internal error: $message',
-        reason: message,
-      ),
-      message,
-    ),
-    cancelled: () => told(canceled, 'Operation canceled'),
-    runtimeInitFailed: (message) => payloadOnly(
-      SkotiqError(
-        category: system,
-        message: 'Runtime initialization failed: $message',
-        reason: message,
-      ),
-      message,
-    ),
-    resourceExhausted: (resource, message) => told(
-      SkotiqError(
-        category: system,
-        message: 'Resource exhausted: $resource - $message',
-        isRecoverable: true,
-        reason: message,
-      ),
-      '$resource exhausted: $message',
-    ),
-  );
+    bridge.ErrorKind.operationFailed ||
+    bridge.ErrorKind.noLockPosition ||
+    bridge.ErrorKind.noStarSelected ||
+    bridge.ErrorKind.noGuideStarFound ||
+    bridge.ErrorKind.executorNotIdle ||
+    bridge.ErrorKind.noSequenceLoaded ||
+    bridge.ErrorKind.runHeldByAction ||
+    bridge.ErrorKind.depthLockNoSuchGoal ||
+    bridge.ErrorKind.depthLockStaleRevision ||
+    bridge.ErrorKind.depthLockUnavailable => driverSentence(failed()),
+  };
 }
 
 /// The authored text inside a bridge `SkotiqError` ([SkotiqError.reason]).
 ///
-/// Returns null when [error] is not a bridge error, and when the matched
-/// variant's payload is only an identifier or a number (`cancelled`,
-/// `parameterOutOfRange`, the device timeouts, …) — those carry their meaning
-/// in values the caller must keep, so the caller renders them itself rather
-/// than receiving a sentence with the numbers dropped.
+/// Returns null when [error] is not a bridge error, and for the kinds that
+/// carry no sentence of their own (`cancelled`, `noImageAvailable`, a device
+/// timeout): the caller renders those itself.
 String? bridgeErrorMessage(Object error) =>
     error is bridge.SkotiqError ? skotiqErrorFromBridge(error).reason : null;

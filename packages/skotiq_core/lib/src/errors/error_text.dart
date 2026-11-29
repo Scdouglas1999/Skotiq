@@ -1,7 +1,7 @@
 /// The one place an error becomes text a person reads.
 ///
 /// Three kinds of thing reach the UI as "an error": a typed error (the bridge
-/// union, [SkotiqError], [ServerError]), a Dart exception, and a string that
+/// error, [SkotiqError], [ServerError]), a Dart exception, and a string that
 /// crossed a process boundary (a native error, a remote API body). Each used
 /// to be cleaned up where it was shown, by a different rule every time, so the
 /// same failure read differently on two screens and `Exception:` prefixes,
@@ -11,9 +11,6 @@
 ///   authored message in it.
 /// - [describeError] adds what the operator can do about it.
 /// - [failureText] puts the sentence after the action that failed.
-///
-/// When the native side sends typed errors, [_typedMessage] and
-/// [_knownFailures] are the two things that change; no screen does.
 library;
 
 import 'dart:async';
@@ -180,20 +177,21 @@ final RegExp _classPrefix = RegExp(
 );
 
 /// `AnyhowException(text)`, `PanicException(text)`: the bridge's wrappers
-/// around a native error string. And the bridge union's debug rendering,
-/// `SkotiqError.operationFailed(field0: text)`, which is what a typed error
-/// looks like after something has turned it into a string.
+/// around a native error string. And a freezed union's debug rendering,
+/// `Event.failed(field0: text)`, which is what a typed value looks like after
+/// something has turned it into a string.
 final RegExp _wrapper = RegExp(
   r'^(?:(?:AnyhowException|PanicException|FrbException)\(|'
   r'[A-Za-z_]\w*\.\w+\((?:.*?\b(?:field0|reason|message): )?)(.*)\)$',
   dotAll: true,
 );
 
-/// The bridge union's debug rendering after the words of whoever caught it:
-/// `Failed to start: SkotiqError.operationFailed(field0: text)`, or
-/// `SkotiqError.refused(kind: Refusal.x, message: text)`.
-final RegExp _prefixedBridgeUnion = RegExp(
-  r'^(.+?: )SkotiqError\.(?:\w+\(field0|refused\(kind: [\w.]+, message): (.*)\)$',
+/// The bridge error's debug rendering after the words of whoever caught it:
+/// `Failed to start: SkotiqError(operationFailed): text`, and the older
+/// `Failed to start: SkotiqError.operationFailed(field0: text)` that text
+/// saved by earlier releases holds.
+final RegExp _prefixedBridgeError = RegExp(
+  r'^(.+?: )SkotiqError(?:\(\w+\): (.*)|\.(?:\w+\(field0|refused\(kind: [\w.]+, message): (.*)\))$',
   dotAll: true,
 );
 
@@ -217,9 +215,10 @@ String _clean(String text) {
       out = wrapped.group(1)!.trim();
       continue;
     }
-    final prefixed = _prefixedBridgeUnion.firstMatch(out);
+    final prefixed = _prefixedBridgeError.firstMatch(out);
     if (prefixed != null) {
-      out = '${prefixed.group(1)}${prefixed.group(2)!.trim()}';
+      final text = prefixed.group(2) ?? prefixed.group(3)!;
+      out = '${prefixed.group(1)}${text.trim()}';
       continue;
     }
     // A class name with nothing after it ("Exception:") is an empty message.

@@ -109,7 +109,13 @@ async fn a_registered_accessory_that_is_not_connected_answers_not_connected() {
     manager.unregister_device(id).await;
 
     assert!(
-        matches!(answer, Err(SkotiqError::NotConnected(_))),
+        matches!(
+            answer,
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::NotConnected,
+                ..
+            })
+        ),
         "got {answer:?}"
     );
 }
@@ -125,7 +131,13 @@ async fn an_unregistered_camera_or_mount_is_not_found() {
     ] {
         let answer = get_device_capabilities(id).await;
         assert!(
-            matches!(answer, Err(SkotiqError::DeviceNotFound(_))),
+            matches!(
+                answer,
+                Err(SkotiqError {
+                    kind: crate::error::ErrorKind::DeviceNotFound,
+                    ..
+                })
+            ),
             "{id}: got {answer:?}"
         );
     }

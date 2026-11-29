@@ -46,8 +46,9 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
         'sequencerEndActionHold',
         () => bridge.apiSequencerEndActionHold(holder: holder),
       );
-    } on bridge.SkotiqError_RunStillPaused catch (e) {
-      throw RunStillPaused(e.pausedBy);
+    } on bridge.SkotiqError catch (e) {
+      if (e.kind != bridge.ErrorKind.runStillPaused) rethrow;
+      throw RunStillPaused(e.message);
     }
   }
 

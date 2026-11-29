@@ -14,7 +14,12 @@ fn validation_rejection_becomes_exposure_failed() {
     );
 
     match err {
-        SkotiqError::ExposureFailed { camera_id, reason } => {
+        SkotiqError {
+            kind: crate::error::ErrorKind::ExposureFailed,
+            device_id: Some(camera_id),
+            message: reason,
+            ..
+        } => {
             assert_eq!(camera_id, "native:zwo:0");
             // The actionable reason must survive intact — it is what the
             // operator reads to know what to change.
@@ -38,7 +43,11 @@ fn driver_faults_stay_operation_failed() {
         "Image validation failed: something",
     ] {
         match classify_exposure_failure("native:zwo:0", DeviceError::from(raw)) {
-            SkotiqError::OperationFailed(msg) => assert_eq!(msg, raw),
+            SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                message: msg,
+                ..
+            } => assert_eq!(msg, raw),
             other => panic!("expected OperationFailed for {raw:?}, got {other:?}"),
         }
     }
@@ -52,7 +61,12 @@ fn empty_validation_reason_still_classifies() {
         "ascom:ASCOM.Simulator.Camera",
         DeviceError::InvalidFrame(String::new()),
     ) {
-        SkotiqError::ExposureFailed { camera_id, reason } => {
+        SkotiqError {
+            kind: crate::error::ErrorKind::ExposureFailed,
+            device_id: Some(camera_id),
+            message: reason,
+            ..
+        } => {
             assert_eq!(camera_id, "ascom:ASCOM.Simulator.Camera");
             assert!(reason.is_empty());
         }
@@ -70,14 +84,20 @@ fn a_lost_camera_is_not_connected() {
     };
     assert!(matches!(
         classify_exposure_failure("sim_camera_1", lost),
-        SkotiqError::NotConnected(id) if id == "sim_camera_1"
+        SkotiqError { kind: crate::error::ErrorKind::NotConnected, message: id, .. } if id == "sim_camera_1"
     ));
     assert!(matches!(
         classify_exposure_failure("sim_camera_1", DeviceError::Timeout("download".to_string())),
-        SkotiqError::Timeout(_)
+        SkotiqError {
+            kind: crate::error::ErrorKind::Timeout,
+            ..
+        }
     ));
     assert!(matches!(
         classify_exposure_failure("sim_camera_1", DeviceError::unsupported("no subframes")),
-        SkotiqError::NotSupported { .. }
+        SkotiqError {
+            kind: crate::error::ErrorKind::NotSupported,
+            ..
+        }
     ));
 }

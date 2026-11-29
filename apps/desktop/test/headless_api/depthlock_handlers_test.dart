@@ -93,18 +93,20 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
   final List<String> ingested = [];
   var _generated = 0;
 
-  Never _missing(String goalId) => throw bridge.SkotiqError.refused(
-    kind: bridge.Refusal.depthLockNoSuchGoal,
+  Never _missing(String goalId) => throw bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockNoSuchGoal,
     message: 'DepthLock goal $goalId does not exist',
+    retryable: true,
   );
 
   DepthLockGoal _require(String goalId, int expectedRevision) {
     final goal = goals[goalId];
     if (goal == null) _missing(goalId);
     if (goal.revision != expectedRevision) {
-      throw bridge.SkotiqError.refused(
-        kind: bridge.Refusal.depthLockStaleRevision,
+      throw bridge.SkotiqError(
+        kind: bridge.ErrorKind.depthLockStaleRevision,
         message: 'stale revision for DepthLock goal $goalId',
+        retryable: true,
       );
     }
     return goal;
@@ -155,8 +157,10 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
     String? goalId,
   }) async {
     if (definition.automaticCompletion && !definition.enabled) {
-      throw bridge.SkotiqError.operationFailed(
-        'automaticCompletion requires enabled',
+      throw bridge.SkotiqError(
+        kind: bridge.ErrorKind.operationFailed,
+        message: 'automaticCompletion requires enabled',
+        retryable: true,
       );
     }
     final id = goalId ?? 'goal-${++_generated}';
@@ -263,7 +267,11 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
     DepthLockMeasurement measurement,
   ) async {
     if (measurement.scaleArcsec <= 0) {
-      throw bridge.SkotiqError.operationFailed('scaleArcsec must be positive');
+      throw bridge.SkotiqError(
+        kind: bridge.ErrorKind.operationFailed,
+        message: 'scaleArcsec must be positive',
+        retryable: true,
+      );
     }
     return 2400;
   }
@@ -296,8 +304,10 @@ class _FakeDepthLockBackend extends DisconnectedBackend {
       pixelScaleArcsec: pixelScaleArcsec,
     );
     if (referencePath.endsWith('unsolved.fits') && pixelScaleArcsec == null) {
-      throw bridge.SkotiqError.operationFailed(
-        '$referencePath carries no undistorted TAN solution',
+      throw bridge.SkotiqError(
+        kind: bridge.ErrorKind.operationFailed,
+        message: '$referencePath carries no undistorted TAN solution',
+        retryable: true,
       );
     }
     return const DepthLockFloorSuggestion(

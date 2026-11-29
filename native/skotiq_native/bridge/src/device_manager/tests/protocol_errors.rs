@@ -92,7 +92,10 @@ async fn an_alpaca_mount_that_reports_not_connected_is_not_connected() {
     );
     assert!(matches!(
         SkotiqError::from(error),
-        SkotiqError::NotConnected(_)
+        SkotiqError {
+            kind: crate::error::ErrorKind::NotConnected,
+            ..
+        }
     ));
 }
 

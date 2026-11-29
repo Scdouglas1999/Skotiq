@@ -35,7 +35,7 @@ Future<void> apiStopPolarAlignment() => RustLib.instance.api
 /// `acceptance_threshold_arcsec` for 3 seconds; 30″ is the default and is good
 /// for ~3-minute unguided subs. `iteration_cadence_secs` defaults to 3 s.
 ///
-/// Fails with `SkotiqError::OperationFailed` when no plate solver is
+/// Fails with `SkotiqError::operation_failed` when no plate solver is
 /// installed, no camera or mount is connected, or the observer location is not
 /// configured.
 Future<void> apiStartAllSkyPolarAlignment({

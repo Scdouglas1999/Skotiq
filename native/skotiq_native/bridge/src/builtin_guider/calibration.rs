@@ -83,7 +83,7 @@ pub(crate) fn build_calibration(
 ) -> Result<GuideCalibration, SkotiqError> {
     let determinant = east.x * north.y - east.y * north.x;
     if determinant.abs() < 1e-3 {
-        return Err(SkotiqError::OperationFailed(
+        return Err(SkotiqError::operation_failed(
             "Built-in guider calibration is singular; mount pulse responses were not distinct"
                 .to_string(),
         ));
@@ -151,7 +151,7 @@ pub(crate) async fn calibrate_dec_response(
     let north = fwd_offset.scaled(1.0 / f64::from(fwd_pulses));
 
     if north.magnitude() < 0.2 {
-        return Err(SkotiqError::OperationFailed(format!(
+        return Err(SkotiqError::operation_failed(format!(
             "Calibration response on {positive_direction} axis was too small ({:.3}px/pulse)",
             north.magnitude()
         )));
@@ -257,7 +257,7 @@ pub(crate) async fn calibrate_axis_response(
     let offset = travel.scaled(1.0 / f64::from(pulses));
 
     if offset.magnitude() < 0.2 / f64::from(pulses) {
-        return Err(SkotiqError::OperationFailed(format!(
+        return Err(SkotiqError::operation_failed(format!(
             "Calibration response on {} axis was too small ({:.3}px over {} pulses)",
             positive_direction,
             travel.magnitude(),
@@ -347,7 +347,7 @@ where
         let (step, frame) = measure(travel).await.map_err(failed(pulses))?;
         let step = step.ok_or_else(|| LegFailure {
             pulses_sent: pulses,
-            error: SkotiqError::OperationFailed(format!(
+            error: SkotiqError::operation_failed(format!(
                 "Calibration star match failed after {pulses} {direction} pulses"
             )),
         })?;
@@ -443,7 +443,7 @@ mod calibration_leg_tests {
                 let refused = how == "pulse" && pulses.get() == fail_at;
                 async move {
                     if refused {
-                        Err(SkotiqError::OperationFailed("pulse refused".into()))
+                        Err(SkotiqError::operation_failed("pulse refused".into()))
                     } else {
                         pulses.set(pulses.get() + 1);
                         Ok(())
@@ -456,7 +456,7 @@ mod calibration_leg_tests {
                     match (here, how) {
                         (true, "star") => Ok((None, ())),
                         (true, "frame") => {
-                            Err(SkotiqError::OperationFailed("download failed".into()))
+                            Err(SkotiqError::operation_failed("download failed".into()))
                         }
                         _ => Ok((Some(step), ())),
                     }

@@ -43,7 +43,7 @@ pub struct FitsLinearReadResult {
 pub async fn api_read_fits_file(file_path: String) -> Result<FitsReadResult, SkotiqError> {
     tokio::task::spawn_blocking(move || read_fits_file_blocking(&file_path))
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
+        .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
 }
 
 fn read_fits_file_blocking(file_path: &str) -> Result<FitsReadResult, SkotiqError> {
@@ -53,14 +53,14 @@ fn read_fits_file_blocking(file_path: &str) -> Result<FitsReadResult, SkotiqErro
 
     let path = Path::new(&file_path);
     if !path.exists() {
-        return Err(SkotiqError::IoError(format!(
+        return Err(SkotiqError::io_error(format!(
             "File not found: {}",
             file_path
         )));
     }
 
     let (image_data, header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let object_name = header.get_string("OBJECT").map(|s| s.to_string());
     let exposure_time = header.get_float("EXPTIME");
@@ -127,14 +127,14 @@ pub async fn api_read_fits_linear_data(
 
     let path = Path::new(&file_path);
     if !path.exists() {
-        return Err(SkotiqError::IoError(format!(
+        return Err(SkotiqError::io_error(format!(
             "File not found: {}",
             file_path
         )));
     }
 
     let (image_data, header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let object_name = header.get_string("OBJECT").map(|s| s.to_string());
     let exposure_time = header.get_float("EXPTIME");
@@ -179,16 +179,16 @@ pub async fn api_read_frame_cutouts(
 ) -> Result<Vec<f64>, SkotiqError> {
     tokio::task::spawn_blocking(move || {
         if centers_x.len() != centers_y.len() {
-            return Err(SkotiqError::InvalidParameter(
+            return Err(SkotiqError::invalid_parameter(
                 "cutout coordinates must have the same length".to_string(),
             ));
         }
         let centers: Vec<_> = centers_x.into_iter().zip(centers_y).collect();
         skotiq_imaging::read_frame_cutouts(std::path::Path::new(&file_path), &centers, half)
-            .map_err(|e| SkotiqError::ImageError(format!("Failed to read image cutouts: {e}")))
+            .map_err(|e| SkotiqError::image_error(format!("Failed to read image cutouts: {e}")))
     })
     .await
-    .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
+    .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
 }
 
 #[cfg(test)]

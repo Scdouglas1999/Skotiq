@@ -111,7 +111,13 @@ async fn a_focuser_that_says_it_is_moving_answers_the_app_busy() {
             crate::api::devices::focuser::api_focuser_move_relative(id.clone(), 50).await,
         ] {
             assert!(
-                matches!(result, Err(SkotiqError::DeviceBusy { .. })),
+                matches!(
+                    result,
+                    Err(SkotiqError {
+                        kind: crate::error::ErrorKind::Busy,
+                        ..
+                    })
+                ),
                 "{answer}: {result:?}"
             );
         }
@@ -150,7 +156,13 @@ async fn any_other_focuser_failure_stays_a_hardware_fault() {
     focuser_answering(manager, id, "motor stalled").await;
     let result = crate::api::devices::focuser::api_focuser_move_to(id.to_string(), 2000).await;
     assert!(
-        matches!(result, Err(SkotiqError::OperationFailed(_))),
+        matches!(
+            result,
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                ..
+            })
+        ),
         "a stall is not a busy focuser: {result:?}"
     );
     manager.unregister_device(id).await;

@@ -12,8 +12,10 @@ import '../harness/reply_fixture.dart';
 /// The refusal as the native release raises it
 /// (`test_fixtures/ffi_replies/run_still_paused.json`, written by the
 /// bridge's `still_paused` test).
-final _refusal = bridge.SkotiqError.runStillPaused(
-  pausedBy: replyFixtureObject('run_still_paused')['pausedBy'] as String,
+final _refusal = bridge.SkotiqError(
+  kind: bridge.ErrorKind.runStillPaused,
+  message: replyFixtureObject('run_still_paused')['pausedBy'] as String,
+  retryable: true,
 );
 
 class _Native extends Mock implements bridge.RustLibApi {

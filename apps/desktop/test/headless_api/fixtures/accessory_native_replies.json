@@ -1237,9 +1237,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1303,9 +1303,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1369,9 +1369,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1435,9 +1435,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1501,9 +1501,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1567,9 +1567,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1633,9 +1633,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1699,9 +1699,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },
@@ -1765,9 +1765,9 @@
       "result": null,
       "error": {
         "code": "job_failed",
-        "message": "SkotiqError.invalidInput(field0: bad frame list)",
+        "message": "SkotiqError(invalidInput): bad frame list",
         "details": {
-          "exceptionType": "SkotiqError_InvalidInput"
+          "exceptionType": "SkotiqError"
         }
       }
     },

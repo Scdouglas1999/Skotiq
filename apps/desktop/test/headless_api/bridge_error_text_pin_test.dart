@@ -8,128 +8,227 @@ import 'package:skotiq_desktop/headless_api/validation.dart';
 import 'package:shelf/shelf.dart';
 
 /// What the GUI reads (core's error) and what a remote client reads (the
-/// host's REST reply) for one instance of every bridge error variant, pinned
-/// in `fixtures/bridge_error_text.json`. `SKOTIQ_RECORD_REPLIES=1` rewrites it.
+/// host's REST reply) for every bridge error kind, pinned in
+/// `fixtures/bridge_error_text.json`, keyed by kind (a suffix names a second
+/// row of one kind). `SKOTIQ_RECORD_REPLIES=1` rewrites it.
 const _variants = <String, bridge.SkotiqError>{
-  'deviceNotFound': bridge.SkotiqError.deviceNotFound('native:zwo:9'),
-  'connectionFailed': bridge.SkotiqError.connectionFailed(
-    deviceId: 'native:zwo:0',
-    reason: 'USB device busy',
+  'deviceNotFound': bridge.SkotiqError(
+    kind: bridge.ErrorKind.deviceNotFound,
+    message: 'native:zwo:9',
+    deviceId: 'native:zwo:9',
+    retryable: false,
   ),
-  'alreadyConnected': bridge.SkotiqError.alreadyConnected('native:zwo:0'),
-  'notConnected': bridge.SkotiqError.notConnected('native:zwo:0'),
-  'deviceDisconnected': bridge.SkotiqError.deviceDisconnected(
+  'connectionFailed': bridge.SkotiqError(
+    kind: bridge.ErrorKind.connectionFailed,
+    message: 'USB device busy',
     deviceId: 'native:zwo:0',
-    reason: 'cable pulled',
+    retryable: true,
   ),
-  'hardwareError': bridge.SkotiqError.hardwareError(
+  'notConnected': bridge.SkotiqError(
+    kind: bridge.ErrorKind.notConnected,
+    message: 'native:zwo:0',
     deviceId: 'native:zwo:0',
+    retryable: false,
+  ),
+  'disconnected': bridge.SkotiqError(
+    kind: bridge.ErrorKind.disconnected,
+    message: 'cable pulled',
+    deviceId: 'native:zwo:0',
+    retryable: true,
+  ),
+  'hardware': bridge.SkotiqError(
+    kind: bridge.ErrorKind.hardware,
     message: 'shutter jam',
-    errorCode: 7,
+    deviceId: 'native:zwo:0',
+    retryable: true,
   ),
-  'hardwareErrorNoDevice': bridge.SkotiqError.hardwareError(
+  'hardwareNoDevice': bridge.SkotiqError(
+    kind: bridge.ErrorKind.hardware,
+    message: 'shutter jam',
     deviceId: '',
-    message: 'shutter jam',
+    retryable: true,
   ),
-  'communicationError': bridge.SkotiqError.communicationError(
+  'timeout': bridge.SkotiqError(
+    kind: bridge.ErrorKind.timeout,
+    message: 'slew',
+    retryable: true,
+  ),
+  'timeoutOnDevice': bridge.SkotiqError(
+    kind: bridge.ErrorKind.timeout,
+    message: 'native:zwo:0 timed out after 30.25s during download',
     deviceId: 'native:zwo:0',
-    message: 'usb stall',
+    retryable: true,
   ),
-  'timeout': bridge.SkotiqError.timeout('slew'),
-  'deviceTimeout': bridge.SkotiqError.deviceTimeout(
-    deviceId: 'native:zwo:0',
-    operation: 'download',
-    timeoutSecs: 30.25,
+  'invalidParameter': bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidParameter,
+    message: 'gain',
+    retryable: false,
   ),
-  'connectionTimeout': bridge.SkotiqError.connectionTimeout(
-    deviceId: 'native:zwo:0',
-    timeoutSecs: 10,
+  'invalidInput': bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidInput,
+    message: 'nope',
+    retryable: false,
   ),
-  'invalidParameter': bridge.SkotiqError.invalidParameter('gain'),
-  'invalidInput': bridge.SkotiqError.invalidInput('nope'),
-  'invalidDeviceId': bridge.SkotiqError.invalidDeviceId(
+  'invalidDeviceId': bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidDeviceId,
+    message: 'Invalid INDI device ID format',
     deviceId: 'indi:x',
-    reason: 'Invalid INDI device ID format',
+    retryable: false,
   ),
-  'invalidDeviceIdEmpty': bridge.SkotiqError.invalidDeviceId(
+  'invalidDeviceIdEmpty': bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidDeviceId,
+    message: 'Invalid INDI device ID format',
     deviceId: '',
-    reason: 'Invalid INDI device ID format',
+    retryable: false,
   ),
-  'parameterOutOfRange': bridge.SkotiqError.parameterOutOfRange(
-    paramName: 'gain',
-    value: '99999',
-    min: '0',
-    max: '600',
+  'operationFailed': bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'sdk blew up',
+    retryable: true,
   ),
-  'operationFailed': bridge.SkotiqError.operationFailed('sdk blew up'),
-  'operationFailedEmpty': bridge.SkotiqError.operationFailed('  '),
-  'notSupported': bridge.SkotiqError.notSupported(
+  'operationFailedEmpty': bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: '  ',
+    retryable: true,
+  ),
+  'notSupported': bridge.SkotiqError(
+    kind: bridge.ErrorKind.notSupported,
+    message: 'setGain',
     deviceId: 'ascom:X',
-    operation: 'setGain',
+    retryable: false,
   ),
-  'deviceBusy': bridge.SkotiqError.deviceBusy(
+  'busy': bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message: 'exposing',
     deviceId: 'native:zwo:0',
-    currentOperation: 'exposing',
+    retryable: true,
   ),
-  'refused': bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noLockPosition,
+  'noLockPosition': bridge.SkotiqError(
+    kind: bridge.ErrorKind.noLockPosition,
     message: 'Failed to get lock position: no lock',
+    retryable: true,
   ),
-  'refusedLightLeak': bridge.SkotiqError.refused(
-    kind: bridge.Refusal.lightLeak,
+  'lightLeak': bridge.SkotiqError(
+    kind: bridge.ErrorKind.lightLeak,
     message: 'light leak: 3 of 9 frames',
+    retryable: false,
   ),
-  'invalidState': bridge.SkotiqError.invalidState(
-    'Guiding is paused. Resume guiding before dithering.',
+  'invalidState': bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidState,
+    message: 'Guiding is paused. Resume guiding before dithering.',
+    retryable: false,
   ),
-  'imageError': bridge.SkotiqError.imageError('bad stride'),
-  'cameraError': bridge.SkotiqError.cameraError('no sensor'),
-  'noImageAvailable': bridge.SkotiqError.noImageAvailable(),
-  'exposureCancelled': bridge.SkotiqError.exposureCancelled(),
-  'exposureFailed': bridge.SkotiqError.exposureFailed(
-    cameraId: 'native:zwo:0',
-    reason: 'Image is completely saturated',
+  'image': bridge.SkotiqError(
+    kind: bridge.ErrorKind.image,
+    message: 'bad stride',
+    retryable: false,
   ),
-  'downloadFailed': bridge.SkotiqError.downloadFailed(
-    cameraId: 'native:zwo:0',
-    reason: 'usb reset',
+  'noImageAvailable': bridge.SkotiqError(
+    kind: bridge.ErrorKind.noImageAvailable,
+    message: '',
+    retryable: false,
   ),
-  'ioError': bridge.SkotiqError.ioError('disk gone'),
-  'serializationError': bridge.SkotiqError.serializationError('bad json'),
-  'plateSolveError': bridge.SkotiqError.plateSolveError('no match'),
-  'sequenceError': bridge.SkotiqError.sequenceError('node missing'),
-  'ascomError': bridge.SkotiqError.ascomError(
-    progId: 'ASCOM.ASICamera2.Camera',
-    message: 'Gain not implemented',
-    errorCode: 1024,
+  'exposureCancelled': bridge.SkotiqError(
+    kind: bridge.ErrorKind.exposureCancelled,
+    message: '',
+    retryable: false,
   ),
-  'alpacaError': bridge.SkotiqError.alpacaError(
-    baseUrl: 'http://127.0.0.1:11111',
-    deviceNumber: 0,
-    message: 'NotImplemented',
-    errorCode: 1024,
+  'exposureFailed': bridge.SkotiqError(
+    kind: bridge.ErrorKind.exposureFailed,
+    message: 'Image is completely saturated',
+    deviceId: 'native:zwo:0',
+    retryable: false,
   ),
-  'indiError': bridge.SkotiqError.indiError(
-    server: 'localhost',
-    port: 7624,
-    deviceName: 'CCD Simulator',
-    message: 'BLOB timeout',
+  'io': bridge.SkotiqError(
+    kind: bridge.ErrorKind.io,
+    message: 'disk gone',
+    retryable: false,
   ),
-  'nativeError': bridge.SkotiqError.nativeError(
-    vendor: 'ZWO',
-    message: 'ASI_ERROR_INVALID_SIZE',
-    errorCode: 6,
+  'serialization': bridge.SkotiqError(
+    kind: bridge.ErrorKind.serialization,
+    message: 'bad json',
+    retryable: false,
   ),
-  'comError': bridge.SkotiqError.comError(
-    message: 'Member not found',
-    hresult: 2147614723,
+  'internal': bridge.SkotiqError(
+    kind: bridge.ErrorKind.internal,
+    message: 'bug',
+    retryable: false,
   ),
-  'internal': bridge.SkotiqError.internal('bug'),
-  'cancelled': bridge.SkotiqError.cancelled(),
-  'runtimeInitFailed': bridge.SkotiqError.runtimeInitFailed('no tokio'),
-  'resourceExhausted': bridge.SkotiqError.resourceExhausted(
-    resource: 'disk',
-    message: 'no space left',
+  'cancelled': bridge.SkotiqError(
+    kind: bridge.ErrorKind.cancelled,
+    message: '',
+    retryable: false,
+  ),
+  'runtimeInitFailed': bridge.SkotiqError(
+    kind: bridge.ErrorKind.runtimeInitFailed,
+    message: 'no tokio',
+    retryable: false,
+  ),
+  'runStillPaused': bridge.SkotiqError(
+    kind: bridge.ErrorKind.runStillPaused,
+    message: 'weather turned unsafe',
+    retryable: true,
+  ),
+  'noStarSelected': bridge.SkotiqError(
+    kind: bridge.ErrorKind.noStarSelected,
+    message: 'PHD2 has no star selected',
+    retryable: true,
+  ),
+  'noGuideStarFound': bridge.SkotiqError(
+    kind: bridge.ErrorKind.noGuideStarFound,
+    message: 'No guide star found in the frame',
+    retryable: true,
+  ),
+  'executorNotIdle': bridge.SkotiqError(
+    kind: bridge.ErrorKind.executorNotIdle,
+    message: 'The sequencer is running',
+    retryable: true,
+  ),
+  'noSequenceLoaded': bridge.SkotiqError(
+    kind: bridge.ErrorKind.noSequenceLoaded,
+    message: 'No sequence loaded',
+    retryable: true,
+  ),
+  'runHeldByAction': bridge.SkotiqError(
+    kind: bridge.ErrorKind.runHeldByAction,
+    message: 'A manual action holds the run paused',
+    retryable: true,
+  ),
+  'depthLockNoSuchGoal': bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockNoSuchGoal,
+    message: 'no DepthLock goal m42',
+    retryable: true,
+  ),
+  'depthLockStaleRevision': bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockStaleRevision,
+    message: 'stale revision for DepthLock goal m42',
+    retryable: true,
+  ),
+  'depthLockUnavailable': bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockUnavailable,
+    message: 'DepthLock storage is not initialized',
+    retryable: true,
+  ),
+  'liveStackMisaligned': bridge.SkotiqError(
+    kind: bridge.ErrorKind.liveStackMisaligned,
+    message: 'Inconsistent star matches for alignment',
+    retryable: false,
+  ),
+  'liveStackOtherFilter': bridge.SkotiqError(
+    kind: bridge.ErrorKind.liveStackOtherFilter,
+    message: 'Frame of another filter not stacked: R',
+    retryable: false,
+  ),
+  'liveStackUnreadable': bridge.SkotiqError(
+    kind: bridge.ErrorKind.liveStackUnreadable,
+    message: 'Failed to read frame image: gone',
+    retryable: false,
+  ),
+  'liveStackTooFewReferenceStars': bridge.SkotiqError(
+    kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
+    message:
+        'Failed to initialize stacker: Reference frame has only 3 stars, need at least 8 for alignment',
+    retryable: false,
   ),
 };
 
@@ -173,9 +272,19 @@ void main() {
       ? const <String, Object?>{}
       : jsonDecode(_fixture.readAsStringSync()) as Map<String, Object?>;
 
-  test('every pinned variant has a row and every row a pin', () {
+  test('every pinned row has a pin and every pin a row', () {
     if (record) return;
     expect(_variants.keys.toSet(), expected.keys.toSet());
+  });
+
+  test('every error kind has a row of its own name', () {
+    for (final MapEntry(key: name, value: error) in _variants.entries) {
+      expect(name, startsWith(error.kind.name));
+    }
+    expect(
+      _variants.values.map((error) => error.kind).toSet(),
+      bridge.ErrorKind.values.toSet(),
+    );
   });
 
   for (final MapEntry(key: name, value: error) in _variants.entries) {

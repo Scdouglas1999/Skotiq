@@ -687,9 +687,10 @@ void main() {
     test('the native executor refusing the start closes the row', () async {
       await load(_wireSequence());
       when(() => sequencer.sequencerStart()).thenThrow(
-        const bridge_error.SkotiqError.refused(
-          kind: bridge_error.Refusal.noSequenceLoaded,
+        const bridge_error.SkotiqError(
+          kind: bridge_error.ErrorKind.noSequenceLoaded,
           message: 'Failed to start sequence: No sequence loaded',
+          retryable: true,
         ),
       );
 
