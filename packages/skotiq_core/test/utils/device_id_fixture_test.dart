@@ -3,20 +3,15 @@
 // ParsedDeviceId makes of each id (bridge/src/device_id/fixture_tests.rs).
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/utils.dart';
 
+import '../harness/fixture.dart';
+
 void main() {
-  final cases =
-      (jsonDecode(
-                File(
-                  '../../test_fixtures/device_id/cases.json',
-                ).readAsStringSync(),
-              )
-              as List)
-          .cast<Map<String, dynamic>>();
+  final cases = (fixture('device_id/cases.json') as List)
+      .cast<Map<String, dynamic>>();
 
   test('the fixture has cases', () => expect(cases, isNotEmpty));
 

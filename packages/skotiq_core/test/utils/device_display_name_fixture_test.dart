@@ -2,20 +2,15 @@
 // (test_fixtures/device_id/cases.json).
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/utils.dart' show formatDeviceId;
 
+import '../harness/fixture.dart';
+
 void main() {
-  final cases =
-      (jsonDecode(
-                File(
-                  '../../test_fixtures/device_id/cases.json',
-                ).readAsStringSync(),
-              )
-              as List)
-          .cast<Map<String, dynamic>>();
+  final cases = (fixture('device_id/cases.json') as List)
+      .cast<Map<String, dynamic>>();
 
   for (final testCase in cases) {
     final id = testCase['id'] as String;

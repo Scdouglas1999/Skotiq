@@ -4,7 +4,6 @@
 // recovery and flip watchers by), so the app only asks for the deferral and
 // marks no step itself.
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +11,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../harness/in_memory_database.dart';
+import '../../harness/fixture.dart';
 
 /// A wizard plan: one target holding the whole night, its warm-up last,
 /// followed by a meridian flip watcher.
@@ -56,11 +56,7 @@ bool _nodeDefers(Map<String, dynamic> wire, String id) {
 
 /// The metadata key the native sequencer reads, as a Rust test writes it.
 String _nativeDeferKey() =>
-    (jsonDecode(
-              File(
-                '../../test_fixtures/wire_words/sequence_metadata.json',
-              ).readAsStringSync(),
-            )
+    (fixture('wire_words/sequence_metadata.json')
             as Map<String, dynamic>)['deferShutdownWarmUp']
         as String;
 

@@ -1,8 +1,6 @@
 // The connect check's "unverified" report marks a device until it connects
 // again or disconnects, over both transports.
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +11,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../harness/event_wire.dart';
+import '../harness/fixture.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -28,12 +27,7 @@ bridge.EventPayload _equipment(bridge.EquipmentEvent e) =>
 void main() {
   test('the property and field words are the connect check\'s', () {
     final words =
-        jsonDecode(
-              File(
-                '../../test_fixtures/wire_words/connect_check.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+        fixture('wire_words/connect_check.json') as Map<String, dynamic>;
     expect(unverifiedDeviceProperty, words['property']);
     // The fields this file's events name are ones the check reports.
     expect(

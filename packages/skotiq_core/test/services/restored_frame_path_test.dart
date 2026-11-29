@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_core/src/services/restored_frame_path.dart';
+
+import '../harness/fixture.dart';
 
 /// The sequencer's reject-folder cases (`resolve_reject_dir`, written by
 /// `cargo test -p skotiq_sequencer reject_dir_cases`). A restore takes a
@@ -12,12 +13,7 @@ import 'package:skotiq_core/src/services/restored_frame_path.dart';
 /// frame stays where it is.
 void main() {
   final cases =
-      (jsonDecode(
-                File(
-                  '../../test_fixtures/reject_folder/cases.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>)['cases']
+      (fixture('reject_folder/cases.json') as Map<String, dynamic>)['cases']
           as List;
 
   for (final raw in cases.cast<Map<String, dynamic>>()) {

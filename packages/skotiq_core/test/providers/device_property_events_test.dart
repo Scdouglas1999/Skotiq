@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +6,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/providers/equipment/device_property_events.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/fixture.dart';
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -44,12 +42,7 @@ Map<String, dynamic> _property(
 void main() {
   test('the property names are the native DeviceManager\'s', () {
     final native =
-        jsonDecode(
-              File(
-                '../../test_fixtures/wire_words/device_properties.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+        fixture('wire_words/device_properties.json') as Map<String, dynamic>;
     expect(
       {
         'GAIN': DeviceProperty.gain,

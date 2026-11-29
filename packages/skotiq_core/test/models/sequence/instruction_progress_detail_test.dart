@@ -1,19 +1,14 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../../harness/fixture.dart';
 
 void main() {
   group('InstructionProgressDetail', () {
     // The same file the native side's `progress_detail_kinds_match_the_app`
     // test serializes its `ProgressDetail` values against.
     final kinds =
-        jsonDecode(
-              File(
-                '../../test_fixtures/wire_words/progress_detail_kinds.json',
-              ).readAsStringSync(),
-            )
+        fixture('wire_words/progress_detail_kinds.json')
             as Map<String, dynamic>;
 
     InstructionProgressDetail decode(String kind) =>

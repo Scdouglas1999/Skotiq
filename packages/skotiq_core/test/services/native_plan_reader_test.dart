@@ -15,6 +15,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
 
 import 'node_codec_goldens/node_fixtures.dart';
+import '../harness/fixture.dart';
 
 final _now = DateTime.utc(2026, 11, 28, 3);
 
@@ -111,14 +112,8 @@ void main() {
   }
 
   test('the app reads every step type the native sequencer has', () {
-    final tags =
-        (jsonDecode(
-                  File(
-                    '../../test_fixtures/wire_words/node_type_tags.json',
-                  ).readAsStringSync(),
-                )
-                as List)
-            .cast<String>();
+    final tags = (fixture('wire_words/node_type_tags.json') as List)
+        .cast<String>();
     expect(tags, isNotEmpty);
     const hostOnly = {'FlatWizard', 'TemperatureCompensation'};
     // The fields a step needs before the native sequencer will load it.

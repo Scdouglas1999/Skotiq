@@ -1,22 +1,16 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../../harness/fixture.dart';
 
 void main() {
   test('the reasons and their words are the native sequencer\'s', () {
     // The same file `stop_reasons_match_the_app` in guiding_stop.rs reads.
-    final fixture =
-        jsonDecode(
-              File(
-                '../../test_fixtures/wire_words/guiding_stop_reasons.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final pinned =
+        fixture('wire_words/guiding_stop_reasons.json') as Map<String, dynamic>;
     expect({
       for (final reason in GuidingStopReason.values) reason.wire: reason.text,
-    }, fixture);
+    }, pinned);
   });
 
   test('a mount-fault hold is told in words, not as its wire name', () {

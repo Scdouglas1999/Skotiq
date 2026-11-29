@@ -2,7 +2,6 @@
 // manual capture is: each capture step's `save_to` is that pattern, with the
 // step's own values filled in and the per-frame tokens left to the run.
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +11,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/src/errors/skotiq_exception.dart'
     show ValidationException;
+import '../../harness/fixture.dart';
 
 const _pattern =
     r'$SEQUENCE/$TARGET/$FRAMETYPE/$TARGET_$FILTER_$EXPTIME_$GAIN_$FRAMENUM';
@@ -110,9 +110,7 @@ void main() {
   });
 
   test('a value is one path segment by the rule the run applies', () {
-    final fixture = File(
-      '../../test_fixtures/path_segment/cases.json',
-    ).readAsStringSync();
+    final fixture = fixtureText('path_segment/cases.json');
     for (final c in (jsonDecode(fixture)['cases'] as List).cast<Map>()) {
       expect(
         NamingPattern.pathSegment(c['value'] as String),

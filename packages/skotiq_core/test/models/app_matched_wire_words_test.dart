@@ -1,14 +1,13 @@
 // Words the native side writes and the app compares by value, held to the
 // fixtures Rust tests write under test_fixtures/wire_words/.
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart' show kMeridianFlipInstruction;
 import 'package:skotiq_core/models.dart';
 
-Object? _fixture(String name) =>
-    jsonDecode(File('../../test_fixtures/wire_words/$name').readAsStringSync());
+import '../harness/fixture.dart';
+
+Object? _fixture(String name) => fixture('wire_words/$name');
 
 void main() {
   test('the run ids the app matches are the native run\'s', () {

@@ -1,8 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../../harness/fixture.dart';
 
 void main() {
   test('the Dart list names exactly the native readers\' extensions', () {
@@ -10,12 +9,7 @@ void main() {
     // same file.
     final native = {
       for (final extension
-          in jsonDecode(
-                File(
-                  '../../test_fixtures/wire_words/frame_file_extensions.json',
-                ).readAsStringSync(),
-              )
-              as List)
+          in fixture('wire_words/frame_file_extensions.json') as List)
         extension as String,
     };
     // XISF is read by the native side through its own reader as well.

@@ -3,7 +3,6 @@
 // AutofocusConfig reads too (sequencer/src/autofocus_config_fixture_tests.rs).
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +13,9 @@ import 'package:skotiq_core/src/providers/focuser_backlash_provider.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_executor/sequence_serializer.dart';
 import 'package:skotiq_core/settings.dart' show AppSettingsState;
 
-const _fixturePath = '../../test_fixtures/autofocus_config/cases.json';
+import '../../harness/fixture.dart';
+
+const _fixturePath = 'autofocus_config/cases.json';
 
 AutofocusSettings _settings(Map<String, dynamic> json) {
   const base = AutofocusSettings();
@@ -95,8 +96,7 @@ Map<String, dynamic> configFor(
 }
 
 void main() {
-  final cases = (jsonDecode(File(_fixturePath).readAsStringSync()) as List)
-      .cast<Map<String, dynamic>>();
+  final cases = (fixture(_fixturePath) as List).cast<Map<String, dynamic>>();
 
   test('the fixture has cases', () => expect(cases, isNotEmpty));
 

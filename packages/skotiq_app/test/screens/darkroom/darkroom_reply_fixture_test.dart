@@ -4,16 +4,14 @@
 // replies, so a key renamed in Rust fails here instead of reaching the editor
 // as a DarkroomRecipeFormatException or a control with no range.
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/darkroom/darkroom_controller.dart';
 import 'package:skotiq_app/screens/darkroom/edit/channel_combine.dart';
 
-Map<String, dynamic> _reply(String name) => jsonDecode(
-      File('../../test_fixtures/ffi_replies/$name.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+import '../../../../skotiq_core/test/harness/fixture.dart';
+
+Map<String, dynamic> _reply(String name) =>
+    fixture('ffi_replies/$name.json') as Map<String, dynamic>;
 
 double? _number(Object? v) => (v as num?)?.toDouble();
 
@@ -86,10 +84,7 @@ void main() {
 
   test('the catalog names what each three-channel operation requires', () {
     final catalog = decodeDarkroomCatalog(
-      jsonDecode(
-        File('../../test_fixtures/darkroom_ops/catalog.json')
-            .readAsStringSync(),
-      ) as Map<String, dynamic>,
+      fixture('darkroom_ops/catalog.json') as Map<String, dynamic>,
     );
     final requirements = {
       for (final op in catalog.ops)

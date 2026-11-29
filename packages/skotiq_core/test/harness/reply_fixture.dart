@@ -1,12 +1,10 @@
 import 'dart:collection';
-import 'dart:convert';
-import 'dart:io';
+
+import 'fixture.dart';
 
 /// A native reply sample from `test_fixtures/ffi_replies/[name].json`, which a
 /// Rust test serializes from the reply type itself.
-Object? replyFixture(String name) => jsonDecode(
-  File('../../test_fixtures/ffi_replies/$name.json').readAsStringSync(),
-);
+Object? replyFixture(String name) => fixture('ffi_replies/$name.json');
 
 /// A reply sample as a map, for a reply that is one JSON object.
 Map<String, dynamic> replyFixtureObject(String name) =>

@@ -3,16 +3,15 @@
 // the native status carried before the field was typed, and what the headless
 // API still sends), and reads every word back to the same guider state.
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/backend/ffi_backend.dart';
 
-const _fixturePath = '../../test_fixtures/guider_state/words.json';
+import '../harness/fixture.dart';
+
+const _fixturePath = 'guider_state/words.json';
 
 String _variant(bridge.GuiderActivity activity) => switch (activity) {
   bridge.GuiderActivity_Disconnected() => 'Disconnected',
@@ -60,9 +59,8 @@ const _stateOfWord = <String, Phd2State?>{
 };
 
 void main() {
-  final fixture =
-      jsonDecode(File(_fixturePath).readAsStringSync()) as Map<String, dynamic>;
-  final rows = (fixture['states'] as List).cast<Map<String, dynamic>>();
+  final pinned = fixture(_fixturePath) as Map<String, dynamic>;
+  final rows = (pinned['states'] as List).cast<Map<String, dynamic>>();
 
   test('every native guider state has its word', () {
     final variants = <String>{};

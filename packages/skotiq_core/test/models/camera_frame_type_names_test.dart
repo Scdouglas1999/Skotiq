@@ -1,8 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../harness/fixture.dart';
 
 void main() {
   test(
@@ -12,20 +11,16 @@ void main() {
       // `every_name_the_app_sends_is_known` in frame_type.rs reads, so a frame
       // type added here without a native name fails one side or the other
       // instead of being taken as a light at night.
-      final fixture =
-          jsonDecode(
-                File(
-                  '../../test_fixtures/wire_words/camera_frame_type_names.json',
-                ).readAsStringSync(),
-              )
+      final pinned =
+          fixture('wire_words/camera_frame_type_names.json')
               as Map<String, dynamic>;
       expect(
         FrameType.values.map((type) => type.name).toSet(),
-        fixture.keys.toSet(),
+        pinned.keys.toSet(),
       );
       for (final type in FrameType.values) {
         final taken = type == FrameType.snapshot ? 'Light' : type.imageType;
-        expect(fixture[type.name], taken, reason: type.name);
+        expect(pinned[type.name], taken, reason: type.name);
       }
     },
   );

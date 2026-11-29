@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:skotiq_hub/skotiq_hub.dart';
 import 'package:test/test.dart';
 
+import '../../../packages/skotiq_core/test/harness/fixture.dart';
+
 /// Trust / consent / identity guards that need no HTTP harness:
 ///  * the cross-package wire lock-step: the hub and `skotiq_core` cannot
 ///    import each other and agree only by identical wire strings, so the hub
@@ -23,9 +25,7 @@ void main() {
         'licenses': ConsentService.knownLicenses.toList()..sort(),
         'roles': [for (final s in HubScope.values) s.wireName],
       };
-      final fixture = File(
-        '../../test_fixtures/wire_words/hub_collaboration.json',
-      );
+      final fixture = fixtureFile('wire_words/hub_collaboration.json');
       if (Platform.environment.containsKey('SKOTIQ_WRITE_FIXTURES')) {
         fixture.writeAsStringSync(
           '${const JsonEncoder.withIndent('  ').convert(words)}\n',

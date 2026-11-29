@@ -22,8 +22,9 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/src/settings/app_settings_table.dart';
 
 import '../../mocks/mock_backend.dart';
+import '../../harness/fixture.dart';
 
-const _wireFixture = '../../test_fixtures/run_config_wire.json';
+const _wireFixture = 'run_config_wire.json';
 
 class _RecordingBackend extends MockBackend {
   final List<Map<String, dynamic>> runConfigs = [];
@@ -122,7 +123,7 @@ void main() {
       await settle();
       final built = sync.build();
       const encoder = JsonEncoder.withIndent('  ');
-      final file = File(_wireFixture);
+      final file = fixtureFile(_wireFixture);
       if (Platform.environment['SKOTIQ_REGENERATE'] == '1') {
         file.writeAsStringSync('${encoder.convert(built)}\n');
       }

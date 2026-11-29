@@ -4,17 +4,13 @@
 // decoding as a default (a contribution read as refused, a hub read as
 // closed to raw frames).
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/services.dart';
 
+import '../harness/fixture.dart';
+
 Map<String, dynamic> _reply(String name) =>
-    jsonDecode(
-          File('../../test_fixtures/hub_replies/$name.json').readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+    fixture('hub_replies/$name.json') as Map<String, dynamic>;
 
 void main() {
   test('hub info', () {

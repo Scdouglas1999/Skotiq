@@ -1,20 +1,13 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../../harness/fixture.dart';
 
 void main() {
   test('every state word the native executor sends has its state', () {
     // The file `state_words_match_the_app` in executor/types.rs reads.
-    final words =
-        (jsonDecode(
-                  File(
-                    '../../test_fixtures/wire_words/native_run_states.json',
-                  ).readAsStringSync(),
-                )
-                as List)
-            .cast<String>();
+    final words = (fixture('wire_words/native_run_states.json') as List)
+        .cast<String>();
     expect(
       words.map(NativeRunState.parse).toList(),
       NativeRunState.values.where((s) => s != NativeRunState.unknown).toList(),
