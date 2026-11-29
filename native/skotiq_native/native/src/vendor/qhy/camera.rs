@@ -1,7 +1,7 @@
 //! `QhyCamera` state and the SDK reads and writes its trait methods share.
 
 use super::*;
-use crate::camera_core::{CameraCore, SdkHandle};
+use crate::camera_core::{square_bin, CameraCore, SdkHandle};
 
 /// A rectangle of sensor pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -403,7 +403,7 @@ impl QhyCamera {
     }
 
     pub(crate) fn check_bin(&self, bin_x: i32, bin_y: i32) -> Result<i32, DriverError> {
-        if bin_x != bin_y || !self.supported_bins.contains(&bin_x) {
+        let Some(bin) = square_bin(bin_x, bin_y, &self.supported_bins) else {
             return Err(DriverError::InvalidParameter(format!(
                 "QHY camera {} bins {}; {}x{} was asked",
                 self.camera_id,
@@ -415,8 +415,8 @@ impl QhyCamera {
                 bin_x,
                 bin_y
             )));
-        }
-        Ok(bin_x)
+        };
+        Ok(bin)
     }
 
     /// The sensor temperature, when the camera has a thermometer and its

@@ -230,8 +230,8 @@ impl PlayerOneCamera {
         let info = self.camera_info.as_ref().ok_or(DriverError::NotConnected)?;
         let bins = listed_bins(info);
         let listed = if bins.is_empty() { vec![1] } else { bins };
-        if bin_x == bin_y && listed.contains(&bin_x) {
-            return Ok(bin_x);
+        if let Some(bin) = square_bin(bin_x, bin_y, &listed) {
+            return Ok(bin);
         }
         let names: Vec<String> = listed.iter().map(|b| format!("{b}x{b}")).collect();
         Err(DriverError::InvalidParameter(format!(

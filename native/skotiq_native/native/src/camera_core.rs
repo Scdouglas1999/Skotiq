@@ -340,6 +340,13 @@ pub(crate) fn unpack_samples(bytes: &[u8], layout: SampleLayout) -> Vec<u16> {
     }
 }
 
+/// The bin factor of a `bin_x` x `bin_y` request to a camera that bins both
+/// axes alike by one of `factors`; `None` for an asymmetric request or a
+/// factor the camera does not list.
+pub(crate) fn square_bin(bin_x: i32, bin_y: i32, factors: &[i32]) -> Option<i32> {
+    (bin_x == bin_y && factors.contains(&bin_x)).then_some(bin_x)
+}
+
 /// A ROI dimension an SDK reported as a C `int`. A negative value is SDK
 /// corruption and is reported instead of wrapping into a huge `u32`.
 pub(crate) fn roi_dimension(vendor: &str, axis: &str, value: i32) -> Result<u32, DriverError> {
@@ -499,6 +506,14 @@ mod tests {
             }
         }
         assert_eq!(image_dimension("FLI", "height", 4096).unwrap(), 4096);
+    }
+
+    #[test]
+    fn a_square_bin_is_one_the_camera_lists_for_both_axes() {
+        assert_eq!(square_bin(2, 2, &[1, 2, 4]), Some(2));
+        assert_eq!(square_bin(2, 1, &[1, 2, 4]), None);
+        assert_eq!(square_bin(3, 3, &[1, 2, 4]), None);
+        assert_eq!(square_bin(1, 1, &[]), None);
     }
 
     #[test]
