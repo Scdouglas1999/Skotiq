@@ -95,10 +95,9 @@ Battery monitoring and wake lock management service.
 
 **Key Features:**
 - Acquires CPU wake lock to prevent device sleep during imaging
-- Monitors battery level every 30 seconds (configurable)
+- Monitors battery level every 30 seconds
 - Automatic warnings at 20%, 15%, and 10% battery
 - Never pauses the run for the phone's own battery: it is no risk to the rig
-- Real-time battery level stream for UI updates
 - Smart warning system (only warns once per level, resets when charging)
 
 **Battery Warning Levels:**
@@ -115,14 +114,9 @@ await service.initialize();
 // Start imaging session (acquires wake lock + starts monitoring)
 await service.startImagingSession();
 
-// Set up callbacks
-service.onBatteryLevelChanged = (level) {
-  print('Battery: $level%');
-};
-
-service.onCriticalBattery = () {
-  // Pause sequence automatically
-};
+// Warnings are reported through callbacks; neither pauses the run.
+service.onBatteryWarning = (level) {};
+service.onCriticalBattery = () {};
 
 // Stop imaging session (releases wake lock + stops monitoring)
 await service.stopImagingSession();
@@ -132,13 +126,6 @@ await service.acquireWakeLock();
 service.startBatteryMonitoring();
 service.stopBatteryMonitoring();
 await service.releaseWakeLock();
-```
-
-**Settings:**
-```dart
-service.enableCpuWakeLock = true;  // Keep CPU awake (required)
-service.enableScreenWakeLock = false;  // Keep screen on (optional)
-service.batteryCheckIntervalSeconds = 30;  // Check frequency
 ```
 
 **Platform Support:** Android and iOS

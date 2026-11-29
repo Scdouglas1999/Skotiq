@@ -5,8 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// These settings are UI-shell concerns that don't belong in the cross-
 /// platform desktop AppSettings model (which is mirrored to the headless
-/// server).13 added [androidImmersiveSticky] so users who want
-/// status bar / battery / clock visible can opt out of fullscreen.
+/// server).
 class MobilePreferences {
   MobilePreferences(this._prefs);
 
