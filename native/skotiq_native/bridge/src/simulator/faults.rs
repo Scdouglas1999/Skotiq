@@ -82,6 +82,10 @@ pub enum Effect {
     /// because the app is expected to react differently — surface a
     /// disconnection and attempt reconnect, not retry the operation.
     NotConnected,
+    /// The driver answers, but its SDK session is broken (a ZWO camera after
+    /// its USB path dropped): it fails with this message until it is closed
+    /// and opened again.
+    SessionLost(String),
     /// Succeed, but only after `ms`. A slow-but-working driver must not be
     /// reported to the user as a failure.
     Delay(u64),
@@ -391,6 +395,10 @@ fn decide(key: &str) -> Decision {
             None,
             crate::simulator::gate::not_connected_injected(key),
         )),
+        Effect::SessionLost(message) => Decision::Fail(DeviceOpError::SessionLost {
+            device_id: None,
+            detail: message,
+        }),
         Effect::Delay(ms) => Decision::Sleep(ms),
         Effect::DelayThenError(ms, message) => {
             Decision::SleepThenFail(ms, DeviceOpError::Message(message))
@@ -542,7 +550,7 @@ fn arm_from_env_now() {
 /// Grammar: `key=trigger:effect` entries separated by `,`.
 ///
 /// Triggers: `once`, `times(N)`, `always`, `after(N)`, `every(N)`, `p(0.25)`.
-/// Effects: `error`, `error(msg)`, `notconnected`, `delay(MS)`,
+/// Effects: `error`, `error(msg)`, `notconnected`, `sessionlost(msg)`, `delay(MS)`,
 /// `delaythenerror(MS)`, `delaythenerror(MS,msg)`, `stall`, `unsafe`, `backlash(STEPS)`,
 /// `notimplemented`, `runaway(DEG_PER_S,RUN_S,BLACKOUT_S,DELAY_S)` (key
 /// `mount.runaway`, every argument optional).
@@ -663,6 +671,10 @@ fn parse_effect(raw: &str) -> Result<Effect, String> {
         })),
         "notimplemented" => Ok(FaultSpec::not_implemented().effect),
         "notconnected" => Ok(Effect::NotConnected),
+        "sessionlost" => Ok(Effect::SessionLost(match arg {
+            Some(m) if !m.trim().is_empty() => m.trim().to_string(),
+            _ => DEFAULT_INJECTED_ERROR.to_string(),
+        })),
         "delay" => Ok(Effect::Delay(parse_u32_arg("delay", arg)? as u64)),
         "delaythenerror" => {
             let arg = arg.ok_or_else(|| "delaythenerror needs at least a duration".to_string())?;
@@ -749,7 +761,7 @@ fn parse_effect(raw: &str) -> Result<Effect, String> {
             Ok(Effect::Backlash(steps))
         }
         other => Err(format!(
-            "unknown effect '{other}' (want error(msg)/notimplemented/notconnected/\
+            "unknown effect '{other}' (want error(msg)/notimplemented/notconnected/sessionlost(msg)/\
              delay(MS)/delaythenerror(MS,msg)/stall/unsafe/backlash(N)/unplug[(reorder)]/runaway(...)/externalslew(RA,DEC,DELAY))"
         )),
     }

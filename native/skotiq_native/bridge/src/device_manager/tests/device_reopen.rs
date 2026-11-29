@@ -592,7 +592,7 @@ async fn every_exposure_reopens_a_camera_whose_session_broke() {
         "camera.start",
         FaultSpec::new(
             Trigger::Times(1),
-            Effect::Error(
+            Effect::SessionLost(
                 "ASI_ERROR_GENERAL_ERROR: General error - camera may be in use by another \
                  application"
                     .into(),
@@ -612,7 +612,7 @@ async fn every_exposure_reopens_a_camera_whose_session_broke() {
         "camera.exposure_status",
         FaultSpec::new(
             Trigger::Times(1),
-            Effect::Error("ZWO camera reported a failed exposure".into()),
+            Effect::SessionLost("ZWO camera reported a failed exposure".into()),
         ),
     );
     let failed = manager.camera_is_exposure_complete(id).await;

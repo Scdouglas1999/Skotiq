@@ -3,10 +3,9 @@
 //! Recovery asks two questions of a failure: is the device gone (its kind
 //! says it is not connected, or its words say so), and is the device's SDK
 //! session broken (it answers, but takes no exposure until it is closed
-//! and opened again). The kind answers where the failure has one. Text that
-//! reached recovery without a kind (a liveness probe's sentence, a protocol
-//! server's message, a helper's `String`) is read by the words recovery has
-//! always read in such text.
+//! and opened again; only its kind says so). Text that reached recovery
+//! without a kind (an INDI or native health check's sentence, a helper's
+//! `String`) is read for the words "disconnected" and "not connected".
 
 use crate::dispatch::error::DeviceOpError;
 
@@ -72,11 +71,9 @@ impl DeviceFailure {
         self.not_connected() || self.says_gone()
     }
 
-    /// The camera's SDK session is broken and only a reopen brings it back:
-    /// the failure is of that kind, or its words are ones a vendor SDK uses
-    /// for it (`skotiq_native::camera_session_broken`).
+    /// The camera's SDK session is broken and only a reopen brings it back.
     pub(crate) fn session_lost(&self) -> bool {
-        self.kind == FailureKind::SessionLost || skotiq_native::camera_session_broken(&self.message)
+        self.kind == FailureKind::SessionLost
     }
 }
 
@@ -161,9 +158,6 @@ mod tests {
 
     #[test]
     fn text_without_a_kind_is_read_by_its_words() {
-        assert!(
-            DeviceFailure::words("SDK error: ZWO camera reported a failed exposure").session_lost()
-        );
         assert!(DeviceFailure::words("Focuser said: Device disconnected").says_gone());
         assert!(DeviceFailure::words("EFW not connected").says_gone());
         assert!(!DeviceFailure::words("Device not responding").says_gone());

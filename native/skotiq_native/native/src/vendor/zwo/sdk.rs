@@ -149,24 +149,15 @@ pub(crate) fn asi_get_serial_number_fn(sdk: &AsiSdk) -> Option<AsiGetSerialNumbe
     })
 }
 
-/// How [`check_asi_error`] names `ASI_ERROR_GENERAL_ERROR`.
-const GENERAL_ERROR: &str = ASI_ERRORS[16].0;
-
 /// What `is_exposure_complete` reports when the SDK answers
 /// `ASI_EXP_FAILED`.
-pub(crate) const FAILED_EXPOSURE: &str = "ZWO camera reported a failed exposure";
-
-/// Whether a ZWO camera error means the camera's SDK session is broken and
-/// only closing and reopening the camera brings it back.
 ///
 /// After the camera's USB path drops for a few seconds the SDK keeps
 /// answering status reads (temperature, cooler power) on the old handle, but
 /// the exposure in progress ends as `ASI_EXP_FAILED` and every new one is
 /// refused with `ASI_ERROR_GENERAL_ERROR`, until the camera is closed and
-/// opened again (rig, 2026-11-16).
-pub fn session_broken(message: &str) -> bool {
-    message.contains(FAILED_EXPOSURE) || message.contains(GENERAL_ERROR)
-}
+/// opened again. Both are a lost session.
+pub(crate) const FAILED_EXPOSURE: &str = "ZWO camera reported a failed exposure";
 
 /// An ASI error code as a driver error: its kind from the code, its words
 /// from [`ASI_ERRORS`].

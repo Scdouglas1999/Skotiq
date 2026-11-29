@@ -14,8 +14,10 @@ use crate::device_manager::get_device_manager;
 use crate::simulator::faults::{self, Effect, FaultSpec, Trigger};
 use skotiq_sequencer::ExposureRequest;
 
-/// The words a ZWO camera's broken session fails with.
-const ZWO_FAILED: &str = "ZWO camera reported a failed exposure";
+/// A ZWO camera's broken session, in the words it fails with.
+fn broken() -> Effect {
+    Effect::SessionLost("ZWO camera reported a failed exposure".to_string())
+}
 
 async fn connect_sim_camera(id: &str) {
     let mgr = get_device_manager();
@@ -37,13 +39,10 @@ async fn connect_sim_camera(id: &str) {
     mgr.connect_device(id).await.expect("connect");
 }
 
-async fn frame_after(id: &str, key: &str, times: u32, message: &str) -> (bool, u64) {
+async fn frame_after(id: &str, key: &str, times: u32, effect: Effect) -> (bool, u64) {
     let mgr = get_device_manager();
     let before = mgr.reopen_count(id);
-    faults::arm(
-        key,
-        FaultSpec::new(Trigger::Times(times), Effect::Error(message.to_string())),
-    );
+    faults::arm(key, FaultSpec::new(Trigger::Times(times), effect));
     let result = create_unified_device_ops()
         .camera_start_exposure(ExposureRequest::new(id, 0.05))
         .await;
@@ -58,27 +57,33 @@ async fn the_device_layer_reopens_one_break_at_start_or_completion_and_no_other(
     connect_sim_camera(id).await;
 
     assert_eq!(
-        frame_after(id, "camera.exposure_status", 1, ZWO_FAILED).await,
+        frame_after(id, "camera.exposure_status", 1, broken()).await,
         (true, 1),
         "an exposure that ends failed: reopened, the frame taken again"
     );
     assert_eq!(
-        frame_after(id, "camera.start", 1, ZWO_FAILED).await,
+        frame_after(id, "camera.start", 1, broken()).await,
         (true, 1),
         "a refused start: reopened, the start sent again"
     );
     assert_eq!(
-        frame_after(id, "camera.download", 1, ZWO_FAILED).await,
+        frame_after(id, "camera.download", 1, broken()).await,
         (false, 0),
         "a break during the download reaches the caller, camera not reopened"
     );
     assert_eq!(
-        frame_after(id, "camera.exposure_status", 2, ZWO_FAILED).await,
+        frame_after(id, "camera.exposure_status", 2, broken()).await,
         (false, 2),
         "a second break on the retake reaches the caller"
     );
     assert_eq!(
-        frame_after(id, "camera.download", 1, "USB transfer timed out").await,
+        frame_after(
+            id,
+            "camera.download",
+            1,
+            Effect::Error("USB transfer timed out".to_string())
+        )
+        .await,
         (false, 0),
         "a transient fault reaches the caller"
     );
