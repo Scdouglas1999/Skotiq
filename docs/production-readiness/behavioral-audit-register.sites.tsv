@@ -7,7 +7,6 @@ apps/desktop/lib/desktop_last_gasp.dart	tryParse	literal_null_coalesce	1	V0279	f
 apps/desktop/lib/frame_timing_probe.dart	Function	literal_null_coalesce	1	R9-126	double.tryParse(Platform.environment['SKOTIQ_FRAME_TARGET_HZ'] ?? ''),
 apps/desktop/lib/headless_api/auth/ws_ticket_manager.dart	consume	literal_null_coalesce	1	V0121	return ticket?.identity ?? '';
 apps/desktop/lib/headless_api/auth_policy.dart	HeadlessAuthGrant	comment_best_effort	1	V0193	/// Best-effort coarse projection for the legacy `/api/info` scope list and
-apps/desktop/lib/headless_api/command_correlator.dart	-	comment_best_effort	1	R9-001	// best-effort matches the event back to the oldest un-correlated command for
 apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	_gradingBySession	literal_null_coalesce	1	V0036	accepted: accepted[id] ?? 0,
 apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	_gradingBySession	literal_null_coalesce	1	V0036	bucket[sessionId] = (bucket[sessionId] ?? 0) + frames;
 apps/desktop/lib/headless_api/handlers/analytics_handlers.dart	_gradingBySession	literal_null_coalesce	1	V0036	rejected: rejected[id] ?? 0,
@@ -103,10 +102,8 @@ apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleC
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.dart	_handlePerformMeridianFlip	literal_null_coalesce	1	V0282	refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_conditions_handlers.dart	_handleSequencerUpdateWeatherVerdict	literal_null_coalesce	1	V0428	advisory: optionalBool(payload, 'advisory') ?? false,
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_config_handlers.dart	_handleSequencerSetSimulationMode	simulated_runtime_path	1	V0283	await backend.sequencerSetSimulationMode(enabled);
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerPutEditorSequence	literal_null_coalesce	1	V0287	final isDirty = optionalBool(payload, 'isDirty') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	literal_null_coalesce	1	R91-02	optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
-apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	simulated_runtime_path	1	V0286	await backend.sequencerSetSimulationMode(false);
 apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	guessed_now_timestamp	1	V0067	: (DateTime.tryParse(capturedAtMs?.toString() ?? '') ?? DateTime.now())
 apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	literal_null_coalesce	1	V0067	: (DateTime.tryParse(capturedAtMs?.toString() ?? '') ?? DateTime.now())
 apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	literal_null_coalesce	1	V0067	isPlateSolved: Value(optionalBool(payload, 'isPlateSolved') ?? false),
@@ -132,7 +129,6 @@ apps/desktop/lib/headless_api/handlers/weather_handlers.dart	handleGetRadarData	
 apps/desktop/lib/headless_api/job_manager.dart	Job	comment_best_effort	1	V0121	/// best-effort correlation between a job and the underlying driver's
 apps/desktop/lib/headless_api/mount_move.dart	guiderSilentOk	literal_null_coalesce	1	V0036	optionalBool(payload, GuiderForMove.silentOkKey) ?? false;
 apps/desktop/lib/headless_api/validation.dart	errorTranslationMiddleware	literal_null_coalesce	1	V0068	if (shouldBypass?.call(request) ?? false) {
-apps/desktop/lib/headless_api_server/event_forwarding.dart	_HeadlessApiServerEventForwarding	comment_best_effort	1	R9-002	/// best-effort basis.
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_startServer	comment_best_effort	1	V0121	// Best-effort: learn our own tailnet address so /api/info can hand it to a
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_stopServer	comment_best_effort	1	V0121	// Best-effort: if the underlying LazyDatabase never opened (e.g. startup
 apps/desktop/lib/host/host_checkpoint_directory.dart	configured	literal_null_coalesce	1	R9-003	bool configured(String name) => (environment[name]?.trim() ?? '').isNotEmpty;
@@ -292,8 +288,6 @@ native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	stopping_a_run_announ
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	api_sequencer_start	unwrap_or_default	1	U2-21	let sequence_name = executor.sequence_name().unwrap_or_default().to_string();
 native/skotiq_native/bridge/src/api/sequencer/mosaic.rs	from	unwrap_or_default	1	V0782	auth_token: s.config.auth_token.clone().unwrap_or_default(),
 native/skotiq_native/bridge/src/api/sequencer/mosaic.rs	from	unwrap_or_default	1	V0782	watermark_template: s.config.watermark_text.clone().unwrap_or_default(),
-native/skotiq_native/bridge/src/api/sequencer/runtime_config.rs	api_sequencer_set_simulation_mode	simulated_runtime_path	1	V0690	// Use NullDeviceOps for simulation
-native/skotiq_native/bridge/src/api/sequencer/runtime_config.rs	api_sequencer_set_simulation_mode	simulated_runtime_path	1	V0691	executor.set_device_ops(std::sync::Arc::new(skotiq_sequencer::NullDeviceOps));
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	connect	comment_best_effort	1	V0121	// Best-effort hardware disconnect so the COM device is not left
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	connect	rust_let_underscore	1	V0121	let _ =
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	get_readout_modes	rust_let_underscore	1	V0121	let _ = self.get_capabilities().await?;
@@ -563,12 +557,7 @@ native/skotiq_native/bridge/src/lib.rs	init_native_internal	rust_drop_result	1	V
 native/skotiq_native/bridge/src/lib.rs	ensure_runtime	rust_let_underscore	1	V0052	let _ = RUNTIME_ERROR_MSG.set(error_msg);
 native/skotiq_native/bridge/src/simulator/camera.rs	sim_imaging_camera_traits	unwrap_or_default	1	R9-029	SimCameraTraits::parse(&std::env::var(SIM_CAMERA_TRAITS_ENV).unwrap_or_default())
 native/skotiq_native/bridge/src/simulator/capture.rs	shared_platesolver_store	rust_let_underscore	1	V0627	let _ = crate::state::init_platesolver_storage(dir.path().to_path_buf());
-native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// The exemption granted to `NullDeviceOps` above is only sound while a
 native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// `NullDeviceOps` fabricates HFR and star positions, but it is a test
-native/skotiq_native/bridge/src/simulator/capture.rs	release_gate_still_guards_null_device_ops	simulated_runtime_path	1	V0627	"{func} installs NullDeviceOps before checking the release gate"
-native/skotiq_native/bridge/src/simulator/capture.rs	release_gate_still_guards_null_device_ops	simulated_runtime_path	1	V0627	.find("NullDeviceOps")
-native/skotiq_native/bridge/src/simulator/capture.rs	release_gate_still_guards_null_device_ops	simulated_runtime_path	1	V0627	.unwrap_or_else(|| panic!("{func} no longer installs NullDeviceOps"));
-native/skotiq_native/bridge/src/simulator/capture.rs	release_gate_still_guards_null_device_ops	simulated_runtime_path	1	V0627	// entrypoints install NullDeviceOps.
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	gain: crate::simulator::camera::sim_render_gain(device_id, sim.gain.unwrap_or(0)),
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	offset: sim.offset.unwrap_or(0),
 native/skotiq_native/bridge/src/simulator/driver/mod.rs	-	simulated_runtime_path	1	R9-030	//! The simulated devices behind their handles.
@@ -1105,9 +1094,6 @@ native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	fu
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	low_background_build	rust_drop_result	1	V0632	std::fs::remove_dir_all(dir).ok();
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_add_per_call_timing	unwrap_or_literal	1	V0632	.unwrap_or(3);
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_build_timing	unwrap_or_literal	1	V0632	.unwrap_or(4);
-native/skotiq_native/processing/src/post_session/delivery.rs	master_deliver	unwrap_or_literal	1	V0781	.unwrap_or(0)
-native/skotiq_native/processing/src/post_session/delivery.rs	master_deliver	unwrap_or_literal	1	V0780	let channels = header.get_int("NAXIS3").unwrap_or(1).max(1) as u32;
-native/skotiq_native/processing/src/post_session/delivery.rs	master_deliver	unwrap_or_literal	1	V0778	let seconds = header.get_float("EXPTIME").unwrap_or(0.0);
 native/skotiq_native/processing/src/post_session/helpers.rs	-	comment_best_effort	1	V0680	/// Best-effort by construction: a reference that is not a FITS file, is
 native/skotiq_native/processing/src/post_session/helpers.rs	choose_reference	unwrap_or_literal	1	V0677	let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
 native/skotiq_native/processing/src/post_session/integrate.rs	run_integration	rust_let_underscore	1	V0687	let _ = ref_reg_pos; // reference normalizes to identity; kept for clarity.
@@ -1142,7 +1128,6 @@ native/skotiq_native/processing/src/sky_atlas/fold.rs	fold_impl	unwrap_or_litera
 native/skotiq_native/processing/src/sky_atlas/fold.rs	fold_impl	unwrap_or_literal	1	V0624	rejected: a.map(|a| a.rejected).unwrap_or(0),
 native/skotiq_native/processing/src/sky_atlas/fold.rs	fold_impl	unwrap_or_literal	1	V0624	weight_added: a.map(|a| a.weight).unwrap_or(0.0),
 native/skotiq_native/processing/src/sky_atlas/tests.rs	drop	comment_best_effort	1	V0656	// Best-effort: a test asserting on a half-removed tree should fail
-native/skotiq_native/processing/src/sky_atlas/tests.rs	add_frame_wrapper_matches_fold	rust_drop_result	1	V0656	std::fs::remove_dir_all(&dir).ok();
 native/skotiq_native/processing/src/sky_atlas/tests.rs	export_delta_allows_all_post_anchor_dated_folds	rust_drop_result	1	V0656	std::fs::remove_dir_all(&dir).ok();
 native/skotiq_native/processing/src/sky_atlas/tests.rs	export_delta_blocks_mixed_pre_and_post_anchor_own_folds	rust_drop_result	1	V0656	std::fs::remove_dir_all(&dir).ok();
 native/skotiq_native/processing/src/sky_atlas/tests.rs	export_delta_only_post_anchor_local	rust_drop_result	1	V0656	std::fs::remove_dir_all(&dir).ok();
@@ -1879,8 +1864,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/secondary_rig_card.dart	build	
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_progress_bar.dart	debugElapsedTickerActiveForTesting	literal_null_coalesce	1	V0723	_elapsedTicker?.isActive ?? false;
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_timeline/full_timeline.dart	DateTime.now	guessed_now_timestamp	1	V0121	widget.startTime ?? _sessionRunStart ?? DateTime.now();
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_toolbar.dart	build	literal_null_coalesce	1	R9-095	ref.watch(currentPlanTimingProvider)?.total.inSeconds ?? 0;
-packages/skotiq_app/lib/screens/sequencer/widgets/sequence_toolbar.dart	build	literal_null_coalesce	1	V0005	ref.watch(executorSimulationModeProvider).valueOrNull ?? false;
-packages/skotiq_app/lib/screens/sequencer/widgets/sequence_toolbar.dart	_CanvasBarMeta	simulated_runtime_path	1	V0005	/// simulated devices has to say so on the surface the operator is watching,
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree/ledger_columns.dart	_smartFilters	literal_null_coalesce	1	V0740	? '#${(plan.filterIndex ?? 0) + 1}'
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree/ledger_fold_row.dart	_aggregateState	literal_null_coalesce	1	V0741	completion += ((progress.nodeProgressPercent[memberId] ?? 0) / 100.0)
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree/ledger_row.dart	_buildProgressBar	literal_null_coalesce	1	V0742	fraction = ((widget.progressPercent ?? 0) / 100.0).clamp(0.0, 1.0);
@@ -2105,10 +2088,7 @@ packages/skotiq_bridge/lib/src/event_display.dart	_guidingDetail	literal_null_co
 packages/skotiq_bridge/lib/src/event_wire/wire_values.dart	wireDouble	literal_null_coalesce	1	R9-100	wireOptDouble(data, key) ?? 0.0;
 packages/skotiq_core/lib/src/backend/ffi_backend/depthlock_operations.dart	createDepthLockGoal	literal_null_coalesce	1	V0768	goalId: goalId ?? '',
 packages/skotiq_core/lib/src/backend/ffi_backend/mount_guiding_operations.dart	isPhd2Running	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/backend/ffi_backend/native_runtime.dart	_NativeProcessState	simulated_runtime_path	1	U2-02	/// Dart-side copy of the flag `sequencerSetSimulationMode` last pushed.
 packages/skotiq_core/lib/src/backend/ffi_backend/sequencer_recovery_operations.dart	sequencerUpdateConditionsScore	guessed_now_timestamp	1	V0121	final generatedAt = score?.generatedAt.toUtc() ?? DateTime.now().toUtc();
-packages/skotiq_core/lib/src/backend/ffi_backend/sequencer_recovery_operations.dart	sequencerSetSimulationMode	simulated_runtime_path	1	V0121	'sequencerSetSimulationMode',
-packages/skotiq_core/lib/src/backend/ffi_backend/sequencer_recovery_operations.dart	sequencerSetSimulationMode	simulated_runtime_path	1	V0121	Future<void> sequencerSetSimulationMode(bool enabled) async {
 packages/skotiq_core/lib/src/backend/ffi_backend/session_heartbeat_operations.dart	getSessionImages	literal_null_coalesce	1	V0121	gain: dbImg.gain ?? 0,
 packages/skotiq_core/lib/src/backend/ffi_backend/session_heartbeat_operations.dart	getSessionImages	literal_null_coalesce	1	V0121	offset: dbImg.offset ?? 0,
 packages/skotiq_core/lib/src/backend/network_backend/device_operations.dart	_discoverAtAddress	literal_null_coalesce	1	V0121	description: d['description'] as String? ?? '',
@@ -2168,14 +2148,12 @@ packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	g
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	latitude: (response['latitude'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	longitude: (response['longitude'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	hasCheckpoint	literal_null_coalesce	1	V0121	return response['hasCheckpoint'] as bool? ?? false;
-packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	sequencerSetSimulationMode	simulated_runtime_path	1	V0121	Future<void> sequencerSetSimulationMode(bool enabled) async {
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	dispose	comment_best_effort	1	V0121	// Best-effort DELETE so the server reaps the session immediately
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	_handleSseEvent	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/webrtc_subscription.dart	dispose	empty_catch	5	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/phd2_status_poll.dart	readPhd2StatusOrDisconnected	empty_catch	1	V0108	} catch (_) {
 packages/skotiq_core/lib/src/backend/remote_display_jpeg.dart	capturedImageFromRemoteJpegWire	literal_null_coalesce	1	V0092	isColor: meta['isColor'] as bool? ?? false,
 packages/skotiq_core/lib/src/backend/remote_host.dart	identity	literal_null_coalesce	1	U2-06	'${pinnedFingerprint?.trim().toLowerCase() ?? ''}';
-packages/skotiq_core/lib/src/backend/roles/sequencer_backend.dart	sequencerSetSimulationMode	simulated_runtime_path	1	V0121	Future<void> sequencerSetSimulationMode(bool enabled);
 packages/skotiq_core/lib/src/backend/thumbnail_sidecar_service.dart	ThumbnailSidecarService	comment_best_effort	1	V0121	/// Best-effort fire-and-forget sidecar generation. Called from
 packages/skotiq_core/lib/src/backend/thumbnail_sidecar_service.dart	writeSidecarForRow	comment_best_effort	1	V0121	// Best-effort cleanup — never let a stamp clear failure
 packages/skotiq_core/lib/src/backend/thumbnail_sidecar_service.dart	writeSidecarForRow	empty_catch	1	V0121	} catch (_) {
@@ -2879,13 +2857,11 @@ packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_reco
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_recorder.dart	recordAssessment	literal_null_coalesce	1	V0121	rotationDegrees: event.solvedRotationDeg ?? 0.0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_frame_recorder.dart	register	literal_null_coalesce	1	V0121	final filePath = event.filePath ?? '';
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/run_timers.dart	stopDiskWatchdog	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/providers/sequence/sequence_executor/runtime_config_sync.dart	pushLaunchConfig	simulated_runtime_path	1	V0121	await backend.sequencerSetSimulationMode(false);
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	_frameSaveTo	literal_null_coalesce	1	R9-111	gain: gain ?? camera.gain ?? 0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	_frameSaveTo	literal_null_coalesce	1	R9-111	offset: offset ?? camera.offset ?? 0,
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	sequenceToJson	literal_null_coalesce	1	V0269	appSettings?.autoFocusOnFilterChange ?? false;
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/sequence_serializer.dart	sequenceToJson	literal_null_coalesce	1	V0270	final autoFocusEveryMinutes = appSettings?.autoFocusEveryMinutes ?? 0;
 packages/skotiq_core/lib/src/providers/sequence/sequence_executor/session_diagnostics.dart	_buildPostSessionHealthSummary	literal_null_coalesce	1	V0121	autofocusRuns: stats?.autofocusRuns ?? 0,
-packages/skotiq_core/lib/src/providers/sequence/sequence_progress.dart	-	literal_null_coalesce	1	V0121	/// reading `.valueOrNull ?? false`, so an unreadable flag makes no claim
 packages/skotiq_core/lib/src/providers/sequence/target_progress_provider.dart	visit	literal_null_coalesce	1	V0098	final pct = (progress.nodeProgressPercent[node.id] ?? 0).clamp(
 packages/skotiq_core/lib/src/providers/sequence/target_progress_provider.dart	visit	literal_null_coalesce	1	U2-23	final taken = (tally[node.id]?.captured ?? 0).clamp(0, frames);
 packages/skotiq_core/lib/src/providers/sequence_file_service_provider.dart	-	empty_catch	2	V0032	} catch (_) {
@@ -3226,7 +3202,6 @@ packages/skotiq_core/lib/src/services/night_end/night_end_run.dart	NightEndRun.f
 packages/skotiq_core/lib/src/services/night_end/night_end_settings.dart	load	literal_null_coalesce	1	V0843	await dao.getSetting(minRetainedAreaKey) ?? '',
 packages/skotiq_core/lib/src/services/notification/notification_router.dart	prune	guessed_now_timestamp	1	V0105	final cutoff = (now ?? DateTime.now()).subtract(maxAge);
 packages/skotiq_core/lib/src/services/notification/notification_router.dart	_routeStopped	literal_null_coalesce	1	V0105	runId: int.tryParse(contextValues[kStopRunIdContextKey] ?? ''),
-packages/skotiq_core/lib/src/services/notification/notification_router.dart	wouldShowInApp	literal_null_coalesce	1	V0105	return _transports[NotificationTransportKind.inApp]?.isConfigured ?? false;
 packages/skotiq_core/lib/src/services/notification/secrets_store.dart	SecretsStore	comment_best_effort	1	V0106	/// Best-effort: if a single transport's blob is malformed, the
 packages/skotiq_core/lib/src/services/notification/secrets_store.dart	read	literal_null_coalesce	1	V0106	return v ?? '';
 packages/skotiq_core/lib/src/services/notification/transports/email_transport.dart	_runSmtpSession	empty_catch	1	V0103	} catch (_) {
@@ -3283,8 +3258,6 @@ packages/skotiq_core/lib/src/services/predictive_af_service.dart	recordAutofocus
 packages/skotiq_core/lib/src/services/predictive_af_service.dart	recordAutofocusOutcome	literal_null_coalesce	1	V0105	final slope = regression?.slope ?? 0.0;
 packages/skotiq_core/lib/src/services/predictive_af_service/predictive_af_models.dart	FilterFocusModel.fromWireJson	literal_null_coalesce	1	V0478	(json['accumulated_drift_steps'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/services/predictive_af_service/predictive_af_models.dart	FilterFocusModel.fromWireJson	literal_null_coalesce	1	V0477	(json['consecutive_bad_predictions'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/services/profile_service.dart	syncFiltersFromHardware	literal_null_coalesce	1	V0025	newOffsets[filterName] = existingOffsets[filterName] ?? 0;
-packages/skotiq_core/lib/src/services/profile_service.dart	syncFiltersToProfile	literal_null_coalesce	1	V0025	newOffsets[filterName] = existingOffsets[filterName] ?? 0;
 packages/skotiq_core/lib/src/services/profile_service/profile_backends.dart	_deviceCalled	literal_null_coalesce	1	U2-24	final trimmed = name?.trim() ?? '';
 packages/skotiq_core/lib/src/services/profile_service/profile_export_data.dart	ProfileExportData.fromJson	literal_null_coalesce	1	V0121	apertureMm: data.telescopeAperture ?? 0,
 packages/skotiq_core/lib/src/services/profile_service/profile_export_data.dart	ProfileExportData.fromJson	literal_null_coalesce	1	V0121	focalLengthMm: data.telescopeFocalLength ?? 0,
@@ -3353,13 +3326,9 @@ packages/skotiq_core/lib/src/services/session_export_service.dart	exportToCsv	li
 packages/skotiq_core/lib/src/services/session_export_service.dart	exportToCsv	literal_null_coalesce	1	V0026	image.sensorTemp?.toStringAsFixed(1) ?? '',
 packages/skotiq_core/lib/src/services/session_export_service.dart	exportToCsv	literal_null_coalesce	1	V0026	image.starCount ?? '',
 packages/skotiq_core/lib/src/services/session_handoff_service.dart	detectCarryOver	guessed_now_timestamp	1	V0026	final nowOrDefault = now ?? DateTime.now();
-packages/skotiq_core/lib/src/services/session_handoff_service.dart	SessionHandoffBundle.fromJson	literal_null_coalesce	1	V0026	(json['totalIntegrationHours'] as num?)?.toDouble() ?? 0,
-packages/skotiq_core/lib/src/services/session_handoff_service.dart	SessionHandoffBundle.fromJson	literal_null_coalesce	1	V0026	completedFrames: json['completedFrames'] as int? ?? 0,
-packages/skotiq_core/lib/src/services/session_handoff_service.dart	SessionHandoffBundle.fromJson	literal_null_coalesce	1	V0026	totalFrames: json['totalFrames'] as int? ?? 0,
 packages/skotiq_core/lib/src/services/session_handoff_service.dart	detectCarryOver	literal_null_coalesce	1	V0026	budgetSecs: (header.integrationBudget?.totalSecs ?? 0) > 0
 packages/skotiq_core/lib/src/services/session_handoff_service.dart	detectCarryOver	literal_null_coalesce	1	V0026	perFilter[key] = (perFilter[key] ?? 0.0) + f.exposureDuration;
 packages/skotiq_core/lib/src/services/session_optimizer_service.dart	buildPlanFromSuggestions	guessed_now_timestamp	1	V0033	final planGeneratedAt = generatedAt ?? DateTime.now();
-packages/skotiq_core/lib/src/services/session_optimizer_service.dart	optimizeTonight	guessed_now_timestamp	1	V0033	final generatedAt = observationTime ?? DateTime.now();
 packages/skotiq_core/lib/src/services/session_optimizer_service.dart	buildPlanFromSuggestions	literal_null_coalesce	1	V0033	final estimatedUsableHours = (primary.visibility.hoursAboveMinAlt ?? 0)
 packages/skotiq_core/lib/src/services/session_report_service.dart	_loadScienceSnr	empty_catch	1	V0105	} catch (_) {
 packages/skotiq_core/lib/src/services/session_report_service.dart	_findRelatedSequenceRuns	guessed_now_timestamp	1	V0105	final end = session.endTime ?? DateTime.now();
@@ -3516,7 +3485,6 @@ packages/skotiq_core/lib/src/services/transients/transient_candidate.dart	Transi
 packages/skotiq_core/lib/src/services/transients/transient_candidate.dart	TransientCandidate.fromBridgeJson	literal_null_coalesce	1	V0176	tileX: (json['tileX'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/services/transients/transient_candidate.dart	TransientCandidate.fromBridgeJson	literal_null_coalesce	1	V0176	tileY: (json['tileY'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/services/usb_disconnect_log.dart	perDeviceCounts	literal_null_coalesce	1	V0102	counts[entry.deviceId] = (counts[entry.deviceId] ?? 0) + 1;
-packages/skotiq_core/lib/src/services/usb_disconnect_log.dart	perDeviceCountsSince	literal_null_coalesce	1	V0102	counts[entry.deviceId] = (counts[entry.deviceId] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/weather/cloud_motion_analyzer.dart	_estimateCloudDensity	literal_null_coalesce	1	V0121	return bestDensity ?? 0.0;
 packages/skotiq_core/lib/src/services/weather/providers/noaa_radar_provider.dart	_parseDuration	literal_null_coalesce	1	V0035	final hours = int.tryParse(match.group(1) ?? '0') ?? 0;
 packages/skotiq_core/lib/src/services/weather/providers/noaa_radar_provider.dart	_parseDuration	literal_null_coalesce	1	V0035	final minutes = int.tryParse(match.group(2) ?? '0') ?? 0;
