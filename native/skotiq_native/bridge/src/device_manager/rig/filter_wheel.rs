@@ -249,7 +249,7 @@ impl FilterWheel for DriverFilterWheel {
             }
         }
         for (slot, name) in names.iter().enumerate() {
-            // Why: a wheel has at most 16 slots; usize -> i32 is exact.
+            // A wheel has at most 16 slots.
             wheel
                 .set_filter_name(slot as i32, name.clone())
                 .await

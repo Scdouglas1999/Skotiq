@@ -205,7 +205,6 @@ impl DeviceDriver for ZwoFocuser {
             tracing::error!("Cannot connect to ZWO EAF: EAF SDK not loaded");
         })?;
 
-        // Hold the EAF SDK lock for the connect sequence
         let sdk = sdk.lock().await;
 
         // A saved profile connects by id before any device search; EAFGetNum
@@ -447,10 +446,8 @@ impl FocuserDriver for ZwoFocuser {
     }
 
     async fn get_step_size(&self) -> f64 {
-        // Resolved at connect time from the quirks DB; 0.0 here is the contract
-        // the trait offers for "unknown" and is surfaced to callers as such. The
-        // tracing::error makes the missing-entry case loud and diagnosable rather
-        // than a silent guess that propagates into the focus model micron axis.
+        // The EAF SDK does not report a step size; it comes from the quirks
+        // database by model name, and 0.0 is the trait's "unknown".
         match self.step_size_um {
             Some(um) => um,
             None => {

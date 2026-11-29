@@ -56,8 +56,7 @@ impl FliFilterWheel {
         // SAFETY: self.handle is open; `count` is a valid stack pointer.
         let result = unsafe { (sdk.get_filter_count)(self.handle, &mut count) };
         check_fli_error(result, "get filter count")?;
-        // Why: filter count is a small positive integer (<= ~16 across all FLI CFW
-        // models); SDK returns c_long. Use helper to fail closed on absurd values.
+        // FLI CFW models have at most about 16 slots.
         let filter_count = fli_c_long_to_i32(count, "filter count")?;
         if filter_count <= 0 {
             return Err(DriverError::SdkError(format!(
