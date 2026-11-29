@@ -608,6 +608,55 @@ native/skotiq_native/device/src/driver.rs	describe	unwrap_or_literal	1	R9-036	ca
 native/skotiq_native/device/src/driver.rs	describe	unwrap_or_literal	1	R9-036	can_set_park: self.can_set_park().await.unwrap_or(false),
 native/skotiq_native/device/src/driver.rs	describe	unwrap_or_literal	1	R9-036	let can_park = self.can_park().await.unwrap_or(false);
 native/skotiq_native/frame/src/filter_name.rs	a_request_finds_the_slot_the_dart_rule_gives	unwrap_or_literal	1	V0779	case["ambiguous"].as_bool().unwrap_or(false),
+native/skotiq_native/frame_codec/src/fits.rs	a_solved_frame_carries_its_wcs_and_keeps_its_pixels_and_cards	rust_let_underscore	1	V0055	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/frame_codec/src/fits.rs	drop	rust_let_underscore	1	R91-05	let _ = std::fs::remove_file(&self.path);
+native/skotiq_native/frame_codec/src/fits.rs	read_fits_header_matches_the_full_read	rust_let_underscore	1	V0055	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/frame_codec/src/fits.rs	test_duplicate_keywords_do_not_write_twice	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	test_long_history_wraps_at_token_boundaries_and_reassembles	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	test_round_trip_with_nontrivial_bscale_bzero	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	test_u32_bzero_round_trip_above_2_31	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	test_write_emits_comment_and_history_without_equals	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	test_write_emits_short_string_padded	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits.rs	read_color_filter_array	unwrap_or_literal	1	U2-24	let x_offset = header.get_int("XBAYROFF").unwrap_or(0);
+native/skotiq_native/frame_codec/src/fits.rs	read_color_filter_array	unwrap_or_literal	1	U2-24	let y_offset = header.get_int("YBAYROFF").unwrap_or(0);
+native/skotiq_native/frame_codec/src/fits_reader.rs	fits_bytes	rust_let_underscore	1	U2-01	let _ = std::fs::remove_file(&path);
+native/skotiq_native/frame_codec/src/fits_reader.rs	from_header	unwrap_or_literal	1	U2-01	bscale: header.get_float("BSCALE").unwrap_or(1.0),
+native/skotiq_native/frame_codec/src/fits_reader.rs	from_header	unwrap_or_literal	1	U2-01	bzero: header.get_float("BZERO").unwrap_or(0.0),
+native/skotiq_native/frame_codec/src/frame_io.rs	drop	rust_let_underscore	1	R9-037	let _ = std::fs::remove_file(&self.path);
+native/skotiq_native/frame_codec/src/frame_io.rs	every_format_reports_the_image_size_in_its_header	rust_let_underscore	1	R9-037	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/frame_codec/src/frame_io.rs	read_preview	rust_let_underscore	1	U2-24	let _ = (path, min_side);
+native/skotiq_native/frame_codec/src/frame_io.rs	rewrite_header	rust_let_underscore	1	U2-24	let _ = (path, edit);
+native/skotiq_native/frame_codec/src/frame_io.rs	two_edits_of_one_frame_at_once_both_land	rust_let_underscore	1	R9-037	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/frame_codec/src/frame_io.rs	write	rust_let_underscore	1	U2-24	let _ = (path, image, header, options);
+native/skotiq_native/frame_codec/src/lib.rs	drop	rust_let_underscore	1	V0121	let _ = std::fs::remove_file(&self.path);
+native/skotiq_native/frame_codec/src/lib.rs	read_image_keeps_the_header_as_written	rust_let_underscore	1	R9-038	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/frame_codec/src/raw.rs	read_raw_header	rust_drop_result	1	U2-24	let cfa = color_filter_from(&info).ok();
+native/skotiq_native/frame_codec/src/raw_exif.rs	camera_record	unwrap_or_default	1	R9-039	record_in_tiff(r).unwrap_or_default()
+native/skotiq_native/frame_codec/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	.unwrap_or_default();
+native/skotiq_native/frame_codec/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	let model = tiff.text(r, &ifd0, MODEL).unwrap_or_default();
+native/skotiq_native/frame_codec/src/wcs_sip.rs	pathological_sip_order_does_not_panic	rust_let_underscore	1	V0164	let _ = wcs.world_to_pixel(ra, dec).expect("on-sky, no panic");
+native/skotiq_native/frame_codec/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let centre = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
+native/skotiq_native/frame_codec/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let order = |key: &str| header.get_int(key).unwrap_or(0).max(0) as u32;
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	.unwrap_or(0.0)
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	Some(cd.map(|v| v.unwrap_or(0.0)))
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	let [cdelt1, cdelt2] = cdelt.map(|v| v.unwrap_or(1.0));
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[0].unwrap_or(1.0),
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[1].unwrap_or(0.0),
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[2].unwrap_or(0.0),
+native/skotiq_native/frame_codec/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[3].unwrap_or(1.0),
+native/skotiq_native/frame_codec/src/wcs_sip.rs	rescale_header_wcs	unwrap_or_literal	1	V0541	.unwrap_or(0)
+native/skotiq_native/frame_codec/src/xisf/color.rs	parse	unwrap_or_default	1	U2-24	let text = node.attr(attr).unwrap_or_default();
+native/skotiq_native/frame_codec/src/xisf/fits_map.rs	apply_header	unwrap_or_default	1	U2-24	comment: comment.unwrap_or_default().to_string(),
+native/skotiq_native/frame_codec/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	comment: target.attr("comment").unwrap_or_default().to_string(),
+native/skotiq_native/frame_codec/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	name: target.attr("name").unwrap_or_default().trim().to_string(),
+native/skotiq_native/frame_codec/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	value: target.attr("value").unwrap_or_default().trim().to_string(),
+native/skotiq_native/frame_codec/src/xisf/header.rs	parse_display_function	unwrap_or_default	1	U2-24	node.attr(attr).unwrap_or_default(),
+native/skotiq_native/frame_codec/src/xisf/mod.rs	height	unwrap_or_literal	1	U2-24	self.dimensions.get(1).copied().unwrap_or(1)
+native/skotiq_native/frame_codec/src/xisf/mod.rs	width	unwrap_or_literal	1	U2-24	self.dimensions.first().copied().unwrap_or(0)
+native/skotiq_native/frame_codec/src/xisf/property.rs	display_text	unwrap_or_default	1	U2-24	other => other.scalar_text().unwrap_or_default(),
+native/skotiq_native/frame_codec/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame(&target);
+native/skotiq_native/frame_codec/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame_header(&target);
+native/skotiq_native/frame_codec/src/xisf/write.rs	emit_property	unwrap_or_default	1	U2-24	e.push_attribute(("value", scalar.scalar_text().unwrap_or_default().as_str()));
 native/skotiq_native/imaging/src/background_extraction.rs	-	comment_best_effort	1	V0121	/// best-effort plane through contaminated data.
 native/skotiq_native/imaging/src/background_extraction.rs	subtract_background	unwrap_or_literal	1	V0121	model.mean_level.get(ch).copied().unwrap_or(0.0)
 native/skotiq_native/imaging/src/calibration_master_stream.rs	beside	rust_let_underscore	1	O7-01	let _ = std::fs::remove_dir_all(entry.path());
@@ -626,37 +675,11 @@ native/skotiq_native/imaging/src/depthlock/mod.rs	progress_curve	unwrap_or_liter
 native/skotiq_native/imaging/src/difference_image.rs	difference_against_decoded	unwrap_or_literal	1	V0165	let t_ap = aperture_sum(&tmpl_lum, &overlap, tw, th, s.x, s.y, aperture).unwrap_or(0.0);
 native/skotiq_native/imaging/src/difference_image.rs	estimate_psf_sigma	unwrap_or_literal	1	V0165	((vals.last().copied().unwrap_or(0.0) - vals.first().copied().unwrap_or(0.0)).abs() * 1e-3)
 native/skotiq_native/imaging/src/difference_image.rs	residual_background	unwrap_or_literal	1	V0165	(vals.last().copied().unwrap_or(0.0) - vals.first().copied().unwrap_or(0.0)).abs();
-native/skotiq_native/imaging/src/fits.rs	a_solved_frame_carries_its_wcs_and_keeps_its_pixels_and_cards	rust_let_underscore	1	V0055	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/imaging/src/fits.rs	drop	rust_let_underscore	1	R91-05	let _ = std::fs::remove_file(&self.path);
-native/skotiq_native/imaging/src/fits.rs	read_fits_header_matches_the_full_read	rust_let_underscore	1	V0055	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/imaging/src/fits.rs	test_duplicate_keywords_do_not_write_twice	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	test_long_history_wraps_at_token_boundaries_and_reassembles	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	test_round_trip_with_nontrivial_bscale_bzero	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	test_u32_bzero_round_trip_above_2_31	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	test_write_emits_comment_and_history_without_equals	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	test_write_emits_short_string_padded	rust_let_underscore	1	V0055	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits.rs	read_color_filter_array	unwrap_or_literal	1	U2-24	let x_offset = header.get_int("XBAYROFF").unwrap_or(0);
-native/skotiq_native/imaging/src/fits.rs	read_color_filter_array	unwrap_or_literal	1	U2-24	let y_offset = header.get_int("YBAYROFF").unwrap_or(0);
-native/skotiq_native/imaging/src/fits_reader.rs	fits_bytes	rust_let_underscore	1	U2-01	let _ = std::fs::remove_file(&path);
-native/skotiq_native/imaging/src/fits_reader.rs	from_header	unwrap_or_literal	1	U2-01	bscale: header.get_float("BSCALE").unwrap_or(1.0),
-native/skotiq_native/imaging/src/fits_reader.rs	from_header	unwrap_or_literal	1	U2-01	bzero: header.get_float("BZERO").unwrap_or(0.0),
-native/skotiq_native/imaging/src/frame_io.rs	drop	rust_let_underscore	1	R9-037	let _ = std::fs::remove_file(&self.path);
-native/skotiq_native/imaging/src/frame_io.rs	every_format_reports_the_image_size_in_its_header	rust_let_underscore	1	R9-037	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/imaging/src/frame_io.rs	read_preview	rust_let_underscore	1	U2-24	let _ = (path, min_side);
-native/skotiq_native/imaging/src/frame_io.rs	rewrite_header	rust_let_underscore	1	U2-24	let _ = (path, edit);
-native/skotiq_native/imaging/src/frame_io.rs	two_edits_of_one_frame_at_once_both_land	rust_let_underscore	1	R9-037	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/imaging/src/frame_io.rs	write	rust_let_underscore	1	U2-24	let _ = (path, image, header, options);
 native/skotiq_native/imaging/src/frame_validation.rs	validate_image	unwrap_or_literal	1	V0055	let max_value = pixels.iter().copied().max().unwrap_or(0);
 native/skotiq_native/imaging/src/integration.rs	integrate_columns_weighted	unwrap_or_literal	1	V0121	let covered = f.coverage.map(|m| m.is_valid_at(loc)).unwrap_or(true);
-native/skotiq_native/imaging/src/lib.rs	drop	rust_let_underscore	1	V0121	let _ = std::fs::remove_file(&self.path);
-native/skotiq_native/imaging/src/lib.rs	read_image_keeps_the_header_as_written	rust_let_underscore	1	R9-038	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/imaging/src/master_accumulation.rs	fold_one	unwrap_or_literal	1	V0121	let covered = f.coverage.map(|m| m.is_valid_at(loc)).unwrap_or(true);
 native/skotiq_native/imaging/src/normalization.rs	is_valid	unwrap_or_literal	1	V0121	self.valid.get(index).copied().unwrap_or(false)
 native/skotiq_native/imaging/src/optimizer.rs	integration_curve	unwrap_or_literal	1	V0121	cum_exposure += exposures_s.get(idx).copied().unwrap_or(0.0).max(0.0);
-native/skotiq_native/imaging/src/raw.rs	read_raw_header	rust_drop_result	1	U2-24	let cfa = color_filter_from(&info).ok();
-native/skotiq_native/imaging/src/raw_exif.rs	camera_record	unwrap_or_default	1	R9-039	record_in_tiff(r).unwrap_or_default()
-native/skotiq_native/imaging/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	.unwrap_or_default();
-native/skotiq_native/imaging/src/raw_exif.rs	record_in_tiff	unwrap_or_default	1	R9-039	let model = tiff.text(r, &ifd0, MODEL).unwrap_or_default();
 native/skotiq_native/imaging/src/recipe/composite/align.rs	overlap_rect	unwrap_or_literal	1	V0787	let left = stack.last().map(|&l| l + 1).unwrap_or(0);
 native/skotiq_native/imaging/src/recipe/ops/channel_combine.rs	apply_measured	unwrap_or_default	1	V0791	|role: FilterRole| -> Vec<Vec<f32>> { by_role.get(&role).cloned().unwrap_or_default() };
 native/skotiq_native/imaging/src/recipe/ops/channel_combine.rs	read_settings	unwrap_or_default	1	V0790	for (role, sigma) in raw.star_sigma.unwrap_or_default() {
@@ -674,29 +697,6 @@ native/skotiq_native/imaging/src/sky_atlas.rs	estimate_frame_norm	unwrap_or_lite
 native/skotiq_native/imaging/src/sky_atlas.rs	fold_prepared_frames	unwrap_or_literal	1	V0163	>= tile_buffer_bytes(frames.first().map(|f| f.channels()).unwrap_or(1))
 native/skotiq_native/imaging/src/stacking.rs	combine_master_frames	unwrap_or_literal	1	V0542	.unwrap_or(0);
 native/skotiq_native/imaging/src/stacking.rs	combine_master_frames	unwrap_or_literal	1	V0543	.unwrap_or(1)
-native/skotiq_native/imaging/src/wcs_sip.rs	pathological_sip_order_does_not_panic	rust_let_underscore	1	V0164	let _ = wcs.world_to_pixel(ra, dec).expect("on-sky, no panic");
-native/skotiq_native/imaging/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let centre = |axis: &str| header.get_int(axis).unwrap_or(0) as f64 / 2.0 + 0.5;
-native/skotiq_native/imaging/src/wcs_sip.rs	from_header	unwrap_or_literal	1	U2-01	let order = |key: &str| header.get_int(key).unwrap_or(0).max(0) as u32;
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	.unwrap_or(0.0)
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	Some(cd.map(|v| v.unwrap_or(0.0)))
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	let [cdelt1, cdelt2] = cdelt.map(|v| v.unwrap_or(1.0));
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[0].unwrap_or(1.0),
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[1].unwrap_or(0.0),
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[2].unwrap_or(0.0),
-native/skotiq_native/imaging/src/wcs_sip.rs	linear_part	unwrap_or_literal	1	R9-040	pc[3].unwrap_or(1.0),
-native/skotiq_native/imaging/src/wcs_sip.rs	rescale_header_wcs	unwrap_or_literal	1	V0541	.unwrap_or(0)
-native/skotiq_native/imaging/src/xisf/color.rs	parse	unwrap_or_default	1	U2-24	let text = node.attr(attr).unwrap_or_default();
-native/skotiq_native/imaging/src/xisf/fits_map.rs	apply_header	unwrap_or_default	1	U2-24	comment: comment.unwrap_or_default().to_string(),
-native/skotiq_native/imaging/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	comment: target.attr("comment").unwrap_or_default().to_string(),
-native/skotiq_native/imaging/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	name: target.attr("name").unwrap_or_default().trim().to_string(),
-native/skotiq_native/imaging/src/xisf/header.rs	image	unwrap_or_default	1	U2-24	value: target.attr("value").unwrap_or_default().trim().to_string(),
-native/skotiq_native/imaging/src/xisf/header.rs	parse_display_function	unwrap_or_default	1	U2-24	node.attr(attr).unwrap_or_default(),
-native/skotiq_native/imaging/src/xisf/mod.rs	height	unwrap_or_literal	1	U2-24	self.dimensions.get(1).copied().unwrap_or(1)
-native/skotiq_native/imaging/src/xisf/mod.rs	width	unwrap_or_literal	1	U2-24	self.dimensions.first().copied().unwrap_or(0)
-native/skotiq_native/imaging/src/xisf/property.rs	display_text	unwrap_or_default	1	U2-24	other => other.scalar_text().unwrap_or_default(),
-native/skotiq_native/imaging/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame(&target);
-native/skotiq_native/imaging/src/xisf/tests.rs	malformed_files_give_errors_never_panics	rust_let_underscore	1	U2-24	let _ = read_frame_header(&target);
-native/skotiq_native/imaging/src/xisf/write.rs	emit_property	unwrap_or_default	1	U2-24	e.push_attribute(("value", scalar.scalar_text().unwrap_or_default().as_str()));
 native/skotiq_native/indi/src/camera.rs	-	unwrap_or_literal	1	V0058	//! # `unwrap_or(false)` policy
 native/skotiq_native/indi/src/camera.rs	-	unwrap_or_literal	1	V0058	//! Each `get_switch(...).unwrap_or(false)` in this module is reading an
 native/skotiq_native/indi/src/camera.rs	get_frame_type	unwrap_or_literal	3	V0058	.unwrap_or(false)
