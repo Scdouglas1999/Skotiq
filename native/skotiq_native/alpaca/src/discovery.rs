@@ -19,6 +19,20 @@ use tracing::{debug, info, warn};
 /// Alpaca discovery probe (ASCOM Alpaca protocol).
 pub const ALPACA_DISCOVERY_MESSAGE: &[u8] = b"alpacadiscovery1";
 
+/// Whether this is the first device-fetch failure for `addr` in this process.
+/// Discovery re-runs on every scan and on every reconnect's re-enumeration
+/// (which drops the sweep cache first), so an unreachable or non-compliant
+/// server would otherwise repeat the same WARN all night; repeats go to DEBUG.
+fn first_device_fetch_failure(addr: &str) -> bool {
+    use std::sync::{Mutex, OnceLock};
+    static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    WARNED
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(addr.to_string())
+}
+
 /// IPv6 all-nodes link-local multicast (Alpaca discovery uses multicast instead of broadcast).
 const IPV6_DISCOVERY_MULTICAST: &str = "ff02::1";
 
@@ -368,7 +382,12 @@ pub async fn discover_all_devices_with_config(config: DiscoveryConfig) -> Vec<Al
                         devices
                     }
                     Err(e) => {
-                        warn!("Failed to get devices from {}:{}: {}", ip, port, e);
+                        let addr = format!("{}:{}", ip, port);
+                        if first_device_fetch_failure(&addr) {
+                            warn!("Failed to get devices from {}: {}", addr, e);
+                        } else {
+                            debug!("Failed to get devices from {} (repeat): {}", addr, e);
+                        }
                         Vec::new()
                     }
                 }
