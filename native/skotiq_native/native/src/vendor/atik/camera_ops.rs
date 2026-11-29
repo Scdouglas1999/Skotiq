@@ -286,7 +286,11 @@ impl AtikCamera {
             state: self.core.state(),
             sensor_temp: sensor_temperature(sdk, handle),
             cooler_power: cooling.and_then(|c| c.power_percent()),
-            target_temp: cooling.map(|c| c.setpoint_c()),
+            target_temp: if self.facts.has_cooling {
+                cooling.map_or(self.core.cooler().target_c, |c| Some(c.setpoint_c()))
+            } else {
+                None
+            },
             cooler_on: if self.facts.has_cooling {
                 cooling.map_or(self.core.cooler().enabled, |c| Some(c.is_cooling()))
             } else {

@@ -30,6 +30,7 @@ struct Fake {
     cooling_flags: c_int,
     cooling_levels: (c_int, c_int, c_int),
     setpoint: c_int,
+    cooling_info_fails: bool,
     /// `Some` only for the cameras whose gain control implements
     /// ArtemisSetGain; GainControlEmpty answers 5 to both calls.
     sdk_gain: Option<(c_int, c_int)>,
@@ -68,6 +69,7 @@ impl Default for Fake {
             cooling_flags: 0,
             cooling_levels: (51, 0, 255),
             setpoint: 0,
+            cooling_info_fails: false,
             sdk_gain: None,
             options: HashMap::new(),
             states: VecDeque::new(),
@@ -287,6 +289,9 @@ extern "C" fn cooling_info(
     max_level: *mut c_int,
     setpoint: *mut c_int,
 ) -> c_int {
+    if with(|f| f.cooling_info_fails) {
+        return ArtemisError::InvalidParameter as c_int;
+    }
     with(|f| {
         put(flags, f.cooling_flags);
         put(level, f.cooling_levels.0);
@@ -944,6 +949,25 @@ fn a_camera_still_cooling_from_before_is_warmed_up_on_disconnect() {
     assert_eq!(status.sensor_temp, Some(-9.5));
     camera.close(&sdk).unwrap();
     assert_eq!(with(|f| f.warm_ups), 1);
+}
+
+#[test]
+fn a_failed_cooling_read_reports_the_last_known_set_point() {
+    let _fake = install(Fake {
+        cooling_flags: ARTEMIS_COOLING_INFO_HASCOOLING
+            | ARTEMIS_COOLING_INFO_SETPOINTCONTROL
+            | ARTEMIS_COOLING_INFO_COOLINGON,
+        setpoint: -1500,
+        ..Fake::default()
+    });
+    let sdk = fake_sdk();
+    let camera = connected(&sdk);
+    with(|f| f.cooling_info_fails = true);
+    let status = camera.status(&sdk).unwrap();
+    assert_eq!(
+        (status.cooler_on, status.target_temp, status.cooler_power),
+        (Some(true), Some(-15.0), None)
+    );
 }
 
 #[test]
