@@ -122,8 +122,8 @@ as query parameters:
 ws://host:8080/events?ticket=<ticket>&version=<release>
 ```
 
-The older `?token=<token>&version=<release>` form still works. Every socket
-must name its release in `version`; a host answers 426 without it.
+A token in the query string is not accepted. Every socket must name its
+release in `version`; a host answers 426 without it.
 
 `GET /api/info` and dashboard static files are public so clients can discover
 server metadata and load the local dashboard. Control, status, OpenAPI,

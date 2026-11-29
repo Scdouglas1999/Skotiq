@@ -2,9 +2,8 @@
 //   * POST /api/pairing/start is rate-limited (429) per socket peer.
 //   * POST /api/pairing/lan-claim is rate-limited (429) per socket peer so a
 //     LAN flood cannot mint session tokens without bound.
-//   * the legacy WS ?token= auth path routes failed attempts through the same
-//     bearer-token failure limiter (429) as the Authorization header, while a
-//     valid token still upgrades.
+//   * failed bearer attempts on a WS upgrade count against the bearer-token
+//     failure limiter (429), while a valid bearer still upgrades.
 
 import 'dart:convert';
 import 'dart:io';
@@ -92,10 +91,10 @@ void main() {
       expect(blocked.body['code'], 'rate_limited');
     });
 
-    test('a valid legacy ?token= still upgrades the WebSocket', () async {
+    test('a valid bearer upgrades the WebSocket', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer admin-token'},
       );
       try {
         expect(socket.readyState, WebSocket.open);
@@ -104,7 +103,7 @@ void main() {
       }
     });
 
-    test('repeated bad ?token= WS attempts trip the 429 limiter', () async {
+    test('repeated bad bearer WS attempts trip the 429 limiter', () async {
       // The bearer-token failure limiter trips at 30 failures/min (the
       // TokenResolver default). Each bad attempt is rejected (not 429) until
       // the threshold, then the next is a 429 — the same lockout the
@@ -147,14 +146,14 @@ Future<_Resp> _post(HttpClient client, Uri baseUri, String path) async {
   );
 }
 
-/// Sends a raw WebSocket upgrade with a bearer token in the query string and
-/// returns the HTTP status the server answered with (the upgrade is rejected
+/// Sends a raw WebSocket upgrade with [token] as the bearer and returns the HTTP status the server answered with (the upgrade is rejected
 /// for a bad/garbage token, so the server replies with a normal HTTP response).
 Future<int> _wsTokenAttempt(int port, String token) async {
   final socket = await Socket.connect('127.0.0.1', port);
   socket.write(
-    'GET /api/ws?token=$token HTTP/1.1\r\n'
+    'GET /events HTTP/1.1\r\n'
     'Host: 127.0.0.1:$port\r\n'
+    'Authorization: Bearer $token\r\n'
     'x-skotiq-version: 2.5.0\r\n'
     'Connection: Upgrade\r\n'
     'Upgrade: websocket\r\n'

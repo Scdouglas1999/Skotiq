@@ -57,7 +57,8 @@ void main() {
   Future<WebSocket> connect() async {
     final socket = await WebSocket.connect(
       'ws://127.0.0.1:${server.actualPort}'
-      '/events?token=admin-token&version=6.0.0',
+      '/events?version=6.0.0',
+      headers: {'authorization': 'Bearer admin-token'},
     );
     final first = await socket.first;
     expect((jsonDecode(first as String) as Map)['type'], 'collaboration_state');

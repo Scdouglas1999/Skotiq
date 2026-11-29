@@ -674,12 +674,12 @@ Connect to `/events` (preferred) or `/api/ws` for real-time updates.
 const ws = new WebSocket('ws://localhost:8080/events?ticket=<ticket>');
 ```
 
-Authentication options (in order of preference):
+Authentication options:
 
-| Query parameter | Notes |
+| Credential | Notes |
 | --- | --- |
-| `?ticket=<value>` | One-shot 60-second ticket from `POST /api/ws/ticket`. Preferred — does not leak the bearer to HTTP/proxy logs. |
-| `?token=<bearer>` | Legacy; still accepted with a deprecation warn-log. |
+| `?ticket=<value>` | One-shot 60-second ticket from `POST /api/ws/ticket`. Does not leak the bearer to HTTP or proxy logs. |
+| `Authorization: Bearer <token>` | For clients that can set headers on the upgrade. |
 
 **Ping / Pong:**
 

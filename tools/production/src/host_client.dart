@@ -27,13 +27,14 @@ void setHostHeaders(HttpClientRequest request, {String? token}) {
   }
 }
 
-/// The host's event socket for [token], on the host at [baseUri].
-Uri hostEventsUri(Uri baseUri, String token) => Uri(
+/// The host's event socket on the host at [baseUri]. The socket presents its
+/// token as the bearer header.
+Uri hostEventsUri(Uri baseUri) => Uri(
   scheme: 'ws',
   host: baseUri.host,
   port: baseUri.port,
   path: '/events',
-  queryParameters: {'token': token, 'version': skotiqRelease},
+  queryParameters: {'version': skotiqRelease},
 );
 
 /// Opens the event socket, sends a ping and waits for the pong. Fails when
@@ -44,7 +45,8 @@ Future<void> expectEventsPong(
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final socket = await WebSocket.connect(
-    hostEventsUri(baseUri, token).toString(),
+    hostEventsUri(baseUri).toString(),
+    headers: {HttpHeaders.authorizationHeader: 'Bearer $token'},
   ).timeout(timeout);
   try {
     socket.add(jsonEncode({'type': 'ping'}));

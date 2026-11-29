@@ -503,8 +503,8 @@ void main() {
       'WebSocket heartbeat pings clients and accepts pong replies',
       () async {
         final socket = await WebSocket.connect(
-          'ws://127.0.0.1:${server.actualPort}/events'
-          '?token=admin-token&version=2.5.0',
+          'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+          headers: {'authorization': 'Bearer admin-token'},
         );
         final receivedServerPing = Completer<void>();
 
@@ -535,8 +535,8 @@ void main() {
 
     test('WebSocket heartbeat closes stale clients that do not pong', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer admin-token'},
       );
       final disconnected = Completer<void>();
 
@@ -555,8 +555,8 @@ void main() {
     test('collaboration.join uses authenticated identity, ignoring '
         'a spoofed viewerId from the client payload', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer admin-token'},
       );
 
       // Send a join with an obviously-spoofed viewerId. The server must
@@ -637,8 +637,8 @@ void main() {
       Map<String, dynamic> message,
     ) async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=$token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer $token'},
       );
       final frames = <Map<String, dynamic>>[];
       final subscription = socket.listen((raw) {
