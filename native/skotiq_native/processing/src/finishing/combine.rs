@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use skotiq_imaging::drizzle::{
     self, bayer_drizzle_integrate, BayerDrizzleFrame, DrizzleConfig, DrizzleFrame, DrizzleKernel,
 };
-use skotiq_imaging::registration::{TransformKind, TransformModel};
+use skotiq_imaging::registration::TransformModel;
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_color_filter_array, read_frame, write_fits, FitsHeader, PixelType};
 use std::path::Path;
@@ -168,7 +168,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
         }
         let (image, header) = read_frame(Path::new(&fa.fits_path))
             .map_err(|e| format!("failed to read '{}': {e:?}", fa.fits_path))?;
-        let transform = transform_from_row_major(&fa.transform)
+        let transform = TransformModel::from_row_major(&fa.transform)
             .map_err(|e| format!("frame '{}': {e}", fa.fits_path))?;
 
         if args.bayer {
@@ -377,30 +377,6 @@ fn build_drizzle_config(a: &DrizzleConfigArgs) -> Result<DrizzleConfig, String> 
             .ok_or_else(|| format!("unknown drizzle kernel '{}'", token.to_ascii_lowercase()))?,
     };
     Ok(cfg)
-}
-
-/// Rebuild a [`TransformModel`] (source → reference) from a flat row-major
-/// 9-element 3×3 matrix `[m00, m01, m02, m10, m11, m12, m20, m21, m22]`.
-///
-/// `kind` is purely informational on the native side (the warp uses the matrix
-/// directly), so we tag a general matrix as [`TransformKind::Homography`]: it is
-/// the only family whose bottom row is unconstrained, and reporting it as such
-/// is honest about the most general matrix we accept.
-fn transform_from_row_major(m: &[f64]) -> Result<TransformModel, String> {
-    if m.len() != 9 {
-        return Err(format!(
-            "transform must be a row-major 3x3 (9 elements), got {}",
-            m.len()
-        ));
-    }
-    if !m.iter().all(|v| v.is_finite()) {
-        return Err("transform contains a non-finite element".to_string());
-    }
-    let matrix = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]];
-    Ok(TransformModel {
-        matrix,
-        kind: TransformKind::Homography,
-    })
 }
 
 // Shared helpers

@@ -12,8 +12,6 @@ use std::sync::Arc;
 
 use skotiq_imaging::recipe::{fingerprint_hex, CatalogError, CatalogStar, PhotometryCatalog};
 
-use crate::darkroom::args::CatalogStarArgs;
-
 /// A catalogue over a fixed star list supplied with the render request.
 pub(crate) struct SuppliedCatalog {
     /// Stars in a fixed order: sorted by right ascension, then declination, then
@@ -28,7 +26,7 @@ impl SuppliedCatalog {
     /// A star whose coordinates, magnitude or colour is not finite is left out:
     /// a non-finite sample reaching the colour fit is indistinguishable from a
     /// measurement, and the fit would carry it into every pixel.
-    pub(crate) fn new(stars: &[CatalogStarArgs]) -> Option<Self> {
+    pub(crate) fn new(stars: &[CatalogStar]) -> Option<Self> {
         let mut usable: Vec<CatalogStar> = stars
             .iter()
             .filter(|star| {
@@ -37,12 +35,7 @@ impl SuppliedCatalog {
                     && star.v_mag.is_finite()
                     && star.b_minus_v.is_finite()
             })
-            .map(|star| CatalogStar {
-                ra_deg: star.ra_deg,
-                dec_deg: star.dec_deg,
-                v_mag: star.v_mag,
-                b_minus_v: star.b_minus_v,
-            })
+            .cloned()
             .collect();
         if usable.is_empty() {
             return None;

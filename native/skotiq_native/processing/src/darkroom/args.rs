@@ -10,23 +10,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use skotiq_imaging::recipe::{Recipe, RecipeError, RenderReport, StepOutcome};
+use skotiq_imaging::recipe::{CatalogStar, Recipe, RecipeError, RenderReport, StepOutcome};
 
 use crate::post_session::cancel::CANCELLED_KIND;
-
-/// One catalogue star supplied by the caller, in degrees.
-///
-/// `bMinusV` is a catalogue measurement. A value derived from the frame's own
-/// instrumental magnitude makes the colour fit circular, so a star without a
-/// genuine `B − V` is left out of the payload rather than filled in.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct CatalogStarArgs {
-    pub(crate) ra_deg: f64,
-    pub(crate) dec_deg: f64,
-    pub(crate) v_mag: f64,
-    pub(crate) b_minus_v: f64,
-}
 
 /// What a render is asked for: the master, the scale, how far up the stack, and
 /// what the caller can lend the operations.
@@ -57,7 +43,7 @@ pub(crate) struct DarkroomContextArgs {
     /// Photometry for `color_calibrate`. An empty list attaches no catalogue, so
     /// the operation reports itself explicitly skipped instead of fitting
     /// against nothing.
-    pub(crate) catalog_stars: Vec<CatalogStarArgs>,
+    pub(crate) catalog_stars: Vec<CatalogStar>,
     /// Measure without returning pixels: a `screen` render reports the auto
     /// stretch it would apply and returns no RGBA. A full-resolution
     /// measurement then costs the render, not a frame-sized buffer.
@@ -110,7 +96,7 @@ pub(crate) struct DarkroomExportArgs {
     /// rather than inventing a mapping.
     pub(crate) screen_transfer: bool,
     /// Photometry for `color_calibrate`.
-    pub(crate) catalog_stars: Vec<CatalogStarArgs>,
+    pub(crate) catalog_stars: Vec<CatalogStar>,
 }
 
 /// What the registry call is asked for.

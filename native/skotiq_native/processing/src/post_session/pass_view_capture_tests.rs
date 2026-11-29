@@ -18,7 +18,7 @@
 //!   cargo test -p skotiq_processing --release -- --ignored --nocapture passviz
 //! ```
 
-use crate::post_session::args::{transform_to_row_major, AlignArgs};
+use crate::post_session::args::AlignArgs;
 use crate::post_session::entrypoints::integrate_session;
 use crate::post_session::helpers::build_registration_config;
 use crate::post_session::report::PassReport;
@@ -235,7 +235,7 @@ fn passviz_capture_real_pass() {
         let entry = match solve_registration(&anchor, &master, &config) {
             Ok((transform, stats)) => serde_json::json!({
                 "filter": filter,
-                "transform": transform_to_row_major(&transform),
+                "transform": transform.to_row_major(),
                 "referenceStars": stats.reference_star_count,
                 "frameStars": stats.frame_star_count,
                 "matched": stats.correspondence_count,

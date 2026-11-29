@@ -732,8 +732,10 @@ pub fn wcs_from_header(header: &FitsHeader) -> Option<SipWcs> {
 ///
 /// `b_minus_v` is a catalogue measurement. A value derived from the frame's own
 /// instrumental magnitude makes the colour fit circular and is never supplied
-/// here; a star without a real `B − V` is left out of the result.
-#[derive(Debug, Clone, PartialEq)]
+/// here; a star without a real `B − V` is left out of the result. A request
+/// names the fields in camelCase (`raDeg`, `bMinusV`); a missing one is `0`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct CatalogStar {
     /// Right ascension in degrees.
     pub ra_deg: f64,

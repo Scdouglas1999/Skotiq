@@ -51,8 +51,10 @@ use rayon::prelude::*;
 /// Every field is derived from primitives already computed elsewhere in the
 /// crate, so building one is cheap relative to reading and calibrating the
 /// frame. Values are in the frame's native ADU domain except the dimensionless
-/// `snr`/`eccentricity`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// `snr`/`eccentricity`. A request names the fields in camelCase
+/// (`starCount`); a missing one is `0` (`None` for `eccentricity`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct FrameQuality {
     /// Robust per-pixel noise σ (ADU), MAD of the 3×3-median residual × 1.4826.
     pub noise: f64,

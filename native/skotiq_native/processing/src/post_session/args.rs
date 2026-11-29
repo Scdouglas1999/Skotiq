@@ -1,7 +1,6 @@
 use crate::post_session::calibration_report::CalibrationReport;
 use crate::post_session::telemetry::TelemetryArgs;
 use serde::{Deserialize, Serialize};
-use skotiq_imaging::registration::TransformModel;
 
 // JSON request / response contracts
 
@@ -264,15 +263,6 @@ pub(crate) struct PerFrameRecord {
     /// The transform family (`"similarity"` / `"affine"` / `"homography"`),
     /// purely informational; `null` when [`transform`] is `null`.
     pub(crate) transform_kind: Option<String>,
-}
-
-/// Flatten a [`TransformModel`] into the row-major 9-element wire array the
-/// drizzle frame contract (`DrizzleFrameArgs.transform`) consumes.
-pub(crate) fn transform_to_row_major(t: &TransformModel) -> Vec<f64> {
-    let m = &t.matrix;
-    vec![
-        m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2],
-    ]
 }
 
 /// Response for [`integrate_session`].

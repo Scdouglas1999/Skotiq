@@ -28,11 +28,11 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 use skotiq_imaging::recipe::ops::stretch::{auto_params, StretchV1};
 use skotiq_imaging::recipe::{
-    render, DarkroomOp, ImagePyramid, OpContext, OpImage, OpRegistry, OpStage, Recipe, RecipeError,
-    RenderOptions, RenderOutput, StepOutcome,
+    render, CatalogStar, DarkroomOp, ImagePyramid, OpContext, OpImage, OpRegistry, OpStage, Recipe,
+    RecipeError, RenderOptions, RenderOutput, StepOutcome,
 };
 
-use crate::darkroom::args::{CancelledRender, CatalogStarArgs, FailedStep};
+use crate::darkroom::args::{CancelledRender, FailedStep};
 use crate::darkroom::catalog::SuppliedCatalog;
 use crate::darkroom::state::{
     base_pyramid, live_stack_pyramid, registry, render_cache, LoadedMaster,
@@ -172,7 +172,7 @@ pub(crate) fn build_context(
     base: &OpImage,
     level: u32,
     token: &CancelToken,
-    catalog_stars: &[CatalogStarArgs],
+    catalog_stars: &[CatalogStar],
 ) -> Result<(OpContext, usize), String> {
     let mut ctx = OpContext::new().with_cancel(token.flag()).at_level(level);
     if let Some(sources) = super::composite::sources_for(recipe)? {
