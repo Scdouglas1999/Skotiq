@@ -1,0 +1,13 @@
+{
+  "sim_camera_1": "Simulated Camera",
+  "sim_camera_2": "Simulated Guide Camera",
+  "sim_cover_calibrator_1": "Simulated Flat Panel",
+  "sim_dome_1": "Simulated Dome",
+  "sim_filterwheel_1": "Simulated Filter Wheel",
+  "sim_focuser_1": "Simulated Focuser",
+  "sim_mount_1": "Simulated Mount",
+  "sim_rotator_1": "Simulated Rotator",
+  "sim_safety_monitor_1": "Simulated Safety Monitor",
+  "sim_switch_1": "Simulated Power Switch",
+  "sim_weather_1": "Simulated Weather Station"
+}

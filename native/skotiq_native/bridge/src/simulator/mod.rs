@@ -76,7 +76,7 @@ pub(crate) fn listed_simulator(
         DeviceType::Camera if camera::sim_imaging_camera_is_dslr() => {
             (camera::SIM_IMAGING_CAMERA_ID, camera::SIM_DSLR_NAME)
         }
-        DeviceType::Camera => (camera::SIM_IMAGING_CAMERA_ID, "Simulated Camera"),
+        DeviceType::Camera => (camera::SIM_IMAGING_CAMERA_ID, camera::SIM_CAMERA_NAME),
         DeviceType::Mount => ("sim_mount_1", "Simulated Mount"),
         DeviceType::Focuser => ("sim_focuser_1", "Simulated Focuser"),
         DeviceType::FilterWheel => ("sim_filterwheel_1", "Simulated Filter Wheel"),

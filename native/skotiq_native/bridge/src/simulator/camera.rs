@@ -70,6 +70,9 @@ pub const SIM_DSLR_ISO_SPEEDS: &[i32] = &[
     5000, 6400, 8000, 10000, 12800, 25600, 51200,
 ];
 
+/// Display name of the simulated imaging camera as an astro camera.
+pub const SIM_CAMERA_NAME: &str = "Simulated Camera";
+
 /// Display name of the simulated imaging camera in DSLR mode.
 pub const SIM_DSLR_NAME: &str = "Simulated DSLR";
 
