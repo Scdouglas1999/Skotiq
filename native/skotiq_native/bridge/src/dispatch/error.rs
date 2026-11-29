@@ -514,13 +514,12 @@ mod tests {
         let back: String = from_helper.into();
         assert_eq!(back, "boom from sub-helper");
     }
+
     fn variant(error: &DeviceOpError) -> String {
-        let debug = format!("{error:?}");
-        debug
-            .split(|c: char| !c.is_alphanumeric())
-            .next()
-            .unwrap_or_default()
-            .to_string()
+        format!("{error:?}")
+            .chars()
+            .take_while(|c| c.is_alphanumeric())
+            .collect()
     }
 
     /// What each protocol error becomes on its way to the ops layer, through
@@ -609,7 +608,7 @@ mod tests {
             alpaca("alpaca.timeout", || A::timeout("get", 30)),
             alpaca("alpaca.not_implemented", || A::DeviceError {
                 code: 0x400,
-                message: "ReadoutModes is not implemented".into(),
+                message: "the camera has no ReadoutModes".into(),
             }),
             alpaca("alpaca.invalid_value", || A::DeviceError {
                 code: 0x401,
@@ -667,7 +666,7 @@ mod tests {
             "alpaca.retry_refused: NotConnected | NotConnected | Retry exhausted after 3 attempts: Connection refused: http://rig:11111 - refused",
             "alpaca.retry_timeout: Timeout | Timeout | Retry exhausted after 3 attempts: Connection timeout after 30ms during get",
             "alpaca.timeout: Timeout | Timeout | Connection timeout after 30ms during get",
-            "alpaca.not_implemented: Unsupported | Unsupported | Device error 1024: ReadoutModes is not implemented",
+            "alpaca.not_implemented: Unsupported | Unsupported | Device error 1024: the camera has no ReadoutModes",
             "alpaca.invalid_value: InvalidParameter | InvalidParameter | Device error 1025: Dec out of range",
             "alpaca.device_not_connected: NotConnected | NotConnected | Device error 1031: not connected",
             "alpaca.parked: Hardware | Hardware | Device error 1032: the mount is parked",

@@ -283,7 +283,7 @@ fn alpaca_errors_reach_drivers_as_the_failure_they_name_in_their_words() {
         "Device error 1031: Telescope is not connected"
     );
     assert_eq!(
-        failure(0x400, "PulseGuide is not implemented").kind(),
+        failure(0x400, "the mount has no PulseGuide").kind(),
         FailureKind::NotSupported
     );
     let invalid = failure(0x401, "Gain 900 is out of range");
