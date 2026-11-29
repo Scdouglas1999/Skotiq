@@ -1052,11 +1052,11 @@ impl ExecutorHandle {
     /// while a run is active. The stop that follows is the operator's: it
     /// pauses the run, and it is never read as the mount's tracking limit.
     pub async fn note_operator_tracking_stop(&self) {
-        let active = self.run_state.get().is_under_way();
+        let active = self.shared.run_state.get().is_under_way();
         if !active {
             return;
         }
-        let lock = self.trigger_manager.read().await.state();
+        let lock = self.shared.trigger_manager.read().await.state();
         lock.write().await.tracking.note_operator_stop();
     }
 }

@@ -232,7 +232,7 @@ async fn run_center(keep: &[&str]) -> CenterRun {
     );
     {
         // Only the triggers under test, so nothing else steers the run.
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager
             .triggers()
             .iter()
@@ -255,7 +255,7 @@ async fn run_center(keep: &[&str]) -> CenterRun {
     executor.start().await.expect("run starts");
 
     let trigger_state = {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         manager.state()
     };
     let mut state = executor.get_state().await;

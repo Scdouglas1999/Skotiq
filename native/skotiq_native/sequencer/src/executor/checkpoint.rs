@@ -158,7 +158,7 @@ impl SequenceExecutor {
         CheckpointWriter::new(
             manager.clone(),
             CheckpointSources {
-                run_state: self.run_state.clone(),
+                run_state: self.shared.run_state.clone(),
                 execution_order: self.build_execution_order(sequence),
                 sequence: sequence.clone(),
                 rig: RunRig {
@@ -170,8 +170,8 @@ impl SequenceExecutor {
                     save_path: self.save_path.clone(),
                     ..RunRig::default()
                 },
-                settings: self.settings.clone(),
-                trigger_manager: self.trigger_manager.clone(),
+                settings: self.shared.settings.clone(),
+                trigger_manager: self.shared.trigger_manager.clone(),
                 budget_registry,
                 smart_exposure_states: Arc::new(tokio::sync::RwLock::new(smart_exposure_states)),
                 resume,
@@ -222,7 +222,7 @@ impl SequenceExecutor {
         // follows finds nothing to wipe, so stopping, restoring and starting
         // again without a restart never runs the whole plan a second time.
         if matches!(
-            self.run_state.get(),
+            self.shared.run_state.get(),
             ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled
         ) {
             self.reset().await;
@@ -232,7 +232,7 @@ impl SequenceExecutor {
         self.current_checkpoint = Some(checkpoint.clone());
         self.resume_prepared = true;
 
-        self.run_state.update_progress(|progress| {
+        self.shared.run_state.update_progress(|progress| {
             progress.node_statuses = checkpoint.node_statuses.clone();
             progress.completed_exposures = checkpoint.completed_exposures;
             progress.completed_integration_secs = checkpoint.completed_integration_secs;
@@ -268,7 +268,7 @@ impl SequenceExecutor {
                 })
                 .await?;
             let trigger_state = {
-                let manager = self.trigger_manager.read().await;
+                let manager = self.shared.trigger_manager.read().await;
                 manager.state()
             };
             snapshot.restore_into(&mut *trigger_state.write().await);

@@ -82,19 +82,19 @@ impl SequenceExecutor {
         let custom_recovery_branches = self.prepare_sequence_recovery_triggers().await?;
 
         self.is_cancelled.store(false, Ordering::Relaxed);
-        self.run_state.clear_stop();
+        self.shared.run_state.clear_stop();
         let (command_tx, commands) = mpsc::channel::<ExecutorCommand>(32);
-        self.commands.set(Some(command_tx));
+        self.shared.commands.set(Some(command_tx));
         let (run_completion_tx, run_completion_rx) = watch::channel(false);
         self.run_completion_rx = Some(run_completion_rx);
 
-        self.run_state.transition(ExecutorState::Running);
+        self.shared.run_state.transition(ExecutorState::Running);
 
         self.prepare_run_triggers().await;
         let site = RunSite::new(device_ops.clone());
         {
             let (latitude, longitude) = site.read().unzip();
-            let manager = self.trigger_manager.read().await;
+            let manager = self.shared.trigger_manager.read().await;
             manager
                 .state()
                 .write()
@@ -126,10 +126,10 @@ impl SequenceExecutor {
             smart_exposure: checkpoint_to_restore
                 .map(|checkpoint| checkpoint.smart_exposure_states),
         };
-        self.sky.begin_run().await;
+        self.shared.sky.begin_run().await;
         // A Try now or Abort left from an earlier run must not fire this
         // run's first recovery.
-        self.recovery_signals.arm();
+        self.shared.recovery_signals.arm();
 
         let run = self.build_run(
             device_ops,
@@ -142,7 +142,7 @@ impl SequenceExecutor {
         let run = Arc::new(run);
         self.run = Some(run.clone());
 
-        let state = self.run_state.clone();
+        let state = self.shared.run_state.clone();
         tokio::spawn(async move {
             run::supervised(state, run.execute(root_node, commands, seed)).await;
             run_completion_tx.send_replace(true);
@@ -162,10 +162,10 @@ impl SequenceExecutor {
         unreachable_instruction_names: Vec<String>,
         frames: crate::node::resume::BurstFrames,
     ) -> Run {
-        let config = self.settings.snapshot();
+        let config = self.shared.settings.snapshot();
         let (latitude, longitude) = site.read().unzip();
         let control = RunControl {
-            state: self.run_state.clone(),
+            state: self.shared.run_state.clone(),
             is_cancelled: self.is_cancelled.clone(),
             is_paused: Arc::new(AtomicBool::new(false)),
         };
@@ -206,12 +206,12 @@ impl SequenceExecutor {
             (Some(manager), Some(sequence)) => Some(Arc::new(CheckpointWriter::new(
                 manager.clone(),
                 CheckpointSources {
-                    run_state: self.run_state.clone(),
+                    run_state: self.shared.run_state.clone(),
                     execution_order: self.build_execution_order(sequence),
                     sequence: sequence.clone(),
                     rig: rig.clone(),
-                    settings: self.settings.clone(),
-                    trigger_manager: self.trigger_manager.clone(),
+                    settings: self.shared.settings.clone(),
+                    trigger_manager: self.shared.trigger_manager.clone(),
                     budget_registry: budget_registry.clone(),
                     smart_exposure_states: smart_exposure_states.clone(),
                     resume: resume.clone(),
@@ -229,25 +229,30 @@ impl SequenceExecutor {
             skip_to_node: Arc::new(StdRwLock::new(None)),
             plugin_node_pending: Arc::new(RwLock::new(HashMap::new())),
             rig,
-            config: self.settings.clone(),
+            config: self.shared.settings.clone(),
             site,
-            sky: self.sky.clone(),
+            sky: self.shared.sky.clone(),
             shared: ExecutorShared {
                 depth_goal_ops: self.depth_goal_ops.clone(),
-                defect_map_apply: self.defect_map_apply.clone(),
-                adaptive_swap_state: self.shared_adaptive_swap_state.clone(),
+                defect_map_apply: self.shared.defect_map_apply.clone(),
+                adaptive_swap_state: self.shared.shared_adaptive_swap_state.clone(),
             },
             device_ops,
-            triggers: self.trigger_manager.clone(),
+            triggers: self.shared.trigger_manager.clone(),
             decisions: DecisionLog {
-                tx: self.decision_tx.clone(),
-                run_id: self.active_sequence_run_id.clone(),
-                enabled: self.settings.slots().decision_logging_enabled.clone(),
+                tx: self.shared.decision_tx.clone(),
+                run_id: self.shared.active_sequence_run_id.clone(),
+                enabled: self
+                    .shared
+                    .settings
+                    .slots()
+                    .decision_logging_enabled
+                    .clone(),
             },
             recovery: RecoveryHandles {
-                signals: self.recovery_signals.clone(),
-                current: self.current_recovery.clone(),
-                history: self.recovery_history.clone(),
+                signals: self.shared.recovery_signals.clone(),
+                current: self.shared.current_recovery.clone(),
+                history: self.shared.recovery_history.clone(),
                 generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
                 reconnect_device_ids,
             },

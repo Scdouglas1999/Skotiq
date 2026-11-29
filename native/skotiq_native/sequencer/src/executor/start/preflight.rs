@@ -31,7 +31,9 @@ impl SequenceExecutor {
             for end in &rolled {
                 let message = end.message();
                 tracing::warn!("{}", message);
-                self.run_state.emit(ExecutorEvent::Warning { message });
+                self.shared
+                    .run_state
+                    .emit(ExecutorEvent::Warning { message });
             }
         }
         if let Some(refusal) = self
@@ -133,7 +135,7 @@ impl SequenceExecutor {
         if !unreachable_instruction_names.is_empty() {
             let message = unreachable_instructions_message(&unreachable_instruction_names);
             tracing::error!("{}", message);
-            self.run_state.emit(ExecutorEvent::Error { message });
+            self.shared.run_state.emit(ExecutorEvent::Error { message });
         }
 
         // Plate-solve preflight. If the sequence centers on a target it needs a
@@ -158,7 +160,7 @@ impl SequenceExecutor {
         // be its own false claim. A `CenterTarget` node WILL solve, so that
         // stays a hard failure.
         let meridian_auto_centers = {
-            let manager = self.trigger_manager.read().await;
+            let manager = self.shared.trigger_manager.read().await;
             manager
                 .standard(StandardTrigger::MeridianFlip)
                 .filter(|t| t.enabled)
@@ -178,7 +180,7 @@ impl SequenceExecutor {
             // probably finish. Sent as `Error`, this sentence gave a completed
             // 3/3 darks run a "Sequence failed / Sequence aborted" toast, a
             // Critical alert, and a red Errors section in its Session Report.
-            self.run_state.emit(ExecutorEvent::Warning {
+            self.shared.run_state.emit(ExecutorEvent::Warning {
                 message: "The meridian-flip trigger is set to re-center after a flip, but no \
                           plate solver (ASTAP or solve-field) was found on this system. If the \
                           flip fires it will retry and fail against a solver that is not there, \
@@ -210,7 +212,7 @@ impl SequenceExecutor {
                 // in this sequence will fail") and is then contradicted by the
                 // run it warned about teaches the operator to skip the next
                 // one.
-                self.run_state.emit(ExecutorEvent::Warning {
+                self.shared.run_state.emit(ExecutorEvent::Warning {
                     message: "Plate-solve setup: no ASTAP star catalog was found next to the \
                           detected ASTAP executable, in the folder set in Settings → Plate \
                           Solving, or in the usual install locations. If you are solving with \

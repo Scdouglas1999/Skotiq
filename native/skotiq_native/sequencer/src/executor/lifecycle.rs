@@ -150,7 +150,7 @@ impl SequenceExecutor {
     /// Whether a run is under way: started and not yet at its end. Such a run
     /// announces its own end.
     pub fn has_run_in_flight(&self) -> bool {
-        self.run_state.run_in_flight()
+        self.shared.run_state.run_in_flight()
     }
 
     /// Stop the sequence. Sets the shared cancellation flag *before* sending
@@ -184,12 +184,12 @@ impl SequenceExecutor {
         // The run's command handler is not listening while a trigger's
         // shutdown steps finish, so the state is turned here as well.
         if origin == StopOrigin::Operator {
-            self.run_state.begin_operator_stop();
+            self.shared.run_state.begin_operator_stop();
         } else {
-            self.run_state.begin_stopping();
+            self.shared.run_state.begin_stopping();
         }
 
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             let _ = tx.send(ExecutorCommand::Stop).await;
         }
 
@@ -205,7 +205,7 @@ impl SequenceExecutor {
                         .handle()
                         .manual_intervention_row("stop", serde_json::json!({}))
                         .with_stop(origin.run_stop());
-                    let _ = self.decision_tx.send(row);
+                    let _ = self.shared.decision_tx.send(row);
                 }
                 // What the system did, under the normal decision-logging gate.
                 StopOrigin::Scheduler | StopOrigin::System(_) => self
@@ -219,7 +219,7 @@ impl SequenceExecutor {
 
         RunStopping {
             completion: self.run_completion_rx.clone(),
-            commands: self.commands.take(),
+            commands: self.shared.commands.take(),
         }
     }
 
@@ -242,11 +242,11 @@ impl SequenceExecutor {
             summary: summary.to_string(),
             details,
             node_id: None,
-            sequence_run_id: *self.active_sequence_run_id.read(),
+            sequence_run_id: *self.shared.active_sequence_run_id.read(),
             notice: None,
             stop: Some(stop),
         };
-        let _ = self.decision_tx.send(ev);
+        let _ = self.shared.decision_tx.send(ev);
     }
 
     // Recovery Mode — operator-driven loop controls
@@ -258,7 +258,7 @@ impl ExecutorHandle {
     /// first, and pausing a paused run changes nothing. A pause that reaches
     /// a run a manual action holds outlives the hold.
     pub async fn pause_from(&self, origin: Option<String>) -> Result<(), String> {
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::Pause { origin })
                 .await
                 .map_err(|e| e.to_string())?;
@@ -274,20 +274,21 @@ impl ExecutorHandle {
     ///
     /// Refused when the run is not under way or another holder has it.
     pub async fn hold_for_action(&self, holder: &str) -> Result<(), RunCommandError> {
-        let state = self.run_state.get();
+        let state = self.shared.run_state.get();
         if !state.is_under_way() {
             return Err(RunCommandError::Failed(format!(
                 "No run to hold: the run is {}",
                 state.as_wire()
             )));
         }
-        self.run_state
+        self.shared
+            .run_state
             .take_action_hold(holder)
             .map_err(|_| RunCommandError::HeldByAction)?;
         // Sent to a paused run too: a resume that read the state before the
         // hold was taken may have reached the run since, and the run
         // decides in command order. Pausing a paused run changes nothing.
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::PauseForAction)
                 .await
                 .map_err(|e| RunCommandError::Failed(e.to_string()))?;
@@ -299,7 +300,7 @@ impl ExecutorHandle {
     /// End `holder`'s hold on the run. The run stays paused; resuming it is a
     /// separate command. Returns whether `holder` held it.
     pub fn release_action_hold(&self, holder: &str) -> bool {
-        self.run_state.release_action_hold(holder).is_some()
+        self.shared.run_state.release_action_hold(holder).is_some()
     }
 
     /// End `holder`'s hold at the end of its action, and say whether the
@@ -309,7 +310,7 @@ impl ExecutorHandle {
     /// [`RunCommandError::StillPaused`] when another pause took over a run
     /// the hold paused: the run stays paused under that pause.
     pub fn end_action_hold(&self, holder: &str) -> Result<HoldEnd, RunCommandError> {
-        match self.run_state.release_action_hold(holder) {
+        match self.shared.run_state.release_action_hold(holder) {
             Some(HoldReleased {
                 paused_by_hold: true,
                 still_paused: Some(origin),
@@ -317,19 +318,19 @@ impl ExecutorHandle {
             Some(HoldReleased {
                 paused_by_hold: true,
                 still_paused: None,
-            }) if self.run_state.get() == ExecutorState::Paused => Ok(HoldEnd::Resume),
+            }) if self.shared.run_state.get() == ExecutorState::Paused => Ok(HoldEnd::Resume),
             _ => Ok(HoldEnd::LeavePaused),
         }
     }
 
     /// Whether a manual action holds the run.
     pub fn held_by_action(&self) -> bool {
-        self.run_state.held_by_action()
+        self.shared.run_state.held_by_action()
     }
 
     /// The cause of the pause that last turned the run paused.
     pub fn pause_cause(&self) -> Option<super::PauseCause> {
-        self.run_state.pause_cause()
+        self.shared.run_state.pause_cause()
     }
 
     /// Dart side reports the verdict of a plugin node
@@ -354,7 +355,7 @@ impl ExecutorHandle {
         message: Option<String>,
         structured_detail_json: Option<String>,
     ) -> Result<(), String> {
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::PluginNodeFinished {
                 node_id,
                 success,
@@ -373,10 +374,10 @@ impl ExecutorHandle {
     /// aborted) ends as Skipped and the run continues with the next step.
     /// Refused while a manual action holds the run.
     pub async fn skip(&self) -> Result<(), RunCommandError> {
-        if self.run_state.held_by_action() {
+        if self.shared.run_state.held_by_action() {
             return Err(RunCommandError::HeldByAction);
         }
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::Skip)
                 .await
                 .map_err(|e| RunCommandError::Failed(e.to_string()))?;
@@ -391,8 +392,8 @@ impl ExecutorHandle {
     pub async fn recovery_try_now(&self) -> Result<(), String> {
         // Direct atomic write so even an executor without an active
         // command channel still observes the request (e.g. tests).
-        self.recovery_signals.request_try_now();
-        if let Some(tx) = self.commands.sender() {
+        self.shared.recovery_signals.request_try_now();
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::RecoveryTryNow)
                 .await
                 .map_err(|e| e.to_string())?;
@@ -405,8 +406,8 @@ impl ExecutorHandle {
     /// loop and transition the executor to `Failed`. No-op when the
     /// executor is not in `Recovering`.
     pub async fn recovery_abort(&self) -> Result<(), String> {
-        self.recovery_signals.request_abort();
-        if let Some(tx) = self.commands.sender() {
+        self.shared.recovery_signals.request_abort();
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::RecoveryAbort)
                 .await
                 .map_err(|e| e.to_string())?;
@@ -424,11 +425,11 @@ impl ExecutorHandle {
     /// otherwise be dropped without the caller knowing. Refused while a
     /// manual action holds the run.
     pub async fn skip_to_node(&self, node_id: NodeId) -> Result<(), RunCommandError> {
-        if self.run_state.held_by_action() {
+        if self.shared.run_state.held_by_action() {
             return Err(RunCommandError::HeldByAction);
         }
         let node_id_for_decision = node_id.clone();
-        if let Some(tx) = self.commands.sender() {
+        if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::SkipToNode(node_id))
                 .await
                 .map_err(|e| RunCommandError::Failed(e.to_string()))?;

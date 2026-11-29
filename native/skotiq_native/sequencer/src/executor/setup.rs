@@ -71,7 +71,7 @@ impl SequenceExecutor {
         filterwheel: Option<String>,
         rotator: Option<String>,
     ) {
-        let mut devices = self.devices.write();
+        let mut devices = self.shared.devices.write();
         devices.camera_id = camera;
         devices.mount_id = mount;
         devices.focuser_id = focuser;
@@ -83,13 +83,13 @@ impl SequenceExecutor {
     /// because dome integration was added after the core five and
     /// keeping the signatures stable matters more than tidying up.
     pub fn set_dome(&mut self, dome_id: Option<String>) {
-        self.devices.write().dome_id = dome_id;
+        self.shared.devices.write().dome_id = dome_id;
     }
 
     /// Set the cover-calibrator (flat panel) device id. Separate setter
     /// for the same reason as [`Self::set_dome`].
     pub fn set_cover_calibrator(&mut self, cover_calibrator_id: Option<String>) {
-        self.devices.write().cover_calibrator_id = cover_calibrator_id;
+        self.shared.devices.write().cover_calibrator_id = cover_calibrator_id;
     }
 
     /// Set the base save path for captured images. The exposure
@@ -108,9 +108,9 @@ impl SequenceExecutor {
     /// definition itself is retained so the same tree can be re-run
     /// without re-loading.
     pub async fn reset(&mut self) {
-        self.commands.set(None);
+        self.shared.commands.set(None);
         self.is_cancelled.store(false, Ordering::Relaxed);
-        self.run_state.reset();
+        self.shared.run_state.reset();
 
         if let Some(ref mut node) = self.root_node {
             node.reset();
@@ -124,7 +124,7 @@ impl ExecutorHandle {
     /// bridge uses this to apply user-edited trigger configs after
     /// `set_*` device wiring and before `start()`.
     pub fn trigger_manager(&self) -> Arc<RwLock<TriggerManager>> {
-        self.trigger_manager.clone()
+        self.shared.trigger_manager.clone()
     }
 
     /// Run a closure against the live [`TriggerState`] inside the
@@ -135,7 +135,7 @@ impl ExecutorHandle {
     where
         F: FnOnce(&mut TriggerState),
     {
-        let manager = self.trigger_manager.read().await;
+        let manager = self.shared.trigger_manager.read().await;
         let state_lock = manager.state();
         let mut state = state_lock.write().await;
         updater(&mut state);
@@ -148,7 +148,7 @@ impl ExecutorHandle {
     /// stalling the executor. The bridge holds one long-lived
     /// subscription that fans out to the Dart event stream.
     pub fn subscribe(&self) -> broadcast::Receiver<ExecutorEvent> {
-        self.run_state.subscribe()
+        self.shared.run_state.subscribe()
     }
 
     /// How many live receivers are attached to the executor event broadcast.
@@ -159,6 +159,6 @@ impl ExecutorHandle {
     /// number that has to be asserted, not the number of times the subscribe
     /// entry point was called.
     pub fn event_subscriber_count(&self) -> usize {
-        self.run_state.events().receiver_count()
+        self.shared.run_state.events().receiver_count()
     }
 }

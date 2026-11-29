@@ -21,11 +21,11 @@ use std::collections::HashMap;
 impl SequenceExecutor {
     /// The store the run's tasks read the settings from.
     pub fn run_config_store(&self) -> RunConfigStore {
-        self.settings.clone()
+        self.shared.settings.clone()
     }
 
     pub fn decision_logging_enabled(&self) -> bool {
-        self.settings.read().decision_logging_enabled
+        self.shared.settings.read().decision_logging_enabled
     }
 
     // The next start's staging
@@ -41,9 +41,11 @@ impl SequenceExecutor {
         carry_over: HashMap<String, HashMap<String, f64>>,
     ) {
         self.staging.integration_carry_over.extend(carry_over);
-        self.run_state.emit(ExecutorEvent::RuntimeConfigUpdated {
-            what: "integration_carry_over".to_string(),
-        });
+        self.shared
+            .run_state
+            .emit(ExecutorEvent::RuntimeConfigUpdated {
+                what: "integration_carry_over".to_string(),
+            });
     }
 
     // The live sky feed
@@ -65,14 +67,16 @@ impl ExecutorHandle {
             ),
             None => tracing::info!("Clearing defect map (defect correction disabled)"),
         }
-        *self.defect_map_apply.write().await = state;
+        *self.shared.defect_map_apply.write().await = state;
         self.announce_feed("defect_map");
     }
 
     fn announce_feed(&self, what: &str) {
-        self.run_state.emit(ExecutorEvent::RuntimeConfigUpdated {
-            what: what.to_string(),
-        });
+        self.shared
+            .run_state
+            .emit(ExecutorEvent::RuntimeConfigUpdated {
+                what: what.to_string(),
+            });
     }
 
     /// JSON-serialised snapshot of the current cloud-motion
@@ -87,7 +91,7 @@ impl ExecutorHandle {
     pub fn current_cloud_motion_json(&self) -> Option<String> {
         // Try-lock so an in-flight write doesn't stall the dashboard tick;
         // a stale reading beats blocking the UI.
-        let manager = self.trigger_manager.try_read().ok()?;
+        let manager = self.shared.trigger_manager.try_read().ok()?;
         let state_lock = manager.state();
         let state = state_lock.try_read().ok()?;
         // Surface nothing if every field is None — distinguishes "no data
@@ -140,7 +144,7 @@ impl ExecutorHandle {
             )
         })
         .await;
-        *self.sky.cloud_motion.write().await = CloudMotionSnapshot {
+        *self.shared.sky.cloud_motion.write().await = CloudMotionSnapshot {
             current_cover_percent,
             predicted_arrival_minutes,
             predicted_opening_minutes,
@@ -179,7 +183,7 @@ impl ExecutorHandle {
         let until = (duration_secs > 0)
             .then(|| std::time::Instant::now() + std::time::Duration::from_secs(duration_secs));
         {
-            let manager = self.trigger_manager.read().await;
+            let manager = self.shared.trigger_manager.read().await;
             let state_lock = manager.state();
             state_lock
                 .write()
@@ -194,7 +198,7 @@ impl ExecutorHandle {
         );
         if until.is_some() {
             // Wake a weather hold that is waiting out its check interval.
-            self.recovery_signals.request_try_now();
+            self.shared.recovery_signals.request_try_now();
         }
         self.emit_manual_intervention(
             "weather_sky_clear",
@@ -205,7 +209,7 @@ impl ExecutorHandle {
     /// The latest sky-brightness reading, for adaptive exposure; `None` when
     /// the tracker has lost lock.
     pub async fn update_sky_brightness(&self, mag: Option<f64>) {
-        *self.sky.sky_brightness_mag.write().await = mag;
+        *self.shared.sky.sky_brightness_mag.write().await = mag;
         self.announce_feed("sky_brightness");
     }
 
@@ -215,21 +219,21 @@ impl ExecutorHandle {
     pub async fn update_transparency(&self, transparency: Option<f64>) {
         self.update_trigger_state(|state| state.update_transparency(transparency))
             .await;
-        *self.sky.transparency.write().await = transparency;
+        *self.shared.sky.transparency.write().await = transparency;
         self.announce_feed("transparency");
     }
 
     /// The backup filter or target the switch-on-poor-transparency action
     /// turns to; `None` clears it.
     pub async fn update_transparency_backup(&self, plan: Option<TransparencyBackupPlan>) {
-        *self.sky.transparency_backup.write().await = plan;
+        *self.shared.sky.transparency_backup.write().await = plan;
         self.announce_feed("transparency_backup");
     }
 
     /// The composite sky-conditions score the target scheduler's adaptive
     /// swap consults; `None` when the app has too little data.
     pub async fn update_conditions_score(&self, score: Option<crate::scheduling::ConditionsScore>) {
-        *self.sky.conditions_score.write().await = score;
+        *self.shared.sky.conditions_score.write().await = score;
         self.announce_feed("conditions_score");
     }
 
@@ -242,8 +246,8 @@ impl ExecutorHandle {
     /// lets the panel render an "off" state cleanly instead of
     /// fabricating zeros.
     pub async fn current_adaptive_swap_json(&self) -> Option<String> {
-        let score = self.sky.conditions_score.read().await.clone();
-        let state = self.shared_adaptive_swap_state.read().await.clone();
+        let score = self.shared.sky.conditions_score.read().await.clone();
+        let state = self.shared.shared_adaptive_swap_state.read().await.clone();
         if score.is_none()
             && state.last_decision_kind.is_none()
             && state.current_target_id.is_none()

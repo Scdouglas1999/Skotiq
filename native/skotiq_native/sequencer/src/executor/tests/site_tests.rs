@@ -41,7 +41,7 @@ async fn executor_at(ops: Arc<ScriptedDeviceOps>) -> SequenceExecutor {
     executor.set_device_ops(ops);
     // The poll phase is what these tests read; the action triggers would
     // steer the run mid-assertion.
-    let mut manager = executor.trigger_manager.write().await;
+    let mut manager = executor.shared.trigger_manager.write().await;
     for id in ["altitude_limit", "meridian_flip", "hfr_degraded"] {
         manager.remove_trigger(id);
     }
@@ -50,7 +50,7 @@ async fn executor_at(ops: Arc<ScriptedDeviceOps>) -> SequenceExecutor {
 }
 
 async fn trigger_state(executor: &SequenceExecutor) -> TriggerState {
-    let manager = executor.trigger_manager.read().await;
+    let manager = executor.shared.trigger_manager.read().await;
     let state = manager.state();
     let guard = state.read().await;
     guard.clone()

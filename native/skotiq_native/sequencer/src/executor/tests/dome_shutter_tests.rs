@@ -85,7 +85,7 @@ async fn start(sequence: SequenceDefinition) -> DomeRun {
         .await
         .unwrap();
     {
-        let mut manager = executor.trigger_manager.write().await;
+        let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
         for id in ids {
             manager.remove_trigger(&id);
@@ -104,7 +104,7 @@ async fn start(sequence: SequenceDefinition) -> DomeRun {
 
 impl DomeRun {
     async fn expects_open_shutter(&self) -> bool {
-        let state = self.executor.trigger_manager.read().await.state();
+        let state = self.executor.shared.trigger_manager.read().await.state();
         let expected = state.read().await.telemetry.dome_shutter_open_expected;
         expected
     }

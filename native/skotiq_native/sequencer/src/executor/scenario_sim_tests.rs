@@ -2187,7 +2187,7 @@ async fn start_long_run(
 /// is armed, so a guider that stops guiding is a lost star. A guider merely
 /// seen guiding does not arm it.
 pub(crate) async fn arm_run_guiding(executor: &super::SequenceExecutor) {
-    let manager = executor.trigger_manager.read().await;
+    let manager = executor.shared.trigger_manager.read().await;
     manager.state().write().await.set_guiding_enabled(true);
 }
 
@@ -2565,7 +2565,9 @@ async fn a_lost_guide_star_notifies_and_the_run_keeps_imaging() {
     }
     let state = executor.get_state().await;
     let recovery = executor.handle().current_recovery();
-    let guiding = trigger_state_of(&executor.trigger_manager).await.guiding;
+    let guiding = trigger_state_of(&executor.shared.trigger_manager)
+        .await
+        .guiding;
     let calls = ops.calls();
     let _ = executor.stop().await;
 
@@ -2599,7 +2601,7 @@ async fn a_transparency_drop_with_no_backup_plan_notifies_and_keeps_imaging() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
     executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.trigger_manager.write().await.add_trigger(
+    executor.shared.trigger_manager.write().await.add_trigger(
         crate::triggers::Trigger::new(
             "transparency_dropped",
             "Transparency Dropped",
@@ -3269,7 +3271,7 @@ async fn zero_camera_retries_fails_the_run_on_the_first_failed_download() {
 }
 
 async fn set_mount_motion_depth(executor: &super::SequenceExecutor, depth: u32) {
-    let manager = executor.trigger_manager.read().await;
+    let manager = executor.shared.trigger_manager.read().await;
     let state = manager.state();
     let mut state = state.write().await;
     while state.guiding.motion_depth() < depth {
@@ -3358,7 +3360,7 @@ async fn a_guider_stop_someone_asked_for_is_not_a_lost_star() {
         ops.guiding.store(true, Ordering::SeqCst);
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         let rearmed = {
-            let manager = executor.trigger_manager.read().await;
+            let manager = executor.shared.trigger_manager.read().await;
             let armed = manager.state().read().await.guiding.is_enabled();
             armed
         };
@@ -4013,7 +4015,7 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
     );
 
     // Frames land after that save; the next one is 30 s away.
-    executor.run_state.update_progress(|progress| {
+    executor.shared.run_state.update_progress(|progress| {
         progress.completed_exposures = 7;
         progress.completed_integration_secs = 70.0;
     });
@@ -4062,7 +4064,7 @@ async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
     {
-        let manager = executor.trigger_manager.read().await;
+        let manager = executor.shared.trigger_manager.read().await;
         manager.state().write().await.set_target(150.0, 20.0);
     }
 
@@ -4096,7 +4098,7 @@ async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
     }
     assert_eq!((warnings, rows), (1, 1));
     assert_eq!(
-        trigger_state_of(&executor.trigger_manager)
+        trigger_state_of(&executor.shared.trigger_manager)
             .await
             .target
             .current_altitude,
@@ -4108,7 +4110,7 @@ async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
     let mut altitude = None;
     while altitude.is_none() && tokio::time::Instant::now() < deadline {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        altitude = trigger_state_of(&executor.trigger_manager)
+        altitude = trigger_state_of(&executor.shared.trigger_manager)
             .await
             .target
             .current_altitude;

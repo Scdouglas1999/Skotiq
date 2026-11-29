@@ -433,7 +433,7 @@ async fn a_checkpoint_taken_mid_flip_resumes_with_the_flip_to_run() {
     assert_eq!(config.settle_time, 12.0);
     assert_eq!(config.max_post_settle_rms_pixels, 1.5);
 
-    let trigger_state = executor.trigger_manager.read().await.state();
+    let trigger_state = executor.shared.trigger_manager.read().await.state();
     let state = trigger_state.read().await;
     assert!(!state.meridian.has_flipped());
     assert!(!state.guiding.is_enabled());

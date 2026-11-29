@@ -41,7 +41,7 @@ async fn commands_to_an_idle_or_finished_executor_record_nothing() {
     ] {
         let mut executor = SequenceExecutor::new();
         let mut rx = executor.handle().subscribe_decisions();
-        executor.run_state.force(state);
+        executor.shared.run_state.force(state);
         send_every_command(&mut executor).await;
         assert_eq!(drain(&mut rx), Vec::<String>::new(), "{state:?}");
     }
@@ -51,9 +51,9 @@ async fn commands_to_an_idle_or_finished_executor_record_nothing() {
 async fn commands_to_a_run_in_flight_are_recorded() {
     let mut executor = SequenceExecutor::new();
     let mut rx = executor.handle().subscribe_decisions();
-    executor.run_state.force(ExecutorState::Running);
+    executor.shared.run_state.force(ExecutorState::Running);
     executor.handle().pause_from(None).await.unwrap();
-    executor.run_state.force(ExecutorState::Paused);
+    executor.shared.run_state.force(ExecutorState::Paused);
     executor.handle().resume().await.unwrap();
     executor.handle().skip().await.unwrap();
     let _ = executor.request_stop(StopOrigin::Operator).await;
@@ -72,7 +72,7 @@ async fn the_operators_stop_of_a_run_is_recorded_with_logging_off() {
         .update_run_config(|config| config.decision_logging_enabled = false)
         .await
         .unwrap();
-    executor.run_state.force(ExecutorState::Running);
+    executor.shared.run_state.force(ExecutorState::Running);
     let _ = executor.request_stop(StopOrigin::Operator).await;
     assert_eq!(drain(&mut rx), vec!["Operator: stop".to_string()]);
 }
@@ -84,7 +84,7 @@ async fn the_operators_stop_of_a_run_is_recorded_with_logging_off() {
 async fn a_run_stop_is_recorded_by_its_origin() {
     let running = || {
         let executor = SequenceExecutor::new();
-        executor.run_state.force(ExecutorState::Running);
+        executor.shared.run_state.force(ExecutorState::Running);
         executor
     };
 
