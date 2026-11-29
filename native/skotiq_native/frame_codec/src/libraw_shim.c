@@ -6,7 +6,8 @@
 #include <string.h>
 #include <stddef.h>
 
-/* Mirrors `RawInfoFfi` in raw.rs field for field. */
+/* Mirrors `RawInfoFfi` in raw.rs field for field; raw.rs checks the size
+ * before every describe and its tests check every offset. */
 typedef struct skotiq_raw_info_t {
     char make[64];
     char model[64];
@@ -41,6 +42,49 @@ typedef struct skotiq_raw_info_t {
     unsigned cfa_black[36];
     int has_mosaic;
 } skotiq_raw_info_t;
+
+size_t skotiq_raw_info_size(void) {
+    return sizeof(skotiq_raw_info_t);
+}
+
+/* The offset of every field of skotiq_raw_info_t, in declaration order, into
+ * `out` (up to `cap` entries). Returns the number of fields. */
+size_t skotiq_raw_info_offsets(size_t *out, size_t cap) {
+    const size_t offsets[] = {
+        offsetof(skotiq_raw_info_t, make),
+        offsetof(skotiq_raw_info_t, model),
+        offsetof(skotiq_raw_info_t, lens),
+        offsetof(skotiq_raw_info_t, iso),
+        offsetof(skotiq_raw_info_t, shutter),
+        offsetof(skotiq_raw_info_t, aperture),
+        offsetof(skotiq_raw_info_t, focal_length),
+        offsetof(skotiq_raw_info_t, timestamp),
+        offsetof(skotiq_raw_info_t, sensor_temperature),
+        offsetof(skotiq_raw_info_t, sensor_temperature2),
+        offsetof(skotiq_raw_info_t, camera_temperature),
+        offsetof(skotiq_raw_info_t, width),
+        offsetof(skotiq_raw_info_t, height),
+        offsetof(skotiq_raw_info_t, top_margin),
+        offsetof(skotiq_raw_info_t, left_margin),
+        offsetof(skotiq_raw_info_t, raw_width),
+        offsetof(skotiq_raw_info_t, raw_height),
+        offsetof(skotiq_raw_info_t, raw_bps),
+        offsetof(skotiq_raw_info_t, white_level),
+        offsetof(skotiq_raw_info_t, linear_max),
+        offsetof(skotiq_raw_info_t, filters),
+        offsetof(skotiq_raw_info_t, colors),
+        offsetof(skotiq_raw_info_t, dng_version),
+        offsetof(skotiq_raw_info_t, cfa_size),
+        offsetof(skotiq_raw_info_t, cfa),
+        offsetof(skotiq_raw_info_t, cfa_black),
+        offsetof(skotiq_raw_info_t, has_mosaic),
+    };
+    size_t count = sizeof(offsets) / sizeof(offsets[0]);
+    for (size_t i = 0; i < count && i < cap; i++) {
+        out[i] = offsets[i];
+    }
+    return count;
+}
 
 /* Exported by LibRaw's C API (libraw.h, which the shim does not include):
  * the colour index of a visible (row, col). */
