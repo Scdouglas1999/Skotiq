@@ -47,7 +47,7 @@ pub(crate) fn resolve_bit_depth(
 /// exact and wins; otherwise the resolved `bit_depth` gives `(1 << bits) - 1`.
 ///
 /// That formula is correct HERE because the RAF decode delivers the mosaic as
-/// LibRaw unpacks it (`skotiq_imaging::read_raw_bytes`), so samples are
+/// LibRaw unpacks it (`skotiq_frame_codec::read_raw_bytes`), so samples are
 /// RIGHT-JUSTIFIED at the sensor's native depth. This path must NEVER left-shift the value into a
 /// 16-bit container the way a left-justifying astro-CMOS SDK requires — see the
 /// `SensorInfo` type docs in `crate::camera`.
@@ -60,7 +60,7 @@ pub(crate) fn resolve_max_adu(measured_white_level: Option<u32>, bit_depth: u32)
 
 /// Decode a RAF buffer into its linear color-filter mosaic (one sample per
 /// pixel, never a demosaiced rendering).
-pub(crate) fn process_raf_buffer(buffer: &[u8]) -> Result<skotiq_imaging::RawFrame, DriverError> {
-    skotiq_imaging::read_raw_bytes(buffer)
+pub(crate) fn process_raf_buffer(buffer: &[u8]) -> Result<skotiq_frame_codec::RawFrame, DriverError> {
+    skotiq_frame_codec::read_raw_bytes(buffer)
         .map_err(|e| DriverError::SdkError(format!("LibRaw processing failed: {}", e)))
 }

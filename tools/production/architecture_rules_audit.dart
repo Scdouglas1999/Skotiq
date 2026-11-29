@@ -247,14 +247,14 @@ const _rustCrates = <String, Set<String>>{
   },
   'skotiq_alpaca': {'skotiq_device'},
   'skotiq_ascom': {'skotiq_device'},
-  // An INDI camera sends its frames as FITS or XISF files, which the imaging
-  // crate alone decodes, as the native drivers' camera raw files.
-  'skotiq_indi': {'skotiq_device', 'skotiq_imaging'},
+  // An INDI camera sends its frames as FITS or XISF files, which the frame
+  // codecs decode, as the native drivers' camera raw files.
+  'skotiq_indi': {'skotiq_device', 'skotiq_frame_codec'},
   'skotiq_native': {
     'skotiq_astro_math',
     'skotiq_frame',
+    'skotiq_frame_codec',
     'skotiq_device',
-    'skotiq_imaging',
   },
   'skotiq_sequencer': {
     'skotiq_astro_math',

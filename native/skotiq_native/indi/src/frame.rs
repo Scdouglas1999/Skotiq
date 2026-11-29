@@ -32,9 +32,9 @@ pub struct IndiFrame {
 pub fn decode_frame(data: &[u8], sensor: (u32, u32)) -> IndiResult<IndiFrame> {
     let inflated = inflate(data);
     let data = inflated.as_deref().unwrap_or(data);
-    match skotiq_imaging::read_frame_bytes(data) {
+    match skotiq_frame_codec::read_frame_bytes(data) {
         Ok((image, _)) => frame_of(&image),
-        Err(skotiq_imaging::FrameIoError::UnknownFormat(_)) => Ok(native_frame(data, sensor)),
+        Err(skotiq_frame_codec::FrameIoError::UnknownFormat(_)) => Ok(native_frame(data, sensor)),
         Err(e) => Err(IndiError::BlobFormatError {
             format: format_name(data).to_string(),
             message: format!("The camera's frame could not be read: {e}"),
@@ -45,7 +45,7 @@ pub fn decode_frame(data: &[u8], sensor: (u32, u32)) -> IndiResult<IndiFrame> {
 fn format_name(data: &[u8]) -> &'static str {
     if data.starts_with(b"SIMPLE") {
         "FITS"
-    } else if data.starts_with(skotiq_imaging::xisf::XISF_SIGNATURE) {
+    } else if data.starts_with(skotiq_frame_codec::xisf::XISF_SIGNATURE) {
         "XISF"
     } else {
         "native"
@@ -65,7 +65,7 @@ fn inflate(data: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn frame_of(image: &skotiq_imaging::ImageData) -> IndiResult<IndiFrame> {
+fn frame_of(image: &skotiq_frame_codec::ImageData) -> IndiResult<IndiFrame> {
     let refused = |message: String| IndiError::BlobFormatError {
         format: "FITS".to_string(),
         message,
@@ -285,8 +285,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("indi-xisf-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("frame.xisf");
-        let image = skotiq_imaging::ImageData::from_u16(2, 2, 1, &[1, 2, 3, 60000]);
-        skotiq_imaging::write_frame(&path, &image, &skotiq_imaging::FitsHeader::new()).unwrap();
+        let image = skotiq_frame_codec::ImageData::from_u16(2, 2, 1, &[1, 2, 3, 60000]);
+        skotiq_frame_codec::write_frame(&path, &image, &skotiq_frame_codec::FitsHeader::new()).unwrap();
         let blob = std::fs::read(&path).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         let frame = decode_frame(&blob, (9, 9)).unwrap();

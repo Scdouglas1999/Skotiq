@@ -207,7 +207,7 @@ fn bulb_seconds(made: &str) -> f64 {
 /// What the sample a body hands out records: exposure seconds and ISO.
 fn recorded(sample: &str) -> (Option<f64>, Option<f32>) {
     let frame =
-        skotiq_imaging::read_raw_bytes(&std::fs::read(Fake::sample(sample)).unwrap()).unwrap();
+        skotiq_frame_codec::read_raw_bytes(&std::fs::read(Fake::sample(sample)).unwrap()).unwrap();
     (frame.metadata.exposure_seconds, frame.metadata.iso)
 }
 

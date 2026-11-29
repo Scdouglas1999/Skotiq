@@ -51,7 +51,7 @@ pub struct GPhoto2Camera {
     /// before that, the name the device was registered under. The sensor
     /// description comes from the model table until the first frame is
     /// decoded, then from the frames: size, color filter, ADC precision
-    /// (`skotiq_imaging::RawFrame::bits_per_pixel`, an estimate of 14 before)
+    /// (`skotiq_frame_codec::RawFrame::bits_per_pixel`, an estimate of 14 before)
     /// and the saturation level when the camera records one below its white
     /// level (it varies with the ISO). The pixel pitch is 0 for a body the
     /// table does not list.
@@ -68,7 +68,7 @@ pub struct GPhoto2Camera {
     pub(crate) gp_context: *mut GPContext,
 
     /// Container full scale measured from the most recently decoded frame:
-    /// LibRaw `color.maximum` surfaced as `skotiq_imaging::RawFrame::white_level`.
+    /// LibRaw `color.maximum` surfaced as `skotiq_frame_codec::RawFrame::white_level`.
     /// `None` until the first frame is decoded, when `resolve_max_adu` falls
     /// back to the bit depth.
     pub(crate) measured_white_level: Option<u32>,
@@ -1186,9 +1186,9 @@ impl GPhoto2Camera {
 
     /// Adopt the RAW decoder's ground truth for this body's sample depth.
     ///
-    /// `bits` is `skotiq_imaging::RawFrame::bits_per_pixel` (derived from
+    /// `bits` is `skotiq_frame_codec::RawFrame::bits_per_pixel` (derived from
     /// LibRaw's saturation level) and `white_level` is
-    /// `skotiq_imaging::RawFrame::white_level` — LibRaw `color.maximum`, the
+    /// `skotiq_frame_codec::RawFrame::white_level` — LibRaw `color.maximum`, the
     /// exact largest value a pixel in the delivered mosaic can take.
     ///
     /// Zero/out-of-range inputs are ignored rather than adopted: LibRaw leaves
@@ -1231,7 +1231,7 @@ impl GPhoto2Camera {
         // A body set to JPEG (or anything else that is no raw file) gets an
         // actionable message instead of LibRaw's opaque decode failure on
         // every frame.
-        let Some(extension) = skotiq_imaging::camera_raw_extension(raw_bytes) else {
+        let Some(extension) = skotiq_frame_codec::camera_raw_extension(raw_bytes) else {
             let what = if raw_bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
                 "it appears to be JPEG"
             } else {
@@ -1244,7 +1244,7 @@ impl GPhoto2Camera {
             )));
         };
 
-        let frame = skotiq_imaging::read_raw_bytes(raw_bytes).map_err(|e| {
+        let frame = skotiq_frame_codec::read_raw_bytes(raw_bytes).map_err(|e| {
             DriverError::SdkError(format!("gPhoto2: Failed to decode RAW image: {}", e))
         })?;
 
@@ -1301,7 +1301,7 @@ impl GPhoto2Camera {
             extension,
         );
 
-        let skotiq_imaging::RawFrame {
+        let skotiq_frame_codec::RawFrame {
             width,
             height,
             data,
