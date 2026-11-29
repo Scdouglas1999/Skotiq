@@ -15,6 +15,7 @@
 // hub's `provenance_json` / `license` / scoped-token columns unchanged. Keep
 // the string constants here in lock-step with the hub enum names.
 
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:convert';
 
 /// Who and what produced a shared artifact (a calibration master, a mosaic
@@ -141,7 +142,8 @@ class Provenance {
     // value (e.g. `accountId: 123`) decodes to null rather than throwing a
     // _TypeError, so the fail-soft contract holds for any JSON shape.
     String? parseStr(Object? v) => v is String ? v : null;
-    DateTime? parseAt(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    DateTime? parseAt(Object? v) =>
+        v is String ? tryParseInstant(v, offsetless: Offsetless.local) : null;
     int? parseInt(Object? v) => v is int ? v : (v is num ? v.toInt() : null);
     double? parseDouble(Object? v) => v is num ? v.toDouble() : null;
     return Provenance(
@@ -332,7 +334,10 @@ class ContributionConsent {
       allowRedistribution: flag(json['allowRedistribution']),
       attributionName: rawAttribution is String ? rawAttribution : null,
       consentedAt: json['consentedAt'] is String
-          ? DateTime.tryParse(json['consentedAt'] as String)
+          ? tryParseInstant(
+              json['consentedAt'] as String,
+              offsetless: Offsetless.local,
+            )
           : null,
     );
   }

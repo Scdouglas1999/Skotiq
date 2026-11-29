@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// A named multi-night imaging campaign that groups several targets together.
 ///
@@ -93,7 +94,8 @@ class Project extends Equatable {
   /// Tolerant decoder for [toJson] (host -> slave mirror over `/api/projects`).
   static Project fromJson(Map<String, dynamic> json) {
     DateTime parseTs(Object? v) => v is String
-        ? (DateTime.tryParse(v) ?? DateTime.fromMillisecondsSinceEpoch(0))
+        ? (tryParseInstant(v, offsetless: Offsetless.local) ??
+              DateTime.fromMillisecondsSinceEpoch(0))
         : DateTime.fromMillisecondsSinceEpoch(0);
     return Project(
       id: json['id'] as int?,
@@ -200,7 +202,8 @@ class ProjectTarget extends Equatable {
       targetId: json['targetId'] as int? ?? 0,
       priorityOverride: json['priorityOverride'] as int?,
       addedAt: added is String
-          ? (DateTime.tryParse(added) ?? DateTime.fromMillisecondsSinceEpoch(0))
+          ? (tryParseInstant(added, offsetless: Offsetless.local) ??
+                DateTime.fromMillisecondsSinceEpoch(0))
           : DateTime.fromMillisecondsSinceEpoch(0),
     );
   }

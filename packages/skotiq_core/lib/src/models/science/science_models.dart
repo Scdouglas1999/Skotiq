@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 

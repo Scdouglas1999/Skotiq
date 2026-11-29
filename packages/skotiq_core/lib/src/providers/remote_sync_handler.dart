@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';
@@ -16,7 +17,6 @@ import '../services/capture_preview_loader.dart'
 import '../services/imaging_service.dart'
     show currentImageProvider, exposureProgressProvider;
 import '../utils/device_id.dart' show kPhd2CanonicalId, kPhd2DisplayName;
-import '../utils/utc_timestamp.dart';
 import 'current_frame_analysis_provider.dart' show hostFrameSolvesProvider;
 import 'database_provider.dart';
 import '../database/database.dart' show DbCapturedImage;

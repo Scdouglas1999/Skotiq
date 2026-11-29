@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Single per-target / per-run journal entry.
 ///
@@ -112,7 +113,9 @@ class JournalNote extends Equatable {
   }
 
   static DateTime _date(Object? raw) =>
-      (raw is String ? DateTime.tryParse(raw) : null) ??
+      (raw is String
+          ? tryParseInstant(raw, offsetless: Offsetless.local)
+          : null) ??
       DateTime.fromMillisecondsSinceEpoch(0);
 
   static List<String> _strings(Object? raw) => raw is List

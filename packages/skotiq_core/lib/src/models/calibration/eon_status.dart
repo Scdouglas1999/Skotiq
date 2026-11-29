@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 enum EonPhase {
   idle,
   preparing,
@@ -136,9 +138,7 @@ class EonStatus {
     return EonStatus(
       phase: phase,
       message: json['message'] as String?,
-      capDeadline: deadline is String
-          ? DateTime.tryParse(deadline)?.toLocal()
-          : null,
+      capDeadline: deadline is String ? tryParseWireTime(deadline) : null,
     );
   }
 }

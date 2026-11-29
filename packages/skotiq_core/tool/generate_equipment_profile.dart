@@ -245,7 +245,8 @@ String _wire() {
     ..writeln('      EquipmentProfile(');
   for (final (name, type, fallback) in all) {
     final value = type.startsWith('DateTime')
-        ? "json['$name'] == null ? null : DateTime.parse(json['$name'] as String)"
+        ? "json['$name'] == null ? null : parseInstant(json['$name'] as String, "
+              'offsetless: Offsetless.local)'
         : _jsonRead(type, name, fallback);
     o.writeln('        $name: $value,');
   }

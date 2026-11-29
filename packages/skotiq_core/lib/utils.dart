@@ -28,7 +28,6 @@ export 'src/utils/poll_pace.dart';
 export 'src/utils/dither_settle_presets.dart';
 export 'src/utils/device_traits.dart';
 export 'src/utils/export_target.dart';
-export 'src/utils/utc_timestamp.dart';
 export 'src/utils/local_time_of_day.dart';
 export 'src/utils/remote_path.dart';
 export 'src/utils/depthlock_reference_copies.dart';

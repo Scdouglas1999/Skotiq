@@ -13,6 +13,9 @@ dependencies:
   flutter_rust_bridge: 2.11.1 # must equal the bridge crate's =2.11.1 (native/skotiq_native/bridge/Cargo.toml)
   freezed_annotation: ^3.0.0
   path: ^1.8.3
+  # The wire value readers the event codec decodes with.
+  skotiq_remote_protocol:
+    path: ../skotiq_remote_protocol
 
 dev_dependencies:
   flutter_test:

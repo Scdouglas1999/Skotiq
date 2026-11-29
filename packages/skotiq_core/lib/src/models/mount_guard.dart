@@ -6,37 +6,16 @@
 /// refused until the operator recovers the mount.
 library;
 
-/// The host's guard answer is decoded strictly: a missing field is the host
-/// answering something else, and a fault shown with made-up values would be
-/// worse than an error.
-String _string(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  if (value is String) return value;
-  throw FormatException('mount guard: "$key" is missing or not a string');
-}
+import 'package:skotiq_remote_protocol/codec.dart';
 
-double _number(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  if (value is num) return value.toDouble();
-  throw FormatException('mount guard: "$key" is missing or not a number');
-}
+// The host's guard answer is decoded strictly: a fault shown with made-up
+// values would be worse than an error.
+const _context = 'mount guard';
 
-double? _optionalNumber(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  return value is num ? value.toDouble() : null;
-}
-
-bool _bool(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  if (value is bool) return value;
-  throw FormatException('mount guard: "$key" is missing or not a bool');
-}
-
-DateTime _time(Map<String, dynamic> json, String key) {
-  final value = DateTime.tryParse(_string(json, key));
-  if (value != null) return value;
-  throw FormatException('mount guard: "$key" is not a time');
-}
+DateTime _time(Map<String, dynamic> json, String key) => parseInstant(
+  requiredString(json, key, _context, allowEmpty: true),
+  offsetless: Offsetless.local,
+);
 
 /// The mount moved with no command from Skotiq.
 class MountMotionFault {
@@ -70,7 +49,7 @@ class MountMotionFault {
   Map<String, dynamic> toJson() => {
     'kind': kind,
     'message': message,
-    'detectedAt': detectedAt.toUtc().toIso8601String(),
+    'detectedAt': detectedAt.toWireTime(),
     'rateDegPerSec': rateDegPerSec,
     'raHours': raHours,
     'decDegrees': decDegrees,
@@ -82,21 +61,21 @@ class MountMotionFault {
 
   factory MountMotionFault.fromJson(Map<String, dynamic> json) =>
       MountMotionFault(
-        kind: _string(json, 'kind'),
-        message: _string(json, 'message'),
+        kind: requiredString(json, 'kind', _context, allowEmpty: true),
+        message: requiredString(json, 'message', _context, allowEmpty: true),
         detectedAt: _time(json, 'detectedAt'),
-        rateDegPerSec: _number(json, 'rateDegPerSec'),
-        raHours: _number(json, 'raHours'),
-        decDegrees: _number(json, 'decDegrees'),
-        altitudeDegrees: _optionalNumber(json, 'altitudeDegrees'),
-        stillMoving: _bool(json, 'stillMoving'),
+        rateDegPerSec: requiredDouble(json, 'rateDegPerSec', _context),
+        raHours: requiredDouble(json, 'raHours', _context),
+        decDegrees: requiredDouble(json, 'decDegrees', _context),
+        altitudeDegrees: wireOptDouble(json, 'altitudeDegrees'),
+        stillMoving: requiredBool(json, 'stillMoving', _context),
         stopAttempts: switch (json['stopAttempts']) {
           final List<dynamic> list => [for (final a in list) a.toString()],
           _ => throw const FormatException(
             'mount guard: "stopAttempts" is missing or not a list',
           ),
         },
-        runPaused: _bool(json, 'runPaused'),
+        runPaused: requiredBool(json, 'runPaused', _context),
       );
 }
 
@@ -117,16 +96,16 @@ class MountPositionUnknown {
   Map<String, dynamic> toJson() => {
     'reason': reason,
     'message': message,
-    'flaggedAt': flaggedAt.toUtc().toIso8601String(),
+    'flaggedAt': flaggedAt.toWireTime(),
     'runPaused': runPaused,
   };
 
   factory MountPositionUnknown.fromJson(Map<String, dynamic> json) =>
       MountPositionUnknown(
-        reason: _string(json, 'reason'),
-        message: _string(json, 'message'),
+        reason: requiredString(json, 'reason', _context, allowEmpty: true),
+        message: requiredString(json, 'message', _context, allowEmpty: true),
         flaggedAt: _time(json, 'flaggedAt'),
-        runPaused: _bool(json, 'runPaused'),
+        runPaused: requiredBool(json, 'runPaused', _context),
       );
 }
 
@@ -160,7 +139,7 @@ class MountGuardEntry {
     final fault = json['fault'];
     final lost = json['positionUnknown'];
     return MountGuardEntry(
-      deviceId: _string(json, 'deviceId'),
+      deviceId: requiredString(json, 'deviceId', _context, allowEmpty: true),
       fault: fault is Map<String, dynamic>
           ? MountMotionFault.fromJson(fault)
           : null,
@@ -168,7 +147,7 @@ class MountGuardEntry {
           ? MountPositionUnknown.fromJson(lost)
           : null,
       blockReason: json['blockReason'] as String?,
-      autoRecovering: _bool(json, 'autoRecovering'),
+      autoRecovering: requiredBool(json, 'autoRecovering', _context),
     );
   }
 }
@@ -202,10 +181,10 @@ class MountGuardSolveResult {
 
   factory MountGuardSolveResult.fromJson(Map<String, dynamic> json) =>
       MountGuardSolveResult(
-        raHours: _number(json, 'raHours'),
-        decDegrees: _number(json, 'decDegrees'),
-        mountRaHours: _number(json, 'mountRaHours'),
-        mountDecDegrees: _number(json, 'mountDecDegrees'),
-        separationDegrees: _number(json, 'separationDegrees'),
+        raHours: requiredDouble(json, 'raHours', _context),
+        decDegrees: requiredDouble(json, 'decDegrees', _context),
+        mountRaHours: requiredDouble(json, 'mountRaHours', _context),
+        mountDecDegrees: requiredDouble(json, 'mountDecDegrees', _context),
+        separationDegrees: requiredDouble(json, 'separationDegrees', _context),
       );
 }

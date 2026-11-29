@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 /// A model estimate for the site, independent of satellite imagery or sensors.
 class CloudCoverForecast {
   const CloudCoverForecast({
@@ -20,7 +22,9 @@ class CloudCoverForecast {
     final percent = current['cloud_cover'];
     if (percent is! num || !percent.isFinite) return null;
     final time = current['time'];
-    final parsed = time is String ? DateTime.tryParse(time) : null;
+    final parsed = time is String
+        ? tryParseInstant(time, offsetless: Offsetless.local)
+        : null;
     return CloudCoverForecast(
       percent: percent.toDouble(),
       source: 'Open-Meteo',

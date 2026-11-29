@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:convert';
 
 import 'autofocus_progress.dart';
@@ -282,7 +283,7 @@ class FocuserBacklashCalibration {
         (temperature != null && temperature is! num)) {
       return null;
     }
-    final takenAt = DateTime.tryParse(takenAtRaw);
+    final takenAt = tryParseInstant(takenAtRaw, offsetless: Offsetless.local);
     if (takenAt == null) return null;
     return FocuserBacklashCalibration(
       steps: steps,
@@ -1016,7 +1017,10 @@ class FocuserBacklashCalibrationRecord {
       measuredAtPosition: position.toInt(),
       temperatureCelsius: (temperature as num?)?.toDouble(),
       measuredAt:
-          DateTime.tryParse(json['at'] as String? ?? '') ??
+          tryParseInstant(
+            json['at'] as String?,
+            offsetless: Offsetless.local,
+          ) ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       confidence: confidence,
       confidenceReason: json['cr'] as String? ?? '',

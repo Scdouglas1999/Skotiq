@@ -188,7 +188,10 @@ class PhotometricTransformCoefficients {
           )
           .toList(growable: false),
       dateComputed:
-          DateTime.tryParse(json['dateComputed']?.toString() ?? '') ??
+          tryParseInstant(
+            json['dateComputed']?.toString(),
+            offsetless: Offsetless.local,
+          ) ??
           DateTime.now(),
     );
   }

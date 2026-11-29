@@ -460,20 +460,15 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   CapturedImage _capturedImageFromRow(Map<String, dynamic> row, int index) {
     final context = 'sessions image row $index';
     final id = requiredInt(row, 'id', context, min: 1);
-    final path = _requiredImageString(row, 'filePath', context);
+    final path = requiredString(row, 'filePath', context);
     final timestamp = requiredInt(row, 'capturedAt', context, min: 1);
-    final exposure = _requiredImageDouble(
-      row,
-      'exposureDuration',
-      context,
-      min: 0,
-    );
+    final exposure = requiredDouble(row, 'exposureDuration', context, min: 0);
     final gain = optionalInt(row, 'gain', context, min: 0) ?? 0;
     final offset = optionalInt(row, 'offset', context, min: 0) ?? 0;
     final binX = requiredInt(row, 'binX', context, min: 1);
     final binY = requiredInt(row, 'binY', context, min: 1);
-    final filter = _optionalImageString(row, 'filter', context);
-    final hfr = _optionalImageDouble(row, 'hfr', context, min: 0);
+    final filter = optionalString(row, 'filter', context);
+    final hfr = optionalDouble(row, 'hfr', context, min: 0);
     final starCount = optionalInt(row, 'starCount', context, min: 0);
 
     final DateTime capturedAt;
@@ -495,63 +490,14 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
         binningY: binY,
         filter: filter,
         frameType: _recordedFrameType(
-          _requiredImageString(row, 'frameType', context),
+          requiredString(row, 'frameType', context),
         ),
       ),
       stats: hfr != null || starCount != null
           ? ImageStats(hfr: hfr, starCount: starCount)
           : null,
-      format: _parseImageFormat(
-        _requiredImageString(row, 'fileFormat', context),
-      ),
+      format: _parseImageFormat(requiredString(row, 'fileFormat', context)),
     );
-  }
-
-  double _requiredImageDouble(
-    Map<String, dynamic> row,
-    String key,
-    String context, {
-    required double min,
-  }) {
-    if (!row.containsKey(key)) {
-      throw FormatException('$context is missing $key');
-    }
-    final value = row[key];
-    if (value is! num || !value.isFinite || value < min) {
-      throw FormatException('$context.$key must be finite and at least $min');
-    }
-    return value.toDouble();
-  }
-
-  double? _optionalImageDouble(
-    Map<String, dynamic> row,
-    String key,
-    String context, {
-    required double min,
-  }) {
-    if (!row.containsKey(key) || row[key] == null) return null;
-    return _requiredImageDouble(row, key, context, min: min);
-  }
-
-  String _requiredImageString(
-    Map<String, dynamic> row,
-    String key,
-    String context,
-  ) {
-    final value = row[key];
-    if (value is! String || value.trim().isEmpty) {
-      throw FormatException('$context.$key must be a non-empty string');
-    }
-    return value;
-  }
-
-  String? _optionalImageString(
-    Map<String, dynamic> row,
-    String key,
-    String context,
-  ) {
-    if (!row.containsKey(key) || row[key] == null) return null;
-    return _requiredImageString(row, key, context);
   }
 
   FrameType _recordedFrameType(String record) =>

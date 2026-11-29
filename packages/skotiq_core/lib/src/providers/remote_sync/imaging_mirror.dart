@@ -267,7 +267,7 @@ Future<void> _publishRemoteCurrentFrame(
 
     DateTime capturedAt;
     try {
-      capturedAt = parseUtcTimestamp(result.timestamp);
+      capturedAt = parseInstant(result.timestamp, offsetless: Offsetless.utc);
     } catch (_) {
       capturedAt = DateTime.now();
     }

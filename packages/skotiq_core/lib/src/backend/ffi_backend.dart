@@ -29,6 +29,7 @@ import '../errors/device_connect_exception.dart';
 import 'skotiq_backend.dart';
 import '../models/settings/app_settings.dart' as models;
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../models/backend/device_capabilities_bridge.dart';
 import '../models/backend/device_status_bridge.dart';
@@ -40,7 +41,6 @@ import '../utils/logging_service.dart';
 import '../utils/depthlock_reference_copies.dart';
 import '../utils/scratch_frame_ledger.dart';
 import '../utils/skotiq_data_directory.dart';
-import '../utils/utc_timestamp.dart' show tryParseUtcTimestamp;
 
 part 'ffi_backend/native_runtime.dart';
 part 'ffi_backend/type_mappers.dart';

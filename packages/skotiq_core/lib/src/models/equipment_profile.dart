@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 const Object _unset = Object();
 
 // BEGIN GENERATED equipment-profile wire
@@ -105,8 +107,8 @@ class EquipmentProfile {
         profileColor: (json['profileColor'] as num?)?.toInt(),
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
         isDefault: json['isDefault'] as bool? ?? false,
-        createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'] as String),
-        updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
+        createdAt: json['createdAt'] == null ? null : parseInstant(json['createdAt'] as String, offsetless: Offsetless.local),
+        updatedAt: json['updatedAt'] == null ? null : parseInstant(json['updatedAt'] as String, offsetless: Offsetless.local),
         isActive: json['isActive'] as bool? ?? false,
         pixelSize: (json['pixelSize'] as num?)?.toDouble(),
       );

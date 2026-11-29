@@ -12,6 +12,7 @@
 // every frame. The binary WS frame goes straight from the socket into
 // `Image.memory` (or `decodeImageFromList`) with no transcoding.
 
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:typed_data';
 
 /// A single live-view JPEG frame plus its sidecar metadata.
@@ -79,7 +80,9 @@ class LiveViewFrame {
     final frameNumberRaw = json['frameNumber'];
     final frameNumber = frameNumberRaw is int ? frameNumberRaw : 0;
     final tsRaw = json['serverTimestamp'];
-    final ts = tsRaw is String ? DateTime.tryParse(tsRaw) : null;
+    final ts = tsRaw is String
+        ? tryParseInstant(tsRaw, offsetless: Offsetless.local)
+        : null;
     return LiveViewFrame(
       jpeg: jpeg,
       deviceId: deviceId,

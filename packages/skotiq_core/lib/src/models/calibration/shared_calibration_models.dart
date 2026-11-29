@@ -8,6 +8,7 @@
 // trust what they pull and the quality gate can refuse a sensor/dimension
 // mismatch. Field names mirror the hub's `SharedCalibrationMasterRow.toJson`.
 
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../collaboration/collaboration_models.dart';
 import 'calibration_library_models.dart';
 
@@ -94,9 +95,7 @@ class SharedCalibrationMaster {
       license: ContributionLicense.fromWire(json['license'] as String?),
       provenance: provenance,
       bytes: (json['bytes'] as num?)?.toInt() ?? 0,
-      createdAt:
-          DateTime.tryParse('${json['createdAt']}')?.toLocal() ??
-          DateTime.now(),
+      createdAt: tryParseWireTime('${json['createdAt']}') ?? DateTime.now(),
     );
   }
 

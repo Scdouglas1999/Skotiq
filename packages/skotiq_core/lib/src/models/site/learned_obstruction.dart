@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -91,7 +92,11 @@ class LearnedObstructionPoint {
       altitudeDeg: alt.toDouble(),
       latitude: lat is num ? lat.toDouble() : null,
       longitude: lon is num ? lon.toDouble() : null,
-      recordedAt: (at is String ? DateTime.tryParse(at) : null) ?? DateTime(0),
+      recordedAt:
+          (at is String
+              ? tryParseInstant(at, offsetless: Offsetless.local)
+              : null) ??
+          DateTime(0),
       targetName: target is String && target.isNotEmpty ? target : null,
     );
   }

@@ -666,8 +666,8 @@ class SequenceManagementHandlers implements RouteSource {
       'description': sequence.description,
       'rootNodeId': sequence.rootNodeId,
       'isTemplate': sequence.isTemplate,
-      'createdAt': sequence.createdAt.millisecondsSinceEpoch,
-      'updatedAt': sequence.updatedAt.millisecondsSinceEpoch,
+      'createdAt': sequence.createdAt.toWireTime(),
+      'updatedAt': sequence.updatedAt.toWireTime(),
     };
   }
 

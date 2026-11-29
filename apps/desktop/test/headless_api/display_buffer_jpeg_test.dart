@@ -44,6 +44,19 @@ void main() {
     );
   });
 
+  test('a frame timestamp with an offset is serialized as the same instant '
+      'in UTC', () {
+    expect(
+      capturedImageTimestampUtc('2026-07-29T02:33:34+09:00'),
+      '2026-07-28T17:33:34.000Z',
+    );
+  });
+
+  test('a frame timestamp that is not a time, or empty, passes through', () {
+    expect(capturedImageTimestampUtc('garbage'), 'garbage');
+    expect(capturedImageTimestampUtc(''), '');
+  });
+
   test('JPEG metadata preserves the captured instant across offsets', () async {
     final image = imageOf(1, 1, const [0, 0, 0, 255]);
 

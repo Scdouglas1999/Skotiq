@@ -606,7 +606,10 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
       );
     }
 
-    final fitsCapturedAt = tryParseUtcTimestamp(header?.string('DATE-OBS'));
+    final fitsCapturedAt = tryParseInstant(
+      header?.string('DATE-OBS'),
+      offsetless: Offsetless.utc,
+    );
     final capturedAt = capturedImage?.capturedAt ?? fitsCapturedAt;
     if (capturedAt == null) {
       throw StateError(

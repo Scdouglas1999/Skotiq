@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../backend/skotiq_backend.dart';
 import '../database/daos/targets_dao.dart';
@@ -176,7 +177,7 @@ class TargetLibraryService {
     final List<db.DbTarget> rows;
     if (host != null) {
       final json = await host.searchTargets(query);
-      rows = json.map(db.DbTarget.fromJson).toList();
+      rows = json.map(_targetFromRemoteJson).toList();
     } else {
       rows = await _targetsDao().searchTargets(query);
     }
@@ -212,15 +213,6 @@ class TargetLibraryService {
   }
 
   db.DbTarget _targetFromRemoteJson(Map<String, dynamic> json) {
-    DateTime dateTime(Object? value) {
-      if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
-      if (value is String) {
-        return DateTime.tryParse(value) ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-      }
-      return DateTime.fromMillisecondsSinceEpoch(0);
-    }
-
     // RA/Dec are the only fields on this row a mount can be commanded to. A
     // missing coordinate must fail the load loudly: coalescing it to 0 would
     // mint a target that *looks* valid and points at 0h/+0deg, and the slew
@@ -255,8 +247,8 @@ class TargetLibraryService {
           (json['goalIntegrationSecs'] as num?)?.toDouble() ?? 0,
       filterProgress: json['filterProgress'] as String?,
       notes: json['notes'] as String?,
-      createdAt: dateTime(json['createdAt']),
-      updatedAt: dateTime(json['updatedAt']),
+      createdAt: requiredDate(json, 'createdAt', 'target'),
+      updatedAt: requiredDate(json, 'updatedAt', 'target'),
       isFavorite: json['isFavorite'] as bool? ?? false,
     );
   }

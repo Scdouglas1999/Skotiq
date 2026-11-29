@@ -1,4 +1,5 @@
 import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'live_stacking_models.dart';
 
 /// Models for the **Stack-and-Share Loop** — the workflow that takes a set of

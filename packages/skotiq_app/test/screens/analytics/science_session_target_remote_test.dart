@@ -43,7 +43,11 @@ void main() {
       (_) async => [hostImage.toJson()],
     );
     when(() => backend.getSessionById(7)).thenAnswer(
-      (_) async => {'id': 7, 'targetId': 42},
+      (_) async => {
+        'id': 7,
+        'targetId': 42,
+        'startTime': '2026-01-01T00:00:00.000Z',
+      },
     );
 
     final container = ProviderContainer(

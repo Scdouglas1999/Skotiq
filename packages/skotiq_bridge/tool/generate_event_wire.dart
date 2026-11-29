@@ -311,10 +311,11 @@ class Generator {
 
 // ignore_for_file: require_trailing_commas, unnecessary_non_null_assertion
 
+import 'package:skotiq_remote_protocol/codec.dart';
+
 import '../device.dart' show FrameType;
 import '../event.dart';
 import 'event_wire_custom.dart';
-import 'wire_values.dart';
 
 /// An event payload as it travels between a host and its clients: the event
 /// type and its fields.

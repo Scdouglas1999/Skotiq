@@ -6,6 +6,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../harness/in_memory_database.dart';
 
@@ -110,11 +111,7 @@ void main() {
     );
     when(() => backend.getAllSessions()).thenAnswer(
       (_) async => [
-        {
-          'id': 1,
-          'startTime': _night.millisecondsSinceEpoch,
-          'status': 'active',
-        },
+        {'id': 1, 'startTime': _night.toWireTime(), 'status': 'active'},
       ],
     );
     final container = ProviderContainer(

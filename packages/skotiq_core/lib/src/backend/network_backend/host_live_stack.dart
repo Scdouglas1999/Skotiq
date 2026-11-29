@@ -26,8 +26,8 @@ mixin HostLiveStack on NetworkBackendTransport {
       key == null ? StackingApi.result : StackingApi.resultFilter,
       path: path,
     );
-    final width = _requireStackingInt(meta, 'width', metaEndpoint, min: 1);
-    final height = _requireStackingInt(meta, 'height', metaEndpoint, min: 1);
+    final width = requiredInt(meta, 'width', metaEndpoint, min: 1);
+    final height = requiredInt(meta, 'height', metaEndpoint, min: 1);
     final channels = _requireStackingChannels(meta, metaEndpoint);
     final stats = _requireStackingStats(meta, metaEndpoint);
 
