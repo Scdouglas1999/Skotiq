@@ -242,7 +242,7 @@ pub(crate) fn apply_derived_mount_telemetry(
     now: chrono::DateTime<chrono::Utc>,
 ) {
     use crate::device::{mount_status_field as field, FieldAvailability};
-    use skotiq_sequencer::meridian::{calculate_alt_az, julian_day, local_sidereal_time};
+    use skotiq_astro_math::{calculate_alt_az, julian_day, local_sidereal_time};
 
     let Some((latitude, longitude)) = site else {
         let reason = FieldAvailability::Unsupported;
@@ -868,8 +868,7 @@ mod tests {
         status.declination = 30.0;
         apply_derived_mount_telemetry(&mut status, Some((latitude, longitude)), now);
 
-        let expected =
-            skotiq_sequencer::meridian::calculate_alt_az(5.5, 30.0, latitude, longitude, now);
+        let expected = skotiq_astro_math::calculate_alt_az(5.5, 30.0, latitude, longitude, now);
         let altitude = status.altitude.expect("altitude derived");
         let azimuth = status.azimuth.expect("azimuth derived");
         assert!((altitude - expected.0).abs() < 1e-9);
@@ -880,10 +879,8 @@ mod tests {
         );
 
         let lst = status.sidereal_time.expect("LST derived");
-        let expected_lst = skotiq_sequencer::meridian::local_sidereal_time(
-            skotiq_sequencer::meridian::julian_day(&now),
-            longitude,
-        );
+        let expected_lst =
+            skotiq_astro_math::local_sidereal_time(skotiq_astro_math::julian_day(&now), longitude);
         assert!((lst - expected_lst).abs() < 1e-9);
     }
 
@@ -948,10 +945,8 @@ mod tests {
     fn pier_side_is_left_alone_by_the_derived_telemetry() {
         let site = Some((40.0, -75.0));
         let now = chrono::Utc.with_ymd_and_hms(2026, 7, 28, 3, 17, 0).unwrap();
-        let lst = skotiq_sequencer::meridian::local_sidereal_time(
-            skotiq_sequencer::meridian::julian_day(&now),
-            -75.0,
-        );
+        let lst =
+            skotiq_astro_math::local_sidereal_time(skotiq_astro_math::julian_day(&now), -75.0);
 
         for stored in [PierSide::East, PierSide::West, PierSide::Unknown] {
             for hour_angle in [-3.0, 3.0] {
@@ -977,10 +972,8 @@ mod tests {
     fn a_mount_that_never_slewed_gets_a_side_once() {
         use crate::simulator::mount::seed_unknown_pier_side;
         let now = chrono::Utc.with_ymd_and_hms(2026, 7, 28, 3, 17, 0).unwrap();
-        let lst = skotiq_sequencer::meridian::local_sidereal_time(
-            skotiq_sequencer::meridian::julian_day(&now),
-            -75.0,
-        );
+        let lst =
+            skotiq_astro_math::local_sidereal_time(skotiq_astro_math::julian_day(&now), -75.0);
 
         let mut status = parked_status();
         status.right_ascension = (lst - 3.0).rem_euclid(24.0);

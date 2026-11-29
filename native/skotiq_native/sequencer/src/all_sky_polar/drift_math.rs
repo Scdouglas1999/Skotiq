@@ -6,6 +6,7 @@
 //! derivation.
 
 use chrono::{DateTime, Utc};
+use skotiq_astro_math::{cross, dot, julian_day, local_sidereal_time, unit_vector};
 
 /// Earth's sidereal rotation rate in radians per second.
 /// 360° per sidereal day = 360° / 86164.0905s.
@@ -85,8 +86,6 @@ pub fn compute_polar_misalignment_from_drift(
     observer_lon_deg: f64,
     is_north: bool,
 ) -> PolarMisalignment {
-    // Why: i64 milliseconds -> f64 only loses precision above 2^53 ms (~285k
-    // years); baseline/current frames are seconds-scale apart in a single session.
     let dt_secs = (current.when - baseline.when).num_milliseconds() as f64 / 1000.0;
     if dt_secs <= 0.0 {
         // Same frame or clock skew — no information yet.
@@ -96,35 +95,21 @@ pub fn compute_polar_misalignment_from_drift(
         };
     }
 
-    let v_baseline = radec_to_unit_vector(baseline.ra_deg, baseline.dec_deg);
-    let v_current = radec_to_unit_vector(current.ra_deg, current.dec_deg);
-
-    let dv = (
-        v_current.0 - v_baseline.0,
-        v_current.1 - v_baseline.1,
-        v_current.2 - v_baseline.2,
-    );
+    let v_baseline = unit_vector(baseline.ra_deg, baseline.dec_deg);
+    let v_current = unit_vector(current.ra_deg, current.dec_deg);
 
     // Drift angular-velocity vector (in celestial frame, units rad/s):
     //   ω_perp = v × (Δv / T)
     // BAC-CAB identity: v × (ω × v) = ω(v·v) − v(v·ω) = ω − v(v·ω). For unit v
     // this is the component of ω orthogonal to v.
-    let dv_over_t = (dv.0 / dt_secs, dv.1 / dt_secs, dv.2 / dt_secs);
-    let omega_perp = (
-        v_baseline.1 * dv_over_t.2 - v_baseline.2 * dv_over_t.1,
-        v_baseline.2 * dv_over_t.0 - v_baseline.0 * dv_over_t.2,
-        v_baseline.0 * dv_over_t.1 - v_baseline.1 * dv_over_t.0,
-    );
+    let dv_over_t = [0, 1, 2].map(|k| (v_current[k] - v_baseline[k]) / dt_secs);
+    let omega_perp = cross(v_baseline, dv_over_t);
 
     // ω_drift = Ω · (p̂_mech − p̂_true) ⇒ p̂_mech − p̂_true = ω_drift / Ω. The
     // perpendicular component we recovered is the same equation projected
     // perpendicular to v. Divide by the sidereal rate to convert from
     // angular velocity to a small unit-vector displacement.
-    let delta_unit_perp = (
-        omega_perp.0 / SIDEREAL_RATE_RAD_PER_SEC,
-        omega_perp.1 / SIDEREAL_RATE_RAD_PER_SEC,
-        omega_perp.2 / SIDEREAL_RATE_RAD_PER_SEC,
-    );
+    let delta_unit_perp = omega_perp.map(|w| w / SIDEREAL_RATE_RAD_PER_SEC);
 
     // Project the misalignment vector onto the horizontal (alt, az) basis at
     // the celestial pole. With phi = observer latitude and LST in radians:
@@ -134,37 +119,30 @@ pub fn compute_polar_misalignment_from_drift(
     //     az_axis  = (-sin(LST), cos(LST), 0)
     //
     // For the southern hemisphere we flip the pole and altitude axis.
-    let lst_hours = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&current.when),
-        observer_lon_deg,
-    );
+    let lst_hours = local_sidereal_time(julian_day(&current.when), observer_lon_deg);
     let lst_rad = (lst_hours * 15.0).to_radians();
     let phi_rad = observer_lat_deg.to_radians();
 
     let (alt_axis, az_axis) = if is_north {
-        let alt_axis = (
+        let alt_axis = [
             lst_rad.cos() * (-phi_rad.sin()),
             lst_rad.sin() * (-phi_rad.sin()),
             phi_rad.cos(),
-        );
-        let az_axis = (-lst_rad.sin(), lst_rad.cos(), 0.0);
+        ];
+        let az_axis = [-lst_rad.sin(), lst_rad.cos(), 0.0];
         (alt_axis, az_axis)
     } else {
-        let alt_axis = (
+        let alt_axis = [
             lst_rad.cos() * phi_rad.sin(),
             lst_rad.sin() * phi_rad.sin(),
             -phi_rad.cos(),
-        );
-        let az_axis = (lst_rad.sin(), -lst_rad.cos(), 0.0);
+        ];
+        let az_axis = [lst_rad.sin(), -lst_rad.cos(), 0.0];
         (alt_axis, az_axis)
     };
 
-    let alt_component = delta_unit_perp.0 * alt_axis.0
-        + delta_unit_perp.1 * alt_axis.1
-        + delta_unit_perp.2 * alt_axis.2;
-    let az_component = delta_unit_perp.0 * az_axis.0
-        + delta_unit_perp.1 * az_axis.1
-        + delta_unit_perp.2 * az_axis.2;
+    let alt_component = dot(delta_unit_perp, alt_axis);
+    let az_component = dot(delta_unit_perp, az_axis);
 
     const RAD_TO_ARCSEC: f64 = 206264.80624709636;
 
@@ -172,13 +150,6 @@ pub fn compute_polar_misalignment_from_drift(
         azimuth_error_arcsec: az_component * RAD_TO_ARCSEC,
         altitude_error_arcsec: alt_component * RAD_TO_ARCSEC,
     }
-}
-
-/// Convert (RA degrees, Dec degrees) to a unit vector on the celestial sphere.
-pub(super) fn radec_to_unit_vector(ra_deg: f64, dec_deg: f64) -> (f64, f64, f64) {
-    let ra = ra_deg.to_radians();
-    let dec = dec_deg.to_radians();
-    (dec.cos() * ra.cos(), dec.cos() * ra.sin(), dec.sin())
 }
 
 #[cfg(test)]
@@ -205,10 +176,7 @@ mod tests {
         pole_az_offset_arcsec: f64,
         pole_alt_offset_arcsec: f64,
     ) -> SolvedFrame {
-        let lst_hours = crate::meridian::local_sidereal_time(
-            crate::meridian::julian_day(&when),
-            observer_lon_deg,
-        );
+        let lst_hours = local_sidereal_time(julian_day(&when), observer_lon_deg);
         let lst_rad = (lst_hours * 15.0).to_radians();
         let phi_rad = observer_lat_deg.to_radians();
 
@@ -259,7 +227,8 @@ mod tests {
         );
 
         let theta = SIDEREAL_RATE_RAD_PER_SEC * dt_secs;
-        let v0 = radec_to_unit_vector(baseline_ra_deg, baseline_dec_deg);
+        let [x, y, z] = unit_vector(baseline_ra_deg, baseline_dec_deg);
+        let v0 = (x, y, z);
         let v_after_mount = rotate_around_axis(v0, p_mech, theta);
         let v1 = rotate_around_axis(v_after_mount, p_true, -theta);
 
@@ -301,10 +270,7 @@ mod tests {
     }
 
     fn lst_deg(when: DateTime<Utc>, observer_lon_deg: f64) -> f64 {
-        let lst_hours = crate::meridian::local_sidereal_time(
-            crate::meridian::julian_day(&when),
-            observer_lon_deg,
-        );
+        let lst_hours = local_sidereal_time(julian_day(&when), observer_lon_deg);
         let mut lst = lst_hours * 15.0;
         lst = lst.rem_euclid(360.0);
         lst
@@ -527,23 +493,5 @@ mod tests {
         let mis = compute_polar_misalignment_from_drift(&frame, &frame, 45.0, -122.0, true);
         assert_eq!(mis.azimuth_error_arcsec, 0.0);
         assert_eq!(mis.altitude_error_arcsec, 0.0);
-    }
-
-    #[test]
-    fn unit_vector_recovers_known_directions() {
-        let v = radec_to_unit_vector(0.0, 0.0);
-        assert!((v.0 - 1.0).abs() < 1e-12);
-        assert!(v.1.abs() < 1e-12);
-        assert!(v.2.abs() < 1e-12);
-
-        let v = radec_to_unit_vector(0.0, 90.0);
-        assert!(v.0.abs() < 1e-12);
-        assert!(v.1.abs() < 1e-12);
-        assert!((v.2 - 1.0).abs() < 1e-12);
-
-        let v = radec_to_unit_vector(90.0, 0.0);
-        assert!(v.0.abs() < 1e-12);
-        assert!((v.1 - 1.0).abs() < 1e-12);
-        assert!(v.2.abs() < 1e-12);
     }
 }

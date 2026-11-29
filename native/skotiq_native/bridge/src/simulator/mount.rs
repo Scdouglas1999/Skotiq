@@ -159,10 +159,7 @@ pub(crate) fn sim_slew() -> &'static Arc<RwLock<Option<SimSlew>>> {
 
 /// Great-circle separation between two equatorial positions, in degrees.
 pub(crate) fn angular_separation_deg(from: (f64, f64), to: (f64, f64)) -> f64 {
-    let (ra1, dec1) = ((from.0 * 15.0).to_radians(), from.1.to_radians());
-    let (ra2, dec2) = ((to.0 * 15.0).to_radians(), to.1.to_radians());
-    let cos_sep = dec1.sin() * dec2.sin() + dec1.cos() * dec2.cos() * (ra2 - ra1).cos();
-    cos_sep.clamp(-1.0, 1.0).acos().to_degrees()
+    skotiq_astro_math::angular_separation(from.0 * 15.0, from.1, to.0 * 15.0, to.1)
 }
 
 /// How long a slew covering `separation_deg` takes, given whether it also
@@ -198,7 +195,7 @@ pub(crate) fn interpolate_ra(from: f64, to: f64, fraction: f64) -> f64 {
 /// changed" — impossible to detect, because re-slewing to the same coordinates
 /// re-derived the same answer.
 pub(crate) fn pier_side_after_slew_to(ra_hours: f64, lst_hours: f64) -> PierSide {
-    match skotiq_sequencer::meridian::expected_pier_side(skotiq_sequencer::meridian::hour_angle(
+    match skotiq_sequencer::meridian::expected_pier_side(skotiq_astro_math::hour_angle(
         ra_hours, lst_hours,
     )) {
         skotiq_sequencer::meridian::PierSide::East => PierSide::East,
@@ -214,8 +211,8 @@ pub(crate) fn sim_local_sidereal_time(now: chrono::DateTime<chrono::Utc>) -> Opt
         .ok()
         .flatten()?
         .longitude;
-    Some(skotiq_sequencer::meridian::local_sidereal_time(
-        skotiq_sequencer::meridian::julian_day(&now),
+    Some(skotiq_astro_math::local_sidereal_time(
+        skotiq_astro_math::julian_day(&now),
         longitude,
     ))
 }

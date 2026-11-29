@@ -23,10 +23,10 @@ pub use precession::{
     precess_date_to_j2000, precess_date_to_j2000_hours, precess_j2000_to_date,
     precess_j2000_to_date_hours, target_of_date,
 };
-pub use refraction::refraction_degrees;
+pub use refraction::{apparent_place, refraction_degrees};
 pub use separation::angular_separation;
 pub use time::{
-    hour_angle, julian_day, julian_day_precise, local_sidereal_time, wrap_hours,
-    SIDEREAL_DEGREES_PER_SECOND, SIDEREAL_PER_SOLAR,
+    greenwich_mean_sidereal_degrees, hour_angle, julian_day, julian_day_precise,
+    local_sidereal_time, wrap_hours, SIDEREAL_DEGREES_PER_SECOND, SIDEREAL_PER_SOLAR,
 };
 pub use vector::{cross, dot, ra_dec_of, unit_vector};

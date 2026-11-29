@@ -82,7 +82,7 @@ pub(crate) async fn slew_to_pole_region(
     longitude_deg: f64,
     generation: u64,
 ) -> Result<SlewOutcome, String> {
-    use skotiq_sequencer::meridian::{julian_day, local_sidereal_time};
+    use skotiq_astro_math::{julian_day, local_sidereal_time};
 
     let now = chrono::Utc::now();
     let jd = julian_day(&now);
@@ -266,7 +266,7 @@ fn sidereal_hours_for_rotation(status: &MountStatus, observer_longitude_deg: f64
     if let Some(lst) = status.sidereal_time {
         return lst.rem_euclid(24.0);
     }
-    use skotiq_sequencer::meridian::{julian_day, local_sidereal_time};
+    use skotiq_astro_math::{julian_day, local_sidereal_time};
     let jd = julian_day(&chrono::Utc::now());
     local_sidereal_time(jd, observer_longitude_deg).rem_euclid(24.0)
 }

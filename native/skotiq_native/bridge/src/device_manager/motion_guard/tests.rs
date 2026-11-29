@@ -399,8 +399,8 @@ async fn the_simulated_runaway_is_caught_and_recovered_end_to_end() {
         mount.status.tracking = true;
         // On the meridian, north of the zenith: the Dec run climbs to the
         // pole, then over it the tube falls toward the northern horizon.
-        let jd = skotiq_sequencer::meridian::julian_day(&chrono::Utc::now());
-        mount.status.right_ascension = skotiq_sequencer::meridian::local_sidereal_time(jd, 0.0);
+        let jd = skotiq_astro_math::julian_day(&chrono::Utc::now());
+        mount.status.right_ascension = skotiq_astro_math::local_sidereal_time(jd, 0.0);
         mount.status.declination = 80.0;
     }
     crate::state::get_state()

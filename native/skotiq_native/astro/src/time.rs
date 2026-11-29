@@ -45,16 +45,18 @@ pub fn julian_day_precise(dt: &DateTime<Utc>) -> f64 {
     dt.timestamp_millis() as f64 / 86_400_000.0 + 2_440_587.5
 }
 
+/// Greenwich mean sidereal time at Julian Day `jd`, degrees, not reduced to
+/// one turn (IAU 1982, Meeus 12.4).
+pub fn greenwich_mean_sidereal_degrees(jd: f64) -> f64 {
+    let t = (jd - 2451545.0) / 36525.0;
+    280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * t * t - t * t * t / 38710000.0
+}
+
 /// Local mean sidereal time in hours, in [0, 24), at Julian Day `jd` for an
 /// observer at `longitude` degrees (east positive, west negative); IAU 1982,
 /// Meeus 12.4.
 pub fn local_sidereal_time(jd: f64, longitude: f64) -> f64 {
-    let t = (jd - 2451545.0) / 36525.0;
-
-    let gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * t * t
-        - t * t * t / 38710000.0;
-
-    let lst = (gmst + longitude) % 360.0;
+    let lst = (greenwich_mean_sidereal_degrees(jd) + longitude) % 360.0;
 
     if lst < 0.0 {
         (lst + 360.0) / 15.0

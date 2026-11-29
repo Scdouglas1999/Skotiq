@@ -1,6 +1,5 @@
 use crate::device::DeviceType;
 use crate::device_manager::get_device_manager;
-use skotiq_sequencer::meridian::{julian_day, local_sidereal_time};
 
 /// Telescope pointing sampled from the mount at save time, for the FITS
 /// `RA`/`DEC`/`OBJCTRA`/`OBJCTDEC` (and, via the altitude, `AIRMASS`) cards.
@@ -27,12 +26,7 @@ pub(crate) fn altitude_degrees(
     lon: f64,
     when: chrono::DateTime<chrono::Utc>,
 ) -> f64 {
-    let lst = local_sidereal_time(julian_day(&when), lon);
-    let ha_rad = ((lst - ra_hours) * 15.0_f64).to_radians();
-    let dec_rad = dec_degrees.to_radians();
-    let lat_rad = lat.to_radians();
-    let sin_alt = lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos();
-    sin_alt.asin().to_degrees()
+    skotiq_astro_math::calculate_altitude(ra_hours, dec_degrees, lat, lon, when)
 }
 
 /// Fill in the altitude for a frame whose context already carries the mount's

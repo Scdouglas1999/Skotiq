@@ -129,7 +129,9 @@ impl MeasurementSpec {
         self.background.grid(self.scale_arcsec)?;
         let a = &self.region;
         let b = &self.background;
-        let separation = angular_separation(a.ra_deg, a.dec_deg, b.ra_deg, b.dec_deg);
+        let separation =
+            skotiq_astro_math::angular_separation(a.ra_deg, a.dec_deg, b.ra_deg, b.dec_deg)
+                * 3600.0;
         let radii =
             (a.width_arcsec.hypot(a.height_arcsec) + b.width_arcsec.hypot(b.height_arcsec)) / 2.0;
         if separation <= radii || separation > 5.0 * radii || separation > 3600.0 {
@@ -139,14 +141,6 @@ impl MeasurementSpec {
         }
         Ok(())
     }
-}
-
-fn angular_separation(ra: f64, dec: f64, rb: f64, db: f64) -> f64 {
-    let a = ((db - dec).to_radians() / 2.0).sin().powi(2)
-        + dec.to_radians().cos()
-            * db.to_radians().cos()
-            * ((rb - ra).to_radians() / 2.0).sin().powi(2);
-    2.0 * a.clamp(0.0, 1.0).sqrt().asin().to_degrees() * 3600.0
 }
 
 /// One exposure's contribution: aperture means for the signal and background

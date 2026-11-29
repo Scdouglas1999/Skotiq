@@ -1,7 +1,13 @@
 //! Math helpers for three-point polar alignment.
 //!
 //! Separate from the state machine so the celestial-mechanics formulas can
-//! be tested independently.
+//! be tested independently. The sky geometry is `skotiq_astro_math`.
+
+use skotiq_astro_math::{
+    apparent_place, calculate_alt_az, cross, dot, julian_day, local_sidereal_time,
+    precess_date_to_j2000, precess_j2000_to_date, ra_dec_of, unit_vector,
+    SIDEREAL_DEGREES_PER_SECOND,
+};
 
 /// The mount's mechanical rotation axis, fitted from the measurement points,
 /// together with what that fit is worth.
@@ -72,10 +78,10 @@ pub fn fit_rotation_axis_with_dec_moves(
         dec_moves_degrees[2],
     ];
     let axis = fit_axis_vector(points, moves, is_north)?;
-    let p1 = radec_to_vec(points[0].0, points[0].1);
-    let p3 = radec_to_vec(points[2].0, points[2].1);
+    let p1 = unit_vector(points[0].0, points[0].1);
+    let p3 = unit_vector(points[2].0, points[2].1);
 
-    let (ra_degrees, dec_degrees) = unit_to_radec((axis[0], axis[1], axis[2]));
+    let (ra_degrees, dec_degrees) = ra_dec_of(axis);
     Some(RotationAxisFit {
         ra_degrees,
         dec_degrees,
@@ -96,9 +102,9 @@ fn fit_axis_vector(points: &[(f64, f64)], moves: [f64; 3], is_north: bool) -> Op
         return None;
     }
     let p = [
-        radec_to_vec(points[0].0, points[0].1),
-        radec_to_vec(points[1].0, points[1].1),
-        radec_to_vec(points[2].0, points[2].1),
+        unit_vector(points[0].0, points[0].1),
+        unit_vector(points[1].0, points[1].1),
+        unit_vector(points[2].0, points[2].1),
     ];
     let axis = normalise(cross(sub(p[1], p[0]), sub(p[2], p[0])))?;
     let axis = if (axis[2] > 0.0) == is_north {
@@ -179,9 +185,6 @@ fn solve_3x3(m: [[f64; 3]; 3], b: [f64; 3]) -> Option<[f64; 3]> {
     Some(x)
 }
 
-/// The sky's rotation relative to the ground, degrees per second of time.
-const SIDEREAL_DEGREES_PER_SECOND: f64 = 360.985_647_366_29 / 86_400.0;
-
 /// `to - from` in seconds, to the millisecond (a millisecond of sidereal
 /// rotation is 0.015").
 fn seconds_between(from: chrono::DateTime<chrono::Utc>, to: chrono::DateTime<chrono::Utc>) -> f64 {
@@ -225,7 +228,7 @@ impl MountAxisFit {
     /// The axis at `when` in J2000, the frame plate solves report in.
     pub fn axis_j2000_at(&self, when: chrono::DateTime<chrono::Utc>) -> (f64, f64) {
         let (ra, dec) = self.axis_of_date_at(when);
-        axis_date_to_j2000(ra, dec, when)
+        precess_date_to_j2000(ra, dec, julian_day(&when))
     }
 }
 
@@ -256,17 +259,16 @@ pub fn fit_mount_axis(
     }
     let points = &points[..3];
     let at = points[2].taken_at;
-    let lst_degrees = site.map(|(_, lon)| {
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&at), lon) * 15.0
-    });
+    let lst_degrees = site.map(|(_, lon)| local_sidereal_time(julian_day(&at), lon) * 15.0);
     let ground: Vec<(f64, f64)> = points
         .iter()
         .map(|p| {
-            let (ra, dec) = axis_j2000_to_date(p.ra_degrees, p.dec_degrees, p.taken_at);
+            let (ra, dec) =
+                precess_j2000_to_date(p.ra_degrees, p.dec_degrees, julian_day(&p.taken_at));
             let seconds = seconds_between(p.taken_at, at);
             let ra = (ra + SIDEREAL_DEGREES_PER_SECOND * seconds).rem_euclid(360.0);
             match (site, lst_degrees) {
-                (Some((lat, _)), Some(lst)) => refracted_of_date(ra, dec, lst, lat),
+                (Some((lat, _)), Some(lst)) => apparent_place(ra, dec, lst, lat),
                 _ => (ra, dec),
             }
         })
@@ -281,49 +283,6 @@ pub fn fit_mount_axis(
     };
     let fit = fit_rotation_axis_with_dec_moves(&ground, &moves, is_north)?;
     Some(MountAxisFit { fit, at })
-}
-
-/// Standard atmosphere for refraction, the same NINA and astropy use by
-/// default: 1013.25 hPa, 15 °C.
-const REFRACTION_PRESSURE_HPA: f64 = 1013.25;
-const REFRACTION_TEMPERATURE_C: f64 = 15.0;
-
-/// Refraction in degrees at true altitude `altitude_degrees` (Saemundsson,
-/// Meeus eq. 16.4, scaled for pressure and temperature). Zero below -1°,
-/// where the formula no longer holds and no frame can be solved anyway.
-fn refraction_degrees(altitude_degrees: f64) -> f64 {
-    if altitude_degrees < -1.0 {
-        return 0.0;
-    }
-    let h = altitude_degrees;
-    let arcmin = 1.02 / (h + 10.3 / (h + 5.11)).to_radians().tan();
-    arcmin / 60.0
-        * (REFRACTION_PRESSURE_HPA / 1010.0)
-        * (283.0 / (273.0 + REFRACTION_TEMPERATURE_C))
-}
-
-/// A direction of date, as the telescope sees it through the atmosphere at a
-/// site of `latitude_degrees`, with local sidereal time `lst_degrees`.
-fn refracted_of_date(
-    ra_degrees: f64,
-    dec_degrees: f64,
-    lst_degrees: f64,
-    latitude_degrees: f64,
-) -> (f64, f64) {
-    let phi = latitude_degrees.to_radians();
-    let ha = (lst_degrees - ra_degrees).to_radians();
-    let dec = dec_degrees.to_radians();
-    let alt = (phi.sin() * dec.sin() + phi.cos() * dec.cos() * ha.cos()).asin();
-    let az =
-        (-ha.sin() * dec.cos()).atan2(dec.sin() * phi.cos() - dec.cos() * phi.sin() * ha.cos());
-    let alt = alt + refraction_degrees(alt.to_degrees()).to_radians();
-    let dec = (phi.sin() * alt.sin() + phi.cos() * alt.cos() * az.cos()).asin();
-    let ha =
-        (-az.sin() * alt.cos()).atan2(phi.cos() * alt.sin() - phi.sin() * alt.cos() * az.cos());
-    (
-        (lst_degrees - ha.to_degrees()).rem_euclid(360.0),
-        dec.to_degrees(),
-    )
 }
 
 /// Measure the fit's sensitivity by doing to the points what the sky does to
@@ -382,25 +341,8 @@ fn arc_about_axis(axis: [f64; 3], from: [f64; 3], to: [f64; 3]) -> f64 {
     dot(a, b).clamp(-1.0, 1.0).acos()
 }
 
-fn radec_to_vec(ra_degrees: f64, dec_degrees: f64) -> [f64; 3] {
-    let (ra, dec) = (ra_degrees.to_radians(), dec_degrees.to_radians());
-    [dec.cos() * ra.cos(), dec.cos() * ra.sin(), dec.sin()]
-}
-
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 fn normalise(v: [f64; 3]) -> Option<[f64; 3]> {
@@ -408,59 +350,9 @@ fn normalise(v: [f64; 3]) -> Option<[f64; 3]> {
     (mag > 1e-9).then(|| [v[0] / mag, v[1] / mag, v[2] / mag])
 }
 
-/// Precess a mechanical axis measured from plate solves (J2000, the frame
-/// ASTAP reports in) to mean-of-date, the frame the sky turns about tonight.
-///
-/// Without it the error is measured against the J2000 pole, which in 2026 sits
-/// about 9' from the pole the mount has to track about, a fixed 9' the
-/// operator would be steered into. Meeus, *Astronomical Algorithms* 2nd ed.,
-/// eq. 21.3 and 21.4: the same rotation as the bridge's
-/// `precess_j2000_to_jd`, which this crate cannot depend on.
-pub fn axis_j2000_to_date(
-    ra_degrees: f64,
-    dec_degrees: f64,
-    when: chrono::DateTime<chrono::Utc>,
-) -> (f64, f64) {
-    let t = (crate::meridian::julian_day(&when) - 2451545.0) / 36525.0;
-    let arcsec = std::f64::consts::PI / (180.0 * 3600.0);
-    let zeta = (2306.2181 + (0.30188 + 0.017998 * t) * t) * t * arcsec;
-    let z = (2306.2181 + (1.09468 + 0.018203 * t) * t) * t * arcsec;
-    let theta = (2004.3109 - (0.42665 + 0.041833 * t) * t) * t * arcsec;
-
-    let ra0 = ra_degrees.to_radians();
-    let dec0 = dec_degrees.to_radians();
-    let a = dec0.cos() * (ra0 + zeta).sin();
-    let b = theta.cos() * dec0.cos() * (ra0 + zeta).cos() - theta.sin() * dec0.sin();
-    let c = theta.sin() * dec0.cos() * (ra0 + zeta).cos() + theta.cos() * dec0.sin();
-    (
-        (z + a.atan2(b)).to_degrees().rem_euclid(360.0),
-        c.clamp(-1.0, 1.0).asin().to_degrees(),
-    )
-}
-
-/// The inverse of [`axis_j2000_to_date`]: a mean-of-date direction in J2000.
-///
-/// Precession is a rotation, so the forward map applied to the three basis
-/// directions gives its matrix and the transpose undoes it.
-pub fn axis_date_to_j2000(
-    ra_degrees: f64,
-    dec_degrees: f64,
-    when: chrono::DateTime<chrono::Utc>,
-) -> (f64, f64) {
-    let column = |ra: f64, dec: f64| {
-        let (r, d) = axis_j2000_to_date(ra, dec, when);
-        radec_to_vec(r, d)
-    };
-    // Columns of the forward matrix: images of x, y and z.
-    let m = [column(0.0, 0.0), column(90.0, 0.0), column(0.0, 90.0)];
-    let v = radec_to_vec(ra_degrees, dec_degrees);
-    // (Mᵀ v)_k = column_k · v.
-    unit_to_radec((dot(m[0], v), dot(m[1], v), dot(m[2], v)))
-}
-
 /// Compute (Δaz, Δalt, total) alignment error in arcminutes from the
-/// mechanical axis coordinates (mean-of-date: see
-/// [`axis_j2000_to_date`] for an axis measured from plate solves) and observer location.
+/// mechanical axis coordinates (mean-of-date: precess an axis measured from
+/// plate solves first) and observer location.
 pub fn calculate_alignment_error_arcmin(
     axis_ra_degrees: f64,
     axis_dec_degrees: f64,
@@ -469,8 +361,8 @@ pub fn calculate_alignment_error_arcmin(
     observer_longitude: f64,
     when: chrono::DateTime<chrono::Utc>,
 ) -> (f64, f64, f64) {
-    let (axis_altitude, axis_azimuth) = equatorial_to_horizontal(
-        axis_ra_degrees,
+    let (axis_altitude, axis_azimuth) = calculate_alt_az(
+        axis_ra_degrees / 15.0,
         axis_dec_degrees,
         observer_latitude,
         observer_longitude,
@@ -499,33 +391,6 @@ pub fn calculate_alignment_error_arcmin(
     )
 }
 
-fn equatorial_to_horizontal(
-    ra_degrees: f64,
-    dec_degrees: f64,
-    observer_latitude: f64,
-    observer_longitude: f64,
-    when: chrono::DateTime<chrono::Utc>,
-) -> (f64, f64) {
-    let lst_hours = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&when),
-        observer_longitude,
-    );
-    let hour_angle_rad = ((lst_hours * 15.0) - ra_degrees).to_radians();
-    let dec_rad = dec_degrees.to_radians();
-    let lat_rad = observer_latitude.to_radians();
-
-    let altitude = (lat_rad.sin() * dec_rad.sin()
-        + lat_rad.cos() * dec_rad.cos() * hour_angle_rad.cos())
-    .asin();
-
-    let azimuth = (-hour_angle_rad.sin() * dec_rad.cos())
-        .atan2(dec_rad.sin() * lat_rad.cos() - dec_rad.cos() * lat_rad.sin() * hour_angle_rad.cos())
-        .to_degrees()
-        .rem_euclid(360.0);
-
-    (altitude.to_degrees(), azimuth)
-}
-
 fn normalize_signed_angle_degrees(angle_degrees: f64) -> f64 {
     let wrapped = angle_degrees.rem_euclid(360.0);
     if wrapped > 180.0 {
@@ -533,24 +398,6 @@ fn normalize_signed_angle_degrees(angle_degrees: f64) -> f64 {
     } else {
         wrapped
     }
-}
-
-/// (RA, Dec) in degrees → Cartesian unit vector (same convention as
-/// `fit_rotation_axis`).
-fn radec_to_unit(ra_deg: f64, dec_deg: f64) -> (f64, f64, f64) {
-    let ra = ra_deg.to_radians();
-    let dec = dec_deg.to_radians();
-    (dec.cos() * ra.cos(), dec.cos() * ra.sin(), dec.sin())
-}
-
-/// Cartesian unit vector → (RA, Dec) in degrees, RA normalised to [0, 360).
-fn unit_to_radec(v: (f64, f64, f64)) -> (f64, f64) {
-    let dec = v.2.clamp(-1.0, 1.0).asin();
-    let mut ra = v.1.atan2(v.0);
-    if ra < 0.0 {
-        ra += 2.0 * std::f64::consts::PI;
-    }
-    (ra.to_degrees(), dec.to_degrees())
 }
 
 /// Where a camera points and which way its image is turned, as a rotation
@@ -616,8 +463,7 @@ pub fn rotate_axis_by_attitude_change(
     initial: &CameraAttitude,
     current: &CameraAttitude,
 ) -> (f64, f64) {
-    let v = radec_to_unit(axis.0, axis.1);
-    let v = [v.0, v.1, v.2];
+    let v = unit_vector(axis.0, axis.1);
     // R = Current · Initialᵀ, so R·v = Σ_k current_k (initial_k · v).
     let mut out = [0.0; 3];
     for k in 0..3 {
@@ -628,7 +474,7 @@ pub fn rotate_axis_by_attitude_change(
             *o += ck * proj;
         }
     }
-    unit_to_radec((out[0], out[1], out[2]))
+    ra_dec_of(out)
 }
 
 #[cfg(test)]
@@ -646,7 +492,7 @@ mod tests {
         count: usize,
         east: bool,
     ) -> Vec<(f64, f64)> {
-        let a = radec_to_vec(axis.0, axis.1);
+        let a = unit_vector(axis.0, axis.1);
         // Any pair of directions perpendicular to the axis spans the circle.
         let seed = if a[2].abs() < 0.9 {
             [0.0, 0.0, 1.0]
@@ -665,13 +511,13 @@ mod tests {
                     a[1] * r.cos() + (u[1] * phase.cos() + v[1] * phase.sin()) * r.sin(),
                     a[2] * r.cos() + (u[2] * phase.cos() + v[2] * phase.sin()) * r.sin(),
                 ];
-                unit_to_radec((p[0], p[1], p[2]))
+                ra_dec_of(p)
             })
             .collect()
     }
 
     fn angle_between(a: (f64, f64), b: (f64, f64)) -> f64 {
-        dot(radec_to_vec(a.0, a.1), radec_to_vec(b.0, b.1))
+        dot(unit_vector(a.0, a.1), unit_vector(b.0, b.1))
             .clamp(-1.0, 1.0)
             .acos()
             .to_degrees()
@@ -766,17 +612,17 @@ mod tests {
             // point. The mount reports that as a declination increase in the
             // north and a decrease in the south.
             let closer: [f64; 3] = [0.0, 0.05, -0.03];
-            let a = radec_to_vec(axis.0, axis.1);
+            let a = unit_vector(axis.0, axis.1);
             let moved: Vec<(f64, f64)> = base
                 .iter()
                 .zip(closer)
                 .map(|(&(ra, dec), d)| {
-                    let p = radec_to_vec(ra, dec);
+                    let p = unit_vector(ra, dec);
                     let r = dot(a, p).acos();
                     let t = normalise(sub(p, a.map(|c| c * r.cos()))).unwrap();
                     let r = r - d.to_radians();
                     let q = [0, 1, 2].map(|k| a[k] * r.cos() + t[k] * r.sin());
-                    unit_to_radec((q[0], q[1], q[2]))
+                    ra_dec_of(q)
                 })
                 .collect();
             let signed_moves = closer.map(|d| d * sign);
@@ -901,7 +747,7 @@ mod tests {
     }
 
     /// Horizontal → equatorial, written independently of the production
-    /// `equatorial_to_horizontal` so the pair is a real round trip and not the
+    /// horizontal transform so the pair is a real round trip and not the
     /// same algebra agreeing with itself.
     fn horizontal_to_equatorial(
         altitude: f64,
@@ -1007,7 +853,7 @@ mod tests {
         let when = chrono::Utc
             .with_ymd_and_hms(2026, 10, 17, 23, 30, 0)
             .unwrap();
-        let (_, dec) = axis_j2000_to_date(0.0, 90.0, when);
+        let (_, dec) = precess_j2000_to_date(0.0, 90.0, julian_day(&when));
         let offset_arcmin = (90.0 - dec) * 60.0;
         assert!((offset_arcmin - 8.95).abs() < 0.1, "got {offset_arcmin}'");
     }
@@ -1018,8 +864,7 @@ mod tests {
         type V = [f64; 3];
 
         fn unit(ra_deg: f64, dec_deg: f64) -> V {
-            let (x, y, z) = radec_to_unit(ra_deg, dec_deg);
-            [x, y, z]
+            unit_vector(ra_deg, dec_deg)
         }
 
         fn rot(axis: V, angle_rad: f64, v: V) -> V {
@@ -1042,7 +887,7 @@ mod tests {
         /// What a solver reports for a camera pointing along `c` with image
         /// "up" along `up`: centre and position angle east of north.
         fn solve_of(c: V, up: V) -> (f64, f64, f64) {
-            let (ra, dec) = unit_to_radec((c[0], c[1], c[2]));
+            let (ra, dec) = ra_dec_of(c);
             let (r, d) = (ra.to_radians(), dec.to_radians());
             let east = [-r.sin(), r.cos(), 0.0];
             let north = [-d.sin() * r.cos(), -d.sin() * r.sin(), d.cos()];
@@ -1079,7 +924,7 @@ mod tests {
                 0.0,
                 axis,
             );
-            let initial_axis = unit_to_radec((axis[0], axis[1], axis[2]));
+            let initial_axis = ra_dec_of(axis);
             let (ra0, dec0, pa0) = solve_of(c, up);
             let reference = CameraAttitude::from_solve(ra0, dec0, pa0);
 
@@ -1229,7 +1074,7 @@ mod rig_replay_2026_11_07 {
             let fit = fit_rotation_axis(&run.solves, true).unwrap();
             let when = time(run.times[2]);
             let (az, alt) = error_arcsec(
-                axis_j2000_to_date(fit.ra_degrees, fit.dec_degrees, when),
+                precess_j2000_to_date(fit.ra_degrees, fit.dec_degrees, julian_day(&when)),
                 when,
             );
             assert!(
@@ -1308,7 +1153,7 @@ mod rig_replay_2026_11_07 {
             "{now:?} {then:?}"
         );
         let (ra, dec) = fit.axis_j2000_at(later);
-        let back = axis_j2000_to_date(ra, dec, later);
+        let back = precess_j2000_to_date(ra, dec, julian_day(&later));
         let direct = fit.axis_of_date_at(later);
         assert!((back.0 - direct.0).abs() < 1e-6 && (back.1 - direct.1).abs() < 1e-6);
     }

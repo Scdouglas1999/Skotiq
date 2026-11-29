@@ -513,11 +513,8 @@ async fn save_fits_derives_the_altitude_at_the_exposure_midpoint() {
     let ops = UnifiedDeviceOps::new(app_state);
 
     let now = chrono::Utc::now();
-    let ra_hours = skotiq_sequencer::meridian::local_sidereal_time(
-        skotiq_sequencer::meridian::julian_day(&now),
-        LON,
-    )
-    .rem_euclid(24.0);
+    let ra_hours = skotiq_astro_math::local_sidereal_time(skotiq_astro_math::julian_day(&now), LON)
+        .rem_euclid(24.0);
 
     let mut ctx = FrameContext::new_light("sess-midpoint", 1, 1, 7200.0, 1);
     ctx.mount_ra_hours = Some(ra_hours);

@@ -759,8 +759,11 @@ pub(crate) async fn run_polar_alignment(
         // The axis is in the plate solver's J2000 frame; the pole it has to
         // reach is tonight's.
         let now = frame_time;
-        let (axis_ra_of_date, axis_dec_of_date) =
-            skotiq_sequencer::axis_j2000_to_date(cur_axis_ra, cur_axis_dec, now);
+        let (axis_ra_of_date, axis_dec_of_date) = skotiq_astro_math::precess_j2000_to_date(
+            cur_axis_ra,
+            cur_axis_dec,
+            skotiq_astro_math::julian_day(&now),
+        );
         let (az_arcmin, alt_arcmin, total_arcmin) =
             skotiq_sequencer::calculate_alignment_error_arcmin(
                 axis_ra_of_date,

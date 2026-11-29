@@ -16,8 +16,7 @@ use super::serial_link::{self, OnOpenFailure, Probe, ProbedPort, ReplyRule, Scan
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use pointing::{
-    alt_az, home, local_sidereal_hours, pier_side_for, AxisScale, AxisSteps, MountFrame,
-    POWER_ON_STEP,
+    home, local_sidereal_hours, pier_side_for, AxisScale, AxisSteps, MountFrame, POWER_ON_STEP,
 };
 use protocol::{
     classify_reply, command, command_text, decode_u24, encode_u24, refusal_meaning, Axis,
@@ -1157,7 +1156,11 @@ impl MountDriver for SkyWatcherMount {
         let sky = self.sky(&controller)?;
         let sync = self.lock().sync;
         let (ra, dec) = self.coordinates(&sky, sync)?;
-        Ok(alt_az(ra, dec, sky.latitude_deg, sky.lst_hours))
+        Ok(skotiq_astro_math::alt_az_from_hour_angle(
+            skotiq_astro_math::hour_angle(ra, sky.lst_hours),
+            dec,
+            sky.latitude_deg,
+        ))
     }
 
     async fn get_sidereal_time(&self) -> Result<f64, DriverError> {

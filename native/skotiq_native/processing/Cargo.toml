@@ -8,6 +8,7 @@ publish.workspace = true
 description = "Processing of frames on disk: post-session integration and masters, the Darkroom recipe service, finishing tools, mosaics, the sky atlas and difference imaging"
 
 [dependencies]
+skotiq_astro_math = { path = "../astro" }
 skotiq_imaging = { path = "../imaging" }
 skotiq_platesolve = { path = "../platesolve" }
 serde.workspace = true
