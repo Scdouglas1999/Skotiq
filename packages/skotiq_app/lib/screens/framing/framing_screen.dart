@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -11,7 +12,6 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_app/utils/snackbar_helper.dart';
 import 'package:skotiq_app/utils/plan_tonight_sequencer_helper.dart';
 import '../../widgets/add_target_to_sequence_flow.dart';
-import 'framing_altaz.dart';
 import 'framing_search_provider.dart';
 import '../../tours/tour_target.dart';
 import '../../router/app_routes.dart';
@@ -112,12 +112,12 @@ class _FramingViewState extends ConsumerState<FramingView> {
     final lon = settings.longitude;
     // (0,0) is the sentinel for "no location set"; avoid reporting nonsense.
     if (!settings.hasObserverLocation) return null;
-    return calculateCurrentAltAz(
-      raHours: target.raHours,
-      decDegrees: target.decDegrees,
+    return AstronomyCalculations.objectAltAz(
+      raDeg: target.raHours * 15.0,
+      decDeg: target.decDegrees,
+      dt: ref.read(clockProvider).instant,
       latitudeDeg: lat,
       longitudeDeg: lon,
-      time: ref.read(clockProvider).instant,
     );
   }
 
