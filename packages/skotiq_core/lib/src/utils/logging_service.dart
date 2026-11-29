@@ -354,7 +354,7 @@ class LogEntry {
 /// Base name of the rolling file this service writes its own entries to.
 ///
 /// **Why a second file rather than the one the Rust bridge already rolls.**
-/// `apiInitWithLogging(logDirectory:)` hands the log directory to
+/// `apiInitHost` hands the host's log directory to
 /// `tracing_appender::rolling::daily(..., "skotiq.log")`, which keeps its
 /// own buffered handle open on `skotiq.log.YYYY-MM-DD` for the life of the
 /// process. A second writer appending its own buffered lines into that same
@@ -376,9 +376,6 @@ class LoggingService {
   /// resolver owns that default so there is exactly one place that names it.
   final Future<Directory> Function()? _applicationSupportDirectoryProvider;
   final Map<String, String>? _environment;
-  final void Function({String? logDirectory}) _nativeInitWithLogging;
-  final void Function() _nativeInit;
-  final bool Function() _nativeLoggingStarted;
   final String? Function() _currentLogFileProvider;
   final Future<void> Function(File file, String line) _appendRequestLine;
   Future<void> _requestWrites = Future<void>.value();
@@ -424,20 +421,11 @@ class LoggingService {
   LoggingService({
     Future<Directory> Function()? applicationSupportDirectoryProvider,
     Map<String, String>? environment,
-    void Function({String? logDirectory})? nativeInitWithLogging,
-    void Function()? nativeInit,
-    bool Function()? nativeLoggingStarted,
     String? Function()? currentLogFileProvider,
     Future<void> Function(File file, String line)? appendRequestLine,
   }) : _applicationSupportDirectoryProvider =
            applicationSupportDirectoryProvider,
        _environment = environment,
-       _nativeInitWithLogging =
-           nativeInitWithLogging ?? bridge_api.apiInitWithLogging,
-       _nativeInit = nativeInit ?? bridge_api.apiInit,
-       _nativeLoggingStarted =
-           nativeLoggingStarted ??
-           (() => bridge_api.NativeBridge.hostInitialized),
        _currentLogFileProvider =
            currentLogFileProvider ?? bridge_api.apiGetCurrentLogFile,
        _appendRequestLine = appendRequestLine ?? _writeRequestLine;
@@ -477,12 +465,6 @@ class LoggingService {
         await logsDir.create(recursive: true);
       }
 
-      // A host started the native side and its file log in `api_init_host`;
-      // a second start would log, publish and listen for hotplug again.
-      if (!_nativeLoggingStarted()) {
-        _nativeInitWithLogging(logDirectory: _logDirectory);
-      }
-
       _initialized = true;
       log(
         LogLevel.info,
@@ -495,22 +477,6 @@ class LoggingService {
         source: 'LoggingService',
       );
     } catch (e) {
-      // Fall back to console-only logging
-      try {
-        if (!_nativeLoggingStarted()) _nativeInit();
-      } catch (bridgeError) {
-        // Why: the LoggingService runs in test harnesses where the Rust
-        // bridge is not loaded — `_nativeInit` then throws because the FFI
-        // entry point is unbound. We MUST NOT throw here because this is
-        // the logger's own bootstrap; doing so would prevent any logging
-        // from working at all. Use dart:developer (not `log(...)`) to
-        // avoid recursion into the still-uninitialized service.
-        developer.log(
-          'Native logger init failed (likely a test without FFI): $bridgeError',
-          name: 'LoggingService',
-          level: 900,
-        );
-      }
       _initialized = true;
       log(
         LogLevel.warning,

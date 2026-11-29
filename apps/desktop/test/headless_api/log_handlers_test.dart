@@ -34,8 +34,6 @@ void main() {
       final currentLogPath = '$logsDir${Platform.pathSeparator}skotiq.log';
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => currentLogPath,
       );
       await logger.ensureInitialized();

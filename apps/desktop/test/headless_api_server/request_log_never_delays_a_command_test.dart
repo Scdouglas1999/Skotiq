@@ -33,8 +33,6 @@ void main() {
     writesAttempted = 0;
     logger = LoggingService(
       environment: {skotiqDataDirEnv: root.path},
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
       appendRequestLine: (file, line) {
         writesAttempted++;

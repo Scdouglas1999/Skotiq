@@ -11,8 +11,6 @@ Future<LoggingService> captureAppLog() async {
   final service = LoggingService(
     applicationSupportDirectoryProvider: () async => dataRoot,
     environment: {skotiqDataDirEnv: dataRoot.path},
-    nativeInitWithLogging: ({logDirectory}) {},
-    nativeInit: () {},
     currentLogFileProvider: () => null,
   );
   await service.initialize();

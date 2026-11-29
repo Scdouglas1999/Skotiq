@@ -967,8 +967,6 @@ Future<Map<String, Object?>> _run(_Row row) async {
   final logs = await Directory('${_tmp.path}/logs').create(recursive: true);
   final logger = LoggingService(
     applicationSupportDirectoryProvider: () async => logs,
-    nativeInitWithLogging: ({logDirectory}) {},
-    nativeInit: () {},
     currentLogFileProvider: () => null,
   );
   await logger.ensureInitialized();

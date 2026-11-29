@@ -3295,11 +3295,7 @@ void frbgen_skotiq_bridge_wire__crate__api__guiding__api_guider_start_guiding(in
 
 void frbgen_skotiq_bridge_wire__crate__api__guiding__api_guider_stop(int64_t port_);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__init__api_init(void);
-
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__init__api_init_host(struct wire_cst_host_paths *paths);
-
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging(struct wire_cst_list_prim_u_8_strict *log_directory);
 
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_integrate_session(int64_t port_,
                                                                                              struct wire_cst_list_prim_u_8_strict *args_json);
@@ -4361,9 +4357,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_current_log_file);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_version);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_init);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_init_host);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_auto_stretch_preview_async);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_for_filter);

@@ -16,8 +16,6 @@ void main() {
     root = await Directory.systemTemp.createTemp('backup_listing_test_');
     logger = LoggingService(
       applicationSupportDirectoryProvider: () async => root,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
   });

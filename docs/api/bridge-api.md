@@ -4,20 +4,29 @@ The Bridge API provides low-level Rust FFI bindings for direct access to native 
 
 ## Initialization
 
-### `apiInit`
+### `apiInitHost`
 
-Initialize the native bridge. **Must be called once at app startup** before any other API calls.
+Start the native side of a host: logging, the device manager, hotplug, the
+stores in the profile directory and the sequencer event bridges. **Called once
+at app startup** before any other API call; `NativeBridge.init(host: ...)`
+makes the call after loading the library.
 
 ```dart
-void apiInit()
+void apiInitHost({required HostPaths paths})
 ```
 
 **Example:**
 ```dart
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
-void main() {
-  bridge.apiInit();
+Future<void> main() async {
+  await bridge.NativeBridge.init(
+    host: bridge.HostPaths(
+      dataDirectory: dataDir,
+      logDirectory: logDir,
+      profileDirectory: profileDir,
+    ),
+  );
   // Now safe to use other bridge functions
 }
 ```

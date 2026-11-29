@@ -35,8 +35,6 @@ void main() {
     chosen = Directory('${root.path}/on-the-big-disk');
     logger = LoggingService(
       applicationSupportDirectoryProvider: () async => root,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     // No backupDirectoryProvider: production constructs the service exactly

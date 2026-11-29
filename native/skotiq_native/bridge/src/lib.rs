@@ -36,9 +36,6 @@ pub(crate) mod api;
 // platform-independent and lives here so it compiles and is regression-tested
 // on every platform; the Windows-only `ascom_wrapper` worker calls into it.
 mod ascom_exposure_apply;
-// the ASCOM SensorType → Bayer-order mapping is shared by the Windows-only COM
-// worker and the platform-independent Alpaca download path, so it lives here
-// and is regression-tested on every platform.
 #[cfg(windows)]
 mod ascom_wrapper;
 mod builtin_guider;
@@ -59,6 +56,7 @@ mod guider;
 mod host;
 mod hotplug;
 mod last_frame;
+mod logging;
 mod sequence_run;
 mod simulator;
 mod solver;
@@ -70,12 +68,9 @@ mod util;
 
 use crate::error::SkotiqError;
 use std::panic;
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 use tokio::runtime::Runtime;
-use tracing_subscriber::layer::SubscriberExt;
-use tracing_subscriber::util::SubscriberInitExt;
 
 /// Global Tokio runtime for async operations.
 ///
@@ -94,15 +89,6 @@ static RUNTIME_INIT_FAILED: AtomicBool = AtomicBool::new(false);
 /// Error message from the last runtime initialization failure.
 /// Used to provide consistent error messages when RUNTIME_INIT_FAILED is true.
 static RUNTIME_ERROR_MSG: OnceLock<String> = OnceLock::new();
-
-static LOG_DIR: OnceLock<PathBuf> = OnceLock::new();
-
-/// Global log file guard (keeps file writer alive)
-static LOG_GUARD: OnceLock<tracing_appender::non_blocking::WorkerGuard> = OnceLock::new();
-
-/// Tracks whether the tracing subscriber has been initialized.
-/// Prevents double-init when `init_native_internal` recurses on log directory failure.
-static TRACING_INITIALIZED: AtomicBool = AtomicBool::new(false);
 
 /// Initialize the global runtime, never panicking. If creation fails after all
 /// fallback attempts the error is cached in a static and every later call returns
@@ -193,7 +179,7 @@ static PANIC_HANDLER_INSTALLED: AtomicBool = AtomicBool::new(false);
 
 /// Initialize panic handler to catch panics and log them.
 /// This function is idempotent - repeated calls are ignored after the first.
-fn init_panic_handler() {
+pub(crate) fn init_panic_handler() {
     // Use compare_exchange to ensure we only install the handler once
     if PANIC_HANDLER_INSTALLED
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -209,194 +195,6 @@ fn init_panic_handler() {
             eprintln!("PANIC at {}: {}", location, msg);
             tracing::error!("PANIC at {}: {}", location, msg);
         }));
-    }
-}
-
-/// Initialize the native bridge with logging. Called once at app startup, with
-/// `log_directory` naming where log files go (`None` logs to console only).
-///
-/// All initialization runs under panic catching, so a catastrophic failure
-/// returns an error instead of crashing the Flutter app.
-#[flutter_rust_bridge::frb(sync)]
-pub fn init_native_with_logging(log_directory: Option<String>) -> Result<(), SkotiqError> {
-    // Install panic handler first - this must happen before any other code
-    // so that panics are properly logged even if catch_unwind doesn't catch them
-    init_panic_handler();
-
-    // Wrap the entire initialization in panic catching for FFI safety
-    catch_panic_sync(|| init_native_internal(log_directory))
-}
-
-/// Internal initialization function that does the actual work.
-/// Separated out so we can wrap it in panic catching.
-fn init_native_internal(log_directory: Option<String>) -> Result<(), SkotiqError> {
-    // Guard against double-initialization of the tracing subscriber.
-    // This can happen when the recursive fallback path (log dir creation failure)
-    // calls init_native_internal(None), which would attempt a second .init().
-    if TRACING_INITIALIZED.swap(true, Ordering::SeqCst) {
-        // Already initialized - just ensure runtime exists and return
-        ensure_runtime()?;
-        return Ok(());
-    }
-
-    use tracing_subscriber::fmt;
-    use tracing_subscriber::EnvFilter;
-    use tracing_subscriber::Layer;
-
-    // Console shows INFO+ only (keeps output clean for users).
-    // File gets DEBUG+ for diagnostics.
-    // RUST_LOG env var overrides both for developers.
-    //
-    // Special-cased filters: `wgpu_core`/`wgpu_hal` emit a per-frame
-    // `Device::maintain: waiting for submission index N` at INFO level —
-    // thousands per second once the planetarium renderer is hot. That spam
-    // makes the console useless for diagnosing anything else, so we silence
-    // those crates at INFO (`wgpu_core::device=warn`, `wgpu_hal=warn`)
-    // unless the operator explicitly bumps them via RUST_LOG.
-    const DEFAULT_FILTER: &str = "info,wgpu_core=warn,wgpu_hal=warn,wgpu=warn,naga=warn";
-    let console_filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER));
-    let file_filter = EnvFilter::new(format!("debug,{DEFAULT_FILTER}"));
-
-    if let Some(log_dir) = log_directory {
-        let log_path = PathBuf::from(&log_dir);
-
-        if let Err(e) = std::fs::create_dir_all(&log_path) {
-            eprintln!("Failed to create log directory: {}", e);
-            // Fall back to console-only logging.
-            // Reset TRACING_INITIALIZED so the recursive call can proceed with console-only init.
-            TRACING_INITIALIZED.store(false, Ordering::SeqCst);
-            return init_native_internal(None);
-        }
-
-        LOG_DIR.set(log_path.clone()).ok();
-
-        let file_appender = tracing_appender::rolling::daily(&log_path, "skotiq.log");
-        let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
-
-        // Keep guard alive for the lifetime of the app
-        LOG_GUARD.set(guard).ok();
-
-        // Console: INFO+ (clean output for users)
-        let console_layer = fmt::layer()
-            .with_target(false)
-            .with_ansi(true)
-            .with_filter(console_filter);
-
-        // File: DEBUG+ (full diagnostics for troubleshooting)
-        let file_layer = fmt::layer()
-            .with_target(true)
-            .with_ansi(false)
-            .with_writer(non_blocking)
-            .with_filter(file_filter);
-
-        tracing_subscriber::registry()
-            .with(console_layer)
-            .with(file_layer)
-            .init();
-
-        tracing::info!("Skotiq Native Bridge initialized with file logging");
-        tracing::info!("Log directory: {}", log_dir);
-
-        // Clean up old log files (keep last 7 days)
-        cleanup_old_logs(&log_path, 7);
-    } else {
-        // Console-only logging (INFO+ for clean output)
-        tracing_subscriber::fmt()
-            .with_max_level(tracing::Level::INFO)
-            .with_target(false)
-            .init();
-
-        tracing::info!("Skotiq Native Bridge initialized (console logging only)");
-    }
-
-    // Ensure runtime is created - propagate errors to caller
-    ensure_runtime()?;
-
-    // Start the process-wide ASCOM STA worker so the single persistent
-    // apartment + message pump exists before any device connects. Idempotent
-    // (OnceLock-guarded); headless has no Flutter event loop to provide a pump,
-    // which is the root cause of the unattended-ASCOM beta-gap bugs.
-    #[cfg(windows)]
-    crate::ascom_wrapper::sta_worker::ensure_sta_worker();
-
-    Ok(())
-}
-
-/// Get the current log directory path
-#[flutter_rust_bridge::frb(sync)]
-pub fn get_log_directory() -> Option<String> {
-    LOG_DIR.get().map(|p| p.to_string_lossy().to_string())
-}
-
-/// Get the current log file path (today's log)
-#[flutter_rust_bridge::frb(sync)]
-pub fn get_current_log_file() -> Option<String> {
-    LOG_DIR.get().map(|dir| {
-        let today = chrono::Local::now().format("%Y-%m-%d");
-        dir.join(format!("skotiq.log.{}", today))
-            .to_string_lossy()
-            .to_string()
-    })
-}
-
-/// Clean up old log files, keeping only the most recent N days
-fn cleanup_old_logs(log_dir: &PathBuf, keep_days: i64) {
-    use chrono::TimeZone;
-
-    let cutoff = chrono::Local::now() - chrono::Duration::days(keep_days);
-
-    let entries = match std::fs::read_dir(log_dir) {
-        Ok(entries) => entries,
-        Err(e) => {
-            tracing::debug!("Cannot read log directory for cleanup: {}", e);
-            return;
-        }
-    };
-
-    for entry in entries.filter_map(|e| e.ok()) {
-        let path = entry.path();
-        let name = match path.file_name().and_then(|n| n.to_str()) {
-            Some(name) => name,
-            None => continue,
-        };
-
-        // Parse date from filename like "skotiq.log.2024-01-15"
-        if !name.starts_with("skotiq.log.") {
-            continue;
-        }
-
-        let date_str = match name.strip_prefix("skotiq.log.") {
-            Some(s) => s,
-            None => continue,
-        };
-
-        let file_date = match chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
-            Ok(date) => date,
-            Err(_) => continue, // Skip files with invalid date format
-        };
-
-        // Safely create datetime - if None, skip this file
-        let file_datetime = match file_date.and_hms_opt(0, 0, 0) {
-            Some(dt) => dt,
-            None => {
-                tracing::debug!("Invalid time components for date {}", date_str);
-                continue;
-            }
-        };
-
-        let file_local = match chrono::Local.from_local_datetime(&file_datetime).single() {
-            Some(local) => local,
-            None => continue, // Ambiguous or invalid local time
-        };
-
-        if file_local < cutoff {
-            if let Err(e) = std::fs::remove_file(&path) {
-                tracing::warn!("Failed to delete old log file {:?}: {}", path, e);
-            } else {
-                tracing::debug!("Deleted old log file: {:?}", path);
-            }
-        }
     }
 }
 

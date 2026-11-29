@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2078838768;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1651314963;
 
 // Section: executor
 
@@ -3434,22 +3434,6 @@ fn wire__crate__api__guiding__api_guider_stop_impl(
         },
     )
 }
-fn wire__crate__api__init__api_init_impl(
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_init",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::init::api_init()?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__init__api_init_host_impl(
     paths: impl CstDecode<crate::api::init::HostPaths>,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -3463,24 +3447,6 @@ fn wire__crate__api__init__api_init_host_impl(
             let api_paths = paths.cst_decode();
             transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                 let output_ok = crate::api::init::api_init_host(api_paths)?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__init__api_init_with_logging_impl(
-    log_directory: impl CstDecode<Option<String>>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_init_with_logging",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_log_directory = log_directory.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::init::api_init_with_logging(api_log_directory)?;
                 Ok(output_ok)
             })())
         },
@@ -31589,23 +31555,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init(
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__init__api_init_impl()
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init_host(
         paths: *mut wire_cst_host_paths,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__init__api_init_host_impl(paths)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging(
-        log_directory: *mut wire_cst_list_prim_u_8_strict,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__init__api_init_with_logging_impl(log_directory)
     }
 
     #[unsafe(no_mangle)]

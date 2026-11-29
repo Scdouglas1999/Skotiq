@@ -124,8 +124,6 @@ void main() {
       );
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => loggerTempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();
@@ -373,8 +371,6 @@ void main() {
       );
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => loggerTempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();
@@ -456,8 +452,6 @@ void main() {
       );
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => loggerTempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();

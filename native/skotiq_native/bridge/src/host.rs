@@ -2,15 +2,56 @@
 //! directory and the hooks other crates call back through. Started by
 //! `api_init_host`.
 
+use crate::api::init::HostPaths;
+use crate::error::SkotiqError;
+use crate::event::system::SystemEvent;
+use crate::state::get_state;
 use crate::storage::{ProfileStore, SettingsStore};
 use std::path::Path;
 use std::sync::OnceLock;
+
+/// Start the native side on `paths`. The data root comes first: the device
+/// manager keeps its positions under it.
+pub(crate) fn start(paths: &HostPaths) -> Result<(), SkotiqError> {
+    crate::data_root::set(std::path::PathBuf::from(&paths.data_directory))
+        .map_err(SkotiqError::OperationFailed)?;
+    crate::init_panic_handler();
+    crate::catch_panic_sync(|| {
+        crate::logging::start(Path::new(&paths.log_directory));
+        crate::ensure_runtime()?;
+        // One ASCOM apartment and message pump for the process, before any
+        // device connects; a headless host has no Flutter loop to pump it.
+        #[cfg(windows)]
+        crate::ascom_wrapper::sta_worker::ensure_sta_worker();
+        Ok(())
+    })?;
+    tracing::info!("Skotiq Native API initialized");
+    crate::simulator::faults::arm_from_env();
+    let _ = get_state();
+    install_hooks();
+    // After the runtime: hotplug messages invalidate discovery caches and
+    // fan out through the event stream.
+    crate::hotplug::start_os_hotplug_listener();
+    let _ = crate::device_manager::get_device_manager();
+    get_state().publish_system_event(SystemEvent::Initialized);
+
+    tracing::info!(
+        "Host paths: data={} log={} profile={}",
+        paths.data_directory,
+        paths.log_directory,
+        paths.profile_directory
+    );
+    let profile_directory = Path::new(&paths.profile_directory);
+    open_profile_store(profile_directory).map_err(SkotiqError::OperationFailed)?;
+    open_settings_stores(profile_directory).map_err(SkotiqError::OperationFailed)?;
+    crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
+}
 
 static PROFILES: OnceLock<ProfileStore> = OnceLock::new();
 static SETTINGS: OnceLock<SettingsStore> = OnceLock::new();
 
 /// Open the profile store in `dir`.
-pub(crate) fn open_profile_store(dir: &Path) -> Result<(), String> {
+fn open_profile_store(dir: &Path) -> Result<(), String> {
     PROFILES
         .set(ProfileStore::open_in(dir)?)
         .map_err(|_| "Profile storage already initialized".to_string())
@@ -18,7 +59,7 @@ pub(crate) fn open_profile_store(dir: &Path) -> Result<(), String> {
 
 /// Open the settings, plate-solver and DepthLock stores in `dir` and load the
 /// observing site into memory.
-pub(crate) fn open_settings_stores(dir: &Path) -> Result<(), String> {
+fn open_settings_stores(dir: &Path) -> Result<(), String> {
     SETTINGS
         .set(SettingsStore::open_in(dir)?)
         .map_err(|_| "Settings storage already initialized".to_string())?;

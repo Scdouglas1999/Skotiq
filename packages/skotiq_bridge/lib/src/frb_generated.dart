@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -2078838768;
+  int get rustContentHash => 1651314963;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -711,11 +711,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiGuidingApiGuiderStop();
 
-  void crateApiInitApiInit();
-
   void crateApiInitApiInitHost({required HostPaths paths});
-
-  void crateApiInitApiInitWithLogging({String? logDirectory});
 
   Future<String> crateApiPostSessionEntrypointsApiIntegrateSession({
     required String argsJson,
@@ -5652,27 +5648,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_guider_stop", argNames: []);
 
   @override
-  void crateApiInitApiInit() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          return wire.wire__crate__api__init__api_init();
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiInitApiInitConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiInitApiInitConstMeta =>
-      const TaskConstMeta(debugName: "api_init", argNames: []);
-
-  @override
   void crateApiInitApiInitHost({required HostPaths paths}) {
     return handler.executeSync(
       SyncTask(
@@ -5693,31 +5668,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiInitApiInitHostConstMeta =>
       const TaskConstMeta(debugName: "api_init_host", argNames: ["paths"]);
-
-  @override
-  void crateApiInitApiInitWithLogging({String? logDirectory}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_opt_String(logDirectory);
-          return wire.wire__crate__api__init__api_init_with_logging(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiInitApiInitWithLoggingConstMeta,
-        argValues: [logDirectory],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiInitApiInitWithLoggingConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_init_with_logging",
-        argNames: ["logDirectory"],
-      );
 
   @override
   Future<String> crateApiPostSessionEntrypointsApiIntegrateSession({

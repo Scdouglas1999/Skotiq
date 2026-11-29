@@ -41,11 +41,7 @@ class _Scoring extends Fake implements TargetScoring {}
 class _PassThroughSuggestions extends TargetSuggestionService {
   _PassThroughSuggestions()
     : super(
-        loggingService: LoggingService(
-          nativeInit: () {},
-          nativeInitWithLogging: ({String? logDirectory}) {},
-          currentLogFileProvider: () => null,
-        ),
+        loggingService: LoggingService(currentLogFileProvider: () => null),
         scorer: TargetScorer(_Scoring()),
       );
 

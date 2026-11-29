@@ -13,8 +13,6 @@ LoggingService _testLogging({required Directory tempDir}) {
   // managed temp dir and we don't depend on the Rust runtime.
   final logger = LoggingService(
     applicationSupportDirectoryProvider: () async => tempDir,
-    nativeInitWithLogging: ({logDirectory}) {},
-    nativeInit: () {},
     currentLogFileProvider: () => 'skotiq.log',
   );
   // Its log file stays open until it is disposed, and Windows will not delete

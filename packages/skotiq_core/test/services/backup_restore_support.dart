@@ -16,8 +16,6 @@ var _databases = 0;
 LoggingService testLogger(Directory dir) {
   final logger = LoggingService(
     applicationSupportDirectoryProvider: () async => dir,
-    nativeInitWithLogging: ({String? logDirectory}) {},
-    nativeInit: () {},
     currentLogFileProvider: () => null,
   );
   addTearDown(logger.dispose);

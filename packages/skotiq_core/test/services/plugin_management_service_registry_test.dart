@@ -15,8 +15,6 @@ void main() {
     directory = await Directory.systemTemp.createTemp('plugin_registry_test_');
     logger = LoggingService(
       applicationSupportDirectoryProvider: () async => directory,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     service = PluginManagementService(

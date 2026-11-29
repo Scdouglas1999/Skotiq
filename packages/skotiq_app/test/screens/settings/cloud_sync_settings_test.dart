@@ -150,8 +150,6 @@ class _SwappableBackendNotifier extends BackendNotifier {
 
 LoggingService _testLogger(Directory tempDir) => LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({String? logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
 

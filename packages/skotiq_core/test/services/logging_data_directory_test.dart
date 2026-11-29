@@ -32,14 +32,9 @@ void main() {
 
   test('SKOTIQ_DATA_DIR moves logging off the shared application-support '
       'folder', () async {
-    String? nativeLogDirectory;
     final service = LoggingService(
       applicationSupportDirectoryProvider: () async => sharedSupportDir,
       environment: {skotiqDataDirEnv: ownDataRoot.path},
-      nativeInitWithLogging: ({logDirectory}) {
-        nativeLogDirectory = logDirectory;
-      },
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     addTearDown(service.dispose);
@@ -47,10 +42,6 @@ void main() {
     await service.initialize();
 
     expect(service.logDirectory, logsUnder(ownDataRoot));
-    // The native appender must be pointed at the same tree; if only the Dart
-    // side moved, the rolling file would still be written into the shared
-    // folder.
-    expect(nativeLogDirectory, logsUnder(ownDataRoot));
     expect(Directory(logsUnder(ownDataRoot)).existsSync(), isTrue);
     expect(Directory(logsUnder(sharedSupportDir)).existsSync(), isFalse);
   });
@@ -61,8 +52,6 @@ void main() {
       final service = LoggingService(
         applicationSupportDirectoryProvider: () async => sharedSupportDir,
         environment: const <String, String>{},
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       addTearDown(service.dispose);
@@ -79,8 +68,6 @@ void main() {
       final service = LoggingService(
         applicationSupportDirectoryProvider: () async => sharedSupportDir,
         environment: const {skotiqDataDirEnv: '   '},
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       addTearDown(service.dispose);

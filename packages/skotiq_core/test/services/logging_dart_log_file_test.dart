@@ -49,8 +49,6 @@ void main() {
     final service = LoggingService(
       applicationSupportDirectoryProvider: () async => dataRoot,
       environment: {skotiqDataDirEnv: dataRoot.path},
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => nativeCurrentLogFile,
     );
     addTearDown(service.dispose);

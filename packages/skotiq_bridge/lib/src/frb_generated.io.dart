@@ -13421,18 +13421,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__guiding__api_guider_stopPtr
           .asFunction<void Function(int)>();
 
-  WireSyncRust2DartDco wire__crate__api__init__api_init() {
-    return _wire__crate__api__init__api_init();
-  }
-
-  late final _wire__crate__api__init__api_initPtr =
-      _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__init__api_init',
-      );
-  late final _wire__crate__api__init__api_init =
-      _wire__crate__api__init__api_initPtr
-          .asFunction<WireSyncRust2DartDco Function()>();
-
   WireSyncRust2DartDco wire__crate__api__init__api_init_host(
     ffi.Pointer<wire_cst_host_paths> paths,
   ) {
@@ -13449,28 +13437,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__init__api_init_hostPtr
           .asFunction<
             WireSyncRust2DartDco Function(ffi.Pointer<wire_cst_host_paths>)
-          >();
-
-  WireSyncRust2DartDco wire__crate__api__init__api_init_with_logging(
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> log_directory,
-  ) {
-    return _wire__crate__api__init__api_init_with_logging(log_directory);
-  }
-
-  late final _wire__crate__api__init__api_init_with_loggingPtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging');
-  late final _wire__crate__api__init__api_init_with_logging =
-      _wire__crate__api__init__api_init_with_loggingPtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            )
           >();
 
   void wire__crate__api__post_session__entrypoints__api_integrate_session(

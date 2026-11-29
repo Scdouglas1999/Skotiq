@@ -25,8 +25,6 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('sk_static_routes_test_');
     logger = LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     await logger.ensureInitialized();
