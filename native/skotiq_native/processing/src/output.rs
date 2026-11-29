@@ -1,6 +1,7 @@
-//! Writing a pipeline's output files: the folder they go in and the stretched
-//! preview beside a master.
+//! Writing a pipeline's output files: the folder they go in, putting a file
+//! in place whole, and the stretched preview beside a master.
 
+use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
 use skotiq_imaging::{
     apply_stretch, apply_stretch_rgb_per_channel, auto_stretch_rgb_with_mode, auto_stretch_stf,
     write_raster, ImageData, PixelType, RasterFormat, RgbStretchMode, SampleRange,
@@ -97,6 +98,46 @@ pub(crate) fn ensure_parent_dir(path: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Why [`replace_unsynced`] failed.
+pub(crate) enum ReplaceFailed<E> {
+    /// The writer failed on the staged file.
+    Write(E),
+    /// The staged file was written but could not be renamed into place.
+    Place(std::io::Error),
+}
+
+/// Put `path` in place through `staged` in one rename, without flushing it
+/// first, removing `staged` on any failure. A staged file that cannot be
+/// removed is logged, naming `what` was written.
+pub(crate) fn replace_unsynced<E>(
+    path: &Path,
+    staged: &Path,
+    what: &str,
+    write: impl FnOnce(&Path) -> Result<(), E>,
+) -> Result<(), ReplaceFailed<E>> {
+    let how = Replace {
+        sync: false,
+        ..Replace::DURABLE
+    };
+    replace_file(path, staged, how, write).map_err(|e| {
+        let (failure, step, cleanup) = match e {
+            ReplaceError::Write { error, cleanup } => {
+                (ReplaceFailed::Write(error), "write", cleanup)
+            }
+            ReplaceError::Place { error, cleanup } => {
+                (ReplaceFailed::Place(error), "rename", cleanup)
+            }
+        };
+        if let Some(cleanup_error) = cleanup {
+            tracing::warn!(
+                "could not remove '{}' after a failed {what} {step}: {cleanup_error}",
+                staged.display()
+            );
+        }
+        failure
+    })
 }
 
 #[cfg(test)]

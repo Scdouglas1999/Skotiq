@@ -1,4 +1,5 @@
 use crate::output::{ensure_parent_dir, to_u16_for_preview, write_preview_png};
+use crate::output::{replace_unsynced, ReplaceFailed};
 use crate::post_session::args::{CalibrationArgs, IntegrationSettingsArgs};
 use crate::post_session::calibration_report::{
     append_fold_calibration, build_calibration_report, read_fold_calibration_log,
@@ -14,7 +15,6 @@ use crate::post_session::light_calibration::{LightCalibration, FLOAT_CALIBRATION
 use crate::post_session::multi_night::{calibrate_for_fold, OnGrid};
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
-use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
 use skotiq_imaging::calibration_masters::{build_master_flat, MasterFlatConfig};
 use skotiq_imaging::frame_weighting::{accumulation_weights, FrameQuality, FrameQualityConfig};
 use skotiq_imaging::integration::IntegrationFrame;
@@ -289,15 +289,11 @@ impl OpenMaster {
             return Ok(());
         }
         let tmp = self.sidecar.with_extension("saving");
-        let how = Replace {
-            sync: false,
-            ..Replace::DURABLE
-        };
-        replace_file(&self.sidecar, &tmp, how, |tmp| {
+        replace_unsynced(&self.sidecar, &tmp, "sidecar", |tmp| {
             std::fs::write(tmp, self.master.serialize())
         })
         .map_err(|e| match e {
-            ReplaceError::Write { error, .. } | ReplaceError::Place { error, .. } => {
+            ReplaceFailed::Write(error) | ReplaceFailed::Place(error) => {
                 format!("failed to write sidecar: {error}")
             }
         })?;

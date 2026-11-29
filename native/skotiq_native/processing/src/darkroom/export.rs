@@ -44,7 +44,6 @@
 //! export of one is refused unless the caller asks for the engine's own auto
 //! screen transfer — which is then named in the reply.
 
-use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -61,6 +60,7 @@ use crate::darkroom::render::{
     screen_transfer, MasterSource,
 };
 use crate::darkroom::state::{registry, RENDERS};
+use crate::output::{replace_unsynced, ReplaceFailed};
 
 /// Marker every recipe-payload `HISTORY` card starts with.
 const HISTORY_RECIPE_MARKER: &str = "SKRECIPE-B64";
@@ -609,30 +609,9 @@ fn write_atomic(
     path: &Path,
     write: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(), String> {
-    let temp = temp_sibling(path);
-    let how = Replace {
-        sync: false,
-        ..Replace::DURABLE
-    };
-    replace_file(path, &temp, how, write).map_err(|e| match e {
-        ReplaceError::Write { error, cleanup } => {
-            if let Some(cleanup_error) = cleanup {
-                tracing::warn!(
-                    "Darkroom export could not remove '{}' after a failed write: {cleanup_error}",
-                    temp.display()
-                );
-            }
-            error
-        }
-        ReplaceError::Place { error, cleanup } => {
-            if let Some(cleanup_error) = cleanup {
-                tracing::warn!(
-                    "Darkroom export could not remove '{}' after a failed rename: {cleanup_error}",
-                    temp.display()
-                );
-            }
-            format!("cannot place '{}': {error}", path.display())
-        }
+    replace_unsynced(path, &temp_sibling(path), "Darkroom export", write).map_err(|e| match e {
+        ReplaceFailed::Write(error) => error,
+        ReplaceFailed::Place(error) => format!("cannot place '{}': {error}", path.display()),
     })
 }
 

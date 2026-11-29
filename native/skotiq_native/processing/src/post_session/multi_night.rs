@@ -28,6 +28,7 @@ use crate::post_session::light_calibration::{
     CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
 };
 use crate::post_session::master_cards::{attach_wcs, copy_optics_cards, fits_header_of};
+use crate::post_session::telemetry::file_name;
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -368,15 +369,6 @@ impl ReferenceSignal {
 /// Memory, in bytes, the batch integration may hold for one band of rows
 /// across every sub. Registered subs that do not fit are kept on disk.
 const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
-
-/// A sub named in a master's HISTORY by its file name: the master travels
-/// without the folders, and the full path would carry the user's name with it.
-fn file_name(path: &str) -> &str {
-    std::path::Path::new(path)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or(path)
-}
 
 /// Read a light and apply its night's calibration.
 fn calibrated_light(

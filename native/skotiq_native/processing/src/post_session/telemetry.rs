@@ -57,13 +57,14 @@ pub(crate) fn elapsed_ms(since: Instant) -> u64 {
     since.elapsed().as_millis() as u64
 }
 
-/// The file name of `path`, for reports that name a sub.
-pub(crate) fn file_name(path: &str) -> String {
+/// The file name of `path`, for reports and HISTORY cards that name a sub:
+/// a master travels without its folders, and a full path would carry the
+/// user's name with it.
+pub(crate) fn file_name(path: &str) -> &str {
     Path::new(path)
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or(path)
-        .to_string()
 }
 
 /// The luminance of channel-interleaved `pixels` binned by `factor`, with the
