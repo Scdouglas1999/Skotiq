@@ -1997,6 +1997,50 @@ fn darkroom_render_export_reply_fixture() {
     );
 }
 
+/// `test_fixtures/darkroom_sidecar/final.fits.skrecipe`: the `.skrecipe` an
+/// export writes beside its FITS, which the app's sidecar import reads back.
+/// Exported recipes stay on disk across releases, so every key is held exactly;
+/// only the render report's measured numbers are compared by shape.
+#[test]
+fn darkroom_sidecar_fixture() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let master = write_master(dir.path(), "M31_L.fits", 96, 80, 1);
+    let out = dir.path().join("final.fits");
+    let reply = parse(
+        &darkroom_render_export(
+            recipe_json("export-1", "M31_L", json!([stretch_step()])),
+            json!({
+                "masterPath": master,
+                "stage": {"kind": "final"},
+                "outputs": [{"format": "fits", "path": out}],
+            })
+            .to_string(),
+        )
+        .expect("export"),
+    );
+    let sidecar_path = reply["sidecarPath"].as_str().expect("a sidecar is written");
+    let body = std::fs::read_to_string(sidecar_path).expect("sidecar reads");
+    let written = parse(&body);
+    assert_eq!(
+        body,
+        canonical_json(&written),
+        "the sidecar is canonical JSON"
+    );
+    assert_eq!(written["masterPath"], json!(master));
+    let mut sample = written;
+    sample["masterPath"] = json!("/fixture/M31_L.fits");
+    skotiq_wire_fixtures::pin_json_by(
+        "darkroom_sidecar/final.fits.skrecipe",
+        &sample,
+        |value| {
+            let mut value = value.clone();
+            value["report"] = skotiq_wire_fixtures::json_shape(&value["report"]);
+            value
+        },
+        "the .skrecipe sidecar changed; exported recipes must stay readable by the app's import",
+    );
+}
+
 /// Read a canonical recipe back out of a FITS header's `HISTORY` cards.
 ///
 /// The inverse of the export's recipe payload cards: the numbered chunks are ordered by

@@ -2545,11 +2545,14 @@ mod tests {
         );
     }
 
-    /// The command lines the app starts this updater with and the layout it
-    /// reads back, from `test_fixtures/updater_cli/contract.json`
-    /// (`updater_cli_contract_test.dart` holds the app to the same file). The
-    /// updater and the app that calls it ship separately, so a flag or file
-    /// name changed here strands every installed app.
+    /// The command lines the app starts this updater with, the layout it
+    /// reads back, the exit code of a second app instance and the documents
+    /// the two exchange, from `test_fixtures/updater_cli/contract.json`
+    /// (`updater_cli_contract_test.dart` and `single_instance_lock_test.dart`
+    /// hold the app to the same file). The updater and the app that calls it
+    /// ship separately, and the rollback log is read by the next release's
+    /// updater, so a flag, file name or key changed here strands every
+    /// installed app.
     mod cli_contract {
         use super::super::*;
 
@@ -2631,6 +2634,45 @@ mod tests {
                 Path::new("updates").join(LOCK_FILE_NAME),
                 PathBuf::from(name("lockFile"))
             );
+        }
+
+        #[test]
+        fn a_second_app_instance_exits_with_the_contract_code() {
+            assert_eq!(
+                i64::from(EXIT_ALREADY_RUNNING),
+                contract()["exitCodes"]["alreadyRunning"]
+                    .as_i64()
+                    .expect("alreadyRunning")
+            );
+        }
+
+        #[test]
+        fn the_app_written_expected_hashes_read() {
+            let contract = contract();
+            let sample = &contract["documents"]["expectedHashes"];
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir
+                .path()
+                .join(contract["layout"]["expectedHashesFile"].as_str().unwrap());
+            fs::write(&path, serde_json::to_vec(sample).unwrap()).unwrap();
+            let hashes = load_expected_hashes(&path).expect("the sample reads");
+            assert_eq!(
+                serde_json::to_value(&hashes.files).unwrap(),
+                sample["files"]
+            );
+        }
+
+        #[test]
+        fn the_rollback_log_is_written_and_read_as_the_sample() {
+            let sample = &contract()["documents"]["rollbackLog"];
+            let log: RollbackLog =
+                serde_json::from_value(sample.clone()).expect("the sample reads");
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join(ROLLBACK_LOG_FILE);
+            persist_rollback_log(&path, &log).unwrap();
+            let written: serde_json::Value =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            assert_eq!(&written, sample);
         }
     }
 }

@@ -1,0 +1,44 @@
+{
+  "canonicalRecipe": "{\"baseMasterRef\":\"M31_L\",\"createdBy\":\"user\",\"id\":\"export-1\",\"schemaVersion\":1,\"steps\":[{\"enabled\":true,\"opId\":\"stretch\",\"opVersion\":1,\"params\":{\"blackPoint\":800.0,\"d\":1.5,\"whitePoint\":3000.0}}]}",
+  "fingerprint": "ca9ca2e320957dcbf080a40ad4b05210",
+  "kind": "skrecipe",
+  "masterPath": "/fixture/M31_L.fits",
+  "recipe": {
+    "baseMasterRef": "M31_L",
+    "createdBy": "user",
+    "id": "export-1",
+    "schemaVersion": 1,
+    "steps": [
+      {
+        "enabled": true,
+        "opId": "stretch",
+        "opVersion": 1,
+        "params": {
+          "blackPoint": 800.0,
+          "d": 1.5,
+          "whitePoint": 3000.0
+        }
+      }
+    ]
+  },
+  "report": {
+    "cacheHits": 0,
+    "cacheMisses": 1,
+    "hasSkips": false,
+    "level": 0,
+    "resumedAt": 0,
+    "steps": [
+      {
+        "index": 0,
+        "opId": "stretch",
+        "opVersion": 1,
+        "outcome": "applied"
+      }
+    ]
+  },
+  "schemaVersion": 1,
+  "stage": {
+    "index": null,
+    "kind": "final"
+  }
+}

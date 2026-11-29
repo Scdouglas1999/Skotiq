@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_core/database.dart' show skotiqAlreadyRunningExitCode;
 
 void main() {
-  test('a second process exits 75 and does not touch the database', () async {
+  test('a second process exits with the already-running code and does not '
+      'touch the database', () async {
     final root = await Directory.systemTemp.createTemp('sk_claim_');
     addTearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);
@@ -48,7 +50,7 @@ void main() {
     expect(await database.exists(), isFalse);
 
     final second = await Process.run(executable, [claimScript, database.path]);
-    expect(second.exitCode, 75);
+    expect(second.exitCode, skotiqAlreadyRunningExitCode);
     expect(await database.exists(), isFalse);
     final names = await root
         .list()

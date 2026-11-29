@@ -12,3 +12,4 @@ export 'darkroom_job.dart';
 export 'darkroom_links.dart';
 export 'delivery.dart';
 export 'recipe.dart';
+export 'recipe_sidecar.dart';

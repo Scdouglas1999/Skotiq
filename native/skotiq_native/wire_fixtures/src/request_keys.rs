@@ -2,13 +2,13 @@
 //!
 //! Each `args_json` request type is read by serde with defaults for absent
 //! keys, so a key the app misspells is dropped without an error and the step
-//! runs on the default. Here each request type's keys are traced from its
+//! runs on the default. [`pin_args`] traces a request type's keys from its
 //! `Deserialize` implementation into `test_fixtures/ffi_args/<name>.json`: an
 //! object per struct, `[element]` per list, `{"*": value}` per map, and
 //! `"string"`, `"number"`, `"bool"`, `"one of a|b"` or `"any"` per value. The
 //! Dart builder tests check that every key a builder writes is one of these.
 //! Regenerate after a deliberate change with
-//! `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_processing args_fixture`.
+//! `SKOTIQ_WRITE_FIXTURES=1 cargo test -p <crate> args_fixture`.
 
 use serde::de::{self, DeserializeOwned, DeserializeSeed, IntoDeserializer, Visitor};
 use serde_json::{Map, Value};
@@ -17,10 +17,10 @@ use serde_json::{Map, Value};
 /// itself).
 const MAX_DEPTH: usize = 12;
 
-/// Write the key schema of `T` as the fixture `name` (with
+/// Write the key schema of `T` as the fixture `ffi_args/<name>.json` (with
 /// `SKOTIQ_WRITE_FIXTURES`), or check that the committed fixture is it.
-pub(crate) fn check_or_write_args<T: DeserializeOwned>(name: &str) {
-    skotiq_wire_fixtures::pin_json(
+pub fn pin_args<T: DeserializeOwned>(name: &str) {
+    crate::pin_json(
         &format!("ffi_args/{name}.json"),
         &key_schema::<T>(),
         &format!(
@@ -30,7 +30,7 @@ pub(crate) fn check_or_write_args<T: DeserializeOwned>(name: &str) {
 }
 
 /// The keys `T` reads, as described in the module docs.
-pub(crate) fn key_schema<T: DeserializeOwned>() -> Value {
+pub fn key_schema<T: DeserializeOwned>() -> Value {
     let mut out = Value::Null;
     T::deserialize(Tracer {
         out: &mut out,
@@ -41,7 +41,7 @@ pub(crate) fn key_schema<T: DeserializeOwned>() -> Value {
 }
 
 #[derive(Debug)]
-pub(crate) struct TraceError(String);
+struct TraceError(String);
 
 impl std::fmt::Display for TraceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

@@ -275,17 +275,13 @@ pub(crate) fn empty_report_json(level: u32) -> Value {
     })
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::DarkroomRegistryArgs>(
-            "darkroom_registry",
-        );
-        crate::args_fixtures::check_or_write_args::<super::DarkroomCancelArgs>("darkroom_cancel");
-        crate::args_fixtures::check_or_write_args::<super::DarkroomExportArgs>(
-            "darkroom_render_export",
-        );
+        skotiq_wire_fixtures::pin_args::<super::DarkroomRegistryArgs>("darkroom_registry");
+        skotiq_wire_fixtures::pin_args::<super::DarkroomCancelArgs>("darkroom_cancel");
+        skotiq_wire_fixtures::pin_args::<super::DarkroomExportArgs>("darkroom_render_export");
     }
 }

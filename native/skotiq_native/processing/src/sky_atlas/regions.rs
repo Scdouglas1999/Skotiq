@@ -318,13 +318,13 @@ pub(crate) fn merge_delta_impl(args: MergeDeltaArgs) -> Result<MergeDeltaResult,
     })
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::RegionInfoArgs>("sky_atlas_region_info");
-        crate::args_fixtures::check_or_write_args::<super::GrowthArgs>("sky_atlas_growth");
-        crate::args_fixtures::check_or_write_args::<super::MergeDeltaArgs>("sky_atlas_merge_delta");
+        skotiq_wire_fixtures::pin_args::<super::RegionInfoArgs>("sky_atlas_region_info");
+        skotiq_wire_fixtures::pin_args::<super::GrowthArgs>("sky_atlas_growth");
+        skotiq_wire_fixtures::pin_args::<super::MergeDeltaArgs>("sky_atlas_merge_delta");
     }
 }

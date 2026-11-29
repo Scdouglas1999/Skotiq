@@ -1,8 +1,8 @@
-// The command lines the app starts the updater with, against
-// test_fixtures/updater_cli/contract.json, which the updater's own argument
-// parser reads too (native/skotiq_native/updater/src/main.rs, cli_contract
-// tests). The updater ships separately from the app that calls it, so this
-// command line and the file layout are a compatibility surface.
+// The command lines the app starts the updater with and the documents it hands
+// over, against test_fixtures/updater_cli/contract.json, which the updater's
+// own tests read too (native/skotiq_native/updater/src/main.rs, cli_contract
+// tests). The updater ships separately from the app that calls it, so these
+// command lines, the file layout and the documents are a compatibility surface.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
@@ -47,6 +47,21 @@ void main() {
       expected('rollback'),
     );
   }, testOn: '!windows');
+
+  test('the expected hashes the updater verifies against', () {
+    final sample =
+        (contract['documents'] as Map<String, dynamic>)['expectedHashes']
+            as Map<String, dynamic>;
+    final files = (sample['files'] as Map).cast<String, String>();
+    expect(updaterExpectedHashes(files), sample);
+    expect(
+      updaterExpectedHashes({
+        for (final entry in files.entries)
+          entry.key.replaceAll('/', r'\'): entry.value,
+      }),
+      sample,
+    );
+  });
 
   test('the restore point the app looks for', () {
     final layout = contract['layout'] as Map<String, dynamic>;

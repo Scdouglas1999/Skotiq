@@ -1185,25 +1185,17 @@ pub(crate) fn save_fits_master_impl(
     })
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::BuildMasterFlatArgs>(
-            "build_master_flat",
-        );
-        crate::args_fixtures::check_or_write_args::<super::SaveFitsMasterArgs>("save_fits_master");
-        crate::args_fixtures::check_or_write_args::<super::MasterCreateArgs>(
-            "master_accumulate_create",
-        );
-        crate::args_fixtures::check_or_write_args::<super::MasterAddArgs>("master_accumulate_add");
-        crate::args_fixtures::check_or_write_args::<super::MasterFinalizeArgs>(
-            "master_accumulate_finalize",
-        );
-        crate::args_fixtures::check_or_write_args::<super::MasterInfoArgs>(
-            "master_accumulate_info",
-        );
-        crate::args_fixtures::check_or_write_args::<super::MasterOp>("master_accumulate_op");
+        skotiq_wire_fixtures::pin_args::<super::BuildMasterFlatArgs>("build_master_flat");
+        skotiq_wire_fixtures::pin_args::<super::SaveFitsMasterArgs>("save_fits_master");
+        skotiq_wire_fixtures::pin_args::<super::MasterCreateArgs>("master_accumulate_create");
+        skotiq_wire_fixtures::pin_args::<super::MasterAddArgs>("master_accumulate_add");
+        skotiq_wire_fixtures::pin_args::<super::MasterFinalizeArgs>("master_accumulate_finalize");
+        skotiq_wire_fixtures::pin_args::<super::MasterInfoArgs>("master_accumulate_info");
+        skotiq_wire_fixtures::pin_args::<super::MasterOp>("master_accumulate_op");
     }
 }

@@ -8,6 +8,10 @@ use std::path::PathBuf;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+mod request_keys;
+
+pub use request_keys::{key_schema, pin_args};
+
 /// The environment variable that makes [`pin_json`] write the fixture instead
 /// of comparing against it.
 pub const WRITE_FIXTURES_ENV: &str = "SKOTIQ_WRITE_FIXTURES";

@@ -11,14 +11,19 @@ import 'dart:io';
 const String skotiqAllowMultipleInstancesEnv =
     'SKOTIQ_ALLOW_MULTIPLE_INSTANCES';
 
+/// The exit status of a process that found another Skotiq holding the
+/// database. The updater (`native/skotiq_native/updater/src/main.rs`,
+/// `EXIT_ALREADY_RUNNING`) reads it after relaunching a new build, as "the new
+/// build did not fail to start"; `test_fixtures/updater_cli/contract.json`
+/// pins both sides.
+const int skotiqAlreadyRunningExitCode = 75;
+
 /// Raised instead of touching the database when another Skotiq process
 /// already owns it.
 ///
-/// Why this is worth its own type: "Skotiq is already running" is a
-/// user-actionable condition with a one-line fix (close the other window,
-/// or stop the headless service), and it must never be confused with the
-/// database being damaged. The version of the startup path that could not
-/// tell those two apart quarantined healthy databases.
+/// Its own type because "Skotiq is already running" is a user-actionable
+/// condition with a one-line fix (close the other window, or stop the headless
+/// service), and it must never be confused with the database being damaged.
 class SkotiqAlreadyRunningException implements Exception {
   /// The lockfile whose exclusive lock we could not take.
   final String lockPath;
@@ -186,14 +191,15 @@ class SingleInstanceLock {
     }
   }
 
-  /// Claims [dbFile] and keeps the lock, or exits 75 when another process
-  /// already holds it. Does not create or open the database.
+  /// Claims [dbFile] and keeps the lock, or exits with
+  /// [skotiqAlreadyRunningExitCode] when another process already holds it.
+  /// Does not create or open the database.
   static Future<SingleInstanceLock> claimOrExit(File dbFile) async {
     try {
       return await acquire(dbFile);
     } on SkotiqAlreadyRunningException catch (error) {
       stderr.writeln('Skotiq: ${error.message}');
-      exit(75);
+      exit(skotiqAlreadyRunningExitCode);
     }
   }
 

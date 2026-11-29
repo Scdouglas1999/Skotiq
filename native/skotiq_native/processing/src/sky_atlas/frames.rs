@@ -184,13 +184,11 @@ pub(crate) fn query_cutout_impl(args: QueryCutoutArgs) -> Result<QueryCutoutResu
     })
 }
 
-/// The request keys this module reads (see [`crate::args_fixtures`]).
+/// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]
 mod args_fixture_tests {
     #[test]
     fn args_fixture() {
-        crate::args_fixtures::check_or_write_args::<super::QueryCutoutArgs>(
-            "sky_atlas_query_cutout",
-        );
+        skotiq_wire_fixtures::pin_args::<super::QueryCutoutArgs>("sky_atlas_query_cutout");
     }
 }

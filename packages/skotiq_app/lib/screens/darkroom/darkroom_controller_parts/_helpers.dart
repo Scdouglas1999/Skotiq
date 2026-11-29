@@ -73,38 +73,11 @@ List<DarkroomStep> decodeDarkroomSteps(String stepsJson) {
   ];
 }
 
-/// Name a decoded JSON value the way JSON names it.
-///
-/// The refusals below tell the operator what the row holds instead of a step
-/// list, and `jsonDecode` answers with Dart's own private implementation
-/// classes — `_Map<String, dynamic>`, `_GrowableList` — whose spelling means
-/// nothing to anyone reading the screen. This says "a JSON object" instead,
-/// which is the same fact in the vocabulary of the file being read.
-String darkroomJsonKind(Object? value) {
-  if (value == null) return 'null';
-  if (value is Map) return 'a JSON object';
-  if (value is List) return 'a JSON array';
-  if (value is String) return 'a JSON string';
-  if (value is num) return 'a JSON number';
-  if (value is bool) return 'a JSON boolean';
-  return 'not a value JSON can carry';
-}
-
 /// Read a JSON number as a double, or null when the value is not a finite
 /// number. Absence is reported as absence — never as zero.
 double? darkroomNumber(Object? value) {
   if (value is int) return value.toDouble();
   if (value is double) return value.isFinite ? value : null;
-  return null;
-}
-
-/// Read a JSON number as an int, or null when the value is not an integral
-/// number.
-int? darkroomInteger(Object? value) {
-  if (value is int) return value;
-  if (value is double && value.isFinite && value == value.roundToDouble()) {
-    return value.toInt();
-  }
   return null;
 }
 
@@ -415,73 +388,22 @@ class DarkroomImportedRecipe {
     required this.fingerprint,
     required this.schemaVersion,
   });
-}
 
-/// Decode a `.skrecipe` sidecar document.
-///
-/// Throws [DarkroomRecipeFormatException] naming what the file holds instead:
-/// an import that silently produced an empty stack would look like a recipe
-/// that was read and decided on nothing, and a truncated sidecar is exactly the
-/// case this refusal exists for.
-DarkroomImportedRecipe decodeDarkroomSidecar(String text) {
-  final Object? document;
-  try {
-    document = jsonDecode(text);
-  } on FormatException catch (error) {
-    // The reader's own words go in `detail`, never into the sentence: what the
-    // operator is shown has to be about the file they chose.
-    final offset = error.offset;
-    throw DarkroomRecipeFormatException(
-      'this file is not JSON, so it carries no recipe to read',
-      detail: offset == null
-          ? 'The JSON reader stopped: ${error.message}.'
-          : 'The JSON reader stopped at character $offset: ${error.message}.',
+  /// [sidecar]'s steps decoded into the editor's step model.
+  ///
+  /// Throws [DarkroomRecipeFormatException] when a step is malformed.
+  factory DarkroomImportedRecipe.fromSidecar(DarkroomSidecar sidecar) {
+    final steps = sidecar.steps;
+    return DarkroomImportedRecipe(
+      steps: [
+        for (var i = 0; i < steps.length; i++)
+          DarkroomStep.fromJson(steps[i], index: i),
+      ],
+      masterPath: sidecar.masterPath,
+      fingerprint: sidecar.fingerprint,
+      schemaVersion: sidecar.schemaVersion,
     );
   }
-  if (document is! Map<String, dynamic>) {
-    throw DarkroomRecipeFormatException(
-      'this file holds ${darkroomJsonKind(document)}, and a .skrecipe sidecar '
-      'is a JSON object',
-    );
-  }
-  final kind = document['kind'];
-  // 'nsrecipe' is the discriminator sidecars written before the rebrand
-  // declare; the document shape is identical.
-  if (kind != 'skrecipe' && kind != 'nsrecipe') {
-    throw DarkroomRecipeFormatException(
-      kind is String
-          ? 'this file declares itself a "$kind" document, not the "skrecipe" '
-              'sidecar an export writes'
-          : 'this file declares no "kind", so it is not a .skrecipe sidecar '
-              'this build can read',
-    );
-  }
-  final recipe = document['recipe'];
-  if (recipe is! Map<String, dynamic>) {
-    throw const DarkroomRecipeFormatException(
-      'this sidecar carries no recipe object, so it names no operations',
-    );
-  }
-  final steps = recipe['steps'];
-  if (steps is! List) {
-    throw DarkroomRecipeFormatException(
-      'this sidecar\'s recipe carries ${darkroomJsonKind(steps)} where its '
-      'step list belongs',
-    );
-  }
-  final masterPath = document['masterPath'] ?? recipe['baseMasterRef'];
-  final fingerprint = document['fingerprint'];
-  return DarkroomImportedRecipe(
-    steps: [
-      for (var i = 0; i < steps.length; i++)
-        DarkroomStep.fromJson(steps[i], index: i),
-    ],
-    masterPath:
-        masterPath is String && masterPath.isNotEmpty ? masterPath : null,
-    fingerprint:
-        fingerprint is String && fingerprint.isNotEmpty ? fingerprint : null,
-    schemaVersion: darkroomInteger(document['schemaVersion']),
-  );
 }
 
 DarkroomValidation decodeDarkroomValidation(Map<String, dynamic> reply) {

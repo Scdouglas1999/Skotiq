@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:skotiq_app/screens/darkroom/darkroom_controller.dart';
 import 'package:skotiq_app/screens/darkroom/edit/channel_combine.dart';
 import 'package:skotiq_app/screens/darkroom/edit/darkroom_image_library.dart';
 import 'package:skotiq_app/screens/darkroom/edit/edit_tab.dart';

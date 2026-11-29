@@ -27,7 +27,9 @@ struct libraw_data_t {
     _private: [u8; 0],
 }
 
-/// Mirrors `skotiq_raw_info_t` in libraw_shim.c field for field.
+/// Mirrors `skotiq_raw_info_t` in libraw_shim.c field for field. The shim
+/// exports its size, checked before every describe, and every field's offset,
+/// checked by the tests.
 #[repr(C)]
 struct RawInfoFfi {
     make: [c_char; 64],
@@ -60,6 +62,9 @@ struct RawInfoFfi {
 }
 
 extern "C" {
+    fn skotiq_raw_info_size() -> usize;
+    #[cfg(test)]
+    fn skotiq_raw_info_offsets(out: *mut usize, cap: usize) -> usize;
     fn skotiq_raw_describe(data: *mut libraw_data_t, info: *mut RawInfoFfi) -> c_int;
     fn skotiq_raw_copy_mosaic(
         data: *mut libraw_data_t,
@@ -425,6 +430,7 @@ impl Processor {
     }
 
     fn describe(&self) -> Result<RawInfoFfi, RawError> {
+        check_info_layout()?;
         // SAFETY: RawInfoFfi is plain old data; the shim fills every field.
         let mut info: RawInfoFfi = unsafe { std::mem::zeroed() };
         // SAFETY: valid, opened handle; `info` is a live RawInfoFfi, the
@@ -664,9 +670,66 @@ pub fn read_raw_header(path: &Path) -> Result<FitsHeader, RawError> {
     Ok(header)
 }
 
+/// Refuses to describe a file when the shim's `skotiq_raw_info_t` and
+/// [`RawInfoFfi`] differ in size: the shim would write past or short of the
+/// Rust struct and every field after the change would be misread.
+fn check_info_layout() -> Result<(), RawError> {
+    // SAFETY: takes no arguments and only returns a constant.
+    let shim = unsafe { skotiq_raw_info_size() };
+    let rust = std::mem::size_of::<RawInfoFfi>();
+    if shim != rust {
+        return Err(RawError::Decode(format!(
+            "this build's raw reader is inconsistent (description is {shim} bytes in C, {rust} in Rust)"
+        )));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_shim_lays_out_the_description_as_rust_does() {
+        check_info_layout().expect("same size");
+        let mut shim = [0usize; 64];
+        // SAFETY: `shim` holds `shim.len()` entries; the shim writes at most that many.
+        let count = unsafe { skotiq_raw_info_offsets(shim.as_mut_ptr(), shim.len()) };
+        let rust = [
+            std::mem::offset_of!(RawInfoFfi, make),
+            std::mem::offset_of!(RawInfoFfi, model),
+            std::mem::offset_of!(RawInfoFfi, lens),
+            std::mem::offset_of!(RawInfoFfi, iso),
+            std::mem::offset_of!(RawInfoFfi, shutter),
+            std::mem::offset_of!(RawInfoFfi, aperture),
+            std::mem::offset_of!(RawInfoFfi, focal_length),
+            std::mem::offset_of!(RawInfoFfi, timestamp),
+            std::mem::offset_of!(RawInfoFfi, sensor_temperature),
+            std::mem::offset_of!(RawInfoFfi, sensor_temperature2),
+            std::mem::offset_of!(RawInfoFfi, camera_temperature),
+            std::mem::offset_of!(RawInfoFfi, width),
+            std::mem::offset_of!(RawInfoFfi, height),
+            std::mem::offset_of!(RawInfoFfi, top_margin),
+            std::mem::offset_of!(RawInfoFfi, left_margin),
+            std::mem::offset_of!(RawInfoFfi, raw_width),
+            std::mem::offset_of!(RawInfoFfi, raw_height),
+            std::mem::offset_of!(RawInfoFfi, raw_bps),
+            std::mem::offset_of!(RawInfoFfi, white_level),
+            std::mem::offset_of!(RawInfoFfi, linear_max),
+            std::mem::offset_of!(RawInfoFfi, filters),
+            std::mem::offset_of!(RawInfoFfi, colors),
+            std::mem::offset_of!(RawInfoFfi, dng_version),
+            std::mem::offset_of!(RawInfoFfi, cfa_size),
+            std::mem::offset_of!(RawInfoFfi, cfa),
+            std::mem::offset_of!(RawInfoFfi, cfa_black),
+            std::mem::offset_of!(RawInfoFfi, has_mosaic),
+        ];
+        assert_eq!(
+            &shim[..count],
+            &rust[..],
+            "field offsets, in declaration order"
+        );
+    }
 
     fn info() -> RawInfoFfi {
         // SAFETY: plain old data.
