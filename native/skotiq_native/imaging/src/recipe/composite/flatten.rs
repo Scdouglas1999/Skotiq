@@ -39,7 +39,9 @@ use rayon::prelude::*;
 use serde_json::{json, Value};
 
 use crate::background_extraction::{eval_poly, normalise_xy, poly_terms};
-use crate::recipe::ops::background_extract::{fit_plane, star_disks, Settings, StarDisk};
+use crate::recipe::ops::background_extract::{
+    choose_degree, fit_plane, star_disks, Settings, StarDisk,
+};
 use crate::recipe::{OpContext, OpError, OpImage};
 use crate::resample::bilinear_clamped;
 use crate::robust_stats::{mad_sigma, median_and_sigma, median_in_place, median_of};
@@ -524,12 +526,13 @@ pub fn measure_background(
             }
         }
     }
-    let best = fits
-        .iter()
-        .map(|(_, f)| f.residual_sigma)
-        .fold(f64::INFINITY, f64::min);
-    let good_enough = (best / BACKGROUND_DEGREE_GAIN).max(sample_noise_floor(plane, width, ctx));
-    let Some((degree, fit)) = fits.iter().find(|(_, f)| f.residual_sigma <= good_enough) else {
+    let residual_by_degree: Vec<(usize, f64)> =
+        fits.iter().map(|(d, f)| (*d, f.residual_sigma)).collect();
+    let floor = sample_noise_floor(plane, width, ctx);
+    let Some(degree) = choose_degree(&residual_by_degree, BACKGROUND_DEGREE_GAIN, floor) else {
+        return Ok(None);
+    };
+    let Some((degree, fit)) = fits.iter().find(|(d, _)| *d == degree) else {
         return Ok(None);
     };
     Ok(Some(BackgroundFit {
@@ -537,7 +540,7 @@ pub fn measure_background(
             degree: *degree,
             coefficients: fit.coefficients.clone(),
         },
-        residual_by_degree: fits.iter().map(|(d, f)| (*d, f.residual_sigma)).collect(),
+        residual_by_degree,
     }))
 }
 

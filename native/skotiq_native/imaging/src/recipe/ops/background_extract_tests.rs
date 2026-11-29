@@ -345,3 +345,13 @@ fn an_empty_header_still_renders() {
         .expect("a frame with no astrometry renders");
     assert_pixels_identical(&out, &base, "flat frame, constant surface");
 }
+
+#[test]
+fn the_lowest_degree_within_the_gain_or_the_floor_is_chosen() {
+    let fits = [(2, 10.0), (3, 7.5), (4, 7.0)];
+    assert_eq!(choose_degree(&fits, 0.7, f64::NEG_INFINITY), Some(2));
+    assert_eq!(choose_degree(&fits, 0.8, f64::NEG_INFINITY), Some(3));
+    assert_eq!(choose_degree(&fits, 0.99, f64::NEG_INFINITY), Some(4));
+    assert_eq!(choose_degree(&fits, 0.99, 10.0), Some(2));
+    assert_eq!(choose_degree::<u32>(&[], 0.8, 1.0), None);
+}

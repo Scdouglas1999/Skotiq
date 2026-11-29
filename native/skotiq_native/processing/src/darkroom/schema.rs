@@ -22,6 +22,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 use skotiq_imaging::recipe::composite::Palette;
+use skotiq_imaging::recipe::ops::background_extract::choose_degree;
 use skotiq_imaging::recipe::ops::crop::auto_rect;
 use skotiq_imaging::recipe::ops::stretch::auto_params;
 use skotiq_imaging::recipe::{
@@ -1554,13 +1555,7 @@ fn choose_background_order(
         }
         residuals.push((order, sigma));
     }
-    let best = residuals
-        .iter()
-        .map(|(_, sigma)| *sigma)
-        .fold(f64::INFINITY, f64::min);
-    let (chosen, _) = *residuals
-        .iter()
-        .find(|(_, sigma)| BACKGROUND_ORDER_GAIN * sigma <= best)?;
+    let chosen = choose_degree(&residuals, BACKGROUND_ORDER_GAIN, f64::NEG_INFINITY)?;
     let listing = residuals
         .iter()
         .map(|(order, sigma)| format!("degree {order}: {sigma:.3}"))
