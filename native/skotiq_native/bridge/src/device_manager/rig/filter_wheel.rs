@@ -53,9 +53,10 @@ pub(crate) struct DriverFilterWheel {
     in_sentence: &'static str,
     /// What is said when the driver cannot store filter names.
     no_names: Option<&'static str>,
-    /// The names this host keeps for a wheel that stores none, slot 0
-    /// first; empty until the host is given names.
-    labels: std::sync::Mutex<Vec<String>>,
+    /// The names this host keeps for a vendor wheel that stores none,
+    /// slot 0 first; `None` for an INDI wheel, whose driver answers for
+    /// its names.
+    labels: Option<std::sync::Mutex<Vec<String>>>,
 }
 
 impl DriverFilterWheel {
@@ -68,7 +69,7 @@ impl DriverFilterWheel {
             protocol: "Native",
             in_sentence: "native",
             no_names: None,
-            labels: Default::default(),
+            labels: Some(Default::default()),
         }
     }
 
@@ -89,14 +90,17 @@ impl DriverFilterWheel {
             protocol: "INDI",
             in_sentence: "INDI",
             no_names: Some("INDI filter name setting is unavailable in this manager path"),
-            labels: Default::default(),
+            labels: None,
         }
     }
 
     /// `names` as the wheel reports them, with each slot the host labels
     /// under its label.
     fn labeled(&self, mut names: Vec<String>) -> Vec<String> {
-        let labels = self.labels.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(labels) = &self.labels else {
+            return names;
+        };
+        let labels = labels.lock().unwrap_or_else(|e| e.into_inner());
         for (name, label) in names.iter_mut().zip(labels.iter()) {
             name.clone_from(label);
         }
@@ -238,9 +242,11 @@ impl FilterWheel for DriverFilterWheel {
             .write()
             .await
             .ok_or_else(|| self.not_connected())?;
-        if !wheel.can_set_filter_names().await {
-            *self.labels.lock().unwrap_or_else(|e| e.into_inner()) = names;
-            return Ok(());
+        if let Some(labels) = &self.labels {
+            if !wheel.can_set_filter_names().await {
+                *labels.lock().unwrap_or_else(|e| e.into_inner()) = names;
+                return Ok(());
+            }
         }
         for (slot, name) in names.iter().enumerate() {
             // Why: a wheel has at most 16 slots; usize -> i32 is exact.
@@ -272,8 +278,7 @@ impl FilterWheel for DriverFilterWheel {
             // on first connect; the app then labels the slots by number.
             filter_names: wheel.get_filter_names().await.unwrap_or_default(),
             is_moving: wheel.is_moving().await.map_err(DeviceOpError::from)?,
-            // The wheel stores names, or this host keeps them.
-            can_set_filter_names: true,
+            can_set_filter_names: self.labels.is_some() || wheel.can_set_filter_names().await,
             ..Default::default()
         };
         Ok(FilterWheelCapabilities {
