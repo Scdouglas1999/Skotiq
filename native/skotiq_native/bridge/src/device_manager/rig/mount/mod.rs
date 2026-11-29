@@ -95,6 +95,10 @@ pub(super) fn pulse_error(device_id: &str, error: skotiq_device::DriverError) ->
             device_id: Some(device_id.to_string()),
             detail,
         },
+        other if other.kind() == skotiq_device::FailureKind::Timeout => DeviceOpError::Timeout {
+            device_id: Some(device_id.to_string()),
+            detail: other.to_string(),
+        },
         other => DeviceOpError::from(other),
     }
 }

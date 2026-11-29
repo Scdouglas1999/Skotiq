@@ -22,7 +22,7 @@
 //! continues at the camera's current values.
 
 use skotiq_device::ascom::camera::{frame_geometry, CameraControls};
-use skotiq_device::{DriverError, SubFrame};
+use skotiq_device::SubFrame;
 
 /// The minimal camera setter/getter surface the ASCOM exposure-apply step
 /// needs. The real `AscomCamera` (Windows COM) implements this, as does the
@@ -101,7 +101,7 @@ pub fn apply_exposure_params<C: ExposureApplyTarget>(
                     );
                 }
             }
-            Err(DriverError::NotSupported) => {}
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {}
             Err(error) => tracing::warn!(
                 requested_gain = gain,
                 error = %error,
@@ -120,7 +120,7 @@ pub fn apply_exposure_params<C: ExposureApplyTarget>(
                     );
                 }
             }
-            Err(DriverError::NotSupported) => {}
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {}
             Err(error) => tracing::warn!(
                 requested_offset = offset,
                 error = %error,

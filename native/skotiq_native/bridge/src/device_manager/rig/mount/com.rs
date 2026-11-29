@@ -318,7 +318,7 @@ impl Mount for ComMount {
                 );
                 (Some(DeviceManager::tracking_rate_from_native(rate)), true)
             }
-            Err(skotiq_device::DriverError::NotSupported) => {
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
                 DeviceManager::set_mount_availability(
                     &mut availability,
                     mount_status_field::TRACKING_RATE,

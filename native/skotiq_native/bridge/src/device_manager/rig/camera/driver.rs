@@ -268,7 +268,9 @@ impl Camera for DriverCamera {
     async fn capture_preview(&self) -> Result<Vec<u8>, DeviceOpError> {
         let camera = self.driver.read().await.ok_or_else(|| self.gone())?;
         camera.capture_preview().await.map_err(|e| match e {
-            DriverError::NotSupported if self.protocol.driver_type != DriverType::Native => {
+            e if e.kind() == skotiq_device::FailureKind::NotSupported
+                && self.protocol.driver_type != DriverType::Native =>
+            {
                 no_preview(self.protocol.driver_type, &self.device_id)
             }
             e => DeviceOpError::from(e),

@@ -358,7 +358,7 @@ impl CameraDriver for AlpacaCameraDriver {
                         tracing::warn!("Alpaca camera {id} refused gain {requested}; exposing at its current gain: {e}");
                     }
                 }
-                Err(DriverError::NotSupported) => {}
+                Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {}
                 Err(e) => tracing::warn!("Alpaca camera {id}: {e}; exposing at its current gain"),
             }
         }
@@ -369,7 +369,7 @@ impl CameraDriver for AlpacaCameraDriver {
                         tracing::warn!("Alpaca camera {id} refused offset {requested}; exposing at its current offset: {e}");
                     }
                 }
-                Err(DriverError::NotSupported) => {}
+                Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {}
                 Err(e) => tracing::warn!("Alpaca camera {id}: {e}; exposing at its current offset"),
             }
         }

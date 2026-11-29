@@ -187,5 +187,5 @@ impl<D: ?Sized> std::ops::DerefMut for Mutable<'_, D> {
 /// operation's poll loop: polling a closed driver to the deadline would only
 /// repeat the same answer.
 pub(crate) fn closed(error: &DriverError) -> bool {
-    matches!(error, DriverError::NotConnected | DriverError::Disconnected)
+    error.is_closed()
 }

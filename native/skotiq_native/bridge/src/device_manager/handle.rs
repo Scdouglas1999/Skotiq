@@ -71,7 +71,7 @@ impl DeviceHandle {
                     tracing::trace!("{} heartbeat: healthy", device_id);
                     Ok(true)
                 }
-                Err(DriverError::NotConnected | DriverError::Disconnected) => {
+                Err(e) if e.is_closed() => {
                     tracing::debug!("{} heartbeat: not connected", device_id);
                     Ok(false)
                 }
@@ -169,7 +169,7 @@ impl Handles {
 /// so the FFI edge reports which device it is.
 pub(crate) fn device_error(device_id: &str, error: DriverError) -> DeviceOpError {
     match error {
-        DriverError::NotConnected | DriverError::Disconnected => {
+        error if error.is_closed() => {
             DeviceOpError::not_connected(Some(device_id.to_string()), error.to_string())
         }
         other => DeviceOpError::from(other),

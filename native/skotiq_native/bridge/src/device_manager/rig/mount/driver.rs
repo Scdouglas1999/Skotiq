@@ -110,8 +110,10 @@ impl DriverMount {
     /// `error` in the driver's words, or in `sentence` when the driver says
     /// the mount has no such operation.
     fn or_unsupported(error: DriverError, sentence: Option<&'static str>) -> DeviceOpError {
-        match (&error, sentence) {
-            (DriverError::NotSupported, Some(sentence)) => DeviceOpError::unsupported(sentence),
+        match (error.kind(), sentence) {
+            (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
+                DeviceOpError::unsupported(sentence)
+            }
             _ => DeviceOpError::from(error),
         }
     }

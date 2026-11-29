@@ -196,7 +196,7 @@ pub(crate) async fn use_readout_mode<D: skotiq_device::CameraDriver + ?Sized>(
 ) -> Result<ReadModeUse, skotiq_device::DriverError> {
     let modes = match camera.get_readout_modes().await {
         Ok(modes) => modes,
-        Err(skotiq_device::DriverError::NotSupported) => Vec::new(),
+        Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => Vec::new(),
         Err(e) => return Err(e),
     };
     if modes.is_empty() {

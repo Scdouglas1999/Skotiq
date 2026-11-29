@@ -35,7 +35,7 @@ pub trait NotImplemented {
 
 impl NotImplemented for DriverError {
     fn is_not_implemented(&self) -> bool {
-        matches!(self, DriverError::NotSupported)
+        self.kind() == crate::FailureKind::NotSupported
     }
 }
 

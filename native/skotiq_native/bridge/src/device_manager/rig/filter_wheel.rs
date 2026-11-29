@@ -254,8 +254,8 @@ impl FilterWheel for DriverFilterWheel {
             wheel
                 .set_filter_name(slot as i32, name.clone())
                 .await
-                .map_err(|e| match (&e, self.no_names) {
-                    (DriverError::NotSupported, Some(sentence)) => {
+                .map_err(|e| match (e.kind(), self.no_names) {
+                    (skotiq_device::FailureKind::NotSupported, Some(sentence)) => {
                         tracing::warn!("filter_wheel_set_filter_names: {}", sentence);
                         DeviceOpError::unsupported(sentence)
                     }

@@ -262,3 +262,20 @@ async fn an_alpaca_mount_whose_server_is_gone_is_not_connected() {
         "the client's own words stay in the message: {error}"
     );
 }
+
+/// An Alpaca camera without `ReadoutModes` (ASCOM NotImplemented, 0x400) has
+/// no read modes to choose from, so a frame that names one is taken as is.
+#[tokio::test]
+async fn an_alpaca_camera_without_read_modes_has_none_to_choose() {
+    use crate::device_manager::rig::camera::{use_readout_mode, ReadModeUse};
+    let base_url = alpaca_server_failing_with(0x400, "ReadoutModes is not implemented").await;
+    let mut camera = skotiq_alpaca::AlpacaCameraDriver::new(
+        skotiq_alpaca::AlpacaCamera::from_server(&base_url, 0),
+    );
+    assert_eq!(
+        use_readout_mode(&mut camera, "High speed")
+            .await
+            .expect("no modes"),
+        ReadModeUse::NoModes
+    );
+}

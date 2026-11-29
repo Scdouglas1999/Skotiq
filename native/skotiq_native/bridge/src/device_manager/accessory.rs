@@ -132,7 +132,7 @@ pub(crate) async fn switch_capabilities(
         let step = ascom_optional(switch.step(index).await)?.unwrap_or(1.0);
         let value = match switch.value(index).await {
             Ok(value) => value,
-            Err(DriverError::NotSupported) => {
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
                 if switch.state(index).await? {
                     1.0
                 } else {
@@ -143,7 +143,7 @@ pub(crate) async fn switch_capabilities(
         };
         let can_write = match switch.can_write(index).await {
             Ok(can_write) => can_write,
-            Err(DriverError::NotSupported) => true,
+            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => true,
             Err(_) => false,
         };
         switches.push(SwitchInfo {
