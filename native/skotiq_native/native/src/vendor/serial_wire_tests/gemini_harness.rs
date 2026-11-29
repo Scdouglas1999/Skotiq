@@ -25,7 +25,12 @@ fn gemini_harness() {
     };
     let focuser = FakeMount::spawn(
         b'#',
-        gemini_fakes::focuser(Arc::new(Mutex::new(FocuserState::default()))),
+        // A driver polls many times a second while a focuser moves; at
+        // 100 steps a read a long move takes long enough to halt.
+        gemini_fakes::focuser(Arc::new(Mutex::new(FocuserState {
+            steps_per_read: 100,
+            ..FocuserState::default()
+        }))),
     );
     let rev2 = panel(PanelModel::Rev2);
     let pro = panel(PanelModel::Pro);
