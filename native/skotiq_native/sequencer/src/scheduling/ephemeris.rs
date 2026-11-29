@@ -14,10 +14,11 @@
 //! over tens of degrees and whose darkness score only asks "is the sun below
 //! −6 / −12 / −18°". We deliberately avoid a full ELP/VSOP implementation.
 
-use super::astronomy::{angular_separation, object_alt_az};
+use super::astronomy::object_alt_az;
 use super::scoring::TwilightBracket;
 use crate::meridian::julian_day;
 use chrono::{DateTime, Duration, Utc};
+use skotiq_astro_math::angular_separation;
 
 /// Equatorial position of the Sun (RA, Dec) in degrees for `dt`: the Sun of
 /// [`crate::solar`], with RA in the scheduler's degrees.

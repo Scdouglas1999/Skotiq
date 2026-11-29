@@ -477,26 +477,15 @@ fn dedup_candidates(mut candidates: Vec<CandidateJson>) -> Vec<CandidateJson> {
     candidates.sort_by(|a, b| b.snr.total_cmp(&a.snr));
     let mut kept: Vec<CandidateJson> = Vec::with_capacity(candidates.len());
     for c in candidates {
-        let dup = kept
-            .iter()
-            .any(|k| angular_separation_arcsec(c.ra, c.dec, k.ra, k.dec) <= DEDUP_RADIUS_ARCSEC);
+        let dup = kept.iter().any(|k| {
+            skotiq_astro_math::angular_separation(c.ra, c.dec, k.ra, k.dec) * 3600.0
+                <= DEDUP_RADIUS_ARCSEC
+        });
         if !dup {
             kept.push(c);
         }
     }
     kept
-}
-
-/// Great-circle separation (arcsec) between two sky positions (haversine — stable
-/// at the small angles the dedup compares).
-fn angular_separation_arcsec(ra1: f64, dec1: f64, ra2: f64, dec2: f64) -> f64 {
-    let d_lat = (dec2 - dec1).to_radians();
-    let d_lon = (ra2 - ra1).to_radians();
-    let lat1 = dec1.to_radians();
-    let lat2 = dec2.to_radians();
-    let a = (d_lat * 0.5).sin().powi(2) + lat1.cos() * lat2.cos() * (d_lon * 0.5).sin().powi(2);
-    let c = 2.0 * a.sqrt().clamp(-1.0, 1.0).asin();
-    c.to_degrees() * 3600.0
 }
 
 /// Convert a native [`TransientCandidate`] to its JSON shape, sanitising the

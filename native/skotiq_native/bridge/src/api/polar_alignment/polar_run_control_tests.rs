@@ -346,7 +346,7 @@ async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
     // Three hours west of the meridian at Dec 60 of date, like run 1.
     let longitude = -75.3576;
     let lst = {
-        use skotiq_sequencer::meridian::{julian_day, local_sidereal_time};
+        use skotiq_astro_math::{julian_day, local_sidereal_time};
         local_sidereal_time(julian_day(&chrono::Utc::now()), longitude)
     };
     let start_ra = (lst - 3.0).rem_euclid(24.0);
@@ -408,7 +408,7 @@ async fn the_pole_region_slew_lands_on_the_meridian_of_date() {
     use crate::device_manager::get_device_manager;
     use crate::simulator::mount::get_sim_mount;
     use crate::simulator::sim_singleton_test_lock;
-    use skotiq_sequencer::meridian::{julian_day, local_sidereal_time};
+    use skotiq_astro_math::{julian_day, local_sidereal_time};
 
     let _serialized = sim_singleton_test_lock().lock().await;
     let _globals = polar_globals_test_lock().lock().await;

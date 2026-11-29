@@ -8,6 +8,7 @@ publish.workspace = true
 build = "build.rs"
 
 [dependencies]
+skotiq_astro_math = { path = "../astro" }
 skotiq_frame = { path = "../frame" }
 serde.workspace = true
 serde_json.workspace = true

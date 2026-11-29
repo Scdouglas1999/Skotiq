@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "astro",
     "frame",
     "device",
     "bridge",

@@ -73,7 +73,7 @@ impl Mount for SimMount {
             ));
         };
         let now = chrono::Utc::now();
-        let (ra, dec) = skotiq_sequencer::meridian::alt_az_to_ra_dec(
+        let (ra, dec) = skotiq_astro_math::alt_az_to_ra_dec(
             altitude,
             azimuth,
             site.latitude,

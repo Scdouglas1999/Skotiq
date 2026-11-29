@@ -71,8 +71,8 @@ mod sim_mount_tests {
     /// the sky to turn.
     fn longitude_for_hour_angle(ra_hours: f64, hour_angle_hours: f64) -> f64 {
         let now = chrono::Utc::now();
-        let jd = skotiq_sequencer::meridian::julian_day(&now);
-        let lst_at_greenwich = skotiq_sequencer::meridian::local_sidereal_time(jd, 0.0);
+        let jd = skotiq_astro_math::julian_day(&now);
+        let lst_at_greenwich = skotiq_astro_math::local_sidereal_time(jd, 0.0);
         let wanted_lst = ra_hours + hour_angle_hours;
         (((wanted_lst - lst_at_greenwich) * 15.0 + 180.0).rem_euclid(360.0)) - 180.0
     }

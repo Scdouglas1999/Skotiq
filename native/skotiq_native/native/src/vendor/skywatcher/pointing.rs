@@ -199,39 +199,18 @@ fn fold_declination(degrees: f64) -> f64 {
     }
 }
 
-/// Mean local sidereal time, hours. `longitude_east_deg` is east-positive.
+/// Mean local sidereal time, hours, to the millisecond. `longitude_east_deg`
+/// is east-positive.
 pub(super) fn local_sidereal_hours(utc: DateTime<Utc>, longitude_east_deg: f64) -> f64 {
-    let julian_days = utc.timestamp_millis() as f64 / 86_400_000.0 + 2_440_587.5;
-    let days = julian_days - 2_451_545.0;
-    let centuries = days / 36_525.0;
-    // IAU 1982 mean sidereal time (Meeus, Astronomical Algorithms, 12.4).
-    let gmst_deg =
-        280.460_618_37 + 360.985_647_366_29 * days + 0.000_387_933 * centuries * centuries
-            - centuries * centuries * centuries / 38_710_000.0;
-    ((gmst_deg + longitude_east_deg) / 15.0).rem_euclid(24.0)
-}
-
-/// Altitude and azimuth (north through east), degrees.
-pub(super) fn alt_az(
-    ra_hours: f64,
-    dec_degrees: f64,
-    latitude_deg: f64,
-    lst_hours: f64,
-) -> (f64, f64) {
-    let hour_angle = ((lst_hours - ra_hours) * 15.0).to_radians();
-    let dec = dec_degrees.to_radians();
-    let lat = latitude_deg.to_radians();
-    let sin_alt = dec.sin() * lat.sin() + dec.cos() * lat.cos() * hour_angle.cos();
-    let alt = sin_alt.clamp(-1.0, 1.0).asin();
-    let az = (-hour_angle.sin() * dec.cos())
-        .atan2(dec.sin() * lat.cos() - dec.cos() * lat.sin() * hour_angle.cos());
-    (alt.to_degrees(), az.to_degrees().rem_euclid(360.0))
+    let gmst = skotiq_astro_math::greenwich_mean_sidereal_degrees(
+        skotiq_astro_math::julian_day_precise(&utc),
+    );
+    ((gmst + longitude_east_deg) / 15.0).rem_euclid(24.0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
     fn frame(latitude: f64, counts: u32) -> MountFrame {
         let axis = AxisScale {
@@ -390,29 +369,5 @@ mod tests {
             );
             assert!(north.dec_degrees > 10.0, "lat {lat} ra {ra}: {north:?}");
         }
-    }
-
-    /// Meeus, Astronomical Algorithms, example 12.a: 1987 April 10, 0h UT,
-    /// mean sidereal time at Greenwich 13h10m46.3668s.
-    #[test]
-    fn sidereal_time_matches_the_almanac() {
-        let utc = Utc.with_ymd_and_hms(1987, 4, 10, 0, 0, 0).unwrap();
-        let expected = 13.0 + 10.0 / 60.0 + 46.3668 / 3600.0;
-        assert!((local_sidereal_hours(utc, 0.0) - expected).abs() < 0.01 / 3600.0);
-        // 75 degrees west is five hours earlier.
-        let west = local_sidereal_hours(utc, -75.0);
-        assert!((west - (expected - 5.0)).abs() < 0.01 / 3600.0);
-    }
-
-    #[test]
-    fn alt_az_of_the_meridian_and_the_pole() {
-        // On the meridian, south of the zenith.
-        let (alt, az) = alt_az(5.0, 10.0, 40.0, 5.0);
-        assert!((alt - 60.0).abs() < 1e-9 && (az - 180.0).abs() < 1e-9);
-        // Six hours east of the meridian on the equator: due east, on the horizon.
-        let (alt, az) = alt_az(11.0, 0.0, 40.0, 5.0);
-        assert!(alt.abs() < 1e-9 && (az - 90.0).abs() < 1e-9);
-        let (alt, _) = alt_az(0.0, 90.0, 40.0, 5.0);
-        assert!((alt - 40.0).abs() < 1e-9);
     }
 }

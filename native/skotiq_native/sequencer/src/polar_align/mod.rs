@@ -28,10 +28,9 @@ mod math;
 mod preview;
 
 pub use math::{
-    axis_date_to_j2000, axis_j2000_to_date, calculate_alignment_error_arcmin, fit_mount_axis,
-    fit_rotation_axis, fit_rotation_axis_with_dec_moves, rotate_axis_by_attitude_change,
-    rotate_axis_by_star_motion, up_position_angle_deg, AlignmentPoint, CameraAttitude,
-    MountAxisFit, RotationAxisFit,
+    calculate_alignment_error_arcmin, fit_mount_axis, fit_rotation_axis,
+    fit_rotation_axis_with_dec_moves, rotate_axis_by_attitude_change, up_position_angle_deg,
+    AlignmentPoint, CameraAttitude, MountAxisFit, RotationAxisFit,
 };
 pub use preview::prepare_image_for_display;
 
@@ -553,8 +552,11 @@ where
             );
 
             let now = frame_time;
-            let (axis_ra_of_date, axis_dec_of_date) =
-                math::axis_j2000_to_date(live_axis_ra, live_axis_dec, now);
+            let (axis_ra_of_date, axis_dec_of_date) = skotiq_astro_math::precess_j2000_to_date(
+                live_axis_ra,
+                live_axis_dec,
+                skotiq_astro_math::julian_day(&now),
+            );
             let (az_error_am, alt_error_am, total_error_am) =
                 math::calculate_alignment_error_arcmin(
                     axis_ra_of_date,

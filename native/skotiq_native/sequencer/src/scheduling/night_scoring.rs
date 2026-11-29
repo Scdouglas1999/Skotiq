@@ -11,12 +11,13 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::astronomy::{airmass, angular_separation};
+use super::astronomy::airmass;
 use super::scoring::{score_airmass, score_altitude, score_moon_distance, ScoringWeights};
 use super::AltitudeFloor;
 use crate::meridian::{
     alt_az_from_hour_angle, julian_day, local_sidereal_time, wrap_hours, SIDEREAL_PER_SOLAR,
 };
+use skotiq_astro_math::angular_separation;
 
 /// How far apart the night's altitude samples are.
 const SAMPLE_STEP: Duration = Duration::minutes(15);

@@ -45,7 +45,7 @@ impl FrameSolve {
             return Self::Blind;
         };
         let far = mount.is_some_and(|(mount_ra, mount_dec)| {
-            crate::scheduling::astronomy::angular_separation(mount_ra, mount_dec, ra_deg, dec_deg)
+            skotiq_astro_math::angular_separation(mount_ra, mount_dec, ra_deg, dec_deg)
                 > FRAME_SOLVE_REACH_DEG
         });
         if far {

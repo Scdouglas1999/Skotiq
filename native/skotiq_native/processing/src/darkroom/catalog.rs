@@ -106,24 +106,15 @@ impl PhotometryCatalog for SuppliedCatalog {
             .iter()
             .filter(|star| {
                 star.v_mag <= mag_limit
-                    && angular_separation_deg(ra_deg, dec_deg, star.ra_deg, star.dec_deg)
-                        <= radius_deg
+                    && skotiq_astro_math::angular_separation(
+                        ra_deg,
+                        dec_deg,
+                        star.ra_deg,
+                        star.dec_deg,
+                    ) <= radius_deg
             })
             .cloned()
             .collect();
         Ok(matched)
     }
-}
-
-/// Great-circle separation in degrees, by the haversine form, which stays
-/// accurate for the small separations a frame subtends.
-fn angular_separation_deg(ra_a: f64, dec_a: f64, ra_b: f64, dec_b: f64) -> f64 {
-    let ra_a = ra_a.to_radians();
-    let dec_a = dec_a.to_radians();
-    let ra_b = ra_b.to_radians();
-    let dec_b = dec_b.to_radians();
-    let d_ra = (ra_b - ra_a) / 2.0;
-    let d_dec = (dec_b - dec_a) / 2.0;
-    let h = d_dec.sin().powi(2) + dec_a.cos() * dec_b.cos() * d_ra.sin().powi(2);
-    (2.0 * h.sqrt().clamp(-1.0, 1.0).asin()).to_degrees()
 }
