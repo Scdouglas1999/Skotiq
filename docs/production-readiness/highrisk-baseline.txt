@@ -11,7 +11,6 @@ apps/desktop/lib/headless_api_server/event_forwarding.dart	_HeadlessApiServerEve
 apps/desktop/lib/headless_api_server/event_forwarding.dart	_deliverRemotePush	highrisk	1	baseline	} on UnimplementedError catch (e) {
 apps/mobile/lib/services/battery_service.dart	_saverOn	highrisk	1	baseline	} on UnimplementedError {
 apps/mobile/lib/services/voice_control_service.dart	-	highrisk	1	baseline	/// failure rather than a silent no-op.
-native/skotiq_native/alpaca/src/client/tests.rs	alpaca_errors_reach_drivers_as_the_failure_they_name	highrisk	1	baseline	message: "PulseGuide is not implemented".to_string(),
 native/skotiq_native/alpaca/src/telescope.rs	capability_or_unsupported	highrisk	1	baseline	if message.to_ascii_lowercase().contains("not implemented") =>
 native/skotiq_native/alpaca/src/telescope.rs	unsupported_capability_is_false_without_masking_other_errors	highrisk	1	baseline	"HTTP error 400: Method not implemented: canfindhome"
 native/skotiq_native/alpaca/src/telescope.rs	unsupported_capability_is_false_without_masking_other_errors	highrisk	1	baseline	message: "Method not implemented: canfindhome".to_string(),

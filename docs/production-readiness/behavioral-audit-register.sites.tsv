@@ -196,7 +196,6 @@ native/skotiq_native/alpaca/src/camera_driver.rs	start_exposure	unwrap_or_litera
 native/skotiq_native/alpaca/src/client/config.rs	rand_simple	unwrap_or_default	1	V0534	.unwrap_or_default()
 native/skotiq_native/alpaca/src/client/mod.rs	decode_get_response	unwrap_or_literal	1	V0570	.unwrap_or(0) as i32;
 native/skotiq_native/alpaca/src/client/mod.rs	decode_put_response	unwrap_or_literal	1	V0535	.unwrap_or(0) as i32;
-native/skotiq_native/alpaca/src/client/tests.rs	alpaca_errors_reach_drivers_as_the_failure_they_name	unimplemented_behavior	1	R9-006	message: "PulseGuide is not implemented".to_string(),
 native/skotiq_native/alpaca/src/discovery.rs	send_ipv6_discovery_probes	rust_let_underscore	1	V0121	let _ = socket.set_multicast_if_v6(index);
 native/skotiq_native/alpaca/src/discovery.rs	send_ipv6_discovery_probes	rust_let_underscore	1	V0121	let _ = socket.set_multicast_loop_v6(false);
 native/skotiq_native/alpaca/src/mount.rs	tracking_rates	unwrap_or_default	1	R9-007	.unwrap_or_default()
@@ -240,17 +239,15 @@ native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	a_light_pedestal_leaves_before_calibration	rust_let_underscore	1	O10-05	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	file_and_memory_calibration_use_a_master_flat_as_it_is	rust_let_underscore	1	V0121	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/bridge/src/api/imaging/calibration/calibrate_rule_tests.rs	sky_below_the_bias_is_kept_and_the_pedestal_stated	rust_let_underscore	1	V0779	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0631	let _ = crate::solver::save_solver_preference(&previous);
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0631	let _ = crate::solver::preference::save(&previous);
 native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	detach_sim_camera	rust_let_underscore	1	V0631	let _ = api_clear_device_image(device_id.to_string()).await;
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	rust_let_underscore	1	V0631	let _ = crate::solver::save_solver_preference(&previous);
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0631	let previous = crate::state::get_platesolver_preference().unwrap_or_default();
-native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	unwrap_or_default	1	V0631	let previous = crate::state::get_platesolver_preference().unwrap_or_default();
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	rust_let_underscore	1	V0631	let _ = crate::solver::preference::save(&previous);
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	a_manual_capture_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0631	let previous = crate::solver::preference::load().unwrap_or_default();
+native/skotiq_native/bridge/src/api/imaging/exposure/sim_exposure_tests.rs	the_manual_capture_path_renders_the_catalogue_sky	unwrap_or_default	1	V0631	let previous = crate::solver::preference::load().unwrap_or_default();
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_default	1	V0047	let config = config.unwrap_or_default();
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_literal	1	V0047	max_sharpness: config.max_sharpness.unwrap_or(0.95),
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_literal	1	V0047	min_hfr: config.min_hfr.unwrap_or(1.0),
 native/skotiq_native/bridge/src/api/imaging/stars.rs	detect_stars_in_file_blocking	unwrap_or_literal	1	V0047	min_snr: config.min_snr.unwrap_or(5.0),
-native/skotiq_native/bridge/src/api/init.rs	api_init_with_logging	rust_let_underscore	1	V0048	let _ = get_device_manager();
-native/skotiq_native/bridge/src/api/init.rs	api_init_with_logging	rust_let_underscore	1	V0048	let _ = get_state();
 native/skotiq_native/bridge/src/api/live_stacking.rs	add_to_slot	unwrap_or_default	1	R91-03	let telemetry = stacker.last_frame_telemetry().cloned().unwrap_or_default();
 native/skotiq_native/bridge/src/api/live_stacking.rs	install_slot	unwrap_or_default	1	R91-03	let telemetry = stacker.last_frame_telemetry().cloned().unwrap_or_default();
 native/skotiq_native/bridge/src/api/live_stacking.rs	sync_atomic_counters	unwrap_or_literal	1	R91-03	.unwrap_or(0);
@@ -305,7 +302,6 @@ native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_disconnect_sends_stop_command	rust_let_underscore	2	V0121	let _ = reply.send(Ok(()));
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_download_image_propagates_com_error	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::SdkError(
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_get_capabilities_propagates_com_error	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::SdkError(
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_get_status_plumbs_exposure_remaining	rust_let_underscore	1	V0121	let _ = reply.send(Ok(status));
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_default	1	V0121	.unwrap_or_default()
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	get_sensor_info	unwrap_or_default	1	V0121	.unwrap_or_default()
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_default	1	V0121	let readout_modes = cam.readout_modes().unwrap_or_default();
@@ -501,11 +497,10 @@ native/skotiq_native/bridge/src/device_manager/ops/backstop_tests.rs	a_wheel_mov
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	partially_readable_offsets_leave_the_pattern_unknown	unimplemented_behavior	1	V0779	offset_y: Err("BayerOffsetY not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	unimplemented_behavior	1	V0268	offset_x: Err("BayerOffsetX not implemented".to_string()),
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	unreadable	unimplemented_behavior	1	V0779	offset_y: Err("BayerOffsetY not implemented".to_string()),
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	rust_let_underscore	1	V0667	let _ = crate::solver::save_solver_preference(&previous);
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0779	let _ = crate::solver::save_solver_preference(&previous);
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0779	let _ = crate::state::init_platesolver_storage(store.path().to_path_buf());
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	unwrap_or_default	1	V0666	let previous = crate::state::get_platesolver_preference().unwrap_or_default();
-native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0779	let previous = crate::state::get_platesolver_preference().unwrap_or_default();
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	rust_let_underscore	1	V0667	let _ = crate::solver::preference::save(&previous);
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	rust_let_underscore	1	V0779	let _ = crate::solver::preference::save(&previous);
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_frame_carries_the_catalogue_field	unwrap_or_default	1	V0666	let previous = crate::solver::preference::load().unwrap_or_default();
+native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	a_downloaded_simulator_frame_solves_at_the_mounts_pointing	unwrap_or_default	1	V0779	let previous = crate::solver::preference::load().unwrap_or_default();
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	-	unwrap_or_literal	1	V0665	//! carries no setpoint, and substituting one (`target_temp.unwrap_or(-10.0)`)
 native/skotiq_native/bridge/src/device_manager/ops/camera/mod.rs	-	unwrap_or_literal	1	V0664	//! companion `unwrap_or(0)` policy below.
 native/skotiq_native/bridge/src/device_manager/ops/camera/settings.rs	stated_frame_defaults	unwrap_or_default	1	O9-01	.unwrap_or_default()
@@ -545,13 +540,14 @@ native/skotiq_native/bridge/src/guider/phd2.rs	server	rust_let_underscore	1	V004
 native/skotiq_native/bridge/src/guider/phd2.rs	the_generic_disconnect_route_reaches_a_connected_phd2	rust_let_underscore	1	R9-028	let _ = disconnect().await;
 native/skotiq_native/bridge/src/guider/phd2.rs	spawn_recording_phd2	unwrap_or_default	1	V0049	let method = request["method"].as_str().unwrap_or_default().to_string();
 native/skotiq_native/bridge/src/guider/phd2.rs	calibration	unwrap_or_literal	1	R9-028	.unwrap_or(false);
+native/skotiq_native/bridge/src/host.rs	start_on	rust_let_underscore	1	V0048	let _ = crate::device_manager::get_device_manager();
+native/skotiq_native/bridge/src/host.rs	start_on	rust_let_underscore	1	V0048	let _ = get_state();
 native/skotiq_native/bridge/src/hotplug.rs	start_platform_hotplug_listener	unimplemented_behavior	1	V0121	tracing::debug!("USB hotplug listener is not implemented for this Unix platform yet");
 native/skotiq_native/bridge/src/hotplug.rs	current_time_ms	unwrap_or_default	1	V0121	.unwrap_or_default()
-native/skotiq_native/bridge/src/lib.rs	init_native_internal	rust_drop_result	1	V0052	LOG_DIR.set(log_path.clone()).ok();
-native/skotiq_native/bridge/src/lib.rs	init_native_internal	rust_drop_result	1	V0052	LOG_GUARD.set(guard).ok();
 native/skotiq_native/bridge/src/lib.rs	ensure_runtime	rust_let_underscore	1	V0052	let _ = RUNTIME_ERROR_MSG.set(error_msg);
+native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_DIR.set(log_dir.to_path_buf()).ok();
+native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_GUARD.set(guard).ok();
 native/skotiq_native/bridge/src/simulator/camera.rs	sim_imaging_camera_traits	unwrap_or_default	1	R9-029	SimCameraTraits::parse(&std::env::var(SIM_CAMERA_TRAITS_ENV).unwrap_or_default())
-native/skotiq_native/bridge/src/simulator/capture.rs	shared_platesolver_store	rust_let_underscore	1	V0627	let _ = crate::state::init_platesolver_storage(dir.path().to_path_buf());
 native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// `NullDeviceOps` fabricates HFR and star positions, but it is a test
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	gain: crate::simulator::camera::sim_render_gain(device_id, sim.gain.unwrap_or(0)),
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	offset: sim.offset.unwrap_or(0),
@@ -564,6 +560,7 @@ native/skotiq_native/bridge/src/solver/admission.rs	a_finished_solve_releases_it
 native/skotiq_native/bridge/src/solver/admission.rs	two_frames_still_get_two_solves	rust_let_underscore	2	V0779	let _ = coalesced_solve(
 native/skotiq_native/bridge/src/solver/ladder.rs	a_follower_receives_the_escalated_result_not_the_first_rung	rust_let_underscore	1	V0779	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/solver/ladder.rs	a_frame_with_no_solver_installed_names_no_search	rust_let_underscore	1	V0779	let _ = std::fs::remove_file(&path);
+native/skotiq_native/bridge/src/solver/preference.rs	open_for_tests	rust_let_underscore	1	V0631	let _ = open(dir.path());
 native/skotiq_native/bridge/src/solver/scale.rs	frame	unwrap_or_default	1	V0779	timestamp: chrono::DateTime::from_timestamp(1_789_000_000, 0).unwrap_or_default(),
 native/skotiq_native/bridge/src/state.rs	AppState	comment_best_effort	1	V0052	/// placeholder triple silently defeats guards that exist precisely to stop
 native/skotiq_native/bridge/src/unified_device_ops/capture_pins_tests.rs	disconnect_fixed_camera	rust_let_underscore	1	U2-17	let _ = crate::api::imaging::exposure::api_clear_device_image(device_id.to_string()).await;
@@ -1089,7 +1086,6 @@ native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	fu
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	low_background_build	rust_drop_result	1	V0632	std::fs::remove_dir_all(dir).ok();
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_add_per_call_timing	unwrap_or_literal	1	V0632	.unwrap_or(3);
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_build_timing	unwrap_or_literal	1	V0632	.unwrap_or(4);
-native/skotiq_native/processing/src/post_session/helpers.rs	-	comment_best_effort	1	V0680	/// Best-effort by construction: a reference that is not a FITS file, is
 native/skotiq_native/processing/src/post_session/helpers.rs	choose_reference	unwrap_or_literal	1	V0677	let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
 native/skotiq_native/processing/src/post_session/integrate.rs	run_integration	rust_let_underscore	1	V0687	let _ = ref_reg_pos; // reference normalizes to identity; kept for clarity.
 native/skotiq_native/processing/src/post_session/integrate.rs	run_integration	unwrap_or_literal	1	V0688	let weight = weight_by_index.get(&i).copied().unwrap_or(0.0);
