@@ -10,7 +10,7 @@ use crate::camera_core::{CameraCore, SdkHandle};
 use crate::utils::c_text_present;
 #[cfg(not(windows))]
 use crate::utils::{c_static_text, c_text};
-use crate::vendor::sdk_loader::{SdkLock, SdkLockHeld, SdkUnavailable};
+use crate::vendor::sdk_loader::{SdkLock, SdkLockHeld, SdkSlot, SdkUnavailable};
 use async_trait::async_trait;
 use libloading::Library;
 use skotiq_device::camera::{

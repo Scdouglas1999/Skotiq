@@ -43,11 +43,11 @@
 //! fail the whole load.
 //!
 //! On the macro: zwo, qhy, fli, svbony, moravian, atik, player_one (camera +
-//! filter wheel), gphoto2, fujifilm. The one exception is touptek, whose
-//! white-label brands are chosen by name at run time: it keeps a map of
-//! per-brand tables behind one [`SdkLock`] and a closure accessor that demands
-//! the held lock. ioptron/lx200/skywatcher are serial protocols with no SDK
-//! to load.
+//! filter wheel), gphoto2, fujifilm. Touptek's white-label brands are chosen
+//! by name at run time and their entry points carry the brand's prefix, so
+//! its table is resolved by hand, but each brand still has an [`SdkSlot`], all
+//! sharing one [`SdkLock`]. ioptron/lx200/skywatcher are serial protocols with
+//! no SDK to load.
 
 use skotiq_device::{DriverError, Vendor};
 use std::path::PathBuf;
@@ -472,13 +472,6 @@ fn push_unique(paths: &mut Vec<PathBuf>, path: PathBuf) {
     }
 }
 
-/// Walk `candidate_paths` and return the first library that loads, along with
-/// the path that produced it (for logging).
-///
-/// This is the runtime workhorse the [`load_vendor_sdk!`] macro calls before
-/// resolving symbols. It is exposed publicly so vendors with unusual loading
-/// semantics (e.g. Touptek's multi-brand storage that needs custom `OnceLock`
-/// keying) can compose path search separately from symbol resolution.
 /// Pre-load libusb into the GLOBAL symbol namespace before any vendor SDK.
 ///
 /// Some vendor camera SDKs (notably SVBony's `libSVBCameraSDK.so`) are built
@@ -529,6 +522,8 @@ pub fn ensure_libusb_global() {
     });
 }
 
+/// Walk `candidate_paths` and return the first library that loads, along with
+/// the path that produced it (for logging).
 pub fn open_vendor_library(
     vendor: &'static str,
     candidate_paths: &[PathBuf],

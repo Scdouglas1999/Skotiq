@@ -60,7 +60,7 @@ pub(crate) fn enumerate_brand_devices_from_sdk(
         let id = touptek_device_string(&dev.id);
 
         let (flags, max_fan_speed, width, height, pixel_x, pixel_y) = if !dev.model.is_null() {
-            // SAFETY: `dev.model` was just verified non-null on the line above; it points to a `#[repr(C)]` OgmacamModelV2 owned by the SDK shared library (string tables live in the .rdata segment) so the pointer remains valid for the lifetime of the loaded library — which is held by the cached TouptekSdk in `static SDKS`. We borrow a shared reference (no mutation), which is sound for the borrow scope.
+            // SAFETY: `dev.model` was just verified non-null on the line above; it points to a `#[repr(C)]` OgmacamModelV2 owned by the SDK shared library (string tables live in the .rdata segment) so the pointer remains valid for the lifetime of the loaded library — which is held by the brand slot in `TOUPTEK_BRANDS`. We borrow a shared reference (no mutation), which is sound for the borrow scope.
             let model = unsafe { &*dev.model };
             let res = model.res[0];
             (
@@ -122,8 +122,9 @@ pub async fn discover_devices() -> Result<Vec<TouptekDeviceInfo>, DriverError> {
     let mut load_errors = Vec::new();
     let mut none_installed = true;
 
-    for &(library_base, _func_prefix, brand_name) in TOUPTEK_BRANDS {
-        let dll_name = brand_library_file(library_base);
+    for brand in &TOUPTEK_BRANDS {
+        let brand_name = brand.name;
+        let dll_name = brand_library_file(brand.library);
         if let Err(err) = get_sdk_for_brand(brand_name) {
             tracing::debug!(
                 "Touptek brand SDK '{}' ({}) not available, skipping",
@@ -173,5 +174,5 @@ pub async fn discover_devices_for_brand(
 pub fn is_sdk_available() -> bool {
     TOUPTEK_BRANDS
         .iter()
-        .any(|&(_, _, brand)| get_sdk_for_brand(brand).is_ok())
+        .any(|brand| get_sdk_for_brand(brand.name).is_ok())
 }

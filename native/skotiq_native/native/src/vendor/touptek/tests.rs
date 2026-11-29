@@ -159,7 +159,7 @@ fn brand_libraries_use_the_platform_file_name() {
     } else {
         assert_eq!(toupcam, "libtoupcam.so");
     }
-    let brands: Vec<&str> = TOUPTEK_BRANDS.iter().map(|(_, _, brand)| *brand).collect();
+    let brands: Vec<&str> = TOUPTEK_BRANDS.iter().map(|brand| brand.name).collect();
     for brand in ["Touptek", "OGMA", "Altair", "Omegon", "Risingcam", "Orion"] {
         assert!(brands.contains(&brand), "{brand} missing");
     }
