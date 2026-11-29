@@ -85,11 +85,6 @@ extension NightRunPhaseFacts on NightRunPhase {
       };
 }
 
-/// The manual-action controller's state, as the run controls read it.
-final runActionStateProvider = Provider<ManualActionState>(
-  (ref) => ref.watch(nightActionStateProvider),
-);
-
 /// True when the camera is connected, the least a run needs to start.
 final runCameraConnectedProvider = Provider<bool>((ref) {
   return ref.watch(cameraStateProvider.select((s) => s.connectionState)) ==
@@ -185,7 +180,7 @@ final runHeldForKeyProvider = Provider<String?>((ref) {
       !ref.watch(runHeldByActionProvider)) {
     return null;
   }
-  return runHeldForKey(ref.watch(runActionStateProvider).active);
+  return runHeldForKey(ref.watch(nightActionStateProvider).active);
 });
 
 /// A rule a surface's run controls follow beyond the run's own state.

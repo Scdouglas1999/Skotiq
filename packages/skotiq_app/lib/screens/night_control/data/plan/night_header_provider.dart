@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import '../tonight_night.dart';
 import '../../../../services/run_dashboard_providers.dart';
 import '../../night_control_contracts.dart';
+import '../../../../services/night_actions/night_action_controller.dart';
 import '../../../../services/run_control/run_control.dart';
 import 'night_plan_inputs.dart';
 import 'plan_steps_provider.dart';
@@ -20,7 +21,7 @@ final nightHeaderProvider = Provider<NightHeaderVm>((ref) {
   final tree = ref.watch(nightPlanTreeProvider);
   final timing = ref.watch(nightPlanTimingProvider);
   final clock = ref.watch(clockProvider);
-  final action = ref.watch(runActionStateProvider);
+  final action = ref.watch(nightActionStateProvider);
   final transport = ref.watch(runTransportProvider);
 
   final live = phase.isRunLive;

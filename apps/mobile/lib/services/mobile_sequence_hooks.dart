@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_app/services/run_control/run_control.dart'
-    show runActionStateProvider;
+import 'package:skotiq_app/services/night_actions/night_action_controller.dart'
+    show nightActionStateProvider;
 import 'package:skotiq_app/skotiq_app.dart'
     show
         androidNotificationsAuthorizedProvider,
@@ -693,7 +693,7 @@ final ongoingPausedForProvider = Provider<String?>((ref) {
   }
   return ongoingHoldText(
         held: ref.watch(runHeldByActionProvider),
-        action: ref.watch(runActionStateProvider.select((s) => s.active)),
+        action: ref.watch(nightActionStateProvider.select((s) => s.active)),
       ) ??
       ref.watch(runPauseReasonProvider);
 });
