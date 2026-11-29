@@ -86,7 +86,23 @@ mod colour_classification_tests {
         let colour = atik_sensor_colour(ARTEMIS_COLOUR_RGGB).expect("RGGB is determinate");
         assert_eq!(colour, AtikSensorColour::Rggb);
         assert!(colour.is_color());
-        assert_eq!(rggb_cell_at(0, 0), BayerPattern::Rggb);
+    }
+
+    /// The cell the driver names for an RGGB mosaic seen from (x, y) is the
+    /// one the table it carried named.
+    #[test]
+    fn an_rggb_offset_names_the_cell_the_atik_table_named() {
+        let table = |x: i64, y: i64| match (x.rem_euclid(2), y.rem_euclid(2)) {
+            (0, 0) => BayerPattern::Rggb,
+            (1, 0) => BayerPattern::Grbg,
+            (0, _) => BayerPattern::Gbrg,
+            _ => BayerPattern::Bggr,
+        };
+        for x in -3..=3 {
+            for y in -3..=3 {
+                assert_eq!(BayerPattern::Rggb.shifted(x, y), table(x, y), "({x}, {y})");
+            }
+        }
     }
 
     /// A colour type a future SDK adds is as undetermined as UNKNOWN for this

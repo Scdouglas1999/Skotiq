@@ -259,7 +259,10 @@ impl AtikCamera {
             max_adu,
             bit_depth,
             color: cfa_offset.is_some(),
-            bayer_pattern: cfa_offset.map(|(x, y)| rggb_cell_at(x, y).into()),
+            // The SDK's "normal offset" of a colour camera moves the RGGB
+            // cell (INDI writes it as XBAYROFF/YBAYROFF over RGGB, NINA as
+            // BayerOffsetX/Y); an odd subframe origin moves it the same way.
+            bayer_pattern: cfa_offset.map(|(x, y)| BayerPattern::Rggb.shifted(x, y).into()),
             saturation_adu: None,
         };
         self.facts = AtikFacts {

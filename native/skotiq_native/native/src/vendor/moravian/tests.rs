@@ -898,8 +898,8 @@ fn bayer_cells_shift_by_column_and_row() {
     assert_eq!(delivered_bayer(false, true), Gbrg);
     assert_eq!(delivered_bayer(true, true), Bggr);
     for cell in [Rggb, Grbg, Gbrg, Bggr] {
-        assert_eq!(shift_bayer(shift_bayer(cell, 1, 1), 1, 1), cell);
-        assert_eq!(shift_bayer(cell, 2, 4), cell);
+        assert_eq!(cell.shifted(1, 1).shifted(1, 1), cell);
+        assert_eq!(cell.shifted(2, 4), cell);
     }
     // Full frame, bottom row delivered first: even height swaps the rows.
     assert_eq!(frame_bayer(Rggb, true, 2688, 0, 0), Gbrg);

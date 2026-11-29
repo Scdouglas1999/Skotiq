@@ -189,7 +189,7 @@ impl AtikCamera {
         self.frame_bayer = self
             .facts
             .cfa_offset
-            .map(|(dx, dy)| rggb_cell_at(dx + i64::from(x), dy + i64::from(y)));
+            .map(|(dx, dy)| BayerPattern::Rggb.shifted(dx + i64::from(x), dy + i64::from(y)));
         Ok(())
     }
 

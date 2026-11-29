@@ -570,11 +570,6 @@ pub(crate) fn bayer_from_id(id: c_uint) -> Option<BayerPattern> {
     }
 }
 
-/// The 2x2 pattern seen from a pixel `dx` columns and `dy` rows further on.
-pub(crate) fn shifted_bayer(pattern: BayerPattern, dx: u32, dy: u32) -> BayerPattern {
-    pattern.shifted(i64::from(dx), i64::from(dy))
-}
-
 /// The color filter of a frame read at `bin` from a window starting `dx`, `dy`
 /// pixels into the imaging area. A binned color frame sums each 2x2 cell into
 /// one pixel, so it is no mosaic (NINA marks only 1x1 color frames Bayered).
@@ -588,7 +583,7 @@ pub(crate) fn frame_bayer(
         return None;
     }
     let (dx, dy) = subframe.map_or((0, 0), |s| (s.start_x, s.start_y));
-    Some(shifted_bayer(pattern, dx, dy))
+    Some(pattern.shifted(i64::from(dx), i64::from(dy)))
 }
 
 /// The imaging area: the effective area the SDK reports, or the whole chip
