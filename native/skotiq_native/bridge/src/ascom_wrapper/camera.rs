@@ -252,14 +252,10 @@ impl AscomCameraWrapper {
         // Build the COM object and its command pump on the process-wide STA
         // apartment.
         register_device(move || {
-            let camera = match Com::open(&prog_id_clone) {
-                Ok(com) => Some(CameraCom::over(com)),
-                Err(e) => {
-                    tracing::error!("Failed to create ASCOM camera {}: {}", prog_id_clone, e);
-                    None
-                }
-            };
-            Ok(Self::pump(camera, rx))
+            let camera = Com::open(&prog_id_clone)
+                .map(CameraCom::over)
+                .map_err(|e| format!("Failed to create ASCOM camera: {e}"))?;
+            Ok(Self::pump(Some(camera), rx))
         })?;
 
         Ok(Self::over_sender(prog_id, tx))
@@ -1333,6 +1329,19 @@ pub(crate) fn build_recording_camera_wrapper(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A driver that is not installed fails where it is opened, with what
+    /// COM said, as every other ASCOM device does.
+    #[test]
+    fn a_driver_that_cannot_be_created_is_refused_with_the_com_error() {
+        let error = AscomCameraWrapper::new("Skotiq.NotInstalled.Camera".to_string())
+            .err()
+            .expect("a wrapper over no COM object");
+        assert!(
+            error.contains("Skotiq.NotInstalled.Camera"),
+            "the refusal does not name the driver: {error}"
+        );
+    }
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
     use std::thread;

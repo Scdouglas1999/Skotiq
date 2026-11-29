@@ -147,14 +147,10 @@ impl AscomMountWrapper {
         // Build the COM object and its command pump on the process-wide STA
         // apartment. The pump is polled once per worker-loop iteration.
         register_device(move || {
-            let mount = match Com::open(&prog_id_clone) {
-                Ok(com) => Some(MountCom::over(com)),
-                Err(e) => {
-                    tracing::error!("Failed to create ASCOM mount {}: {}", prog_id_clone, e);
-                    None
-                }
-            };
-            Ok(Self::pump(prog_id_clone, mount, rx))
+            let mount = Com::open(&prog_id_clone)
+                .map(MountCom::over)
+                .map_err(|e| format!("Failed to create ASCOM mount: {e}"))?;
+            Ok(Self::pump(prog_id_clone, Some(mount), rx))
         })?;
 
         Ok(Self {
@@ -1047,6 +1043,19 @@ pub(crate) mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A driver that is not installed fails where it is opened, with what
+    /// COM said, as every other ASCOM device does.
+    #[test]
+    fn a_driver_that_cannot_be_created_is_refused_with_the_com_error() {
+        let error = AscomMountWrapper::new("Skotiq.NotInstalled.Telescope".to_string())
+            .err()
+            .expect("a wrapper over no COM object");
+        assert!(
+            error.contains("Skotiq.NotInstalled.Telescope"),
+            "the refusal does not name the driver: {error}"
+        );
+    }
     use std::sync::{Arc, Mutex};
     use std::thread;
 
