@@ -32,16 +32,13 @@ const _requiredDocs = <_RequiredDoc>[
   ),
   _RequiredDoc(
     path: 'docs/known-limitations.md',
-    label: 'Known limitations',
+    label: 'Compatibility',
     requiredText: [
-      '## Acceptance Rules',
-      '## Current Release Candidate Limitations',
-      '## Unsupported By Platform',
-      '## Release Notes Checklist',
-      'unsupported controls are disabled or fail with an explicit reason',
+      '## Platforms',
+      '## Equipment',
+      '## Remote access and alerts',
+      '## Updates and signing',
       'ASCOM COM is Windows-only',
-      'INDI weather and switch parity',
-      'docs/supported-hardware-by-platform.md',
     ],
   ),
   _RequiredDoc(

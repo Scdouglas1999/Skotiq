@@ -95,15 +95,12 @@ runtimeSmokeChecks
 ## Verification Summary
 ''');
   await _writeDoc(root, 'docs/known-limitations.md', '''
-# Known Limitations
-## Acceptance Rules
-unsupported controls are disabled or fail with an explicit reason
-## Current Release Candidate Limitations
+# Compatibility
+## Platforms
+## Equipment
 ASCOM COM is Windows-only
-INDI weather and switch parity
-docs/supported-hardware-by-platform.md
-## Unsupported By Platform
-## Release Notes Checklist
+## Remote access and alerts
+## Updates and signing
 ''');
   await _writeDoc(root, 'docs/supported-hardware-by-platform.md', '''
 # Supported Hardware By Platform

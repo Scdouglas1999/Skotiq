@@ -9,7 +9,7 @@ long sequences or unattended automation.
 Before connecting hardware, review:
 
 - [Supported Hardware By Platform](../supported-hardware-by-platform.md)
-- [Known Limitations](../known-limitations.md)
+- [Compatibility](../known-limitations.md)
 - [Migration, Backup, and Restore Guide](../migration-backup-restore.md)
 
 Do not assume every visible control is supported by every driver or operating

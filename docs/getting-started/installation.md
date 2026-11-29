@@ -1,9 +1,9 @@
 # Installation Guide
 
-This guide matches the official Skotiq 8.0.0 artifacts. Read the
-[8.0.0 release notes](../release/v8.0.0.md),
+This guide matches the official Skotiq 9.5.0 downloads. Read the
+[9.5.0 release notes](../release/v9.5.0.md),
 [supported-hardware matrix](../supported-hardware-by-platform.md), and
-[known limitations](../known-limitations.md) before connecting equipment.
+[compatibility notes](../known-limitations.md) before connecting equipment.
 
 Release engineering validates this guide against
 `docs/release-validation-template.md`,

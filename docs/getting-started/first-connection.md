@@ -10,7 +10,7 @@ clear.
 Before connecting hardware, review:
 
 - [Supported Hardware By Platform](../supported-hardware-by-platform.md)
-- [Known Limitations](../known-limitations.md)
+- [Compatibility](../known-limitations.md)
 - [Migration, Backup, and Restore Guide](../migration-backup-restore.md)
 
 The visible protocol list is not a promise that every driver works on every

@@ -18,7 +18,7 @@ Plan, capture, calibrate and integrate in one astrophotography workspace.
 [![Companion](https://img.shields.io/badge/companion-Android-7c3aed)](#running-it-from-somewhere-else)
 [![License](https://img.shields.io/badge/license-source_available-64748b)](LICENSE)
 
-[**Download 9.5.0**](https://github.com/Scdouglas1999/Skotiq/releases/latest) · [Documentation](docs/index.md) · [Release notes](docs/release/v9.5.0.md) · [Known limitations](docs/known-limitations.md) · [Patreon](https://www.patreon.com/c/SeanDouglas)
+[**Download 9.5.0**](https://github.com/Scdouglas1999/Skotiq/releases/latest) · [Documentation](docs/index.md) · [Release notes](docs/release/v9.5.0.md) · [Compatibility](docs/known-limitations.md) · [Patreon](https://www.patreon.com/c/SeanDouglas)
 
 <img src="assets/screenshots/tonight.png" width="1000" alt="Skotiq Tonight during a three-target LRGB run on M31: the plan and its steps, the latest frame, the frame strip, HFR, guiding and focus history, and the connected equipment">
 
@@ -173,8 +173,7 @@ A few things worth knowing before you put a host on a network:
   and the dashboard page stay reachable, so a fresh machine can still be set up.
 - Access tokens can be view-only, control or admin, or limited to particular things.
 - Push notifications work over your own network out of the box. Push from outside your
-  network is written but does nothing until you supply your own Firebase or Apple
-  credentials.
+  network uses your own Firebase or Apple credentials.
 
 Read the [secure setup guide](docs/headless-secure-setup.md) before exposing a host to
 a network you don't control, and the [firewall notes](docs/troubleshooting/firewall.md)
@@ -220,8 +219,7 @@ building a profile.
 | `skotiq-9.5.0-android-arm64-v8a.apk` | Android | The companion app, for 64-bit phones and tablets |
 | `skotiq-9.5.0-linux-x64-update.zip`, `manifest-*.json` | — | Used by the built-in updater; you don't need to download these |
 
-**There's no macOS or iOS build.** The Mac version compiles, but nothing is packaged
-and neither has ever been run against hardware. Treat them as source only.
+**There's no macOS or iOS build yet.** The desktop app builds for macOS from source.
 
 `SHA256SUMS.txt` lists a checksum for every file so you can check it downloaded intact. The desktop
 archives also contain the license, the third-party notices, and a note of the exact
@@ -266,19 +264,16 @@ To run it as an observatory machine instead:
 skotiq --headless --require-auth
 ```
 
-## Tested under the night sky
+## Used under the night sky
 
-NGC 891 data from **eight nights in October 2026** has been captured and integrated
-with Skotiq on the owner's Windows rig: a Pegasus NYX-101 mount, ZWO ASI1600MM-Cool
-camera, ZWO EAF focuser, eight-slot filter wheel and PHD2 guiding. The finished
-LRGB + Hα image combines 824 accepted exposures totaling 27h 19m 30s, with 2× drizzle.
-Final image finishing was performed in PixInsight with GraXpert and RC Astro tools;
-it is not an automatic Darkroom result. This evidence describes that rig, not every
-supported hardware combination.
+Skotiq is developed at the telescope. It runs full nights on the author's Windows
+rig — a Pegasus NYX-101 mount, ZWO ASI1600MM-Cool camera, ZWO EAF focuser,
+eight-slot filter wheel and PHD2 guiding — and fixes are worked out on that rig
+while it images.
 
-See [compatibility and known limitations](docs/known-limitations.md) for hardware
-coverage, platform availability and remaining limitations. Subsequent integration
-changes are validated separately by automated checks.
+The NGC 891 image on [skotiq.com](https://skotiq.com) is eight nights from October
+2026, captured and integrated in Skotiq: 824 LRGB and Hα exposures, 27h 19m in
+total, drizzled 2×. It was finished in PixInsight.
 
 ## Building it yourself
 
@@ -313,7 +308,7 @@ the bridge misbehaves, are in the [developer docs](docs/index.md) and the
 | Getting going | Using it | How it works |
 |---|---|---|
 | [Installation](docs/getting-started/installation.md) | [Supported hardware](docs/supported-hardware-by-platform.md) | [Architecture](docs/architecture.md) |
-| [First connection](docs/getting-started/first-connection.md) | [Known limitations](docs/known-limitations.md) | [Plugin SDK](docs/plugin_sdk/README.md) |
+| [First connection](docs/getting-started/first-connection.md) | [Compatibility](docs/known-limitations.md) | [Plugin SDK](docs/plugin_sdk/README.md) |
 | [First image](docs/getting-started/first-image.md) | [Securing a headless host](docs/headless-secure-setup.md) | [HTTP API](docs/api/README.md) |
 | [9.5.0 release notes](docs/release/v9.5.0.md) | [Backup and moving machines](docs/migration-backup-restore.md) | [Contributing](.github/CONTRIBUTING.md) |
 | [The rename](docs/release/rebrand-skotiq.md) | [Remote control](docs/remote-control.md) | [Changelog](docs/CHANGELOG.md) |

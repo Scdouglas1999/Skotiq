@@ -53,7 +53,7 @@ New to Skotiq? Start here:
    - Device category coverage
    - Known native SDK limitations
 
-6. **[Known Limitations](known-limitations.md)**
+6. **[Compatibility](known-limitations.md)**
    - Accepted limitations for release candidates
    - Unsupported-by-platform summary
    - Release notes checklist
