@@ -711,7 +711,6 @@ class DomeCapabilities {
     'canFindHome': canFindHome,
     'canSyncAzimuth': canSyncAzimuth,
     'canSlave': canSlave,
-    'canSetSlave': canSlave,
     'canAbort': canAbort,
     'slewing': slewing,
     'atHome': atHome,
