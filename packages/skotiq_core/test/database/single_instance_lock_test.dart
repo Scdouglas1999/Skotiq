@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/single_instance_lock.dart';
 import 'package:path/path.dart' as p;
 
+import '../harness/fixture.dart';
+
 void main() {
   late Directory tempDir;
   late File dbFile;
@@ -21,6 +23,14 @@ void main() {
         // Windows can hold a handle a moment longer than the test does.
       }
     }
+  });
+
+  test('a second instance exits with the code the updater reads', () {
+    final contract = fixture('updater_cli/contract.json') as Map;
+    expect(
+      skotiqAlreadyRunningExitCode,
+      (contract['exitCodes'] as Map)['alreadyRunning'],
+    );
   });
 
   test('acquiring records the holder and never touches the database', () async {

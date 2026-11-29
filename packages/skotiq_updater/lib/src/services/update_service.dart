@@ -37,6 +37,17 @@ const String _expectedHashesFile = 'expected_hashes.json';
 /// The restore point the updater leaves in `--backup-dir` after an apply.
 const String updaterRollbackLogFile = 'rollback_log.json';
 
+/// The `expected_hashes.json` document the updater verifies an apply against
+/// (`ExpectedHashes` in `native/skotiq_native/updater/src/main.rs`): install-
+/// relative path to sha256 hex. The updater keys install paths with forward
+/// slashes, so the keys are written that way on every platform.
+Map<String, Object> updaterExpectedHashes(Map<String, String> sha256ByPath) => {
+  'files': {
+    for (final entry in sha256ByPath.entries)
+      entry.key.replaceAll('\\', '/'): entry.value,
+  },
+};
+
 /// The updater command line that applies [stagingDir] over [installDir].
 /// The flags are the updater's (`native/skotiq_native/updater/src/main.rs`
 /// `Args`); `test_fixtures/updater_cli/contract.json` pins both sides.
@@ -1432,15 +1443,14 @@ class UpdateService {
     UpdateManifest manifest,
   ) async {
     final expectedFile = File(path.join(stagingDir.path, _expectedHashesFile));
-    final files = <String, String>{};
-    for (final entry in manifest.files.entries) {
-      // Why POSIX: the Rust updater normalises install-relative paths to
-      // forward slashes; matching here keeps the hash lookup
-      // platform-independent.
-      final posixKey = entry.key.replaceAll('\\', '/');
-      files[posixKey] = entry.value.sha256;
-    }
-    await expectedFile.writeAsString(jsonEncode({'files': files}));
+    await expectedFile.writeAsString(
+      jsonEncode(
+        updaterExpectedHashes({
+          for (final entry in manifest.files.entries)
+            entry.key: entry.value.sha256,
+        }),
+      ),
+    );
     return expectedFile;
   }
 
