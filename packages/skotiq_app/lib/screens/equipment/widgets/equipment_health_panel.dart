@@ -9,11 +9,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'equipment_blocker_row.dart';
 
-/// Retained so existing call sites and tests that toggle the old collapsible
-/// panel still resolve. The side panel's System health block is always shown;
-/// it is three key/value rows, not a section that needs opening.
-final equipmentHealthExpandedProvider = StateProvider<bool>((ref) => false);
-
 /// The System health block of the Equipment side panel: a [SectionTitle] with
 /// the score chip, a [KeyValueList] of the facts behind it, and one row per
 /// outstanding insight.

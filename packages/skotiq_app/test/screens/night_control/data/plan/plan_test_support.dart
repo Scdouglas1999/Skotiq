@@ -4,6 +4,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/screens/night_control/data/tonight_night.dart';
+import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
 import 'package:skotiq_app/services/run_control/run_control.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/services/run_dashboard_providers.dart';
@@ -236,7 +237,7 @@ ProviderContainer planContainer({
       runDashboardFilterTotalsProvider.overrideWithValue(totals),
       runCameraConnectedProvider.overrideWithValue(cameraConnected),
       backendCanCommandProvider.overrideWithValue(canCommand),
-      runActionStateProvider.overrideWithValue(action),
+      nightActionStateProvider.overrideWithValue(action),
       nightArmedStartProvider.overrideWith(
         () => _FixedArmedStart(
           armedStartAt == null ? null : clock.toInstant(armedStartAt),

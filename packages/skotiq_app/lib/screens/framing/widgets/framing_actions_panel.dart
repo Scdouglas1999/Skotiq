@@ -18,6 +18,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
@@ -29,7 +30,6 @@ import 'package:skotiq_app/utils/snackbar_helper.dart';
 import 'package:skotiq_app/widgets/plate_solver_required_banner.dart';
 import 'package:skotiq_app/widgets/slew_dropdown_button.dart';
 import '../../../tours/tour_target.dart';
-import '../framing_altaz.dart';
 import 'framing_panel_parts.dart';
 
 /// The Telescope section's readiness note ('Ready', 'No mount', 'Parked').
@@ -243,12 +243,12 @@ class _FramingTelescopeSectionState
     final settings = ref.watch(appSettingsProvider).valueOrNull;
     if (settings == null) return null;
     if (!settings.hasObserverLocation) return null;
-    final (alt, _) = calculateCurrentAltAz(
-      raHours: target.raHours,
-      decDegrees: target.decDegrees,
+    final (alt, _) = AstronomyCalculations.objectAltAz(
+      raDeg: target.raHours * 15.0,
+      decDeg: target.decDegrees,
+      dt: ref.read(clockProvider).instant,
       latitudeDeg: settings.latitude,
       longitudeDeg: settings.longitude,
-      time: ref.read(clockProvider).instant,
     );
     return alt;
   }

@@ -2,10 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'campaign_rollup_dialog.dart';
-import 'science_session_summary.dart' show scienceSessionTargetIdProvider;
+
+/// The target a session is bound to, or null for a session without one
+/// (quick captures, ad-hoc imaging).
+final scienceSessionTargetIdProvider =
+    FutureProvider.family<int?, int>((ref, sessionId) async {
+  final session =
+      await ref.watch(imagingRecordsProvider).getSessionById(sessionId);
+  return session?.targetId;
+});
 
 /// Compact multi-night campaign summary for the Science tab.
 ///

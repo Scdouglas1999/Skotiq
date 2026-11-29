@@ -38,22 +38,11 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: Consumer(
-            builder: (context, ref, _) => Scaffold(
-              body: TextButton(
-                onPressed: () => showIntegrationGoalsDialog(
-                  context,
-                  ref,
-                  targetId: 1,
-                  targetName: 'M1',
-                ),
-                child: const Text('Goals'),
-              ),
-            ),
+          home: const Scaffold(
+            body: IntegrationGoalsEditor(targetId: 1, targetName: 'M1'),
           ),
         ),
       ));
-      await tester.tap(find.text('Goals'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('reports no filter slots'), findsNothing);

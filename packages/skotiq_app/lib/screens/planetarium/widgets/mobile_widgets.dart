@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +10,6 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../../../tours/tour_target.dart';
 import '../planetarium_screen.dart';
-import '../providers/device_orientation_provider.dart';
 
 part 'mobile_widgets/view_and_slew_controls.dart';
 part 'mobile_widgets/search_sheet.dart';

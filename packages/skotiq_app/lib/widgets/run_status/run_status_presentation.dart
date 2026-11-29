@@ -1,10 +1,9 @@
-/// The one place a run or session status becomes the words, color and icon a
+/// The one place a run or session status becomes the words and color a
 /// person sees. The stored values are record tokens (`paused-stopped` is
 /// "stopped with the checkpoint kept"), never shown as they are.
 library;
 
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/models.dart'
     show SequenceRunStatus, SessionStatus, isStoredRunStopNotice;
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -50,30 +49,6 @@ String _tokenWords(String token) {
   return words[0].toUpperCase() + words.substring(1);
 }
 
-/// One sentence explaining what a run status means.
-///
-/// Five outcomes mean "the run did not finish", and they call for different
-/// operator responses. Each of those opens with the same clause, and the
-/// difference follows the dash.
-String runStatusMeaning(SequenceRunStatus status) => switch (status) {
-      SequenceRunStatus.completed => 'Finished every planned frame.',
-      SequenceRunStatus.running => 'Under way right now.',
-      SequenceRunStatus.paused => 'Under way, held at the operator\'s request.',
-      SequenceRunStatus.failed =>
-        'Did not finish: the sequencer hit an error it could not recover '
-            'from.',
-      SequenceRunStatus.aborted =>
-        'Did not finish: a safety rule or a trigger ended it.',
-      SequenceRunStatus.stopped =>
-        'Did not finish: you stopped it, and no checkpoint was kept.',
-      SequenceRunStatus.stoppedResumable =>
-        'Did not finish: you stopped it, and the checkpoint was kept so it '
-            'can be resumed.',
-      SequenceRunStatus.interrupted =>
-        'Did not finish: the app or the machine went down mid-run; this was '
-            'reconciled at the next start.',
-    };
-
 /// The chip tone a run status is shown in. An operator's stop, an
 /// interruption and a status this build does not know have no tone.
 ChipTone runStatusTone(SequenceRunStatus? status) => switch (status) {
@@ -89,13 +64,6 @@ ChipTone runStatusTone(SequenceRunStatus? status) => switch (status) {
         ChipTone.neutral,
     };
 
-/// The color a run status is shown in: its tone, info while the run is under
-/// way, muted where the tone is neutral.
-Color runStatusColor(SkotiqColors colors, SequenceRunStatus? status) =>
-    status?.isLive == true
-        ? colors.info
-        : runStatusTone(status).resolve(colors) ?? colors.textMuted;
-
 /// The chip tone a stored session status is shown in: a session a run ended
 /// takes that run's tone.
 ChipTone sessionStatusTone(String token) {
@@ -110,20 +78,6 @@ ChipTone sessionStatusTone(String token) {
 /// The color a stored session status is shown in.
 Color sessionStatusColor(SkotiqColors colors, String token) =>
     sessionStatusTone(token).resolve(colors) ?? colors.textMuted;
-
-/// The icon a run status is shown with.
-IconData runStatusIcon(SequenceRunStatus? status) => switch (status) {
-      SequenceRunStatus.completed => LucideIcons.checkCircle2,
-      SequenceRunStatus.failed => LucideIcons.xCircle,
-      SequenceRunStatus.aborted => LucideIcons.alertTriangle,
-      SequenceRunStatus.running => LucideIcons.play,
-      SequenceRunStatus.paused => LucideIcons.pause,
-      SequenceRunStatus.stopped ||
-      SequenceRunStatus.stoppedResumable ||
-      SequenceRunStatus.interrupted ||
-      null =>
-        LucideIcons.circle,
-    };
 
 /// The messages worth showing as errors for a run that ended with [status].
 ///

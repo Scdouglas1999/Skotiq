@@ -6,9 +6,22 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import 'readiness_panel.dart';
 import '../utils/connect_all_action.dart';
 import 'equipment_blocker_row.dart';
+
+/// Caution items the operator dismissed from the panel. Not persisted, so an
+/// item that is still unresolved shows again after a restart. Blocked items
+/// cannot be dismissed.
+final dismissedReadinessItemsProvider =
+    StateProvider<Set<ReadinessItemId>>((ref) => <ReadinessItemId>{});
+
+/// The color of a [ReadinessLevel], from [SkotiqColors] so red-night applies.
+Color readinessLevelColor(ReadinessLevel level, SkotiqColors colors) =>
+    switch (level) {
+      ReadinessLevel.ready => colors.success,
+      ReadinessLevel.caution => colors.warning,
+      ReadinessLevel.blocked => colors.error,
+    };
 
 /// The Readiness block of the Equipment side panel: a [SectionTitle] with the
 /// outstanding count, then one row per item that still needs action.
