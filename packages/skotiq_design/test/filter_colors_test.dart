@@ -42,6 +42,14 @@ void main() {
     },
   );
 
+  test('a name the rule reads as no band has no color', () {
+    // A bare number glued to a band is not a bandwidth the rule reads, so
+    // the wheel would not find "Ha7" as Ha and its color does not say Ha.
+    for (final name in ['Ha7', 'OIII3', 'Baader SII7']) {
+      expect(FilterColors.knownColor(name), isNull, reason: name);
+    }
+  });
+
   test('a product of several bands or a name of none has no color', () {
     for (final name in [
       'L-eXtreme',

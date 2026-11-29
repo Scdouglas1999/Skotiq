@@ -27,8 +27,6 @@ abstract final class FilterColors {
   };
 
   static final RegExp _wordSplit = RegExp(r'[\s/\-_+|]+');
-  static final RegExp _notAlphanumeric = RegExp(r'[^A-Za-z0-9]');
-  static final RegExp _bandwidthSuffix = RegExp(r'^[0-9]');
 
   /// The color of the band [name] names by the filter-name rule
   /// (`package:skotiq_astro/filters.dart`), the rule the run moves the wheel
@@ -38,11 +36,8 @@ abstract final class FilterColors {
   static Color? knownColor(String name) {
     final bands = filterBands(name);
     if (bands.length > 1) return _firstBandWordColor(name, bands);
-    if (bands.length == 1) {
-      final color = _bandColors[bands.single];
-      if (color != null) return color;
-    }
-    return _gluedBandwidthColor(name);
+    if (bands.length == 1) return _bandColors[bands.single];
+    return null;
   }
 
   /// The color of the first word of [name] that is by itself one of [bands].
@@ -51,23 +46,6 @@ abstract final class FilterColors {
       final wordBands = filterBands(word);
       if (wordBands.length == 1 && bands.contains(wordBands.single)) {
         return _bandColors[wordBands.single];
-      }
-    }
-    return null;
-  }
-
-  /// A band word with a bare number glued on ("Ha7"), which the rule does not
-  /// read as the band; with its unit ("Ha7nm") the rule already does.
-  static Color? _gluedBandwidthColor(String name) {
-    for (final word in name.split(_wordSplit)) {
-      final token = word.replaceAll(_notAlphanumeric, '').toUpperCase();
-      for (final entry in _bandColors.entries) {
-        final band = entry.key;
-        if (token.length > band.length &&
-            token.startsWith(band) &&
-            _bandwidthSuffix.hasMatch(token.substring(band.length))) {
-          return entry.value;
-        }
       }
     }
     return null;
