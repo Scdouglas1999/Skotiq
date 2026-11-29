@@ -3,6 +3,7 @@ use crate::post_session::args::{
 };
 use crate::post_session::calibration_report::{calibration_history_lines, CalibrationReport};
 use crate::post_session::integrate::LoadedLight;
+use crate::post_session::master_cards::celestial_wcs;
 use skotiq_imaging::frame_weighting::{
     analyze_frame_quality, FrameQuality, FrameQualityConfig, WeightFormula,
 };
@@ -563,19 +564,16 @@ pub(crate) fn build_master_header(
     header
 }
 
-/// Read the **registration reference** frame's WCS straight from its FITS
-/// header, so the integrated master can carry it (see [`build_master_header`]).
+/// The **registration reference** frame's celestial WCS, read from its
+/// header so the integrated master can carry it (see [`build_master_header`]).
 ///
-/// Best-effort by construction: a reference that is not a FITS file, is
-/// unreadable, or simply carries no astrometry yields `None` — integration still
-/// produces a master, just without a stamped WCS (the stitcher then gates that
-/// panel out). The header is read by [`skotiq_imaging::SipWcs::from_header`].
+/// A reference that is not a frame file, is unreadable, or holds no celestial
+/// WCS by [`celestial_wcs`] yields `None`: the master is still produced,
+/// without a stamped WCS (the stitcher then gates that panel out).
 pub(crate) fn reference_wcs_from_fits(path: &str) -> Option<skotiq_imaging::SipWcs> {
     let path = Path::new(path);
     if !skotiq_imaging::is_frame_path(path) {
         return None;
     }
-    let header = read_frame_header(path).ok()?;
-
-    skotiq_imaging::SipWcs::from_header(&header)
+    celestial_wcs(&read_frame_header(path).ok()?)
 }
