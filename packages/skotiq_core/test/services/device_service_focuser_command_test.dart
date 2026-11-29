@@ -132,6 +132,38 @@ void main() {
   );
 
   test(
+    'a focuser that reports the stop before its last position arrives',
+    () async {
+      final backend = _FocuserBackend(positionLagsTheStop: true);
+      final container = _container(backend);
+      addTearDown(container.dispose);
+      _connectFocuser(container);
+
+      await container.read(deviceServiceProvider).moveFocuserTo(1400);
+
+      expect(container.read(focuserStateProvider).position, 1400);
+    },
+  );
+
+  test('a focuser that stops short of the target is a stall', () async {
+    final backend = _FocuserBackend(stopsAt: 1200);
+    final container = _container(backend);
+    addTearDown(container.dispose);
+    _connectFocuser(container);
+
+    await expectLater(
+      container.read(deviceServiceProvider).moveFocuserTo(1400),
+      throwsA(
+        isA<Exception>().having(
+          (e) => '$e',
+          'message',
+          contains('Focuser stalled at position 1200, target was 1400'),
+        ),
+      ),
+    );
+  });
+
+  test(
     'autofocus owns global session state until its real run settles',
     () async {
       final backend = _FocuserBackend(blockAutofocus: true);
@@ -209,7 +241,15 @@ class _FocuserBackend extends DisconnectedBackend {
     this.blockAutofocus = false,
     this.maxIncrement = 1000,
     this.maxPosition = 5000,
+    this.positionLagsTheStop = false,
+    this.stopsAt,
   });
+
+  /// The first status after a move reads stopped at the position from
+  /// before the last step, as the INDI myFocuserPro2 driver reports it.
+  final bool positionLagsTheStop;
+  final int? stopsAt;
+  int? _laggingTarget;
 
   final bool blockRelativeMove;
   final bool blockAutofocus;
@@ -226,9 +266,14 @@ class _FocuserBackend extends DisconnectedBackend {
 
   @override
   Future<FocuserStatus> getFocuserStatus(String deviceId) async {
+    final reported = position;
+    if (_laggingTarget case final target?) {
+      position = target;
+      _laggingTarget = null;
+    }
     return FocuserStatus(
       connected: true,
-      position: position,
+      position: reported,
       moving: moving,
       maxPosition: maxPosition,
       stepSize: 1,
@@ -260,7 +305,12 @@ class _FocuserBackend extends DisconnectedBackend {
   @override
   Future<void> focuserMoveTo(String deviceId, int target) async {
     absoluteMoveCalls++;
-    position = target;
+    if (positionLagsTheStop) {
+      position = target - 400;
+      _laggingTarget = target;
+    } else {
+      position = stopsAt ?? target;
+    }
   }
 
   @override

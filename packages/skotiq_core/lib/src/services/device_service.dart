@@ -137,6 +137,7 @@ class DeviceService {
 
   static const Duration _focuserMoveTimeout = Duration(seconds: 300);
   static const Duration _focuserMovePollInterval = Duration(milliseconds: 500);
+  static const Duration _focuserStallSettle = Duration(seconds: 2);
 
   /// The device each profile slot resolved to, and the model it must be,
   /// keyed by slot label (`camera`, `guide camera`, ...). Read by
