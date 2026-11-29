@@ -312,8 +312,8 @@ class TargetHandlers implements RouteSource {
       'totalIntegrationSecs': target.totalIntegrationSecs,
       'goalIntegrationSecs': target.goalIntegrationSecs,
       'filterProgress': target.filterProgress,
-      'createdAt': target.createdAt.millisecondsSinceEpoch,
-      'updatedAt': target.updatedAt.millisecondsSinceEpoch,
+      'createdAt': target.createdAt.toWireTime(),
+      'updatedAt': target.updatedAt.toWireTime(),
     };
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../harness/in_memory_database.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
@@ -25,8 +26,8 @@ void main() {
             'description': 'notes',
             'rootNodeId': 'root-1',
             'isTemplate': false,
-            'createdAt': DateTime(2026, 1, 1).millisecondsSinceEpoch,
-            'updatedAt': DateTime(2026, 1, 2).millisecondsSinceEpoch,
+            'createdAt': DateTime(2026, 1, 1).toWireTime(),
+            'updatedAt': DateTime(2026, 1, 2).toWireTime(),
           },
         ],
       );

@@ -25,6 +25,12 @@ class _SwappableBackendNotifier extends BackendNotifier {
   void switchTo(SkotiqBackend backend) => state = backend;
 }
 
+/// The times every host target row carries.
+const _hostTimes = {
+  'createdAt': '2026-01-01T00:00:00.000Z',
+  'updatedAt': '2026-01-01T00:00:00.000Z',
+};
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
@@ -154,7 +160,7 @@ void main() {
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
       when(() => backend.getAllTargets()).thenAnswer(
         (_) async => [
-          {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39},
+          {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39, ..._hostTimes},
         ],
       );
 
@@ -173,8 +179,8 @@ void main() {
 
       when(() => backend.getAllTargets()).thenAnswer(
         (_) async => [
-          {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39},
-          {'id': 2, 'name': 'M43', 'ra': 5.6, 'dec': -5.2},
+          {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39, ..._hostTimes},
+          {'id': 2, 'name': 'M43', 'ra': 5.6, 'dec': -5.2, ..._hostTimes},
         ],
       );
 

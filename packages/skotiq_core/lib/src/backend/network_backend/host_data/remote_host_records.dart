@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../../../database/database.dart' as db;
 import '../../../database/rows/equipment_profile_remote_mapping.dart';
@@ -177,8 +178,8 @@ db.DbSequence _sequenceFromJson(Map<String, dynamic> json) {
     description: json['description'] as String?,
     rootNodeId: json['rootNodeId'] as String?,
     estimatedDurationMins: json['estimatedDurationMins'] as int? ?? 0,
-    createdAt: wireTimestamp(json['createdAt']),
-    updatedAt: wireTimestamp(json['updatedAt']),
+    createdAt: requiredDate(json, 'createdAt', 'sequence'),
+    updatedAt: requiredDate(json, 'updatedAt', 'sequence'),
     isTemplate: json['isTemplate'] as bool? ?? false,
     tagsJson: json['tagsJson'] as String? ?? '[]',
     isFavorite: json['isFavorite'] as bool? ?? false,
@@ -207,8 +208,8 @@ db.DbTarget _targetFromJson(Map<String, dynamic> json) {
         (json['goalIntegrationSecs'] as num?)?.toDouble() ?? 0.0,
     filterProgress: json['filterProgress'] as String?,
     notes: json['notes'] as String?,
-    createdAt: wireTimestamp(json['createdAt']),
-    updatedAt: wireTimestamp(json['updatedAt']),
+    createdAt: requiredDate(json, 'createdAt', 'target'),
+    updatedAt: requiredDate(json, 'updatedAt', 'target'),
     isFavorite: json['isFavorite'] as bool? ?? false,
   );
 }

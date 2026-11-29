@@ -705,8 +705,8 @@ class AnalyticsHandlers implements RouteSource {
     return {
       'id': session.id,
       'name': session.name,
-      'startTime': session.startTime.millisecondsSinceEpoch,
-      'endTime': session.endTime?.millisecondsSinceEpoch,
+      'startTime': session.startTime.toWireTime(),
+      'endTime': session.endTime?.toWireTime(),
       'status': session.status,
       'profileId': session.profileId,
       'targetId': session.targetId,

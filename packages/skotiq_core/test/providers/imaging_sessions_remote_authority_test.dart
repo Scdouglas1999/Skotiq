@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../harness/in_memory_database.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
@@ -31,7 +32,7 @@ void main() {
           {
             'id': 1,
             'name': 'Night 1',
-            'startTime': DateTime(2025, 1, 1).millisecondsSinceEpoch,
+            'startTime': DateTime(2025, 1, 1).toWireTime(),
             'status': 'active',
           },
         ],
@@ -55,14 +56,14 @@ void main() {
           {
             'id': 1,
             'name': 'Night 1',
-            'startTime': DateTime(2025, 1, 1).millisecondsSinceEpoch,
+            'startTime': DateTime(2025, 1, 1).toWireTime(),
             'status': 'completed',
-            'endTime': DateTime(2025, 1, 2).millisecondsSinceEpoch,
+            'endTime': DateTime(2025, 1, 2).toWireTime(),
           },
           {
             'id': 2,
             'name': 'Night 2',
-            'startTime': DateTime(2025, 1, 3).millisecondsSinceEpoch,
+            'startTime': DateTime(2025, 1, 3).toWireTime(),
             'status': 'active',
           },
         ],
