@@ -1,0 +1,180 @@
+> connect
+  connection.connect
+  get CameraXSize
+  get CameraYSize
+  get PixelSizeX
+  get PixelSizeY
+  get MaxBinX
+  get MaxBinY
+  get SensorType
+  get BayerOffsetX
+  get BayerOffsetY
+  get MaxADU
+  get ReadoutModes
+  get Gain
+  get Gains
+  get GainMin
+  get GainMax
+  get Offset
+  get Offsets
+  get OffsetMin
+  get OffsetMax
+  get CanAsymmetricBin
+  get HasShutter
+  get CanSetCCDTemperature
+  get CanAbortExposure
+  get CanStopExposure
+  get ExposureMin
+  get ExposureMax
+  get SensorName
+< ok ()
+> heartbeat
+  connection.heartbeat
+< ok true
+> identity
+< ok Some(DeviceIdentity { model: None, serial_number: None, sensor: Some("64x48@3.76um") })
+> status
+  get CameraState
+  get ImageReady
+  get PercentCompleted
+  get CCDTemperature
+  get CoolerOn
+  get CoolerPower
+  get CanSetCCDTemperature
+  get BinX
+  get BinY
+  get StartX
+  get StartY
+  get NumX
+  get NumY
+  get Gain
+  get Offset
+  get SetCCDTemperature
+< ok CameraStatus { connected: true, state: Idle, sensor_temp: Some(-9.5), cooler_power: Some(35.0), target_temp: Some(0.0), cooler_on: Some(false), gain: Some(100), offset: Some(10), bin_x: 1, bin_y: 1, sensor_width: 64, sensor_height: 48, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, saturation_adu: None, can_cool: true, can_set_gain: true, can_set_offset: true }
+> describe
+  get CameraXSize
+  get CameraYSize
+  get PixelSizeX
+  get PixelSizeY
+  get MaxBinX
+  get MaxBinY
+  get SensorType
+  get BayerOffsetX
+  get BayerOffsetY
+  get MaxADU
+  get ReadoutModes
+  get Gain
+  get Gains
+  get GainMin
+  get GainMax
+  get Offset
+  get Offsets
+  get OffsetMin
+  get OffsetMax
+  get CanAsymmetricBin
+  get HasShutter
+  get CanSetCCDTemperature
+  get CanAbortExposure
+  get CanStopExposure
+  get ExposureMin
+  get ExposureMax
+  get SensorName
+< ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: false, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: true }, sensor: SensorInfo { width: 64, height: 48, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: true, bayer_pattern: Some(Bayer(Rggb)), saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [ReadoutMode { name: "Normal", description: "Normal", index: 0, gain_min: None, gain_max: None, offset_min: None, offset_max: None }, ReadoutMode { name: "Fast", description: "Fast", index: 1, gain_min: None, gain_max: None, offset_min: None, offset_max: None }], cooler_temp_range: None, exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: Some("IMX571") }
+> set_gain 200
+  put Gain 200
+< ok ()
+> set_offset 20
+  put Offset 20
+< ok ()
+> use_readout_mode Fast
+  get ReadoutMode
+  get ReadoutModes
+  put ReadoutMode 1
+< ok Switched
+> set_cooler on -10
+  get CanSetCCDTemperature
+  put SetCCDTemperature -10.0000
+  put CoolerOn true
+< ok ()
+> start light 2 s gain 150 offset 15 bin 2
+  get CameraXSize
+  get CameraYSize
+  get MaxBinX
+  get MaxBinY
+  put BinX 2
+  put BinY 2
+  put StartX 0
+  put StartY 0
+  put NumX 32
+  put NumY 24
+  put Gain 150
+  put Offset 15
+  call StartExposure 2.0000 true
+< ok ()
+> is_exposure_complete
+  get ImageReady
+< ok true
+> read_frame
+  get ImageArray
+  get LastExposureDuration
+  get Gain
+  get Offset
+  get BinX
+  get BinY
+  get CCDTemperature
+  get ReadoutMode
+  get ReadoutModes
+< ok "32x24 bits=16 bayer=Some(Bayer(Rggb)) first=[0, 7, 14] exptime=2 gain=Some(150) offset=Some(15) bin=2x2 temp=Some(-9.5) mode=Some(\"Fast\")"
+> status
+  get CameraState
+  get ImageReady
+  get PercentCompleted
+  get CCDTemperature
+  get CoolerOn
+  get CoolerPower
+  get CanSetCCDTemperature
+  get BinX
+  get BinY
+  get StartX
+  get StartY
+  get NumX
+  get NumY
+  get Gain
+  get Offset
+  get SetCCDTemperature
+< ok CameraStatus { connected: true, state: Idle, sensor_temp: Some(-9.5), cooler_power: Some(35.0), target_temp: Some(-10.0), cooler_on: Some(true), gain: Some(150), offset: Some(15), bin_x: 2, bin_y: 2, sensor_width: 64, sensor_height: 48, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, saturation_adu: None, can_cool: true, can_set_gain: true, can_set_offset: true }
+> start dark 1 s subframe 8,8 16x16
+  get CameraXSize
+  get CameraYSize
+  get MaxBinX
+  get MaxBinY
+  put BinX 1
+  put BinY 1
+  put StartX 8
+  put StartY 8
+  put NumX 16
+  put NumY 16
+  call StartExposure 1.0000 false
+< ok ()
+> stop_exposure
+  call AbortExposure
+< ok ()
+> read_frame
+  get ImageArray
+  get LastExposureDuration
+  get Gain
+  get Offset
+  get BinX
+  get BinY
+  get CCDTemperature
+  get ReadoutMode
+  get ReadoutModes
+< ok "16x16 bits=16 bayer=Some(Bayer(Rggb)) first=[0, 7, 14] exptime=1 gain=Some(150) offset=Some(15) bin=1x1 temp=Some(-9.5) mode=Some(\"Fast\")"
+> set_cooler off
+  get CanSetCCDTemperature
+  put CoolerOn false
+< ok ()
+> disconnect
+  call StopExposure
+  connection.disconnect
+< ok ()

@@ -1,0 +1,261 @@
+> heartbeat
+  get Tracking
+< ok true
+> site_capabilities
+< ok MountSiteCapabilities { can_read_site: true, can_write_site: true, can_read_time: true, can_write_time: true }
+> get_site
+  get SiteLatitude
+  get SiteLongitude
+  get SiteElevation
+< ok MountSite { latitude_deg: 40.0, longitude_deg: -75.0, elevation_m: None }
+> get_time
+  get UTCDate
+< ok MountTimeInfo { utc_unix_seconds: 1794452400, utc_offset_hours: 0.0 }
+> status
+  get RightAscension
+  get Declination
+  get Tracking
+  get Slewing
+  get AtPark
+  get Altitude
+  get Azimuth
+  get SideOfPier
+  get SiderealTime
+  get AtHome
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+  get TrackingRate
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=5.5 dec=22.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+> coordinates
+  get RightAscension
+  get Declination
+< ok (5.5, 22.0)
+> can_set_park
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+< ok false
+> can_find_home
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+< ok false
+> unpark
+  call Unpark
+< err Failed to call method Unpark: the mount is busy
+> set_tracking off
+  put Tracking false
+< ok ()
+> set_tracking_rate lunar
+  put TrackingRate 1
+< err Failed to set property TrackingRate: the mount is busy
+> slew 6.25h +35
+  get RightAscension
+  get Declination
+  get Tracking
+  get Slewing
+  get AtPark
+  get Altitude
+  get Azimuth
+  get SideOfPier
+  get SiderealTime
+  get AtHome
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+  get TrackingRate
+  call SlewToCoordinatesAsync 6.3 35.0
+< ok ()
+> status
+  get RightAscension
+  get Declination
+  get Tracking
+  get Slewing
+  get AtPark
+  get Altitude
+  get Azimuth
+  get SideOfPier
+  get SiderealTime
+  get AtHome
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+  get TrackingRate
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+> abort
+  call AbortSlew
+< err Failed to call method AbortSlew: the mount is busy
+> sync 6.26h +35.05
+  get RightAscension
+  get Declination
+  get Tracking
+  get Slewing
+  get AtPark
+  get Altitude
+  get Azimuth
+  get SideOfPier
+  get SiderealTime
+  get AtHome
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+  get TrackingRate
+  get CanSync
+  call SyncToCoordinates 6.3 35.0
+< ok ()
+> pulse north 60 ms
+  call PulseGuide 0 60
+  get IsPulseGuiding
+< ok ()
+> pulse west 60 ms
+  call PulseGuide 3 60
+  get IsPulseGuiding
+< ok ()
+> move_axis 0 at 1
+  call MoveAxis 0 1.0000
+< err Failed to call method MoveAxis: the mount is busy
+> move_axis 0 at 0
+  call MoveAxis 0 0.0000
+< err Failed to call method MoveAxis: the mount is busy
+> move_axis 1 at -1
+  call MoveAxis 1 -1.0000
+< err Failed to call method MoveAxis: the mount is busy
+> abort
+  call AbortSlew
+< err Failed to call method AbortSlew: the mount is busy
+> slew_alt_az 50 120
+  call SlewToAltAzAsync 120.0000 50.0000
+< err Operation failed: Failed to call method SlewToAltAzAsync: the mount is busy
+> find_home
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+< err Mount ascom:Trace.Telescope cannot find home: its driver does not report a home position
+> set_site
+  put SiteLatitude 41.5000
+  put SiteLongitude -74.2500
+  put SiteElevation 120.0000
+< ok ()
+> set_time
+  put UTCDate date 46332.888889
+< ok ()
+> set_park
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+< err Mount ascom:Trace.Telescope cannot set its park position: its driver does not support it
+> park
+  get CanPark
+< err Failed to park ASCOM mount ascom:Trace.Telescope: SDK error: Failed to check CanPark: Failed to get property CanPark: the mount is busy
+> status
+  get RightAscension
+  get Declination
+  get Tracking
+  get Slewing
+  get AtPark
+  get Altitude
+  get Azimuth
+  get SideOfPier
+  get SiderealTime
+  get AtHome
+  get CanSlew
+  get CanSlewAsync
+  get CanSync
+  get CanSetTracking
+  get CanPark
+  get CanUnpark
+  get CanPulseGuide
+  call CanMoveAxis 0
+  call CanMoveAxis 1
+  get CanSetPark
+  get CanFindHome
+  get AlignmentMode
+  get CanPark
+  get TrackingRate
+< ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
+> disconnect
+  connection.disconnect
+< ok ()
+> status
+< err ASCOM mount not connected

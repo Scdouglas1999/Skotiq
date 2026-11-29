@@ -7,8 +7,11 @@
 
 mod accessory;
 pub mod camera;
+pub(crate) mod com;
 pub mod covercalibrator;
 pub mod dome;
+#[cfg(test)]
+pub(crate) mod fake_com;
 pub mod filterwheel;
 pub mod focuser;
 pub mod mount;
@@ -45,6 +48,24 @@ pub(crate) async fn recv_with_timeout<T, E: From<DeviceOpError>>(
         }
         .into()),
     }
+}
+
+/// Runs a device's command pump on a thread of its own, as the STA worker
+/// would, for a test that has no worker.
+#[cfg(test)]
+pub(crate) fn pump_on_test_thread(make: impl FnOnce() -> sta_worker::DevicePump + Send + 'static) {
+    std::thread::spawn(move || {
+        let mut pump = make();
+        loop {
+            match pump() {
+                sta_worker::PumpOutcome::DidWork => {}
+                sta_worker::PumpOutcome::Idle => {
+                    std::thread::sleep(std::time::Duration::from_millis(1))
+                }
+                sta_worker::PumpOutcome::Finished => break,
+            }
+        }
+    });
 }
 
 /// [`ascom_error`] for a failure inside `what` ("Failed to set cooler").

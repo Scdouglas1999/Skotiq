@@ -12,9 +12,9 @@
 //! (alignment mode unknown ⇒ "not safely classifiable as equatorial").
 //! Hard connection errors are still propagated through the worker channel
 //! to the caller as Err(String).
-use crate::ascom_wrapper::sta_worker::{register_device, PumpOutcome};
+use crate::ascom_wrapper::com::{Com, MountCom};
+use crate::ascom_wrapper::sta_worker::{register_device, DevicePump, PumpOutcome};
 use crate::timeout_ops::Timeouts;
-use skotiq_ascom::AscomMount;
 use skotiq_device::{DeviceDriver, DriverError, GuideDirection, MountDriver, TrackingRate, Vendor};
 use std::fmt::Debug;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -141,464 +141,20 @@ impl AscomMountWrapper {
     }
 
     pub fn new(prog_id: String) -> Result<Self, String> {
-        let (tx, mut rx) = mpsc::channel::<AscomMountCommand>(32);
+        let (tx, rx) = mpsc::channel::<AscomMountCommand>(32);
         let prog_id_clone = prog_id.clone();
 
         // Build the COM object and its command pump on the process-wide STA
         // apartment. The pump is polled once per worker-loop iteration.
         register_device(move || {
-            let mut mount: Option<AscomMount> = None;
-
-            // Try to create the mount object immediately
-            match AscomMount::new(&prog_id_clone) {
-                Ok(m) => mount = Some(m),
-                Err(e) => tracing::error!("Failed to create ASCOM mount {}: {}", prog_id_clone, e),
-            }
-
-            Ok(Box::new(move || {
-                use tokio::sync::mpsc::error::TryRecvError;
-                let cmd = match rx.try_recv() {
-                    Ok(cmd) => cmd,
-                    Err(TryRecvError::Empty) => return PumpOutcome::Idle,
-                    Err(TryRecvError::Disconnected) => {
-                        // Why: COM teardown ordering — release the typed
-                        // `AscomMount` (which holds an IDispatch) on the STA
-                        // worker thread that owns the apartment. The Drop on
-                        // `AscomDeviceConnection` is intentionally a no-op so
-                        // this is the only correct place to issue the final
-                        // disconnect. The apartment itself persists for the
-                        // process lifetime, so it is NOT uninitialized here.
-                        if let Some(mut m) = mount.take() {
-                            if let Err(e) = m.disconnect() {
-                                tracing::warn!(
-                                    "ASCOM mount STA-worker shutdown disconnect failed: {}",
-                                    e
-                                );
-                            }
-                            drop(m);
-                        }
-                        return PumpOutcome::Finished;
-                    }
-                };
-                if cmd.is_abandoned_motion() {
-                    tracing::warn!(
-                        "ASCOM mount {}: dropping a motion command its caller gave up on",
-                        prog_id_clone
-                    );
-                    return PumpOutcome::DidWork;
+            let mount = match Com::open(&prog_id_clone) {
+                Ok(com) => Some(MountCom::over(com)),
+                Err(e) => {
+                    tracing::error!("Failed to create ASCOM mount {}: {}", prog_id_clone, e);
+                    None
                 }
-                match cmd {
-                    AscomMountCommand::Connect(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.connect().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::Disconnect(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.disconnect().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SlewToCoordinates(ra, dec, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(
-                                m.slew_to_coordinates_async(ra, dec)
-                                    .map_err(super::ascom_error),
-                            );
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SyncToCoordinates(ra, dec, reply) => {
-                        if let Some(m) = &mut mount {
-                            match m.can_sync() {
-                                Ok(true) => {
-                                    let _ = reply.send(
-                                        m.sync_to_coordinates(ra, dec).map_err(super::ascom_error),
-                                    );
-                                }
-                                Ok(false) => {
-                                    let _ = reply.send(Err(DriverError::NotSupported));
-                                }
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to check CanSync: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::Park(reply) => {
-                        if let Some(m) = &mut mount {
-                            match m.can_park() {
-                                Ok(true) => {
-                                    let _ = reply.send(m.park().map_err(super::ascom_error));
-                                }
-                                Ok(false) => {
-                                    let _ = reply.send(Err(DriverError::NotSupported));
-                                }
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to check CanPark: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::Unpark(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.unpark().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetCoordinates(reply) => {
-                        if let Some(m) = &mut mount {
-                            let ra_res = m.right_ascension();
-                            let dec_res = m.declination();
-                            match (ra_res, dec_res) {
-                                (Ok(ra), Ok(dec)) => {
-                                    let _ = reply.send(Ok((ra, dec)));
-                                }
-                                (Err(e), _) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to get RA: {}",
-                                        e
-                                    ))));
-                                }
-                                (_, Err(e)) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to get DEC: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::IsSlewing(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.slewing().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::IsParked(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.at_park().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::CanPark(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.can_park().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetCapabilities(reply) => {
-                        if let Some(m) = &mount {
-                            // Query the ASCOM batch capabilities method
-                            let ascom_caps = m.get_capabilities();
-                            let caps = AscomMountCapabilities {
-                                can_slew: ascom_caps.can_slew.unwrap_or(false),
-                                can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
-                                can_sync: ascom_caps.can_sync.unwrap_or(false),
-                                can_park: ascom_caps.can_park.unwrap_or(false),
-                                can_unpark: ascom_caps.can_unpark.unwrap_or(false),
-                                can_set_park: m.can_set_park().unwrap_or(false),
-                                can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
-                                can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
-                                can_find_home: m.can_find_home().unwrap_or(false),
-                                can_move_axis_primary: ascom_caps
-                                    .can_move_axis_primary
-                                    .unwrap_or(false),
-                                can_move_axis_secondary: ascom_caps
-                                    .can_move_axis_secondary
-                                    .unwrap_or(false),
-                                is_equatorial: m.alignment_mode().is_ok_and(|mode| {
-                                    skotiq_device::ascom::AlignmentMode::from(mode).is_equatorial()
-                                }),
-                            };
-                            let _ = reply.send(Ok(caps));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::AbortSlew(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.abort_slew().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SetTracking(enabled, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.set_tracking(enabled).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetTracking(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.tracking().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::PulseGuide(dir, duration, reply) => {
-                        if let Some(m) = &mut mount {
-                            // Map GuideDirection to ASCOM direction (0=N, 1=S, 2=E, 3=W)
-                            let d = match dir {
-                                GuideDirection::North => 0,
-                                GuideDirection::South => 1,
-                                GuideDirection::East => 2,
-                                GuideDirection::West => 3,
-                            };
-                            let _ =
-                                reply.send(m.pulse_guide(d, duration).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetSideOfPier(reply) => {
-                        if let Some(m) = &mut mount {
-                            match m.side_of_pier() {
-                                Ok(0) => {
-                                    let _ = reply.send(Ok(skotiq_device::PierSide::East));
-                                }
-                                Ok(1) => {
-                                    let _ = reply.send(Ok(skotiq_device::PierSide::West));
-                                }
-                                Ok(_) => {
-                                    let _ = reply.send(Ok(skotiq_device::PierSide::Unknown));
-                                }
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(e.to_string())));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetAltAz(reply) => {
-                        if let Some(m) = &mut mount {
-                            let alt_res = m.altitude();
-                            let az_res = m.azimuth();
-                            match (alt_res, az_res) {
-                                (Ok(alt), Ok(az)) => {
-                                    let _ = reply.send(Ok((alt, az)));
-                                }
-                                (Err(e), _) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to get Alt: {}",
-                                        e
-                                    ))));
-                                }
-                                (_, Err(e)) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to get Az: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetSiderealTime(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.sidereal_time().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SetTrackingRate(rate, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ =
-                                reply.send(m.set_tracking_rate(rate).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetTrackingRate(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.tracking_rate().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::MoveAxis(axis, rate, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.move_axis(axis, rate).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SlewToAltAz(alt, az, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply
-                                .send(m.slew_to_alt_az_async(alt, az).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetSite(reply) => {
-                        if let Some(m) = &mut mount {
-                            let site = m.site_latitude().and_then(|lat| {
-                                m.site_longitude().map(|lon| {
-                                    // Elevation is optional in ASCOM: absent is
-                                    // reported as None rather than as sea level.
-                                    (lat, lon, m.site_elevation().ok())
-                                })
-                            });
-                            let _ = reply.send(site.map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SetSite(lat, lon, elevation, reply) => {
-                        if let Some(m) = &mut mount {
-                            let result = m.set_site_latitude(lat).and_then(|_| {
-                                m.set_site_longitude(lon).map(|_| {
-                                    // A driver that refuses elevation must not
-                                    // undo the lat/lon that already landed.
-                                    if let Some(value) = elevation {
-                                        if let Err(e) = m.set_site_elevation(value) {
-                                            tracing::warn!(
-                                                "ASCOM mount took lat/lon but refused elevation: {}",
-                                                e
-                                            );
-                                        }
-                                    }
-                                })
-                            });
-                            let _ = reply.send(result.map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetUtcDate(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.utc_date().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::IsPulseGuiding(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.is_pulse_guiding().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::GetEquatorialSystem(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.equatorial_system().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SetUtcDate(value, reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.set_utc_date(value).map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::FindHome(reply) => {
-                        if let Some(m) = &mut mount {
-                            match m.can_find_home() {
-                                Ok(true) => {
-                                    let _ = reply.send(m.find_home().map_err(super::ascom_error));
-                                }
-                                Ok(false) => {
-                                    let _ = reply.send(Err(DriverError::NotSupported));
-                                }
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to check CanFindHome: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::AtHome(reply) => {
-                        if let Some(m) = &mut mount {
-                            let _ = reply.send(m.at_home().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                    AscomMountCommand::SetPark(reply) => {
-                        if let Some(m) = &mut mount {
-                            match m.can_set_park() {
-                                Ok(true) => {
-                                    let _ = reply.send(m.set_park().map_err(super::ascom_error));
-                                }
-                                Ok(false) => {
-                                    let _ = reply.send(Err(DriverError::NotSupported));
-                                }
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to check CanSetPark: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Mount not created".to_string())));
-                        }
-                    }
-                }
-                PumpOutcome::DidWork
-            })
-                as crate::ascom_wrapper::sta_worker::DevicePump)
+            };
+            Ok(Self::pump(prog_id_clone, mount, rx))
         })?;
 
         Ok(Self {
@@ -606,6 +162,455 @@ impl AscomMountWrapper {
             name: prog_id,
             sender: tx,
             connected: std::sync::atomic::AtomicBool::new(false),
+        })
+    }
+
+    /// The worker side: answers each queued command with the driver's calls.
+    fn pump(
+        prog_id_clone: String,
+        mut mount: Option<MountCom>,
+        mut rx: mpsc::Receiver<AscomMountCommand>,
+    ) -> DevicePump {
+        Box::new(move || {
+            use tokio::sync::mpsc::error::TryRecvError;
+            let cmd = match rx.try_recv() {
+                Ok(cmd) => cmd,
+                Err(TryRecvError::Empty) => return PumpOutcome::Idle,
+                Err(TryRecvError::Disconnected) => {
+                    // Why: COM teardown ordering — release the typed
+                    // `AscomMount` (which holds an IDispatch) on the STA
+                    // worker thread that owns the apartment. The Drop on
+                    // `AscomDeviceConnection` is intentionally a no-op so
+                    // this is the only correct place to issue the final
+                    // disconnect. The apartment itself persists for the
+                    // process lifetime, so it is NOT uninitialized here.
+                    if let Some(mut m) = mount.take() {
+                        if let Err(e) = m.disconnect() {
+                            tracing::warn!(
+                                "ASCOM mount STA-worker shutdown disconnect failed: {}",
+                                e
+                            );
+                        }
+                        drop(m);
+                    }
+                    return PumpOutcome::Finished;
+                }
+            };
+            if cmd.is_abandoned_motion() {
+                tracing::warn!(
+                    "ASCOM mount {}: dropping a motion command its caller gave up on",
+                    prog_id_clone
+                );
+                return PumpOutcome::DidWork;
+            }
+            match cmd {
+                AscomMountCommand::Connect(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.connect().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::Disconnect(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.disconnect().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SlewToCoordinates(ra, dec, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(
+                            m.slew_to_coordinates_async(ra, dec)
+                                .map_err(super::ascom_error),
+                        );
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SyncToCoordinates(ra, dec, reply) => {
+                    if let Some(m) = &mut mount {
+                        match m.can_sync() {
+                            Ok(true) => {
+                                let _ = reply.send(
+                                    m.sync_to_coordinates(ra, dec).map_err(super::ascom_error),
+                                );
+                            }
+                            Ok(false) => {
+                                let _ = reply.send(Err(DriverError::NotSupported));
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to check CanSync: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::Park(reply) => {
+                    if let Some(m) = &mut mount {
+                        match m.can_park() {
+                            Ok(true) => {
+                                let _ = reply.send(m.park().map_err(super::ascom_error));
+                            }
+                            Ok(false) => {
+                                let _ = reply.send(Err(DriverError::NotSupported));
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to check CanPark: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::Unpark(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.unpark().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetCoordinates(reply) => {
+                    if let Some(m) = &mut mount {
+                        let ra_res = m.right_ascension();
+                        let dec_res = m.declination();
+                        match (ra_res, dec_res) {
+                            (Ok(ra), Ok(dec)) => {
+                                let _ = reply.send(Ok((ra, dec)));
+                            }
+                            (Err(e), _) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to get RA: {}",
+                                    e
+                                ))));
+                            }
+                            (_, Err(e)) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to get DEC: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::IsSlewing(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.slewing().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::IsParked(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.at_park().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::CanPark(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.can_park().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetCapabilities(reply) => {
+                    if let Some(m) = &mount {
+                        // Query the ASCOM batch capabilities method
+                        let ascom_caps = m.get_capabilities();
+                        let caps = AscomMountCapabilities {
+                            can_slew: ascom_caps.can_slew.unwrap_or(false),
+                            can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
+                            can_sync: ascom_caps.can_sync.unwrap_or(false),
+                            can_park: ascom_caps.can_park.unwrap_or(false),
+                            can_unpark: ascom_caps.can_unpark.unwrap_or(false),
+                            can_set_park: m.can_set_park().unwrap_or(false),
+                            can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
+                            can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
+                            can_find_home: m.can_find_home().unwrap_or(false),
+                            can_move_axis_primary: ascom_caps
+                                .can_move_axis_primary
+                                .unwrap_or(false),
+                            can_move_axis_secondary: ascom_caps
+                                .can_move_axis_secondary
+                                .unwrap_or(false),
+                            is_equatorial: m.alignment_mode().is_ok_and(|mode| {
+                                skotiq_device::ascom::AlignmentMode::from(mode).is_equatorial()
+                            }),
+                        };
+                        let _ = reply.send(Ok(caps));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::AbortSlew(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.abort_slew().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SetTracking(enabled, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.set_tracking(enabled).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetTracking(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.tracking().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::PulseGuide(dir, duration, reply) => {
+                    if let Some(m) = &mut mount {
+                        // Map GuideDirection to ASCOM direction (0=N, 1=S, 2=E, 3=W)
+                        let d = match dir {
+                            GuideDirection::North => 0,
+                            GuideDirection::South => 1,
+                            GuideDirection::East => 2,
+                            GuideDirection::West => 3,
+                        };
+                        let _ = reply.send(m.pulse_guide(d, duration).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetSideOfPier(reply) => {
+                    if let Some(m) = &mut mount {
+                        match m.side_of_pier() {
+                            Ok(0) => {
+                                let _ = reply.send(Ok(skotiq_device::PierSide::East));
+                            }
+                            Ok(1) => {
+                                let _ = reply.send(Ok(skotiq_device::PierSide::West));
+                            }
+                            Ok(_) => {
+                                let _ = reply.send(Ok(skotiq_device::PierSide::Unknown));
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(DriverError::SdkError(e.to_string())));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetAltAz(reply) => {
+                    if let Some(m) = &mut mount {
+                        let alt_res = m.altitude();
+                        let az_res = m.azimuth();
+                        match (alt_res, az_res) {
+                            (Ok(alt), Ok(az)) => {
+                                let _ = reply.send(Ok((alt, az)));
+                            }
+                            (Err(e), _) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to get Alt: {}",
+                                    e
+                                ))));
+                            }
+                            (_, Err(e)) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to get Az: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetSiderealTime(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.sidereal_time().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SetTrackingRate(rate, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.set_tracking_rate(rate).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetTrackingRate(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.tracking_rate().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::MoveAxis(axis, rate, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.move_axis(axis, rate).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SlewToAltAz(alt, az, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ =
+                            reply.send(m.slew_to_alt_az_async(alt, az).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetSite(reply) => {
+                    if let Some(m) = &mut mount {
+                        let site = m.site_latitude().and_then(|lat| {
+                            m.site_longitude().map(|lon| {
+                                // Elevation is optional in ASCOM: absent is
+                                // reported as None rather than as sea level.
+                                (lat, lon, m.site_elevation().ok())
+                            })
+                        });
+                        let _ = reply.send(site.map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SetSite(lat, lon, elevation, reply) => {
+                    if let Some(m) = &mut mount {
+                        let result = m.set_site_latitude(lat).and_then(|_| {
+                            m.set_site_longitude(lon).map(|_| {
+                                // A driver that refuses elevation must not
+                                // undo the lat/lon that already landed.
+                                if let Some(value) = elevation {
+                                    if let Err(e) = m.set_site_elevation(value) {
+                                        tracing::warn!(
+                                            "ASCOM mount took lat/lon but refused elevation: {}",
+                                            e
+                                        );
+                                    }
+                                }
+                            })
+                        });
+                        let _ = reply.send(result.map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetUtcDate(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.utc_date().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::IsPulseGuiding(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.is_pulse_guiding().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::GetEquatorialSystem(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.equatorial_system().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SetUtcDate(value, reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.set_utc_date(value).map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::FindHome(reply) => {
+                    if let Some(m) = &mut mount {
+                        match m.can_find_home() {
+                            Ok(true) => {
+                                let _ = reply.send(m.find_home().map_err(super::ascom_error));
+                            }
+                            Ok(false) => {
+                                let _ = reply.send(Err(DriverError::NotSupported));
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to check CanFindHome: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::AtHome(reply) => {
+                    if let Some(m) = &mut mount {
+                        let _ = reply.send(m.at_home().map_err(super::ascom_error));
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+                AscomMountCommand::SetPark(reply) => {
+                    if let Some(m) = &mut mount {
+                        match m.can_set_park() {
+                            Ok(true) => {
+                                let _ = reply.send(m.set_park().map_err(super::ascom_error));
+                            }
+                            Ok(false) => {
+                                let _ = reply.send(Err(DriverError::NotSupported));
+                            }
+                            Err(e) => {
+                                let _ = reply.send(Err(DriverError::SdkError(format!(
+                                    "Failed to check CanSetPark: {}",
+                                    e
+                                ))));
+                            }
+                        }
+                    } else {
+                        let _ =
+                            reply.send(Err(DriverError::SdkError("Mount not created".to_string())));
+                    }
+                }
+            }
+            PumpOutcome::DidWork
         })
     }
 
@@ -1016,168 +1021,18 @@ pub(crate) mod test_support {
         }
     }
 
-    /// A connected wrapper whose worker answers every command, keeps the
-    /// state the commands change (tracking, parked, position, tracking rate)
-    /// and hands each command's name and arguments to `saw` before answering.
-    /// The mount starts parked, not tracking, at RA 5.5 h / Dec 22 degrees.
+    /// A connected wrapper whose worker is the real one, over the scripted
+    /// telescope of `fake_com::telescope`. Each COM call the worker makes is
+    /// handed to `saw` as one line.
     pub fn build_recording_mount_wrapper(
+        refuse: &'static [&'static str],
         saw: impl Fn(String) + Send + 'static,
     ) -> AscomMountWrapper {
-        let (tx, mut rx) = mpsc::channel(8);
-        let _handle = thread::spawn(move || {
-            let (mut tracking, mut parked, mut rate) = (false, true, 0);
-            let mut position = (5.5, 22.0);
-            while let Some(cmd) = crate::ascom_wrapper::pump_blocking_recv(&mut rx) {
-                use AscomMountCommand::*;
-                match cmd {
-                    Connect(reply) => {
-                        saw("Connect".into());
-                        let _ = reply.send(Ok(()));
-                    }
-                    Disconnect(reply) => {
-                        saw("Disconnect".into());
-                        let _ = reply.send(Ok(()));
-                    }
-                    SlewToCoordinates(ra, dec, reply) => {
-                        saw(format!("SlewToCoordinates {ra:.1} {dec:.1}"));
-                        position = (ra, dec);
-                        let _ = reply.send(Ok(()));
-                    }
-                    SyncToCoordinates(ra, dec, reply) => {
-                        saw(format!("SyncToCoordinates {ra:.1} {dec:.1}"));
-                        position = (ra, dec);
-                        let _ = reply.send(Ok(()));
-                    }
-                    Park(reply) => {
-                        saw("Park".into());
-                        parked = true;
-                        tracking = false;
-                        let _ = reply.send(Ok(()));
-                    }
-                    Unpark(reply) => {
-                        saw("Unpark".into());
-                        parked = false;
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetCoordinates(reply) => {
-                        saw("GetCoordinates".into());
-                        let _ = reply.send(Ok(position));
-                    }
-                    IsSlewing(reply) => {
-                        saw("IsSlewing".into());
-                        let _ = reply.send(Ok(false));
-                    }
-                    IsParked(reply) => {
-                        saw("IsParked".into());
-                        let _ = reply.send(Ok(parked));
-                    }
-                    CanPark(reply) => {
-                        saw("CanPark".into());
-                        let _ = reply.send(Ok(true));
-                    }
-                    GetCapabilities(reply) => {
-                        saw("GetCapabilities".into());
-                        let _ = reply.send(Ok(AscomMountCapabilities {
-                            can_slew: true,
-                            can_slew_async: true,
-                            can_sync: true,
-                            can_park: true,
-                            can_unpark: true,
-                            can_set_park: true,
-                            can_pulse_guide: true,
-                            can_set_tracking: true,
-                            can_find_home: true,
-                            can_move_axis_primary: true,
-                            can_move_axis_secondary: true,
-                            is_equatorial: true,
-                        }));
-                    }
-                    AbortSlew(reply) => {
-                        saw("AbortSlew".into());
-                        let _ = reply.send(Ok(()));
-                    }
-                    SetTracking(on, reply) => {
-                        saw(format!("SetTracking {on}"));
-                        tracking = on;
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetTracking(reply) => {
-                        saw("GetTracking".into());
-                        let _ = reply.send(Ok(tracking));
-                    }
-                    PulseGuide(direction, ms, reply) => {
-                        saw(format!("PulseGuide {direction:?} {ms}"));
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetSideOfPier(reply) => {
-                        saw("GetSideOfPier".into());
-                        let _ = reply.send(Ok(skotiq_device::PierSide::East));
-                    }
-                    GetAltAz(reply) => {
-                        saw("GetAltAz".into());
-                        let _ = reply.send(Ok((45.0, 180.0)));
-                    }
-                    GetSiderealTime(reply) => {
-                        saw("GetSiderealTime".into());
-                        let _ = reply.send(Ok(5.0));
-                    }
-                    SetTrackingRate(value, reply) => {
-                        saw(format!("SetTrackingRate {value}"));
-                        rate = value;
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetTrackingRate(reply) => {
-                        saw("GetTrackingRate".into());
-                        let _ = reply.send(Ok(rate));
-                    }
-                    MoveAxis(axis, speed, reply) => {
-                        saw(format!("MoveAxis {axis} {speed}"));
-                        let _ = reply.send(Ok(()));
-                    }
-                    SlewToAltAz(alt, az, reply) => {
-                        saw(format!("SlewToAltAz {alt:.4} {az:.4}"));
-                        let _ = reply.send(Ok(()));
-                    }
-                    FindHome(reply) => {
-                        saw("FindHome".into());
-                        let _ = reply.send(Ok(()));
-                    }
-                    AtHome(reply) => {
-                        saw("AtHome".into());
-                        let _ = reply.send(Ok(false));
-                    }
-                    SetPark(reply) => {
-                        saw("SetPark".into());
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetSite(reply) => {
-                        saw("GetSite".into());
-                        let _ = reply.send(Ok((40.0, -75.0, Some(100.0))));
-                    }
-                    SetSite(latitude, longitude, elevation, reply) => {
-                        saw(format!(
-                            "SetSite {latitude:.4} {longitude:.4} {elevation:?}"
-                        ));
-                        let _ = reply.send(Ok(()));
-                    }
-                    GetUtcDate(reply) => {
-                        saw("GetUtcDate".into());
-                        let _ = reply.send(Ok(46338.125));
-                    }
-                    GetEquatorialSystem(reply) => {
-                        saw("GetEquatorialSystem".into());
-                        let _ = reply.send(Ok(1));
-                    }
-                    IsPulseGuiding(reply) => {
-                        saw("IsPulseGuiding".into());
-                        let _ = reply.send(Ok(false));
-                    }
-                    SetUtcDate(days, reply) => {
-                        saw(format!("SetUtcDate {days:.6}"));
-                        let _ = reply.send(Ok(()));
-                    }
-                }
-            }
+        use crate::ascom_wrapper::fake_com::{telescope, Scripted};
+        let (tx, rx) = mpsc::channel(32);
+        crate::ascom_wrapper::pump_on_test_thread(move || {
+            let mount = MountCom::over(Scripted::com(telescope(refuse), saw));
+            AscomMountWrapper::pump("test-mount".to_string(), Some(mount), rx)
         });
 
         AscomMountWrapper {

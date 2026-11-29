@@ -628,24 +628,60 @@ async fn a_vendor_mount_is_sent_the_recorded_calls() {
     );
 }
 
-/// The ASCOM COM path: the commands the wrapper queues for the STA worker.
+/// The ASCOM COM path: every COM call the STA worker makes of the driver.
 #[cfg(windows)]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_ascom_mount_is_sent_the_recorded_commands() {
+async fn ascom_trace(refuse: &'static [&'static str]) -> Trace {
     let trace: Trace = Default::default();
     let manager = build_device_manager();
     let id = "ascom:Trace.Telescope";
     register_mount(&manager, id, DriverType::Ascom).await;
     let recorder = Arc::clone(&trace);
-    let wrapper =
-        crate::ascom_wrapper::mount::test_support::build_recording_mount_wrapper(move |command| {
-            push(&recorder, format!("  {command}"))
-        });
+    let wrapper = crate::ascom_wrapper::mount::test_support::build_recording_mount_wrapper(
+        refuse,
+        move |command| push(&recorder, format!("  {command}")),
+    );
     install_ascom_mount(&manager, id, wrapper).await;
     drive(&manager, id, DriverType::Ascom, &trace).await;
+    trace
+}
+
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ascom_mount_is_sent_the_recorded_commands() {
+    let trace = ascom_trace(&[]).await;
     check(
         "mount_trace_ascom.txt",
         include_str!("golden/mount_trace_ascom.txt"),
+        &trace,
+    );
+}
+
+/// The same script against a mount that refuses the optional reads and some
+/// commands: what each operation then answers, in the operator's words.
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refusing_ascom_mount_answers_in_the_recorded_words() {
+    let trace = ascom_trace(&[
+        "get:CanPark",
+        "get:CanFindHome",
+        "get:CanSetPark",
+        "get:AlignmentMode",
+        "get:Altitude",
+        "get:SideOfPier",
+        "get:TrackingRate",
+        "get:SiteElevation",
+        "get:IsPulseGuiding",
+        "put:SiteElevation",
+        "put:TrackingRate",
+        "MoveAxis",
+        "SlewToAltAzAsync",
+        "AbortSlew",
+        "Unpark",
+    ])
+    .await;
+    check(
+        "mount_trace_ascom_refusing.txt",
+        include_str!("golden/mount_trace_ascom_refusing.txt"),
         &trace,
     );
 }
