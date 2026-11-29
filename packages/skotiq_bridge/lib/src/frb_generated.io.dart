@@ -7956,8 +7956,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.severity = cst_encode_event_severity(apiObj.severity);
     wireObj.category = cst_encode_event_category(apiObj.category);
     cst_api_fill_to_wire_event_payload(apiObj.payload, wireObj.payload);
-    wireObj.caused_by = cst_encode_opt_box_autoadd_u_64(apiObj.causedBy);
-    wireObj.correlation_id = cst_encode_opt_String(apiObj.correlationId);
     wireObj.device_id = cst_encode_opt_String(apiObj.deviceId);
   }
 
@@ -13505,18 +13503,6 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__discovery__api_invalidate_discovery_cache(int port_) {
-    return _wire__crate__api__discovery__api_invalidate_discovery_cache(port_);
-  }
-
-  late final _wire__crate__api__discovery__api_invalidate_discovery_cachePtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__discovery__api_invalidate_discovery_cache',
-      );
-  late final _wire__crate__api__discovery__api_invalidate_discovery_cache =
-      _wire__crate__api__discovery__api_invalidate_discovery_cachePtr
-          .asFunction<void Function(int)>();
-
   WireSyncRust2DartDco
   wire__crate__api__diagnostics__api_is_qhy_discovery_enabled() {
     return _wire__crate__api__diagnostics__api_is_qhy_discovery_enabled();
@@ -15799,25 +15785,6 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
-
-  void
-  wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode(
-    int port_,
-    bool enabled,
-  ) {
-    return _wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode(
-      port_,
-      enabled,
-    );
-  }
-
-  late final _wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_modePtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Bool)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode',
-      );
-  late final _wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_mode =
-      _wire__crate__api__sequencer__runtime_config__api_sequencer_set_simulation_modePtr
-          .asFunction<void Function(int, bool)>();
 
   void
   wire__crate__api__sequencer__runtime_config__api_sequencer_set_weather_operator_clear(
@@ -24223,10 +24190,6 @@ final class wire_cst_skotiq_event extends ffi.Struct {
   external int category;
 
   external wire_cst_event_payload payload;
-
-  external ffi.Pointer<ffi.Uint64> caused_by;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> correlation_id;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id;
 }

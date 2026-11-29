@@ -1,6 +1,5 @@
 use crate::api::imaging::CapturedImageResult;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::{PolarAlignmentEvent, PolarAlignmentImageEvent, PolarAlignmentStatus};
 use crate::state::get_state;
@@ -19,7 +18,7 @@ pub(crate) fn emit_polar_stop_refused(reason: &str, phase: &str, error: &str) {
          be slewing — stop it from the mount controls before starting another run."
     );
     tracing::error!("Polar alignment: {} (phase={})", status, phase);
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Warning,
         EventCategory::PolarAlignment,
         EventPayload::PolarAlignmentStatus(PolarAlignmentStatus {
@@ -38,7 +37,7 @@ pub(crate) fn emit_polar_status(status: &str, phase: &str, point: i32) {
         phase,
         point
     );
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::PolarAlignment,
         EventPayload::PolarAlignmentStatus(PolarAlignmentStatus {
@@ -59,7 +58,7 @@ pub(crate) fn emit_polar_error(
     tgt_ra: f64,
     tgt_dec: f64,
 ) {
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::PolarAlignment,
         EventPayload::PolarAlignment(PolarAlignmentEvent {
@@ -120,7 +119,7 @@ pub(crate) fn emit_polar_image(
         solved_ra.is_some()
     );
 
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::PolarAlignment,
         EventPayload::PolarAlignmentImage(PolarAlignmentImageEvent {

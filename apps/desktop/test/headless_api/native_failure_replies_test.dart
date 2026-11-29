@@ -270,9 +270,6 @@ Future<Response> _start(Object failure) {
   when(
     () => host.sequencerStart(),
   ).thenAnswer((_) => sequencer.sequencerStart());
-  when(
-    () => sequencer.sequencerSetSimulationMode(any()),
-  ).thenAnswer((_) async {});
   when(() => sequencer.sequencerApplyRunConfig(any())).thenAnswer((_) async {});
   when(
     () => sequencer.sequencerSetDevices(

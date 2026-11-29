@@ -75,8 +75,7 @@ With **no** drivers or devices connected, confirm Skotiq degrades honestly:
       devices.
 - [ ] Attempting to connect a non-present device returns an **explicit error**,
       not a silent no-op or fake "connected" state.
-- [ ] Simulator paths are only reachable when explicitly enabled; production
-      builds reject `sequencer/simulation` with `simulation_mode_unavailable`.
+- [ ] Simulator paths are only reachable when explicitly enabled.
 - [ ] Safety-critical unknowns (no weather source) **fail closed** — the run
       gates/pauses rather than imaging blind.
 

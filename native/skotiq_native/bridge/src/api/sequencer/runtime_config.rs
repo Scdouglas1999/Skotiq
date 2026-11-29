@@ -1,31 +1,5 @@
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
-use crate::unified_device_ops::create_unified_device_ops;
-
-/// Set simulation mode (use mock devices instead of real hardware)
-pub async fn api_sequencer_set_simulation_mode(enabled: bool) -> Result<(), SkotiqError> {
-    tracing::info!("Setting sequencer simulation mode: {}", enabled);
-    let mut executor = skotiq_sequencer::get_executor().write().await;
-
-    // Production/release artifacts must not execute simulated hardware paths.
-    if enabled && !cfg!(debug_assertions) {
-        return Err(SkotiqError::NotSupported {
-            device_id: "sequencer".to_string(),
-            operation: "set_simulation_mode(true)".to_string(),
-        });
-    }
-
-    if enabled {
-        // Use NullDeviceOps for simulation
-        executor.set_device_ops(std::sync::Arc::new(skotiq_sequencer::NullDeviceOps));
-    } else {
-        // Use UnifiedDeviceOps which routes through DeviceManager for real hardware
-        let ops = create_unified_device_ops();
-        executor.set_device_ops(ops);
-    }
-
-    Ok(())
-}
 
 /// Set connected devices for the sequencer
 pub async fn api_sequencer_set_devices(
@@ -272,13 +246,7 @@ pub async fn api_sequencer_update_sky_brightness(mag: Option<f64>) -> Result<(),
     Ok(())
 }
 
-// Recovery mode — FRB-exposed control surface
-//
-// added these to `bridge/src/sequencer_api.rs` but that module
-// is OUTSIDE `crate::api`, which is FRB's scan root (see
-// `flutter_rust_bridge.yaml > rust_input`). The functions never crossed the
-// FRB boundary, so the Dart side fell back to `dynamic` dispatch with
-// `NoSuchMethodError` placeholders. Re-homing them here closes that gap.
+// Recovery mode
 
 /// Operator pressed "Try Now" on the Run Dashboard banner — punch through
 /// the wait timer and force the next recovery attempt immediately. No-op

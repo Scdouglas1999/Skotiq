@@ -166,9 +166,6 @@ void main() {
 
       when(() => sequencer.sequencerLoadJson(any())).thenAnswer((_) async {});
       when(
-        () => sequencer.sequencerSetSimulationMode(any()),
-      ).thenAnswer((_) async {});
-      when(
         () => sequencer.sequencerApplyRunConfig(any()),
       ).thenAnswer((_) async {});
       when(
@@ -493,9 +490,6 @@ void main() {
       devices = _MockDeviceBackend();
       when(() => sequencer.sequencerLoadJson(any())).thenAnswer((_) async {});
       when(
-        () => sequencer.sequencerSetSimulationMode(any()),
-      ).thenAnswer((_) async {});
-      when(
         () => sequencer.sequencerApplyRunConfig(any()),
       ).thenAnswer((_) async {});
       when(
@@ -639,9 +633,6 @@ void main() {
       devices = _MockDeviceBackend();
       when(() => sequencer.sequencerLoadJson(any())).thenAnswer((_) async {});
       when(
-        () => sequencer.sequencerSetSimulationMode(any()),
-      ).thenAnswer((_) async {});
-      when(
         () => sequencer.sequencerApplyRunConfig(any()),
       ).thenAnswer((_) async {});
       when(
@@ -779,9 +770,6 @@ void main() {
       when(() => sequencer.sequencerLoadJson(any())).thenAnswer((_) async {});
       when(
         () => sequencer.sequencerSetSavePath(any()),
-      ).thenAnswer((_) async {});
-      when(
-        () => sequencer.sequencerSetSimulationMode(any()),
       ).thenAnswer((_) async {});
       when(
         () => sequencer.sequencerApplyRunConfig(any()),

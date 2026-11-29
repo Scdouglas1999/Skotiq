@@ -1,6 +1,5 @@
 use super::UnifiedDeviceOps;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::PolarAlignmentEvent;
 use crate::event::system::SystemEvent;
@@ -30,7 +29,7 @@ impl OperatorNotifyOps for UnifiedDeviceOps {
             _ => EventSeverity::Info,
         };
 
-        self.app_state.publish_event(create_event_auto_id(
+        self.app_state.publish_event(SkotiqEvent::new(
             severity,
             EventCategory::System,
             EventPayload::System(SystemEvent::Notification {
@@ -61,7 +60,7 @@ impl OperatorNotifyOps for UnifiedDeviceOps {
             target_dec: result.target_dec,
         };
 
-        self.app_state.publish_event(create_event_auto_id(
+        self.app_state.publish_event(SkotiqEvent::new(
             EventSeverity::Info,
             EventCategory::PolarAlignment,
             EventPayload::PolarAlignment(event),

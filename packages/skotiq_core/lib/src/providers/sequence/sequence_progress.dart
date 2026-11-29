@@ -19,23 +19,6 @@ final sequenceExecutionStateProvider = runRecordProvider.select(
   (run) => run.lifecycle,
 );
 
-/// Whether the executor is driving simulated device ops.
-///
-/// Reports what the executor holds rather than what anyone asked for — the
-/// backend records simulation only once the call installing simulated ops has
-/// returned — so a badge fed from here cannot claim simulated hardware while
-/// real mounts and cameras are under the run. Recomputed on every execution
-/// state transition, which is when a run installs or tears down its ops.
-///
-/// A backend with no reading of the flag (remote) answers `false`, and a
-/// disconnected backend throws; both leave the value falsy for a consumer
-/// reading `.valueOrNull ?? false`, so an unreadable flag makes no claim
-/// rather than a wrong one.
-final executorSimulationModeProvider = FutureProvider<bool>((ref) async {
-  ref.watch(sequenceExecutionStateProvider);
-  return ref.watch(backendProvider).sequencerIsSimulationMode();
-});
-
 /// True while a start or checkpoint-resume transaction is still being
 /// admitted. During this window the execution state may legitimately remain
 /// idle while settings and preflight validation are awaited, so backend swaps

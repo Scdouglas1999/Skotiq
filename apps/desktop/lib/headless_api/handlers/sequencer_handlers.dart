@@ -55,7 +55,6 @@ class SequencerHandlers implements RouteSource {
     SequencerApi.reset: handleSequencerReset,
     SequencerApi.load: handleSequencerLoad,
     SequencerApi.loadAndStart: handleSequencerLoadAndStart,
-    SequencerApi.setSimulationMode: handleSequencerSetSimulationMode,
     SequencerApi.setDevices: handleSequencerSetDevices,
     SequencerApi.setSavePath: handleSequencerSetSavePath,
     SequencerApi.setActiveSequenceRunId: handleSequencerSetActiveSequenceRunId,
@@ -160,8 +159,6 @@ class SequencerHandlers implements RouteSource {
       _handleSequencerLoad(request);
   Future<Response> handleSequencerLoadAndStart(Request request) =>
       _handleSequencerLoadAndStart(request);
-  Future<Response> handleSequencerSetSimulationMode(Request request) =>
-      _handleSequencerSetSimulationMode(request);
   Future<Response> handleSequencerSetDevices(Request request) =>
       _handleSequencerSetDevices(request);
   Future<Response> handleSequencerSetSavePath(Request request) =>

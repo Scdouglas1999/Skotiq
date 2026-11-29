@@ -18,8 +18,7 @@
 use crate::device::DeviceInfo;
 use crate::device_manager::identity::{same_model, DeviceIdentity};
 use crate::device_manager::DeviceManager;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::system::SystemEvent;
 use std::collections::{HashMap, HashSet};
@@ -102,7 +101,7 @@ impl DeviceManager {
             "error" => EventSeverity::Error,
             _ => EventSeverity::Info,
         };
-        self.app_state.publish_event(create_event_auto_id(
+        self.app_state.publish_event(SkotiqEvent::new(
             severity,
             EventCategory::System,
             EventPayload::System(SystemEvent::Notification {

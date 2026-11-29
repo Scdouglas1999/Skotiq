@@ -25,7 +25,7 @@ abstract class AdaptiveSwapBackend {
 ///   * Sequencer lifecycle: start, stop, pause, resume, skip, reset, load,
 ///     status, plugin-node verdict, jump-to-node.
 ///   * The executor's run configuration (one value, every operator setting a
-///     run reads), its wiring (simulation mode, devices, save path, sequence
+///     run reads), its wiring (devices, save path, sequence
 ///     run id), the next start's carry-over integration, and the live feeds:
 ///     sky brightness, cloud motion, weather verdict, conditions score,
 ///     adaptive swap snapshot.
@@ -126,17 +126,6 @@ abstract class SequencerBackend implements AdaptiveSwapBackend {
   Future<void> sequencerLoadJson(String json);
 
   Future<SequencerStatus> sequencerGetStatus();
-
-  /// Set simulation mode (use mock devices instead of real hardware)
-  Future<void> sequencerSetSimulationMode(bool enabled);
-
-  /// Whether the executor is currently driving simulated device ops.
-  ///
-  /// This is a readback of what the executor holds, not of what anyone
-  /// requested: the flag flips only once the call installing simulated ops
-  /// has returned successfully, so a UI badge fed from here cannot claim
-  /// simulated hardware while real mounts and cameras are under the run.
-  Future<bool> sequencerIsSimulationMode();
 
   Future<void> sequencerSetDevices({
     String? cameraId,

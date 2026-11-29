@@ -43,8 +43,3 @@ Future<List<DeviceInfo>> apiDiscoverDevices({required DeviceType deviceType}) =>
     RustLib.instance.api.crateApiDiscoveryApiDiscoverDevices(
       deviceType: deviceType,
     );
-
-/// Forget every discovery result, so the next discovery asks every backend
-/// again.
-Future<void> apiInvalidateDiscoveryCache() =>
-    RustLib.instance.api.crateApiDiscoveryApiInvalidateDiscoveryCache();

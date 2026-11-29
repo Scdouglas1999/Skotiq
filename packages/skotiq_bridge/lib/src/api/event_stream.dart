@@ -14,14 +14,8 @@ import '../event/system.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Stream of events from the native side
-/// The Dart side should listen to this stream for UI updates
-///
-/// # Overflow Handling
-///
-/// If the Dart side falls behind in consuming events (e.g., during heavy UI work),
-/// the event stream will skip lagged events and send an `EventsDropped` notification
-/// so the Dart side knows to refresh its state. The total number of dropped events
-/// is tracked for diagnostics.
+/// Every event the bus publishes, from the moment of the call. A receiver that
+/// falls behind skips the lagged events and gets one `EventsDropped` notice in
+/// their place, so it can refresh its state from the source.
 Stream<SkotiqEvent> apiEventStream() =>
     RustLib.instance.api.crateApiEventStreamApiEventStream();

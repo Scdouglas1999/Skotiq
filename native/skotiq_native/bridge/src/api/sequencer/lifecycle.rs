@@ -1,7 +1,6 @@
 use super::SequencerState;
 use crate::error::{Refusal, SkotiqError};
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::SequencerEvent;
 use crate::state::get_state;
@@ -43,12 +42,12 @@ pub async fn api_sequencer_start() -> Result<(), SkotiqError> {
     tracing::info!("Starting sequence execution");
 
     let mut executor = skotiq_sequencer::get_executor().write().await;
-    executor.start().await.map_err(start_refused)?;
+    start_loaded_run(&mut executor).await?;
 
     // A run starts only with a plan loaded.
     let sequence_name = executor.sequence_name().unwrap_or_default().to_string();
     let calibration_only = executor.runs_calibration_only();
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::Sequencer,
         EventPayload::Sequencer(SequencerEvent::Started {
@@ -58,6 +57,21 @@ pub async fn api_sequencer_start() -> Result<(), SkotiqError> {
     ));
 
     Ok(())
+}
+
+/// Start the run `executor` holds. It drives the rig through the bridge's
+/// device ops, unless a test installed its own double.
+async fn start_loaded_run(
+    executor: &mut skotiq_sequencer::SequenceExecutor,
+) -> Result<(), SkotiqError> {
+    install_rig_device_ops(executor);
+    executor.start().await.map_err(start_refused)
+}
+
+fn install_rig_device_ops(executor: &mut skotiq_sequencer::SequenceExecutor) {
+    if !executor.has_device_ops() {
+        executor.set_device_ops(create_unified_device_ops());
+    }
 }
 
 fn start_refused(e: StartError) -> SkotiqError {
@@ -195,7 +209,7 @@ pub async fn api_sequencer_stop(origin: Option<String>) -> Result<(), SkotiqErro
     // (see `event_bridge`): Stopped when the stop cancelled it. Only a stop
     // with no run to end is announced from here.
     if !run_in_flight {
-        get_state().publish_event(create_event_auto_id(
+        get_state().publish_event(SkotiqEvent::new(
             EventSeverity::Info,
             EventCategory::Sequencer,
             EventPayload::Sequencer(SequencerEvent::Stopped {
@@ -353,10 +367,7 @@ pub fn api_sequencer_get_checkpoint_info() -> Option<CheckpointInfoApi> {
 pub async fn api_sequencer_resume_from_checkpoint() -> Result<(), SkotiqError> {
     tracing::info!("Resuming sequence from checkpoint");
     let mut executor = skotiq_sequencer::get_executor().write().await;
-
-    // Set up device ops before resume - use UnifiedDeviceOps which routes through DeviceManager
-    let ops = create_unified_device_ops();
-    executor.set_device_ops(ops);
+    install_rig_device_ops(&mut executor);
 
     executor
         .resume_from_checkpoint()
@@ -655,6 +666,33 @@ mod run_lifecycle_tests {
         assert!(flip.contains("already in progress"), "{flip}");
         drop(guard);
         assert!(super::acquire_run_start_guard().is_ok());
+    }
+
+    /// A start with no device ops installed runs against the rig's: the app
+    /// does not have to install them before every start.
+    #[tokio::test]
+    async fn a_start_installs_the_rig_device_ops() {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let mut sequence = skotiq_sequencer::SequenceDefinition::new("Long wait".to_string());
+        sequence.nodes.push(skotiq_sequencer::NodeDefinition {
+            id: "wait".to_string(),
+            name: "Wait".to_string(),
+            node_type: skotiq_sequencer::NodeType::Delay(skotiq_sequencer::DelayConfig {
+                seconds: 120.0,
+            }),
+            enabled: true,
+            children: vec![],
+        });
+        sequence.root_node_id = Some("wait".to_string());
+        let mut executor = skotiq_sequencer::SequenceExecutor::new();
+        executor.load_sequence(sequence).expect("sequence loads");
+        assert!(!executor.has_device_ops());
+
+        super::start_loaded_run(&mut executor)
+            .await
+            .expect("the run starts without the app installing device ops");
+        assert!(executor.has_device_ops());
+        executor.stop().await.expect("the run stops");
     }
 
     /// The run's start names the plan it runs (the app shows "Started

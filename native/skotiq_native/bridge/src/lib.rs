@@ -107,19 +107,9 @@ static TRACING_INITIALIZED: AtomicBool = AtomicBool::new(false);
 /// fallback attempts the error is cached in a static and every later call returns
 /// it without retrying, so a resource exhaustion is not hammered.
 pub(crate) fn ensure_runtime() -> Result<&'static Runtime, SkotiqError> {
-    // Construct lazily and atomically. The construction MUST happen inside
-    // `OnceLock::get_or_init` so that losing threads block on the closure
-    // and observe the winner's stored value — never building (and then
-    // having to drop) a parallel Runtime of their own. Dropping a tokio
-    // Runtime inside an async context panics with "Cannot drop a runtime in
-    // a context where blocking is not allowed", which is exactly what
-    // happened to parallel `#[tokio::test]` cases that called
-    // `DeviceManager::new` (which calls `ensure_runtime`) — the loser of
-    // the race dropped its newly-built Runtime in the test's async context.
-    //
-    // The closure stores `None` on failure so we can preserve the original
-    // "never retry forever" semantics (RUNTIME_INIT_FAILED is set on the
-    // first failure path below).
+    // Built inside `get_or_init`, so a losing thread waits for the winner's
+    // runtime instead of building one it must drop: dropping a tokio runtime
+    // inside an async context panics. `None` records a failure for good.
     let stored = RUNTIME.get_or_init(|| match try_create_runtime_with_fallbacks() {
         Ok(rt) => Some(rt),
         Err(error_msg) => {
@@ -443,10 +433,4 @@ fn extract_panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {
     } else {
         "Unknown panic".to_string()
     }
-}
-
-/// The global runtime, or `SkotiqError::RuntimeInitFailed` if it cannot be
-/// created. An alias for [`ensure_runtime`]; it never panics.
-pub(crate) fn get_runtime() -> Result<&'static Runtime, SkotiqError> {
-    ensure_runtime()
 }

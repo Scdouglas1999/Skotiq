@@ -1,5 +1,4 @@
 use crate::event::bus::{EventPayload, SkotiqEvent};
-use crate::event::correlation::create_event_auto_id;
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::system::SystemEvent;
 use crate::state::get_state;
@@ -9,15 +8,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// behind and the bus skips events for it.
 static TOTAL_DROPPED_EVENTS: AtomicU64 = AtomicU64::new(0);
 
-/// Stream of events from the native side
-/// The Dart side should listen to this stream for UI updates
-///
-/// # Overflow Handling
-///
-/// If the Dart side falls behind in consuming events (e.g., during heavy UI work),
-/// the event stream will skip lagged events and send an `EventsDropped` notification
-/// so the Dart side knows to refresh its state. The total number of dropped events
-/// is tracked for diagnostics.
+/// Every event the bus publishes, from the moment of the call. A receiver that
+/// falls behind skips the lagged events and gets one `EventsDropped` notice in
+/// their place, so it can refresh its state from the source.
 pub async fn api_event_stream(
     sink: crate::frb_generated::StreamSink<SkotiqEvent>,
 ) -> anyhow::Result<()> {
@@ -28,23 +21,6 @@ pub async fn api_event_stream(
 
     let mut rx = get_state().event_bus.subscribe();
     tracing::info!("[API_EVENT_STREAM] Subscribed to event bus");
-
-    // Send a ready signal so Dart knows the subscription is active
-    // This prevents race conditions where events are published before we're subscribed
-    if let Err(err) = sink.add(create_event_auto_id(
-        EventSeverity::Info,
-        EventCategory::System,
-        EventPayload::System(SystemEvent::Notification {
-            title: "EventStreamReady".to_string(),
-            message: "Event stream subscription is active".to_string(),
-            level: "debug".to_string(),
-            explicit_transports: None,
-        }),
-    )) {
-        tracing::warn!("[API_EVENT_STREAM] Failed to send ready signal: {}", err);
-        return Ok(());
-    }
-    tracing::info!("[API_EVENT_STREAM] Sent ready signal to Dart");
 
     loop {
         match rx.recv().await {
@@ -68,9 +44,7 @@ pub async fn api_event_stream(
                     n, new_total
                 );
 
-                // Send a notification to Dart so it knows events were dropped
-                // This allows the UI to refresh its state from the source of truth
-                if let Err(err) = sink.add(create_event_auto_id(
+                if let Err(err) = sink.add(SkotiqEvent::new(
                     EventSeverity::Warning,
                     EventCategory::System,
                     EventPayload::System(SystemEvent::EventsDropped {

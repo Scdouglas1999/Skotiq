@@ -7,14 +7,6 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Set simulation mode (use mock devices instead of real hardware)
-Future<void> apiSequencerSetSimulationMode({required bool enabled}) => RustLib
-    .instance
-    .api
-    .crateApiSequencerRuntimeConfigApiSequencerSetSimulationMode(
-      enabled: enabled,
-    );
-
 /// Set connected devices for the sequencer
 Future<void> apiSequencerSetDevices({
   String? cameraId,

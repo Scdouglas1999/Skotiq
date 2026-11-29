@@ -190,9 +190,6 @@ void _stubBackendForStart(MockBackend backend) {
   when(
     () => backend.sequencerSetActiveSequenceRunId(any()),
   ).thenAnswer((_) async {});
-  when(
-    () => backend.sequencerSetSimulationMode(any()),
-  ).thenAnswer((_) async {});
   when(() => backend.sequencerSetSavePath(any())).thenAnswer((_) async {});
   when(
     () => backend.sequencerSetDevices(
@@ -517,29 +514,8 @@ void main() {
           container.read(sequenceExecutionStateProvider),
           SequenceExecutionState.idle,
         );
-        verifyNever(() => backend.sequencerSetSimulationMode(any()));
         verifyNever(() => backend.sequencerSetSavePath(any()));
         verifyNever(() => backend.sequencerStart());
-      },
-    );
-
-    test(
-      'start pushes simulation mode off, with no setting to read it from',
-      () async {
-        final container = buildContainer();
-        _stubBackendForStart(backend);
-        when(() => backend.sequencerStart()).thenAnswer((_) async {});
-        _stubConfirmingStop(backend, eventController);
-        when(() => backend.discardCheckpoint()).thenAnswer((_) async {});
-        container
-            .read(currentSequenceProvider.notifier)
-            .loadSequence(_buildSequence());
-        final executor = container.read(sequenceExecutorProvider);
-
-        await executor.start();
-
-        verify(() => backend.sequencerSetSimulationMode(false)).called(1);
-        await executor.stop();
       },
     );
   });

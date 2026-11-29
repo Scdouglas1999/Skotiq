@@ -2,37 +2,6 @@ part of '../sequencer_handlers.dart';
 
 /// Configuration setters and updaters pushed into the running executor.
 extension _SequencerConfig on SequencerHandlers {
-  Future<Response> _handleSequencerSetSimulationMode(Request request) async {
-    _logInfo('[API] POST /api/sequencer/simulation');
-    final payload = await readJsonObject(request);
-    final enabled = requireBool(payload, 'enabled');
-
-    final backend = container.read(sequencerBackendProvider);
-    try {
-      await backend.sequencerSetSimulationMode(enabled);
-    } on bridge_api.SkotiqError catch (e) {
-      // Release/appliance builds refuse simulation mode with a typed
-      // NotSupported so a shipped rig never drives mock hardware. That one
-      // refusal is a policy answer the caller can act on. Every other backend
-      // error — bridge not loaded, executor lock unavailable, a serialisation
-      // fault — is rethrown so the error translator reports what actually
-      // failed instead of dressing a fault up as a policy refusal.
-      final refused = e.maybeMap(
-        notSupported: (_) => true,
-        orElse: () => false,
-      );
-      if (!refused) rethrow;
-      _logInfo('[API] POST /api/sequencer/simulation refused: $e');
-      return jsonBadRequest({
-        'error': 'simulation_mode_unavailable',
-        'message':
-            'Simulation mode is not available on this build (production '
-            'appliances run real hardware only).',
-      });
-    }
-    return jsonOk({'status': 'ok'});
-  }
-
   Future<Response> _handleSequencerSetDevices(Request request) async {
     _logInfo('[API] POST /api/sequencer/devices');
     final payload = await readJsonObject(request);

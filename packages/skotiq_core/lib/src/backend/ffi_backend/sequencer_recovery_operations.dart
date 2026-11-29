@@ -113,20 +113,6 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
   }
 
   @override
-  Future<void> sequencerSetSimulationMode(bool enabled) async {
-    await _native(
-      'sequencerSetSimulationMode',
-      () => bridge.apiSequencerSetSimulationMode(enabled: enabled),
-    );
-    _NativeProcessState.simulationMode = enabled;
-  }
-
-  @override
-  Future<bool> sequencerIsSimulationMode() async {
-    return _NativeProcessState.simulationMode;
-  }
-
-  @override
   Future<void> sequencerSetDevices({
     String? cameraId,
     String? mountId,

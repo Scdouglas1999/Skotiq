@@ -191,7 +191,7 @@ impl DeviceManager {
     pub(crate) fn publish_notice(&self, title: &str, message: String) {
         tracing::warn!("{title}: {message}");
         self.app_state
-            .publish_event(crate::event::correlation::create_event_auto_id(
+            .publish_event(crate::event::bus::SkotiqEvent::new(
                 EventSeverity::Warning,
                 crate::event::equipment::EventCategory::System,
                 crate::event::bus::EventPayload::System(

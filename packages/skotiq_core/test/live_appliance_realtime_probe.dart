@@ -173,7 +173,6 @@ void main() {
         await backend.sequencerStop();
       } catch (_) {}
       await backend.sequencerReset();
-      await backend.sequencerSetSimulationMode(false);
       // No weather station on this rig: the host's own settings must have
       // weather safety off or fail_open, or fail-closed (correctly) aborts on
       // unavailable safety data. A linked client does not set the host's run

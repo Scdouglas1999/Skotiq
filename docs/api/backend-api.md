@@ -490,14 +490,6 @@ Future<SequencerStatus> sequencerGetStatus()
 
 **Returns:** `SequencerStatus` with state, current node, progress, etc.
 
-### `sequencerSetSimulationMode`
-
-Enable/disable simulation mode (use mock devices).
-
-```dart
-Future<void> sequencerSetSimulationMode(bool enabled)
-```
-
 ## Equipment Status
 
 ### `getCameraStatus`

@@ -1,28 +1,10 @@
 //! The one place a simulated camera frame is produced.
 //!
-//! # Why this module exists
-//!
-//! There were two simulated-capture paths and only one rendered the sky:
-//!
-//! * the sequencer / DeviceManager download
-//!   (`device_manager::ops::camera`) built a [`crate::simulator::frame::SimFrameRequest`]
-//!   carrying a [`SimSkyView`] and rendered the real catalogue field, while
-//!   * the Imaging screen's manual capture (`api::imaging`) took a
-//!     `device_id.starts_with("sim_")` shortcut into a `rand::thread_rng()`
-//!     star painter that scattered stars at random positions.
-//!
-//! The consequence was measured, not theorised: two consecutive
-//! `POST /api/camera/expose` captures at an identical mount pointing shared
-//! ZERO of their 40 brightest stars, and ASTAP (D05 installed, correct hint)
-//! detected 151 stars in the result and still reported `No solution found!`
-//! at every FOV from 9.5 deg down to 0.4 deg. Anything that plate-solves —
-//! Slew & Center, the framing wizard, mosaic tiles, meridian-flip recentre,
-//! polar alignment — was therefore unexercisable offline even though the
-//! renderer itself worked.
-//!
-//! Both callers now enter here, so a frame the sequencer can solve is the same
-//! frame the Imaging screen gets. `sim_capture_has_no_rival_star_generator` in
-//! this module fails the build if a third path is ever added.
+//! The sequencer download and the Imaging screen's manual capture both
+//! render the catalogue field here, so a frame the sequencer can plate-solve
+//! is the same frame the Imaging screen gets.
+//! `sim_capture_has_no_rival_star_generator` fails if a second star painter
+//! appears anywhere in the workspace.
 
 use crate::simulator::frame::{
     sim_frame_dimensions, sim_sky_field_radius_deg, synthesize_sim_frame, SimFlatLight,
@@ -413,22 +395,9 @@ mod guard_tests {
     /// Generated FFI glue is not hand-written capture code.
     const GENERATED: &[&str] = &["bridge/src/frb_generated.rs"];
     /// `NullDeviceOps` fabricates HFR and star positions, but it is a test
-    /// double a release artifact cannot install. It has two entry points and
-    /// both are closed: `api_sequencer_set_simulation_mode` refuses with
-    /// NotSupported unless `cfg!(debug_assertions)`, and
-    /// `ExecutionContext::new_for_test` is `#[cfg(test)]` so it does not exist
-    /// in a release build. The first of those IS reachable from the network —
-    /// `POST /api/sequencer/simulation` is a registered headless route
-    /// (`apps/desktop/lib/headless_api/routes/sequencer_routes.dart:70`) — so
-    /// the `cfg!(debug_assertions)` refusal is the whole of the gate, not a
-    /// second line of defence behind an unexposed call. A shipped bundle
-    /// carries a release-compiled bridge, so that route answers 400
-    /// `simulation_mode_unavailable` instead of installing the double. `ExecutionContext::new` takes the device
-    /// handle as an argument precisely so there is no third way in by default.
-    /// `release_gate_still_guards_null_device_ops` below fails if the runtime
-    /// gate stops being true, so this exemption cannot rot into a live path
-    /// unnoticed.
-    const RELEASE_GATED_TEST_DOUBLE: &[&str] = &["sequencer/src/device_ops/null.rs"];
+    /// double: no bridge entry point installs it, `ExecutionContext::new_for_test`
+    /// is `#[cfg(test)]`, and a run start installs the rig's device ops.
+    const TEST_DOUBLE: &[&str] = &["sequencer/src/device_ops/null.rs"];
 
     fn workspace_root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -437,15 +406,8 @@ mod guard_tests {
             .to_path_buf()
     }
 
-    /// Exemptions are keyed on the workspace-RELATIVE path, never the file
-    /// name.
-    ///
-    /// Matching on the basename meant any file called `sim_frame.rs`,
-    /// `sim_sky.rs`, `sim_capture.rs` or `device_ops.rs` — in any crate, any
-    /// directory — inherited the exemption. A new `bridge/src/device_ops.rs`
-    /// scattering random stars would then have been waved through by the very
-    /// test written to catch it. `exemptions_do_not_travel_by_file_name` below
-    /// fails if this goes back to comparing names.
+    /// Exemptions are keyed on the workspace-relative path, never the file
+    /// name, so a same-named file elsewhere inherits nothing.
     fn exemption_for(path: &Path) -> Option<&'static str> {
         let root = workspace_root();
         // The allowlist is written with `/`; Windows renders the same path with
@@ -459,17 +421,15 @@ mod guard_tests {
         SANCTIONED
             .iter()
             .chain(GENERATED)
-            .chain(RELEASE_GATED_TEST_DOUBLE)
+            .chain(TEST_DOUBLE)
             .find(|allowed| **allowed == relative)
             .copied()
     }
 
     /// Every `<crate>/src` in the native workspace.
     ///
-    /// Deliberately not just this crate: the third random-star painter this
-    /// guard exists to catch was in a SIBLING crate (`skotiq_imaging`'s
-    /// `SimulatedCamera`), dead but public and one `use` away from becoming a
-    /// live capture path again.
+    /// Every crate, not just this one: a random-star painter in any crate is
+    /// one `use` away from a live capture path.
     fn workspace_src_roots() -> Vec<PathBuf> {
         let workspace = workspace_root();
         let mut roots = Vec::new();
@@ -576,7 +536,7 @@ mod guard_tests {
         let allowed: Vec<&str> = SANCTIONED
             .iter()
             .chain(GENERATED)
-            .chain(RELEASE_GATED_TEST_DOUBLE)
+            .chain(TEST_DOUBLE)
             .copied()
             .collect();
         for relative in &allowed {
@@ -601,41 +561,6 @@ mod guard_tests {
                 None,
                 "{impostor:?} inherited {relative}'s exemption purely by file name; a third \
                  random-star painter could hide there"
-            );
-        }
-    }
-
-    /// The exemption granted to `NullDeviceOps` above is only sound while a
-    /// release build physically cannot install it. The switch must keep
-    /// refusing outside `debug_assertions`; if someone drops the gate, the
-    /// sequencer could fit an autofocus V-curve to `rng.gen_range(1.5..3.0)`
-    /// on a real night, so this fails loudly rather than letting the allowlist
-    /// quietly become a lie.
-    #[test]
-    fn release_gate_still_guards_null_device_ops() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        // A slice, not an inline array: the guard is meant to grow as more
-        // entrypoints install NullDeviceOps.
-        const GUARDED: &[(&str, &str)] = &[(
-            "api/sequencer/runtime_config.rs",
-            "api_sequencer_set_simulation_mode",
-        )];
-        for (file, func) in GUARDED {
-            let text = std::fs::read_to_string(src.join(file))
-                .unwrap_or_else(|e| panic!("read {file}: {e}"));
-            let start = text
-                .find(func)
-                .unwrap_or_else(|| panic!("{func} not found in {file}"));
-            let body = &text[start..];
-            let installs = body
-                .find("NullDeviceOps")
-                .unwrap_or_else(|| panic!("{func} no longer installs NullDeviceOps"));
-            let gate = body
-                .find("if enabled && !cfg!(debug_assertions)")
-                .unwrap_or_else(|| panic!("{func} lost its release gate on simulation mode"));
-            assert!(
-                gate < installs,
-                "{func} installs NullDeviceOps before checking the release gate"
             );
         }
     }

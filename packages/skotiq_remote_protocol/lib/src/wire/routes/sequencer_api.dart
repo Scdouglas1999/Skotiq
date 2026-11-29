@@ -122,13 +122,6 @@ enum SequencerApi implements ApiEndpoint {
       rate: ApiRateTier.control,
     ),
   ),
-  setSimulationMode(
-    ApiRoute.post(
-      '/api/sequencer/simulation',
-      resource: ApiResource.sequencer,
-      rate: ApiRateTier.control,
-    ),
-  ),
   setDevices(
     ApiRoute.post(
       '/api/sequencer/devices',

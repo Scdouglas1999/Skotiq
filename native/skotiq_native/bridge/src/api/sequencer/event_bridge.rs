@@ -3,8 +3,7 @@ use crate::api::sequencer::event_translation::{
     recovery_event_progress, recovery_event_started, typed_sequencer_event_from_progress_detail,
 };
 use crate::error::SkotiqError;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::{SequencerErrorKind, SequencerEvent, SequencerPauseCause};
 use crate::state::{get_state, SharedAppState};
@@ -145,7 +144,7 @@ pub(crate) async fn run_decision_event_loop(
             notice: decision.notice.map(Into::into),
             stop: decision.stop.map(Into::into),
         };
-        state.publish_event(create_event_auto_id(
+        state.publish_event(SkotiqEvent::new(
             EventSeverity::Info,
             EventCategory::Sequencer,
             EventPayload::Sequencer(payload),
@@ -183,7 +182,7 @@ pub(crate) async fn run_sequencer_event_loop(
                 // A finished run is announced by `SequenceCompleted` and a
                 // failed one by `SequenceFailed`, each sent just before the
                 // state turns, so those states announce nothing here.
-                ExecutorEvent::StateChanged(s) => Some(create_event_auto_id(
+                ExecutorEvent::StateChanged(s) => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(match s {
@@ -203,7 +202,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         _ => continue,
                     }),
                 )),
-                ExecutorEvent::ActionHoldChanged { held } => Some(create_event_auto_id(
+                ExecutorEvent::ActionHoldChanged { held } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::ActionHold { held: *held }),
@@ -212,7 +211,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     node_id,
                     filter_name,
                     completion,
-                } => Some(create_event_auto_id(
+                } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::DepthGoalCompleted {
@@ -226,14 +225,14 @@ pub(crate) async fn run_sequencer_event_loop(
                         threshold: completion.threshold,
                     }),
                 )),
-                ExecutorEvent::DitherPerformed { node_id } => Some(create_event_auto_id(
+                ExecutorEvent::DitherPerformed { node_id } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::DitherPerformed {
                         node_id: node_id.clone(),
                     }),
                 )),
-                ExecutorEvent::FrameWatch(event) => Some(create_event_auto_id(
+                ExecutorEvent::FrameWatch(event) => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::FrameWatchReport {
@@ -245,7 +244,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     id,
                     name,
                     frame_type,
-                } => Some(create_event_auto_id(
+                } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::NodeStarted {
@@ -271,7 +270,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         NodeStatus::Failure => EventSeverity::Warning,
                         _ => EventSeverity::Info,
                     };
-                    Some(create_event_auto_id(
+                    Some(SkotiqEvent::new(
                         severity,
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(SequencerEvent::NodeCompleted {
@@ -280,7 +279,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         }),
                     ))
                 }
-                ExecutorEvent::ProgressUpdated(progress) => Some(create_event_auto_id(
+                ExecutorEvent::ProgressUpdated(progress) => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::Progress {
@@ -288,7 +287,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         total: progress.total_exposures,
                     }),
                 )),
-                ExecutorEvent::SequenceCompleted => Some(create_event_auto_id(
+                ExecutorEvent::SequenceCompleted => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::Completed),
@@ -298,7 +297,7 @@ pub(crate) async fn run_sequencer_event_loop(
                 // recoverable mid-run condition, so flattening onto it left
                 // the run un-finalized forever (status stuck at 'running',
                 // stale active session blocking the next start).
-                ExecutorEvent::SequenceFailed { error } => Some(create_event_auto_id(
+                ExecutorEvent::SequenceFailed { error } => Some(SkotiqEvent::new(
                     EventSeverity::Error,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::Failed {
@@ -319,7 +318,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     total,
                     filter,
                     duration_secs,
-                } => Some(create_event_auto_id(
+                } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::ExposureStarted {
@@ -333,7 +332,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     frame,
                     total,
                     duration_secs,
-                } => Some(create_event_auto_id(
+                } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::ExposureCompleted {
@@ -342,7 +341,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         duration_secs: *duration_secs,
                     }),
                 )),
-                ExecutorEvent::TargetStarted { name, ra, dec } => Some(create_event_auto_id(
+                ExecutorEvent::TargetStarted { name, ra, dec } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::TargetChanged {
@@ -351,7 +350,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         dec: Some(*dec),
                     }),
                 )),
-                ExecutorEvent::TargetCompleted { name } => Some(create_event_auto_id(
+                ExecutorEvent::TargetCompleted { name } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::TargetCompleted {
@@ -377,13 +376,13 @@ pub(crate) async fn run_sequencer_event_loop(
                     }
                     if let Some(fact) = typed_sequencer_event_from_progress_detail(node_id, detail)
                     {
-                        state.publish_event(create_event_auto_id(
+                        state.publish_event(SkotiqEvent::new(
                             EventSeverity::Info,
                             EventCategory::Sequencer,
                             EventPayload::Sequencer(fact),
                         ));
                     }
-                    Some(create_event_auto_id(
+                    Some(SkotiqEvent::new(
                         EventSeverity::Info,
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(instruction_progress_event(
@@ -419,7 +418,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     message.clone(),
                     None,
                 )),
-                ExecutorEvent::RunEnding { note } => Some(create_event_auto_id(
+                ExecutorEvent::RunEnding { note } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::RunEnding { note: note.clone() }),
@@ -429,7 +428,7 @@ pub(crate) async fn run_sequencer_event_loop(
                     message.clone(),
                     None,
                 )),
-                ExecutorEvent::MeridianFlipProgress { detail_json } => Some(create_event_auto_id(
+                ExecutorEvent::MeridianFlipProgress { detail_json } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(SequencerEvent::InstructionProgress {
@@ -478,7 +477,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         failed_steps.len(),
                         if failed_steps.len() == 1 { "" } else { "s" }
                     );
-                    Some(create_event_auto_id(
+                    Some(SkotiqEvent::new(
                         severity,
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(SequencerEvent::MeridianFlipOutcome {
@@ -513,7 +512,7 @@ pub(crate) async fn run_sequencer_event_loop(
                             action
                         );
                     }
-                    Some(create_event_auto_id(
+                    Some(SkotiqEvent::new(
                         EventSeverity::Info,
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(SequencerEvent::TriggerFired {
@@ -546,17 +545,17 @@ pub(crate) async fn run_sequencer_event_loop(
                 // Severity is Critical on entry / GaveUp so the existing
                 // critical-event escalation paths (audible alert, push
                 // notification) fire without extra wiring.
-                ExecutorEvent::RecoveryStarted { context } => Some(create_event_auto_id(
+                ExecutorEvent::RecoveryStarted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(recovery_event_started(context.as_ref())),
                 )),
-                ExecutorEvent::RecoveryProgress { context } => Some(create_event_auto_id(
+                ExecutorEvent::RecoveryProgress { context } => Some(SkotiqEvent::new(
                     EventSeverity::Warning,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(recovery_event_progress(context.as_ref())),
                 )),
-                ExecutorEvent::RecoveryCompleted { context } => Some(create_event_auto_id(
+                ExecutorEvent::RecoveryCompleted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(recovery_event_completed(context.as_ref())),
@@ -564,7 +563,7 @@ pub(crate) async fn run_sequencer_event_loop(
                 ExecutorEvent::RecoveryGaveUp {
                     context,
                     aborted_by_user,
-                } => Some(create_event_auto_id(
+                } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(recovery_event_gave_up(
@@ -619,7 +618,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         plugin_id,
                         node_type_id,
                     );
-                    Some(create_event_auto_id(
+                    Some(SkotiqEvent::new(
                         EventSeverity::Info,
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(SequencerEvent::PluginNodeRequested {
@@ -660,7 +659,7 @@ fn run_error_event(
     message: String,
     notice: Option<crate::event::sequencer::SequencerNotice>,
 ) -> crate::event::bus::SkotiqEvent {
-    create_event_auto_id(
+    SkotiqEvent::new(
         kind.run_severity(),
         EventCategory::Sequencer,
         EventPayload::Sequencer(SequencerEvent::Error {

@@ -39,7 +39,7 @@ fn settle_done_event(status: i32, error: &str) -> GuidingEvent {
 
 /// Tell the operator about PHD2's guiding through the notification channel.
 fn publish_guiding_notice(message: String) {
-    get_state().publish_event(crate::event::correlation::create_event_auto_id(
+    get_state().publish_event(crate::event::bus::SkotiqEvent::new(
         EventSeverity::Warning,
         crate::event::equipment::EventCategory::System,
         crate::event::bus::EventPayload::System(crate::event::system::SystemEvent::Notification {
@@ -59,7 +59,7 @@ fn alert_says_equipment_dropped(message: &str) -> bool {
 
 /// [`reconnect_equipment`] on the bridge runtime, for PHD2's event thread.
 fn reconnect_equipment_in_background(reason: &'static str) {
-    match crate::get_runtime() {
+    match crate::ensure_runtime() {
         Ok(runtime) => {
             runtime.spawn(async move {
                 if let Err(e) = reconnect_equipment(reason).await {
@@ -187,7 +187,7 @@ fn reconnect_delay(attempt: usize) -> Duration {
 
 /// [`reconnect_server`] on the bridge runtime, for PHD2's reader thread.
 fn reconnect_server_in_background(client_epoch: u64) {
-    match crate::get_runtime() {
+    match crate::ensure_runtime() {
         Ok(runtime) => {
             runtime.spawn(reconnect_server(client_epoch));
         }

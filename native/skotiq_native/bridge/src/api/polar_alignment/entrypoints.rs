@@ -7,8 +7,7 @@ use crate::api::polar_alignment::run_control::{
 use crate::device_manager::get_device_manager;
 use crate::device_manager::roles::RigRole;
 use crate::error::SkotiqError;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::PolarAlignmentImageEvent;
 use crate::state::get_state;
@@ -231,7 +230,7 @@ pub async fn api_start_all_sky_polar_alignment(
             emit_polar_status(&status, "adjusting", 0);
         };
         let image_cb = |image_data: skotiq_sequencer::PolarAlignmentImageData| {
-            get_state().publish_event(create_event_auto_id(
+            get_state().publish_event(SkotiqEvent::new(
                 EventSeverity::Info,
                 EventCategory::PolarAlignment,
                 EventPayload::PolarAlignmentImage(PolarAlignmentImageEvent {

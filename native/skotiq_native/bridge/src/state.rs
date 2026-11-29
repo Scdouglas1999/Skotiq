@@ -4,8 +4,7 @@
 //! thread-safe access to it from multiple components.
 
 use crate::device::DeviceType;
-use crate::event::bus::{EventBus, EventPayload, SkotiqEvent};
-use crate::event::correlation::SharedEventBus;
+use crate::event::bus::{EventBus, EventPayload, SharedEventBus, SkotiqEvent};
 use crate::event::equipment::{EquipmentEvent, EventCategory, EventSeverity};
 use crate::event::guiding::GuidingEvent;
 use crate::event::imaging::ImagingEvent;
@@ -278,67 +277,53 @@ impl AppState {
 
     // Event publishing (event bus with sequence numbers)
 
-    /// Publish an event to the event bus
-    /// Returns the event ID
+    /// Publish an event to the event bus and return its id.
     pub fn publish_event(&self, event: SkotiqEvent) -> u64 {
         self.event_bus.publish(event)
     }
 
-    /// Create and publish a system event
-    /// Returns the event ID
     pub fn publish_system_event(&self, event: SystemEvent) -> u64 {
-        self.event_bus.publish_with_tracking(
+        self.publish_event(SkotiqEvent::new(
             EventSeverity::Info,
             EventCategory::System,
             EventPayload::System(event),
-            None,
-        )
+        ))
     }
 
-    /// Create and publish an equipment event
-    /// Returns the event ID
     pub fn publish_equipment_event(&self, event: EquipmentEvent, severity: EventSeverity) -> u64 {
         let device_id = event.device_id().to_string();
-        self.event_bus.publish_device_event(
-            severity,
-            EventCategory::Equipment,
-            EventPayload::Equipment(event),
-            &device_id,
-            None,
+        self.publish_event(
+            SkotiqEvent::new(
+                severity,
+                EventCategory::Equipment,
+                EventPayload::Equipment(event),
+            )
+            .for_device(&device_id),
         )
     }
 
-    /// Create and publish an imaging event
-    /// Returns the event ID
     pub fn publish_imaging_event(&self, event: ImagingEvent, severity: EventSeverity) -> u64 {
-        self.event_bus.publish_with_tracking(
+        self.publish_event(SkotiqEvent::new(
             severity,
             EventCategory::Imaging,
             EventPayload::Imaging(event),
-            None,
-        )
+        ))
     }
 
-    /// Create and publish a guiding event
-    /// Returns the event ID
     pub fn publish_guiding_event(&self, event: GuidingEvent, severity: EventSeverity) -> u64 {
-        self.event_bus.publish_with_tracking(
+        self.publish_event(SkotiqEvent::new(
             severity,
             EventCategory::Guiding,
             EventPayload::Guiding(event),
-            None,
-        )
+        ))
     }
 
-    /// Create and publish a safety event
-    /// Returns the event ID
     pub fn publish_safety_event(&self, event: SafetyEvent, severity: EventSeverity) -> u64 {
-        self.event_bus.publish_with_tracking(
+        self.publish_event(SkotiqEvent::new(
             severity,
             EventCategory::Safety,
             EventPayload::Safety(event),
-            None,
-        )
+        ))
     }
 
     /// Get the device ID from the current profile for a specific device type

@@ -772,7 +772,7 @@ async fn auto_recover(device_id: &str) -> Result<(), String> {
 
 /// Tell the operator the run recovered the mount's position on its own.
 fn notify_recovered(solve: &RecoverySolve) {
-    crate::state::get_state().publish_event(crate::event::correlation::create_event_auto_id(
+    crate::state::get_state().publish_event(crate::event::bus::SkotiqEvent::new(
         EventSeverity::Warning,
         crate::event::equipment::EventCategory::System,
         crate::event::bus::EventPayload::System(crate::event::system::SystemEvent::Notification {

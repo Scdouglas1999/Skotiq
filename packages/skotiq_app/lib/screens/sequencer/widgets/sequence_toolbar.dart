@@ -158,15 +158,6 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
     final colors = widget.colors;
     final executionState = ref.watch(sequenceExecutionStateProvider);
     final sequence = ref.watch(currentSequenceProvider);
-    // The SIMULATION badge reports what the executor is actually driving, not
-    // what anyone asked for — the backend records simulation only once the
-    // call installing simulated device ops has returned. Reading it here,
-    // rather than off a persisted preference, keeps the badge from claiming
-    // simulated hardware while real mounts and cameras are under the run.
-    // A backend that cannot read the flag leaves the value absent, and an
-    // absent value shows no badge rather than a wrong one.
-    final executorInSimulation =
-        ref.watch(executorSimulationModeProvider).valueOrNull ?? false;
     // Every action that *replaces* or *mutates* the sequence must be
     // disabled while the executor owns the tree. Save and "Slew to
     // Target" are NOT edits — they stay enabled even while running so
@@ -1043,7 +1034,6 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                 child: _CanvasBarMeta(
                   sequence: sequence,
                   validation: validation,
-                  inSimulation: executorInSimulation,
                 ),
               ),
               const SizedBox(width: SkotiqTokens.spaceSm),
@@ -1164,17 +1154,10 @@ class _CanvasBarMeta extends ConsumerWidget {
   const _CanvasBarMeta({
     required this.sequence,
     required this.validation,
-    required this.inSimulation,
   });
 
   final Sequence? sequence;
   final LiveValidationState validation;
-
-  /// What the EXECUTOR is driving, not what anyone asked for. A run against
-  /// simulated devices has to say so on the surface the operator is watching,
-  /// which is why this chip survives the move to the instrument bar: the bar
-  /// reports the run, this reports what the run is made of.
-  final bool inSimulation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1207,8 +1190,7 @@ class _CanvasBarMeta extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final counts = (validation.errorCount > 0 ? _countChipWidth : 0.0) +
-            (validation.warningCount > 0 ? _countChipWidth : 0.0) +
-            (inSimulation ? _simulationChipWidth : 0.0);
+            (validation.warningCount > 0 ? _countChipWidth : 0.0);
         final summaryWidth = _chipWidth(context, summary);
         final showSummary = constraints.hasBoundedWidth &&
             counts + summaryWidth <= constraints.maxWidth;
@@ -1230,9 +1212,6 @@ class _CanvasBarMeta extends ConsumerWidget {
   /// A count chip: two digits at most, plus its glyph, padding and the gap
   /// after it. Fixed by construction, so it does not need measuring.
   static const double _countChipWidth = 52;
-
-  /// The SIMULATION chip, which carries a word rather than a numeral.
-  static const double _simulationChipWidth = 104;
 
   /// [text] as a [SkotiqChip] would lay it out, plus the gap after it.
   double _chipWidth(BuildContext context, String text) {
@@ -1294,14 +1273,6 @@ class _CanvasBarMeta extends ConsumerWidget {
           const SizedBox(width: SkotiqTokens.spaceXs + 2),
         ],
         if (showSummary) SkotiqChip(label: summary),
-        if (inSimulation) ...[
-          const SizedBox(width: SkotiqTokens.spaceXs + 2),
-          const SkotiqChip(
-            label: 'Simulation',
-            icon: LucideIcons.testTube,
-            tone: ChipTone.warning,
-          ),
-        ],
       ],
     );
   }
