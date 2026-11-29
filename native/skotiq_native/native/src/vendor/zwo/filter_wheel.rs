@@ -363,14 +363,8 @@ impl DeviceDriver for ZwoFilterWheel {
         // Populate the connected-EFW registry so that hot-plug discovery polls
         // can report this device from cache instead of calling EFWOpen/EFWClose
         // on the live handle.
-        // Lock ordering: registry lock acquired here with the EFW SDK guard
-        // (`sdk`) still live. No SDK call is made while holding the registry
-        // lock. Inside discover_filter_wheels the SDK guard is held when the
-        // registry lock is acquired (same direction). No inverse ordering
-        // exists, so no deadlock.
         {
-            let mut reg = connected_efw().lock().unwrap_or_else(|e| e.into_inner());
-            reg.insert(
+            CONNECTED_EFW.insert(
                 self.filterwheel_id,
                 ConnectedEfwEntry {
                     filterwheel_id: self.filterwheel_id,
@@ -435,11 +429,9 @@ impl DeviceDriver for ZwoFilterWheel {
 
         // Remove from the connected-EFW registry so that subsequent discovery
         // polls perform a full open/query/close (device may have been physically
-        // replugged). Lock ordering: registry lock acquired with the SDK guard held;
-        // same ordering as inside discover_filter_wheels; no deadlock cycle.
+        // replugged).
         {
-            let mut reg = connected_efw().lock().unwrap_or_else(|e| e.into_inner());
-            reg.remove(&self.filterwheel_id);
+            CONNECTED_EFW.remove(&self.filterwheel_id);
         }
         check_efw_error(result)?;
 
@@ -617,18 +609,7 @@ fn scan_filter_wheels(
             continue;
         }
 
-        // Lock-ordering note: the EFW SDK guard is held for the
-        // duration of scan_filter_wheels. The registry lock is acquired
-        // briefly here to read a cached entry, then immediately released before
-        // any SDK call. The connect/disconnect paths acquire the registry lock
-        // while the SDK mutex may or may not be held, but never hold the
-        // registry lock across an SDK call. No inverse ordering exists (registry
-        // → waiting for SDK mutex), so no deadlock cycle.
-        let cached_entry: Option<ConnectedEfwEntry> = {
-            let reg = connected_efw().lock().unwrap_or_else(|e| e.into_inner());
-            reg.get(&id).cloned()
-        };
-        // Registry lock is released here before any SDK call.
+        let cached_entry: Option<ConnectedEfwEntry> = CONNECTED_EFW.get(&id);
 
         if let Some(entry) = cached_entry {
             // This device ID has an active session with its handle open. Skip

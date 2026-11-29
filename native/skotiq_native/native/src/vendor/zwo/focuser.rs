@@ -281,15 +281,8 @@ impl DeviceDriver for ZwoFocuser {
         // Populate the connected-EAF registry so that hot-plug discovery polls
         // can report this device from cache instead of calling EAFOpen/EAFClose
         // on the live handle.
-        // Lock ordering: the EAF SDK guard (`sdk`) is still live here and the
-        // registry lock is taken inside it, the same direction as in
-        // discover_focusers (see the lock-ordering note above the registries
-        // in mod.rs). Nothing takes the registry lock and then waits for the
-        // SDK lock, and no SDK call is made while the registry lock is held,
-        // so there is no cycle.
         {
-            let mut reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.insert(
+            CONNECTED_EAF.insert(
                 self.focuser_id,
                 ConnectedEafEntry {
                     focuser_id: self.focuser_id,
@@ -349,11 +342,9 @@ impl DeviceDriver for ZwoFocuser {
 
         // Remove from the connected-EAF registry so that subsequent discovery
         // polls perform a full open/query/close (device may have been physically
-        // replugged). Lock ordering: registry lock acquired with the SDK guard held;
-        // this is the same ordering as inside discover_focusers, so no cycle.
+        // replugged).
         {
-            let mut reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.remove(&self.focuser_id);
+            CONNECTED_EAF.remove(&self.focuser_id);
         }
         check_eaf_error(result)?;
 
@@ -539,22 +530,7 @@ fn scan_focusers(lock: SdkLockGuard<EafSdk>) -> Result<Vec<ZwoFocuserDiscoveryIn
             continue;
         }
 
-        // Lock-ordering note: the EAF SDK guard is held for the
-        // duration of scan_focusers. The registry lock is acquired briefly
-        // here to read a cached entry, then immediately released before any SDK
-        // call. The connect/disconnect paths acquire the registry lock while the
-        // SDK mutex may or may not be held, but they never hold the registry
-        // lock across an SDK call. So the two acquisition orders are:
-        //   discover: SDK mutex → registry lock (read only, released immediately)
-        //   connect:  SDK mutex held → registry lock (no SDK call while held)
-        //   disconnect: SDK mutex held → registry lock (no SDK call while held)
-        // There is no inverse path (registry → then waiting for SDK mutex), so
-        // no deadlock cycle exists.
-        let cached_entry: Option<ConnectedEafEntry> = {
-            let reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.get(&id).cloned()
-        };
-        // Registry lock is released here before any SDK call.
+        let cached_entry: Option<ConnectedEafEntry> = CONNECTED_EAF.get(&id);
 
         if let Some(entry) = cached_entry {
             // This device ID has an active session with its handle open. Skip

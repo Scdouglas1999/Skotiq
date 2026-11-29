@@ -22,11 +22,11 @@
 
 use crate::buffer_pool::global_u8_pool;
 use crate::utils::{c_static_text, c_text, calculate_buffer_size_i32, CleanupGuard};
+use crate::vendor::sdk_loader::OpenRegistry;
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
-use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_long, c_uchar};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -48,27 +48,11 @@ pub use filter_wheel::*;
 pub use focuser::*;
 use sdk::*;
 
-// Connected-device registries (EAF + EFW)
-//
-// Purpose: prevent hot-plug discovery polls from calling EAFOpen/EAFClose (or
-// EFWOpen/EFWClose) on device IDs that are already held open by a live session.
-// The ZWO SDKs share a single OS-level handle per device ID; calling Close on
-// a connected device's ID closes the session's handle, causing the next SDK
-// call from the session to return EAF_ERROR_CLOSED (9) / EFW_ERROR_CLOSED (9),
-// which surfaces as spurious "Heartbeat failure" warnings in the UI.
-//
-// Lock ordering rule (must be respected everywhere to prevent deadlock):
-//   The registry lock MUST NOT be held while waiting for an SDK guard
-//   (`EafSdk::lock()` / `EfwSdk::lock()`).
-//   Acquire registry lock → read/copy entry → RELEASE registry lock → then
-//   take the SDK guard if needed. Discovery takes the SDK guard first (before
-//   reading the registry), so inside the discovery loop the guard is already
-//   held; acquiring the registry lock there (briefly, no SDK call while
-//   holding it) is safe because the registry lock is never taken in the
-//   other direction (registry → then SDK guard).
-//
-// Both registries use std::sync::Mutex (not tokio::sync::Mutex) because all
-// accesses are brief, synchronous, non-blocking, and must not span await points.
+// Connected-device registries (EAF + EFW). The ZWO SDKs share a single
+// OS-level handle per device ID; calling Close on a connected device's ID
+// closes the session's handle, and the session's next call answers
+// EAF_ERROR_CLOSED / EFW_ERROR_CLOSED (9). Discovery lists these from the
+// registry instead of opening them. The lock order is `OpenRegistry`'s.
 
 /// Cached EAF discovery metadata stored for a connected focuser.
 /// Mirrors the fields of `ZwoFocuserDiscoveryInfo` exactly so discovery can
@@ -92,21 +76,11 @@ struct ConnectedEfwEntry {
     sdk_version: Option<String>,
 }
 
-/// Registry of currently-connected EAF focusers keyed by SDK device ID.
-/// Key is the `c_int` SDK id (same value as `ZwoFocuser::focuser_id`).
-static CONNECTED_EAF: OnceLock<Mutex<HashMap<i32, ConnectedEafEntry>>> = OnceLock::new();
+/// Connected EAF focusers by SDK device ID (`ZwoFocuser::focuser_id`).
+static CONNECTED_EAF: OpenRegistry<i32, ConnectedEafEntry> = OpenRegistry::new();
 
-fn connected_eaf() -> &'static Mutex<HashMap<i32, ConnectedEafEntry>> {
-    CONNECTED_EAF.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// Registry of currently-connected EFW filter wheels keyed by SDK device ID.
-/// Key is the `c_int` SDK id (same value as `ZwoFilterWheel::filterwheel_id`).
-static CONNECTED_EFW: OnceLock<Mutex<HashMap<i32, ConnectedEfwEntry>>> = OnceLock::new();
-
-fn connected_efw() -> &'static Mutex<HashMap<i32, ConnectedEfwEntry>> {
-    CONNECTED_EFW.get_or_init(|| Mutex::new(HashMap::new()))
-}
+/// Connected EFW wheels by SDK device ID (`ZwoFilterWheel::filterwheel_id`).
+static CONNECTED_EFW: OpenRegistry<i32, ConnectedEfwEntry> = OpenRegistry::new();
 
 /// Whether `id` is among the devices an EAF or EFW SDK lists. `count` is the
 /// SDK's `*GetNum`, which also refreshes the SDK's id table: `*Open` answers

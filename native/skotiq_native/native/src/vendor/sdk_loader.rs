@@ -599,6 +599,51 @@ impl<T: Clone + Send + Sync + 'static> Drop for Publisher<T> {
     }
 }
 
+/// The devices of one SDK this process holds open, with what discovery
+/// reports for each, so a discovery scan lists them without opening them
+/// again: an SDK that keeps one handle per device closes a live session's
+/// handle when discovery opens and closes the device.
+///
+/// Lock order: the registry's lock is never held while waiting for an SDK
+/// lock or across an SDK call. Callers may take it briefly while they hold
+/// the SDK lock (discovery, connect, disconnect), so no cycle exists.
+pub struct OpenRegistry<K, V>(std::sync::Mutex<Option<std::collections::HashMap<K, V>>>);
+
+impl<K: Eq + std::hash::Hash, V: Clone> OpenRegistry<K, V> {
+    pub const fn new() -> Self {
+        Self(std::sync::Mutex::new(None))
+    }
+
+    fn with<R>(&self, f: impl FnOnce(&mut std::collections::HashMap<K, V>) -> R) -> R {
+        let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        f(open.get_or_insert_with(std::collections::HashMap::new))
+    }
+
+    pub fn insert(&self, key: K, value: V) {
+        self.with(|open| open.insert(key, value));
+    }
+
+    pub fn remove(&self, key: &K) {
+        self.with(|open| open.remove(key));
+    }
+
+    pub fn get(&self, key: &K) -> Option<V> {
+        self.with(|open| open.get(key).cloned())
+    }
+
+    /// Forget every device; for tests that share one registry.
+    #[cfg(test)]
+    pub fn clear(&self) {
+        self.with(|open| open.clear());
+    }
+}
+
+impl<K: Eq + std::hash::Hash, V: Clone> Default for OpenRegistry<K, V> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Build a deterministic search list for vendor shared libraries.
 ///
 /// Flutter Linux desktop bundles place app-specific shared objects under
@@ -1450,5 +1495,18 @@ mod tests {
                 .unwrap(),
             9
         );
+    }
+
+    #[test]
+    fn an_open_registry_answers_for_a_device_until_it_is_forgotten() {
+        static OPEN: OpenRegistry<i32, &str> = OpenRegistry::new();
+        assert_eq!(OPEN.get(&7), None);
+        OPEN.insert(7, "EAF");
+        OPEN.insert(8, "EFW");
+        assert_eq!(OPEN.get(&7), Some("EAF"));
+        OPEN.remove(&7);
+        assert_eq!((OPEN.get(&7), OPEN.get(&8)), (None, Some("EFW")));
+        OPEN.clear();
+        assert_eq!(OPEN.get(&8), None);
     }
 }
