@@ -26,26 +26,16 @@
 use crate::error::SkotiqError;
 use thiserror::Error;
 
-/// Structured failure for an internal device operation (dispatch + ops layer).
-///
-/// Each variant carries enough context to classify the failure programmatically
-/// without re-parsing a message string:
-/// * the device id, where one is in scope;
-/// * an optional underlying source message / vendor code.
-///
-/// `Display` is contractually identical to the legacy `format!` strings so the
-/// message that reaches Dart (via `SkotiqError::OperationFailed`) does not
-/// change.
+/// Structured failure for an internal device operation (dispatch + ops layer):
+/// its kind, its words and, where one is in scope, the device id.
 #[derive(Error, Debug, Clone)]
 pub enum DeviceOpError {
     /// The device id was not present in the manager's device map.
-    ///
-    /// Legacy string: `"Device not found: {id}"`.
     #[error("Device not found: {0}")]
     DeviceNotFound(String),
 
     /// A driver-specific handle for the device was not connected. `detail` is
-    /// the exact legacy phrasing (it varies per driver, e.g.
+    /// the driver's phrasing (it varies per driver, e.g.
     /// `"ASCOM mount not connected"`, `"Alpaca mount {id} not connected"`,
     /// `"INDI client not connected for {key}"`), so `Display` just renders it.
     #[error("{detail}")]
@@ -57,25 +47,14 @@ pub enum DeviceOpError {
     },
 
     /// A device id failed to parse / was malformed for its driver.
-    ///
-    /// Legacy strings: `"Invalid INDI device ID format: {id}"`,
-    /// `"Invalid INDI device ID"`, `"Invalid port number"`, etc. — preserved
-    /// verbatim in `detail`.
     #[error("{detail}")]
     InvalidDeviceId { detail: String },
 
     /// A caller-supplied parameter was invalid or out of range.
-    ///
-    /// Legacy strings: `"Invalid direction: {dir}"`,
-    /// `"Switch index {i} out of range ..."`, etc.
     #[error("{detail}")]
     InvalidParameter { detail: String },
 
     /// The operation is not supported by this device / driver.
-    ///
-    /// Legacy strings: `"Alt/Az slew is not supported for native serial mounts"`,
-    /// `"Find home is not supported for native serial mounts"`, the simulator
-    /// "devices are disabled" message, etc.
     #[error("{detail}")]
     Unsupported { detail: String },
 
@@ -91,14 +70,13 @@ pub enum DeviceOpError {
         detail: String,
     },
 
-    /// A hardware / SDK / protocol call failed. `detail` carries the full
-    /// legacy message (which frequently embeds the device id and the
-    /// underlying driver error), so `Display` renders it verbatim.
+    /// A hardware / SDK / protocol call failed. `detail` is the full message,
+    /// often with the device id and the driver's words.
     #[error("{detail}")]
     Hardware {
-        /// Device id when the legacy message scoped the failure to one.
+        /// Device id when the message scopes the failure to one.
         device_id: Option<String>,
-        /// Full legacy failure message (often `"Failed to … {id}: {source}"`).
+        /// Full failure message (often `"Failed to … {id}: {source}"`).
         detail: String,
     },
 
@@ -148,7 +126,7 @@ impl DeviceOpError {
         DeviceOpError::DeviceNotFound(device_id.into())
     }
 
-    /// Driver handle absent. `detail` is the exact legacy phrasing for the arm.
+    /// Driver handle absent. `detail` is the arm's own phrasing.
     pub(crate) fn not_connected(device_id: Option<String>, detail: impl Into<String>) -> Self {
         DeviceOpError::NotConnected {
             device_id,
@@ -178,7 +156,7 @@ impl DeviceOpError {
         }
     }
 
-    /// Hardware / SDK / protocol failure carrying the full legacy message.
+    /// Hardware / SDK / protocol failure carrying the full message.
     pub(crate) fn hardware(device_id: Option<String>, detail: impl Into<String>) -> Self {
         DeviceOpError::Hardware {
             device_id,
@@ -308,11 +286,9 @@ impl From<&str> for DeviceOpError {
     }
 }
 
-/// A driver's failure keeps its kind. Folding every driver error into
-/// `Hardware` made the HTTP layer answer 500 for a request the driver had
-/// already called unsupported (a real ZWO ASI1600MM-Cool asked for a readout
-/// mode it does not have), inviting retry-on-5xx clients to repeat a call that
-/// can never work.
+/// A driver's failure keeps its kind: the HTTP layer answers each kind with
+/// its own status, and a retry-on-5xx client must not repeat a call the
+/// driver called unsupported.
 impl From<skotiq_device::DriverError> for DeviceOpError {
     fn from(e: skotiq_device::DriverError) -> Self {
         let detail = e.to_string();
