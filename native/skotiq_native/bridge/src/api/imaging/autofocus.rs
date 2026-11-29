@@ -4,12 +4,9 @@ use crate::unified_device_ops::create_unified_device_ops;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
-/// Global cancellation token for autofocus
 pub(crate) static AUTOFOCUS_CANCEL_TOKEN: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 
 pub(crate) fn get_autofocus_cancel_token() -> &'static Arc<AtomicBool> {
-    // OnceLock is immutable after initialization, so reuse one persistent token
-    // and reset its flag between autofocus runs.
     AUTOFOCUS_CANCEL_TOKEN.get_or_init(|| Arc::new(AtomicBool::new(false)))
 }
 
@@ -31,7 +28,6 @@ pub(super) fn one_shot_focus_context(
     skotiq_sequencer::instructions::InstructionContext::new(run, cancellation_token)
 }
 
-/// Autofocus configuration for API
 #[derive(Debug, Clone)]
 pub struct AutofocusConfigApi {
     pub exposure_time: f64,
@@ -200,7 +196,6 @@ fn sequencer_autofocus_config(
     })
 }
 
-/// Run autofocus
 pub async fn api_run_autofocus(
     device_id: String, // Focuser ID
     camera_id: String,
@@ -232,25 +227,16 @@ pub async fn api_run_autofocus(
 
     let method_str = config.method.clone();
 
-    // Create context - use UnifiedDeviceOps which routes through DeviceManager
     let device_ops = create_unified_device_ops();
 
-    // Try to get focuser temperature before autofocus
     let temperature = device_ops
         .focuser_get_temperature(&device_id)
         .await
         .ok()
         .flatten();
 
-    // spawn an executor-event bridge so instruction-level
-    // emergencies (FITS-save failures from the autofocus V-curve frames, etc.)
-    // reach the same SkotiqEvent stream Dart subscribes to. Without this
-    // the user only sees a generic "autofocus failed" return code with no
-    // hint that the underlying problem was a write error or drive disconnect.
-    // The original sender lives on the stack for the duration of the call;
-    // the cloned handle is moved into `RunShared::event_tx`. When the
-    // function returns and the binding is dropped, the background bridge task
-    // exits naturally.
+    // Instruction-level emergencies (a failed FITS save of a sweep frame, a
+    // drive gone) reach the Dart event stream through this bridge.
     let event_tx =
         crate::util::executor_event_bridge::spawn_executor_event_bridge(get_state().clone());
     let progress_focuser_id = device_id.clone();
@@ -327,7 +313,6 @@ pub async fn api_run_autofocus(
     }
 }
 
-/// Cancel autofocus
 pub async fn api_cancel_autofocus() -> Result<(), SkotiqError> {
     tracing::info!("Cancelling autofocus...");
     let cancel_token = get_autofocus_cancel_token();

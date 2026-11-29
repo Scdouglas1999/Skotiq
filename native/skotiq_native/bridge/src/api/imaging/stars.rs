@@ -163,7 +163,6 @@ pub struct StarCropApi {
 ///
 /// This extracts the top N brightest stars from the last image and returns
 /// cropped 80x80 pixel regions centered on each star, auto-stretched for display.
-/// Used by the autofocus UI to show star crops for visual feedback.
 pub async fn api_get_star_crops_from_last_image(
     device_id: String,
     max_crops: u32,
@@ -189,7 +188,6 @@ pub async fn api_get_star_crops_from_last_image(
         return Ok(vec![]);
     }
 
-    // Extract top star crops (80x80 pixels each)
     let crops = skotiq_imaging::extract_top_star_crops(&img, &stars, max_crops as usize, 80);
 
     let result: Vec<StarCropApi> = crops

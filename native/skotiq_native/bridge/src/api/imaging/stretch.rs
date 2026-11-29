@@ -93,7 +93,6 @@ fn auto_stretch_color_image(width: u32, height: u32, data: Vec<u16>) -> Vec<u8> 
     rgba
 }
 
-/// Auto-stretch image for display
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_auto_stretch_image(
     width: u32,

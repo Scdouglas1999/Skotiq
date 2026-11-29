@@ -228,7 +228,6 @@ pub async fn api_clear_device_image(device_id: String) -> Result<(), SkotiqError
     Ok(())
 }
 
-/// Cancel current exposure.
 pub async fn api_camera_cancel_exposure(device_id: String) -> Result<(), SkotiqError> {
     get_device_manager()
         .abort_capture(&device_id)
@@ -246,7 +245,7 @@ mod sim_exposure_tests;
 mod requested_frame_type_tests {
     use super::*;
 
-    /// F1-4: an unknown name is still taken as a light (a capture never
+    /// An unknown name is still taken as a light (a capture never
     /// fails at night for a spelling), and is reported once.
     #[test]
     fn an_unknown_frame_type_is_taken_as_a_light_and_reported_once() {

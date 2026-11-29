@@ -10,7 +10,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `get_autofocus_cancel_token`, `one_shot_focus_context`, `sequencer_autofocus_config`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
 
-/// Run autofocus
 Future<AutofocusResultApi> apiRunAutofocus({
   required String deviceId,
   required String cameraId,
@@ -21,11 +20,9 @@ Future<AutofocusResultApi> apiRunAutofocus({
   config: config,
 );
 
-/// Cancel autofocus
 Future<void> apiCancelAutofocus() =>
     RustLib.instance.api.crateApiImagingAutofocusApiCancelAutofocus();
 
-/// Autofocus configuration for API
 class AutofocusConfigApi {
   final double exposureTime;
   final int stepSize;

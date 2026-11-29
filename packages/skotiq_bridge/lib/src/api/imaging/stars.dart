@@ -23,7 +23,6 @@ Future<StarDetectionResultApi> apiDetectStarsInFile({
 ///
 /// This extracts the top N brightest stars from the last image and returns
 /// cropped 80x80 pixel regions centered on each star, auto-stretched for display.
-/// Used by the autofocus UI to show star crops for visual feedback.
 Future<List<StarCropApi>> apiGetStarCropsFromLastImage({
   required String deviceId,
   required int maxCrops,

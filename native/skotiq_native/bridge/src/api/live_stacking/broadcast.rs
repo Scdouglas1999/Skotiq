@@ -45,9 +45,6 @@ impl From<&skotiq_sequencer::broadcast::BroadcastSession> for LiveStackingBroadc
 /// Returns the currently-active LiveStacking broadcast session, or
 /// `None` when no LiveStacking node has been executed in the current
 /// sequence run.
-///
-/// consumed by the Dart `BroadcastService` to decide
-/// whether `/api/broadcast/*` endpoints should answer 200 or 404.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
     skotiq_sequencer::broadcast::current()
@@ -55,9 +52,8 @@ pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
         .map(LiveStackingBroadcastSnapshot::from)
 }
 
-/// Force-deactivate the active broadcast session. Called by the Dart
-/// side when the user toggles broadcast off mid-sequence, or by tests
-/// that want a deterministic baseline. A no-op if no session is active.
+/// Force-deactivate the active broadcast session. A no-op if no session is
+/// active.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_deactivate() {
     if let Some(prev) = skotiq_sequencer::broadcast::deactivate() {

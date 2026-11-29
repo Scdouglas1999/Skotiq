@@ -25,7 +25,6 @@ Future<Uint8List> apiApplyStretch({
   params: params,
 );
 
-/// Auto-stretch image for display
 Uint8List apiAutoStretchImage({
   required int width,
   required int height,

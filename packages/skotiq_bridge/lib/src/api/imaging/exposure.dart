@@ -57,7 +57,6 @@ Future<void> apiClearDeviceImage({required String deviceId}) => RustLib
     .api
     .crateApiImagingExposureApiClearDeviceImage(deviceId: deviceId);
 
-/// Cancel current exposure.
 Future<void> apiCameraCancelExposure({required String deviceId}) => RustLib
     .instance
     .api

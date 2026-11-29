@@ -76,8 +76,6 @@ pub async fn api_compute_last_capture_quality_maps(
         high_clip_adu,
         "live",
     )?;
-    // Why: as_millis() returns u128; we clamp to u32::MAX first then cast, so the
-    // value cannot exceed u32::MAX. u128 -> u32 with clamped value is safe.
     result.frame.processing_ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
     Ok(result)
 }
