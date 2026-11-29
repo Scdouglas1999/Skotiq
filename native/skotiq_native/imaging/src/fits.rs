@@ -511,11 +511,7 @@ pub fn copy_header_cards(
 
 /// Carry the source frame's astrometry ([`is_astrometry_keyword`]) into `dst`,
 /// returning the number of cards copied (`0` when the source is unsolved).
-///
-/// Every op that leaves the pixel grid alone — background extraction, colour
-/// calibration, star reduction, deconvolution — must call this, or the frame it
-/// writes reads as unsolved and the next op in the chain has no sky reference.
-pub fn copy_astrometry_headers(dst: &mut FitsHeader, src: &FitsHeader) -> usize {
+fn copy_astrometry_headers(dst: &mut FitsHeader, src: &FitsHeader) -> usize {
     copy_header_cards(dst, src, is_astrometry_keyword)
 }
 
@@ -854,19 +850,6 @@ pub fn header_from_text(content: &str) -> Result<FitsHeader, FitsError> {
     records.extend_from_slice(&end);
     records.resize(records.len().div_ceil(2880) * 2880, b' ');
     read_header(&mut std::io::Cursor::new(records))
-}
-
-/// The keyword and raw value text of a value card (`KEYWORD = value /
-/// comment`), comment removed and both trimmed. `None` for a card with no
-/// value indicator (`COMMENT`, `HISTORY`, `END`, blanks).
-pub fn card_keyword_and_value(card: &str) -> Option<(&str, &str)> {
-    let keyword = card.get(..8)?.trim();
-    let rest = card.get(8..)?;
-    if card.len() < 10 || !rest.starts_with('=') {
-        return None;
-    }
-    let (value, _) = split_value_and_comment(card.get(10..)?);
-    Some((keyword, value.trim()))
 }
 
 /// Parse a FITS value from string. `s` may still contain a trailing `/ comment`;

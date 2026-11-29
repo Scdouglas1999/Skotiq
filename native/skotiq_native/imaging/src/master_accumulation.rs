@@ -449,19 +449,6 @@ pub enum MasterError {
     /// The reference frame's pixel type is not supported (must be U16 or F32).
     #[error("reference pixel type {0:?} is not supported; use U16 or F32")]
     UnsupportedReferenceType(PixelType),
-    /// A frame's geometry does not match the master's frozen reference grid.
-    #[error(
-        "frame {index} geometry {got_w}×{got_h}×{got_c} does not match the master reference {ref_w}×{ref_h}×{ref_c}"
-    )]
-    GeometryMismatch {
-        index: usize,
-        got_w: u32,
-        got_h: u32,
-        got_c: u32,
-        ref_w: u32,
-        ref_h: u32,
-        ref_c: u32,
-    },
     /// A frame's buffer length does not match `width × height × channels`.
     #[error("frame {index} has {got} samples but the master grid expects {expected}")]
     FrameSizeMismatch {
@@ -881,50 +868,6 @@ fn reference_baseline(
     (background, scale)
 }
 
-/// Validate that an [`IntegrationFrame`] matches a master's geometry, returning a
-/// precise [`MasterError::GeometryMismatch`] if not. Exposed as a free function
-/// so callers building an [`IntegrationFrame`] from an [`ImageData`] can check
-/// the source image's dimensions before flattening it.
-pub fn check_frame_geometry(
-    index: usize,
-    frame_width: u32,
-    frame_height: u32,
-    frame_channels: u32,
-    reference: &GeometryReference,
-) -> Result<(), MasterError> {
-    if frame_width != reference.width
-        || frame_height != reference.height
-        || frame_channels != reference.channels
-    {
-        return Err(MasterError::GeometryMismatch {
-            index,
-            got_w: frame_width,
-            got_h: frame_height,
-            got_c: frame_channels,
-            ref_w: reference.width,
-            ref_h: reference.height,
-            ref_c: reference.channels,
-        });
-    }
-    Ok(())
-}
-
-/// Convenience: build an [`IntegrationFrame`]-compatible f64 buffer from an
-/// [`ImageData`], validating it against the master geometry first.
-///
-/// This is the bridge from the on-disk image domain (U16/F32 [`ImageData`]) to
-/// the f64 sample domain [`add_frames`](IntegratedMaster::add_frames) consumes.
-/// It centralises the geometry check + pixel-type handling so callers do not
-/// re-implement it (and cannot forget the geometry guard).
-pub fn frame_buffer_for_master(
-    index: usize,
-    image: &ImageData,
-    reference: &GeometryReference,
-) -> Result<Vec<f64>, MasterError> {
-    check_frame_geometry(index, image.width, image.height, image.channels, reference)?;
-    reference_to_f64(image)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1321,47 +1264,6 @@ mod tests {
             err,
             MasterError::MetadataLengthMismatch { meta: 1, frames: 2 }
         );
-    }
-
-    #[test]
-    fn check_frame_geometry_flags_mismatch() {
-        let reference = GeometryReference {
-            width: 100,
-            height: 80,
-            channels: 1,
-        };
-        // Right geometry passes.
-        assert!(check_frame_geometry(0, 100, 80, 1, &reference).is_ok());
-        // Wrong width fails with a precise error.
-        let err = check_frame_geometry(2, 100, 81, 1, &reference).unwrap_err();
-        assert_eq!(
-            err,
-            MasterError::GeometryMismatch {
-                index: 2,
-                got_w: 100,
-                got_h: 81,
-                got_c: 1,
-                ref_w: 100,
-                ref_h: 80,
-                ref_c: 1,
-            }
-        );
-    }
-
-    #[test]
-    fn frame_buffer_for_master_validates_then_flattens() {
-        let reference = GeometryReference {
-            width: 2,
-            height: 2,
-            channels: 1,
-        };
-        let img = ImageData::from_u16(2, 2, 1, &[1, 2, 3, 4]);
-        let buf = frame_buffer_for_master(0, &img, &reference).unwrap();
-        assert_eq!(buf, vec![1.0, 2.0, 3.0, 4.0]);
-
-        let wrong = ImageData::from_u16(3, 2, 1, &[0; 6]);
-        let err = frame_buffer_for_master(1, &wrong, &reference).unwrap_err();
-        assert!(matches!(err, MasterError::GeometryMismatch { .. }));
     }
 
     // Online clip behaviour

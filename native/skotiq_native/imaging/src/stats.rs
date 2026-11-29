@@ -210,9 +210,8 @@ pub const DETECTION_MAX_ECCENTRICITY: f64 = 0.95;
 /// HFR reads as defocus, so a focuser chases a shape error.
 ///
 /// 0.7 (a ~1.4:1 axis ratio) is what guide-star picking, autofocus HFR and
-/// star masking are tuned against. Use [`detect_stars_for_selection`] — or
-/// [`detect_stars_with_stats`], which applies this to the stars it returns —
-/// to get the tight answer; [`detect_stars`] deliberately returns everything
+/// star masking are tuned against. [`detect_stars_with_stats`] applies it to
+/// the stars it returns; [`detect_stars`] deliberately returns everything
 /// the detector measured so per-frame shape statistics stay honest.
 pub const SELECTION_MAX_ECCENTRICITY: f64 = 0.7;
 
@@ -231,8 +230,7 @@ pub struct StarDetectionConfig {
     /// ceiling must stay well above any image-grading eccentricity threshold.
     ///
     /// This is **not** the "is this star good enough to use" filter — that is
-    /// [`SELECTION_MAX_ECCENTRICITY`], applied by
-    /// [`detect_stars_for_selection`] and [`detect_stars_with_stats`].
+    /// [`SELECTION_MAX_ECCENTRICITY`], applied by [`detect_stars_with_stats`].
     pub max_eccentricity: f64,
     /// Stars whose brightest pixel exceeds this (0-65535) are not reported.
     pub saturation_limit: u16,
@@ -290,7 +288,7 @@ impl Default for StarDetectionConfig {
 ///
 /// Callers that need stars to *work with* rather than to *count* — guide-star
 /// picking, autofocus HFR, plate-solve centroids, star masking — want
-/// [`detect_stars_for_selection`] instead.
+/// [`StarDetectionResult::stars`] from [`detect_stars_with_stats`] instead.
 ///
 /// The method (background mesh, matched filter, prominence deblending,
 /// whole-footprint apertures) is described in the `star_detect` module.
@@ -359,30 +357,9 @@ fn measurement_eccentricity_ceiling(config: &StarDetectionConfig) -> f64 {
     config.max_eccentricity.max(DETECTION_MAX_ECCENTRICITY)
 }
 
-/// Detect stars and keep only the ones round enough to work with.
-///
-/// Use this wherever a star's *shape* is load-bearing for the operation:
-/// guide-star selection (a smear's centroid slides along its major axis),
-/// autofocus HFR (a trail reads as defocus), plate-solve centroids, and PSF
-/// fitting. See [`SELECTION_MAX_ECCENTRICITY`].
-///
-/// [`detect_stars`] remains the measurement entry point and is what per-frame
-/// eccentricity must be computed from.
-pub fn detect_stars_for_selection(
-    image: &ImageData,
-    config: &StarDetectionConfig,
-) -> Vec<DetectedStar> {
-    let ceiling = selection_eccentricity_ceiling(config);
-    let mut stars = detect_stars(image, config);
-    stars.retain(|s| s.eccentricity <= ceiling);
-    stars
-}
-
 /// Compute SNR via the standard CCD equation.
 ///
-/// Why: the previous formula
-/// `sum_flux / (noise * sqrt(sum_flux / peak_above_bg))` is non-standard
-/// and omits read noise + dark current entirely. The correct model is
+/// The model:
 ///
 /// ```text
 ///     SNR = signal / sqrt(signal + n_pix * (sky + read_noise² + dark))
@@ -452,39 +429,6 @@ pub(crate) fn compute_snr(
     }
 }
 
-/// Calculate median HFR for detected stars
-pub fn calculate_median_hfr(image: &ImageData) -> Option<f64> {
-    let config = StarDetectionConfig::default();
-    // Round stars only: HFR is a FOCUS metric, and a trailed star's half-flux
-    // radius is inflated by the trail, not by defocus. Measuring it over the
-    // permissive detection population makes a windy night look like a focus
-    // drift — and the sequencer answers focus drift by running an autofocus,
-    // which cannot fix trailing and costs the exposures it burns.
-    let stars = detect_stars_for_selection(image, &config);
-
-    if stars.is_empty() {
-        return None;
-    }
-
-    // Use top 50% brightest stars for HFR
-    let count = (stars.len() / 2).clamp(1, 50);
-    let mut hfrs: Vec<f64> = stars
-        .iter()
-        .take(count)
-        .map(|s| s.hfr)
-        // No upper bound: a defocused star is measured whole and its HFR can
-        // be well past 20 px.
-        .filter(|&h| h.is_finite() && h > 0.0)
-        .collect();
-
-    if hfrs.is_empty() {
-        return None;
-    }
-
-    hfrs.sort_by(|a, b| a.total_cmp(b));
-    Some(hfrs[hfrs.len() / 2])
-}
-
 /// Count an image's samples into `bins` equal bins over the 16-bit ADU scale.
 /// A sample outside the scale lands in the end bin on its side; one that is
 /// not finite is not counted.
@@ -546,34 +490,6 @@ pub fn calculate_histogram(image: &ImageData, bins: usize) -> Vec<u32> {
                 hist1
             },
         )
-}
-
-/// Calculate histogram for display (256 bins, logarithmic scale option)
-pub fn calculate_display_histogram(image: &ImageData, logarithmic: bool) -> Vec<f32> {
-    let histogram = calculate_histogram(image, 256);
-
-    if logarithmic {
-        histogram
-            .par_iter()
-            .map(|&count| if count > 0 { (count as f32).ln() } else { 0.0 })
-            .collect()
-    } else {
-        // Why: `calculate_histogram` always returns 256
-        // entries (we just asked for `bins=256`), so `.iter().max()` is
-        // `None` ONLY in the never-reached "0 bins requested" branch.
-        // Substituting `&1` is the documented "empty/all-zero histogram"
-        // divisor that yields a flat 0.0 display (no division by zero)
-        // rather than a NaN-filled output that the GPU shader would
-        // render as black. We also clamp the actual max to 1 for the same
-        // reason: an all-zero image (e.g. just-opened darks) would otherwise
-        // divide 0/0 into NaN bars.
-        let max_raw = *histogram.iter().max().unwrap_or(&1);
-        let max_val = max_raw.max(1) as f32;
-        histogram
-            .par_iter()
-            .map(|&count| count as f32 / max_val)
-            .collect()
-    }
 }
 
 /// Star detection summary.
@@ -1416,8 +1332,8 @@ mod tests {
             }
         }
         let data: Vec<u16> = px.iter().map(|v| v.clamp(0.0, 65535.0) as u16).collect();
-        let hfr = calculate_median_hfr(&ImageData::from_u16(w as u32, h as u32, 1, &data))
-            .expect("measured");
+        let image = ImageData::from_u16(w as u32, h as u32, 1, &data);
+        let hfr = detect_stars_with_stats(&image, &StarDetectionConfig::default()).median_hfr;
         assert!((hfr - 0.8246 * outer).abs() < 2.0, "HFR {hfr:.2}");
     }
 
@@ -1525,13 +1441,17 @@ mod tests {
         // the trail, so measuring HFR over the permissive detection population
         // makes a windy night read as focus drift — and the sequencer answers
         // focus drift by burning exposures on an autofocus run that cannot fix
-        // trailing. The trailed sources here are the BRIGHTEST in the frame,
-        // so they dominate the brightest-50% window `calculate_median_hfr`
-        // uses unless they are filtered out.
-        let round_only = calculate_median_hfr(&mixed_round_and_trailed_field(false))
-            .expect("round field must yield an HFR");
-        let with_trails = calculate_median_hfr(&mixed_round_and_trailed_field(true))
-            .expect("adding trailed sources must not make the frame unmeasurable");
+        // trailing. The trailed sources here are the BRIGHTEST in the frame.
+        let config = StarDetectionConfig::default();
+        let round_only =
+            detect_stars_with_stats(&mixed_round_and_trailed_field(false), &config).median_hfr;
+        let with_trails =
+            detect_stars_with_stats(&mixed_round_and_trailed_field(true), &config).median_hfr;
+        assert!(round_only > 0.0, "round field must yield an HFR");
+        assert!(
+            with_trails > 0.0,
+            "adding trailed sources must not make the frame unmeasurable"
+        );
 
         let drift = (with_trails - round_only).abs() / round_only;
         assert!(
@@ -1729,7 +1649,8 @@ mod tests {
             ..StarDetectionConfig::default()
         };
         assert!(
-            detect_stars_for_selection(&image, &strict)
+            detect_stars_with_stats(&image, &strict)
+                .stars
                 .iter()
                 .all(|s| s.eccentricity <= 0.05),
             "a caller-supplied ceiling tighter than SELECTION_MAX_ECCENTRICITY must win"

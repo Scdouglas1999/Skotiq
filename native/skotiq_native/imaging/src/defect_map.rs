@@ -28,7 +28,7 @@
 //! At capture time, each defective pixel is replaced by the median of its
 //! non-defective neighbours in a 3x3 window. If 8 or more of the 9 pixels
 //! in the 3x3 are defective, we expand to a 5x5 window. See
-//! [`correct_frame_u16`] for details.
+//! [`correct_u16_slice`] for details.
 //!
 //! ## File format (`.ndm`)
 //!
@@ -496,147 +496,12 @@ pub fn build_defect_map(
     Ok(map)
 }
 
-/// Apply a defect map to a U16 light frame in place.
-///
-/// Why neighbour-median replacement: zeroing or NaN-marking defective
-/// pixels propagates a hole through downstream debayering, stretching and
-/// star detection that creates a visible artefact. The local median
-/// preserves frame statistics.
-pub fn correct_frame_u16(light: &mut ImageData, map: &DefectMap) -> Result<(), DefectMapError> {
-    if light.pixel_type != PixelType::U16 {
-        return Err(DefectMapError::UnsupportedPixelType {
-            pixel_type: light.pixel_type,
-        });
-    }
-    if light.width != map.width || light.height != map.height {
-        return Err(DefectMapError::DimensionMismatchOnApply {
-            frame_width: light.width,
-            frame_height: light.height,
-            map_width: map.width,
-            map_height: map.height,
-        });
-    }
-    if map.defective_count == 0 {
-        return Ok(());
-    }
-
-    let width = light.width as i32;
-    let height = light.height as i32;
-    let w_usize = light.width as usize;
-    let channels = light.channels as usize;
-
-    let pixel_count = (width as usize) * (height as usize) * channels;
-    let expected_bytes = pixel_count * 2;
-    if light.data.len() != expected_bytes {
-        return Err(DefectMapError::DimensionMismatchOnApply {
-            frame_width: light.width,
-            frame_height: light.height,
-            map_width: map.width,
-            map_height: map.height,
-        });
-    }
-
-    let mut neighbour_scratch: Vec<u16> = Vec::with_capacity(25);
-
-    for y in 0..height {
-        for x in 0..width {
-            if !map.is_defective(x as u32, y as u32) {
-                continue;
-            }
-            for c in 0..channels {
-                neighbour_scratch.clear();
-                let mut defective_in_3x3 = 0u32;
-                for dy in -1..=1 {
-                    for dx in -1..=1 {
-                        if dx == 0 && dy == 0 {
-                            continue;
-                        }
-                        let nx = x + dx;
-                        let ny = y + dy;
-                        if nx < 0 || nx >= width || ny < 0 || ny >= height {
-                            continue;
-                        }
-                        if map.is_defective(nx as u32, ny as u32) {
-                            defective_in_3x3 += 1;
-                            continue;
-                        }
-                        neighbour_scratch.push(read_u16_pixel(
-                            &light.data,
-                            nx as usize,
-                            ny as usize,
-                            c,
-                            w_usize,
-                            channels,
-                        ));
-                    }
-                }
-                // Why fall back to 5x5: if 8 or 9 of the 9 3x3 pixels are
-                // defective (a cluster), the 3x3 median is unreliable.
-                // The wider window finds healthy pixels just outside.
-                if neighbour_scratch.len() <= 1 || defective_in_3x3 >= 8 {
-                    neighbour_scratch.clear();
-                    for dy in -2..=2 {
-                        for dx in -2..=2 {
-                            if dx == 0 && dy == 0 {
-                                continue;
-                            }
-                            let nx = x + dx;
-                            let ny = y + dy;
-                            if nx < 0 || nx >= width || ny < 0 || ny >= height {
-                                continue;
-                            }
-                            if map.is_defective(nx as u32, ny as u32) {
-                                continue;
-                            }
-                            neighbour_scratch.push(read_u16_pixel(
-                                &light.data,
-                                nx as usize,
-                                ny as usize,
-                                c,
-                                w_usize,
-                                channels,
-                            ));
-                        }
-                    }
-                }
-                if neighbour_scratch.is_empty() {
-                    // Why preserve original: zero good neighbours means
-                    // the whole local region is defective. Zeroing would
-                    // produce a black hole that stretching amplifies into
-                    // a visible artefact; leaving the raw value is the
-                    // less destructive choice, and the count reported back
-                    // to the user makes the issue visible.
-                    continue;
-                }
-                neighbour_scratch.sort_unstable();
-                let mid = neighbour_scratch.len() / 2;
-                let median = if neighbour_scratch.len().is_multiple_of(2) {
-                    ((neighbour_scratch[mid - 1] as u32 + neighbour_scratch[mid] as u32) / 2) as u16
-                } else {
-                    neighbour_scratch[mid]
-                };
-                write_u16_pixel(
-                    &mut light.data,
-                    x as usize,
-                    y as usize,
-                    c,
-                    w_usize,
-                    channels,
-                    median,
-                );
-            }
-        }
-    }
-
-    Ok(())
-}
-
 /// In-place defect-map correction for a tightly-packed `&mut [u16]` slice
-/// (the sequencer's native storage for camera output). This is the hot
-/// path for per-frame application during capture — it avoids the byte
-/// shuffle that [`correct_frame_u16`] performs when working on
-/// [`ImageData`] (which stores its pixels as `Vec<u8>` for FFI / disk
-/// round-tripping).
+/// (the sequencer's native storage for camera output).
+///
+/// A defective pixel is replaced from its healthy neighbors rather than zeroed:
+/// a hole propagates through debayering, stretching and star detection into a
+/// visible artifact, while a local median preserves the frame statistics.
 ///
 /// `pixels` is `width * height * channels` u16 samples, row-major and
 /// channel-interleaved; the dimensions must match `pixels.len()` exactly and
@@ -752,9 +617,8 @@ pub fn correct_u16_slice(
                     }
                 }
 
-                // Fallback 5x5 ring expansion when 3x3 is mostly defective —
-                // mirrors `correct_frame_u16` so behaviour is identical
-                // between the two entry points.
+                // A cluster (8 or 9 of the 3x3 defective) makes the 3x3
+                // estimate unreliable; widen to at least 5x5.
                 if neighbour_scratch.len() <= 1 || defective_in_3x3 >= 8 {
                     neighbour_scratch.clear();
                     weight_scratch.clear();
@@ -790,9 +654,8 @@ pub fn correct_u16_slice(
                 }
 
                 if neighbour_scratch.is_empty() {
-                    // Whole region is defective; leave the value alone.
-                    // See the comment in `correct_frame_u16` for the
-                    // reasoning (black holes amplify under stretch).
+                    // Whole region is defective: a zeroed pixel would
+                    // amplify under stretch, so keep the raw value.
                     skipped_due_to_no_neighbours += 1;
                     continue;
                 }
@@ -906,37 +769,6 @@ fn write_u16_slice(
     pixels[(y * width + x) * channels + channel] = value;
 }
 
-#[inline]
-fn read_u16_pixel(
-    data: &[u8],
-    x: usize,
-    y: usize,
-    channel: usize,
-    width: usize,
-    channels: usize,
-) -> u16 {
-    let pixel_idx = (y * width + x) * channels + channel;
-    let byte_idx = pixel_idx * 2;
-    u16::from_le_bytes([data[byte_idx], data[byte_idx + 1]])
-}
-
-#[inline]
-fn write_u16_pixel(
-    data: &mut [u8],
-    x: usize,
-    y: usize,
-    channel: usize,
-    width: usize,
-    channels: usize,
-    value: u16,
-) {
-    let pixel_idx = (y * width + x) * channels + channel;
-    let byte_idx = pixel_idx * 2;
-    let bytes = value.to_le_bytes();
-    data[byte_idx] = bytes[0];
-    data[byte_idx + 1] = bytes[1];
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1032,22 +864,6 @@ mod tests {
     }
 
     #[test]
-    fn corrects_hot_pixel_with_neighbour_median() {
-        let w = 5u32;
-        let h = 5u32;
-        let mut pixels = vec![1000u16; (w * h) as usize];
-        pixels[2 * w as usize + 2] = 65535;
-        let mut light = ImageData::from_u16(w, h, 1, &pixels);
-
-        let mut map = DefectMap::empty(w, h, -200);
-        map.mark_defective(2, 2);
-
-        correct_frame_u16(&mut light, &map).expect("correction should succeed");
-        let corrected = light.as_u16().expect("u16 light");
-        assert_eq!(corrected[2 * w as usize + 2], 1000);
-    }
-
-    #[test]
     fn correction_falls_back_to_5x5_when_3x3_is_mostly_defective() {
         let w = 7u32;
         let h = 7u32;
@@ -1059,8 +875,6 @@ mod tests {
                 pixels[(y * w + x) as usize] = 65535;
             }
         }
-        let mut light = ImageData::from_u16(w, h, 1, &pixels);
-
         let mut map = DefectMap::empty(w, h, -200);
         for dy in -1i32..=1 {
             for dx in -1i32..=1 {
@@ -1068,10 +882,18 @@ mod tests {
             }
         }
 
-        correct_frame_u16(&mut light, &map).expect("correction should succeed");
-        let corrected = light.as_u16().expect("u16 light");
-        assert_eq!(corrected[3 * w as usize + 3], 1000);
-        assert_eq!(corrected[2 * w as usize + 2], 1000);
+        correct_u16_slice(
+            &mut pixels,
+            w,
+            h,
+            1,
+            &map,
+            CorrectionMethod::Median,
+            KernelSize::default(),
+        )
+        .expect("correction should succeed");
+        assert_eq!(pixels[3 * w as usize + 3], 1000);
+        assert_eq!(pixels[2 * w as usize + 2], 1000);
     }
 
     #[test]
@@ -1147,17 +969,6 @@ mod tests {
         assert!(matches!(
             build_defect_map(&refs, 0),
             Err(DefectMapError::EmptyStack)
-        ));
-    }
-
-    #[test]
-    fn apply_rejects_dimension_mismatch() {
-        let mut light = flat_dark(4, 4, 1000);
-        let mut map = DefectMap::empty(5, 5, 0);
-        map.mark_defective(0, 0);
-        assert!(matches!(
-            correct_frame_u16(&mut light, &map),
-            Err(DefectMapError::DimensionMismatchOnApply { .. })
         ));
     }
 

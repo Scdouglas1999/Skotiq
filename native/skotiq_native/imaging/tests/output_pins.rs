@@ -246,10 +246,6 @@ fn pin_fixture_measurements(pins: &mut Pins) {
             &detect_stars(&image, &StarDetectionConfig::default()),
         );
         pins.add_debug(
-            &p("detect_stars_for_selection"),
-            &detect_stars_for_selection(&image, &StarDetectionConfig::default()),
-        );
-        pins.add_debug(
             &p("detect_stars_with_stats"),
             &detect_stars_with_stats(&image, &StarDetectionConfig::default()),
         );
@@ -265,12 +261,7 @@ fn pin_fixture_measurements(pins: &mut Pins) {
                 stats.mad,
             ),
         );
-        pins.add_debug(&p("median_hfr"), &calculate_median_hfr(&image));
         pins.add_debug(&p("histogram"), &calculate_histogram(&image, 256));
-        pins.add_debug(
-            &p("display_histogram"),
-            &calculate_display_histogram(&image, true),
-        );
         // Adaptive Gaussian weights use libm::exp. Against 192-bit MPFR weights
         // on these fixtures, eccentricity differs by at most 1.6e-14, axis angle
         // by 4.3e-13 degrees and directional consistency by 7.2e-15.

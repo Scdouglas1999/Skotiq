@@ -210,7 +210,7 @@ const RIGHT_JUSTIFIED_FULL_SCALES: [u16; 4] = [255, 1023, 4095, 16383];
 ///
 /// `None` means "not usable as a ceiling, keep
 /// [`DEFAULT_SATURATION_THRESHOLD`]".
-pub fn saturation_threshold_for_full_scale(full_scale: u32) -> Option<u16> {
+fn saturation_threshold_for_full_scale(full_scale: u32) -> Option<u16> {
     if full_scale < MIN_TRUSTED_FULL_SCALE {
         return None;
     }

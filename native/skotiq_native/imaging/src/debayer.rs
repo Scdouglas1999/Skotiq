@@ -97,7 +97,7 @@ pub fn debayer(
 /// output dimensions (e.g. [`SuperPixel`](DebayerAlgorithm::SuperPixel) halves
 /// resolution) must build their result from [`RgbImage::width`] /
 /// [`RgbImage::height`] rather than assuming the input CFA size.
-pub fn debayer_u16(
+fn debayer_u16(
     raw_data: &[u16],
     width: u32,
     height: u32,

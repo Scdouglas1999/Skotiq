@@ -967,9 +967,8 @@ mod tests {
     // real defect: the metrics the capture loop actually assembles came
     // from a detector that discarded every trailed star before it could be
     // measured, so `grade_frame` was handed `None` and passed the frame.
-    // These tests drive the same chain `run_exposure_loop` drives —
-    // `detect_stars(StarDetectionConfig::default())` (verbatim what
-    // `UnifiedDeviceOps::measure_light_frame` uses) → `frame_eccentricity`
+    // These tests drive the chain the bridge's `measure_light_frame` runs —
+    // `detect_stars(StarDetectionConfig::default())` → `measure_frame_shape_from`
     // → `FrameMetrics` → `grade_frame` — starting from pixels.
 
     /// A field of identically-smeared elliptical Gaussians on a flat
@@ -1002,11 +1001,16 @@ mod tests {
 
     /// Reproduce the capture loop's metric assembly for a light frame.
     fn measure_light_frame(image: &skotiq_imaging::ImageData) -> FrameMetrics {
-        let stars =
-            skotiq_imaging::detect_stars(image, &skotiq_imaging::StarDetectionConfig::default());
+        let config = skotiq_imaging::StarDetectionConfig::default();
+        let stars = skotiq_imaging::detect_stars(image, &config);
+        let shape = skotiq_imaging::measure_frame_shape_from(
+            image,
+            &stars,
+            f64::from(config.saturation_limit),
+        );
         FrameMetrics {
-            hfr: skotiq_imaging::calculate_median_hfr(image),
-            eccentricity: skotiq_imaging::frame_eccentricity(&stars),
+            hfr: shape.map(|shape| shape.hfr),
+            eccentricity: shape.map(|shape| shape.eccentricity),
             star_count: Some(stars.len() as u32),
             trail: None,
         }

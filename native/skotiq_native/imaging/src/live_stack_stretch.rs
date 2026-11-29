@@ -16,7 +16,7 @@ pub struct LiveStackPreview {
 }
 
 /// Parallel area-average downscale for f32 mono or interleaved RGB images.
-pub fn downscale_f32_area(
+fn downscale_f32_area(
     width: u32,
     height: u32,
     channels: u32,
