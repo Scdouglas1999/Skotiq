@@ -9,6 +9,7 @@
 library;
 
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Sub-phase of an in-flight recovery loop, by the Rust `RecoveryPhase` wire
 /// word (`test_fixtures/wire_words/recovery_phases.json`).
@@ -236,7 +237,7 @@ class RecoveryStatus extends Equatable {
   /// `serde_json` so the shape is direct field-for-field.
   factory RecoveryStatus.fromJson(Map<String, dynamic> json) {
     DateTime parseDt(dynamic raw) {
-      if (raw is String) return DateTime.parse(raw);
+      if (raw is String) return parseInstant(raw, offsetless: Offsetless.local);
       throw FormatException('Expected ISO-8601 string for timestamp, got $raw');
     }
 
@@ -312,7 +313,8 @@ class RecoveryHistoryEntry extends Equatable {
   double get durationSecs => duration.inMilliseconds.toDouble() / 1000.0;
 
   factory RecoveryHistoryEntry.fromJson(Map<String, dynamic> json) {
-    DateTime parseDt(dynamic raw) => DateTime.parse(raw as String);
+    DateTime parseDt(dynamic raw) =>
+        parseInstant(raw as String, offsetless: Offsetless.local);
     return RecoveryHistoryEntry(
       startedAt: parseDt(json['started_at']),
       endedAt: parseDt(json['ended_at']),

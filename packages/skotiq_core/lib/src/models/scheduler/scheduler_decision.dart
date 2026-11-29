@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import 'scheduler_rejection.dart';
 
@@ -268,7 +269,10 @@ class SchedulerDecision extends Equatable {
             .map((e) => RejectedCandidate.fromJson(e as Map<String, dynamic>))
             .toList(),
         evaluatedAt:
-            DateTime.tryParse(j['evaluatedAt'] as String? ?? '') ??
+            tryParseInstant(
+              j['evaluatedAt'] as String?,
+              offsetless: Offsetless.local,
+            ) ??
             DateTime.fromMillisecondsSinceEpoch(0),
         isSwitch: j['isSwitch'] as bool? ?? false,
       );

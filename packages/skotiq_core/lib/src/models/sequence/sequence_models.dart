@@ -21,6 +21,7 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_astro/skotiq_astro.dart'
     show ScoringWeights, mosaicPanelName;
 import 'package:uuid/uuid.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../imaging/imaging_models.dart' show FrameType;
 import '../notification/notification_categories.dart'
     show NotificationTransportKind;

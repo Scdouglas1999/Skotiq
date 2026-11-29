@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Lifecycle state of the dynamic scheduler.
 enum SchedulerState {
@@ -271,8 +272,9 @@ class SchedulerStatus extends Equatable {
       state: state ?? SchedulerState.idle,
       currentTargetId: (json['currentTargetId'] as num?)?.toInt(),
       currentTargetName: json['currentTargetName'] as String?,
-      nextEvaluationAt: DateTime.tryParse(
-        json['nextEvaluationAt'] as String? ?? '',
+      nextEvaluationAt: tryParseInstant(
+        json['nextEvaluationAt'] as String?,
+        offsetless: Offsetless.local,
       ),
       lastError: json['lastError'] as String?,
       pausedByOperatorStop: json['pausedByOperatorStop'] as bool? ?? false,

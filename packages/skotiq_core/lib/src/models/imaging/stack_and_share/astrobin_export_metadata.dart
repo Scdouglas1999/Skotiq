@@ -189,7 +189,10 @@ class AstroBinExportMetadata {
       filter: json['filter'] as String?,
       focalLength: (json['focalLength'] as num?)?.toDouble(),
       aperture: (json['aperture'] as num?)?.toDouble(),
-      date: DateTime.tryParse((json['date'] as String?) ?? ''),
+      date: tryParseInstant(
+        json['date'] as String?,
+        offsetless: Offsetless.local,
+      ),
     );
   }
 

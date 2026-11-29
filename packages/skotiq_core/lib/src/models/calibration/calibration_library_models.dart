@@ -8,6 +8,7 @@
 /// the post-session integration pipeline and the matching-preview UI.
 library;
 
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../collaboration/collaboration_models.dart';
 import 'dark_library_match_tolerances.dart';
 
@@ -282,9 +283,7 @@ class CalibrationMasterRecord {
       readoutMode: json['readoutMode'] as String?,
       offSetPoint: json['offSetPoint'] as String?,
       setPointC: (json['setPointC'] as num?)?.toDouble(),
-      createdAt:
-          DateTime.tryParse('${json['createdAt']}')?.toLocal() ??
-          DateTime.now(),
+      createdAt: tryParseWireTime('${json['createdAt']}') ?? DateTime.now(),
       tags: [for (final t in (json['tags'] as List? ?? const [])) t.toString()],
       notes: json['notes'] as String?,
       remoteId: json['remoteId'] as String?,

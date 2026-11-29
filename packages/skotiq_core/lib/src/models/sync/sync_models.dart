@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import '../../utils/endpoint_sanitizer.dart';
 
 // Settings keys (app_settings table) — non-secret config + sync state.
@@ -163,7 +164,10 @@ class SyncBundleInfo {
       sha256: json['sha256'] as String? ?? '',
       sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       createdAt:
-          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          tryParseInstant(
+            json['createdAt'] as String?,
+            offsetless: Offsetless.local,
+          ) ??
           DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
@@ -209,7 +213,10 @@ class SyncManifest {
       machine: json['machine'] as String? ?? '',
       appVersion: json['appVersion'] as String? ?? 'unknown',
       updatedAt:
-          DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+          tryParseInstant(
+            json['updatedAt'] as String?,
+            offsetless: Offsetless.local,
+          ) ??
           DateTime.fromMillisecondsSinceEpoch(0),
       bundles: bundles,
     );
@@ -306,7 +313,7 @@ class SyncStatus {
       machineName: json['machineName'] as String? ?? '',
       serverUrl: json['serverUrl'] as String? ?? '',
       lastPushAt: rawLastPush is String
-          ? DateTime.tryParse(rawLastPush)
+          ? tryParseInstant(rawLastPush, offsetless: Offsetless.local)
           : rawLastPush is num
           ? DateTime.fromMillisecondsSinceEpoch(rawLastPush.toInt())
           : null,

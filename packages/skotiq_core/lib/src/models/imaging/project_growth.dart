@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'integration_curve.dart';
 
 /// One point of an integrated master's multi-night growth: cumulative
@@ -102,7 +103,7 @@ class HostNightReview {
 
   /// A night is a local date: the same calendar day on either side.
   static DateTime _readDay(Object? raw) {
-    final parsed = DateTime.parse(raw! as String);
+    final parsed = parseInstant(raw! as String, offsetless: Offsetless.local);
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
 

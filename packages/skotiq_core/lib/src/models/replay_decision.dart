@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:convert';
 
 /// Replay Debug — categorical bucket for [ReplayDecision].
@@ -119,7 +120,9 @@ class ReplayDecision {
     String? nodeId,
     int? sequenceRunId,
   }) {
-    final ts = DateTime.tryParse(timestampIso) ?? DateTime.now().toUtc();
+    final ts =
+        tryParseInstant(timestampIso, offsetless: Offsetless.local) ??
+        DateTime.now().toUtc();
     Map<String, dynamic> parsed;
     if (detailsJson.isEmpty) {
       parsed = const {};

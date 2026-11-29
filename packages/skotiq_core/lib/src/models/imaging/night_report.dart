@@ -1,3 +1,4 @@
+import 'package:skotiq_remote_protocol/codec.dart';
 import 'dart:convert';
 
 /// Severity of a single [NightFinding] surfaced by the Night Doctor.
@@ -306,7 +307,7 @@ List<double> _doubleList(Object? value) {
 
 DateTime _parseDate(Object? value) {
   if (value is String) {
-    return DateTime.tryParse(value)?.toUtc() ??
+    return tryParseInstant(value, offsetless: Offsetless.local)?.toUtc() ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
   }
   if (value is num) {

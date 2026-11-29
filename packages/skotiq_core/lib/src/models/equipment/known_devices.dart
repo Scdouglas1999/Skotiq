@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../backend/backend_types.dart';
 import 'equipment_models.dart' show DeviceConnectionState;
@@ -114,7 +115,7 @@ class KnownDevices extends Equatable {
           KnownDevice.fromJson((row as Map).cast<String, dynamic>()),
       ],
       lastScanAt: lastScanAt is String
-          ? DateTime.parse(lastScanAt).toLocal()
+          ? parseInstant(lastScanAt, offsetless: Offsetless.local).toLocal()
           : null,
     );
   }

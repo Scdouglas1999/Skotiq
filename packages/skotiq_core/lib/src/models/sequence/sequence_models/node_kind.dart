@@ -352,7 +352,7 @@ final class _Instant extends FieldCodec<DateTime?> {
   @override
   DateTime? decode(Object raw, NodeStore store) => switch (raw) {
     int() => DateTime.fromMillisecondsSinceEpoch(raw),
-    String() => DateTime.parse(raw).toLocal(),
+    String() => parseInstant(raw, offsetless: Offsetless.local).toLocal(),
     _ => null,
   };
 }

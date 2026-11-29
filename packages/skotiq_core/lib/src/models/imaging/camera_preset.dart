@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// Camera preset for gain/offset settings
 class CameraPreset extends Equatable {
@@ -53,9 +54,15 @@ class CameraPreset extends Equatable {
       name: json['name'] as String,
       gain: json['gain'] as int,
       offset: json['offset'] as int,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: parseInstant(
+        json['createdAt'] as String,
+        offsetless: Offsetless.local,
+      ),
       updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
+          ? parseInstant(
+              json['updatedAt'] as String,
+              offsetless: Offsetless.local,
+            )
           : null,
     );
   }
