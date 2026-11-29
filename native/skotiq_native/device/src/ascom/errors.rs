@@ -2,27 +2,27 @@
 //!
 //! An Alpaca server sends the number as `ErrorNumber` (`0x400`-`0xFFF`); a COM
 //! driver raises the same number as its exception's `scode`, offset by
-//! `0x80040000`. Both transports classify through [`classify_error_number`].
+//! `0x80040000`. Both transports classify through [`error_number_kind`].
 
-use crate::DriverError;
+use crate::FailureKind;
 
 const NOT_IMPLEMENTED: i32 = 0x400;
 const INVALID_VALUE: i32 = 0x401;
 const NOT_CONNECTED: i32 = 0x407;
 const ACTION_NOT_IMPLEMENTED: i32 = 0x40C;
 
-/// The driver error an ASCOM error number stands for, in either the Alpaca or
-/// the COM form, or `None` when the number names a failure the app treats
-/// like any other driver fault. `message` is the driver's own account.
-pub fn classify_error_number(number: i32, message: &str) -> Option<DriverError> {
+/// The kind of failure an ASCOM error number stands for, in either the Alpaca
+/// or the COM form, or `None` when the number names a failure the app treats
+/// like any other driver fault.
+pub fn error_number_kind(number: i32) -> Option<FailureKind> {
     let number = match number as u32 {
         0x8004_0400..=0x8004_0FFF => (number as u32 - 0x8004_0000) as i32,
         _ => number,
     };
     match number {
-        NOT_CONNECTED => Some(DriverError::NotConnected),
-        NOT_IMPLEMENTED | ACTION_NOT_IMPLEMENTED => Some(DriverError::NotSupported),
-        INVALID_VALUE => Some(DriverError::InvalidParameter(message.to_string())),
+        NOT_CONNECTED => Some(FailureKind::NotConnected),
+        NOT_IMPLEMENTED | ACTION_NOT_IMPLEMENTED => Some(FailureKind::NotSupported),
+        INVALID_VALUE => Some(FailureKind::InvalidParameter),
         _ => None,
     }
 }
@@ -38,25 +38,16 @@ mod tests {
             (0x400, 0x8004_0400),
             (0x401, 0x8004_0401),
         ] {
-            let over_http = classify_error_number(alpaca, "said the driver");
-            let over_com = classify_error_number(com as i32, "said the driver");
-            assert_eq!(
-                std::mem::discriminant(over_http.as_ref().expect("classified")),
-                std::mem::discriminant(over_com.as_ref().expect("classified")),
-            );
+            let over_http = error_number_kind(alpaca);
+            assert!(over_http.is_some(), "{alpaca:#x}");
+            assert_eq!(over_http, error_number_kind(com as i32));
         }
-        assert!(matches!(
-            classify_error_number(0x407, ""),
-            Some(DriverError::NotConnected)
-        ));
-        assert!(matches!(
-            classify_error_number(0x40C, ""),
-            Some(DriverError::NotSupported)
-        ));
-        assert!(matches!(
-            classify_error_number(0x401, "Dec out of range"),
-            Some(DriverError::InvalidParameter(message)) if message == "Dec out of range"
-        ));
+        assert_eq!(error_number_kind(0x407), Some(FailureKind::NotConnected));
+        assert_eq!(error_number_kind(0x40C), Some(FailureKind::NotSupported));
+        assert_eq!(
+            error_number_kind(0x401),
+            Some(FailureKind::InvalidParameter)
+        );
     }
 
     /// Parked, slaved and invalid-operation refusals are the driver's to
@@ -64,7 +55,7 @@ mod tests {
     #[test]
     fn other_numbers_stay_driver_faults() {
         for number in [0x402, 0x408, 0x409, 0x40B, 0x500, 0x8004_0408_u32 as i32, 1] {
-            assert!(classify_error_number(number, "").is_none(), "{number:#x}");
+            assert!(error_number_kind(number).is_none(), "{number:#x}");
         }
     }
 }

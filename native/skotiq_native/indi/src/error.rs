@@ -224,26 +224,41 @@ impl fmt::Display for IndiError {
 
 pub type IndiResult<T> = Result<T, IndiError>;
 
-/// The kind of failure an INDI error names. A failure of no particular kind
-/// stays the protocol's own error, for its wording.
-impl From<IndiError> for skotiq_device::DriverError {
-    fn from(err: IndiError) -> Self {
-        use skotiq_device::DriverError;
-        match &err {
-            IndiError::NotConnected => DriverError::NotConnected,
+impl IndiError {
+    /// The kind of failure this error names.
+    pub fn kind(&self) -> skotiq_device::FailureKind {
+        use skotiq_device::FailureKind;
+        match self {
+            IndiError::NotConnected => FailureKind::NotConnected,
             // The connection to the server is gone, and with it every device on it.
             IndiError::ChannelClosed(_) | IndiError::ReaderDied(_) | IndiError::Gone(_) => {
-                DriverError::Disconnected
+                FailureKind::Disconnected
             }
             IndiError::ConnectionTimeout { .. }
             | IndiError::OperationTimeout { .. }
             | IndiError::MessageParseTimeout { .. }
             | IndiError::BlobTimeout { .. }
-            | IndiError::PropertyTimeout { .. } => DriverError::Timeout(err.to_string()),
+            | IndiError::PropertyTimeout { .. } => FailureKind::Timeout,
             // A write to a read-only property: the device does not offer it.
-            IndiError::PermissionDenied(_) => DriverError::NotSupported,
-            IndiError::ValueOutOfRange { .. } => DriverError::InvalidParameter(err.to_string()),
-            _ => DriverError::Backend(Box::new(err)),
+            IndiError::PermissionDenied(_) => FailureKind::NotSupported,
+            IndiError::ValueOutOfRange { .. } => FailureKind::InvalidParameter,
+            _ => FailureKind::Fault,
+        }
+    }
+}
+
+/// A failure of no particular kind stays the protocol's own error, for its
+/// wording.
+impl From<IndiError> for skotiq_device::DriverError {
+    fn from(err: IndiError) -> Self {
+        use skotiq_device::{DriverError, FailureKind};
+        match err.kind() {
+            FailureKind::NotConnected => DriverError::NotConnected,
+            FailureKind::Disconnected => DriverError::Disconnected,
+            FailureKind::Timeout => DriverError::Timeout(err.to_string()),
+            FailureKind::NotSupported => DriverError::NotSupported,
+            FailureKind::InvalidParameter => DriverError::InvalidParameter(err.to_string()),
+            kind => DriverError::failed(kind, err),
         }
     }
 }
@@ -319,7 +334,13 @@ mod tests {
         assert!(matches!(&range, DriverError::InvalidParameter(text) if text.contains("100000")));
 
         let alert = DriverError::from(IndiError::DeviceAlert("CCD_EXPOSURE".to_string()));
-        assert!(matches!(alert, DriverError::Backend(_)));
+        assert!(matches!(
+            alert,
+            DriverError::Failed {
+                kind: skotiq_device::FailureKind::Fault,
+                ..
+            }
+        ));
         assert_eq!(alert.to_string(), "Device alert: CCD_EXPOSURE");
     }
 

@@ -133,10 +133,10 @@ fn read_setting(
     }
 }
 
-/// A failed operation in the server's own words. Whoever shows it reads its
-/// kind from the Alpaca error inside.
+/// A failed operation in the server's own words, of the
+/// kind the Alpaca error names.
 fn own(error: AlpacaError) -> DriverError {
-    DriverError::Backend(Box::new(error))
+    DriverError::failed(error.kind(), error)
 }
 
 /// `error` as the failure of one step of an operation, keeping its kind.
@@ -148,7 +148,7 @@ fn failed(what: &str, error: AlpacaError) -> DriverError {
         DriverError::NotSupported => DriverError::NotSupported,
         DriverError::Timeout(_) => DriverError::Timeout(words),
         DriverError::InvalidParameter(_) => DriverError::InvalidParameter(words),
-        _ => DriverError::Backend(words.into()),
+        _ => DriverError::fault(words),
     }
 }
 
@@ -320,7 +320,7 @@ impl CameraDriver for AlpacaCameraDriver {
         let max_bin = (max_bin_x.unwrap_or(1), max_bin_y.unwrap_or(1));
         let bin = (params.bin_x, params.bin_y);
         let frame = frame_geometry(sensor, max_bin, bin, params.subframe.as_ref())
-            .map_err(|e| DriverError::Backend(e.to_string().into()))?;
+            .map_err(|e| DriverError::fault(e.to_string()))?;
 
         camera
             .set_bin_x(bin.0)

@@ -21,10 +21,10 @@ impl std::fmt::Debug for IndiCamera {
     }
 }
 
-/// A failed operation in the driver's own words. Whoever shows it reads its
-/// kind from the INDI error inside.
+/// A failed operation in the driver's own words, of the
+/// kind the INDI error names.
 fn own(error: IndiError) -> DriverError {
-    DriverError::Backend(Box::new(error))
+    DriverError::failed(error.kind(), error)
 }
 
 fn failed(what: &str, error: IndiError) -> DriverError {
@@ -35,7 +35,7 @@ fn failed(what: &str, error: IndiError) -> DriverError {
         DriverError::NotSupported => DriverError::NotSupported,
         DriverError::Timeout(_) => DriverError::Timeout(words),
         DriverError::InvalidParameter(_) => DriverError::InvalidParameter(words),
-        _ => DriverError::Backend(words.into()),
+        _ => DriverError::fault(words),
     }
 }
 
@@ -66,10 +66,9 @@ impl IndiCamera {
         let pixel_size_y = info(CCD_PIXEL_SIZE_Y, "pixel size").await?;
         let bit_depth = info(CCD_BITSPERPIXEL, "ADU scaling").await? as u32;
         if bit_depth == 0 {
-            return Err(DriverError::Backend(
-                format!("INDI camera {device} reported invalid CCD_INFO.CCD_BITSPERPIXEL=0.")
-                    .into(),
-            ));
+            return Err(DriverError::fault(format!(
+                "INDI camera {device} reported invalid CCD_INFO.CCD_BITSPERPIXEL=0."
+            )));
         }
         let max_adu = match client
             .get_number(device, CCD_MAX_PIXEL_VALUE, CCD_MAX_PIXEL_VALUE)
@@ -118,13 +117,10 @@ impl IndiCamera {
     }
 
     fn missing(&self, element: &str, what: &str) -> DriverError {
-        DriverError::Backend(
-            format!(
-                "INDI camera {} missing required property {element}; cannot determine {what}.",
-                self.device_name()
-            )
-            .into(),
-        )
+        DriverError::fault(format!(
+            "INDI camera {} missing required property {element}; cannot determine {what}.",
+            self.device_name()
+        ))
     }
 
     /// `CCD_FRAME_TYPE` for a frame kind; a dark flat is a dark to the
@@ -330,12 +326,9 @@ impl CameraDriver for IndiCamera {
                         .await
                         .filter(|value| value.is_finite() && *value > 0.0)
                         .ok_or_else(|| {
-                            DriverError::Backend(
-                                format!(
-                                    "INDI camera did not report {element} for full-frame reset"
-                                )
-                                .into(),
-                            )
+                            DriverError::fault(format!(
+                                "INDI camera did not report {element} for full-frame reset"
+                            ))
                         })?;
                 }
                 (
@@ -402,13 +395,10 @@ impl CameraDriver for IndiCamera {
         {
             return Ok(false);
         }
-        Err(DriverError::Backend(
-            format!(
-                "INDI camera {} exposure status is unavailable (missing CCD_EXPOSURE_VALUE)",
-                self.device_name()
-            )
-            .into(),
-        ))
+        Err(DriverError::fault(format!(
+            "INDI camera {} exposure status is unavailable (missing CCD_EXPOSURE_VALUE)",
+            self.device_name()
+        )))
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {

@@ -8,10 +8,10 @@ use crate::{IndiError, IndiFilterWheel, IndiFocuser, IndiPermission};
 use async_trait::async_trait;
 use skotiq_device::{DeviceDriver, DriverError, FilterWheelDriver, FocuserDriver, Vendor};
 
-/// A failed operation in the driver's own words. Whoever shows it reads its
-/// kind from the INDI error inside.
+/// A failed operation in the driver's own words, of the
+/// kind the INDI error names.
 fn own(error: IndiError) -> DriverError {
-    DriverError::Backend(Box::new(error))
+    DriverError::failed(error.kind(), error)
 }
 
 macro_rules! indi_device_driver {
@@ -109,14 +109,13 @@ impl FocuserDriver for IndiFocuser {
     async fn get_temperature(&self) -> Result<Option<f64>, DriverError> {
         match IndiFocuser::get_temperature(self).await {
             Ok(temperature) => Ok(Some(temperature)),
-            Err(e) if self.has_property(FOCUS_TEMPERATURE).await => Err(DriverError::Backend(
-                format!(
+            Err(e) if self.has_property(FOCUS_TEMPERATURE).await => {
+                Err(DriverError::fault(format!(
                     "INDI focuser {} advertises a temperature sensor but the read failed: {}",
                     self.device_name(),
                     e
-                )
-                .into(),
-            )),
+                )))
+            }
             Err(_) => Ok(None),
         }
     }

@@ -184,40 +184,24 @@ impl DeviceOpError {
         detail: String,
         cause: skotiq_device::DriverError,
     ) -> Self {
-        use skotiq_device::DriverError as N;
-        match cause {
-            // A protocol driver hands its failure over in the protocol's own
-            // error, for the words; the protocol crate says what kind it is.
-            N::Backend(inner) => {
-                let inner = match inner.downcast::<DeviceOpError>() {
-                    Ok(op) => return op.reworded(device_id, detail),
-                    Err(inner) => inner,
-                };
-                let kind = match inner.downcast::<skotiq_alpaca::AlpacaError>() {
-                    Ok(alpaca) => N::from(*alpaca),
-                    Err(inner) => match inner.downcast::<skotiq_indi::IndiError>() {
-                        Ok(indi) => N::from(*indi),
-                        Err(other) => N::Backend(other),
-                    },
-                };
-                match kind {
-                    N::Backend(_) => DeviceOpError::Hardware { device_id, detail },
-                    kind => Self::from_driver(device_id, detail, kind),
-                }
-            }
-            N::NotConnected | N::Disconnected => DeviceOpError::NotConnected { device_id, detail },
-            N::NotSupported => DeviceOpError::Unsupported { detail },
-            N::InvalidParameter(_) => DeviceOpError::InvalidParameter { detail },
-            N::InvalidDevice(_) | N::NotEnumerated(_) => DeviceOpError::InvalidDeviceId { detail },
-            N::SessionLost(_) => DeviceOpError::SessionLost { device_id, detail },
-            N::FileGone(_) => DeviceOpError::FileGone { device_id, detail },
-            N::DeviceNotFound(id) => DeviceOpError::DeviceNotFound(id),
-            N::Timeout(_) => DeviceOpError::Timeout { device_id, detail },
-            // An SDK that failed or is missing, an I/O fault, an unknown
-            // error: a hardware or host fault.
-            N::SdkError(_) | N::SdkNotLoaded | N::SdkNotInstalled(_) | N::Io(_) | N::Unknown(_) => {
-                DeviceOpError::Hardware { device_id, detail }
-            }
+        use skotiq_device::{DriverError as N, FailureKind as K};
+        let cause = match cause {
+            N::Failed { kind, source } => match source.downcast::<DeviceOpError>() {
+                Ok(op) => return op.reworded(device_id, detail),
+                Err(source) => N::Failed { kind, source },
+            },
+            N::DeviceNotFound(id) => return DeviceOpError::DeviceNotFound(id),
+            cause => cause,
+        };
+        match cause.kind() {
+            K::NotConnected | K::Disconnected => DeviceOpError::NotConnected { device_id, detail },
+            K::NotSupported => DeviceOpError::Unsupported { detail },
+            K::InvalidParameter => DeviceOpError::InvalidParameter { detail },
+            K::InvalidDevice => DeviceOpError::InvalidDeviceId { detail },
+            K::SessionLost => DeviceOpError::SessionLost { device_id, detail },
+            K::FileGone => DeviceOpError::FileGone { device_id, detail },
+            K::Timeout => DeviceOpError::Timeout { device_id, detail },
+            K::Fault => DeviceOpError::Hardware { device_id, detail },
         }
     }
 
@@ -271,6 +255,25 @@ impl DeviceOpError {
                 detail,
             },
             DeviceOpError::Message(_) => DeviceOpError::Hardware { device_id, detail },
+        }
+    }
+
+    /// The kind of failure this is, as a driver error names it.
+    fn kind(&self) -> skotiq_device::FailureKind {
+        use skotiq_device::FailureKind as K;
+        match self {
+            DeviceOpError::NotConnected { .. } => K::NotConnected,
+            DeviceOpError::Unsupported { .. } => K::NotSupported,
+            DeviceOpError::InvalidParameter { .. } => K::InvalidParameter,
+            DeviceOpError::DeviceNotFound(_) | DeviceOpError::InvalidDeviceId { .. } => {
+                K::InvalidDevice
+            }
+            DeviceOpError::Timeout { .. } => K::Timeout,
+            DeviceOpError::SessionLost { .. } => K::SessionLost,
+            DeviceOpError::FileGone { .. } => K::FileGone,
+            DeviceOpError::InvalidState { .. }
+            | DeviceOpError::Hardware { .. }
+            | DeviceOpError::Message(_) => K::Fault,
         }
     }
 }
@@ -378,7 +381,7 @@ impl From<DeviceOpError> for SkotiqError {
 /// takes it back out unchanged.
 impl From<DeviceOpError> for skotiq_device::DriverError {
     fn from(e: DeviceOpError) -> Self {
-        skotiq_device::DriverError::Backend(Box::new(e))
+        skotiq_device::DriverError::failed(e.kind(), e)
     }
 }
 
@@ -519,5 +522,167 @@ mod tests {
         assert_eq!(from_helper.to_string(), "boom from sub-helper");
         let back: String = from_helper.into();
         assert_eq!(back, "boom from sub-helper");
+    }
+    fn variant(error: &DeviceOpError) -> String {
+        let debug = format!("{error:?}");
+        debug
+            .split(|c: char| !c.is_alphanumeric())
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    /// What each protocol error becomes on its way to the ops layer, through
+    /// `?` (the protocol's conversion) and through a rig driver that keeps
+    /// the protocol's words.
+    fn protocol_cases() -> Vec<(
+        &'static str,
+        skotiq_device::DriverError,
+        skotiq_device::DriverError,
+    )> {
+        use skotiq_alpaca::AlpacaError as A;
+        use skotiq_device::DriverError;
+        use skotiq_indi::IndiError as I;
+        use std::time::Duration;
+        fn indi(name: &'static str, e: I) -> (&'static str, DriverError, DriverError) {
+            (
+                name,
+                DriverError::from(e.clone()),
+                DriverError::failed(e.kind(), e),
+            )
+        }
+        fn alpaca(
+            name: &'static str,
+            e: impl Fn() -> A,
+        ) -> (&'static str, DriverError, DriverError) {
+            (
+                name,
+                DriverError::from(e()),
+                DriverError::failed(e().kind(), e()),
+            )
+        }
+        let refused = || A::connection_refused("http://rig:11111", "refused");
+        vec![
+            indi("indi.not_connected", I::NotConnected),
+            indi("indi.channel_closed", I::ChannelClosed("send".into())),
+            indi("indi.reader_died", I::ReaderDied("eof".into())),
+            indi("indi.gone", I::Gone("the server link dropped".into())),
+            indi(
+                "indi.connection_timeout",
+                I::ConnectionTimeout {
+                    host: "rig".into(),
+                    port: 7624,
+                    duration: Duration::from_secs(5),
+                },
+            ),
+            indi(
+                "indi.property_timeout",
+                I::PropertyTimeout {
+                    device: "Focuser".into(),
+                    property: "ABS_FOCUS_POSITION".into(),
+                    duration: Duration::from_secs(5),
+                    last_state: None,
+                },
+            ),
+            indi(
+                "indi.permission_denied",
+                I::PermissionDenied("CCD_TEMPERATURE".into()),
+            ),
+            indi(
+                "indi.value_out_of_range",
+                I::ValueOutOfRange {
+                    device: "Focuser".into(),
+                    property: "ABS_FOCUS_POSITION".into(),
+                    element: "FOCUS_ABSOLUTE_POSITION".into(),
+                    value: 9.0,
+                    min: 0.0,
+                    max: 5.0,
+                },
+            ),
+            indi("indi.device_alert", I::DeviceAlert("CCD_EXPOSURE".into())),
+            indi("indi.unavailable", I::Unavailable("no such control".into())),
+            indi(
+                "indi.incomplete",
+                I::Incomplete("the move raised an alert".into()),
+            ),
+            alpaca("alpaca.not_connected", || A::NotConnected),
+            alpaca("alpaca.connection_refused", refused),
+            alpaca("alpaca.retry_refused", || A::RetryExhausted {
+                attempts: 3,
+                last_error: Box::new(refused()),
+            }),
+            alpaca("alpaca.retry_timeout", || A::RetryExhausted {
+                attempts: 3,
+                last_error: Box::new(A::timeout("get", 30)),
+            }),
+            alpaca("alpaca.timeout", || A::timeout("get", 30)),
+            alpaca("alpaca.not_implemented", || A::DeviceError {
+                code: 0x400,
+                message: "ReadoutModes is not implemented".into(),
+            }),
+            alpaca("alpaca.invalid_value", || A::DeviceError {
+                code: 0x401,
+                message: "Dec out of range".into(),
+            }),
+            alpaca("alpaca.device_not_connected", || A::DeviceError {
+                code: 0x407,
+                message: "not connected".into(),
+            }),
+            alpaca("alpaca.parked", || A::DeviceError {
+                code: 0x408,
+                message: "the mount is parked".into(),
+            }),
+            alpaca("alpaca.http", || A::HttpError {
+                status: 500,
+                message: "boom".into(),
+                retry_after: None,
+            }),
+            alpaca("alpaca.retry_other", || A::RetryExhausted {
+                attempts: 3,
+                last_error: Box::new(A::OperationFailed("boom".into())),
+            }),
+        ]
+    }
+
+    #[test]
+    fn protocol_failures_reach_the_ops_layer_as_the_kind_they_name() {
+        let table: Vec<String> = protocol_cases()
+            .into_iter()
+            .map(|(name, through_from, in_words)| {
+                let from_words = through_from.to_string();
+                let from = DeviceOpError::from(through_from);
+                let kept = DeviceOpError::from(in_words);
+                format!(
+                    "{name}: {} | {} | {from_words}",
+                    variant(&from),
+                    variant(&kept)
+                )
+            })
+            .collect();
+        let expected = [
+            "indi.not_connected: NotConnected | NotConnected | Device not connected",
+            "indi.channel_closed: NotConnected | NotConnected | Device disconnected",
+            "indi.reader_died: NotConnected | NotConnected | Device disconnected",
+            "indi.gone: NotConnected | NotConnected | Device disconnected",
+            "indi.connection_timeout: Timeout | Timeout | Operation timeout: Connection timeout: failed to connect to rig:7624 after 5s",
+            "indi.property_timeout: Timeout | Timeout | Operation timeout: Property timeout for Focuser.ABS_FOCUS_POSITION after 5s",
+            "indi.permission_denied: Unsupported | Unsupported | Operation not supported",
+            "indi.value_out_of_range: InvalidParameter | InvalidParameter | Invalid parameter: Value 9 out of range [0, 5] for Focuser.ABS_FOCUS_POSITION.FOCUS_ABSOLUTE_POSITION",
+            "indi.device_alert: Hardware | Hardware | Device alert: CCD_EXPOSURE",
+            "indi.unavailable: Hardware | Hardware | no such control",
+            "indi.incomplete: Hardware | Hardware | the move raised an alert",
+            "alpaca.not_connected: NotConnected | NotConnected | Device not connected",
+            "alpaca.connection_refused: NotConnected | NotConnected | Device disconnected",
+            "alpaca.retry_refused: NotConnected | NotConnected | Device disconnected",
+            "alpaca.retry_timeout: Timeout | Timeout | Operation timeout: Retry exhausted after 3 attempts: Connection timeout after 30ms during get",
+            "alpaca.timeout: Timeout | Timeout | Operation timeout: Connection timeout after 30ms during get",
+            "alpaca.not_implemented: Unsupported | Unsupported | Operation not supported",
+            "alpaca.invalid_value: InvalidParameter | InvalidParameter | Invalid parameter: Dec out of range",
+            "alpaca.device_not_connected: NotConnected | NotConnected | Device not connected",
+            "alpaca.parked: Hardware | Hardware | Device error 1032: the mount is parked",
+            "alpaca.http: Hardware | Hardware | HTTP error 500: boom",
+            "alpaca.retry_other: Hardware | Hardware | Retry exhausted after 3 attempts: Operation failed: boom",
+        ];
+        assert_eq!(table, expected);
     }
 }

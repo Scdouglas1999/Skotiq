@@ -461,7 +461,7 @@ pub trait MountDriver: DeviceDriver {
             Err(e) => {
                 let again = match &e {
                     DriverError::NotSupported => DriverError::NotSupported,
-                    other => DriverError::Backend(other.to_string().into()),
+                    other => DriverError::fault(other.to_string()),
                 };
                 (Err(e), Err(again))
             }

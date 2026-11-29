@@ -305,7 +305,13 @@ fn alpaca_errors_reach_drivers_as_the_failure_they_name() {
         code: 0x408,
         message: "Mount is parked".to_string(),
     });
-    assert!(matches!(parked, DriverError::Backend(_)));
+    assert!(matches!(
+        parked,
+        DriverError::Failed {
+            kind: skotiq_device::FailureKind::Fault,
+            ..
+        }
+    ));
     assert_eq!(parked.to_string(), "Device error 1032: Mount is parked");
 }
 

@@ -47,16 +47,14 @@ fn stopped(
 ) -> Result<(), DriverError> {
     match (&first.1, &second.1) {
         (Ok(()), Ok(())) => Ok(()),
-        _ => Err(DriverError::Backend(
-            stop_failure_detail(first, second).into(),
-        )),
+        _ => Err(DriverError::fault(stop_failure_detail(first, second))),
     }
 }
 
-/// A failed operation in the driver's own words. Whoever shows it reads its
-/// kind from the INDI error inside.
+/// A failed operation in the driver's own words, of the
+/// kind the INDI error names.
 fn own(error: IndiError) -> DriverError {
-    DriverError::Backend(Box::new(error))
+    DriverError::failed(error.kind(), error)
 }
 
 /// `GEOGRAPHIC_COORD.LONG` runs 0 to 360 degrees east; a site's longitude is
@@ -79,7 +77,7 @@ fn parse_indi_utc(text: &str) -> Result<i64, DriverError> {
     let text = text.trim().trim_end_matches('Z');
     chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
         .map(|t| t.and_utc().timestamp())
-        .map_err(|e| DriverError::Backend(format!("the mount's UTC time {text:?}: {e}").into()))
+        .map_err(|e| DriverError::fault(format!("the mount's UTC time {text:?}: {e}")))
 }
 
 fn indi_utc(unix_seconds: i64) -> Result<String, DriverError> {
@@ -89,7 +87,7 @@ fn indi_utc(unix_seconds: i64) -> Result<String, DriverError> {
 }
 
 fn missing(property: &str, element: &str) -> DriverError {
-    DriverError::Backend(format!("the mount defines {property} without {element}").into())
+    DriverError::fault(format!("the mount defines {property} without {element}"))
 }
 
 /// The pier side an element of `TELESCOPE_PIER_SIDE` names.
@@ -390,7 +388,7 @@ impl MountDriver for IndiMount {
             Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
             Err(e) => {
                 let words = e.to_string();
-                (Err(own(e)), Err(DriverError::Backend(words.into())))
+                (Err(own(e)), Err(DriverError::fault(words)))
             }
         };
         let side_of_pier = self.get_side_of_pier().await;
@@ -548,9 +546,10 @@ impl MountDriver for IndiMount {
             .get_property_value(device, TIME_UTC, OFFSET)
             .await
             .ok_or_else(|| missing(TIME_UTC, OFFSET))?;
-        let utc_offset_hours = offset.trim().parse::<f64>().map_err(|e| {
-            DriverError::Backend(format!("the mount's UTC offset {offset:?}: {e}").into())
-        })?;
+        let utc_offset_hours = offset
+            .trim()
+            .parse::<f64>()
+            .map_err(|e| DriverError::fault(format!("the mount's UTC offset {offset:?}: {e}")))?;
         Ok(MountClock {
             utc_unix_seconds: parse_indi_utc(&utc)?,
             utc_offset_hours,

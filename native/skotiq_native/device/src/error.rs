@@ -54,7 +54,74 @@ pub enum DriverError {
     Unknown(String),
 
     /// A failure in the words of the protocol client or layer that produced
-    /// it. Callers that know that layer's error type can downcast it.
-    #[error(transparent)]
-    Backend(Box<dyn std::error::Error + Send + Sync>),
+    /// it, of the kind that layer decided.
+    #[error("{source}")]
+    Failed {
+        kind: FailureKind,
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
+}
+
+/// What kind of failure a driver error is, whatever words it carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureKind {
+    NotConnected,
+    Disconnected,
+    NotSupported,
+    InvalidParameter,
+    InvalidDevice,
+    Timeout,
+    /// See [`DriverError::SessionLost`].
+    SessionLost,
+    /// See [`DriverError::FileGone`].
+    FileGone,
+    /// A device, SDK, protocol or host fault of no other kind.
+    Fault,
+}
+
+impl DriverError {
+    /// A failure of `kind` in the words of `source`.
+    pub fn failed(
+        kind: FailureKind,
+        source: impl Into<Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Self {
+        DriverError::Failed {
+            kind,
+            source: source.into(),
+        }
+    }
+
+    /// A fault of no other kind, in the words of `source`.
+    pub fn fault(source: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
+        Self::failed(FailureKind::Fault, source)
+    }
+
+    pub fn kind(&self) -> FailureKind {
+        match self {
+            DriverError::NotConnected => FailureKind::NotConnected,
+            DriverError::Disconnected => FailureKind::Disconnected,
+            DriverError::NotSupported => FailureKind::NotSupported,
+            DriverError::InvalidParameter(_) => FailureKind::InvalidParameter,
+            DriverError::DeviceNotFound(_)
+            | DriverError::InvalidDevice(_)
+            | DriverError::NotEnumerated(_) => FailureKind::InvalidDevice,
+            DriverError::Timeout(_) => FailureKind::Timeout,
+            DriverError::SessionLost(_) => FailureKind::SessionLost,
+            DriverError::FileGone(_) => FailureKind::FileGone,
+            DriverError::SdkError(_)
+            | DriverError::SdkNotLoaded
+            | DriverError::SdkNotInstalled(_)
+            | DriverError::Io(_)
+            | DriverError::Unknown(_) => FailureKind::Fault,
+            DriverError::Failed { kind, .. } => *kind,
+        }
+    }
+
+    /// The device is closed: it says it is not connected or was disconnected.
+    pub fn is_closed(&self) -> bool {
+        matches!(
+            self.kind(),
+            FailureKind::NotConnected | FailureKind::Disconnected
+        )
+    }
 }

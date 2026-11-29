@@ -62,10 +62,10 @@ fn reading<T>(read: Result<T, AlpacaError>) -> Result<T, DriverError> {
     read.map_err(DriverError::from)
 }
 
-/// A failed operation in the server's own words. Whoever shows it reads its
-/// kind from the Alpaca error inside.
+/// A failed operation in the server's own words, of the
+/// kind the Alpaca error names.
 fn own(error: AlpacaError) -> DriverError {
-    DriverError::Backend(Box::new(error))
+    DriverError::failed(error.kind(), error)
 }
 
 #[async_trait]
