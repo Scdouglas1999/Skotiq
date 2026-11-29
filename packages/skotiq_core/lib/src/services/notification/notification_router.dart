@@ -141,14 +141,6 @@ class NotificationRouter {
   /// router that never sees a stop arms no timer.
   StopPushArbiter? _stopPushes;
 
-  /// Optional per-sequence overrides. When `_activeSequenceId` matches
-  /// the executor's current sequence id (set by the executor bridge),
-  /// rules in `_sequenceOverrides[activeId]` take precedence over the
-  /// global matrix for that category.
-  String? _activeSequenceId;
-  final Map<String, Map<NotificationCategory, NotificationRoutingRule>>
-  _sequenceOverrides = {};
-
   NotificationRouter({
     required List<NotificationTransport> transports,
     NotificationRoutingMatrix matrix = const NotificationRoutingMatrix(
@@ -174,24 +166,6 @@ class NotificationRouter {
     _matrix = matrix.rules.isEmpty
         ? NotificationRoutingMatrix.defaults().copyWith(enabled: matrix.enabled)
         : matrix;
-  }
-
-  /// Set per-sequence routing overrides. `null` clears them.
-  void setSequenceOverrides(
-    String sequenceId,
-    Map<NotificationCategory, NotificationRoutingRule>? overrides,
-  ) {
-    if (overrides == null) {
-      _sequenceOverrides.remove(sequenceId);
-    } else {
-      _sequenceOverrides[sequenceId] = Map.of(overrides);
-    }
-  }
-
-  /// Tell the router which sequence is currently running. Pass `null`
-  /// when no sequence is active.
-  void setActiveSequence(String? sequenceId) {
-    _activeSequenceId = sequenceId;
   }
 
   /// Register an event stream and start dispatching. Calling twice
@@ -279,28 +253,6 @@ class NotificationRouter {
     }
     return _transports[NotificationTransportKind.systemPush]?.isConfigured ??
         false;
-  }
-
-  /// Whether a [category] notice at [severity] is shown in the app: the
-  /// in-app transport is set up and either the category is always shown or,
-  /// under the operator's rules, notifications and the category's rule are
-  /// on, the severity clears the rule's floor and the rule names the in-app
-  /// notice.
-  bool wouldShowInApp(
-    NotificationCategory category, {
-    EventSeverity severity = EventSeverity.critical,
-  }) {
-    if (category.alwaysShownInApp) {
-      return _transports[NotificationTransportKind.inApp]?.isConfigured ??
-          false;
-    }
-    if (!_matrix.enabled) return false;
-    final rule = _ruleFor(category);
-    if (!rule.enabled || severity.index < rule.minSeverity.index) return false;
-    if (!rule.transports.contains(NotificationTransportKind.inApp)) {
-      return false;
-    }
-    return _transports[NotificationTransportKind.inApp]?.isConfigured ?? false;
   }
 
   /// Whether the notice for [event] is the router's: it routes every event
@@ -587,7 +539,7 @@ class NotificationRouter {
     return result;
   }
 
-  /// Read the live config from a typed transport, if registered.
+  /// The registered transport of [kind], if any.
   NotificationTransport? transportOf(NotificationTransportKind kind) =>
       _transports[kind];
 
@@ -712,16 +664,8 @@ class NotificationRouter {
     return ctx;
   }
 
-  NotificationRoutingRule _ruleFor(NotificationCategory category) {
-    final activeSeq = _activeSequenceId;
-    if (activeSeq != null) {
-      final overrides = _sequenceOverrides[activeSeq];
-      if (overrides != null && overrides.containsKey(category)) {
-        return overrides[category]!;
-      }
-    }
-    return _matrix.ruleFor(category);
-  }
+  NotificationRoutingRule _ruleFor(NotificationCategory category) =>
+      _matrix.ruleFor(category);
 
   bool _isDebounced(
     NotificationCategory category,

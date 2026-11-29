@@ -132,20 +132,6 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     _installRevocationListener();
     _scheduleTokenSweep();
 
-    // periodically evict expired pending commands so a hung driver
-    // (or a sequence aborted before a completion event fires) doesn't keep
-    // the correlator table growing forever.
-    _commandCorrelatorSweepTimer?.cancel();
-    _commandCorrelatorSweepTimer = Timer.periodic(const Duration(minutes: 5), (
-      _,
-    ) {
-      try {
-        _commandCorrelator.evictExpired();
-      } catch (e) {
-        _logWarning('CommandCorrelator sweep failed: $e');
-      }
-    });
-
     // purge terminated jobs older than the manager's
     // retention window. 5-minute cadence keeps the worst-case age at
     // `retention + 5min` which is well within the documented 24h budget.
@@ -578,9 +564,6 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     final tokenSweep = _tokenSweepFuture;
     if (tokenSweep != null) await tokenSweep;
     _tokenSweepFuture = null;
-    _commandCorrelatorSweepTimer?.cancel();
-    _commandCorrelatorSweepTimer = null;
-    _commandCorrelator.clear();
     _eventReplayBuffer.clear();
     // stop job sweep + drain the manager. Any in-flight
     // work observes the cancellation flag and exits its next poll.

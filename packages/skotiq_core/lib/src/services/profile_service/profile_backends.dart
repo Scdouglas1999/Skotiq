@@ -27,29 +27,6 @@ extension _ProfileServiceBackends on ProfileService {
     return profile?.toModel();
   }
 
-  Future<EquipmentProfileModel?> _getActiveProfileModel({
-    _BackendAuthority? authority,
-  }) async {
-    final operation = authority ?? _authority;
-    final host = _hostProfiles;
-    if (host != null) {
-      final active = await host.getActiveProfile();
-      _requireAuthority(operation);
-      return active != null ? equipmentProfileFromRemote(active) : null;
-    }
-
-    final cached = _activeProfile();
-    if (cached != null) {
-      _requireAuthority(operation);
-      return cached;
-    }
-
-    final dao = _profilesDao();
-    final profile = await dao.getActiveProfile();
-    _requireAuthority(operation);
-    return profile?.toModel();
-  }
-
   Future<EquipmentProfileModel?> _getStartupProfileModel({
     _BackendAuthority? authority,
   }) async {

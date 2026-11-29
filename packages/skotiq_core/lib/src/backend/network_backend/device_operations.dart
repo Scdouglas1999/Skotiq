@@ -145,10 +145,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
       DeviceDiscoveryApi.discoverDevices,
       maxAttempts: 1,
     );
-    final source = response.containsKey('devices')
-        ? response['devices']
-        : response['available'];
-    return _rowsFromJson<Map<String, dynamic>>(source, (row) => row);
+    return _rowsFromJson<Map<String, dynamic>>(
+      response['devices'],
+      (row) => row,
+    );
   }
 
   @override
@@ -219,10 +219,8 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
         continue;
       }
       final driverTypeName = d['driverType'] as String?;
-      // Driver type is more tolerant: unknown driver-type means the
-      // remote server is a newer version; fall back to the caller's
-      // hint (`fallbackDriverType`) which encodes whether this came
-      // from the INDI or Alpaca discovery endpoint.
+      // An address scan names its protocol, so an unnamed driver type is
+      // that protocol's.
       final driverType =
           DriverType.values
               .where((t) => t.name == driverTypeName)

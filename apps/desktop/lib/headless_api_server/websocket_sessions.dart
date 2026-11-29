@@ -99,7 +99,6 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
 
     _socketSubscriptions[socket] = socket.stream.listen(
       (message) {
-        // Handle incoming messages (e.g. pings)
         try {
           _socketLastSeenAt[socket] = DateTime.now();
           final data = jsonDecode(message) as Map<String, dynamic>;
@@ -116,11 +115,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
             _handleCollaborationSocketMessage(socket, data);
           }
         } on Object catch (e) {
-          // Why: malformed inbound socket frame must not tear down the socket
-          // listener — the remote client may recover on the next frame. We
-          // log the parse error so a flood of malformed frames is visible in
-          // diagnostics; we deliberately do NOT close the socket here because
-          // that's `onError`'s job.
+          // A malformed frame is logged and skipped; the socket stays open.
           _logWarning('WebSocket inbound frame parse failed: $e');
         }
       },
@@ -219,12 +214,8 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
     Map<String, dynamic> data,
   ) {
     final type = data['type'] as String?;
-    // the authoritative viewer identity for THIS socket is the
-    // digest of the bearer token that authenticated the upgrade. When
-    // the socket has no auth identity (auth disabled, or a legacy
-    // pre-ticket connection), we fall back to the client-supplied
-    // viewerId to keep the existing wire shape working — that is the
-    // explicit "auth disabled" path and the operator opted in.
+    // The socket's viewer is the digest of the token that opened it; only a
+    // server run without authentication takes the client's viewerId.
     final authIdentity = _socketAuthIdentities[socket];
     switch (type) {
       case 'collaboration.join':
@@ -239,12 +230,8 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
           );
           return;
         }
-        // Resolve the actual viewer id. The auth identity wins
-        // whenever it is available; any mismatching client value is
-        // logged at WARNING (potential impersonation attempt) but does
-        // NOT fail the join — the server simply substitutes the real
-        // identity so legitimate clients that pre-date this gate keep
-        // working unchanged.
+        // A different client viewerId is logged as an impersonation attempt
+        // and replaced, not refused.
         final effectiveViewerId = authIdentity ?? clientViewerId;
         if (effectiveViewerId == null || effectiveViewerId.isEmpty) {
           socket.sink.add(
@@ -275,10 +262,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
         _collaborationManager.upsertViewer(effectiveViewerId, name);
         return;
       case 'collaboration.leave':
-        // the client cannot remove a viewer slot it does not
-        // own. We always use the socket's authoritative identity (or
-        // the id this socket previously bound to) regardless of what
-        // the payload says.
+        // A socket removes only the viewer it joined as.
         final viewerId =
             _socketViewerIds.remove(socket) ??
             authIdentity ??
@@ -287,165 +271,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
           _collaborationManager.removeViewer(viewerId);
         }
         return;
-      case 'collaboration.preview':
-        if (!_socketMayPostToSession(
-          socket,
-          authIdentity,
-          CollaborationApi.preview,
-        )) {
-          return;
-        }
-        final preview = data['preview'];
-        if (preview != null && preview is! Map<String, dynamic>) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message':
-                  'collaboration.preview requires preview to be an object',
-            }),
-          );
-          return;
-        }
-        _collaborationManager.updatePreview(preview as Map<String, dynamic>?);
-        return;
-      case 'collaboration.chat':
-        if (!_socketMayPostToSession(
-          socket,
-          authIdentity,
-          CollaborationApi.chat,
-        )) {
-          return;
-        }
-        final clientViewerId = data['viewerId'] as String?;
-        final viewerName = data['viewerName'] as String?;
-        final message = data['message'] as String?;
-        if (viewerName == null || message == null) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message': 'collaboration.chat requires viewerName and message',
-            }),
-          );
-          return;
-        }
-        // same impersonation rule as collaboration.join — the
-        // authenticated identity, not the client-supplied id, signs the
-        // chat row so a client cannot put words in someone else's mouth.
-        final viewerId = authIdentity ?? clientViewerId;
-        if (viewerId == null) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message':
-                  'collaboration.chat requires viewerId when auth is disabled',
-            }),
-          );
-          return;
-        }
-        if (authIdentity != null &&
-            clientViewerId != null &&
-            clientViewerId.isNotEmpty &&
-            clientViewerId != authIdentity) {
-          _logWarning(
-            '[COLLAB] Chat impersonation attempt from socket '
-            '(claimed=$clientViewerId actual=${HeadlessApiServer._redactBearer(authIdentity)}); '
-            'substituting authenticated identity.',
-          );
-        }
-        _collaborationManager.addChat(
-          viewerId: viewerId,
-          viewerName: viewerName,
-          message: message,
-        );
-        return;
-      case 'collaboration.annotation':
-        if (!_socketMayPostToSession(
-          socket,
-          authIdentity,
-          CollaborationApi.annotation,
-        )) {
-          return;
-        }
-        final annotationId = data['annotationId'] as String?;
-        final clientViewerId = data['viewerId'] as String?;
-        final kind = data['kind'] as String?;
-        final payload = data['payload'];
-        if (annotationId == null ||
-            kind == null ||
-            payload is! Map<String, dynamic>) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message':
-                  'collaboration.annotation requires annotationId, kind, and payload',
-            }),
-          );
-          return;
-        }
-        final viewerId = authIdentity ?? clientViewerId;
-        if (viewerId == null) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message':
-                  'collaboration.annotation requires viewerId when auth is disabled',
-            }),
-          );
-          return;
-        }
-        if (authIdentity != null &&
-            clientViewerId != null &&
-            clientViewerId.isNotEmpty &&
-            clientViewerId != authIdentity) {
-          _logWarning(
-            '[COLLAB] Annotation impersonation attempt from socket '
-            '(claimed=$clientViewerId actual=${HeadlessApiServer._redactBearer(authIdentity)}); '
-            'substituting authenticated identity.',
-          );
-        }
-        _collaborationManager.addAnnotation(
-          annotationId: annotationId,
-          viewerId: viewerId,
-          kind: kind,
-          payload: payload,
-        );
-        return;
-      case 'session_handoff.set':
-        if (!_socketMayChangeSessionHandoff(
-          socket,
-          authIdentity,
-          CollaborationApi.setSessionHandoff,
-        )) {
-          return;
-        }
-        final handoff = data['handoff'];
-        if (handoff != null && handoff is! Map<String, dynamic>) {
-          socket.sink.add(
-            jsonEncode({
-              'type': 'error',
-              'message': 'session_handoff.set requires handoff to be an object',
-            }),
-          );
-          return;
-        }
-        _collaborationManager.setSessionHandoff(
-          handoff as Map<String, dynamic>?,
-        );
-        return;
-      case 'session_handoff.clear':
-        if (!_socketMayChangeSessionHandoff(
-          socket,
-          authIdentity,
-          CollaborationApi.clearSessionHandoff,
-        )) {
-          return;
-        }
-        _collaborationManager.setSessionHandoff(null);
-        return;
       default:
-        // Unknown collaboration message type: tell the client rather than
-        // silently dropping it (a typo or a newer client talking to an older
-        // server would otherwise just see no effect with no signal).
         socket.sink.add(
           jsonEncode({
             'type': 'error',
@@ -457,65 +283,4 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
         return;
     }
   }
-
-  /// Whether this socket's token may do over the socket what `[method] [path]`
-  /// allows over HTTP, answering a refusal with an error frame.
-  ///
-  /// The handoff and collaboration messages change the same shared state as
-  /// their HTTP routes, but the socket applied no check at all: any token that
-  /// could open the event stream, a view-only phone included, could hand the
-  /// session over (an admin-only route) or replace the preview every viewer
-  /// sees, chat and annotate (control routes). The token's current grant is
-  /// looked up per message, so a token revoked while its socket stays open
-  /// loses the right with it. A socket with no identity exists only on a
-  /// server deliberately run without authentication.
-  bool _socketMay(
-    WebSocketChannel socket,
-    String? authIdentity, {
-    required ApiEndpoint endpoint,
-    required String refusal,
-  }) {
-    final route = endpoint.route;
-    if (authIdentity == null) {
-      return true;
-    }
-    final grant = _grantForIdentity(authIdentity);
-    if (grant != null &&
-        HeadlessAuthPolicy.permits(grant: grant, route: route)) {
-      return true;
-    }
-    _logWarning(
-      '[AUTH] Refused ${route.signature} over the event socket for '
-      '${HeadlessApiServer._redactBearer(authIdentity)}: the token may not '
-      '${route.signature}',
-    );
-    socket.sink.add(jsonEncode({'type': 'error', 'message': refusal}));
-    return false;
-  }
-
-  bool _socketMayChangeSessionHandoff(
-    WebSocketChannel socket,
-    String? authIdentity,
-    ApiEndpoint endpoint,
-  ) => _socketMay(
-    socket,
-    authIdentity,
-    endpoint: endpoint,
-    refusal:
-        'Changing the session handoff needs an admin token; this '
-        'connection is not allowed to.',
-  );
-
-  bool _socketMayPostToSession(
-    WebSocketChannel socket,
-    String? authIdentity,
-    ApiEndpoint endpoint,
-  ) => _socketMay(
-    socket,
-    authIdentity,
-    endpoint: endpoint,
-    refusal:
-        'Posting to the shared session needs a control token; this '
-        'connection is not allowed to.',
-  );
 }

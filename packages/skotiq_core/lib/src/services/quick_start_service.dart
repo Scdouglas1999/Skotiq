@@ -236,38 +236,6 @@ class QuickStartService {
     );
   }
 
-  /// Save an equipment snapshot to a session record.
-  ///
-  /// The snapshot is serialized to JSON and stored in the session's
-  /// equipmentSnapshot field.
-  Future<void> saveEquipmentSnapshot(
-    int sessionId,
-    EquipmentSnapshot snapshot,
-  ) async {
-    Log.info(
-      'QuickStartService: Saving equipment snapshot for session $sessionId',
-      source: 'QuickStartService',
-    );
-
-    try {
-      final session = await sessionsDao.getSessionById(sessionId);
-      if (session == null) {
-        throw Exception('Session $sessionId not found');
-      }
-
-      final snapshotJson = snapshot.toJsonString();
-      await sessionsDao.updateEquipmentSnapshot(sessionId, snapshotJson);
-    } catch (e, stackTrace) {
-      Log.error(
-        'QuickStartService: Error saving equipment snapshot: $e',
-        source: 'QuickStartService',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      rethrow;
-    }
-  }
-
   /// Whether the Continue Session prompt has a run to offer.
   Future<bool> isQuickStartAvailable() async =>
       continueSessionCandidate(

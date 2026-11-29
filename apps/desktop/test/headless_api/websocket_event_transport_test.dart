@@ -37,7 +37,8 @@ void main() {
     await server.start();
     socket = await WebSocket.connect(
       'ws://127.0.0.1:${server.actualPort}'
-      '/events?token=admin-token&version=6.0.0',
+      '/events?version=6.0.0',
+      headers: {'authorization': 'Bearer admin-token'},
     );
     messages = StreamIterator<dynamic>(socket);
     expect(await messages.moveNext(), isTrue);
@@ -125,7 +126,8 @@ void main() {
     }) async {
       final linked = await WebSocket.connect(
         'ws://127.0.0.1:${server.actualPort}'
-        '/events?token=$token&version=6.0.0${since ?? ''}',
+        '/events?version=6.0.0${since ?? ''}',
+        headers: {'authorization': 'Bearer $token'},
       );
       addTearDown(linked.close);
       final frames = StreamIterator<dynamic>(linked);

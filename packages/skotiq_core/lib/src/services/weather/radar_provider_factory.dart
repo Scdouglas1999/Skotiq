@@ -100,23 +100,6 @@ class RadarProviderFactory {
     return ordered;
   }
 
-  /// Gets a specific provider by type.
-  ///
-  /// Returns null if the provider type is not registered or is [RadarProviderType.auto].
-  RadarProvider? getProvider(RadarProviderType type) {
-    if (type == RadarProviderType.auto) {
-      return null;
-    }
-    return _providers[type];
-  }
-
-  /// Checks if any registered provider covers the given location.
-  bool hasProviderForLocation(double latitude, double longitude) {
-    return _providers.values.any(
-      (provider) => provider.coversLocation(latitude, longitude),
-    );
-  }
-
   /// Disposes all registered providers and clears the registry.
   void dispose() {
     for (final provider in _providers.values) {
@@ -126,8 +109,4 @@ class RadarProviderFactory {
   }
 
   int get providerCount => _providers.length;
-
-  bool hasProvider(RadarProviderType type) {
-    return type != RadarProviderType.auto && _providers.containsKey(type);
-  }
 }

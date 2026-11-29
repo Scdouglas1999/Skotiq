@@ -193,21 +193,6 @@ class ImagingService {
     );
   }
 
-  /// Stamp [settings] with the filter the connected wheel is actually parked
-  /// on, so the FITS `FILTER` card, the `$FILTER` filename token and the
-  /// `captured_images.filter` column all describe the same physical glass.
-  ///
-  /// The live wheel wins over [ExposureSettings.filter] whenever it can name
-  /// its current slot: the settings copy is a UI mirror that any call site can
-  /// forget to update (and one did), whereas the wheel position is the state
-  /// the photons went through. With no wheel connected — or a wheel that
-  /// cannot name its slot — the caller-supplied value is kept untouched, which
-  /// is what a filter-less imaging train and the sequencer's explicit
-  /// per-instruction filter both need.
-  @visibleForTesting
-  ExposureSettings withLiveFilterForTest(ExposureSettings settings) =>
-      _withLiveFilter(settings);
-
   /// Filesystem-safe key for [deviceId], used to give each camera its own
   /// live-view scratch file so two cameras looping at once cannot overwrite
   /// each other's frame mid-read.

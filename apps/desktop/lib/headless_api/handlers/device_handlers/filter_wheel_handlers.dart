@@ -31,11 +31,6 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
       );
     }
 
-    final commandId = commandCorrelator?.beginCommand(
-      operation: CommandOperation.filterWheelSetPosition,
-      deviceId: deviceId,
-    );
-
     // The host's slot wheel moves through DeviceService, as from the host
     // UI, so the per-filter focus offset applies whoever asked.
     await runDeviceCommand(
@@ -45,10 +40,7 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
       ).filterWheelSetPosition(deviceId, position),
     );
 
-    return jsonOk({
-      if (commandId != null) 'commandId': commandId,
-      'status': 'ok',
-    });
+    return jsonOk({'status': 'ok'});
   }
 
   Future<Response> handleFilterWheelGetNames(Request request) async {

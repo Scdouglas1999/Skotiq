@@ -263,11 +263,6 @@ class HeadlessAuthPolicy {
         ApiScope.admin => RouteCapability.admin(route.resource),
       };
 
-  static bool allows({
-    required HeadlessTokenScope actual,
-    required ApiRoute route,
-  }) => _rank(actual) >= _rank(requiredScopeFor(route));
-
   static bool permits({
     required HeadlessAuthGrant grant,
     required ApiRoute route,

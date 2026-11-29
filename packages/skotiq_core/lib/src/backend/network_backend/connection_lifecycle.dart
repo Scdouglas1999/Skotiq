@@ -327,7 +327,7 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
         return;
       }
 
-      final wsUri = _wsUri(WebSocketApi.eventsLegacyPath, queryParameters);
+      final wsUri = _wsUri(WebSocketApi.events, queryParameters);
       attemptChannel = IOWebSocketChannel.connect(wsUri);
       _wsChannel = attemptChannel;
       _lastWebSocketMessageAt = DateTime.now();

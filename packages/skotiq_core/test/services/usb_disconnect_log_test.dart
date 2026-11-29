@@ -28,7 +28,7 @@ void main() {
       );
 
       expect(log.totalLast24h(now: now), 3);
-      expect(log.countForDevice('cam-1', now: now), 3);
+      expect(log.perDeviceCounts(now: now)['cam-1'] ?? 0, 3);
     });
 
     test('excludes disconnects older than 24 hours', () {
@@ -49,7 +49,7 @@ void main() {
 
       // Only the most recent entry survives the cutoff.
       expect(log.totalLast24h(now: now), 1);
-      expect(log.countForDevice('cam-1', now: now), 1);
+      expect(log.perDeviceCounts(now: now)['cam-1'] ?? 0, 1);
     });
 
     test('entries exactly 24h old are pruned (cutoff is exclusive)', () {
@@ -97,9 +97,9 @@ void main() {
         timestamp: now.subtract(const Duration(minutes: 5)),
       );
 
-      expect(log.countForDevice('cam-1', now: now), 2);
-      expect(log.countForDevice('mount-1', now: now), 1);
-      expect(log.countForDevice('focuser-1', now: now), 0);
+      expect(log.perDeviceCounts(now: now)['cam-1'] ?? 0, 2);
+      expect(log.perDeviceCounts(now: now)['mount-1'] ?? 0, 1);
+      expect(log.perDeviceCounts(now: now)['focuser-1'] ?? 0, 0);
       expect(log.perDeviceCounts(now: now), {'cam-1': 2, 'mount-1': 1});
     });
 
@@ -113,8 +113,8 @@ void main() {
       );
 
       expect(log.totalLast24h(now: now), 2);
-      expect(log.countForDevice('<unknown>', now: now), 1);
-      expect(log.countForDevice('cam-1', now: now), 1);
+      expect(log.perDeviceCounts(now: now)['<unknown>'] ?? 0, 1);
+      expect(log.perDeviceCounts(now: now)['cam-1'] ?? 0, 1);
     });
   });
 
@@ -190,30 +190,6 @@ void main() {
       );
 
       expect(log.countSince(sessionStart, now: now), 2);
-    });
-
-    test('perDeviceCountsSince aggregates by device', () {
-      final now = DateTime.utc(2026, 5, 18, 22, 0);
-      final sessionStart = now.subtract(const Duration(hours: 2));
-      final log = UsbDisconnectLog(now: () => now);
-
-      log.recordDisconnect(
-        deviceId: 'cam-1',
-        timestamp: now.subtract(const Duration(hours: 3)),
-      );
-      log.recordDisconnect(
-        deviceId: 'cam-1',
-        timestamp: now.subtract(const Duration(minutes: 5)),
-      );
-      log.recordDisconnect(
-        deviceId: 'mount-1',
-        timestamp: now.subtract(const Duration(minutes: 10)),
-      );
-
-      expect(log.perDeviceCountsSince(sessionStart, now: now), {
-        'cam-1': 1,
-        'mount-1': 1,
-      });
     });
   });
 

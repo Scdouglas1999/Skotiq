@@ -28,35 +28,14 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   /// `ApiScope.public`; `GET /api/info` lists those same routes as
   /// `publicEndpoints`.
   ///
-  /// Every other route takes the credentials [_credentialsFrom] reads, each
-  /// answered by [_admit].
+  /// Every other route takes the credential [_credentialFrom] reads, answered
+  /// by [_admit].
   Middleware _authMiddleware() {
     return (innerHandler) {
       return (request) {
-        // FAIL CLOSED when unconfigured. Short-circuiting every request
-        // because no tokens are configured would serve a fresh appliance wide
-        // open, so that path is reachable only behind the explicit
-        // `--allow-unauthenticated` / SKOTIQ_ALLOW_UNAUTHENTICATED opt-in
-        // (a prominent warning is logged at startup, see server_lifecycle).
-        //
-        // Without the opt-in the request falls through to the public-path
-        // allowlist below: an unconfigured server exposes only the
-        // pairing/discovery/dashboard bootstrap surface so the appliance can be
-        // onboarded, while every privileged endpoint requires a bearer token
-        // and returns 401 until a token is configured or a device pairs.
-        //
-        // The override only opens a server that has NO configured tokens.
-        // [isAuthRequired] is this test, and it is also what `authRequired` on
-        // GET /api/info and the discovery advertisement publish, so a client
-        // is told to pair exactly when this check would refuse it. A
-        // configured token also moves the socket onto the LAN
-        // (`bindLocalOnly`); if the override beat configured tokens, a server
-        // announced as locked would serve every endpoint open on the network,
-        // so `--allow-unauthenticated` must never outrank a token.
-        // Restored PAIRING sessions are a different matter and are deliberately
-        // NOT part of this test: they must not silently re-enable auth after an
-        // operator asked for an open server, which is why `_pairedSessionTokens`
-        // is not consulted here.
+        // Open only behind `--allow-unauthenticated` with no configured token
+        // ([isAuthRequired], which GET /api/info also publishes). Restored
+        // pairing sessions do not re-lock a server the operator opened.
         if (!isAuthRequired) {
           return innerHandler(
             request.change(
@@ -74,20 +53,17 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
           return innerHandler(request);
         }
 
-        final scopeRefusal = _Refusal();
-        for (final credential in _credentialsFrom(request, route)) {
-          final answer = _admit(
+        final credential = _credentialFrom(request, route);
+        if (credential != null) {
+          return _admit(
             innerHandler,
             request,
             requestId,
             path,
             route,
             credential,
-            scopeRefusal,
           );
-          if (answer != null) return answer;
         }
-        if (scopeRefusal.value case final refusal?) return refusal;
         _logWarning(
           '[AUTH][$requestId] Rejected request to $path - no Authorization header or session cookie',
         );
@@ -100,25 +76,18 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     };
   }
 
-  /// The credentials [request] presents for [route], in the order they are
-  /// tried.
+  /// The credential [request] presents for [route], or null for none.
   ///
   /// A socket upgrade may carry a single-use `?ticket=` (then nothing else is
-  /// tried, so a replayed ticket is never masked by a working bearer) or the
-  /// older `?token=`, which falls through to the forms below when it does not
-  /// admit. Then one bearer: `?access_token=` on the routes that take it
-  /// (browser EventSource cannot set headers), else the Authorization header,
-  /// else the `skotiq_session` cookie set by `POST /api/auth/cookie`.
-  List<_Credential> _credentialsFrom(Request request, ApiRoute route) {
+  /// read, so a replayed ticket is never masked by a working bearer). Else one
+  /// bearer: `?access_token=` on the routes that take it (browser EventSource
+  /// cannot set headers), else the Authorization header, else the
+  /// `skotiq_session` cookie set by `POST /api/auth/cookie`.
+  _Credential? _credentialFrom(Request request, ApiRoute route) {
     final query = request.url.queryParameters;
-    final credentials = <_Credential>[];
     if (route.method == ApiMethod.ws) {
       final ticket = query['ticket'];
-      if (ticket != null && ticket.isNotEmpty) return [_Ticket(ticket)];
-      final token = query['token'];
-      if (token != null && token.isNotEmpty) {
-        credentials.add(_QueryToken(token));
-      }
+      if (ticket != null && ticket.isNotEmpty) return _Ticket(ticket);
     }
     final sessionCookie = AuthCookieManager.extractCookie(
       request.headers['cookie'],
@@ -126,46 +95,40 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     final accessToken = route.queryToken ? query['access_token'] : null;
     final authHeader = request.headers['authorization'];
     if (accessToken != null && accessToken.isNotEmpty) {
-      credentials.add(_Bearer(accessToken, sessionCookie: sessionCookie));
-    } else if (authHeader != null) {
-      credentials.add(
-        authHeader.startsWith('Bearer ')
-            ? _Bearer(authHeader.substring(7), sessionCookie: sessionCookie)
-            : const _MalformedHeader(),
-      );
-    } else if (sessionCookie != null) {
-      final cookieBearer = _authCookieManager.resolveBearer(sessionCookie);
-      if (cookieBearer != null) {
-        credentials.add(
-          _Bearer(cookieBearer, sessionCookie: sessionCookie, fromCookie: true),
-        );
-      }
+      return _Bearer(accessToken, sessionCookie: sessionCookie);
     }
-    return credentials;
+    if (authHeader != null) {
+      return authHeader.startsWith('Bearer ')
+          ? _Bearer(authHeader.substring(7), sessionCookie: sessionCookie)
+          : const _MalformedHeader();
+    }
+    if (sessionCookie == null) return null;
+    final cookieBearer = _authCookieManager.resolveBearer(sessionCookie);
+    if (cookieBearer == null) return null;
+    return _Bearer(
+      cookieBearer,
+      sessionCookie: sessionCookie,
+      fromCookie: true,
+    );
   }
 
   /// The answer to [credential]: the request passed on with its principal,
-  /// a refusal, or null to try the next credential.
+  /// or a refusal.
   ///
   /// What differs between the forms:
   ///  * a ticket is checked against no failure limiter (it is single use and
   ///    already consumed), its principal must still be active, and its
   ///    device is not marked seen;
-  ///  * `?token=` is limited like a bearer; when it does not admit the next
-  ///    credential is tried. An unknown token counts as a failure; a known
-  ///    one without the scope does not, and is answered with the ticket
-  ///    path's 403 when nothing else admits;
   ///  * a bearer from the cookie must carry the CSRF header on a
   ///    state-changing method (except logout); a recognized bearer clears the
   ///    client's failures and marks its device seen before the scope check.
-  FutureOr<Response>? _admit(
+  FutureOr<Response> _admit(
     Handler innerHandler,
     Request request,
     String requestId,
     String path,
     ApiRoute route,
     _Credential credential,
-    _Refusal scopeRefusal,
   ) {
     switch (credential) {
       case _Ticket(:final ticket):
@@ -202,47 +165,6 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
           return _scopeDenied(requestId, grant, route);
         }
         return _admitted(innerHandler, request, route, identity, grant);
-
-      case _QueryToken(:final token):
-        final clientKey = _rateLimitClientKey(request);
-        if (_tokenResolver.isRateLimited(clientKey)) {
-          _logWarning(
-            '[AUTH][$requestId] Rate-limited WS ?token= attempts from '
-            '$clientKey on $path',
-          );
-          return _authenticationRateLimited(requestId);
-        }
-        final grant = _grantForToken(token);
-        if (grant == null) {
-          _tokenResolver.recordFailure(clientKey);
-          return null;
-        }
-        _tokenResolver.clearFailures(clientKey);
-        // A known token without the scope is no failed guess: the next
-        // credential is tried, and with none admitting the route answers
-        // the ticket path's refusal.
-        if (!HeadlessAuthPolicy.permits(grant: grant, route: route)) {
-          _logWarning(
-            '[AUTH][$requestId] WS upgrade to $path - '
-            'insufficient scope for ?token= principal',
-          );
-          scopeRefusal.value = _scopeDenied(requestId, grant, route);
-          return null;
-        }
-        // A phone that only holds the event socket open all night must still
-        // register as seen.
-        _touchPairedDeviceSeen(token);
-        _logWarning(
-          '[AUTH][$requestId] WS upgrade to $path used legacy ?token=. '
-          'Switch to POST /api/ws/ticket + ?ticket=.',
-        );
-        return _admitted(
-          innerHandler,
-          request,
-          route,
-          computeServerFingerprint(token),
-          grant,
-        );
 
       case _MalformedHeader():
         _logWarning(
@@ -456,14 +378,8 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
         if (!RouteTable.of(request).policy.sessionOwner) {
           return null;
         }
-        // Reaching this branch means: (a) an authenticated request, (b)
-        // a mutating verb, (c) a path on the destructive allow-list. If
-        // there is no owner yet, the slot is unclaimed and every
-        // control-scope client falls back to the legacy "first-come,
-        // first-served" semantics — we do NOT block when nobody has
-        // claimed the rig, because the dashboard's initial pairing flow
-        // (which has not yet POSTed /api/session/claim) must still be
-        // able to drive the gear.
+        // An unclaimed rig takes any control client, so a dashboard that has
+        // not claimed the session yet can still drive it.
         final owner = _sessionOwnership.current;
         if (owner == null) {
           return null;
@@ -613,13 +529,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   }
 }
 
-/// The refusal a `?token=` without the route's scope earned, answered when no
-/// other credential admits the request.
-final class _Refusal {
-  Response? value;
-}
-
-/// A credential a request presents; see `_credentialsFrom`.
+/// A credential a request presents; see `_credentialFrom`.
 sealed class _Credential {
   const _Credential();
 }
@@ -628,12 +538,6 @@ sealed class _Credential {
 final class _Ticket extends _Credential {
   const _Ticket(this.ticket);
   final String ticket;
-}
-
-/// A socket's `?token=<bearer>`.
-final class _QueryToken extends _Credential {
-  const _QueryToken(this.token);
-  final String token;
 }
 
 /// An Authorization header that is not `Bearer <token>`.

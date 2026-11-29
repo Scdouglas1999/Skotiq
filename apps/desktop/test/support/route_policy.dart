@@ -65,7 +65,10 @@ bool allowsPath({
   required HeadlessTokenScope actual,
   required String method,
   required String path,
-}) => HeadlessAuthPolicy.allows(actual: actual, route: routeFor(method, path));
+}) => HeadlessAuthPolicy.permits(
+  grant: HeadlessAuthGrant.fromCoarse(actual),
+  route: routeFor(method, path),
+);
 
 bool permitsPath({
   required HeadlessAuthGrant grant,

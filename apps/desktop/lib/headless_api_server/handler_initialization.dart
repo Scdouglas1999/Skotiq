@@ -103,21 +103,14 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       ),
       CollaborationHandlers(manager: _collaborationManager, logger: logger),
       DeviceDiscoveryHandlers(container),
-      // The correlator is optional on the handlers and every use is guarded
-      // with `?.`, so leaving it out here would switch command/event
-      // correlation off without an error.
-      DeviceHandlers(
-        container,
-        commandCorrelator: _commandCorrelator,
-        jobManager: _jobManager,
-      ),
+      DeviceHandlers(container, jobManager: _jobManager),
       GuidingHandlers(container),
       ImagingHandlers(
         container,
         jobManager: _jobManager,
         showApiCapturesInPreview: showApiCapturesInPreview,
       ),
-      SequencerHandlers(container, commandCorrelator: _commandCorrelator),
+      SequencerHandlers(container),
       ReplayDebugHandlers(container),
       _equipmentHandlers,
       ProfileHandlers(container, emitEvent: broadcastEvent),
@@ -193,7 +186,6 @@ class _WebSocketRoutes implements RouteSource {
   @override
   Map<ApiEndpoint, Function> get routes => {
     WebSocketApi.events: _events,
-    WebSocketApi.eventsLegacyPath: _events,
     WebSocketApi.liveView: _liveView,
   };
 

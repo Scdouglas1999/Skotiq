@@ -61,7 +61,6 @@ List<Override> _overrides() {
     integrationGoalProgressProvider
         .overrideWith((ref, _) async => <IntegrationGoalProgress>[]),
     projectListProvider.overrideWith((ref) => Stream.value(const <Project>[])),
-    activeProjectProgressProvider.overrideWith((ref) async => null),
     weekForecastProvider.overrideWith(
       (ref) async => const WeekForecast.unavailable('Forecast off in tests.'),
     ),

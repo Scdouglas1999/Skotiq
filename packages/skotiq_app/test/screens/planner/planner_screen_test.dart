@@ -93,7 +93,6 @@ List<Override> _commonOverrides() {
     // selected tab, so these leaf providers must resolve without a DB / HTTP
     // client even when the test only asserts on the Recommendation tab.
     projectListProvider.overrideWith((ref) => Stream.value(const <Project>[])),
-    activeProjectProgressProvider.overrideWith((ref) async => null),
     weekForecastProvider.overrideWith(
       (ref) async => const WeekForecast.unavailable(
         'Forecast disabled in tab-structure tests.',

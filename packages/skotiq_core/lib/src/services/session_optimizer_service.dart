@@ -1,12 +1,8 @@
-import '../models/site/altitude_floor.dart';
-import '../database/database.dart' as db;
-import '../models/optical_config.dart';
 import '../models/planning/target_suggestion.dart';
 import '../models/session_report.dart';
 import 'package:skotiq_astro/filters.dart';
 import 'package:skotiq_astro/format.dart';
 import 'mosaic_service.dart';
-import 'target_suggestion_service.dart';
 import 'smart_night/exposure_calculator.dart';
 import 'smart_night_service.dart';
 
@@ -381,42 +377,15 @@ class _ExposurePlan {
   });
 }
 
-/// Produces a session-ready plan from the nightly suggestion engine.
+/// Produces a session-ready plan from the nightly suggestion engine's
+/// suggestions.
 class SessionOptimizerService {
-  final TargetSuggestionService _suggestionService;
   final SmartNightExposureCalculator _exposureCalculator;
 
   const SessionOptimizerService({
-    required TargetSuggestionService suggestionService,
     SmartNightExposureCalculator exposureCalculator =
         const SmartNightExposureCalculator(),
-  }) : _suggestionService = suggestionService,
-       _exposureCalculator = exposureCalculator;
-
-  Future<SessionOptimizationPlan> optimizeTonight({
-    required TargetSuggestionConfig config,
-    required double latitude,
-    required double longitude,
-    required List<db.DbTarget> targets,
-    required List<db.ImagingSession> sessions,
-    required AltitudeFloor floor,
-    DateTime? observationTime,
-    OpticalConfig? opticalConfig,
-  }) async {
-    final generatedAt = observationTime ?? DateTime.now();
-    final suggestions = await _suggestionService.getSuggestionsForTonight(
-      config: config,
-      latitude: latitude,
-      longitude: longitude,
-      targets: targets,
-      sessions: sessions,
-      observationTime: generatedAt,
-      opticalConfig: opticalConfig,
-      floor: floor,
-    );
-
-    return buildPlanFromSuggestions(suggestions, generatedAt: generatedAt);
-  }
+  }) : _exposureCalculator = exposureCalculator;
 
   /// Builds a session-ready plan from already-computed target suggestions.
   ///

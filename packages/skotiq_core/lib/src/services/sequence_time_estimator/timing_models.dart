@@ -53,21 +53,6 @@ class NodeTiming {
     this.openEnded = false,
   });
 
-  /// Create a copy with updated warnings
-  NodeTiming copyWithWarnings(List<String> newWarnings) {
-    return NodeTiming(
-      nodeId: nodeId,
-      nodeName: nodeName,
-      nodeType: nodeType,
-      estimatedStart: estimatedStart,
-      estimatedEnd: estimatedEnd,
-      duration: duration,
-      warnings: newWarnings.isNotEmpty ? newWarnings : null,
-      targetHeaderId: targetHeaderId,
-      openEnded: openEnded,
-    );
-  }
-
   @override
   String toString() {
     return 'NodeTiming(nodeId: $nodeId, nodeName: $nodeName, nodeType: $nodeType, '

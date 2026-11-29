@@ -16,7 +16,6 @@ import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../host/host_checkpoint_directory.dart';
-import '../command_correlator.dart';
 import '../request_context.dart';
 import '../response_helpers.dart';
 import '../sequence_wire_validation.dart';
@@ -86,11 +85,7 @@ class SequencerHandlers implements RouteSource {
 
   final ProviderContainer container;
 
-  /// optional command correlator. When set, every action POST
-  /// generates a UUID v4 commandId and includes it in the response.
-  final CommandCorrelator? commandCorrelator;
-
-  SequencerHandlers(this.container, {this.commandCorrelator});
+  SequencerHandlers(this.container);
 
   /// Device ids a caller assigned on purpose through
   /// `POST /api/sequencer/devices`, keyed by type. `null` records an explicit

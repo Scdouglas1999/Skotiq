@@ -26,14 +26,9 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     return createMiddleware(
       requestHandler: (request) {
         final path = '/${request.url.path}';
-        // per-token / route-class bucket runs first. It supersedes
-        // the endpoint window for authenticated requests because (a) it
-        // is keyed by the principal rather than by the public IP (NAT-
-        // safe), and (b) its route classes carve a per-token budget that
-        // the endpoint window cannot express. The endpoint window stays
-        // as a defence-in-depth backstop in case the route-class bucket
-        // is somehow bypassed (unauthenticated path that still reaches
-        // the rate limiter).
+        // An authenticated request is limited per token and route class
+        // (keyed by the principal, so clients behind one NAT do not share a
+        // budget). The endpoint window below then applies to every request.
         final identity = _authIdentityFrom(request);
         final routeClass = _authRouteClassFrom(request);
         if (identity != null && routeClass != null) {
@@ -52,11 +47,7 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
           }
         }
 
-        // Defence-in-depth: legacy sliding-window check keyed on IP/
-        // path. Triggers for unauthenticated requests (which the auth
-        // gate above already mostly rejected) and stays useful for
-        // catching pathological per-endpoint bursts even after the
-        // token bucket allowed the request.
+        // Per client and endpoint.
         final decision = _rateLimiter.check(
           clientKey: _rateLimitClientKey(request),
           method: request.method,
@@ -78,11 +69,8 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     );
   }
 
-  /// Build the 429 response shared between the per-token and the legacy
-  /// endpoint buckets. Body shape matches the task spec
-  /// (`{code: 'rate_limited', message, retryAfterSecs}`) while still
-  /// including the legacy `error` / `maxRequests` / `retryAfterSeconds`
-  /// keys so existing dashboards (which key off `error`) keep working.
+  /// The 429 both buckets answer: `{code: 'rate_limited', message, bucket,
+  /// maxRequests, retryAfterSecs, requestId}` and a `retry-after` header.
   Response _denyRateLimited({
     required Request request,
     required String path,
@@ -120,12 +108,10 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     return jsonRateLimited(
       {
         'code': 'rate_limited',
-        'error': 'Rate limit exceeded',
         'message': message,
         'bucket': bucketLabel,
         'maxRequests': decision.maxRequests,
         'retryAfterSecs': decision.retryAfterSeconds,
-        'retryAfterSeconds': decision.retryAfterSeconds,
         'requestId': requestId,
       },
       headers: {'retry-after': decision.retryAfterSeconds.toString()},

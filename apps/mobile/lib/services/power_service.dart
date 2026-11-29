@@ -20,36 +20,19 @@ class PowerService {
   bool _wakeLockActive = false;
   bool _isMonitoring = false;
 
-  int _currentBatteryLevel = 100;
   BatteryState _currentBatteryState = BatteryState.full;
   BatteryWarningLevel _lastWarningLevel = BatteryWarningLevel.normal;
 
-  Function(int percentage)? onBatteryLevelChanged;
-  Function(BatteryState state)? onBatteryStateChanged;
   Function(BatteryWarningLevel level)? onBatteryWarning;
   Function()? onCriticalBattery;
 
-  // Settings
-  // Only CPU wake lock is honored. Screen wake lock was an unused config
-  // surface that misled callers.
-  bool enableCpuWakeLock = true; // Keep CPU awake (required for imaging)
-  int batteryCheckIntervalSeconds = 30;
-
-  bool get wakeLockActive => _wakeLockActive;
-  int get currentBatteryLevel => _currentBatteryLevel;
-  BatteryState get currentBatteryState => _currentBatteryState;
-  bool get isMonitoring => _isMonitoring;
-
-  Stream<int> get batteryLevelStream => _batteryLevelStreamController.stream;
-  final _batteryLevelStreamController = StreamController<int>.broadcast();
+  static const _batteryCheckInterval = Duration(seconds: 30);
 
   Future<void> initialize() async {
-    _currentBatteryLevel = await _battery.batteryLevel;
     _currentBatteryState = await _battery.batteryState;
 
     _batteryStateSubscription = _battery.onBatteryStateChanged.listen((state) {
       _currentBatteryState = state;
-      onBatteryStateChanged?.call(state);
 
       if (state == BatteryState.charging || state == BatteryState.full) {
         _lastWarningLevel = BatteryWarningLevel.normal;
@@ -61,11 +44,9 @@ class PowerService {
     if (_wakeLockActive) return;
 
     try {
-      if (enableCpuWakeLock) {
-        await WakelockPlus.enable();
-        _wakeLockActive = true;
-        Log.info('Wake lock acquired (CPU)', source: 'PowerService');
-      }
+      await WakelockPlus.enable();
+      _wakeLockActive = true;
+      Log.info('Wake lock acquired (CPU)', source: 'PowerService');
     } catch (e, st) {
       // Caught + degraded: imaging may pause when OS suspends. Severe so
       // operators notice in the log file post-session.
@@ -102,12 +83,12 @@ class PowerService {
 
     _isMonitoring = true;
     Log.info(
-      'Started battery monitoring (interval: ${batteryCheckIntervalSeconds}s)',
+      'Started battery monitoring (interval: ${_batteryCheckInterval.inSeconds}s)',
       source: 'PowerService',
     );
 
     _batteryMonitorTimer = Timer.periodic(
-      Duration(seconds: batteryCheckIntervalSeconds),
+      _batteryCheckInterval,
       (_) => _checkBatteryLevel(),
     );
 
@@ -128,12 +109,6 @@ class PowerService {
   Future<void> _checkBatteryLevel() async {
     try {
       final level = await _battery.batteryLevel;
-      _currentBatteryLevel = level;
-
-      _batteryLevelStreamController.add(level);
-
-      onBatteryLevelChanged?.call(level);
-
       final warningLevel = _getBatteryWarningLevel(level);
 
       if (warningLevel != _lastWarningLevel &&
@@ -213,15 +188,8 @@ class PowerService {
   Future<void> dispose() async {
     await _batteryStateSubscription?.cancel();
     _batteryMonitorTimer?.cancel();
-    await _batteryLevelStreamController.close();
     if (_wakeLockActive) {
       await releaseWakeLock();
     }
-  }
-
-  bool shouldWarnForBattery() {
-    return _currentBatteryLevel <= 15 &&
-        _currentBatteryState != BatteryState.charging &&
-        _currentBatteryState != BatteryState.full;
   }
 }

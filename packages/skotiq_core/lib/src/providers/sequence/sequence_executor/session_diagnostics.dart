@@ -12,7 +12,6 @@ import '../../database_provider.dart'
     show guideRmsHistoryDaoProvider, imagesDaoProvider;
 import '../../equipment_provider.dart';
 import '../../flat_wizard_provider.dart' show skyBrightnessTrackerProvider;
-import '../../notification_router_provider.dart';
 import '../../imaging_provider.dart' show temperatureHistoryProvider;
 import '../../optical_train_diagnostics_provider.dart';
 import '../../preflight_providers.dart';
@@ -58,30 +57,11 @@ class SessionDiagnostics {
   /// post-session one.
   OpticalTrainBaseline? _sessionStartBaseline;
 
-  /// Record the run's identity, register it with the notification router and
-  /// capture the optical-train baseline. Each hook is independent, and none
-  /// may block imaging.
+  /// Record the run's identity and capture the optical-train baseline, which
+  /// may not block imaging.
   void captureStart(String sequenceId) {
     _activeSequenceId = sequenceId;
     _sessionStartedAt = DateTime.now();
-
-    // Notification router active-sequence override.
-    try {
-      final router = _ref.read(notificationRouterProvider);
-      router.setActiveSequence(sequenceId);
-      _logger.debug(
-        'NotificationRouter.setActiveSequence($sequenceId) at session start',
-        source: 'SequenceExecutor',
-      );
-    } catch (e, st) {
-      // Notification setup failure must never block imaging — log and
-      // continue. The user gets a working sequence with global routing
-      // rules instead of per-sequence overrides.
-      _logger.warning(
-        'Failed to register active sequence with NotificationRouter: $e\n$st',
-        source: 'SequenceExecutor',
-      );
-    }
 
     // Optical-train baseline capture.
     try {
@@ -117,9 +97,9 @@ class SessionDiagnostics {
     }
   }
 
-  /// Publish the post-session diagnostics and clear the notification router
-  /// override. Called once per run by finalization; a no-op when the start
-  /// hooks never ran (a launch that failed before them).
+  /// Publish the post-session diagnostics. Called once per run by
+  /// finalization; a no-op when the start hooks never ran (a launch that
+  /// failed before them) or after the first call.
   void captureEnd() {
     final sequenceId = _activeSequenceId;
     final sessionStart = _sessionStartedAt;
@@ -132,22 +112,6 @@ class SessionDiagnostics {
         source: 'SequenceExecutor',
       );
       return;
-    }
-
-    // Notification router clear.
-    try {
-      final router = _ref.read(notificationRouterProvider);
-      router.setActiveSequence(null);
-      _logger.debug(
-        'NotificationRouter.setActiveSequence(null) at session end '
-        '(was: $sequenceId)',
-        source: 'SequenceExecutor',
-      );
-    } catch (e) {
-      _logger.warning(
-        'Failed to clear active sequence on NotificationRouter: $e',
-        source: 'SequenceExecutor',
-      );
     }
 
     // Optical-train post-session snapshot + drift.

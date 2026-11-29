@@ -172,12 +172,6 @@ class HardwareSpecsService {
   List<CameraHardwareSpec> get cameraOverrides =>
       List.unmodifiable(_cameraOverrides);
 
-  HardwareSpecsService withCameraOverrides(
-    List<CameraHardwareSpec> cameraOverrides,
-  ) {
-    return HardwareSpecsService(cameraOverrides: cameraOverrides);
-  }
-
   static List<CameraHardwareSpec> cameraOverridesFromJson(Object? decoded) {
     if (decoded == null) return const [];
     if (decoded is! List) {

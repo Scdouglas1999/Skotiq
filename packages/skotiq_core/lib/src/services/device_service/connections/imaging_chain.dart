@@ -61,31 +61,6 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     return _backend.cameraGetRecommendedSettings(deviceId);
   }
 
-  /// Public re-entry point: apply a recommendation to the active profile,
-  /// overwriting whatever was there. Used by the equipment-screen
-  /// "Auto-detect" UI when the user explicitly confirms the apply.
-  ///
-  /// Returns true if at least one field was updated.
-  Future<bool> _applyRecommendedCameraSettings(
-    CameraRecommendedSettings rec,
-  ) async {
-    final activeProfile = _ref.read(activeEquipmentProfileProvider);
-    if (activeProfile == null || activeProfile.id == null) {
-      return false;
-    }
-    if (rec.unityGain == null && rec.defaultOffset == null) {
-      return false;
-    }
-
-    final updated = activeProfile.copyWith(
-      defaultGain: rec.unityGain ?? activeProfile.defaultGain,
-      defaultOffset: rec.defaultOffset ?? activeProfile.defaultOffset,
-    );
-    final notifier = _ref.read(equipmentProfilesProvider.notifier);
-    await notifier.saveProfile(updated);
-    return true;
-  }
-
   Future<void> _setCameraCooling({
     required bool enabled,
     double? targetTemp,

@@ -37,21 +37,4 @@ class FrameForensicsDao extends DatabaseAccessor<SkotiqDatabase>
             ..orderBy([(f) => OrderingTerm.desc(f.createdAt)])
             ..limit(1))
           .getSingleOrNull();
-
-  /// The newest [limit] records with [likelyCause] (a `LikelyCause` label),
-  /// newest first, optionally only those of one run.
-  Future<List<FrameForensicsRow>> byCause(
-    String likelyCause, {
-    int? sequenceRunId,
-    required int limit,
-  }) {
-    final query = select(frameForensics)
-      ..where((f) => f.likelyCause.equals(likelyCause))
-      ..orderBy([(f) => OrderingTerm.desc(f.createdAt)])
-      ..limit(limit);
-    if (sequenceRunId != null) {
-      query.where((f) => f.sequenceRunId.equals(sequenceRunId));
-    }
-    return query.get();
-  }
 }

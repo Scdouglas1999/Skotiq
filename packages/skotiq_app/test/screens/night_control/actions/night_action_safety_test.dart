@@ -117,7 +117,7 @@ void main() {
     verifyNever(
       () => sequence.stop(preserveCheckpoint: any(named: 'preserveCheckpoint')),
     );
-    verifyNever(() => devices.stopSequence());
+    verifyNever(() => backend.sequencerStop());
   }
 
   void stubAutofocus(Future<AutofocusResult> Function() answer) {

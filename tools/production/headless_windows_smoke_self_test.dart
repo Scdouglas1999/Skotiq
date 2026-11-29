@@ -58,9 +58,9 @@ Future<void> main() async {
 
   await _hostHeadersCase();
   _expect(
-    hostEventsUri(Uri.parse('http://10.0.0.5:7624/api'), 'tok').toString() ==
-        'ws://10.0.0.5:7624/events?token=tok&version=$skotiqRelease',
-    'event socket URI: ${hostEventsUri(Uri.parse('http://10.0.0.5:7624'), 'tok')}',
+    hostEventsUri(Uri.parse('http://10.0.0.5:7624/api')).toString() ==
+        'ws://10.0.0.5:7624/events?version=$skotiqRelease',
+    'event socket URI: ${hostEventsUri(Uri.parse('http://10.0.0.5:7624'))}',
   );
 
   final good = _fits();

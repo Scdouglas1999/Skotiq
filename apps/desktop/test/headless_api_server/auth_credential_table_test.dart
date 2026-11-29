@@ -129,8 +129,8 @@ final Map<String, List<_Step>> _rows = {
   ],
   'sse.bearer_view': [_get(_sse, bearer: 'view')],
 
-  // Sockets: ticket, `?token=`, header.
-  for (final ws in ['/events', '/api/ws']) ...{
+  // Sockets: ticket or header; `?token=` is not a credential.
+  for (final ws in ['/events']) ...{
     'ws$ws.none': [_get(ws)],
     'ws$ws.bearer_view': [_get(ws, bearer: 'view')],
     'ws$ws.bearer_mount': [_get(ws, bearer: 'mount')],
@@ -150,36 +150,24 @@ final Map<String, List<_Step>> _rows = {
     'ws$ws.ticket_empty_with_bearer': [
       _get(ws, bearer: 'view', query: {'ticket': ''}),
     ],
-    'ws$ws.token_view': [
+    'ws$ws.token_not_honored': [
       _get(ws, query: {'token': '{view}'}),
     ],
-    'ws$ws.token_paired': [
-      _get(ws, query: {'token': '{paired}'}),
-    ],
-    'ws$ws.token_bad': [
-      _get(ws, query: {'token': '{bad}'}),
-    ],
-    'ws$ws.token_bad_with_bearer': [
-      _get(ws, bearer: 'view', query: {'token': '{bad}'}),
-    ],
-    'ws$ws.token_mount': [
-      _get(ws, query: {'token': '{mount}'}),
-    ],
-    'ws$ws.token_mount_with_bearer': [
-      _get(ws, bearer: 'view', query: {'token': '{mount}'}),
-    ],
-    'ws$ws.token_empty_with_bearer': [
-      _get(ws, bearer: 'view', query: {'token': ''}),
-    ],
-    'ws$ws.ticket_over_token': [
-      _get(ws, query: {'ticket': '{ticket:view}', 'token': '{bad}'}),
-    ],
-    'ws$ws.token_no_version': [
-      const _Step('GET', '/events', query: {'token': '{view}'}, version: false),
+    'ws$ws.bearer_no_version': [
+      const _Step('GET', '/events', bearer: 'view', version: false),
     ],
   },
-  'ws.token_view_version_query': [
-    _get('/events', query: {'token': '{view}', 'version': _release}),
+  'ws.api_ws_not_served': [
+    const _Step('GET', '/api/ws', bearer: 'view', query: {'version': _release}),
+  ],
+  'ws.bearer_view_version_query': [
+    const _Step(
+      'GET',
+      '/events',
+      bearer: 'view',
+      query: {'version': _release},
+      version: false,
+    ),
   ],
 
   // The bad-credential limiter.
@@ -195,17 +183,9 @@ final Map<String, List<_Step>> _rows = {
   'limit.bearer_scope_denied_x31': [
     const _Step('POST', _park, bearer: 'view', times: 31),
   ],
-  'limit.token_bad_x30_then_admin': [
-    const _Step('GET', '/events', query: {'token': '{bad}'}, times: 30),
-    _get(_status, bearer: 'admin'),
-  ],
-  'limit.token_mount_x30_then_admin': [
-    const _Step('GET', '/events', query: {'token': '{mount}'}, times: 30),
-    _get(_status, bearer: 'admin'),
-  ],
-  'limit.bearer_bad_x30_then_token_view': [
+  'limit.bearer_bad_x30_then_ws_bearer_view': [
     const _Step('GET', _status, bearer: 'bad', times: 30),
-    _get('/events', query: {'token': '{view}'}),
+    _get('/events', bearer: 'view'),
   ],
   'limit.ticket_bad_x31_then_admin': [
     const _Step('GET', '/events', query: {'ticket': 'nope'}, times: 31),
@@ -221,9 +201,7 @@ final Map<String, List<_Step>> _rows = {
 
   // Whether the paired device is recorded as seen.
   'seen.paired_bearer_scope_denied': [_Step('POST', _park, bearer: 'paired')],
-  'seen.paired_ws_token': [
-    _get('/events', query: {'token': '{paired}'}),
-  ],
+  'seen.paired_ws_bearer': [_get('/events', bearer: 'paired')],
   'seen.paired_sse_access_token': [
     _get(_sse, query: {'access_token': '{paired}'}),
   ],
@@ -446,11 +424,11 @@ void main() {
   });
 
   // The release smokes open their socket this way
-  // (tools/production/headless_*_smoke.dart): `?token=` and no release. It is
-  // refused (426 release_required, row `ws/events.token_no_version`); the
-  // same socket naming its release is admitted.
+  // (tools/production/src/host_client.dart): a bearer header and the release
+  // in the query. Without the release it is refused (426 release_required,
+  // row `ws/events.bearer_no_version`).
   test(
-    'a dart:io socket with ?token= is refused unless it names its release',
+    'a dart:io socket with a bearer is refused unless it names its release',
     () async {
       final server = await _Server.start();
       addTearDown(server.stop);
@@ -461,12 +439,16 @@ void main() {
         path: '/events',
         queryParameters: query,
       );
+      final bearer = {
+        HttpHeaders.authorizationHeader: 'Bearer ${_tokens['view']}',
+      };
       await expectLater(
-        WebSocket.connect(events({'token': _tokens['view']!}).toString()),
+        WebSocket.connect(events(const {}).toString(), headers: bearer),
         throwsA(isA<WebSocketException>()),
       );
       final socket = await WebSocket.connect(
-        events({'token': _tokens['view']!, 'version': _release}).toString(),
+        events(const {'version': _release}).toString(),
+        headers: bearer,
       );
       await socket.close();
     },

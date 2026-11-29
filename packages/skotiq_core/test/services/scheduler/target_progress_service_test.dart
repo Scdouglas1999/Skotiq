@@ -245,41 +245,6 @@ void main() {
     });
   });
 
-  group('forTargets: bulk path', () {
-    test('returns one entry per requested target', () async {
-      final secondId = await database
-          .into(database.targets)
-          .insert(
-            TargetsCompanion.insert(name: 'NGC 7000', ra: 21.0, dec: 44.0),
-          );
-      await goalService.upsert(
-        IntegrationGoal(
-          targetId: secondId,
-          filter: 'Ha',
-          exposureSeconds: 600.0,
-          frameCount: 10,
-          priority: 5,
-          createdAt: goalCreatedAt,
-        ),
-      );
-      await insertCaptures(
-        filter: 'Lum',
-        count: 5,
-        capturedAt: DateTime(2026, 5, 11, 1, 0),
-      );
-
-      final result = await progressService.forTargets([
-        (id: targetId, name: 'M31'),
-        (id: secondId, name: 'NGC 7000'),
-      ]);
-
-      expect(result.keys.toSet(), {targetId, secondId});
-      expect(result[targetId]!.totalCapturedFrames, 5);
-      expect(result[secondId]!.totalGoalFrames, 10);
-      expect(result[secondId]!.totalCapturedFrames, 0);
-    });
-  });
-
   group('host-backed capturedImages', () {
     test('aggregates from in-memory image list without SQL', () async {
       final capturedAt = DateTime(2026, 5, 11, 1, 0);

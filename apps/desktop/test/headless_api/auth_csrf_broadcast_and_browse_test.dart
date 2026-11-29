@@ -180,7 +180,7 @@ void main() {
         final client = HttpClient();
         addTearDown(client.close);
 
-        // 1. View-scope token mints a ticket and upgrades /api/ws successfully.
+        // 1. View-scope token mints a ticket and upgrades /events successfully.
         final req = await client.postUrl(
           Uri.parse('http://127.0.0.1:${server.actualPort}/api/ws/ticket'),
         );
@@ -194,7 +194,7 @@ void main() {
         expect(ticket, isNotEmpty);
 
         final ws = await WebSocket.connect(
-          'ws://127.0.0.1:${server.actualPort}/api/ws?ticket=$ticket',
+          'ws://127.0.0.1:${server.actualPort}/events?ticket=$ticket',
           headers: {'x-skotiq-version': '9.0.2'},
         );
         await ws.close();
@@ -240,7 +240,7 @@ void main() {
 
         final upgradeReq = await client.getUrl(
           Uri.parse(
-            'http://127.0.0.1:${server.actualPort}/api/ws?ticket=$revokedTicket',
+            'http://127.0.0.1:${server.actualPort}/events?ticket=$revokedTicket',
           ),
         );
         upgradeReq.headers.set('x-skotiq-version', '9.0.2');

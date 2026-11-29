@@ -63,7 +63,7 @@ mixin HostLiveStack on NetworkBackendTransport {
   /// Clear the accumulation (host stays armed).
   ///
   /// [filterKey] resets that slot only. Omitting it resets the whole host
-  /// stack, which is what a host from before per-filter reset understood.
+  /// stack.
   Future<void> stackingReset({String? filterKey}) async {
     final key = explicitLiveStackFilterKey(filterKey);
     await _post(
@@ -76,9 +76,6 @@ mixin HostLiveStack on NetworkBackendTransport {
   /// Start (or arm) live stacking on the host. With [referencePath] (a host
   /// path) the stack starts immediately from that frame; without it the host
   /// arms and the next captured frame becomes the reference.
-  ///
-  /// Named operations use distinct routes so that an older host can refuse
-  /// them without changing its whole stack.
   ///
   /// Both branches return a complete stats object — an armed host reports a
   /// zero-valued (but fully populated) [LiveStackingStats] because nothing has
@@ -103,8 +100,7 @@ mixin HostLiveStack on NetworkBackendTransport {
 
   /// Stop the stacker and disarm host auto-feed.
   ///
-  /// [filterKey] stops that slot only. Omitting it stops every slot, which is
-  /// what a host from before per-filter stop understood.
+  /// [filterKey] stops that slot only. Omitting it stops every slot.
   Future<void> stackingStop({String? filterKey}) async {
     final key = explicitLiveStackFilterKey(filterKey);
     await _post(

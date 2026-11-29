@@ -524,7 +524,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" \
 ### Event broadcast
 
 Update lifecycle is emitted as `SkotiqEvent` with `category: 'system'`
-on the existing WebSocket transport (`/api/ws`, `/events`). Event types:
+on the existing WebSocket transport (`/events`). Event types:
 
 - `UpdateAvailable` — payload `{currentVersion, latestVersion, downloadUrl, releaseNotes, downloadSize}`
 - `UpdateDownloadStarted` — `{jobId, version, totalBytes}`

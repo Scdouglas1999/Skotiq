@@ -110,40 +110,6 @@ void main() {
     expect(r.likelyCause, LikelyCause.unknown);
   });
 
-  test('loadByCause filters correctly', () async {
-    for (final cause in [
-      LikelyCause.cloudPassage,
-      LikelyCause.cloudPassage,
-      LikelyCause.seeingSpike,
-      LikelyCause.focusDrift,
-    ]) {
-      await service.recordRejection(
-        sessionId: 's',
-        sequenceRunId: 1,
-        frameIndex: 1,
-        totalFrames: 10,
-        rejectPath: '/x',
-        reason: 'r',
-        causeLabel: cause.label,
-      );
-    }
-    final cloud = await service.loadByCause(
-      LikelyCause.cloudPassage,
-      sequenceRunId: 1,
-    );
-    expect(cloud, hasLength(2));
-    final seeing = await service.loadByCause(
-      LikelyCause.seeingSpike,
-      sequenceRunId: 1,
-    );
-    expect(seeing, hasLength(1));
-    final focus = await service.loadByCause(
-      LikelyCause.focusDrift,
-      sequenceRunId: 1,
-    );
-    expect(focus, hasLength(1));
-  });
-
   test('summarize groups by cause and ranks descending', () async {
     final records = <FrameForensicsRecord>[];
     for (final cause in [

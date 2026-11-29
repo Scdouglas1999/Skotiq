@@ -317,10 +317,9 @@ void main() {
 
       final replay = ReplayDebugService(db);
       addTearDown(replay.dispose);
-      final decision = (await replay.listByRunAndCategory(
+      final decision = (await replay.listByRun(
         1,
-        DecisionCategory.triggerFired,
-      )).single;
+      )).singleWhere((d) => d.category == DecisionCategory.triggerFired);
       expect(decision.summary, 'Autofocus trigger fired');
       expect(decision.timestamp.toUtc(), DateTime.utc(2026, 10, 1, 4));
       expect(decision.details, {'hfr': 2.4});

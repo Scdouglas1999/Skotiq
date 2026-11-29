@@ -4,7 +4,6 @@ import '../services/profile_service.dart';
 import 'async_scope.dart';
 import 'database_provider.dart';
 import 'device_service_providers.dart';
-import 'equipment_provider.dart';
 import 'linked_host.dart';
 import 'profiles_provider.dart';
 import 'settings_provider.dart';
@@ -26,8 +25,6 @@ ProfileService profileServiceFor(Ref ref, {HostProfiles? hostProfiles}) =>
       profiles: () => ref.read(equipmentProfilesProvider.notifier),
       onHostProfilesChanged: () => ref.invalidate(equipmentProfilesProvider),
       profilesDao: () => ref.read(equipmentProfilesDaoProvider),
-      activeProfile: () => ref.read(activeEquipmentProfileProvider),
       autoConnectOnStartup: () => ref.read(autoConnectSettingsProvider.future),
-      filterWheel: () => ref.read(filterWheelStateProvider),
       deviceService: () => ref.read(deviceServiceProvider),
     );

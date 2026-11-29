@@ -4,12 +4,11 @@ import 'timing.dart';
 
 /// One-shot WebSocket auth tickets.
 ///
-/// Why: Browsers cannot set Authorization headers on WebSocket upgrades, so
-/// authenticated WS connections traditionally pass the bearer token via
-/// `?token=...`. That writes the token into HTTP access logs, browser history,
-/// and proxy logs. Instead, the client requests a short-lived single-use
-/// ticket via an authenticated `POST /api/ws/ticket` and presents it as
-/// `?ticket=...`. Tickets expire in [_ticketLifetime] and are invalidated on
+/// Browsers cannot set an Authorization header on a WebSocket upgrade, and a
+/// token in the query string lands in access logs, browser history and proxy
+/// logs. The client mints a short-lived single-use ticket with an
+/// authenticated `POST /api/ws/ticket` and presents it as `?ticket=...`.
+/// Tickets expire in [_ticketLifetime] and are invalidated on
 /// the first WS upgrade that consumes them.
 class WsTicketManager {
   static const Duration _ticketLifetime = Duration(seconds: 60);

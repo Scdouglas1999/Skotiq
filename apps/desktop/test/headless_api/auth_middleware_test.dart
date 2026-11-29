@@ -376,7 +376,7 @@ void main() {
       );
 
       expect(blocked.statusCode, HttpStatus.tooManyRequests);
-      expect(blocked.body['error'], 'Rate limit exceeded');
+      expect(blocked.body['code'], 'rate_limited');
       expect(blocked.body['maxRequests'], 12);
       expect(blocked.body['requestId'], 'test-rate-limited-1');
       expect(blocked.headers['x-request-id'], 'test-rate-limited-1');
@@ -503,8 +503,8 @@ void main() {
       'WebSocket heartbeat pings clients and accepts pong replies',
       () async {
         final socket = await WebSocket.connect(
-          'ws://127.0.0.1:${server.actualPort}/events'
-          '?token=admin-token&version=2.5.0',
+          'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+          headers: {'authorization': 'Bearer admin-token'},
         );
         final receivedServerPing = Completer<void>();
 
@@ -535,8 +535,8 @@ void main() {
 
     test('WebSocket heartbeat closes stale clients that do not pong', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer admin-token'},
       );
       final disconnected = Completer<void>();
 
@@ -555,8 +555,8 @@ void main() {
     test('collaboration.join uses authenticated identity, ignoring '
         'a spoofed viewerId from the client payload', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer admin-token'},
       );
 
       // Send a join with an obviously-spoofed viewerId. The server must
@@ -637,8 +637,8 @@ void main() {
       Map<String, dynamic> message,
     ) async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=$token&version=2.5.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.5.0',
+        headers: {'authorization': 'Bearer $token'},
       );
       final frames = <Map<String, dynamic>>[];
       final subscription = socket.listen((raw) {
@@ -661,130 +661,34 @@ void main() {
       return (handoff: read.body['sessionHandoff'], frames: frames);
     }
 
-    test('a view token cannot set the session handoff over the event '
-        'socket, as it cannot over HTTP', () async {
-      final http = await _request(
-        client,
-        baseUri,
-        '/api/session-handoff',
-        method: 'POST',
-        token: 'view-token',
-        body: {'owner': 'intruder'},
-      );
-      expect(http.statusCode, HttpStatus.forbidden);
-
-      final result = await handoffAfterSocketMessage('view-token', {
-        'type': 'session_handoff.set',
-        'handoff': {'owner': 'intruder'},
-      });
-      expect(
-        result.handoff,
-        isNull,
-        reason: 'the socket let a view token hand the session over',
-      );
-      expect(
-        result.frames.where((f) => f['type'] == 'error'),
-        isNotEmpty,
-        reason: 'the refusal is reported on the socket, not dropped',
-      );
-    });
-
-    test('an admin token still sets and clears the session handoff over '
-        'the event socket', () async {
-      final set = await handoffAfterSocketMessage('admin-token', {
+    test('the event socket takes only join and leave; handoff, preview, '
+        'chat and annotations are HTTP routes', () async {
+      final handoff = await handoffAfterSocketMessage('admin-token', {
         'type': 'session_handoff.set',
         'handoff': {'owner': 'observatory'},
       });
-      expect(set.handoff, {'owner': 'observatory'});
+      expect(handoff.handoff, isNull);
+      expect(handoff.frames.where((f) => f['type'] == 'error'), isNotEmpty);
 
-      final cleared = await handoffAfterSocketMessage('admin-token', {
-        'type': 'session_handoff.clear',
-      });
-      expect(cleared.handoff, isNull);
-    });
-
-    test('a view token cannot post to the shared session over the event '
-        'socket, as it cannot over HTTP', () async {
-      final routes = {
-        '/api/collaboration/preview': {
-          'preview': {'frame': 'intruder'},
-        },
-        '/api/collaboration/chat': {'viewerName': 'Intruder', 'message': 'hi'},
-        '/api/collaboration/annotations': {
-          'annotationId': 'a1',
-          'kind': 'label',
-          'payload': {'text': 'intruder'},
-        },
-      };
-      for (final entry in routes.entries) {
-        final http = await _request(
-          client,
-          baseUri,
-          entry.key,
-          method: 'POST',
-          token: 'view-token',
-          body: entry.value,
-        );
-        expect(http.statusCode, HttpStatus.forbidden, reason: entry.key);
-      }
-
-      final result = await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.preview',
-        'preview': {'frame': 'intruder'},
-      });
-      await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.chat',
-        'viewerName': 'Intruder',
-        'message': 'hi',
-      });
-      await handoffAfterSocketMessage('view-token', {
-        'type': 'collaboration.annotation',
-        'annotationId': 'a1',
-        'kind': 'label',
-        'payload': {'text': 'intruder'},
-      });
-
-      final state = server.collaborationManager.state;
-      expect(
-        state.preview,
-        isNull,
-        reason: 'the socket let a view token replace the shared preview',
-      );
-      expect(state.chat, isEmpty, reason: 'the socket let a view token chat');
-      expect(
-        state.annotations,
-        isEmpty,
-        reason: 'the socket let a view token annotate',
-      );
-      expect(
-        result.frames.where((f) => f['type'] == 'error'),
-        isNotEmpty,
-        reason: 'the refusal is reported on the socket, not dropped',
-      );
-    });
-
-    test('a control token still posts to the shared session over the event '
-        'socket', () async {
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.preview',
         'preview': {'frame': 'rig'},
       });
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.chat',
         'viewerName': 'Operator',
         'message': 'focus looks good',
       });
-      await handoffAfterSocketMessage('control-token', {
+      await handoffAfterSocketMessage('admin-token', {
         'type': 'collaboration.annotation',
         'annotationId': 'a2',
         'kind': 'label',
         'payload': {'text': 'M31'},
       });
-
       final state = server.collaborationManager.state;
-      expect(state.preview, {'frame': 'rig'});
-      expect(state.chat, hasLength(1));
-      expect(state.annotations, hasLength(1));
+      expect(state.preview, isNull);
+      expect(state.chat, isEmpty);
+      expect(state.annotations, isEmpty);
     });
   });
 
