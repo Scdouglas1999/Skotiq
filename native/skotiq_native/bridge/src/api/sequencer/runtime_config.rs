@@ -246,13 +246,7 @@ pub async fn api_sequencer_update_sky_brightness(mag: Option<f64>) -> Result<(),
     Ok(())
 }
 
-// Recovery mode — FRB-exposed control surface
-//
-// added these to `bridge/src/sequencer_api.rs` but that module
-// is OUTSIDE `crate::api`, which is FRB's scan root (see
-// `flutter_rust_bridge.yaml > rust_input`). The functions never crossed the
-// FRB boundary, so the Dart side fell back to `dynamic` dispatch with
-// `NoSuchMethodError` placeholders. Re-homing them here closes that gap.
+// Recovery mode
 
 /// Operator pressed "Try Now" on the Run Dashboard banner — punch through
 /// the wait timer and force the next recovery attempt immediately. No-op

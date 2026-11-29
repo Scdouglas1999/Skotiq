@@ -42,16 +42,7 @@ pub async fn api_sequencer_start() -> Result<(), SkotiqError> {
     tracing::info!("Starting sequence execution");
 
     let mut executor = skotiq_sequencer::get_executor().write().await;
-    start_loaded_run(&mut executor).await
-}
-
-/// Start the run `executor` holds and announce it. The run drives the rig
-/// through the bridge's device ops, unless a test installed its own double.
-async fn start_loaded_run(
-    executor: &mut skotiq_sequencer::SequenceExecutor,
-) -> Result<(), SkotiqError> {
-    install_rig_device_ops(executor);
-    executor.start().await.map_err(start_refused)?;
+    start_loaded_run(&mut executor).await?;
 
     // A run starts only with a plan loaded.
     let sequence_name = executor.sequence_name().unwrap_or_default().to_string();
@@ -66,6 +57,15 @@ async fn start_loaded_run(
     ));
 
     Ok(())
+}
+
+/// Start the run `executor` holds. It drives the rig through the bridge's
+/// device ops, unless a test installed its own double.
+async fn start_loaded_run(
+    executor: &mut skotiq_sequencer::SequenceExecutor,
+) -> Result<(), SkotiqError> {
+    install_rig_device_ops(executor);
+    executor.start().await.map_err(start_refused)
 }
 
 fn install_rig_device_ops(executor: &mut skotiq_sequencer::SequenceExecutor) {

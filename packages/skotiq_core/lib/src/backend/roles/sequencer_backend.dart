@@ -25,7 +25,7 @@ abstract class AdaptiveSwapBackend {
 ///   * Sequencer lifecycle: start, stop, pause, resume, skip, reset, load,
 ///     status, plugin-node verdict, jump-to-node.
 ///   * The executor's run configuration (one value, every operator setting a
-///     run reads), its wiring (simulation mode, devices, save path, sequence
+///     run reads), its wiring (devices, save path, sequence
 ///     run id), the next start's carry-over integration, and the live feeds:
 ///     sky brightness, cloud motion, weather verdict, conditions score,
 ///     adaptive swap snapshot.

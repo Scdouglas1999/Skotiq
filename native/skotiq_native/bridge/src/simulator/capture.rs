@@ -1,28 +1,10 @@
 //! The one place a simulated camera frame is produced.
 //!
-//! # Why this module exists
-//!
-//! There were two simulated-capture paths and only one rendered the sky:
-//!
-//! * the sequencer / DeviceManager download
-//!   (`device_manager::ops::camera`) built a [`crate::simulator::frame::SimFrameRequest`]
-//!   carrying a [`SimSkyView`] and rendered the real catalogue field, while
-//!   * the Imaging screen's manual capture (`api::imaging`) took a
-//!     `device_id.starts_with("sim_")` shortcut into a `rand::thread_rng()`
-//!     star painter that scattered stars at random positions.
-//!
-//! The consequence was measured, not theorised: two consecutive
-//! `POST /api/camera/expose` captures at an identical mount pointing shared
-//! ZERO of their 40 brightest stars, and ASTAP (D05 installed, correct hint)
-//! detected 151 stars in the result and still reported `No solution found!`
-//! at every FOV from 9.5 deg down to 0.4 deg. Anything that plate-solves —
-//! Slew & Center, the framing wizard, mosaic tiles, meridian-flip recentre,
-//! polar alignment — was therefore unexercisable offline even though the
-//! renderer itself worked.
-//!
-//! Both callers now enter here, so a frame the sequencer can solve is the same
-//! frame the Imaging screen gets. `sim_capture_has_no_rival_star_generator` in
-//! this module fails the build if a third path is ever added.
+//! The sequencer download and the Imaging screen's manual capture both
+//! render the catalogue field here, so a frame the sequencer can plate-solve
+//! is the same frame the Imaging screen gets.
+//! `sim_capture_has_no_rival_star_generator` fails if a second star painter
+//! appears anywhere in the workspace.
 
 use crate::simulator::frame::{
     sim_frame_dimensions, sim_sky_field_radius_deg, synthesize_sim_frame, SimFlatLight,
@@ -424,15 +406,8 @@ mod guard_tests {
             .to_path_buf()
     }
 
-    /// Exemptions are keyed on the workspace-RELATIVE path, never the file
-    /// name.
-    ///
-    /// Matching on the basename meant any file called `sim_frame.rs`,
-    /// `sim_sky.rs`, `sim_capture.rs` or `device_ops.rs` — in any crate, any
-    /// directory — inherited the exemption. A new `bridge/src/device_ops.rs`
-    /// scattering random stars would then have been waved through by the very
-    /// test written to catch it. `exemptions_do_not_travel_by_file_name` below
-    /// fails if this goes back to comparing names.
+    /// Exemptions are keyed on the workspace-relative path, never the file
+    /// name, so a same-named file elsewhere inherits nothing.
     fn exemption_for(path: &Path) -> Option<&'static str> {
         let root = workspace_root();
         // The allowlist is written with `/`; Windows renders the same path with
@@ -453,10 +428,8 @@ mod guard_tests {
 
     /// Every `<crate>/src` in the native workspace.
     ///
-    /// Deliberately not just this crate: the third random-star painter this
-    /// guard exists to catch was in a SIBLING crate (`skotiq_imaging`'s
-    /// `SimulatedCamera`), dead but public and one `use` away from becoming a
-    /// live capture path again.
+    /// Every crate, not just this one: a random-star painter in any crate is
+    /// one `use` away from a live capture path.
     fn workspace_src_roots() -> Vec<PathBuf> {
         let workspace = workspace_root();
         let mut roots = Vec::new();

@@ -20,7 +20,7 @@ import '../run_config_sync.dart';
 import '../../../settings/app_settings_state.g.dart';
 
 /// What a native launch sends besides the run configuration: the launch
-/// wiring (site, simulation mode, save path, device ids, defect map), the
+/// wiring (site, save path, device ids, defect map), the
 /// session-handoff carry-over, and the sky-brightness feed while a run lasts.
 /// The operator's settings themselves reach the executor through
 /// [RunConfigSync], which [seedFromSettings] asks for the run's values.
@@ -52,7 +52,7 @@ class RuntimeConfigSync {
   /// The last sky brightness pushed, so a steady sky is not re-sent.
   double? _lastPushedSkyMag;
 
-  /// Push the launch-authoritative wiring: simulation mode, save path, device
+  /// Push the launch-authoritative wiring: save path, device
   /// ids and the defect-map runtime. The site reaches the run through the run
   /// settings (`RunConfigSync`) and the device layer through the location sync.
   ///
