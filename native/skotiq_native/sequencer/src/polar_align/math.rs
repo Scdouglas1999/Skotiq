@@ -553,63 +553,6 @@ fn unit_to_radec(v: (f64, f64, f64)) -> (f64, f64) {
     (ra.to_degrees(), dec.to_degrees())
 }
 
-/// Track the mount's mechanical axis from the field CENTRE alone.
-///
-/// The fallback for a solve that reports no field rotation. It applies the
-/// smallest rotation that carries the initial field centre to the current one,
-/// which is NOT the rotation the bolts made: that rotation also turns the
-/// field about its own centre, and the centre alone cannot see that part. It
-/// is close only when the camera points near the pole. Thirty degrees from the
-/// pole, where three-point alignment adjusts, it misjudged each bolt move by
-/// 22-61% in simulation, and on the owner's rig a run that reported 23.8"
-/// left about a degree of error. Use
-/// [`rotate_axis_by_attitude_change`] whenever the solve has a rotation.
-pub fn rotate_axis_by_star_motion(
-    axis: (f64, f64),
-    star_initial: (f64, f64),
-    star_current: (f64, f64),
-) -> (f64, f64) {
-    let a = radec_to_unit(star_initial.0, star_initial.1);
-    let b = radec_to_unit(star_current.0, star_current.1);
-    let v = radec_to_unit(axis.0, axis.1);
-
-    // Rotation taking a → b: axis k = (a × b) normalised, angle = atan2(|a×b|, a·b).
-    let cross = (
-        a.1 * b.2 - a.2 * b.1,
-        a.2 * b.0 - a.0 * b.2,
-        a.0 * b.1 - a.1 * b.0,
-    );
-    let cross_mag = (cross.0 * cross.0 + cross.1 * cross.1 + cross.2 * cross.2).sqrt();
-    let dot = a.0 * b.0 + a.1 * b.1 + a.2 * b.2;
-
-    // No appreciable motion (a ≈ b), or the degenerate antipodal case that
-    // cannot arise from a small adjustment → leave the axis unchanged.
-    if cross_mag < 1e-12 {
-        return axis;
-    }
-    let k = (
-        cross.0 / cross_mag,
-        cross.1 / cross_mag,
-        cross.2 / cross_mag,
-    );
-    let angle = cross_mag.atan2(dot);
-    let (sin_t, cos_t) = (angle.sin(), angle.cos());
-
-    // Rodrigues' rotation: v_rot = v cosθ + (k × v) sinθ + k (k·v)(1 − cosθ).
-    let kv = k.0 * v.0 + k.1 * v.1 + k.2 * v.2;
-    let kxv = (
-        k.1 * v.2 - k.2 * v.1,
-        k.2 * v.0 - k.0 * v.2,
-        k.0 * v.1 - k.1 * v.0,
-    );
-    let rotated = (
-        v.0 * cos_t + kxv.0 * sin_t + k.0 * kv * (1.0 - cos_t),
-        v.1 * cos_t + kxv.1 * sin_t + k.1 * kv * (1.0 - cos_t),
-        v.2 * cos_t + kxv.2 * sin_t + k.2 * kv * (1.0 - cos_t),
-    );
-    unit_to_radec(rotated)
-}
-
 /// Where a camera points and which way its image is turned, as a rotation
 /// matrix whose columns are the boresight and the image's "up" direction on
 /// the sky (and their cross product).
@@ -1046,25 +989,6 @@ mod tests {
         assert!(alt_err.abs() < 0.5, "{alt_err}");
     }
 
-    #[test]
-    fn rotate_axis_no_star_motion_leaves_axis_unchanged() {
-        let axis = (10.0, 89.0);
-        let (ra, dec) = rotate_axis_by_star_motion(axis, (5.0, 45.0), (5.0, 45.0));
-        assert!((ra - axis.0).abs() < 1e-9, "ra {ra}");
-        assert!((dec - axis.1).abs() < 1e-9, "dec {dec}");
-    }
-
-    #[test]
-    fn rotate_axis_tracks_a_pure_polar_rotation() {
-        // A reference star on the equator rotated 30° about the celestial pole
-        // (Z axis) moves along a great circle, so the recovered geodesic
-        // rotation IS the +30° Z-rotation. Applied to an axis at (50°, 80°) it
-        // must add 30° of RA and leave Dec fixed.
-        let (ra, dec) = rotate_axis_by_star_motion((50.0, 80.0), (0.0, 0.0), (30.0, 0.0));
-        assert!((ra - 80.0).abs() < 1e-6, "ra {ra}");
-        assert!((dec - 80.0).abs() < 1e-6, "dec {dec}");
-    }
-
     /// The imaging laptop's solve of Unknown_L_2026-10-17_0013 (ASTAP):
     /// CROTA2 = -23.83 deg, CD1_2 = 8.786e-5, CD2_2 = 2.001e-4. The image is
     /// mirrored, so the +Y axis lies 23.7 deg EAST of north, the opposite sign
@@ -1159,7 +1083,6 @@ mod tests {
             let (ra0, dec0, pa0) = solve_of(c, up);
             let reference = CameraAttitude::from_solve(ra0, dec0, pa0);
 
-            let mut worst_old = 0.0_f64;
             let moves: [(&str, V, f64); 5] = [
                 ("azimuth bolt", zenith, 20.0 / 60.0),
                 ("tracking", [0.0; 3], 0.0),
@@ -1191,15 +1114,7 @@ mod tests {
                     "after the {what}, the live axis is {:.3}\" from the real one",
                     sep_arcsec(live, axis)
                 );
-
-                let old = rotate_axis_by_star_motion(initial_axis, (ra0, dec0), (ra, dec));
-                worst_old = worst_old.max(sep_arcsec(unit(old.0, old.1), axis));
             }
-            // The centre-only estimate this replaces, on the same moves.
-            assert!(
-                worst_old > 60.0,
-                "the centre-only estimate was expected to be arcminutes out, got {worst_old:.1}\""
-            );
         }
     }
 }
