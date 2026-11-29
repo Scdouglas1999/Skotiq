@@ -214,6 +214,9 @@ pub(crate) mod app_ephemeris {
         pub moon_illumination_percent: f64,
     }
 
+    /// A twilight level in degrees with that night's dusk and dawn at it.
+    pub(crate) type Level = (f64, Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+
     /// One night after the site's mean solar `noon`; a missing event is one
     /// the Sun never reaches that night.
     #[derive(Deserialize)]
@@ -230,7 +233,7 @@ pub(crate) mod app_ephemeris {
 
     impl Night {
         /// `(level, dusk, dawn)` for civil, nautical and astronomical twilight.
-        pub fn levels(&self) -> [(f64, Option<DateTime<Utc>>, Option<DateTime<Utc>>); 3] {
+        pub fn levels(&self) -> [Level; 3] {
             [
                 (-6.0, self.civil_dusk, self.civil_dawn),
                 (-12.0, self.nautical_dusk, self.nautical_dawn),
