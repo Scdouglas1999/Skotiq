@@ -8,7 +8,7 @@
 //! Reference drivers: INDI `indi-mi/mi_ccd.cpp` (libgxccd, maintained by
 //! Moravian) and NINA `MoravianCamera.cs` (the Windows DLLs).
 
-use crate::camera_core::{CameraCore, SdkHandle};
+use crate::camera_core::{CameraCore, CoolerRead, SdkHandle};
 use async_trait::async_trait;
 use skotiq_device::camera::{
     CameraCapabilities, CameraStatus, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame,

@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `PlayerOneCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for PlayerOneCamera {
@@ -142,12 +142,8 @@ impl CameraDriver for PlayerOneCamera {
         check_open_poa_error(result, "GetCameraState")?;
 
         // POACameraState (PlayerOneCamera.h): 0=STATE_CLOSED, 1=STATE_OPENED
-        // (opened, NOT exposing = idle/ready), 2=STATE_EXPOSING. The previous
-        // mapping used ZWO's ASIGetExpStatus codes (0=Idle,1=Exposing,2=
-        // Downloading), so a connected idle camera (OPENED=1) was reported
-        // "Exposing" and true Idle was never reported while connected — hanging
-        // any automation gate that polls for state==Idle. Frame-ready is tracked
-        // separately via POAImageReady, so this need not report Downloading.
+        // (opened, NOT exposing = idle/ready), 2=STATE_EXPOSING. Frame-ready
+        // is POAImageReady, so this does not report Downloading.
         let state = match camera_state {
             0 => CameraState::Idle,     // STATE_CLOSED (not exposing)
             1 => CameraState::Idle,     // STATE_OPENED (idle, ready)
@@ -164,31 +160,18 @@ impl CameraDriver for PlayerOneCamera {
             .get_control_float(&sdk, POAConfig::POA_TEMPERATURE)
             .ok();
 
-        let has_cooler = self.core.capabilities.can_cool;
-
-        let cooler_power = if has_cooler {
-            self.get_control_int(&sdk, POAConfig::POA_COOLER_POWER)
-                .ok()
-                .map(|v| v as f64)
-        } else {
-            None
-        };
-
         // The camera's `POA_COOLER` / `POA_TARGET_TEMP` registers, kept in the
-        // core; when a read fails, the last read-back or command answers, and
-        // with neither the state is unknown. Cameras without a cooler report
-        // it off with no set-point.
-        let (cooler_on, target_temp) = if has_cooler {
-            let cached = self.core.cooler();
-
+        // core so later `&self` reads converge on the camera's own values.
+        let cooler = self.core.capabilities.can_cool.then(|| {
+            let power = self
+                .get_control_int(&sdk, POAConfig::POA_COOLER_POWER)
+                .ok()
+                .map(|v| v as f64);
             let live_enabled = self.get_control_bool(&sdk, POAConfig::POA_COOLER).ok();
             let live_target_c = self
                 .get_control_int(&sdk, POAConfig::POA_TARGET_TEMP)
                 .ok()
                 .map(|v| v as f64);
-
-            // Refresh cached state with whatever the SDK gave us so subsequent
-            // `&self` reads converge on the device's truth.
             if live_enabled.is_some() || live_target_c.is_some() {
                 self.core.update_cooler(|cooler| {
                     if live_enabled.is_some() {
@@ -199,21 +182,14 @@ impl CameraDriver for PlayerOneCamera {
                     }
                 });
             }
-
-            (
-                live_enabled.or(cached.enabled),
-                live_target_c.or(cached.target_c),
-            )
-        } else {
-            (Some(false), None)
-        };
+            CoolerRead {
+                enabled: live_enabled,
+                target_c: live_target_c,
+                power,
+            }
+        });
 
         Ok(CameraStatus {
-            state,
-            sensor_temp,
-            target_temp,
-            cooler_on,
-            cooler_power,
             // get_control_int returns c_long (i64 on Linux); CameraStatus stores i32.
             // A failed poll reports the last value this driver applied, not 0 — the
             // same rule the frame metadata follows in download_image.
@@ -227,8 +203,7 @@ impl CameraDriver for PlayerOneCamera {
                     .map(|v| v as i32)
                     .unwrap_or(self.core.offset),
             ),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
+            ..self.core.status(state, sensor_temp, cooler)
         })
     }
 

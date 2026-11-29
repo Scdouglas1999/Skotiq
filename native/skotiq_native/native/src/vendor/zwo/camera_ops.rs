@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `ZwoCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for ZwoCamera {
@@ -237,44 +237,27 @@ impl CameraDriver for ZwoCamera {
                 .is_ok()
         };
 
-        let cooler_power = if supports_cooler {
-            self.get_control(&sdk, ASIControlType::ASI_COOLER_POWER_PERC)
+        let cooler = supports_cooler.then(|| {
+            let power = self
+                .get_control(&sdk, ASIControlType::ASI_COOLER_POWER_PERC)
                 .ok()
-                .map(|v| v as f64)
-        } else {
-            None
-        };
-
-        // Report what the camera reads back for both the cooler switch and its
-        // set-point; this connection's last command answers when a read fails,
-        // and nothing when there was none. Cameras without a cooler always
-        // report `false`.
-        let (cooler_on, target_temp) = if supports_cooler {
-            let local = self.core.cooler();
-            let sdk_enabled = self
+                .map(|v| v as f64);
+            let enabled = self
                 .get_control(&sdk, ASIControlType::ASI_COOLER_ON)
                 .ok()
                 .map(|v| v != 0);
-            let sdk_target = self
+            let target_c = self
                 .get_control(&sdk, ASIControlType::ASI_TARGET_TEMP)
                 .ok()
                 .map(|v| v as f64);
-            (sdk_enabled.or(local.enabled), sdk_target.or(local.target_c))
-        } else {
-            (Some(false), None)
-        };
+            CoolerRead {
+                enabled,
+                target_c,
+                power,
+            }
+        });
 
-        Ok(CameraStatus {
-            state,
-            sensor_temp: temp,
-            target_temp,
-            cooler_on,
-            cooler_power,
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        Ok(self.core.status(state, temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {

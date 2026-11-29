@@ -315,29 +315,15 @@ impl MoravianCamera {
             );
             return Err(DriverError::Disconnected);
         }
-        Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp: session.value(GV_CHIP_TEMPERATURE).map(f64::from),
-            cooler_power: self
-                .core
-                .capabilities
-                .can_cool
-                .then(|| cooler_percent(&session))
-                .flatten(),
-            // gxccd reports neither the cooler switch nor its set-point
-            // (gxccd.h GV_*), so both are known only once this connection has
-            // set them; the power above is the camera's.
-            target_temp: self.core.cooler().target_c,
-            cooler_on: if self.core.capabilities.can_cool {
-                self.core.cooler().enabled
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        let sensor_temp = session.value(GV_CHIP_TEMPERATURE).map(f64::from);
+        // gxccd reports neither the cooler switch nor its set-point
+        // (gxccd.h GV_*), so both are known only once this connection has
+        // set them; the power is the camera's.
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            power: cooler_percent(&session),
+            ..CoolerRead::default()
+        });
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 
     /// Apply this frame's binning, gain and region, and start it. Returns at

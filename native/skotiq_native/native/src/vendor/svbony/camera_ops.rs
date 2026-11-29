@@ -137,10 +137,7 @@ impl CameraDriver for SvbonyCamera {
             None
         };
 
-        // The camera's own cooler registers; the last read-back or command
-        // answers for a read that fails.
-        let (cooler_on, target_temp, cooler_power) = if self.core.capabilities.can_cool {
-            let cached = self.core.cooler();
+        let cooler = if self.core.capabilities.can_cool {
             let enabled = self
                 .control(SvbControlType::CoolerEnable)
                 .await
@@ -156,28 +153,22 @@ impl CameraDriver for SvbonyCamera {
                 .await
                 .map(|v| v as f64)
                 .ok();
-            (
-                enabled.or(cached.enabled),
-                target.or(cached.target_c),
+            Some(CoolerRead {
+                enabled,
+                target_c: target,
                 power,
-            )
+            })
         } else {
-            (Some(false), None, None)
+            None
         };
 
         let gain = self.get_gain().await?;
         let offset = self.get_offset().await?;
 
         Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp,
-            cooler_power,
-            target_temp,
-            cooler_on,
             gain: Some(gain),
             offset: Some(offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
+            ..self.core.status(self.core.state(), sensor_temp, cooler)
         })
     }
 

@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` / `Drop` implementations for `TouptekCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout};
 
 /// What connect negotiated with the camera before the stream started.
 struct StreamSetup {
@@ -605,29 +605,15 @@ impl CameraDriver for TouptekCamera {
         // thermometer, a cooler and a black level are model options.
         let gain = self.read_gain_locked(&lock, handle)?;
         let sensor_temp = self.read_temperature_locked(&lock, handle)?;
-        let (cooler_on, cooler_power) = if self.core.capabilities.can_cool {
-            (
-                self.refresh_cooler_locked(&lock, handle),
-                self.cooler_power_locked(&lock, handle),
-            )
-        } else {
-            (Some(false), None)
-        };
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            enabled: self.refresh_cooler_locked(&lock, handle),
+            power: self.cooler_power_locked(&lock, handle),
+            ..CoolerRead::default()
+        });
 
         Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp,
-            cooler_power,
-            target_temp: if self.core.capabilities.can_cool {
-                self.core.cooler().target_c
-            } else {
-                None
-            },
-            cooler_on,
             gain: Some(gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
+            ..self.core.status(self.core.state(), sensor_temp, cooler)
         })
     }
 

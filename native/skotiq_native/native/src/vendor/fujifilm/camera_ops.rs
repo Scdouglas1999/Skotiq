@@ -310,15 +310,9 @@ impl CameraDriver for FujifilmCamera {
         }
 
         Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp: None,
-            cooler_power: None,
-            target_temp: None,
-            cooler_on: Some(false),
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
             bin_x: 1,
             bin_y: 1,
+            ..self.core.status(self.core.state(), None, None)
         })
     }
 

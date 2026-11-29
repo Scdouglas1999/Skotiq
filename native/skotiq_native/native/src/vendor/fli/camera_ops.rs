@@ -1,7 +1,7 @@
 //! `CameraDriver` implementation for `FliCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout};
 
 /// The set-point that stands for "cooler off": libfli has no off switch and
 /// takes -55 to 45 C (libfli.c FLISetTemperature). NINA parks it at 40 C;
@@ -41,41 +41,21 @@ impl CameraDriver for FliCamera {
             }
         };
 
-        let cooler_power = if self.core.capabilities.can_cool {
+        // libfli has no cooler switch and no getter for the set-point
+        // FLISetTemperature writes (libfli.h), so both are known only once
+        // this connection has set them; the power is the camera's.
+        let cooler = self.core.capabilities.can_cool.then(|| {
             let mut power: c_double = 0.0;
             // SAFETY: self.handle is valid (connection checked at entry); `power` is a valid stack pointer.
-            if unsafe { (sdk.get_cooler_power)(self.handle, &mut power) } == 0 {
-                Some(power)
-            } else {
-                None
+            let power =
+                (unsafe { (sdk.get_cooler_power)(self.handle, &mut power) } == 0).then_some(power);
+            CoolerRead {
+                power,
+                ..CoolerRead::default()
             }
-        } else {
-            None
-        };
+        });
 
-        Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp,
-            cooler_power,
-            // libfli has no cooler switch and no getter for the set-point
-            // FLISetTemperature writes (libfli.h), so both are known only once
-            // this connection has set them; the power above is the camera's.
-            target_temp: self
-                .core
-                .capabilities
-                .can_cool
-                .then(|| self.core.cooler().target_c)
-                .flatten(),
-            cooler_on: if self.core.capabilities.can_cool {
-                self.core.cooler().enabled
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {

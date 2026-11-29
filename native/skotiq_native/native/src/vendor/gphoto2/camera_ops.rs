@@ -177,17 +177,8 @@ impl CameraDriver for GPhoto2Camera {
             ExposureState::Bulb { .. } => CameraState::Exposing,
         };
 
-        Ok(CameraStatus {
-            state,
-            sensor_temp: None, // a body reports its temperature only in its raw files
-            cooler_power: None,
-            target_temp: None,
-            cooler_on: Some(false),
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        // A body reports its temperature only in its raw files.
+        Ok(self.core.status(state, None, None))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {

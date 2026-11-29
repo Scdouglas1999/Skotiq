@@ -277,30 +277,16 @@ impl AtikCamera {
     pub(crate) fn status(&self, sdk: &AtikSdk) -> Result<CameraStatus, DriverError> {
         self.require_present(sdk)?;
         let handle = self.handle();
-        let cooling = self
-            .facts
-            .has_cooling
-            .then(|| cooling_info(sdk, handle))
-            .flatten();
-        Ok(CameraStatus {
-            state: self.core.state(),
-            sensor_temp: sensor_temperature(sdk, handle),
-            cooler_power: cooling.and_then(|c| c.power_percent()),
-            target_temp: if self.facts.has_cooling {
-                cooling.map_or(self.core.cooler().target_c, |c| Some(c.setpoint_c()))
-            } else {
-                None
-            },
-            cooler_on: if self.facts.has_cooling {
-                cooling.map_or(self.core.cooler().enabled, |c| Some(c.is_cooling()))
-            } else {
-                Some(false)
-            },
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        let cooler = self.facts.has_cooling.then(|| {
+            let cooling = cooling_info(sdk, handle);
+            CoolerRead {
+                enabled: cooling.map(|c| c.is_cooling()),
+                target_c: cooling.map(|c| c.setpoint_c()),
+                power: cooling.and_then(|c| c.power_percent()),
+            }
+        });
+        let sensor_temp = sensor_temperature(sdk, handle);
+        Ok(self.core.status(self.core.state(), sensor_temp, cooler))
     }
 }
 

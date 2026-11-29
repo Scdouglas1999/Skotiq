@@ -13,7 +13,7 @@
 //! as its gain, offset 0, bin 1 and no cooler.
 
 use skotiq_device::camera::{
-    CameraCapabilities, CameraState, ImageData, ImageMetadata, SensorInfo, SubFrame,
+    CameraCapabilities, CameraState, CameraStatus, ImageData, ImageMetadata, SensorInfo, SubFrame,
 };
 use skotiq_device::{DriverError, ExposureAbort};
 use skotiq_frame::{BayerPattern, ColorFilterArray};
@@ -35,6 +35,15 @@ impl CoolerState {
         enabled: None,
         target_c: None,
     };
+}
+
+/// What a status read got from a camera's own cooler; `None` for a value it
+/// could not read or that its SDK does not report.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct CoolerRead {
+    pub(crate) enabled: Option<bool>,
+    pub(crate) target_c: Option<f64>,
+    pub(crate) power: Option<f64>,
 }
 
 /// An abort asked for while a frame read is in flight. The read checks it
@@ -227,6 +236,41 @@ impl CameraCore {
     pub(crate) fn exposure_time_left(&self) -> Option<f64> {
         self.exposure_started_at
             .map(|started| (self.exposure_duration - started.elapsed().as_secs_f64()).max(0.0))
+    }
+
+    /// The camera's status: `state` and `sensor_temp` as the driver read
+    /// them, gain, offset and binning as last set. `cooler` is `None` for a
+    /// camera without a cooler, which reports it off with no set-point or
+    /// power; for one with a cooler, a switch or set-point the read did not
+    /// get is this connection's last read-back or command.
+    pub(crate) fn status(
+        &self,
+        state: CameraState,
+        sensor_temp: Option<f64>,
+        cooler: Option<CoolerRead>,
+    ) -> CameraStatus {
+        let (cooler_on, target_temp, cooler_power) = match cooler {
+            Some(read) => {
+                let known = self.cooler();
+                (
+                    read.enabled.or(known.enabled),
+                    read.target_c.or(known.target_c),
+                    read.power,
+                )
+            }
+            None => (Some(false), None, None),
+        };
+        CameraStatus {
+            state,
+            sensor_temp,
+            cooler_power,
+            target_temp,
+            cooler_on,
+            gain: Some(self.gain),
+            offset: Some(self.offset),
+            bin_x: self.bin_x,
+            bin_y: self.bin_y,
+        }
     }
 
     /// A frame described by the cached state: exposure time, gain, offset,
@@ -570,6 +614,45 @@ mod tests {
         assert_eq!((core.gain, core.offset), (0, 0));
         assert_eq!(core.cooler(), CoolerState::UNKNOWN);
         assert_eq!(core.exposure_time_left(), None);
+    }
+
+    #[test]
+    fn a_status_fills_what_the_cooler_read_did_not_get_from_the_last_command() {
+        let mut core = CameraCore::new("native:test:0".into(), "Test".into());
+        core.command_gain(120);
+        core.bin_x = 2;
+        core.bin_y = 2;
+        let no_cooler = core.status(CameraState::Idle, Some(20.0), None);
+        assert_eq!(
+            (
+                no_cooler.cooler_on,
+                no_cooler.target_temp,
+                no_cooler.cooler_power
+            ),
+            (Some(false), None, None)
+        );
+        assert_eq!((no_cooler.gain, no_cooler.offset), (Some(120), Some(0)));
+        assert_eq!((no_cooler.bin_x, no_cooler.bin_y), (2, 2));
+        assert_eq!(no_cooler.sensor_temp, Some(20.0));
+
+        let unread = core.status(CameraState::Exposing, None, Some(CoolerRead::default()));
+        assert_eq!((unread.cooler_on, unread.target_temp), (None, None));
+        assert_eq!(unread.state, CameraState::Exposing);
+
+        core.update_cooler(|cooler| {
+            cooler.enabled = Some(true);
+            cooler.target_c = Some(-10.0);
+        });
+        let read = CoolerRead {
+            enabled: Some(false),
+            target_c: None,
+            power: Some(37.0),
+        };
+        let status = core.status(CameraState::Idle, None, Some(read));
+        assert_eq!(
+            (status.cooler_on, status.target_temp, status.cooler_power),
+            (Some(false), Some(-10.0), Some(37.0))
+        );
     }
 
     #[test]

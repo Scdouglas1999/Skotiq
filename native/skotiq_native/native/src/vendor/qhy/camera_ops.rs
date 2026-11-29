@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `QhyCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, SampleLayout, SdkHandle};
+use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout, SdkHandle};
 
 /// `ControlQHYCCDShutter` states (qhyccdstruct.h). Lights and flats leave the
 /// shutter to the camera ("free"), as INDI does.
@@ -95,22 +95,12 @@ impl CameraDriver for QhyCamera {
             Some(_) => CameraState::Reading,
             None => CameraState::Idle,
         };
-        let cooler = self.core.cooler();
-        Ok(CameraStatus {
-            state,
-            sensor_temp: self.temperature(&sdk),
-            target_temp: cooler.target_c,
-            cooler_on: if self.core.capabilities.can_cool {
-                cooler.enabled
-            } else {
-                Some(false)
-            },
-            cooler_power: self.cooler_power(&sdk),
-            gain: Some(self.core.gain),
-            offset: Some(self.core.offset),
-            bin_x: self.core.bin_x,
-            bin_y: self.core.bin_y,
-        })
+        let sensor_temp = self.temperature(&sdk);
+        let cooler = self.core.capabilities.can_cool.then(|| CoolerRead {
+            power: self.cooler_power(&sdk),
+            ..CoolerRead::default()
+        });
+        Ok(self.core.status(state, sensor_temp, cooler))
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
