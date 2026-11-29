@@ -8,7 +8,7 @@
 mod database;
 mod types;
 
-pub use database::quirks_for;
+pub use database::{get_quirks_for_vendor, quirks_for};
 pub use types::*;
 
 use crate::catalog;
@@ -40,11 +40,6 @@ pub fn get_quirks_for_device_model(device_id: &str, model: Option<&str>) -> Vec<
         }
     }
     quirks
-}
-
-/// Vendor-wide quirks, applying to every device from that vendor.
-pub fn get_quirks_for_vendor(vendor: &Vendor) -> Vec<Quirk> {
-    database::get_vendor_quirks(vendor)
 }
 
 /// The settle a device needs before a temperature read can be trusted.

@@ -44,13 +44,11 @@
 //! On macOS: `brew install libgphoto2`
 //! On Windows: Install from https://github.com/gphoto/libgphoto2/releases
 
-#![allow(dead_code)] // FFI types must match library headers even if not all are used
-
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
-use std::ffi::{c_char, c_float, c_int, c_ulong, c_void, CStr, CString};
+use std::ffi::{c_char, c_int, c_ulong, c_void, CStr, CString};
 use std::time::{Duration, Instant};
 
 mod camera;

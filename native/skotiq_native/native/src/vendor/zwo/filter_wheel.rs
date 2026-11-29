@@ -83,18 +83,8 @@ load_vendor_sdk! {
             => unsafe extern "C" fn(c_int, *mut c_int) -> c_int,
         set_position: b"EFWSetPosition\0"
             => unsafe extern "C" fn(c_int, c_int) -> c_int,
-        set_direction: b"EFWSetDirection\0"
-            => unsafe extern "C" fn(c_int, bool) -> c_int,
-        get_direction: b"EFWGetDirection\0"
-            => unsafe extern "C" fn(c_int, *mut bool) -> c_int,
-        calibrate: b"EFWCalibrate\0"
-            => unsafe extern "C" fn(c_int) -> c_int,
         get_sdk_version: b"EFWGetSDKVersion\0"
             => unsafe extern "C" fn() -> *const c_char,
-        get_hw_error_code: b"EFWGetHWErrorCode\0"
-            => unsafe extern "C" fn(c_int, *mut c_int) -> c_int,
-        get_firmware_version: b"EFWGetFirmwareVersion\0"
-            => unsafe extern "C" fn(c_int, *mut c_uchar, *mut c_uchar, *mut c_uchar) -> c_int,
         get_serial_number: b"EFWGetSerialNumber\0"
             => unsafe extern "C" fn(c_int, *mut EFWSerialNumber) -> c_int,
     }

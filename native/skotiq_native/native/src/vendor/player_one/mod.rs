@@ -42,7 +42,6 @@
 // fires on whichever platform the cast is the identity — allow it file-wide
 // rather than decorating every site; each cast carries its own comment.
 #![allow(clippy::unnecessary_cast)]
-#![allow(dead_code)] // FFI types must match SDK headers even if not all variants are used
 
 use crate::buffer_pool::global_u8_pool;
 use crate::camera_core::{bayer_from_asi_index, raw16_container_max_adu, CameraCore};

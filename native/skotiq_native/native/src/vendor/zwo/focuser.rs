@@ -92,32 +92,16 @@ load_vendor_sdk! {
             => unsafe extern "C" fn(c_int, *mut c_int) -> c_int,
         get_temp: b"EAFGetTemp\0"
             => unsafe extern "C" fn(c_int, *mut f32) -> c_int,
-        set_max_step: b"EAFSetMaxStep\0"
-            => unsafe extern "C" fn(c_int, c_int) -> c_int,
         get_max_step: b"EAFGetMaxStep\0"
             => unsafe extern "C" fn(c_int, *mut c_int) -> c_int,
-        set_backlash: b"EAFSetBacklash\0"
-            => unsafe extern "C" fn(c_int, c_int) -> c_int,
         get_backlash: b"EAFGetBacklash\0"
             => unsafe extern "C" fn(c_int, *mut c_int) -> c_int,
-        set_reverse: b"EAFSetReverse\0"
-            => unsafe extern "C" fn(c_int, bool) -> c_int,
         get_reverse: b"EAFGetReverse\0"
-            => unsafe extern "C" fn(c_int, *mut bool) -> c_int,
-        set_beep: b"EAFSetBeep\0"
-            => unsafe extern "C" fn(c_int, bool) -> c_int,
-        get_beep: b"EAFGetBeep\0"
             => unsafe extern "C" fn(c_int, *mut bool) -> c_int,
         get_sdk_version: b"EAFGetSDKVersion\0"
             => unsafe extern "C" fn() -> *const c_char,
-        get_firmware_version: b"EAFGetFirmwareVersion\0"
-            => unsafe extern "C" fn(c_int, *mut c_uchar, *mut c_uchar, *mut c_uchar) -> c_int,
         get_serial_number: b"EAFGetSerialNumber\0"
             => unsafe extern "C" fn(c_int, *mut EAFSerialNumber) -> c_int,
-        // SDK header ships with the typo "EAFResetPostion" (sic) — we must keep
-        // it because that's the only symbol the .dll actually exports.
-        reset_position: b"EAFResetPostion\0"
-            => unsafe extern "C" fn(c_int, c_int) -> c_int,
     }
 }
 

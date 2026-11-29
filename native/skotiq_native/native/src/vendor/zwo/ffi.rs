@@ -1,5 +1,8 @@
 //! ASI SDK FFI type definitions.
 
+// The declarations mirror the SDK header in full, used or not.
+#![allow(dead_code)]
+
 use super::*;
 
 /// ASI Camera Info structure from SDK - matches ASI_CAMERA_INFO from ASICamera2.h
