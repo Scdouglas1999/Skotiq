@@ -273,7 +273,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
                 position: point['position'] as int,
                 hfr: (point['hfr'] as num).toDouble(),
                 fwhm: (point['fwhm'] as num?)?.toDouble(),
-                starCount: point['star_count'] as int? ?? 0,
+                starCount: point['star_count'] as int,
               ),
       ],
       method: json['method_used']?.toString() ?? '',
