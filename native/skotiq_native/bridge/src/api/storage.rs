@@ -10,43 +10,21 @@ pub async fn api_set_active_profile(profile: EquipmentProfile) -> Result<(), Sko
     Ok(())
 }
 
-/// Get the currently active profile
 pub async fn api_get_active_profile() -> Result<Option<EquipmentProfile>, SkotiqError> {
     Ok(get_state().get_profile().await)
 }
 
-/// Get observer location
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_get_location() -> Result<Option<ObserverLocation>, SkotiqError> {
     get_state()
         .get_observer_location()
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(SkotiqError::OperationFailed)
 }
 
-/// Set observer location
+/// Set the observing site; `None` means the user has none.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_set_location(location: Option<ObserverLocation>) -> Result<(), SkotiqError> {
-    match &location {
-        Some(loc) => {
-            tracing::info!(
-                "[API] api_set_location called with lat={}, lon={}, elev={}",
-                loc.latitude,
-                loc.longitude,
-                loc.elevation
-            );
-        }
-        None => {
-            tracing::info!("[API] api_set_location called with None");
-        }
-    }
-    let result = get_state().set_observer_location(location);
-    match &result {
-        Ok(_) => {
-            tracing::debug!("[API] api_set_location succeeded");
-        }
-        Err(ref e) => {
-            tracing::error!("[API] api_set_location failed: {}", e);
-        }
-    }
-    result.map_err(|e| SkotiqError::OperationFailed(e))
+    get_state()
+        .set_observer_location(location)
+        .map_err(SkotiqError::OperationFailed)
 }

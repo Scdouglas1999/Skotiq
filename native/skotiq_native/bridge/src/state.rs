@@ -1,7 +1,5 @@
-//! Global state management for the Skotiq application
-//!
-//! This module maintains the application state and provides
-//! thread-safe access to it from multiple components.
+//! The process's application state: the event bus, the active profile and
+//! the observing site.
 
 use crate::device::DeviceType;
 use crate::event::bus::{EventBus, EventPayload, SharedEventBus, SkotiqEvent};
@@ -14,13 +12,11 @@ use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 
 pub struct AppState {
-    /// Event bus for publishing/subscribing to events
     pub event_bus: SharedEventBus,
 
     profile: RwLock<Option<EquipmentProfile>>,
 
-    /// Observer location (in-memory, synced from Dart on startup/change)
-    /// This is the single source of truth for location during runtime
+    /// Pushed by Dart; read at start from `settings.json`.
     ///
     /// Guarded by a *sync* lock, unlike the fields above: reads must never be
     /// allowed to give up and report "no site" (see `get_observer_location`).
@@ -74,8 +70,6 @@ impl AppState {
         *p = profile;
     }
 
-    /// Get observer location from in-memory state
-    /// This is the primary accessor - reads from runtime state, not file
     /// `None` means exactly one thing: this user has no observing site on
     /// record. Every native consumer treats it that way — polar alignment
     /// refuses to run, the sequencer skips altitude/meridian maths, FITS
@@ -125,8 +119,7 @@ impl AppState {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// Set observer location in-memory and optionally persist to file
-    /// This updates the runtime state that all components use
+    /// Set the site, and record it in `settings.json` once the host opened it.
     ///
     /// `None` is the only way to say "this user has no observing site", and
     /// callers that don't have one MUST pass it. There is no coordinate that
@@ -153,18 +146,14 @@ impl AppState {
             }
         }
 
-        // Update in-memory state (this is the primary source of truth at runtime)
         {
             let mut loc_guard = self.write_observer_location();
             *loc_guard = location.clone();
         }
-        tracing::debug!("Observer location updated in memory");
 
-        // Also persist to settings file if storage is initialized (best-effort)
         if let Ok(storage) = crate::host::settings() {
             if let Err(e) = storage.save_location(location) {
                 tracing::warn!("Failed to persist observer location to file: {}", e);
-                // Don't fail - in-memory state is already updated
             } else {
                 tracing::debug!("Observer location persisted to file");
             }
@@ -173,8 +162,7 @@ impl AppState {
         Ok(())
     }
 
-    /// Load observer location from persisted settings into in-memory state
-    /// Call this at startup after settings storage is initialized
+    /// Take the site `settings.json` records.
     ///
     /// "No site in settings" loads as no site. Skipping the write in that case
     /// would let a site from a previous profile or a previous run outlive the
