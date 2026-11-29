@@ -41,6 +41,7 @@ use skotiq_imaging::normalization::{
     apply_normalization, estimate_normalization, CoverageMask, NormalizationCoeffs,
 };
 use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
+use skotiq_imaging::robust_stats::median_and_sigma_upper;
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
 use std::path::Path;
@@ -275,11 +276,8 @@ fn noise_of(image: &ImageData) -> Option<f64> {
             if diffs.is_empty() {
                 continue;
             }
-            diffs.sort_by(f64::total_cmp);
-            let median = diffs[diffs.len() / 2];
-            let mut deviations: Vec<f64> = diffs.iter().map(|d| (d - median).abs()).collect();
-            deviations.sort_by(f64::total_cmp);
-            tiles.push(1.4826 * deviations[deviations.len() / 2] / std::f64::consts::SQRT_2);
+            let (_, sigma) = median_and_sigma_upper(&mut diffs);
+            tiles.push(sigma / std::f64::consts::SQRT_2);
         }
     }
     tiles.sort_by(f64::total_cmp);

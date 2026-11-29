@@ -3,7 +3,7 @@ use crate::builtin_guider::config::{
     GuiderConfig, Vec2, GUIDE_EDGE_MARGIN_PX, GUIDE_MAX_MATCH_DISTANCE_PX,
     GUIDE_MAX_REFERENCE_ECCENTRICITY, GUIDE_MAX_TRACKED_STARS, GUIDE_MIN_REFERENCE_SNR,
     GUIDE_MIN_STARS_FOR_CLIP, GUIDE_MIN_STAR_SEPARATION_PX, GUIDE_OUTLIER_SIGMA,
-    GUIDE_SATURATION_PEAK_ADU, MAD_TO_SIGMA,
+    GUIDE_SATURATION_PEAK_ADU,
 };
 use crate::builtin_guider::dither::abandon_dither;
 use crate::builtin_guider::loop_runner::resolve_devices;
@@ -16,25 +16,11 @@ use crate::error::SkotiqError;
 use crate::event::equipment::EventSeverity;
 use crate::event::guiding::GuidingEvent;
 use crate::state::get_state;
+use skotiq_imaging::robust_stats::{median_of, MAD_TO_SIGMA};
 use skotiq_imaging::{DetectedStar, ImageData};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
-
-/// Median of a slice (sorted copy). Empty slice -> 0.0.
-pub(crate) fn median(values: &[f64]) -> f64 {
-    if values.is_empty() {
-        return 0.0;
-    }
-    let mut sorted = values.to_vec();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let mid = sorted.len() / 2;
-    if sorted.len() % 2 == 0 {
-        (sorted[mid - 1] + sorted[mid]) / 2.0
-    } else {
-        sorted[mid]
-    }
-}
 
 /// Robust, mass-weighted guide offset.
 ///
@@ -70,9 +56,9 @@ pub(crate) fn robust_weighted_offset(displacements: &[StarDisplacement]) -> Opti
     // we have enough samples for the spread estimate to be meaningful.
     let kept: Vec<&StarDisplacement> = if displacements.len() >= GUIDE_MIN_STARS_FOR_CLIP {
         let mags: Vec<f64> = displacements.iter().map(|d| d.delta.magnitude()).collect();
-        let med = median(&mags);
+        let med = median_of(&mags);
         let abs_dev: Vec<f64> = mags.iter().map(|m| (m - med).abs()).collect();
-        let mad = median(&abs_dev);
+        let mad = median_of(&abs_dev);
         let mut sigma = mad * MAD_TO_SIGMA;
         // Robustness fallback: MAD collapses to ~0 when a majority of stars share
         // an identical displacement (a clean field with one outlier — the common

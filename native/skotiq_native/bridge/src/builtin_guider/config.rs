@@ -43,9 +43,6 @@ pub(crate) const GUIDE_OUTLIER_SIGMA: f64 = 2.5;
 /// Below this many surviving stars the robust centroid is not trustworthy; the
 /// guider falls back to the plain weighted mean over whatever matched.
 pub(crate) const GUIDE_MIN_STARS_FOR_CLIP: usize = 4;
-/// 1.4826 * MAD ≈ standard deviation for a normal distribution. Used to scale
-/// the median-absolute-deviation into a sigma-equivalent for outlier rejection.
-pub(crate) const MAD_TO_SIGMA: f64 = 1.4826;
 
 /// Configurable parameters for the built-in guider.
 ///

@@ -19,6 +19,7 @@
 //!   selection. Same f64-NaN rationale.
 
 use serde::{Deserialize, Serialize};
+use skotiq_imaging::robust_stats::median_and_sigma_upper;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutofocusResult {
@@ -497,28 +498,8 @@ impl VCurveAutofocus {
             return Ok(points.to_vec());
         }
 
-        // MAD (median absolute deviation) is the robust estimator of choice
-        // for outlier rejection — unlike mean+stdev, it does not get
-        // inflated by the very outliers we are trying to detect.
         let mut hfrs: Vec<f64> = points.iter().map(|p| p.hfr).collect();
-        hfrs.sort_by(|a, b| {
-            a.partial_cmp(b) /* f64 NaN orders Equal — see module-level policy */
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-
-        let median = hfrs[hfrs.len() / 2];
-
-        let mut deviations: Vec<f64> = hfrs.iter().map(|&h| (h - median).abs()).collect();
-        deviations.sort_by(|a, b| {
-            a.partial_cmp(b) /* f64 NaN orders Equal — see module-level policy */
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        let mad = deviations[deviations.len() / 2];
-
-        // 1.4826 is the consistency constant that scales MAD to match the
-        // standard deviation of a Gaussian distribution — so a "3-sigma"
-        // threshold here behaves like a 3-sigma threshold on stdev.
-        let sigma = mad * 1.4826;
+        let (median, sigma) = median_and_sigma_upper(&mut hfrs);
         let threshold = self.config.outlier_rejection_sigma * sigma;
 
         // One-sided, and this is the whole point: in a focus sweep the median
