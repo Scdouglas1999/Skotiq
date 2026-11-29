@@ -27,6 +27,16 @@ class FlatResult {
   /// operator must be told to check the hardware before retrying.
   final bool cameraStateUnknown;
 
+  /// The panel brightness the exposure was found at; null without a panel.
+  final int? panelBrightness;
+
+  /// Set when the panel could not reach the target at either end of its
+  /// brightness and the exposure range.
+  final FlatPanelLimit? panelLimit;
+
+  /// What a panel search chose, in plain words.
+  final String? note;
+
   const FlatResult({
     required this.filter,
     required this.exposure,
@@ -37,6 +47,9 @@ class FlatResult {
     this.cancelled = false,
     this.haltRun = false,
     this.cameraStateUnknown = false,
+    this.panelBrightness,
+    this.panelLimit,
+    this.note,
   });
 
   FlatResult copyWith({
@@ -49,6 +62,9 @@ class FlatResult {
     bool? cancelled,
     bool? haltRun,
     bool? cameraStateUnknown,
+    int? panelBrightness,
+    FlatPanelLimit? panelLimit,
+    String? note,
   }) {
     return FlatResult(
       filter: filter ?? this.filter,
@@ -60,8 +76,20 @@ class FlatResult {
       cancelled: cancelled ?? this.cancelled,
       haltRun: haltRun ?? this.haltRun,
       cameraStateUnknown: cameraStateUnknown ?? this.cameraStateUnknown,
+      panelBrightness: panelBrightness ?? this.panelBrightness,
+      panelLimit: panelLimit ?? this.panelLimit,
+      note: note ?? this.note,
     );
   }
+}
+
+/// Which end of its range a flat panel could not get past.
+enum FlatPanelLimit {
+  /// Below the target at full brightness and the longest exposure.
+  tooDim,
+
+  /// Above the target at the lowest brightness and the shortest exposure.
+  tooBright,
 }
 
 /// Cooperative cancellation token threaded through the flat-capture lifecycle.

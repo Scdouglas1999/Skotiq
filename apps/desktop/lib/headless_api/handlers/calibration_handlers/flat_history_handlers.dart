@@ -49,11 +49,12 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
     final histogramTarget = optionalDouble(payload, 'histogramTarget') ?? 50.0;
     final gain = optionalInt(payload, 'gain') ?? 0;
     final binning = optionalInt(payload, 'binning', min: 1) ?? 1;
+    // On the panel's own scale: a cover/calibrator names its maximum.
     final panelBrightness = optionalInt(
       payload,
       'panelBrightness',
       min: 0,
-      max: 255,
+      max: 65535,
     );
     final skyAduRate = optionalDouble(payload, 'skyAduRate');
     final twilightPhase = optionalString(payload, 'twilightPhase');

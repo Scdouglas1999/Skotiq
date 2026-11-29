@@ -1273,6 +1273,33 @@ const Map<String, Object?> _changedOnPurpose = {
   'mqtt transport': {
     'reads': {'empty': _SameAs('missing')},
   },
+  // Panel flats added a light source, a panel exposure and a cover choice.
+  'flat settings': {
+    'reads': {
+      'missing': _flatPanelDefaults,
+      'stored': _flatPanelDefaults,
+      'some fields': _flatPanelDefaults,
+      'empty': _flatPanelDefaults,
+      'not json': _flatPanelDefaults,
+      'not an object': _flatPanelDefaults,
+    },
+    'writes': {
+      'frame count 25': {
+        'flat_wizard_global_settings':
+            '{"savePath":null,"histogramTarget":50.0,"tolerancePercent":10.0,'
+            '"frameCount":25,"createDateSubfolder":true,'
+            '"createFilterSubfolders":true,"lightSource":null,'
+            '"panelExposure":1.0,"leaveCoverClosed":false}',
+      },
+      'folder': {
+        'flat_wizard_global_settings':
+            '{"savePath":"/data/flats","histogramTarget":50.0,'
+            '"tolerancePercent":10.0,"frameCount":25,'
+            '"createDateSubfolder":true,"createFilterSubfolders":true,'
+            '"lightSource":null,"panelExposure":1.0,"leaveCoverClosed":false}',
+      },
+    },
+  },
   // The read mode is the equipment profile's, so the capture row holds none.
   'capture settings': {
     'writes': {
@@ -1283,6 +1310,14 @@ const Map<String, Object?> _changedOnPurpose = {
       },
     },
   },
+};
+
+/// The panel flat settings a flat settings read holds that the base build's
+/// did not, at their defaults.
+const Map<String, Object?> _flatPanelDefaults = {
+  'lightSource': null,
+  'panelExposure': 1.0,
+  'leaveCoverClosed': false,
 };
 
 /// Rows a new database holds that the base build's did not: the marker of the

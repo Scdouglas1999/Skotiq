@@ -28,18 +28,27 @@ class FlatHistoryDao extends DatabaseAccessor<SkotiqDatabase>
     return query.get();
   }
 
-  /// Get suggested starting exposure based on historical data
-  /// Returns average of last N successful calibrations for this filter
+  /// How many recent calibrations a suggested exposure averages.
+  static const int suggestionSampleSize = 5;
+
+  /// Suggested starting exposure: the average of the last few calibrations
+  /// for this filter taken without the driven panel. Panel rows hold the
+  /// panel's own exposure and are read with [findMostRecentMatch].
   Future<double?> getSuggestedExposure({
     required String filterName,
     int? equipmentProfileId,
-    int sampleSize = 5,
+    int sampleSize = suggestionSampleSize,
   }) async {
-    final entries = await getRecentCalibrations(
-      filterName: filterName,
-      equipmentProfileId: equipmentProfileId,
-      limit: sampleSize,
-    );
+    final query = select(flatHistory)
+      ..where(
+        (t) => t.filterName.equals(filterName) & t.panelBrightness.isNull(),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
+      ..limit(sampleSize);
+    if (equipmentProfileId != null) {
+      query.where((t) => t.equipmentProfileId.equals(equipmentProfileId));
+    }
+    final entries = await query.get();
 
     if (entries.isEmpty) return null;
 
@@ -169,16 +178,22 @@ class FlatHistoryDao extends DatabaseAccessor<SkotiqDatabase>
   /// Searches the most recent matching [FlatHistoryEntry] for the given
   /// filter/profile/gain combination. Returns null when no row matches.
   /// The caller derives an age-based confidence label (`high` / `medium` /
-  /// `low`) from `entry.timestamp`.
+  /// `low`) from `entry.timestamp`. With [panelOnly], only rows taken with a
+  /// panel at a known brightness match.
   Future<FlatHistoryEntry?> findMostRecentMatch({
     required String filterName,
     int? equipmentProfileId,
     int? gain,
+    bool panelOnly = false,
   }) async {
     var query = select(flatHistory)
       ..where((t) => t.filterName.equals(filterName))
       ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
       ..limit(1);
+
+    if (panelOnly) {
+      query = query..where((t) => t.panelBrightness.isNotNull());
+    }
 
     if (equipmentProfileId != null) {
       query = query

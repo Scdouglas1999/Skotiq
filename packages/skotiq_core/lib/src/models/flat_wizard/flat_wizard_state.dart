@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../equipment/equipment_models.dart' show CalibratorStatus, CoverStatus;
 import 'flat_wizard_settings.dart';
 
 part 'flat_wizard_state.freezed.dart';
@@ -42,6 +43,26 @@ abstract class SkyBrightnessMeasurement with _$SkyBrightnessMeasurement {
 
   factory SkyBrightnessMeasurement.fromJson(Map<String, dynamic> json) =>
       _$SkyBrightnessMeasurementFromJson(json);
+}
+
+/// The flat panel as the run last read it, and what the run is doing with it.
+@freezed
+abstract class FlatPanelView with _$FlatPanelView {
+  const factory FlatPanelView({
+    required String name,
+    @Default(CoverStatus.unknown) CoverStatus cover,
+    @Default(CalibratorStatus.unknown) CalibratorStatus light,
+
+    /// Null until the panel has been read.
+    int? brightness,
+    int? maxBrightness,
+
+    /// The panel step in progress, such as closing the cover.
+    String? activity,
+  }) = _FlatPanelView;
+
+  factory FlatPanelView.fromJson(Map<String, dynamic> json) =>
+      _$FlatPanelViewFromJson(json);
 }
 
 @freezed
@@ -97,6 +118,9 @@ abstract class FlatWizardState with _$FlatWizardState {
 
     /// Status message for progress display
     String? statusMessage,
+
+    /// The flat panel a panel run drives; null when none is in use.
+    FlatPanelView? panel,
 
     /// Visualization toggles
     @Default(true) bool showAduGraph,

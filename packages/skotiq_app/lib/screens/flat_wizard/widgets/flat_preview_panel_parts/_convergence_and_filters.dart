@@ -277,7 +277,9 @@ class _FilterResultRow extends StatelessWidget {
     final frameCount = filter.frameCountOverride ?? globalFrameCount;
     final exposure = filter.calibratedExposure;
     final adu = filter.currentAdu;
+    final brightness = filter.panelBrightness;
     final facts = [
+      if (brightness != null) 'Brightness $brightness',
       if (exposure != null) QuantityFormat.exposure(exposure),
       if (adu != null) '${adu.toStringAsFixed(0)} ADU',
     ].join(' · ');
@@ -291,48 +293,70 @@ class _FilterResultRow extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: SkotiqTokens.spaceSm),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: _nameWidth,
-              child: Text(
-                filter.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SkotiqTypography.bodyStrong
-                    .copyWith(color: colors.textPrimary),
-              ),
+            Row(
+              children: [
+                SizedBox(
+                  width: _nameWidth,
+                  child: Text(
+                    filter.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SkotiqTypography.bodyStrong
+                        .copyWith(color: colors.textPrimary),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    facts,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SkotiqTypography.bodySm
+                        .copyWith(color: colors.textMuted),
+                  ),
+                ),
+                // A filter that has not started carries no chip: a column of
+                // "Pending" says nothing the counts do not.
+                if (filter.status != FilterCalibrationStatus.pending)
+                  SkotiqChip(
+                    label: flatFilterStatusLabel(filter.status),
+                    tone: tone,
+                    dot: filter.status == FilterCalibrationStatus.capturing ||
+                        filter.status == FilterCalibrationStatus.calibrating,
+                  ),
+                SizedBox(
+                  width: _countWidth,
+                  child: Text(
+                    '${filter.capturedCount} / $frameCount',
+                    textAlign: TextAlign.right,
+                    style: SkotiqTypography.readoutSm.copyWith(
+                      color: filter.capturedCount > 0
+                          ? colors.textPrimary
+                          : colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: Text(
-                facts,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    SkotiqTypography.bodySm.copyWith(color: colors.textMuted),
-              ),
-            ),
-            // A filter that has not started carries no chip: a column of
-            // "Pending" says nothing the counts do not.
-            if (filter.status != FilterCalibrationStatus.pending)
-              SkotiqChip(
-                label: flatFilterStatusLabel(filter.status),
-                tone: tone,
-                dot: filter.status == FilterCalibrationStatus.capturing ||
-                    filter.status == FilterCalibrationStatus.calibrating,
-              ),
-            SizedBox(
-              width: _countWidth,
-              child: Text(
-                '${filter.capturedCount} / $frameCount',
-                textAlign: TextAlign.right,
-                style: SkotiqTypography.readoutSm.copyWith(
-                  color: filter.capturedCount > 0
-                      ? colors.textPrimary
-                      : colors.textMuted,
+            // What a panel search chose, or why it could not.
+            if (filter.note != null)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: _nameWidth,
+                  top: SkotiqTokens.spaceXs,
+                ),
+                child: Text(
+                  filter.note!,
+                  style: SkotiqTypography.bodySm.copyWith(
+                    color: filter.status == FilterCalibrationStatus.failed
+                        ? colors.error
+                        : colors.textMuted,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

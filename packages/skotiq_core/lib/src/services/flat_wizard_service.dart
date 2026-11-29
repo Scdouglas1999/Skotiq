@@ -26,6 +26,7 @@ import '../utils/logging_service.dart';
 part 'flat_wizard_service/flat_wizard_models.dart';
 part 'flat_wizard_service/exposure_events.dart';
 part 'flat_wizard_service/capability_range.dart';
+part 'flat_wizard_service/panel_calibration.dart';
 
 class FlatWizardService {
   final SkotiqBackend backend;
@@ -526,11 +527,14 @@ class FlatWizardService {
     FlatCancelToken? cancelToken,
     Duration abortSettleTimeout = const Duration(seconds: 10),
     Duration? overallTimeout,
+    double? startExposure,
     void Function(int iteration, double exposure, double adu)? onProgress,
   }) async {
     final attempts = (maxIterations ?? defaultMaxIterations).clamp(1, 100);
-    // Start with midpoint exposure
-    double exposure = math.sqrt(minExposure * maxExposure);
+    // Start where the caller expects the answer, else at the range's
+    // geometric middle.
+    double exposure = (startExposure ?? math.sqrt(minExposure * maxExposure))
+        .clamp(minExposure, maxExposure);
     double? lastAdu;
     int iteration = 0;
 

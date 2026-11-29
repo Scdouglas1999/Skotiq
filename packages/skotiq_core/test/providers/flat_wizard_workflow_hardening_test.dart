@@ -813,6 +813,26 @@ void main() {
     },
   );
 
+  test('a linked start sends the light source this screen shows', () async {
+    final host = _ThrowingHistoryBackend();
+    addTearDown(host.dispose);
+    final container = makeContainer(
+      host,
+      wheel: const FilterWheelState(),
+      extraOverrides: [flatPanelAvailableProvider.overrideWithValue(true)],
+    );
+    final wizard = await primeWizard(container);
+    expect(
+      container.read(flatWizardProvider).globalSettings.lightSource,
+      isNull,
+    );
+
+    await wizard.runCapture();
+
+    final body = host.startBodies.single;
+    expect((body['globalSettings'] as Map)['lightSource'], 'panel');
+  });
+
   test(
     'switching hosts drops the old run, preview and pending commands',
     () async {

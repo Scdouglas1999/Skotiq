@@ -13,6 +13,7 @@ import '../backend/skotiq_backend.dart';
 import '../utils/host_paths.dart';
 import '../errors/error_text.dart';
 import 'host_role.dart';
+import '../database/daos/flat_history_dao.dart';
 import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
 import '../models/flat_wizard/flat_capture_config.dart';
 import '../models/imaging/imaging_models.dart' show ExposureSettings, FrameType;
@@ -20,6 +21,9 @@ import '../models/flat_wizard/flat_wizard_state.dart';
 import '../models/flat_wizard/flat_wizard_settings.dart';
 import '../models/flat_wizard/flat_exposure_calculator.dart';
 import '../services/flat_exposure_follower.dart';
+import '../services/flat_panel.dart';
+import '../services/smart_night/dark_library_coverage.dart'
+    show SmartNightFlatCoverage, SmartNightFlatExposure;
 import '../services/frame_identity.dart';
 import 'settings_provider.dart';
 import '../services/flat_wizard_service.dart';
@@ -51,6 +55,72 @@ final flatWizardProvider =
     StateNotifierProvider<FlatWizardNotifier, FlatWizardState>((ref) {
       return FlatWizardNotifier(ref);
     });
+
+/// Whether a flat panel with a light is connected, on this computer or, on a
+/// linked client, on the host.
+final flatPanelAvailableProvider = Provider<bool>((ref) {
+  final panel = ref.watch(coverCalibratorStateProvider);
+  return panel.connectionState == DeviceConnectionState.connected &&
+      panel.deviceId != null &&
+      panel.hasCalibrator;
+});
+
+/// The panel flats a Smart Night plan reuses, read from the imaging host's
+/// flat history: this computer's own table, or the linked host's.
+final smartNightFlatCoverageProvider = hostRoleProvider<SmartNightFlatCoverage>(
+  here: (ref) =>
+      SmartNightFlatCoverage.local(ref.watch(databaseProvider).flatHistoryDao),
+  linked: (ref, host) => SmartNightFlatCoverage(
+    latestPanelFlat: ({required filter, equipmentProfileId, gain}) async {
+      final rows = await host.calibrationFrames.listFlats(
+        filter: filter,
+        equipmentProfileId: equipmentProfileId,
+        gain: gain,
+        limit: 20,
+      );
+      final row = rows.where((r) => r.panelBrightness != null).firstOrNull;
+      if (row == null) return null;
+      return SmartNightFlatExposure(
+        filterName: filter,
+        exposureSecs: row.exposureDuration,
+        panelBrightness: row.panelBrightness,
+        histogramTargetPercent: row.histogramTarget,
+        actualAdu: row.adu,
+      );
+    },
+  ),
+);
+
+/// The connected flat panel this process drives, or null when there is none
+/// here to drive.
+final flatPanelProvider = Provider<FlatPanel?>((ref) {
+  if (!ref.watch(flatPanelAvailableProvider)) return null;
+  final panel = ref.watch(coverCalibratorStateProvider);
+  final backend = ref.watch(deviceBackendProvider);
+  if (backend is! AccessoryDeviceBackend) return null;
+  return DeviceFlatPanel(
+    deviceId: panel.deviceId!,
+    name: panel.deviceName ?? 'Flat panel',
+    commands: backend,
+    status: backend as AccessoryDeviceBackend,
+  );
+});
+
+/// What lights quick and batch flats: the operator's choice, else the flat
+/// panel when one is connected, else a light already on.
+final flatLightSourceProvider = Provider<FlatLightSource>(
+  (ref) => resolveFlatLightSource(
+    ref.watch(flatWizardProvider.select((s) => s.globalSettings.lightSource)),
+    panelAvailable: ref.watch(flatPanelAvailableProvider),
+  ),
+);
+
+/// The light source [chosen] names, else the panel when one is available.
+FlatLightSource resolveFlatLightSource(
+  FlatLightSource? chosen, {
+  required bool panelAvailable,
+}) =>
+    chosen ?? (panelAvailable ? FlatLightSource.panel : FlatLightSource.manual);
 
 /// Run metadata a linked client mirrors. Preview pixels travel separately.
 final flatWizardSnapshotProvider = Provider<FlatRunSnapshot>((ref) {
@@ -176,6 +246,13 @@ class FlatWizardNotifier extends StateNotifier<FlatWizardState> {
   }
 
   bool _startPromptReserved = false;
+
+  /// What lights this screen's quick and batch flats; see
+  /// [flatLightSourceProvider].
+  FlatLightSource get lightSource => resolveFlatLightSource(
+    state.globalSettings.lightSource,
+    panelAvailable: ref.read(flatPanelAvailableProvider),
+  );
 
   /// The camera is running on this process, so changing backends would orphan it.
   bool get localRunActive => _running;

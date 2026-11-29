@@ -5,6 +5,7 @@ part of 'flat_wizard_handlers.dart';
 extension FlatWizardRunHandlers on FlatWizardHandlers {
   static const int _previewMaxEdge = 1600;
   static const int _maxGain = 65535;
+  static const int _maxBrightness = 65535;
 
   Future<Response> handleGetRunState(Request request) async =>
       jsonOk(container.read(flatWizardSnapshotProvider).toJson());
@@ -45,6 +46,14 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
       return jsonConflict({
         'error': 'filter_wheel_not_connected',
         'message': 'Connect a filter wheel to capture several filters.',
+      });
+    }
+    if (draft.mode != FlatWizardMode.skyFlats &&
+        draft.globalSettings.lightSource == FlatLightSource.panel &&
+        container.read(flatPanelProvider) == null) {
+      return jsonConflict({
+        'error': 'flat_panel_not_connected',
+        'message': 'Connect the flat panel before starting panel flats.',
       });
     }
     // startHostRun checks every ownership latch synchronously before it runs.
@@ -218,6 +227,16 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
           minExposureOverride: fmin,
           maxExposureOverride: fmax,
           suggestedExposure: _readExposure(filter, 'suggestedExposure'),
+          suggestedPanelBrightness: optionalInt(
+            filter,
+            'suggestedPanelBrightness',
+            min: 0,
+            max: _maxBrightness,
+          ),
+          suggestedPanelExposure: _readExposure(
+            filter,
+            'suggestedPanelExposure',
+          ),
         ),
       );
     }
@@ -259,7 +278,28 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
         expected: 'at least minExposure',
       );
     }
+    final panelExposure =
+        _readExposure(global, 'panelExposure') ?? defaults.panelExposure;
+    if (panelExposure < min || panelExposure > max) {
+      throw BadRequestError(
+        field: 'panelExposure',
+        expected: 'an exposure between minExposure and maxExposure',
+      );
+    }
+    final lightSource = optionalString(global, 'lightSource');
     return FlatWizardGlobalSettings(
+      lightSource: lightSource == null
+          ? null
+          : FlatLightSource.values.asNameMap()[lightSource] ??
+                (throw BadRequestError(
+                  field: 'lightSource',
+                  expected: FlatLightSource.values
+                      .map((v) => v.name)
+                      .join(' or '),
+                )),
+      panelExposure: panelExposure,
+      leaveCoverClosed:
+          optionalBool(global, 'leaveCoverClosed') ?? defaults.leaveCoverClosed,
       minExposure: min,
       maxExposure: max,
       gain: optionalInt(global, 'gain', min: 0, max: _maxGain) ?? defaults.gain,

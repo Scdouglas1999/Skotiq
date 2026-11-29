@@ -65,6 +65,7 @@ class _SpyFlatWizardService extends FlatWizardService {
     FlatCancelToken? cancelToken,
     Duration abortSettleTimeout = const Duration(seconds: 10),
     Duration? overallTimeout,
+    double? startExposure,
     void Function(int iteration, double exposure, double adu)? onProgress,
   }) async {
     calibrateFilterCalls++;

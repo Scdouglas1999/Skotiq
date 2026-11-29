@@ -6,7 +6,7 @@
 // That call legitimately throws on transport/host faults. The wizard must
 // still load — it falls back to a null suggestion so the user can enter
 // exposures manually — but a fault must NOT be silently conflated with an
-// empty history: it is logged as a diagnostic (see `_remoteSuggestedExposure`).
+// empty history: it is logged as a diagnostic (see `_remoteSuggestion`).
 //
 // These tests assert the user-visible contract:
 //   - a throwing `listFlats` does not escape and break wizard init; the
@@ -153,6 +153,50 @@ void main() {
       reason: 'an empty host history must NOT record a fault diagnostic',
     );
   });
+  test(
+    'host panel rows feed the panel suggestion, not the exposure average',
+    () async {
+      RemoteFlatHistoryEntry row(double exposure, {int? brightness}) =>
+          RemoteFlatHistoryEntry(
+            id: 1,
+            filter: 'L',
+            exposureDuration: exposure,
+            histogramTarget: 50,
+            adu: 32768,
+            gain: 0,
+            binning: 1,
+            panelBrightness: brightness,
+            skyAduRate: null,
+            twilightPhase: null,
+            equipmentProfileId: null,
+            createdAt: DateTime.utc(2026, 11, 28),
+          );
+      final backend = _MockNetworkBackend();
+      when(
+        () => backend.listFlats(
+          filter: any(named: 'filter'),
+          equipmentProfileId: any(named: 'equipmentProfileId'),
+          limit: any(named: 'limit'),
+        ),
+      ).thenAnswer(
+        (_) async => [
+          row(1.0, brightness: 140),
+          row(4.0),
+          row(1.5, brightness: 120),
+          row(6.0),
+        ],
+      );
+
+      final container = makeContainer(backend);
+      await container.read(flatWizardProvider.notifier).loadFilters();
+
+      final filter = container.read(flatWizardProvider).filterSettings.single;
+      expect(filter.suggestedExposure, 5.0);
+      expect(filter.suggestedPanelBrightness, 140);
+      expect(filter.suggestedPanelExposure, 1.0);
+    },
+  );
+
   test('simultaneous filter loads ask the host once per filter', () async {
     final backend = _MockNetworkBackend();
     var calls = 0;

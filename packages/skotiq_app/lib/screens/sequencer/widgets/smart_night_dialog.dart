@@ -585,6 +585,18 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
       };
       if (host.isStale) return false;
 
+      // Panel flats reuse what the Flat Wizard learned on the imaging host.
+      final flatPlan = effectiveSettings.includeFlatsAtEnd &&
+              effectiveSettings.hasCoverCalibrator
+          ? await ref.read(smartNightFlatCoverageProvider).resolve(
+              profile: activeProfile,
+              filters: {
+                for (final s in selected) ..._targetSets[s.targetId]!.filters
+              },
+            )
+          : null;
+      if (host.isStale) return false;
+
       await ref.read(hardwarePresetsServiceProvider.notifier).loaded;
       if (!mounted) return false;
       final plan = _buildService().build(
@@ -598,6 +610,7 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
         settings: effectiveSettings,
         planTimer: ref.read(planTimerProvider),
         exposureContext: exposureContext,
+        flatPlan: flatPlan,
         integrationGoals: integrationGoals,
         targetSets: _targetSets,
       );

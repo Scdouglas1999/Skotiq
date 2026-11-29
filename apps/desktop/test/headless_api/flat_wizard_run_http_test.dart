@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show FlatPanel;
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api/auth_policy.dart';
@@ -84,6 +85,40 @@ class _Backend extends DisconnectedBackend {
   }
 }
 
+/// A flat panel on the host that settles at once.
+class _Panel implements FlatPanel {
+  CoverStatus cover = CoverStatus.open;
+  CalibratorStatus light = CalibratorStatus.off;
+  int brightness = 0;
+
+  @override
+  String get name => 'Host panel';
+
+  @override
+  Future<CoverCalibratorReading> read() async => CoverCalibratorReading(
+    connected: true,
+    cover: cover,
+    calibrator: light,
+    brightness: brightness,
+    maxBrightness: 255,
+  );
+
+  @override
+  Future<void> closeCover() async => cover = CoverStatus.closed;
+
+  @override
+  Future<void> openCover() async => cover = CoverStatus.open;
+
+  @override
+  Future<void> lightOn(int value) async {
+    brightness = value;
+    light = CalibratorStatus.ready;
+  }
+
+  @override
+  Future<void> lightOff() async => light = CalibratorStatus.off;
+}
+
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) {
     state = backend;
@@ -116,8 +151,10 @@ void main() {
   late HttpClient client;
   late _Backend backend;
   late PairingService pairing;
+  _Panel? hostPanel;
 
   setUp(() async {
+    hostPanel = null;
     capture = await Directory.systemTemp.createTemp('skotiq-flat-host-');
     backend = _Backend();
     container = createHeadlessTestContainer(
@@ -129,6 +166,8 @@ void main() {
         backendProvider.overrideWith((ref) => _BackendNotifier(ref, backend)),
         cameraStateProvider.overrideWith(_Camera.new),
         activeEquipmentProfileProvider.overrideWithValue(null),
+        flatPanelAvailableProvider.overrideWith((ref) => hostPanel != null),
+        flatPanelProvider.overrideWith((ref) => hostPanel),
       ],
     );
     await container.read(appSettingsProvider.future);
@@ -324,6 +363,78 @@ void main() {
       expect((await call('POST', 'flat-wizard/run', body: draft())).$1, 409);
       expect((await call('POST', 'flat-wizard/cancel')).$1, 409);
       expect(backend.starts, 0);
+    },
+  );
+
+  test('invalid panel settings are refused before admission', () async {
+    for (final bad in [
+      draft(global: {'lightSource': 'lamp'}),
+      draft(global: {'panelExposure': 0}),
+      draft(global: {'maxExposure': 2, 'panelExposure': 3}),
+      draft(filter: {'suggestedPanelBrightness': -1}),
+    ]) {
+      final result = await call(
+        'POST',
+        'flat-wizard/run',
+        token: 'admin-token',
+        body: bad,
+      );
+      expect(result.$1, 400, reason: '$bad => $result');
+    }
+    expect(backend.starts, 0);
+  });
+
+  test('panel flats need a panel on the host', () async {
+    final result = await call(
+      'POST',
+      'flat-wizard/run',
+      body: draft(global: {'lightSource': 'panel'}),
+    );
+    expect(result.$1, 409);
+    expect(result.$2['error'], 'flat_panel_not_connected');
+    expect(backend.starts, 0);
+  });
+
+  test(
+    'the host drives its panel and a client reads the panel in the state',
+    () async {
+      final panel = hostPanel = _Panel();
+      final (status, start) = await call(
+        'POST',
+        'flat-wizard/run',
+        body: draft(
+          global: {
+            'lightSource': 'panel',
+            'panelExposure': 2,
+            'leaveCoverClosed': true,
+          },
+          filter: {'suggestedPanelBrightness': 300},
+        ),
+      );
+      expect(status, 200, reason: '$start');
+      final settings = start['state']['globalSettings'] as Map;
+      expect(settings['lightSource'], 'panel');
+      expect(settings['panelExposure'], 2.0);
+      expect(settings['leaveCoverClosed'], true);
+      await backend.exposureStarted.future.timeout(const Duration(seconds: 5));
+
+      final (_, seen) = await call(
+        'GET',
+        'flat-wizard/state',
+        token: 'view-token',
+      );
+      final view = seen['state']['panel'] as Map;
+      expect(view['name'], 'Host panel');
+      expect(view['cover'], 'closed');
+      expect(view['light'], 'ready');
+      expect(view['brightness'], 255, reason: '300 is past the panel maximum');
+      expect(panel.cover, CoverStatus.closed);
+
+      expect((await call('POST', 'flat-wizard/cancel')).$1, 200);
+      backend.exposureDone.complete();
+      await _waitForFlatIdle(container);
+      expect(panel.light, CalibratorStatus.off);
+      expect(panel.cover, CoverStatus.closed, reason: 'left closed');
     },
   );
 

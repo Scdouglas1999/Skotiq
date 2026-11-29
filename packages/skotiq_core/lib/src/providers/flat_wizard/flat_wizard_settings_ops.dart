@@ -49,6 +49,38 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     _persistGlobalSettings();
   }
 
+  /// Choose what lights quick and batch flats.
+  void setLightSource(FlatLightSource source) {
+    _settingsRevision++;
+    state = state.copyWith(
+      globalSettings: state.globalSettings.copyWith(lightSource: source),
+    );
+    _persistGlobalSettings();
+  }
+
+  /// The exposure panel flats hold while brightness is tuned, kept inside the
+  /// exposure range.
+  void setPanelExposure(double seconds) {
+    _settingsRevision++;
+    final s = state.globalSettings;
+    state = state.copyWith(
+      globalSettings: s.copyWith(
+        panelExposure: seconds.clamp(s.minExposure, s.maxExposure).toDouble(),
+      ),
+    );
+    _persistGlobalSettings();
+  }
+
+  void setLeaveCoverClosed(bool leaveClosed) {
+    _settingsRevision++;
+    state = state.copyWith(
+      globalSettings: state.globalSettings.copyWith(
+        leaveCoverClosed: leaveClosed,
+      ),
+    );
+    _persistGlobalSettings();
+  }
+
   void setSavePath(String? path) {
     _settingsRevision++;
     state = state.copyWith(
@@ -57,7 +89,7 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     _persistGlobalSettings();
   }
 
-  /// Restore the six persisted user-facing global-settings fields so the
+  /// Restore the persisted user-facing global-settings fields so the
   /// operator does not re-pick the flat folder (and re-tune targets) every
   /// launch. Applies the stored values onto the current defaults and no-ops on
   /// a missing/malformed record (falling back to defaults, logged like the
@@ -98,6 +130,14 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
           createFilterSubfolders:
               decoded['createFilterSubfolders'] as bool? ??
               current.createFilterSubfolders,
+          lightSource:
+              FlatLightSource.values.asNameMap()[decoded['lightSource']] ??
+              current.lightSource,
+          panelExposure:
+              (decoded['panelExposure'] as num?)?.toDouble() ??
+              current.panelExposure,
+          leaveCoverClosed:
+              decoded['leaveCoverClosed'] as bool? ?? current.leaveCoverClosed,
         ),
       );
     } catch (e) {
@@ -110,7 +150,7 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     }
   }
 
-  /// Persist the six user-facing global-settings fields so they survive an app
+  /// Persist the user-facing global-settings fields so they survive an app
   /// restart. Fire-and-forget: a settings-store failure must NEVER block or
   /// fail the UI, so it is surfaced only to the app log, mirroring
   /// [_recordFlatHistory]'s
@@ -126,6 +166,9 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
       'frameCount': s.frameCount,
       'createDateSubfolder': s.createDateSubfolder,
       'createFilterSubfolders': s.createFilterSubfolders,
+      'lightSource': s.lightSource?.name,
+      'panelExposure': s.panelExposure,
+      'leaveCoverClosed': s.leaveCoverClosed,
     });
     unawaited(
       ref
@@ -219,22 +262,30 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     for (int i = 0; i < filterNames.length; i++) {
       final filterName = filterNames[i];
 
-      // Get suggested exposure from history. On a remote client the local
-      // `flat_history` table is empty (the master owns it), so derive the
-      // suggestion from the host's flat history via `listFlats` — mirroring
-      // `getSuggestedExposure`'s last-N-average logic — instead of the
-      // always-null local DAO read.
-      final double? suggested;
+      // Suggestions come from flat history. On a remote client the local
+      // `flat_history` table is empty (the master owns it), so they come from
+      // the host's history via `listFlats` instead.
+      final _FlatSuggestion suggested;
       if (remote != null) {
-        suggested = await _remoteSuggestedExposure(
+        suggested = await _remoteSuggestion(
           remote,
           filterName: filterName,
           profileId: profileId,
         );
       } else {
-        suggested = await db.flatHistoryDao.getSuggestedExposure(
+        final exposure = await db.flatHistoryDao.getSuggestedExposure(
           filterName: filterName,
           equipmentProfileId: profileId,
+        );
+        final panel = await db.flatHistoryDao.findMostRecentMatch(
+          filterName: filterName,
+          equipmentProfileId: profileId,
+          panelOnly: true,
+        );
+        suggested = (
+          exposure: exposure,
+          panelBrightness: panel?.panelBrightness,
+          panelExposure: panel?.exposureTime,
         );
       }
       if (!mounted) return;
@@ -242,7 +293,11 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
       filterSettings.add(
         (saved['$i:$filterName'] ??
                 FlatFilterSettings(filterName: filterName, filterPosition: i))
-            .copyWith(suggestedExposure: suggested),
+            .copyWith(
+              suggestedExposure: suggested.exposure,
+              suggestedPanelBrightness: suggested.panelBrightness,
+              suggestedPanelExposure: suggested.panelExposure,
+            ),
       );
     }
 
@@ -274,11 +329,10 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     );
   }
 
-  /// Average of the last few host flat-history exposures for [filterName],
-  /// mirroring `FlatHistoryDao.getSuggestedExposure` (last-N average) but
-  /// sourced from the master via `GET /api/calibration/flats`. Returns null
-  /// when the host has no history for this filter.
-  Future<double?> _remoteSuggestedExposure(
+  /// The host's flat-history suggestions for [filterName], read the way the
+  /// local DAO reads them: the average of the last few exposures taken
+  /// without the driven panel, and the last panel brightness and exposure.
+  Future<_FlatSuggestion> _remoteSuggestion(
     HostCalibrationFrames remote, {
     required String filterName,
     int? profileId,
@@ -287,11 +341,21 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
       final entries = await remote.listFlats(
         filter: filterName,
         equipmentProfileId: profileId,
-        limit: 5,
+        limit: 20,
       );
-      if (entries.isEmpty) return null;
-      final sum = entries.fold<double>(0, (s, e) => s + e.exposureDuration);
-      return sum / entries.length;
+      final unpaneled = entries
+          .where((e) => e.panelBrightness == null)
+          .take(FlatHistoryDao.suggestionSampleSize)
+          .toList();
+      final panel = entries.where((e) => e.panelBrightness != null).firstOrNull;
+      return (
+        exposure: unpaneled.isEmpty
+            ? null
+            : unpaneled.fold<double>(0, (s, e) => s + e.exposureDuration) /
+                  unpaneled.length,
+        panelBrightness: panel?.panelBrightness,
+        panelExposure: panel?.exposureDuration,
+      );
     } catch (e) {
       // A transport/host fault must not block the wizard from loading; the
       // user can still enter exposures manually (same outcome as a null DAO
@@ -304,7 +368,7 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
         error: e,
       );
       debugRemoteFaultSink?.call(e);
-      return null;
+      return (exposure: null, panelBrightness: null, panelExposure: null);
     }
   }
 
@@ -578,6 +642,18 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     state = state.copyWith(filterSettings: updated);
   }
 
+  /// Record what a panel search chose for a filter, or why it could not.
+  void updateFilterPanelResult(int index, {int? brightness, String? note}) {
+    if (index < 0 || index >= state.filterSettings.length) return;
+
+    final updated = [...state.filterSettings];
+    updated[index] = updated[index].copyWith(
+      panelBrightness: brightness,
+      note: note,
+    );
+    state = state.copyWith(filterSettings: updated);
+  }
+
   void incrementFilterCapturedCount(int index) {
     if (index < 0 || index >= state.filterSettings.length) return;
 
@@ -588,3 +664,10 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
     state = state.copyWith(filterSettings: updated);
   }
 }
+
+/// Flat-history suggestions for one filter.
+typedef _FlatSuggestion = ({
+  double? exposure,
+  int? panelBrightness,
+  double? panelExposure,
+});

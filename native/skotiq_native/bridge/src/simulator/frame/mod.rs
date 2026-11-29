@@ -86,6 +86,11 @@ const SIM_DARK_E_PER_SEC: f64 = 0.6;
 const SIM_READ_NOISE_E: f64 = 3.2;
 /// Illumination electrons per second per pixel on a flat frame.
 const SIM_FLAT_E_PER_SEC: f64 = 9_000.0;
+/// Illumination electrons per second per pixel from the simulated flat panel
+/// at full brightness. Bright enough that a one-second panel flat reaches half
+/// scale at gain 0 a little under three quarters of full brightness, so a
+/// brightness search has room on both sides.
+const SIM_PANEL_FULL_E_PER_SEC: f64 = 180_000.0;
 /// ADU of bias pedestal contributed by one unit of the camera's offset setting.
 const SIM_OFFSET_ADU_PER_UNIT: f64 = 50.0;
 /// Peak vignetting loss at the corners of a flat, as a fraction.
@@ -151,6 +156,17 @@ pub struct SimFrameRequest {
     /// field. `None` is the default and keeps that field bit-for-bit stable —
     /// see [`add_stars`] for why that matters to the sim's own test suite.
     pub sky: Option<SimSkyView>,
+    /// What lights a flat frame.
+    pub flat_light: SimFlatLight,
+}
+
+/// The light source of a simulated flat frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SimFlatLight {
+    /// The constant (or twilight-scaled) sky level.
+    Sky,
+    /// The simulated flat panel, lit at this fraction of its full brightness.
+    Panel { brightness_fraction: f64 },
 }
 
 impl Default for SimFrameRequest {
@@ -171,6 +187,7 @@ impl Default for SimFrameRequest {
             max_adu: SIM_MAX_ADU,
             seed: 0,
             sky: None,
+            flat_light: SimFlatLight::Sky,
         }
     }
 }
@@ -456,10 +473,15 @@ fn collect_electrons(
         0.0
     };
 
-    let flat_e_per_sec = if is_flat {
-        SIM_FLAT_E_PER_SEC * sim_sky_flat_scale()
-    } else {
-        0.0
+    let flat_e_per_sec = match (is_flat, request.flat_light) {
+        (false, _) => 0.0,
+        (true, SimFlatLight::Sky) => SIM_FLAT_E_PER_SEC * sim_sky_flat_scale(),
+        (
+            true,
+            SimFlatLight::Panel {
+                brightness_fraction,
+            },
+        ) => SIM_PANEL_FULL_E_PER_SEC * brightness_fraction.clamp(0.0, 1.0),
     };
 
     let mut signal = vec![0.0f64; width * height];
