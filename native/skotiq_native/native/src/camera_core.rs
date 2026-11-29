@@ -46,6 +46,16 @@ pub(crate) struct CoolerRead {
     pub(crate) power: Option<f64>,
 }
 
+/// What a driver read from the camera for a frame it downloaded; a gain or
+/// offset it did not read is this connection's last command, and a
+/// temperature it did not read is none.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct FrameRead {
+    pub(crate) gain: Option<i32>,
+    pub(crate) offset: Option<i32>,
+    pub(crate) temperature: Option<f64>,
+}
+
 /// An abort asked for while a frame read is in flight. The read checks it
 /// between SDK calls; the next exposure clears it.
 #[derive(Debug, Default)]
@@ -273,10 +283,9 @@ impl CameraCore {
         }
     }
 
-    /// A frame described by the cached state: exposure time, gain, offset,
-    /// binning, subframe and read mode as last set, no temperature, no vendor
-    /// data. A driver sets the fields its SDK reports
-    /// for the frame itself.
+    /// A frame described by `read` and the cached state: exposure time,
+    /// binning, subframe and read mode as last set, no vendor data. A driver
+    /// sets the other fields its SDK reports for the frame itself.
     pub(crate) fn frame(
         &self,
         width: u32,
@@ -284,6 +293,7 @@ impl CameraCore {
         data: Vec<u16>,
         bits_per_pixel: u32,
         bayer_pattern: Option<ColorFilterArray>,
+        read: FrameRead,
     ) -> ImageData {
         ImageData {
             width,
@@ -293,8 +303,9 @@ impl CameraCore {
             bayer_pattern,
             metadata: ImageMetadata {
                 exposure_time: self.exposure_duration,
-                gain: Some(self.gain),
-                offset: Some(self.offset),
+                gain: Some(read.gain.unwrap_or(self.gain)),
+                offset: Some(read.offset.unwrap_or(self.offset)),
+                temperature: read.temperature,
                 bin_x: self.bin_x,
                 bin_y: self.bin_y,
                 subframe: self.subframe.clone(),
@@ -302,6 +313,12 @@ impl CameraCore {
                 ..Default::default()
             },
         }
+    }
+
+    /// The color filter of a frame: the sensor's, unless the camera merged
+    /// each color cell into one pixel (a color sensor binned to mono).
+    pub(crate) fn frame_pattern(&self, cells_merged: bool) -> Option<ColorFilterArray> {
+        self.sensor_info.bayer_pattern.filter(|_| !cells_merged)
     }
 }
 
@@ -675,7 +692,7 @@ mod tests {
     }
 
     #[test]
-    fn a_frame_takes_cached_state_unless_the_driver_sets_it() {
+    fn a_frame_takes_cached_state_unless_the_driver_read_it() {
         let mut core = CameraCore::new("native:test:0".into(), "Test".into());
         core.gain = 120;
         core.offset = 30;
@@ -689,9 +706,12 @@ mod tests {
             height: 8,
         });
         core.readout_mode = Some("High Gain Mode".into());
-        let mut image = core.frame(2, 1, vec![7, 9], 12, Some(BayerPattern::Grbg.into()));
-        image.metadata.gain = Some(121);
-        image.metadata.temperature = Some(-9.5);
+        let read = FrameRead {
+            gain: Some(121),
+            temperature: Some(-9.5),
+            ..FrameRead::default()
+        };
+        let image = core.frame(2, 1, vec![7, 9], 12, Some(BayerPattern::Grbg.into()), read);
         assert_eq!((image.width, image.height), (2, 1));
         assert_eq!(image.data, vec![7, 9]);
         assert_eq!(image.bits_per_pixel, 12);
@@ -718,7 +738,7 @@ mod mosaic_pattern_tests {
         let core = CameraCore::new("test".to_string(), "Mosaic camera".to_string());
         for letters in ["GBRG", "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG"] {
             let cfa = ColorFilterArray::parse(letters).unwrap();
-            let frame = core.frame(6, 6, vec![123; 36], 14, Some(cfa));
+            let frame = core.frame(6, 6, vec![123; 36], 14, Some(cfa), FrameRead::default());
             assert_eq!(frame.bayer_pattern, Some(cfa));
             assert_eq!(frame.bayer_pattern.unwrap().letters(), letters);
         }

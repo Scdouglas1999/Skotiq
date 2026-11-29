@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `ZwoCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for ZwoCamera {
@@ -481,8 +481,11 @@ impl CameraDriver for ZwoCamera {
             data,
             self.core.sensor_info.bit_depth,
             bayer_pattern.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_data;
         Ok(image)
     }

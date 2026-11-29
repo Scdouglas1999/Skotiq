@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `QhyCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout, SdkHandle};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout, SdkHandle};
 
 /// `ControlQHYCCDShutter` states (qhyccdstruct.h). Lights and flats leave the
 /// shutter to the camera ("free"), as INDI does.
@@ -333,8 +333,11 @@ impl CameraDriver for QhyCamera {
                 self.core.subframe.as_ref(),
             )
             .map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_data;
         Ok(image)
     }

@@ -467,8 +467,11 @@ impl CameraDriver for FujifilmCamera {
             frame.data,
             frame.bits_per_pixel,
             Some(frame.cfa),
+            FrameRead {
+                temperature: frame.metadata.temperature.map(|t| t.celsius as f64),
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = frame.metadata.temperature.map(|t| t.celsius as f64);
         image.metadata.camera_file = Some(skotiq_device::CameraFile {
             file_name: "frame.RAF".to_string(),
             bytes: std::sync::Arc::new(buffer),

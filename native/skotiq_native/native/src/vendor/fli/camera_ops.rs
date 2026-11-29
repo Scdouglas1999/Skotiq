@@ -1,7 +1,7 @@
 //! `CameraDriver` implementation for `FliCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 /// The set-point that stands for "cooler off": libfli has no off switch and
 /// takes -55 to 45 C (libfli.c FLISetTemperature). NINA parks it at 40 C;
@@ -205,15 +205,17 @@ impl CameraDriver for FliCamera {
 
         self.core.end_exposure();
 
-        let mut image = self.core.frame(
+        Ok(self.core.frame(
             area.width,
             area.height,
             data,
             self.core.sensor_info.bit_depth,
-            self.core.sensor_info.bayer_pattern,
-        );
-        image.metadata.temperature = temperature;
-        Ok(image)
+            self.core.frame_pattern(false),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
+        ))
     }
 
     async fn set_cooler(

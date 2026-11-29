@@ -9,7 +9,7 @@
 
 use crate::camera_core::{
     bayer_from_asi_index, roi_dimension, square_bin, unpack_samples, CameraCore, CoolerRead,
-    SampleLayout,
+    FrameRead, SampleLayout,
 };
 use crate::utils::calculate_buffer_size_i32;
 use async_trait::async_trait;

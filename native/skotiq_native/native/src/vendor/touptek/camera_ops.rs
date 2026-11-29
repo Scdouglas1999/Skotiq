@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` / `Drop` implementations for `TouptekCamera`.
 
 use super::*;
-use crate::camera_core::{unpack_samples, CoolerRead, SampleLayout};
+use crate::camera_core::{unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 /// What connect negotiated with the camera before the stream started.
 struct StreamSetup {
@@ -932,12 +932,14 @@ impl CameraDriver for TouptekCamera {
             info.height,
             data,
             self.core.sensor_info.bit_depth,
-            self.core.sensor_info.bayer_pattern,
+            self.core.frame_pattern(false),
+            FrameRead {
+                gain: Some(gain),
+                offset: Some(offset),
+                temperature,
+            },
         );
         image.metadata.exposure_time = exposure_time;
-        image.metadata.gain = Some(gain);
-        image.metadata.offset = Some(offset);
-        image.metadata.temperature = temperature;
         Ok(image)
     }
 

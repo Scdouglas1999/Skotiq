@@ -1,7 +1,7 @@
 //! `DeviceDriver` / `CameraDriver` implementations for `PlayerOneCamera`.
 
 use super::*;
-use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, SampleLayout};
+use crate::camera_core::{roi_dimension, unpack_samples, CoolerRead, FrameRead, SampleLayout};
 
 #[async_trait]
 impl DeviceDriver for PlayerOneCamera {
@@ -348,7 +348,7 @@ impl CameraDriver for PlayerOneCamera {
         let gain = match self.get_control_int(&sdk, POAConfig::POA_GAIN) {
             Ok(value) => {
                 self.core.gain = value as i32;
-                self.core.gain
+                Some(self.core.gain)
             }
             Err(e) => {
                 tracing::warn!(
@@ -357,13 +357,13 @@ impl CameraDriver for PlayerOneCamera {
                     e,
                     self.core.gain
                 );
-                self.core.gain
+                None
             }
         };
         let offset = match self.get_control_int(&sdk, POAConfig::POA_OFFSET) {
             Ok(value) => {
                 self.core.offset = value as i32;
-                self.core.offset
+                Some(self.core.offset)
             }
             Err(e) => {
                 tracing::warn!(
@@ -372,7 +372,7 @@ impl CameraDriver for PlayerOneCamera {
                     e,
                     self.core.offset
                 );
-                self.core.offset
+                None
             }
         };
         let temperature = self
@@ -397,9 +397,9 @@ impl CameraDriver for PlayerOneCamera {
 
         // With POA_MONO_BIN on, a color camera bins neighbouring pixels and the
         // binned frame has no Bayer pattern (PlayerOneCamera.h).
-        let bayer_pattern = self.core.sensor_info.bayer_pattern.filter(|_| {
-            self.core.bin_x == 1
-                || !self
+        let cells_merged = self.core.sensor_info.bayer_pattern.is_some_and(|_| {
+            self.core.bin_x != 1
+                && self
                     .get_control_bool(&sdk, POAConfig::POA_MONO_BIN)
                     .unwrap_or(false)
         });
@@ -416,11 +416,13 @@ impl CameraDriver for PlayerOneCamera {
             roi_dimension("Player One", "height", height)?,
             data,
             bits_per_pixel,
-            bayer_pattern,
+            self.core.frame_pattern(cells_merged),
+            FrameRead {
+                gain,
+                offset,
+                temperature,
+            },
         );
-        image.metadata.gain = Some(gain);
-        image.metadata.offset = Some(offset);
-        image.metadata.temperature = temperature;
         image.metadata.vendor_data = vendor_features;
         Ok(image)
     }

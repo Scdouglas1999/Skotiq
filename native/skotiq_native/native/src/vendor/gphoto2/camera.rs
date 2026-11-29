@@ -2,7 +2,7 @@
 
 use super::exposure::{recorded_exposure, MadeExposure, ShutterSpeeds};
 use super::*;
-use crate::camera_core::CameraCore;
+use crate::camera_core::{CameraCore, FrameRead};
 
 /// An exposure in progress, or made and not yet read.
 #[derive(Debug, Default)]
@@ -1305,12 +1305,19 @@ impl GPhoto2Camera {
             ..
         } = frame;
 
-        let mut image = self
-            .core
-            .frame(width, height, data, bits_per_pixel, Some(bayer_pattern));
+        let mut image = self.core.frame(
+            width,
+            height,
+            data,
+            bits_per_pixel,
+            Some(bayer_pattern),
+            FrameRead {
+                gain: Some(gain),
+                temperature: metadata.temperature.map(|t| t.celsius as f64),
+                ..FrameRead::default()
+            },
+        );
         image.metadata.exposure_time = exposure_time;
-        image.metadata.gain = Some(gain);
-        image.metadata.temperature = metadata.temperature.map(|t| t.celsius as f64);
         image.metadata.vendor_data = VendorFeatures {
             custom_data: {
                 let mut map = std::collections::HashMap::new();

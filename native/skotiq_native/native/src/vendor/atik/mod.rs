@@ -4,7 +4,7 @@
 //! (Artemis) SDK. Supports the Horizon, ACIS, Apx and CCD series.
 
 use crate::camera_core::{
-    image_dimension, unpack_samples, CameraCore, CoolerRead, SampleLayout, SdkHandle,
+    image_dimension, unpack_samples, CameraCore, CoolerRead, FrameRead, SampleLayout, SdkHandle,
 };
 use async_trait::async_trait;
 use skotiq_device::camera::{

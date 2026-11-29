@@ -534,8 +534,11 @@ impl MoravianCamera {
             pixels,
             self.core.sensor_info.bit_depth,
             bayer.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
-        image.metadata.temperature = temperature;
         image.metadata.exposure_time = exposure_time;
         Ok(image)
     }

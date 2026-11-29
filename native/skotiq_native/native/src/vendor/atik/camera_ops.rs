@@ -267,10 +267,13 @@ impl AtikCamera {
             data,
             self.core.sensor_info.bit_depth,
             self.frame_bayer.map(Into::into),
+            FrameRead {
+                temperature,
+                ..FrameRead::default()
+            },
         );
         image.metadata.bin_x = bin_x;
         image.metadata.bin_y = bin_y;
-        image.metadata.temperature = temperature;
         Ok(image)
     }
 

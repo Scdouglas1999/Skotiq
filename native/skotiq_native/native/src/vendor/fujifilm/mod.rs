@@ -75,7 +75,7 @@ use focus::*;
 use live_view::LiveViewDemand;
 
 #[cfg(target_os = "windows")]
-use crate::camera_core::{CameraCore, SdkHandle};
+use crate::camera_core::{CameraCore, FrameRead, SdkHandle};
 #[cfg(target_os = "windows")]
 use async_trait::async_trait;
 #[cfg(target_os = "windows")]
