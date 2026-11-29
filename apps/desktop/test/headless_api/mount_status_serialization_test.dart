@@ -62,8 +62,6 @@ void main() {
       loggerTempDir = await Directory.systemTemp.createTemp('sk_mount_status_');
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => loggerTempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();

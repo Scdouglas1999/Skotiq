@@ -30,8 +30,6 @@ void main() {
   LoggingService buildService() {
     final service = LoggingService(
       applicationSupportDirectoryProvider: () async => appDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => 'skotiq.log',
     );
     // Its log file stays open until it is disposed, and Windows will not

@@ -45,8 +45,6 @@ void main() {
     final loggerTempDir = await Directory.systemTemp.createTemp('sk_rot_');
     final logger = LoggingService(
       applicationSupportDirectoryProvider: () async => loggerTempDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     await logger.ensureInitialized();

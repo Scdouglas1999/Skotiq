@@ -81,10 +81,10 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
 
     // Exactly what the Plate Solving settings screen writes. The store is
     // shared and process-lifetime on purpose — see
-    // `sim_capture::shared_platesolver_store`.
-    crate::simulator::capture::shared_platesolver_store();
-    let previous = crate::state::get_platesolver_preference().unwrap_or_default();
-    crate::solver::save_solver_preference(&crate::storage::PlateSolverPreference {
+    // `solver::preference::open_for_tests`.
+    crate::solver::preference::open_for_tests();
+    let previous = crate::solver::preference::load().unwrap_or_default();
+    crate::solver::preference::save(&crate::solver::preference::PlateSolverPreference {
         catalog_path: catalog.path().to_string_lossy().to_string(),
         ..previous.clone()
     })
@@ -125,7 +125,7 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
     // Put the singletons back before asserting, so a failure here does not
     // leave a catalogue sky armed for every other simulator test.
     get_sim_mount().write().await.status.connected = false;
-    let _ = crate::solver::save_solver_preference(&previous);
+    let _ = crate::solver::preference::save(&previous);
     detach_sim_camera(&device_id).await;
 
     capture.expect("simulated exposure should complete");
@@ -362,9 +362,9 @@ async fn a_manual_capture_frame_solves_at_the_mounts_pointing() {
 
     // Exactly what the Plate Solving settings screen writes, pointed at the
     // same database ASTAP will match against.
-    crate::simulator::capture::shared_platesolver_store();
-    let previous = crate::state::get_platesolver_preference().unwrap_or_default();
-    crate::solver::save_solver_preference(&crate::storage::PlateSolverPreference {
+    crate::solver::preference::open_for_tests();
+    let previous = crate::solver::preference::load().unwrap_or_default();
+    crate::solver::preference::save(&crate::solver::preference::PlateSolverPreference {
         astap_path: binary.to_string_lossy().to_string(),
         catalog_path: dir.to_string_lossy().to_string(),
         ..previous.clone()
@@ -406,7 +406,7 @@ async fn a_manual_capture_frame_solves_at_the_mounts_pointing() {
     // Put the singletons back before asserting, so a failure here does not
     // leave a catalogue sky armed for every other simulator test.
     get_sim_mount().write().await.status.connected = false;
-    let _ = crate::solver::save_solver_preference(&previous);
+    let _ = crate::solver::preference::save(&previous);
     detach_sim_camera(&device_id).await;
 
     capture.expect("simulated exposure should complete");
@@ -480,10 +480,9 @@ async fn with_no_catalog_saved_the_sky_reads_the_detected_catalog() {
     let astap = astap_dir.path().join("astap_cli");
     std::fs::write(&astap, b"").unwrap();
 
-    crate::simulator::capture::shared_platesolver_store();
-    let previous =
-        crate::state::get_platesolver_preference().expect("read plate-solver preference");
-    crate::solver::save_solver_preference(&crate::storage::PlateSolverPreference {
+    crate::solver::preference::open_for_tests();
+    let previous = crate::solver::preference::load().expect("read plate-solver preference");
+    crate::solver::preference::save(&crate::solver::preference::PlateSolverPreference {
         astap_path: astap.to_string_lossy().to_string(),
         catalog_path: String::new(),
         ..previous.clone()
@@ -491,7 +490,7 @@ async fn with_no_catalog_saved_the_sky_reads_the_detected_catalog() {
     .expect("save plate-solver preference");
 
     let index = crate::simulator::sky::configured_index();
-    crate::solver::save_solver_preference(&previous).expect("restore plate-solver preference");
+    crate::solver::preference::save(&previous).expect("restore plate-solver preference");
 
     assert!(
         index.is_some(),

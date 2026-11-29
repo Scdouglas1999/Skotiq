@@ -37,15 +37,9 @@ abstract final class NativeBridge {
 
   static bool get isNativeAvailable => _nativeAvailable;
 
-  /// True once [init] started the native side as a host
-  /// (`api_init_host`), which also starts its file logging.
-  static bool get hostInitialized => _hostInitialized;
-  static bool _hostInitialized = false;
-
-  /// Loads the native library and initializes the Rust side: a host with
-  /// [host] (its data, log and profile directories), anything else with
-  /// console logging only. Safe to call more than once. A failed load leaves
-  /// [isNativeAvailable] false.
+  /// Loads the native library and, for a host, starts the Rust side on
+  /// [host] (its data, log and profile directories). Safe to call more than
+  /// once. A failed load leaves [isNativeAvailable] false.
   static Future<void> init({gen_api.HostPaths? host}) async {
     if (_initialized) return;
 
@@ -62,8 +56,6 @@ abstract final class NativeBridge {
         await frb.RustLib.init();
       }
 
-      if (host == null) gen_api.apiInit();
-
       final version = gen_api.apiGetVersion();
       _log('Native bridge v$version ready', level: 800);
       _nativeAvailable = true;
@@ -79,7 +71,6 @@ abstract final class NativeBridge {
     // error, not as a missing library.
     if (_nativeAvailable && host != null) {
       gen_api.apiInitHost(paths: host);
-      _hostInitialized = true;
     }
 
     if (!_nativeAvailable) {

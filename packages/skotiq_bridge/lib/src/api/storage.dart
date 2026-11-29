@@ -9,32 +9,18 @@ import '../state.dart';
 import '../storage.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `init_profile_storage`, `init_settings_storage`
+/// Make `profile` the rig the native side runs with: the devices each role
+/// resolves to and the guide camera. The app's database owns the profiles;
+/// the native side keeps only the active one, in memory.
+Future<void> apiSetActiveProfile({required EquipmentProfile profile}) =>
+    RustLib.instance.api.crateApiStorageApiSetActiveProfile(profile: profile);
 
-/// Get all equipment profiles
-List<EquipmentProfile> apiGetProfiles() =>
-    RustLib.instance.api.crateApiStorageApiGetProfiles();
-
-/// Save an equipment profile
-void apiSaveProfile({required EquipmentProfile profile}) =>
-    RustLib.instance.api.crateApiStorageApiSaveProfile(profile: profile);
-
-/// Delete an equipment profile
-void apiDeleteProfile({required String profileId}) =>
-    RustLib.instance.api.crateApiStorageApiDeleteProfile(profileId: profileId);
-
-/// Load a profile and set as active
-Future<void> apiLoadProfile({required String profileId}) =>
-    RustLib.instance.api.crateApiStorageApiLoadProfile(profileId: profileId);
-
-/// Get the currently active profile
 Future<EquipmentProfile?> apiGetActiveProfile() =>
     RustLib.instance.api.crateApiStorageApiGetActiveProfile();
 
-/// Get observer location
 ObserverLocation? apiGetLocation() =>
     RustLib.instance.api.crateApiStorageApiGetLocation();
 
-/// Set observer location
+/// Set the observing site; `None` means the user has none.
 void apiSetLocation({ObserverLocation? location}) =>
     RustLib.instance.api.crateApiStorageApiSetLocation(location: location);

@@ -188,8 +188,6 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('sk_stacking_test_');
     logger = LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     await logger.ensureInitialized();

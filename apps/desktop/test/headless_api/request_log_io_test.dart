@@ -23,8 +23,6 @@ void main() {
       final allowCompletion = Completer<void>();
       final logger = LoggingService(
         environment: {skotiqDataDirEnv: root.path},
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
         appendRequestLine: (file, line) async {
           if (line.contains('"phase":"started"')) {

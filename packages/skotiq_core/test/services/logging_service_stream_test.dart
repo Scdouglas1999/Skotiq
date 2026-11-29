@@ -34,8 +34,6 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('sk_log_stream_test_');
       service = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await service.ensureInitialized();
@@ -203,8 +201,6 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('sk_log_infos_test_');
       service = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await service.ensureInitialized();
@@ -254,8 +250,6 @@ void main() {
       // service preserves it on clear.
       service = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         // The current-log file is named relative to the log directory
         // the service computes from tempDir.
         currentLogFileProvider: () =>

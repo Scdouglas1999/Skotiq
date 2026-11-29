@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2078838768;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -807668480;
 
 // Section: executor
 
@@ -1362,24 +1362,6 @@ fn wire__crate__api__defect_map__api_defect_map_set_correction_impl(
                     .await,
                 )
             }
-        },
-    )
-}
-fn wire__crate__api__storage__api_delete_profile_impl(
-    profile_id: impl CstDecode<String>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_delete_profile",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_profile_id = profile_id.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_delete_profile(api_profile_id)?;
-                Ok(output_ok)
-            })())
         },
     )
 }
@@ -2939,22 +2921,6 @@ fn wire__crate__api__devices__mount__api_get_mount_status_impl(
         },
     )
 }
-fn wire__crate__api__storage__api_get_profiles_impl(
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_get_profiles",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_get_profiles()?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__diagnostics__api_get_qhy_discovery_status_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
@@ -3434,22 +3400,6 @@ fn wire__crate__api__guiding__api_guider_stop_impl(
         },
     )
 }
-fn wire__crate__api__init__api_init_impl(
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_init",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::init::api_init()?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__init__api_init_host_impl(
     paths: impl CstDecode<crate::api::init::HostPaths>,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -3463,24 +3413,6 @@ fn wire__crate__api__init__api_init_host_impl(
             let api_paths = paths.cst_decode();
             transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                 let output_ok = crate::api::init::api_init_host(api_paths)?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__init__api_init_with_logging_impl(
-    log_directory: impl CstDecode<Option<String>>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_init_with_logging",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_log_directory = log_directory.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::init::api_init_with_logging(api_log_directory)?;
                 Ok(output_ok)
             })())
         },
@@ -3541,31 +3473,6 @@ fn wire__crate__api__phd2__api_launch_phd2_impl(
                     let output_ok = crate::api::phd2::api_launch_phd2()?;
                     Ok(output_ok)
                 })())
-            }
-        },
-    )
-}
-fn wire__crate__api__storage__api_load_profile_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    profile_id: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_load_profile",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_profile_id = profile_id.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::storage::api_load_profile(api_profile_id).await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
             }
         },
     )
@@ -4394,7 +4301,7 @@ fn wire__crate__api__plate_solve__api_platesolve_get_config_impl(
     )
 }
 fn wire__crate__api__plate_solve__api_platesolve_set_config_impl(
-    config: impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>,
+    config: impl CstDecode<crate::solver::preference::PlateSolverPreference>,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -4933,24 +4840,6 @@ fn wire__crate__api__imaging__raster_save__api_save_png_file_impl(
                     .await,
                 )
             }
-        },
-    )
-}
-fn wire__crate__api__storage__api_save_profile_impl(
-    profile: impl CstDecode<crate::state::EquipmentProfile>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_save_profile",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_profile = profile.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_save_profile(api_profile)?;
-                Ok(output_ok)
-            })())
         },
     )
 }
@@ -5906,6 +5795,31 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_ver
                          let output_ok = crate::api::sequencer::runtime_config::api_sequencer_update_weather_verdict(api_unsafe_override, api_advisory).await?;   Ok(output_ok)
                     })().await)
                 } })
+}
+fn wire__crate__api__storage__api_set_active_profile_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    profile: impl CstDecode<crate::state::EquipmentProfile>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_set_active_profile",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_profile = profile.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, crate::error::SkotiqError>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::storage::api_set_active_profile(api_profile).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
 }
 fn wire__crate__api__storage__api_set_location_impl(
     location: impl CstDecode<Option<crate::storage::ObserverLocation>>,
@@ -10834,18 +10748,6 @@ impl SseDecode for Vec<crate::device::DeviceType> {
     }
 }
 
-impl SseDecode for Vec<crate::state::EquipmentProfile> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::state::EquipmentProfile>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
 impl SseDecode for Vec<crate::api::imaging::autofocus::FocusDataPoint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11902,22 +11804,6 @@ impl SseDecode for crate::api::plate_solve::PlateSolveResult {
     }
 }
 
-impl SseDecode for crate::api::plate_solve::PlateSolverConfigPayload {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_astapPath = <String>::sse_decode(deserializer);
-        let mut var_astrometryPath = <String>::sse_decode(deserializer);
-        let mut var_catalogPath = <String>::sse_decode(deserializer);
-        let mut var_solverChoice = <String>::sse_decode(deserializer);
-        return crate::api::plate_solve::PlateSolverConfigPayload {
-            astap_path: var_astapPath,
-            astrometry_path: var_astrometryPath,
-            catalog_path: var_catalogPath,
-            solver_choice: var_solverChoice,
-        };
-    }
-}
-
 impl SseDecode for crate::api::plate_solve::PlateSolverDetection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11946,6 +11832,22 @@ impl SseDecode for crate::api::plate_solve::PlateSolverInfo {
             path: var_path,
             flavour: var_flavour,
             version_line: var_versionLine,
+        };
+    }
+}
+
+impl SseDecode for crate::solver::preference::PlateSolverPreference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_astapPath = <String>::sse_decode(deserializer);
+        let mut var_astrometryPath = <String>::sse_decode(deserializer);
+        let mut var_catalogPath = <String>::sse_decode(deserializer);
+        let mut var_solverChoice = <String>::sse_decode(deserializer);
+        return crate::solver::preference::PlateSolverPreference {
+            astap_path: var_astapPath,
+            astrometry_path: var_astrometryPath,
+            catalog_path: var_catalogPath,
+            solver_choice: var_solverChoice,
         };
     }
 }
@@ -17077,29 +16979,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolveResult
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::plate_solve::PlateSolverConfigPayload {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.astap_path.into_into_dart().into_dart(),
-            self.astrometry_path.into_into_dart().into_dart(),
-            self.catalog_path.into_into_dart().into_dart(),
-            self.solver_choice.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::plate_solve::PlateSolverConfigPayload
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolverConfigPayload>
-    for crate::api::plate_solve::PlateSolverConfigPayload
-{
-    fn into_into_dart(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::plate_solve::PlateSolverDetection {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -17142,6 +17021,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::plate_solve::PlateSolverInfo>
     for crate::api::plate_solve::PlateSolverInfo
 {
     fn into_into_dart(self) -> crate::api::plate_solve::PlateSolverInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::solver::preference::PlateSolverPreference {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.astap_path.into_into_dart().into_dart(),
+            self.astrometry_path.into_into_dart().into_dart(),
+            self.catalog_path.into_into_dart().into_dart(),
+            self.solver_choice.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::solver::preference::PlateSolverPreference
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::solver::preference::PlateSolverPreference>
+    for crate::solver::preference::PlateSolverPreference
+{
+    fn into_into_dart(self) -> crate::solver::preference::PlateSolverPreference {
         self
     }
 }
@@ -21266,16 +21168,6 @@ impl SseEncode for Vec<crate::device::DeviceType> {
     }
 }
 
-impl SseEncode for Vec<crate::state::EquipmentProfile> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::state::EquipmentProfile>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::imaging::autofocus::FocusDataPoint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22067,16 +21959,6 @@ impl SseEncode for crate::api::plate_solve::PlateSolveResult {
     }
 }
 
-impl SseEncode for crate::api::plate_solve::PlateSolverConfigPayload {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.astap_path, serializer);
-        <String>::sse_encode(self.astrometry_path, serializer);
-        <String>::sse_encode(self.catalog_path, serializer);
-        <String>::sse_encode(self.solver_choice, serializer);
-    }
-}
-
 impl SseEncode for crate::api::plate_solve::PlateSolverDetection {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22094,6 +21976,16 @@ impl SseEncode for crate::api::plate_solve::PlateSolverInfo {
         <String>::sse_encode(self.path, serializer);
         <String>::sse_encode(self.flavour, serializer);
         <String>::sse_encode(self.version_line, serializer);
+    }
+}
+
+impl SseEncode for crate::solver::preference::PlateSolverPreference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.astap_path, serializer);
+        <String>::sse_encode(self.astrometry_path, serializer);
+        <String>::sse_encode(self.catalog_path, serializer);
+        <String>::sse_encode(self.solver_choice, serializer);
     }
 }
 
@@ -24666,13 +24558,13 @@ mod io {
             CstDecode::<crate::device::PierSide>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>
-        for *mut wire_cst_plate_solver_config_payload
+    impl CstDecode<crate::solver::preference::PlateSolverPreference>
+        for *mut wire_cst_plate_solver_preference
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
+        fn cst_decode(self) -> crate::solver::preference::PlateSolverPreference {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::plate_solve::PlateSolverConfigPayload>::cst_decode(*wrap).into()
+            CstDecode::<crate::solver::preference::PlateSolverPreference>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::event::imaging::PolarAlignmentEvent> for *mut wire_cst_polar_alignment_event {
@@ -26183,16 +26075,6 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::state::EquipmentProfile>> for *mut wire_cst_list_equipment_profile {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::state::EquipmentProfile> {
-            let vec = unsafe {
-                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
-                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
-            };
-            vec.into_iter().map(CstDecode::cst_decode).collect()
-        }
-    }
     impl CstDecode<Vec<crate::api::imaging::autofocus::FocusDataPoint>>
         for *mut wire_cst_list_focus_data_point
     {
@@ -26687,19 +26569,6 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::plate_solve::PlateSolverConfigPayload>
-        for wire_cst_plate_solver_config_payload
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::plate_solve::PlateSolverConfigPayload {
-            crate::api::plate_solve::PlateSolverConfigPayload {
-                astap_path: self.astap_path.cst_decode(),
-                astrometry_path: self.astrometry_path.cst_decode(),
-                catalog_path: self.catalog_path.cst_decode(),
-                solver_choice: self.solver_choice.cst_decode(),
-            }
-        }
-    }
     impl CstDecode<crate::api::plate_solve::PlateSolverDetection> for wire_cst_plate_solver_detection {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::plate_solve::PlateSolverDetection {
@@ -26719,6 +26588,19 @@ mod io {
                 path: self.path.cst_decode(),
                 flavour: self.flavour.cst_decode(),
                 version_line: self.version_line.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::solver::preference::PlateSolverPreference>
+        for wire_cst_plate_solver_preference
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::solver::preference::PlateSolverPreference {
+            crate::solver::preference::PlateSolverPreference {
+                astap_path: self.astap_path.cst_decode(),
+                astrometry_path: self.astrometry_path.cst_decode(),
+                catalog_path: self.catalog_path.cst_decode(),
+                solver_choice: self.solver_choice.cst_decode(),
             }
         }
     }
@@ -29612,21 +29494,6 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
-    impl NewWithNullPtr for wire_cst_plate_solver_config_payload {
-        fn new_with_null_ptr() -> Self {
-            Self {
-                astap_path: core::ptr::null_mut(),
-                astrometry_path: core::ptr::null_mut(),
-                catalog_path: core::ptr::null_mut(),
-                solver_choice: core::ptr::null_mut(),
-            }
-        }
-    }
-    impl Default for wire_cst_plate_solver_config_payload {
-        fn default() -> Self {
-            Self::new_with_null_ptr()
-        }
-    }
     impl NewWithNullPtr for wire_cst_plate_solver_detection {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -29653,6 +29520,21 @@ mod io {
         }
     }
     impl Default for wire_cst_plate_solver_info {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_plate_solver_preference {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                astap_path: core::ptr::null_mut(),
+                astrometry_path: core::ptr::null_mut(),
+                catalog_path: core::ptr::null_mut(),
+                solver_choice: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_plate_solver_preference {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -30898,13 +30780,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_delete_profile(
-        profile_id: *mut wire_cst_list_prim_u_8_strict,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_delete_profile_impl(profile_id)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__depthlock__api_depthlock_check_measurement(
         measurement: *mut wire_cst_api_depth_measurement,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -31423,12 +31298,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_get_profiles(
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_get_profiles_impl()
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_get_qhy_discovery_status(
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__diagnostics__api_get_qhy_discovery_status_impl()
@@ -31589,23 +31458,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init(
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__init__api_init_impl()
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init_host(
         paths: *mut wire_cst_host_paths,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__init__api_init_host_impl(paths)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging(
-        log_directory: *mut wire_cst_list_prim_u_8_strict,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__init__api_init_with_logging_impl(log_directory)
     }
 
     #[unsafe(no_mangle)]
@@ -31625,14 +31481,6 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__phd2__api_launch_phd2(port_: i64) {
         wire__crate__api__phd2__api_launch_phd2_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_load_profile(
-        port_: i64,
-        profile_id: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__storage__api_load_profile_impl(port_, profile_id)
     }
 
     #[unsafe(no_mangle)]
@@ -31953,7 +31801,7 @@ mod io {
 
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_set_config(
-        config: *mut wire_cst_plate_solver_config_payload,
+        config: *mut wire_cst_plate_solver_preference,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__plate_solve__api_platesolve_set_config_impl(config)
     }
@@ -32152,13 +32000,6 @@ mod io {
         wire__crate__api__imaging__raster_save__api_save_png_file_impl(
             port_, file_path, width, height, data,
         )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_save_profile(
-        profile: *mut wire_cst_equipment_profile,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_save_profile_impl(profile)
     }
 
     #[unsafe(no_mangle)]
@@ -32573,6 +32414,14 @@ mod io {
             unsafe_override,
             advisory,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_set_active_profile(
+        port_: i64,
+        profile: *mut wire_cst_equipment_profile,
+    ) {
+        wire__crate__api__storage__api_set_active_profile_impl(port_, profile)
     }
 
     #[unsafe(no_mangle)]
@@ -33484,10 +33333,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload(
-    ) -> *mut wire_cst_plate_solver_config_payload {
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference(
+    ) -> *mut wire_cst_plate_solver_preference {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
-            wire_cst_plate_solver_config_payload::new_with_null_ptr(),
+            wire_cst_plate_solver_preference::new_with_null_ptr(),
         )
     }
 
@@ -33814,20 +33663,6 @@ mod io {
     ) -> *mut wire_cst_list_device_type {
         let wrap = wire_cst_list_device_type {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(Default::default(), len),
-            len,
-        };
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_equipment_profile(
-        len: i32,
-    ) -> *mut wire_cst_list_equipment_profile {
-        let wrap = wire_cst_list_equipment_profile {
-            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
-                <wire_cst_equipment_profile>::new_with_null_ptr(),
-                len,
-            ),
             len,
         };
         flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
@@ -35776,12 +35611,6 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
-    pub struct wire_cst_list_equipment_profile {
-        ptr: *mut wire_cst_equipment_profile,
-        len: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
     pub struct wire_cst_list_focus_data_point {
         ptr: *mut wire_cst_focus_data_point,
         len: i32,
@@ -36120,14 +35949,6 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
-    pub struct wire_cst_plate_solver_config_payload {
-        astap_path: *mut wire_cst_list_prim_u_8_strict,
-        astrometry_path: *mut wire_cst_list_prim_u_8_strict,
-        catalog_path: *mut wire_cst_list_prim_u_8_strict,
-        solver_choice: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
     pub struct wire_cst_plate_solver_detection {
         astap_path: *mut wire_cst_list_prim_u_8_strict,
         astrometry_path: *mut wire_cst_list_prim_u_8_strict,
@@ -36141,6 +35962,14 @@ mod io {
         path: *mut wire_cst_list_prim_u_8_strict,
         flavour: *mut wire_cst_list_prim_u_8_strict,
         version_line: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_plate_solver_preference {
+        astap_path: *mut wire_cst_list_prim_u_8_strict,
+        astrometry_path: *mut wire_cst_list_prim_u_8_strict,
+        catalog_path: *mut wire_cst_list_prim_u_8_strict,
+        solver_choice: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

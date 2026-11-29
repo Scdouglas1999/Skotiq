@@ -68,8 +68,14 @@ await backend.cameraStartExposure(
 ```dart
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
-// Initialize the bridge
-bridge.apiInit();
+// Load the library and start the native side on this host's directories
+await bridge.NativeBridge.init(
+  host: bridge.HostPaths(
+    dataDirectory: dataDir,
+    logDirectory: logDir,
+    profileDirectory: profileDir,
+  ),
+);
 
 // Discover devices
 final devices = await bridge.apiDiscoverDevices(deviceType: bridge.DeviceType.camera);

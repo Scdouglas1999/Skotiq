@@ -14,17 +14,8 @@ void main() {
       }
     });
 
-    var initWithLoggingCalls = 0;
-    var initCalls = 0;
-
     final service = LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({logDirectory}) {
-        initWithLoggingCalls++;
-      },
-      nativeInit: () {
-        initCalls++;
-      },
       currentLogFileProvider: () => 'skotiq.log',
     );
     addTearDown(service.dispose);
@@ -35,8 +26,6 @@ void main() {
     await service.ensureInitialized();
     await service.getLogFiles();
 
-    expect(initWithLoggingCalls, 1);
-    expect(initCalls, 0);
     expect(service.currentLogFile, 'skotiq.log');
   });
 
@@ -52,8 +41,6 @@ void main() {
 
     final service = LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => 'skotiq.log',
     );
     addTearDown(service.dispose);

@@ -728,7 +728,7 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
   @override
   Future<void> setPlateSolverConfig(PlateSolverPreference pref) async {
     bridge.apiPlatesolveSetConfig(
-      config: bridge.PlateSolverConfigPayload(
+      config: bridge.PlateSolverPreference(
         astapPath: pref.astapPath,
         astrometryPath: pref.astrometryPath,
         catalogPath: pref.catalogPath,

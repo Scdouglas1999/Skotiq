@@ -18,8 +18,6 @@ void main() {
       );
       final logger = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();

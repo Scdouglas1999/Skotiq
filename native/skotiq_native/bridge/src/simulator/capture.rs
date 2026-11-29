@@ -359,28 +359,6 @@ async fn sim_rig_is_guiding() -> bool {
         .is_ok_and(|status| status.state == crate::guider::GuiderActivity::Guiding)
 }
 
-/// A plate-solver settings directory that outlives every test in the binary.
-///
-/// `state::init_platesolver_storage` is one-shot per process: the FIRST caller
-/// fixes the directory for everyone. A test that passed it a local `TempDir`
-/// therefore deleted the settings directory out from under every test that ran
-/// later, the moment its own `TempDir` dropped — which is exactly how adding a
-/// second sky test made `a_downloaded_frame_carries_the_catalogue_field` fail
-/// with "Failed to write platesolver.json: No such file or directory" while
-/// still passing alone. Leaking one directory for the process removes the
-/// ordering dependency instead of hiding it behind test order.
-#[cfg(test)]
-pub(crate) fn shared_platesolver_store() -> &'static Path {
-    use std::sync::OnceLock;
-    static STORE: OnceLock<tempfile::TempDir> = OnceLock::new();
-    let dir = STORE.get_or_init(|| tempfile::TempDir::new().expect("create platesolver store"));
-    let _ = crate::state::init_platesolver_storage(dir.path().to_path_buf());
-    dir.path()
-}
-
-#[cfg(test)]
-use std::path::Path;
-
 #[cfg(test)]
 mod guard_tests {
     use std::path::{Path, PathBuf};

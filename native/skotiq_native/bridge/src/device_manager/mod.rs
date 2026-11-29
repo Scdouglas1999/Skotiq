@@ -417,7 +417,7 @@ impl DeviceManager {
             manager.positions.keep_under_data_root();
         }
 
-        // Note: Must have runtime available - ensured by api_init() calling ensure_runtime()
+        // Note: Must have runtime available - ensured by api_init_host() calling ensure_runtime()
         let manager_clone = Arc::clone(&manager);
         // We use the crate-level runtime which must be initialized first
         if let Ok(runtime) = crate::ensure_runtime() {

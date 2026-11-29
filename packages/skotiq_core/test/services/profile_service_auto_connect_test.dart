@@ -113,8 +113,7 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+    when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
     return backend;
   }
 
@@ -159,7 +158,7 @@ void main() {
     await container.read(profileServiceProvider).autoConnectOnStartup();
 
     // Never activates and never connects when disabled.
-    verifyNever(() => backend.saveProfile(any()));
+    verifyNever(() => backend.setActiveProfile(any()));
     verifyNever(() => ds.connectProfile(any(), source: any(named: 'source')));
   });
 
@@ -177,7 +176,7 @@ void main() {
       // No profiles created at all.
       await container.read(profileServiceProvider).autoConnectOnStartup();
 
-      verifyNever(() => backend.saveProfile(any()));
+      verifyNever(() => backend.setActiveProfile(any()));
       verifyNever(() => ds.connectProfile(any(), source: any(named: 'source')));
     },
   );
@@ -187,11 +186,10 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    // Strict native write-through fails at the save step.
+    // The strict native write-through fails.
     when(
-      () => backend.saveProfile(any()),
+      () => backend.setActiveProfile(any()),
     ).thenThrow(Exception('native profile store offline'));
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
 
     final ds = _MockDeviceService();
     final container = buildContainer(
@@ -281,7 +279,7 @@ void main() {
     expect(ex.toString(), contains('ascom:switch:1'));
 
     // Activation happened exactly once, before the connect sweep.
-    verify(() => backend.saveProfile(any())).called(1);
+    verify(() => backend.setActiveProfile(any())).called(1);
 
     // The full profile (including the switch + safety-monitor slots) was
     // handed to the connector.

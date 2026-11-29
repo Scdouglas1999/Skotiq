@@ -317,8 +317,6 @@ Future<Response> _focuser(Object failure) async {
   final logs = await Directory.systemTemp.createTemp('sk_pin_logs_');
   final logger = LoggingService(
     applicationSupportDirectoryProvider: () async => logs,
-    nativeInitWithLogging: ({logDirectory}) {},
-    nativeInit: () {},
     currentLogFileProvider: () => null,
   );
   await logger.ensureInitialized();

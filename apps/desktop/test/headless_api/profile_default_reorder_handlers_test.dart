@@ -29,6 +29,9 @@ import 'handler_test_helpers.dart';
 class _MockProfileSettingsBackend extends Mock
     implements ProfileSettingsBackend {}
 
+Matcher _withId(Object id) =>
+    isA<EquipmentProfile>().having((p) => p.id, 'id', id.toString());
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
@@ -44,8 +47,9 @@ void main() {
     setUp(() {
       db = SkotiqDatabase.forTesting(NativeDatabase.memory());
       profileBackend = _MockProfileSettingsBackend();
-      when(() => profileBackend.saveProfile(any())).thenAnswer((_) async {});
-      when(() => profileBackend.loadProfile(any())).thenAnswer((_) async {});
+      when(
+        () => profileBackend.setActiveProfile(any()),
+      ).thenAnswer((_) async {});
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
@@ -185,7 +189,7 @@ void main() {
         final idA = await seedProfile('A');
         final idB = await seedProfile('B');
         when(
-          () => profileBackend.loadProfile(idB.toString()),
+          () => profileBackend.setActiveProfile(any(that: _withId(idB))),
         ).thenThrow(StateError('native executor unavailable'));
 
         final response = await translateHandlerErrors(

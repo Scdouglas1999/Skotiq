@@ -380,7 +380,7 @@ pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
 /// takes effect on the next exposure instead of the next launch. The expensive
 /// part, the index, is what [`index_for`] caches.
 pub fn configured_index() -> Option<Arc<SkyIndex>> {
-    let pref = crate::state::get_platesolver_preference().ok()?;
+    let pref = crate::solver::preference::load().ok()?;
     let dir = if pref.catalog_path.is_empty() {
         skotiq_platesolve::detect_astap_catalog(None, None)?.path
     } else {

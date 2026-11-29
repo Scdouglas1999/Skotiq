@@ -3,8 +3,8 @@ import '../database/daos/equipment_profiles_dao.dart';
 import '../database/rows/equipment_profile_remote_mapping.dart';
 import '../utils/logging_service.dart';
 
-/// Push the saved row of the active profile into the native executor store,
-/// which resolves the active profile from its own copy. Best effort: the save
+/// Push the saved row of the active profile to the native side, which keeps
+/// the active profile in memory. Best effort: the save
 /// has committed, so a native refusal is logged and the next activation
 /// ([activateProfileStrictTransactional]) carries the row across.
 ///
@@ -23,11 +23,10 @@ Future<void> writeActiveProfileThrough({
     final row = await dao.getProfileById(profileId);
     if (row == null) return;
     final remote = dbProfileToRemote(row);
-    await backend.saveProfile(remote);
-    await backend.loadProfile(remote.id);
+    await backend.setActiveProfile(remote);
   } on Object catch (e, stack) {
     logger.warning(
-      'The saved active profile did not reach the native store: $e',
+      'The saved active profile did not reach the native side: $e',
       source: 'ProfileActivationWriteThrough',
       fields: {
         'profileId': profileId,
@@ -39,8 +38,8 @@ Future<void> writeActiveProfileThrough({
 }
 
 /// Raised when a STRICT activation's SQLite commit fails AND the compensating
-/// native restore (re-loading the previous active profile into the executor
-/// store) ALSO fails. At that point SQLite and the native (Rust) executor store
+/// native restore (pushing the previous active profile back to the native
+/// side) ALSO fails. At that point SQLite and the native side
 /// genuinely disagree about which profile is active, and this subsystem must NOT
 /// pretend consistency — this composite, high-severity error surfaces BOTH
 /// underlying failures so the operator sees the true divergence instead of a
@@ -70,7 +69,7 @@ class ProfileActivationDivergenceError implements Exception {
   String toString() =>
       'ProfileActivationDivergenceError: SQLite/native active-profile state '
       'DIVERGED activating profile $targetProfileId. The SQLite commit failed '
-      '($commitError) and restoring the native store to the previous active '
+      '($commitError) and restoring the native side to the previous active '
       'profile ${previousActiveProfileId ?? '(none)'} also failed '
       '($restoreError). The native executor may now be running a different '
       'profile than SQLite records as active. Resolve manually.';
@@ -80,20 +79,20 @@ class ProfileActivationDivergenceError implements Exception {
 ///
 /// Unlike best-effort [writeActiveProfileThrough] (which flips SQLite FIRST and
 /// swallows a native hiccup), this NEVER lets SQLite claim a profile active
-/// unless the native (Rust) executor store accepted it first, and it never
+/// unless the native side accepted it first, and it never
 /// silently reports success on divergence:
 ///
 ///   1. The target row MUST exist. A missing target is an error, not a no-op —
 ///      startup must not "successfully" activate a profile that isn't there,
 ///      then connect hardware for it.
-///   2. The previous active row is snapshotted up front so the native store can
+///   2. The previous active row is snapshotted up front so the native side can
 ///      be restored if the SQLite commit later fails.
-///   3. The target is pushed into the native store (save THEN load) BEFORE the
+///   3. The target is pushed into the native side BEFORE the
 ///      SQLite active flag is committed. A native failure here throws with
 ///      SQLite completely untouched — the caller connects nothing and the
 ///      previous DB active/default selection is preserved exactly.
 ///   4. Only after native activation succeeds is the SQLite active flag
-///      committed. If THAT commit fails, the native store is compensated back to
+///      committed. If THAT commit fails, the native side is compensated back to
 ///      the previous active profile so the two stores agree again, and the
 ///      original commit error is rethrown.
 ///   5. If the compensating restore itself fails, a composite
@@ -128,17 +127,16 @@ Future<void> activateProfileStrictTransactional({
     );
   }
 
-  // (2) Snapshot the previous active profile so we can restore the native store
+  // (2) Snapshot the previous active profile so we can restore the native side
   //     if the SQLite commit fails after native activation succeeds.
   final previousActive = await dao.getActiveProfile();
 
-  // (3) Native store FIRST. On failure SQLite is untouched (the previous
+  // (3) Native side FIRST. On failure SQLite is untouched (the previous
   //     active/default selection is preserved); rethrow so the caller connects
   //     nothing.
   final targetRemote = dbProfileToRemote(target);
   try {
-    await backend.saveProfile(targetRemote);
-    await backend.loadProfile(targetRemote.id);
+    await backend.setActiveProfile(targetRemote);
   } on Object catch (e, stack) {
     logger.error(
       'Strict active-profile native write-through FAILED (SQLite left '
@@ -153,18 +151,17 @@ Future<void> activateProfileStrictTransactional({
     rethrow;
   }
 
-  // (4) Commit the SQLite active flag now that the native store accepted it.
+  // (4) Commit the SQLite active flag now that the native side accepted it.
   try {
     await (commit?.call() ?? dao.setActiveProfile(profileId));
   } on Object catch (commitError, commitStack) {
-    // (5) Compensate: restore the native store to the previous active profile
+    // (5) Compensate: restore the native side to the previous active profile
     //     so the two stores agree again, then rethrow the original commit
     //     error.
     if (previousActive != null) {
       try {
         final previousRemote = dbProfileToRemote(previousActive);
-        await backend.saveProfile(previousRemote);
-        await backend.loadProfile(previousRemote.id);
+        await backend.setActiveProfile(previousRemote);
       } on Object catch (restoreError, restoreStack) {
         logger.error(
           'Strict activation DIVERGED: SQLite commit failed AND native restore '
@@ -200,13 +197,13 @@ Future<void> activateProfileStrictTransactional({
       rethrow;
     }
 
-    // No previous active row to restore to: the native store now points at the
+    // No previous active row to restore to: the native side now points at the
     // target while SQLite has no committed active row. The ProfileSettings role
     // exposes no "clear active" operation, so this is a genuine divergence we
     // must surface rather than claim consistency.
     logger.error(
       'Strict activation SQLite commit failed with no previous active profile '
-      'to restore; the native store points at $profileId while SQLite has no '
+      'to restore; the native side points at $profileId while SQLite has no '
       'committed active row: $commitError',
       source: source,
       fields: {
@@ -220,7 +217,7 @@ Future<void> activateProfileStrictTransactional({
       previousActiveProfileId: null,
       commitError: commitError,
       restoreError: StateError(
-        'no previous active profile to restore the native store to',
+        'no previous active profile to restore the native side to',
       ),
     );
   }

@@ -29,11 +29,7 @@ class _FixedAlertService extends TransientAlertService {
   _FixedAlertService(this.alerts)
     : super(
         httpClient: http.Client(),
-        logger: LoggingService(
-          nativeInit: () {},
-          nativeInitWithLogging: ({String? logDirectory}) {},
-          currentLogFileProvider: () => null,
-        ),
+        logger: LoggingService(currentLogFileProvider: () => null),
       );
 
   final List<TransientAlert> alerts;

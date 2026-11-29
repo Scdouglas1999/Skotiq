@@ -75,6 +75,7 @@ import 'event/system.dart';
 import 'frb_generated.dart';
 import 'guider.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
+import 'solver/preference.dart';
 import 'state.dart';
 import 'storage.dart';
 
@@ -373,7 +374,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide dco_decode_box_autoadd_pier_side(dynamic raw);
 
   @protected
-  PlateSolverConfigPayload dco_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference dco_decode_box_autoadd_plate_solver_preference(
     dynamic raw,
   );
 
@@ -659,9 +660,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceType> dco_decode_list_device_type(dynamic raw);
 
   @protected
-  List<EquipmentProfile> dco_decode_list_equipment_profile(dynamic raw);
-
-  @protected
   List<FocusDataPoint> dco_decode_list_focus_data_point(dynamic raw);
 
   @protected
@@ -908,13 +906,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolveResult dco_decode_plate_solve_result(dynamic raw);
 
   @protected
-  PlateSolverConfigPayload dco_decode_plate_solver_config_payload(dynamic raw);
-
-  @protected
   PlateSolverDetection dco_decode_plate_solver_detection(dynamic raw);
 
   @protected
   PlateSolverInfo dco_decode_plate_solver_info(dynamic raw);
+
+  @protected
+  PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw);
 
   @protected
   PolarAlignmentEvent dco_decode_polar_alignment_event(dynamic raw);
@@ -1466,7 +1464,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide sse_decode_box_autoadd_pier_side(SseDeserializer deserializer);
 
   @protected
-  PlateSolverConfigPayload sse_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
     SseDeserializer deserializer,
   );
 
@@ -1816,11 +1814,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceType> sse_decode_list_device_type(SseDeserializer deserializer);
 
   @protected
-  List<EquipmentProfile> sse_decode_list_equipment_profile(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   List<FocusDataPoint> sse_decode_list_focus_data_point(
     SseDeserializer deserializer,
   );
@@ -2123,17 +2116,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolveResult sse_decode_plate_solve_result(SseDeserializer deserializer);
 
   @protected
-  PlateSolverConfigPayload sse_decode_plate_solver_config_payload(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   PlateSolverDetection sse_decode_plate_solver_detection(
     SseDeserializer deserializer,
   );
 
   @protected
   PlateSolverInfo sse_decode_plate_solver_info(SseDeserializer deserializer);
+
+  @protected
+  PlateSolverPreference sse_decode_plate_solver_preference(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PolarAlignmentEvent sse_decode_polar_alignment_event(
@@ -2816,13 +2809,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<wire_cst_plate_solver_config_payload>
-  cst_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload raw,
-  ) {
+  ffi.Pointer<wire_cst_plate_solver_preference>
+  cst_encode_box_autoadd_plate_solver_preference(PlateSolverPreference raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    final ptr = wire.cst_new_box_autoadd_plate_solver_config_payload();
-    cst_api_fill_to_wire_plate_solver_config_payload(raw, ptr.ref);
+    final ptr = wire.cst_new_box_autoadd_plate_solver_preference();
+    cst_api_fill_to_wire_plate_solver_preference(raw, ptr.ref);
     return ptr;
   }
 
@@ -3171,17 +3162,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_device_type(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       ans.ref.ptr[i] = cst_encode_device_type(raw[i]);
-    }
-    return ans;
-  }
-
-  @protected
-  ffi.Pointer<wire_cst_list_equipment_profile>
-  cst_encode_list_equipment_profile(List<EquipmentProfile> raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_equipment_profile(raw.length);
-    for (var i = 0; i < raw.length; ++i) {
-      cst_api_fill_to_wire_equipment_profile(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -4662,11 +4642,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload apiObj,
-    ffi.Pointer<wire_cst_plate_solver_config_payload> wireObj,
+  void cst_api_fill_to_wire_box_autoadd_plate_solver_preference(
+    PlateSolverPreference apiObj,
+    ffi.Pointer<wire_cst_plate_solver_preference> wireObj,
   ) {
-    cst_api_fill_to_wire_plate_solver_config_payload(apiObj, wireObj.ref);
+    cst_api_fill_to_wire_plate_solver_preference(apiObj, wireObj.ref);
   }
 
   @protected
@@ -6532,17 +6512,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_plate_solver_config_payload(
-    PlateSolverConfigPayload apiObj,
-    wire_cst_plate_solver_config_payload wireObj,
-  ) {
-    wireObj.astap_path = cst_encode_String(apiObj.astapPath);
-    wireObj.astrometry_path = cst_encode_String(apiObj.astrometryPath);
-    wireObj.catalog_path = cst_encode_String(apiObj.catalogPath);
-    wireObj.solver_choice = cst_encode_String(apiObj.solverChoice);
-  }
-
-  @protected
   void cst_api_fill_to_wire_plate_solver_detection(
     PlateSolverDetection apiObj,
     wire_cst_plate_solver_detection wireObj,
@@ -6564,6 +6533,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.path = cst_encode_String(apiObj.path);
     wireObj.flavour = cst_encode_String(apiObj.flavour);
     wireObj.version_line = cst_encode_String(apiObj.versionLine);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_plate_solver_preference(
+    PlateSolverPreference apiObj,
+    wire_cst_plate_solver_preference wireObj,
+  ) {
+    wireObj.astap_path = cst_encode_String(apiObj.astapPath);
+    wireObj.astrometry_path = cst_encode_String(apiObj.astrometryPath);
+    wireObj.catalog_path = cst_encode_String(apiObj.catalogPath);
+    wireObj.solver_choice = cst_encode_String(apiObj.solverChoice);
   }
 
   @protected
@@ -8707,8 +8687,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
+  void sse_encode_box_autoadd_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   );
 
@@ -9163,12 +9143,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_equipment_profile(
-    List<EquipmentProfile> self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_list_focus_data_point(
     List<FocusDataPoint> self,
     SseSerializer serializer,
@@ -9565,12 +9539,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_plate_solver_detection(
     PlateSolverDetection self,
     SseSerializer serializer,
@@ -9579,6 +9547,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_plate_solver_info(
     PlateSolverInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   );
 
@@ -11412,28 +11386,6 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  WireSyncRust2DartDco wire__crate__api__storage__api_delete_profile(
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> profile_id,
-  ) {
-    return _wire__crate__api__storage__api_delete_profile(profile_id);
-  }
-
-  late final _wire__crate__api__storage__api_delete_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_delete_profile');
-  late final _wire__crate__api__storage__api_delete_profile =
-      _wire__crate__api__storage__api_delete_profilePtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            )
-          >();
-
   WireSyncRust2DartDco
   wire__crate__api__depthlock__api_depthlock_check_measurement(
     ffi.Pointer<wire_cst_api_depth_measurement> measurement,
@@ -13044,18 +12996,6 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  WireSyncRust2DartDco wire__crate__api__storage__api_get_profiles() {
-    return _wire__crate__api__storage__api_get_profiles();
-  }
-
-  late final _wire__crate__api__storage__api_get_profilesPtr =
-      _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__storage__api_get_profiles',
-      );
-  late final _wire__crate__api__storage__api_get_profiles =
-      _wire__crate__api__storage__api_get_profilesPtr
-          .asFunction<WireSyncRust2DartDco Function()>();
-
   WireSyncRust2DartDco
   wire__crate__api__diagnostics__api_get_qhy_discovery_status() {
     return _wire__crate__api__diagnostics__api_get_qhy_discovery_status();
@@ -13422,18 +13362,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__guiding__api_guider_stopPtr
           .asFunction<void Function(int)>();
 
-  WireSyncRust2DartDco wire__crate__api__init__api_init() {
-    return _wire__crate__api__init__api_init();
-  }
-
-  late final _wire__crate__api__init__api_initPtr =
-      _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__init__api_init',
-      );
-  late final _wire__crate__api__init__api_init =
-      _wire__crate__api__init__api_initPtr
-          .asFunction<WireSyncRust2DartDco Function()>();
-
   WireSyncRust2DartDco wire__crate__api__init__api_init_host(
     ffi.Pointer<wire_cst_host_paths> paths,
   ) {
@@ -13450,28 +13378,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__init__api_init_hostPtr
           .asFunction<
             WireSyncRust2DartDco Function(ffi.Pointer<wire_cst_host_paths>)
-          >();
-
-  WireSyncRust2DartDco wire__crate__api__init__api_init_with_logging(
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> log_directory,
-  ) {
-    return _wire__crate__api__init__api_init_with_logging(log_directory);
-  }
-
-  late final _wire__crate__api__init__api_init_with_loggingPtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__init__api_init_with_logging');
-  late final _wire__crate__api__init__api_init_with_logging =
-      _wire__crate__api__init__api_init_with_loggingPtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            )
           >();
 
   void wire__crate__api__post_session__entrypoints__api_integrate_session(
@@ -13525,28 +13431,6 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__phd2__api_launch_phd2 =
       _wire__crate__api__phd2__api_launch_phd2Ptr
           .asFunction<void Function(int)>();
-
-  void wire__crate__api__storage__api_load_profile(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> profile_id,
-  ) {
-    return _wire__crate__api__storage__api_load_profile(port_, profile_id);
-  }
-
-  late final _wire__crate__api__storage__api_load_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_load_profile');
-  late final _wire__crate__api__storage__api_load_profile =
-      _wire__crate__api__storage__api_load_profilePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
 
   void wire__crate__api__post_session__entrypoints__api_master_accumulate(
     int port_,
@@ -14388,7 +14272,7 @@ class RustLibWire implements BaseWire {
           .asFunction<WireSyncRust2DartDco Function()>();
 
   WireSyncRust2DartDco wire__crate__api__plate_solve__api_platesolve_set_config(
-    ffi.Pointer<wire_cst_plate_solver_config_payload> config,
+    ffi.Pointer<wire_cst_plate_solver_preference> config,
   ) {
     return _wire__crate__api__plate_solve__api_platesolve_set_config(config);
   }
@@ -14397,7 +14281,7 @@ class RustLibWire implements BaseWire {
       _lookup<
         ffi.NativeFunction<
           WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_plate_solver_config_payload>,
+            ffi.Pointer<wire_cst_plate_solver_preference>,
           )
         >
       >(
@@ -14407,7 +14291,7 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__plate_solve__api_platesolve_set_configPtr
           .asFunction<
             WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_plate_solver_config_payload>,
+              ffi.Pointer<wire_cst_plate_solver_preference>,
             )
           >();
 
@@ -15018,26 +14902,6 @@ class RustLibWire implements BaseWire {
               int,
               int,
               ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-            )
-          >();
-
-  WireSyncRust2DartDco wire__crate__api__storage__api_save_profile(
-    ffi.Pointer<wire_cst_equipment_profile> profile,
-  ) {
-    return _wire__crate__api__storage__api_save_profile(profile);
-  }
-
-  late final _wire__crate__api__storage__api_save_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(ffi.Pointer<wire_cst_equipment_profile>)
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_save_profile');
-  late final _wire__crate__api__storage__api_save_profile =
-      _wire__crate__api__storage__api_save_profilePtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_equipment_profile>,
             )
           >();
 
@@ -16100,6 +15964,27 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdict =
       _wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdictPtr
           .asFunction<void Function(int, ffi.Pointer<ffi.Bool>, bool)>();
+
+  void wire__crate__api__storage__api_set_active_profile(
+    int port_,
+    ffi.Pointer<wire_cst_equipment_profile> profile,
+  ) {
+    return _wire__crate__api__storage__api_set_active_profile(port_, profile);
+  }
+
+  late final _wire__crate__api__storage__api_set_active_profilePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Int64, ffi.Pointer<wire_cst_equipment_profile>)
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__storage__api_set_active_profile',
+      );
+  late final _wire__crate__api__storage__api_set_active_profile =
+      _wire__crate__api__storage__api_set_active_profilePtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_equipment_profile>)
+          >();
 
   WireSyncRust2DartDco wire__crate__api__storage__api_set_location(
     ffi.Pointer<wire_cst_observer_location> location,
@@ -18409,21 +18294,21 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_pier_side = _cst_new_box_autoadd_pier_sidePtr
       .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
-  ffi.Pointer<wire_cst_plate_solver_config_payload>
-  cst_new_box_autoadd_plate_solver_config_payload() {
-    return _cst_new_box_autoadd_plate_solver_config_payload();
+  ffi.Pointer<wire_cst_plate_solver_preference>
+  cst_new_box_autoadd_plate_solver_preference() {
+    return _cst_new_box_autoadd_plate_solver_preference();
   }
 
-  late final _cst_new_box_autoadd_plate_solver_config_payloadPtr =
+  late final _cst_new_box_autoadd_plate_solver_preferencePtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Pointer<wire_cst_plate_solver_config_payload> Function()
+          ffi.Pointer<wire_cst_plate_solver_preference> Function()
         >
-      >('frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_config_payload');
-  late final _cst_new_box_autoadd_plate_solver_config_payload =
-      _cst_new_box_autoadd_plate_solver_config_payloadPtr
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference');
+  late final _cst_new_box_autoadd_plate_solver_preference =
+      _cst_new_box_autoadd_plate_solver_preferencePtr
           .asFunction<
-            ffi.Pointer<wire_cst_plate_solver_config_payload> Function()
+            ffi.Pointer<wire_cst_plate_solver_preference> Function()
           >();
 
   ffi.Pointer<wire_cst_polar_alignment_event>
@@ -18912,24 +18797,6 @@ class RustLibWire implements BaseWire {
       >('frbgen_skotiq_bridge_cst_new_list_device_type');
   late final _cst_new_list_device_type = _cst_new_list_device_typePtr
       .asFunction<ffi.Pointer<wire_cst_list_device_type> Function(int)>();
-
-  ffi.Pointer<wire_cst_list_equipment_profile> cst_new_list_equipment_profile(
-    int len,
-  ) {
-    return _cst_new_list_equipment_profile(len);
-  }
-
-  late final _cst_new_list_equipment_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_equipment_profile> Function(ffi.Int32)
-        >
-      >('frbgen_skotiq_bridge_cst_new_list_equipment_profile');
-  late final _cst_new_list_equipment_profile =
-      _cst_new_list_equipment_profilePtr
-          .asFunction<
-            ffi.Pointer<wire_cst_list_equipment_profile> Function(int)
-          >();
 
   ffi.Pointer<wire_cst_list_focus_data_point> cst_new_list_focus_data_point(
     int len,
@@ -19588,7 +19455,7 @@ final class wire_cst_mount_guard_settings extends ffi.Struct {
   external double solve_mismatch_degrees;
 }
 
-final class wire_cst_plate_solver_config_payload extends ffi.Struct {
+final class wire_cst_plate_solver_preference extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> astap_path;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> astrometry_path;
@@ -19766,42 +19633,6 @@ final class wire_cst_fits_write_header extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
 }
 
-final class wire_cst_equipment_profile extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_wheel_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guider_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guide_camera_id;
-
-  external ffi.Pointer<ffi.Double> guide_focal_length_mm;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> weather_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> safety_monitor_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
-
-  @ffi.Double()
-  external double telescope_focal_length;
-
-  @ffi.Double()
-  external double telescope_aperture;
-}
-
 final class wire_cst_list_prim_u_8_loose extends ffi.Struct {
   external ffi.Pointer<ffi.Uint8> ptr;
 
@@ -19936,6 +19767,42 @@ final class wire_cst_list_record_string_map_string_f_64_none
 
   @ffi.Int32()
   external int len;
+}
+
+final class wire_cst_equipment_profile extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_wheel_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guider_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guide_camera_id;
+
+  external ffi.Pointer<ffi.Double> guide_focal_length_mm;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> weather_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> safety_monitor_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
+
+  @ffi.Double()
+  external double telescope_focal_length;
+
+  @ffi.Double()
+  external double telescope_aperture;
 }
 
 final class wire_cst_observer_location extends ffi.Struct {
@@ -22494,13 +22361,6 @@ final class wire_cst_list_device_info extends ffi.Struct {
 
 final class wire_cst_list_device_type extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> ptr;
-
-  @ffi.Int32()
-  external int len;
-}
-
-final class wire_cst_list_equipment_profile extends ffi.Struct {
-  external ffi.Pointer<wire_cst_equipment_profile> ptr;
 
   @ffi.Int32()
   external int len;

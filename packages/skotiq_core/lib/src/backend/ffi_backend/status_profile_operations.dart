@@ -142,36 +142,33 @@ mixin _FfiStatusProfileOperations on _FfiBackendBase {
     }
   }
 
-  @override
-  Future<List<EquipmentProfile>> getProfiles() async {
-    final bridgeProfiles = await _native(
-      'apiGetProfiles',
-      () => bridge.apiGetProfiles(),
-    );
-    return bridgeProfiles.map(_fromBridgeProfile).toList();
-  }
+  // The profile list lives in this host's database; the native side keeps
+  // only the active profile.
+  static Never _profileListRefused(String operation) => throw UnsupportedError(
+    '$operation: equipment profiles live in the database on this host',
+  );
 
   @override
-  Future<void> saveProfile(EquipmentProfile profile) async {
-    await _native(
-      'apiSaveProfile',
-      () => bridge.apiSaveProfile(profile: _toBridgeProfile(profile)),
-    );
-  }
+  Future<List<EquipmentProfile>> getProfiles() async =>
+      _profileListRefused('getProfiles');
 
   @override
-  Future<void> deleteProfile(String profileId) async {
-    await _native(
-      'apiDeleteProfile',
-      () => bridge.apiDeleteProfile(profileId: profileId),
-    );
-  }
+  Future<void> saveProfile(EquipmentProfile profile) async =>
+      _profileListRefused('saveProfile');
 
   @override
-  Future<void> loadProfile(String profileId) async {
+  Future<void> deleteProfile(String profileId) async =>
+      _profileListRefused('deleteProfile');
+
+  @override
+  Future<void> loadProfile(String profileId) async =>
+      _profileListRefused('loadProfile');
+
+  @override
+  Future<void> setActiveProfile(EquipmentProfile profile) async {
     await _native(
-      'apiLoadProfile',
-      () => bridge.apiLoadProfile(profileId: profileId),
+      'apiSetActiveProfile',
+      () => bridge.apiSetActiveProfile(profile: _toBridgeProfile(profile)),
     );
   }
 

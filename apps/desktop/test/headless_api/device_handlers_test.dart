@@ -195,9 +195,8 @@ void main() {
   //   1. Every handler calls `_logInfo()`, which reads
   //      `loggingServiceProvider`. The production provider kicks off
   //      `unawaited(LoggingService.ensureInitialized())`, which invokes
-  //      `getApplicationSupportDirectory()` (platform channel) and
-  //      `bridge_api.apiInitWithLogging` (FFI cdylib). Both fail in a unit
-  //      test. The async failure surfaces as an unhandled-error and the
+  //      `getApplicationSupportDirectory()` (platform channel). That fails in
+  //      a unit test. The async failure surfaces as an unhandled-error and the
   //      test runner attributes it to whichever test happens to still be
   //      in scope, producing a flaky `+N -1`.
   //   2. `handleFilterWheelGetPosition` reads `filterWheelStateProvider`,
@@ -227,8 +226,6 @@ void main() {
       );
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => loggerTempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () => null,
       );
       await logger.ensureInitialized();

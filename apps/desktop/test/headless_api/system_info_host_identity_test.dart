@@ -19,8 +19,6 @@ void main() {
     final tempDir = await Directory.systemTemp.createTemp('sk_info_test_');
     final logger = LoggingService(
       applicationSupportDirectoryProvider: () async => tempDir,
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     await logger.ensureInitialized();

@@ -227,8 +227,7 @@ void main() {
         when(
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-        when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-        when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+        when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
         final container = ProviderContainer(
           overrides: [
             databaseProvider.overrideWithValue(db),
@@ -266,11 +265,10 @@ void main() {
         );
 
         final saved = verify(
-          () => backend.saveProfile(captureAny()),
+          () => backend.setActiveProfile(captureAny()),
         ).captured.cast<remote_profile.EquipmentProfile>();
         expect(saved.map((p) => p.id), ['$id']);
         expect(saved.single.telescopeFocalLength, 1016);
-        verify(() => backend.loadProfile('$id')).called(1);
       });
     }
   });

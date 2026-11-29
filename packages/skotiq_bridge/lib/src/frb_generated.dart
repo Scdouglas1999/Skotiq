@@ -76,6 +76,7 @@ import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
 import 'guider.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'solver/preference.dart';
 import 'state.dart';
 import 'storage.dart';
 
@@ -132,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -2078838768;
+  int get rustContentHash => -807668480;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -398,8 +399,6 @@ abstract class RustLibApi extends BaseApi {
     required bool saveOriginal,
   });
 
-  void crateApiStorageApiDeleteProfile({required String profileId});
-
   int crateApiDepthlockApiDepthlockCheckMeasurement({
     required ApiDepthMeasurement measurement,
   });
@@ -643,8 +642,6 @@ abstract class RustLibApi extends BaseApi {
     required String deviceId,
   });
 
-  List<EquipmentProfile> crateApiStorageApiGetProfiles();
-
   QhyDiscoveryStatus crateApiDiagnosticsApiGetQhyDiscoveryStatus();
 
   Future<RotatorStatus> crateApiDevicesRotatorApiGetRotatorStatus({
@@ -710,11 +707,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiGuidingApiGuiderStop();
 
-  void crateApiInitApiInit();
-
   void crateApiInitApiInitHost({required HostPaths paths});
-
-  void crateApiInitApiInitWithLogging({String? logDirectory});
 
   Future<String> crateApiPostSessionEntrypointsApiIntegrateSession({
     required String argsJson,
@@ -723,8 +716,6 @@ abstract class RustLibApi extends BaseApi {
   bool crateApiDiagnosticsApiIsQhyDiscoveryEnabled();
 
   Future<void> crateApiPhd2ApiLaunchPhd2();
-
-  Future<void> crateApiStorageApiLoadProfile({required String profileId});
 
   Future<String> crateApiPostSessionEntrypointsApiMasterAccumulate({
     required String argsJson,
@@ -856,10 +847,10 @@ abstract class RustLibApi extends BaseApi {
 
   PlateSolverDetection crateApiPlateSolveApiPlatesolveDetect();
 
-  PlateSolverConfigPayload crateApiPlateSolveApiPlatesolveGetConfig();
+  PlateSolverPreference crateApiPlateSolveApiPlatesolveGetConfig();
 
   void crateApiPlateSolveApiPlatesolveSetConfig({
-    required PlateSolverConfigPayload config,
+    required PlateSolverPreference config,
   });
 
   Future<PlateSolverInfo> crateApiPlateSolveApiPlatesolveVerify({
@@ -956,8 +947,6 @@ abstract class RustLibApi extends BaseApi {
     required int height,
     required List<int> data,
   });
-
-  void crateApiStorageApiSaveProfile({required EquipmentProfile profile});
 
   Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
     required String filePath,
@@ -1124,6 +1113,10 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateWeatherVerdict({
     bool? unsafeOverride,
     required bool advisory,
+  });
+
+  Future<void> crateApiStorageApiSetActiveProfile({
+    required EquipmentProfile profile,
   });
 
   void crateApiStorageApiSetLocation({ObserverLocation? location});
@@ -3175,31 +3168,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiStorageApiDeleteProfile({required String profileId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_String(profileId);
-          return wire.wire__crate__api__storage__api_delete_profile(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiDeleteProfileConstMeta,
-        argValues: [profileId],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiDeleteProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_delete_profile",
-        argNames: ["profileId"],
-      );
-
-  @override
   int crateApiDepthlockApiDepthlockCheckMeasurement({
     required ApiDepthMeasurement measurement,
   }) {
@@ -5085,27 +5053,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  List<EquipmentProfile> crateApiStorageApiGetProfiles() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          return wire.wire__crate__api__storage__api_get_profiles();
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_list_equipment_profile,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiGetProfilesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiGetProfilesConstMeta =>
-      const TaskConstMeta(debugName: "api_get_profiles", argNames: []);
-
-  @override
   QhyDiscoveryStatus crateApiDiagnosticsApiGetQhyDiscoveryStatus() {
     return handler.executeSync(
       SyncTask(
@@ -5651,27 +5598,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_guider_stop", argNames: []);
 
   @override
-  void crateApiInitApiInit() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          return wire.wire__crate__api__init__api_init();
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiInitApiInitConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiInitApiInitConstMeta =>
-      const TaskConstMeta(debugName: "api_init", argNames: []);
-
-  @override
   void crateApiInitApiInitHost({required HostPaths paths}) {
     return handler.executeSync(
       SyncTask(
@@ -5692,31 +5618,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiInitApiInitHostConstMeta =>
       const TaskConstMeta(debugName: "api_init_host", argNames: ["paths"]);
-
-  @override
-  void crateApiInitApiInitWithLogging({String? logDirectory}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_opt_String(logDirectory);
-          return wire.wire__crate__api__init__api_init_with_logging(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiInitApiInitWithLoggingConstMeta,
-        argValues: [logDirectory],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiInitApiInitWithLoggingConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_init_with_logging",
-        argNames: ["logDirectory"],
-      );
 
   @override
   Future<String> crateApiPostSessionEntrypointsApiIntegrateSession({
@@ -5795,31 +5696,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPhd2ApiLaunchPhd2ConstMeta =>
       const TaskConstMeta(debugName: "api_launch_phd2", argNames: []);
-
-  @override
-  Future<void> crateApiStorageApiLoadProfile({required String profileId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(profileId);
-          return wire.wire__crate__api__storage__api_load_profile(port_, arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiLoadProfileConstMeta,
-        argValues: [profileId],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiLoadProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_load_profile",
-        argNames: ["profileId"],
-      );
 
   @override
   Future<String> crateApiPostSessionEntrypointsApiMasterAccumulate({
@@ -6801,7 +6677,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_platesolve_detect", argNames: []);
 
   @override
-  PlateSolverConfigPayload crateApiPlateSolveApiPlatesolveGetConfig() {
+  PlateSolverPreference crateApiPlateSolveApiPlatesolveGetConfig() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -6809,7 +6685,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               .wire__crate__api__plate_solve__api_platesolve_get_config();
         },
         codec: DcoCodec(
-          decodeSuccessData: dco_decode_plate_solver_config_payload,
+          decodeSuccessData: dco_decode_plate_solver_preference,
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPlateSolveApiPlatesolveGetConfigConstMeta,
@@ -6824,12 +6700,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   void crateApiPlateSolveApiPlatesolveSetConfig({
-    required PlateSolverConfigPayload config,
+    required PlateSolverPreference config,
   }) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
-          var arg0 = cst_encode_box_autoadd_plate_solver_config_payload(config);
+          var arg0 = cst_encode_box_autoadd_plate_solver_preference(config);
           return wire.wire__crate__api__plate_solve__api_platesolve_set_config(
             arg0,
           );
@@ -7506,28 +7382,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "api_save_png_file",
         argNames: ["filePath", "width", "height", "data"],
       );
-
-  @override
-  void crateApiStorageApiSaveProfile({required EquipmentProfile profile}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_box_autoadd_equipment_profile(profile);
-          return wire.wire__crate__api__storage__api_save_profile(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiSaveProfileConstMeta,
-        argValues: [profile],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiSaveProfileConstMeta =>
-      const TaskConstMeta(debugName: "api_save_profile", argNames: ["profile"]);
 
   @override
   Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
@@ -8943,6 +8797,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_sequencer_update_weather_verdict",
         argNames: ["unsafeOverride", "advisory"],
+      );
+
+  @override
+  Future<void> crateApiStorageApiSetActiveProfile({
+    required EquipmentProfile profile,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_box_autoadd_equipment_profile(profile);
+          return wire.wire__crate__api__storage__api_set_active_profile(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiStorageApiSetActiveProfileConstMeta,
+        argValues: [profile],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiSetActiveProfileConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_set_active_profile",
+        argNames: ["profile"],
       );
 
   @override
@@ -11878,11 +11762,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload dco_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference dco_decode_box_autoadd_plate_solver_preference(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_plate_solver_config_payload(raw);
+    return dco_decode_plate_solver_preference(raw);
   }
 
   @protected
@@ -13358,12 +13242,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<EquipmentProfile> dco_decode_list_equipment_profile(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_equipment_profile).toList();
-  }
-
-  @protected
   List<FocusDataPoint> dco_decode_list_focus_data_point(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_focus_data_point).toList();
@@ -14037,20 +13915,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload dco_decode_plate_solver_config_payload(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return PlateSolverConfigPayload(
-      astapPath: dco_decode_String(arr[0]),
-      astrometryPath: dco_decode_String(arr[1]),
-      catalogPath: dco_decode_String(arr[2]),
-      solverChoice: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
   PlateSolverDetection dco_decode_plate_solver_detection(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -14075,6 +13939,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       path: dco_decode_String(arr[0]),
       flavour: dco_decode_String(arr[1]),
       versionLine: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PlateSolverPreference(
+      astapPath: dco_decode_String(arr[0]),
+      astrometryPath: dco_decode_String(arr[1]),
+      catalogPath: dco_decode_String(arr[2]),
+      solverChoice: dco_decode_String(arr[3]),
     );
   }
 
@@ -16552,11 +16430,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload sse_decode_box_autoadd_plate_solver_config_payload(
+  PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_plate_solver_config_payload(deserializer));
+    return (sse_decode_plate_solver_preference(deserializer));
   }
 
   @protected
@@ -18550,20 +18428,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<EquipmentProfile> sse_decode_list_equipment_profile(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <EquipmentProfile>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_equipment_profile(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
   List<FocusDataPoint> sse_decode_list_focus_data_point(
     SseDeserializer deserializer,
   ) {
@@ -19632,23 +19496,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlateSolverConfigPayload sse_decode_plate_solver_config_payload(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_astapPath = sse_decode_String(deserializer);
-    var var_astrometryPath = sse_decode_String(deserializer);
-    var var_catalogPath = sse_decode_String(deserializer);
-    var var_solverChoice = sse_decode_String(deserializer);
-    return PlateSolverConfigPayload(
-      astapPath: var_astapPath,
-      astrometryPath: var_astrometryPath,
-      catalogPath: var_catalogPath,
-      solverChoice: var_solverChoice,
-    );
-  }
-
-  @protected
   PlateSolverDetection sse_decode_plate_solver_detection(
     SseDeserializer deserializer,
   ) {
@@ -19679,6 +19526,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       path: var_path,
       flavour: var_flavour,
       versionLine: var_versionLine,
+    );
+  }
+
+  @protected
+  PlateSolverPreference sse_decode_plate_solver_preference(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_astapPath = sse_decode_String(deserializer);
+    var var_astrometryPath = sse_decode_String(deserializer);
+    var var_catalogPath = sse_decode_String(deserializer);
+    var var_solverChoice = sse_decode_String(deserializer);
+    return PlateSolverPreference(
+      astapPath: var_astapPath,
+      astrometryPath: var_astrometryPath,
+      catalogPath: var_catalogPath,
+      solverChoice: var_solverChoice,
     );
   }
 
@@ -22562,12 +22426,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
+  void sse_encode_box_autoadd_plate_solver_preference(
+    PlateSolverPreference self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_plate_solver_config_payload(self, serializer);
+    sse_encode_plate_solver_preference(self, serializer);
   }
 
   @protected
@@ -24183,18 +24047,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_equipment_profile(
-    List<EquipmentProfile> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_equipment_profile(item, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_list_focus_data_point(
     List<FocusDataPoint> self,
     SseSerializer serializer,
@@ -25133,18 +24985,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_plate_solver_config_payload(
-    PlateSolverConfigPayload self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.astapPath, serializer);
-    sse_encode_String(self.astrometryPath, serializer);
-    sse_encode_String(self.catalogPath, serializer);
-    sse_encode_String(self.solverChoice, serializer);
-  }
-
-  @protected
   void sse_encode_plate_solver_detection(
     PlateSolverDetection self,
     SseSerializer serializer,
@@ -25166,6 +25006,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.path, serializer);
     sse_encode_String(self.flavour, serializer);
     sse_encode_String(self.versionLine, serializer);
+  }
+
+  @protected
+  void sse_encode_plate_solver_preference(
+    PlateSolverPreference self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.astapPath, serializer);
+    sse_encode_String(self.astrometryPath, serializer);
+    sse_encode_String(self.catalogPath, serializer);
+    sse_encode_String(self.solverChoice, serializer);
   }
 
   @protected

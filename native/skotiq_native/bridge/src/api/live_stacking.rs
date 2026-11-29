@@ -487,10 +487,9 @@ fn ingest(image: ImageData, color: Option<ColorIngest>) -> Result<ImageData, Sko
     }
 }
 
-/// Register the live-stack F32 image & cache-identity callbacks into
-/// `skotiq_processing::darkroom` once so Darkroom renders live stacks directly
-/// from memory with zero disk I/O and zero-copy slider cache hits.
-pub(crate) fn ensure_darkroom_live_stack_resolver() {
+/// Let Darkroom render a live stack from memory: its pixels and the identity
+/// its render cache keys on.
+pub(crate) fn register_darkroom_live_stack_resolver() {
     skotiq_processing::darkroom::register_live_stack_resolver(
         live_stack_identity,
         live_stack_op_image,
@@ -508,7 +507,6 @@ fn install_slot(
     source_label: String,
     exposure_secs: Option<f64>,
 ) -> ApiLiveStackingStats {
-    ensure_darkroom_live_stack_resolver();
     let stats = stats_api_from_stacker(&stacker);
     let telemetry = stacker.last_frame_telemetry().cloned().unwrap_or_default();
     let seq_idx = stats.total_frames_attempted;

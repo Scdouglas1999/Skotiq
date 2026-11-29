@@ -9,7 +9,7 @@ const MAX_FAILURES: usize = 8;
 const MAX_BYTES: u64 = 256 * 1024 * 1024;
 
 pub(super) async fn retain_failed_solve(source: PathBuf, metadata: Value) {
-    let Some(logs) = crate::get_log_directory() else {
+    let Some(logs) = crate::logging::log_directory() else {
         tracing::warn!("Failed solve image cannot be retained: log directory is unavailable");
         return;
     };

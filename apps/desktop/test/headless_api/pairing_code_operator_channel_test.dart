@@ -35,8 +35,6 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('sk_pair_code_test_');
       logger = LoggingService(
         applicationSupportDirectoryProvider: () async => tempDir,
-        nativeInitWithLogging: ({logDirectory}) {},
-        nativeInit: () {},
         currentLogFileProvider: () =>
             '${tempDir.path}${Platform.pathSeparator}logs'
             '${Platform.pathSeparator}skotiq.log',

@@ -36,6 +36,9 @@ class _UnreadableOnceSettings extends AppSettingsNotifier {
   }
 }
 
+Matcher _withId(Object id) =>
+    isA<EquipmentProfile>().having((p) => p.id, 'id', id.toString());
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
@@ -78,8 +81,9 @@ void main() {
       db = SkotiqDatabase.forTesting(NativeDatabase.memory());
       secrets = SecretsStore(InMemorySecureKeyValueStore());
       profileBackend = _MockProfileSettingsBackend();
-      when(() => profileBackend.saveProfile(any())).thenAnswer((_) async {});
-      when(() => profileBackend.loadProfile(any())).thenAnswer((_) async {});
+      when(
+        () => profileBackend.setActiveProfile(any()),
+      ).thenAnswer((_) async {});
       when(
         () => profileBackend.getLocation(),
       ).thenAnswer((_) async => canonicalSite);
@@ -161,7 +165,7 @@ void main() {
           EquipmentProfilesCompanion.insert(name: 'B'),
         );
         when(
-          () => profileBackend.loadProfile(idB.toString()),
+          () => profileBackend.setActiveProfile(any(that: _withId(idB))),
         ).thenThrow(StateError('native executor unavailable'));
 
         final response = await translateHandlerErrors(
@@ -809,7 +813,9 @@ void main() {
         'profile': const EquipmentProfile(id: '', name: 'Rig A').toJson(),
       });
       final idA = idOf(await first.readAsString());
-      verify(() => profileBackend.loadProfile(idA)).called(1);
+      verify(
+        () => profileBackend.setActiveProfile(any(that: _withId(idA))),
+      ).called(1);
 
       // An edit to the active profile goes through as well.
       await save({
@@ -819,14 +825,18 @@ void main() {
           focalLength: 400,
         ).toJson(),
       });
-      verify(() => profileBackend.loadProfile(idA)).called(1);
+      verify(
+        () => profileBackend.setActiveProfile(any(that: _withId(idA))),
+      ).called(1);
 
       // A second, inactive profile leaves the native copy alone.
       final second = await save({
         'profile': const EquipmentProfile(id: '', name: 'Rig B').toJson(),
       });
       final idB = idOf(await second.readAsString());
-      verifyNever(() => profileBackend.loadProfile(idB));
+      verifyNever(
+        () => profileBackend.setActiveProfile(any(that: _withId(idB))),
+      );
     });
 
     group('the observer site and the settings document', () {

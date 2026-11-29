@@ -13,8 +13,6 @@ void main() {
     root = await Directory.systemTemp.createTemp('sk-request-log-');
     service = LoggingService(
       environment: {skotiqDataDirEnv: root.path},
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
       appendRequestLine: append,
     );

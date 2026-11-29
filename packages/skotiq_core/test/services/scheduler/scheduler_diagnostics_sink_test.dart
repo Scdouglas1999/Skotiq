@@ -83,8 +83,6 @@ SchedulerCandidate _candidate() => SchedulerCandidate(
 LoggingService _logger(Directory dir) => LoggingService(
   applicationSupportDirectoryProvider: () async => dir,
   environment: {'SKOTIQ_DATA_DIR': dir.path},
-  nativeInitWithLogging: ({String? logDirectory}) {},
-  nativeInit: () {},
   currentLogFileProvider: () => null,
 );
 

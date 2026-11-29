@@ -31,11 +31,7 @@ void main() {
       channel = PushDeliveryChannel.none;
       handlers = PushHandlers(
         ensurePairingService: () => pairingService,
-        logger: LoggingService(
-          nativeInitWithLogging: ({logDirectory}) {},
-          nativeInit: () {},
-          currentLogFileProvider: () => null,
-        ),
+        logger: LoggingService(currentLogFileProvider: () => null),
         deliveryChannel: () => channel,
       );
     });

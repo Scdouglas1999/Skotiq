@@ -644,8 +644,6 @@ void main() {
     final logging = LoggingService(
       applicationSupportDirectoryProvider: () async => dataRoot,
       environment: {skotiqDataDirEnv: dataRoot.path},
-      nativeInitWithLogging: ({logDirectory}) {},
-      nativeInit: () {},
       currentLogFileProvider: () => null,
     );
     await logging.initialize();

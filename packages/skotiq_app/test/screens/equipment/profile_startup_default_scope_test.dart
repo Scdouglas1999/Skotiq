@@ -25,12 +25,10 @@ import '../../harness/provider_teardown.dart';
 /// moved) rather than on an incidental failure.
 class _NoopProfileSettingsBackend implements ProfileSettingsBackend {
   @override
-  Future<void> loadProfile(String id) async {}
+  Future<void> setActiveProfile(
+      remote_profile.EquipmentProfile profile) async {}
 
-  @override
-  Future<void> saveProfile(remote_profile.EquipmentProfile profile) async {}
-
-  // Only loadProfile/saveProfile are on the activation path; anything else
+  // Only setActiveProfile is on the activation path; anything else
   // reaching this fake is a signal the test drifted, so let it throw.
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

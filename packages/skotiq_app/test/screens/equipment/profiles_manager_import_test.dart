@@ -25,10 +25,7 @@ class _SwappableBackendNotifier extends BackendNotifier {
 
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> loadProfile(String id) async {}
-
-  @override
-  Future<void> saveProfile(EquipmentProfile profile) async {}
+  Future<void> setActiveProfile(EquipmentProfile profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

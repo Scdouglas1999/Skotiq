@@ -58,6 +58,12 @@ class _SilentLogger extends LoggingService {
   void error(String message, {String? source, Map<String, Object?>? fields}) {}
 }
 
+Matcher _withId(int id) => isA<remote_profile.EquipmentProfile>().having(
+  (p) => p.id,
+  'id',
+  id.toString(),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -87,8 +93,7 @@ void main() {
           when(
             () => backend.eventStream,
           ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-          when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-          when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+          when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
           final container = ProviderContainer(
             overrides: [
               databaseProvider.overrideWithValue(db),
@@ -121,13 +126,14 @@ void main() {
           expect((await dao.getProfileById(id))!.focalLength, 1000);
           if (active) {
             final saved =
-                verify(() => backend.saveProfile(captureAny())).captured.single
+                verify(
+                      () => backend.setActiveProfile(captureAny()),
+                    ).captured.single
                     as remote_profile.EquipmentProfile;
             expect(saved.focalLength, 1000);
-            verify(() => backend.loadProfile(id.toString())).called(1);
+            expect(saved.id, id.toString());
           } else {
-            verifyNever(() => backend.saveProfile(any()));
-            verifyNever(() => backend.loadProfile(any()));
+            verifyNever(() => backend.setActiveProfile(any()));
             expect((await dao.getActiveProfile())!.id, isNot(id));
           }
         },
@@ -136,13 +142,12 @@ void main() {
   }
 
   test('local setActiveProfile write-throughs the new active row to the native '
-      'backend (save + load) before SQLite flips', () async {
+      'backend before SQLite flips', () async {
     final backend = _MockFfiBackend();
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+    when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
 
     final container = ProviderContainer(
       overrides: [
@@ -175,16 +180,11 @@ void main() {
     expect((await dao.getProfileById(aId))!.isActive, isFalse);
     expect((await dao.getProfileById(aId))!.isDefault, isTrue);
 
-    // Native executor store received the new active row: save THEN load,
-    // once each, both carrying B's id.
-    final ordered = verifyInOrder([
-      () => backend.saveProfile(captureAny()),
-      () => backend.loadProfile(captureAny()),
-    ]);
+    // The native side received the new active row once, carrying B's id.
     final savedProfile =
-        ordered[0].captured.single as remote_profile.EquipmentProfile;
+        verify(() => backend.setActiveProfile(captureAny())).captured.single
+            as remote_profile.EquipmentProfile;
     expect(savedProfile.id, bId.toString());
-    expect(ordered[1].captured.single, bId.toString());
   });
 
   test(
@@ -194,8 +194,7 @@ void main() {
       when(
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-      when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-      when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+      when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
@@ -316,8 +315,7 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+    when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
 
     final container = ProviderContainer(
       overrides: [
@@ -343,15 +341,12 @@ void main() {
     expect((await dao.getProfileById(bId))!.isActive, isTrue);
     expect((await dao.getProfileById(bId))!.isDefault, isTrue);
 
-    final ordered = verifyInOrder([
-      () => backend.saveProfile(captureAny()),
-      () => backend.loadProfile(captureAny()),
-    ]);
     expect(
-      (ordered[0].captured.single as remote_profile.EquipmentProfile).id,
+      (verify(() => backend.setActiveProfile(captureAny())).captured.single
+              as remote_profile.EquipmentProfile)
+          .id,
       bId.toString(),
     );
-    expect(ordered[1].captured.single, bId.toString());
 
     // Let the notifier rebuild before the next mutation — in real usage a
     // frame elapses between taps, so reading a provider through the notifier's
@@ -366,8 +361,7 @@ void main() {
     expect((await dao.getProfileById(aId))!.isActive, isFalse);
     expect((await dao.getProfileById(bId))!.isActive, isTrue);
 
-    verifyNever(() => backend.saveProfile(any()));
-    verifyNever(() => backend.loadProfile(any()));
+    verifyNever(() => backend.setActiveProfile(any()));
   });
 
   test(
@@ -378,7 +372,7 @@ void main() {
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
       when(
-        () => backend.saveProfile(any()),
+        () => backend.setActiveProfile(any()),
       ).thenThrow(Exception('native store unavailable'));
       final container = ProviderContainer(
         overrides: [
@@ -416,7 +410,7 @@ void main() {
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(
-      () => backend.saveProfile(any()),
+      () => backend.setActiveProfile(any()),
     ).thenThrow(Exception('native store unavailable'));
     final container = ProviderContainer(
       overrides: [
@@ -479,21 +473,19 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+    when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
     return backend;
   }
 
-  test('strict: native SAVE failure leaves the previous DB active/default '
-      'unchanged and never loads', () async {
+  test('strict: a native refusal leaves the previous DB active/default '
+      'unchanged', () async {
     final backend = _MockFfiBackend();
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(
-      () => backend.saveProfile(any()),
+      () => backend.setActiveProfile(any()),
     ).thenThrow(Exception('native store offline'));
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
 
     final container = strictContainer(backend);
     final dao = container.read(equipmentProfilesDaoProvider);
@@ -512,40 +504,6 @@ void main() {
     );
 
     // SQLite untouched: A still active AND default, B still inactive.
-    expect((await dao.getProfileById(aId))!.isActive, isTrue);
-    expect((await dao.getProfileById(aId))!.isDefault, isTrue);
-    expect((await dao.getProfileById(bId))!.isActive, isFalse);
-    // load was never reached — save failed first.
-    verifyNever(() => backend.loadProfile(any()));
-  });
-
-  test('strict: native LOAD failure leaves the previous DB active/default '
-      'unchanged', () async {
-    final backend = _MockFfiBackend();
-    when(
-      () => backend.eventStream,
-    ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    when(
-      () => backend.loadProfile(any()),
-    ).thenThrow(Exception('native load failed'));
-
-    final container = strictContainer(backend);
-    final dao = container.read(equipmentProfilesDaoProvider);
-    final aId = await dao.createProfile(
-      const EquipmentProfileModel(name: 'A').toCompanion(),
-    );
-    final bId = await dao.createProfile(
-      const EquipmentProfileModel(name: 'B').toCompanion(),
-    );
-
-    await expectLater(
-      container
-          .read(equipmentProfilesProvider.notifier)
-          .setActiveProfileStrict(bId),
-      throwsA(isA<Exception>()),
-    );
-
     expect((await dao.getProfileById(aId))!.isActive, isTrue);
     expect((await dao.getProfileById(aId))!.isDefault, isTrue);
     expect((await dao.getProfileById(bId))!.isActive, isFalse);
@@ -570,8 +528,7 @@ void main() {
     );
 
     // Nothing was written to the native store (so a caller connects nothing)...
-    verifyNever(() => backend.saveProfile(any()));
-    verifyNever(() => backend.loadProfile(any()));
+    verifyNever(() => backend.setActiveProfile(any()));
     // ...and A is still the active/default profile.
     expect((await dao.getProfileById(aId))!.isActive, isTrue);
     expect((await dao.getProfileById(aId))!.isDefault, isTrue);
@@ -593,16 +550,13 @@ void main() {
         .read(equipmentProfilesProvider.notifier)
         .setActiveProfileStrict(bId);
 
-    // Native received the target first, save THEN load, carrying B's id.
-    final ordered = verifyInOrder([
-      () => backend.saveProfile(captureAny()),
-      () => backend.loadProfile(captureAny()),
-    ]);
+    // Native received the target, carrying B's id.
     expect(
-      (ordered[0].captured.single as remote_profile.EquipmentProfile).id,
+      (verify(() => backend.setActiveProfile(captureAny())).captured.single
+              as remote_profile.EquipmentProfile)
+          .id,
       bId.toString(),
     );
-    expect(ordered[1].captured.single, bId.toString());
 
     // DB committed after native: B active, A inactive, A still default.
     expect((await dao.getProfileById(bId))!.isActive, isTrue);
@@ -640,8 +594,8 @@ void main() {
 
     // Native store was driven to the target (B) and then restored to the
     // previous active (A).
-    verify(() => backend.loadProfile(bId.toString())).called(1);
-    verify(() => backend.loadProfile(aId.toString())).called(1);
+    verify(() => backend.setActiveProfile(any(that: _withId(bId)))).called(1);
+    verify(() => backend.setActiveProfile(any(that: _withId(aId)))).called(1);
 
     // SQLite untouched: A is still the committed active/default profile.
     expect((await setupDao.getProfileById(aId))!.isActive, isTrue);
@@ -663,12 +617,11 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.saveProfile(any())).thenAnswer((_) async {});
-    // Target load (B) succeeds; the restore load (A) fails.
-    when(() => backend.loadProfile(any())).thenAnswer((_) async {});
+    when(() => backend.setActiveProfile(any())).thenAnswer((_) async {});
+    // The push of the target (B) succeeds; the restore of A fails.
     when(
-      () => backend.loadProfile(aId.toString()),
-    ).thenThrow(Exception('native restore load failed'));
+      () => backend.setActiveProfile(any(that: _withId(aId))),
+    ).thenThrow(Exception('native restore failed'));
 
     final container = strictContainer(
       backend,

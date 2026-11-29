@@ -7,6 +7,7 @@
 
 mod admission;
 mod ladder;
+pub(crate) mod preference;
 mod scale;
 
 pub(crate) use ladder::{split_solve_budget, SolvePosition};
@@ -101,27 +102,4 @@ fn resolve_solve_scale(
         );
     }
     rig
-}
-
-/// Hand the solver crate the operator's saved solver paths and choice.
-pub(crate) fn apply_solver_preference(pref: &crate::storage::PlateSolverPreference) {
-    fn named(path: &str) -> Option<&str> {
-        Some(path).filter(|p| !p.is_empty())
-    }
-    skotiq_platesolve::set_solver_preference(
-        named(&pref.astap_path),
-        named(&pref.astrometry_path),
-        named(&pref.catalog_path),
-        Some(pref.solver_choice.as_str()),
-    );
-}
-
-/// Make `pref` the operator's solver choice: live at once, then saved.
-/// Live first, so the paths just set are honored this session even if the
-/// storage write fails.
-pub(crate) fn save_solver_preference(
-    pref: &crate::storage::PlateSolverPreference,
-) -> Result<(), String> {
-    apply_solver_preference(pref);
-    crate::state::save_platesolver_preference(pref)
 }

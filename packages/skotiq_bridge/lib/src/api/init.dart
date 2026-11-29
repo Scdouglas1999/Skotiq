@@ -7,24 +7,11 @@ import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Initialize the native bridge with optional file logging
-/// Must be called once at app startup before any other API calls
-///
-/// # Arguments
-/// * `log_directory` - Optional path to store log files. If None, logs only to console.
-void apiInitWithLogging({String? logDirectory}) => RustLib.instance.api
-    .crateApiInitApiInitWithLogging(logDirectory: logDirectory);
-
-/// Start the native side of a host: logging, device manager, hotplug, pass
-/// reports, the profile and settings stores rooted at `paths`, and the
-/// sequencer event bridges.
-/// Called once at app start, before any other API call.
+/// Start the native side of a host: logging, device manager, hotplug, the
+/// processing hooks, the stores rooted at `paths`, and the sequencer event
+/// bridges. Called once at app start, before any other API call.
 void apiInitHost({required HostPaths paths}) =>
     RustLib.instance.api.crateApiInitApiInitHost(paths: paths);
-
-/// Initialize the native bridge and return success (console logging only)
-/// Must be called once at app startup before any other API calls
-void apiInit() => RustLib.instance.api.crateApiInitApiInit();
 
 /// Get the version of the native library
 String apiGetVersion() => RustLib.instance.api.crateApiInitApiGetVersion();
