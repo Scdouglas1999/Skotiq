@@ -229,11 +229,7 @@ const _rustCrates = <String, Set<String>>{
   // codecs. Below imaging and the drivers, so a driver decodes what its camera
   // sends without the processing code.
   'skotiq_frame_codec': {'skotiq_frame'},
-  'skotiq_imaging': {
-    'skotiq_astro_math',
-    'skotiq_frame',
-    'skotiq_frame_codec',
-  },
+  'skotiq_imaging': {'skotiq_astro_math', 'skotiq_frame', 'skotiq_frame_codec'},
   // Runs a program to its exit status in a host whose runtime collects
   // every child process.
   'skotiq_process': {},
