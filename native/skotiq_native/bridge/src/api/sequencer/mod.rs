@@ -3,7 +3,6 @@ use skotiq_sequencer::SequenceProgress;
 pub mod event_bridge;
 pub mod event_translation;
 pub mod lifecycle;
-pub mod mosaic;
 pub mod runtime_config;
 
 /// Sequencer state for Flutter

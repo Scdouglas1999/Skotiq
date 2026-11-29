@@ -2842,17 +2842,17 @@ typedef struct wire_cst_weather_conditions {
 void frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_analyze_night(int64_t port_,
                                                                                  struct wire_cst_list_prim_u_8_strict *args_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_apply_stretch(int64_t port_,
-                                                                       struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                       struct wire_cst_stretch_params_api *params);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch(int64_t port_,
+                                                                                struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                struct wire_cst_stretch_params_api *params);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_color_image(uint32_t width,
-                                                                                                  uint32_t height,
-                                                                                                  struct wire_cst_list_prim_u_16_loose *data);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image(uint32_t width,
+                                                                                                           uint32_t height,
+                                                                                                           struct wire_cst_list_prim_u_16_loose *data);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_image(uint32_t width,
-                                                                                            uint32_t height,
-                                                                                            struct wire_cst_list_prim_u_16_loose *data);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_image(uint32_t width,
+                                                                                                     uint32_t height,
+                                                                                                     struct wire_cst_list_prim_u_16_loose *data);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_auto_stretch_preview_async(int64_t port_,
                                                                                           uint32_t width,
@@ -2861,9 +2861,9 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_auto_stretch_prev
                                                                                           struct wire_cst_list_prim_u_16_loose *data,
                                                                                           uint32_t max_dimension);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_deactivate(void);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate(void);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_get_active(void);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_get_active(void);
 
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_build_calibration_master(int64_t port_,
                                                                                                     struct wire_cst_list_prim_u_8_strict *args_json);
@@ -2883,30 +2883,30 @@ void frbgen_skotiq_bridge_wire__crate__api__guiding__api_builtin_guider_set_conf
                                                                                    double min_pulse_ms,
                                                                                    double max_pulse_ms);
 
-WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_calculate_altitude(double ra_hours,
-                                                                                                      double dec_degrees,
-                                                                                                      double latitude,
-                                                                                                      double longitude,
-                                                                                                      int64_t time_unix_millis);
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__astronomy__api_calculate_altitude(double ra_hours,
+                                                                                              double dec_degrees,
+                                                                                              double latitude,
+                                                                                              double longitude,
+                                                                                              int64_t time_unix_millis);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_calculate_auto_stretch(int64_t port_,
-                                                                                struct wire_cst_list_prim_u_8_strict *file_path);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch(int64_t port_,
+                                                                                         struct wire_cst_list_prim_u_8_strict *file_path);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrate_image_file(int64_t port_,
-                                                                              struct wire_cst_list_prim_u_8_strict *light_path,
-                                                                              struct wire_cst_list_prim_u_8_strict *dark_path,
-                                                                              struct wire_cst_list_prim_u_8_strict *flat_path,
-                                                                              struct wire_cst_list_prim_u_8_strict *bias_path,
-                                                                              struct wire_cst_list_prim_u_8_strict *output_path);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrate_image_file(int64_t port_,
+                                                                                           struct wire_cst_list_prim_u_8_strict *light_path,
+                                                                                           struct wire_cst_list_prim_u_8_strict *dark_path,
+                                                                                           struct wire_cst_list_prim_u_8_strict *flat_path,
+                                                                                           struct wire_cst_list_prim_u_8_strict *bias_path,
+                                                                                           struct wire_cst_list_prim_u_8_strict *output_path);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrated_light_pixels(int64_t port_,
-                                                                                 struct wire_cst_list_prim_u_8_strict *light_path,
-                                                                                 struct wire_cst_list_prim_u_8_strict *dark_path,
-                                                                                 struct wire_cst_list_prim_u_8_strict *flat_path,
-                                                                                 struct wire_cst_list_prim_u_8_strict *bias_path);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrated_light_pixels(int64_t port_,
+                                                                                              struct wire_cst_list_prim_u_8_strict *light_path,
+                                                                                              struct wire_cst_list_prim_u_8_strict *dark_path,
+                                                                                              struct wire_cst_list_prim_u_8_strict *flat_path,
+                                                                                              struct wire_cst_list_prim_u_8_strict *bias_path);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_cancel_exposure(int64_t port_,
-                                                                                struct wire_cst_list_prim_u_8_strict *device_id);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_cancel_exposure(int64_t port_,
+                                                                                          struct wire_cst_list_prim_u_8_strict *device_id);
 
 void frbgen_skotiq_bridge_wire__crate__api__devices__camera__api_camera_capture_preview(int64_t port_,
                                                                                         struct wire_cst_list_prim_u_8_strict *device_id);
@@ -2920,53 +2920,53 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__camera__api_camera_retrieve
                                                                                                   struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                                   struct wire_cst_list_prim_u_8_strict *location);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_start_exposure_configured(int64_t port_,
-                                                                                          struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                                          double duration_secs,
-                                                                                          int32_t *gain,
-                                                                                          int32_t *offset,
-                                                                                          int32_t bin_x,
-                                                                                          int32_t bin_y,
-                                                                                          uint32_t *start_x,
-                                                                                          uint32_t *start_y,
-                                                                                          uint32_t *width,
-                                                                                          uint32_t *height,
-                                                                                          struct wire_cst_list_prim_u_8_strict *frame_type);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(int64_t port_,
+                                                                                                    struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                                    double duration_secs,
+                                                                                                    int32_t *gain,
+                                                                                                    int32_t *offset,
+                                                                                                    int32_t bin_x,
+                                                                                                    int32_t bin_y,
+                                                                                                    uint32_t *start_x,
+                                                                                                    uint32_t *start_y,
+                                                                                                    uint32_t *width,
+                                                                                                    uint32_t *height,
+                                                                                                    struct wire_cst_list_prim_u_8_strict *frame_type);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__devices__camera__api_camera_state_frame_defaults(struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                                              int32_t *gain,
                                                                                                              int32_t *offset,
                                                                                                              struct wire_cst_list_prim_u_8_strict *readout_mode);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_autofocus(int64_t port_);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_cancel_autofocus(int64_t port_);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__centering__api_cancel_centering(void);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_focuser_backlash_calibration(int64_t port_);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration(int64_t port_);
 
 void frbgen_skotiq_bridge_wire__crate__api__centering__api_center_on_target(int64_t port_,
                                                                             struct wire_cst_api_centering_request *request,
                                                                             struct wire_cst_list_prim_u_8_strict *sink);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_clear_device_image(int64_t port_,
-                                                                            struct wire_cst_list_prim_u_8_strict *device_id);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image(int64_t port_,
+                                                                                      struct wire_cst_list_prim_u_8_strict *device_id);
 
 void frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_color_calibrate(int64_t port_,
                                                                                    struct wire_cst_list_prim_u_8_strict *args_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_fits_quality_maps(int64_t port_,
-                                                                                   struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                                   uint32_t grid_rows,
-                                                                                   uint32_t grid_cols,
-                                                                                   uint32_t low_clip_adu,
-                                                                                   uint32_t high_clip_adu);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_fits_quality_maps(int64_t port_,
+                                                                                            struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                            uint32_t grid_rows,
+                                                                                            uint32_t grid_cols,
+                                                                                            uint32_t low_clip_adu,
+                                                                                            uint32_t high_clip_adu);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_last_capture_quality_maps(int64_t port_,
-                                                                                           struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                                           uint32_t grid_rows,
-                                                                                           uint32_t grid_cols,
-                                                                                           uint32_t low_clip_adu,
-                                                                                           uint32_t high_clip_adu);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps(int64_t port_,
+                                                                                                    struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                                    uint32_t grid_rows,
+                                                                                                    uint32_t grid_cols,
+                                                                                                    uint32_t low_clip_adu,
+                                                                                                    uint32_t high_clip_adu);
 
 void frbgen_skotiq_bridge_wire__crate__api__connection__api_connect_device(int64_t port_,
                                                                            int32_t device_type,
@@ -3096,9 +3096,9 @@ void frbgen_skotiq_bridge_wire__crate__api__depthlock__api_depthlock_suggest_flo
                                                                                    double scale_arcsec,
                                                                                    double *pixel_scale_arcsec);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_detect_stars_in_file(int64_t port_,
-                                                                              struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                              struct wire_cst_star_detection_config_api *config);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_detect_stars_in_file(int64_t port_,
+                                                                                     struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                     struct wire_cst_star_detection_config_api *config);
 
 void frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_detect_stars_photometry(int64_t port_,
                                                                                            struct wire_cst_list_prim_u_8_strict *args_json);
@@ -3184,9 +3184,9 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__focuser__api_focuser_move_t
                                                                                   struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                   int32_t position);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_generate_fits_thumbnail(int64_t port_,
-                                                                                 struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                                 uint32_t max_size);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail(int64_t port_,
+                                                                                            struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                            uint32_t max_size);
 
 void frbgen_skotiq_bridge_wire__crate__api__storage__api_get_active_profile(int64_t port_);
 
@@ -3227,11 +3227,11 @@ void frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_get_focuser_capabil
 void frbgen_skotiq_bridge_wire__crate__api__devices__focuser__api_get_focuser_status(int64_t port_,
                                                                                      struct wire_cst_list_prim_u_8_strict *device_id);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_image(int64_t port_,
-                                                                        struct wire_cst_list_prim_u_8_strict *device_id);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_image(int64_t port_,
+                                                                                  struct wire_cst_list_prim_u_8_strict *device_id);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_raw_image_data(int64_t port_,
-                                                                                 struct wire_cst_list_prim_u_8_strict *device_id);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_raw_image_data(int64_t port_,
+                                                                                           struct wire_cst_list_prim_u_8_strict *device_id);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__storage__api_get_location(void);
 
@@ -3251,9 +3251,9 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__rotator__api_get_rotator_st
 void frbgen_skotiq_bridge_wire__crate__api__devices__environment__api_get_safety_monitor_status(int64_t port_,
                                                                                                 struct wire_cst_list_prim_u_8_strict *device_id);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_star_crops_from_last_image(int64_t port_,
-                                                                                        struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                                        uint32_t max_crops);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_get_star_crops_from_last_image(int64_t port_,
+                                                                                               struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                               uint32_t max_crops);
 
 void frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_get_switch_capabilities(int64_t port_,
                                                                                      struct wire_cst_list_prim_u_8_strict *device_id);
@@ -3415,9 +3415,9 @@ void frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_algo_param(int64_
 void frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_exposure(int64_t port_,
                                                                         uint32_t exposure_ms);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_plan_focuser_backlash_calibration(int64_t port_,
-                                                                                           struct wire_cst_list_prim_u_8_strict *config_json,
-                                                                                           int32_t center_position);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(int64_t port_,
+                                                                                                             struct wire_cst_list_prim_u_8_strict *config_json,
+                                                                                                             int32_t center_position);
 
 void frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_plate_solve_blind(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *file_path,
@@ -3449,17 +3449,17 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__target_scoring__api_
                                                                                                        struct wire_cst_api_scoring_weights *weights,
                                                                                                        struct wire_cst_list_api_floor_sample *floor);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_file(int64_t port_,
-                                                                        struct wire_cst_list_prim_u_8_strict *file_path);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_file(int64_t port_,
+                                                                                    struct wire_cst_list_prim_u_8_strict *file_path);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_linear_data(int64_t port_,
-                                                                               struct wire_cst_list_prim_u_8_strict *file_path);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_linear_data(int64_t port_,
+                                                                                           struct wire_cst_list_prim_u_8_strict *file_path);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_frame_cutouts(int64_t port_,
-                                                                            struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                            struct wire_cst_list_prim_i_32_loose *centers_x,
-                                                                            struct wire_cst_list_prim_i_32_loose *centers_y,
-                                                                            uint32_t half);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_frame_cutouts(int64_t port_,
+                                                                                        struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                        struct wire_cst_list_prim_i_32_loose *centers_x,
+                                                                                        struct wire_cst_list_prim_i_32_loose *centers_y,
+                                                                                        uint32_t half);
 
 void frbgen_skotiq_bridge_wire__crate__api__frame_file__api_read_frame_header(int64_t port_,
                                                                               struct wire_cst_list_prim_u_8_strict *file_path);
@@ -3488,45 +3488,45 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__rotator__api_rotator_sync_t
                                                                                      struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                      double pa);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_autofocus(int64_t port_,
-                                                                       struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                       struct wire_cst_list_prim_u_8_strict *camera_id,
-                                                                       struct wire_cst_autofocus_config_api *config);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_run_autofocus(int64_t port_,
+                                                                                  struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                  struct wire_cst_list_prim_u_8_strict *camera_id,
+                                                                                  struct wire_cst_autofocus_config_api *config);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_focuser_backlash_calibration(int64_t port_,
-                                                                                          struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                                          struct wire_cst_list_prim_u_8_strict *camera_id,
-                                                                                          struct wire_cst_list_prim_u_8_strict *config_json);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration(int64_t port_,
+                                                                                                            struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                                            struct wire_cst_list_prim_u_8_strict *camera_id,
+                                                                                                            struct wire_cst_list_prim_u_8_strict *config_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_fits_from_last_capture(int64_t port_,
-                                                                                     struct wire_cst_list_prim_u_8_strict *device_id,
-                                                                                     struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                                     struct wire_cst_fits_write_header *header_data,
-                                                                                     bool keep_camera_file);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture(int64_t port_,
+                                                                                                 struct wire_cst_list_prim_u_8_strict *device_id,
+                                                                                                 struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                                 struct wire_cst_fits_write_header *header_data,
+                                                                                                 bool keep_camera_file);
 
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_save_fits_master(int64_t port_,
                                                                                             struct wire_cst_list_prim_u_8_strict *args_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_png_file(int64_t port_,
-                                                                       struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                       uint32_t width,
-                                                                       uint32_t height,
-                                                                       struct wire_cst_list_prim_u_16_loose *data);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_png_file(int64_t port_,
+                                                                                    struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                    uint32_t width,
+                                                                                    uint32_t height,
+                                                                                    struct wire_cst_list_prim_u_16_loose *data);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__storage__api_save_profile(struct wire_cst_equipment_profile *profile);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_jpeg_file(int64_t port_,
-                                                                             struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                             uint32_t width,
-                                                                             uint32_t height,
-                                                                             struct wire_cst_list_prim_u_8_loose *rgba,
-                                                                             uint8_t quality);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(int64_t port_,
+                                                                                          struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                          uint32_t width,
+                                                                                          uint32_t height,
+                                                                                          struct wire_cst_list_prim_u_8_loose *rgba,
+                                                                                          uint8_t quality);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_png_file(int64_t port_,
-                                                                            struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                            uint32_t width,
-                                                                            uint32_t height,
-                                                                            struct wire_cst_list_prim_u_8_loose *rgba);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_png_file(int64_t port_,
+                                                                                         struct wire_cst_list_prim_u_8_strict *file_path,
+                                                                                         uint32_t width,
+                                                                                         uint32_t height,
+                                                                                         struct wire_cst_list_prim_u_8_loose *rgba);
 
 void frbgen_skotiq_bridge_wire__crate__api__target_scoring__api_score_targets_for_night(int64_t port_,
                                                                                         struct wire_cst_api_night_sky *sky,
@@ -3885,7 +3885,7 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__camera__set_camera_offset(i
                                                                                struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                int32_t offset);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__star_detection_config_api_default(int64_t port_);
+void frbgen_skotiq_bridge_wire__crate__api__imaging__stars__star_detection_config_api_default(int64_t port_);
 
 struct wire_cst_api_acquisition_settings *frbgen_skotiq_bridge_cst_new_box_autoadd_api_acquisition_settings(void);
 
@@ -4200,6 +4200,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_switch_info);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_tracked_guide_star);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_tracking_rate);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__astronomy__api_calculate_altitude);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__centering__api_cancel_centering);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__centering__api_center_on_target);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__connection__api_connect_device);
@@ -4340,35 +4341,35 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__heartbeat__api_get_device_health);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__heartbeat__api_native_reconnected_device_types);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__hotplug__api_rescan_devices);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_apply_stretch);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_color_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_auto_stretch_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_calculate_auto_stretch);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrate_image_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_calibrated_light_pixels);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_cancel_exposure);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_camera_start_exposure_configured);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_autofocus);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_cancel_focuser_backlash_calibration);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_clear_device_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_fits_quality_maps);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_compute_last_capture_quality_maps);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_detect_stars_in_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_generate_fits_thumbnail);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_last_raw_image_data);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_get_star_crops_from_last_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_plan_focuser_backlash_calibration);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_fits_linear_data);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_read_frame_cutouts);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_autofocus);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_run_focuser_backlash_calibration);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_fits_from_last_capture);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_png_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_jpeg_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__api_save_rgba_png_file);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__star_detection_config_api_default);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_cancel_autofocus);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__autofocus__api_run_autofocus);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrate_image_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrated_light_pixels);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_cancel_exposure);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_start_exposure_configured);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_image);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_get_last_raw_image_data);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_fits_linear_data);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__frame_read__api_read_frame_cutouts);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_fits_quality_maps);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_png_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_png_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_detect_stars_in_file);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_get_star_crops_from_last_image);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__star_detection_config_api_default);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_image);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_current_log_file);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_version);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_init);
@@ -4399,6 +4400,8 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop_for_filter);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_update_config);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__broadcast__api_broadcast_get_active);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__mosaic__api_stitch_mosaic);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__mount_guard__api_mount_guard_acknowledge_fault);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__mount_guard__api_mount_guard_confirm_rehomed);
@@ -4458,9 +4461,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_skip_to_node);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_start);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_stop);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_deactivate);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_broadcast_get_active);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__mosaic__api_calculate_altitude);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_apply_run_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_get_adaptive_swap_json);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_get_cloud_motion_json);

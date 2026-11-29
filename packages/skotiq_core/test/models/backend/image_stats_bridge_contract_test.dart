@@ -32,7 +32,7 @@ void main() {
       'fwhm': 3.7,
       'starCount': 412,
     });
-    expect(frbFields('api/imaging.dart', 'ImageStatsResult'), {
+    expect(frbFields('api/imaging/exposure.dart', 'ImageStatsResult'), {
       'min',
       'max',
       'mean',

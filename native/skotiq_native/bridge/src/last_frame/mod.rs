@@ -6,7 +6,7 @@
 //! computed here and nowhere else, so one frame reports the same numbers
 //! whoever asks for it.
 
-use crate::api::imaging::{CapturedImageResult, ImageStatsResult};
+use crate::api::imaging::exposure::{CapturedImageResult, ImageStatsResult};
 use crate::error::SkotiqError;
 use skotiq_device::ImageData;
 use std::sync::{Arc, OnceLock};

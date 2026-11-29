@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/astronomy.dart';
 import 'api/centering.dart';
 import 'api/connection.dart';
 import 'api/darkroom/entrypoints.dart';
@@ -28,9 +29,20 @@ import 'api/frame_file.dart';
 import 'api/guiding.dart';
 import 'api/heartbeat.dart';
 import 'api/hotplug.dart';
-import 'api/imaging.dart';
+import 'api/imaging/autofocus.dart';
+import 'api/imaging/calibration.dart';
+import 'api/imaging/exposure.dart';
+import 'api/imaging/focuser_backlash.dart';
+import 'api/imaging/frame_read.dart';
+import 'api/imaging/frame_save.dart';
+import 'api/imaging/quality.dart';
+import 'api/imaging/raster_save.dart';
+import 'api/imaging/stars.dart';
+import 'api/imaging/stretch.dart';
+import 'api/imaging/thumbnail.dart';
 import 'api/init.dart';
 import 'api/live_stacking.dart';
+import 'api/live_stacking/broadcast.dart';
 import 'api/mosaic.dart';
 import 'api/mount_guard.dart';
 import 'api/phd2.dart';
@@ -41,7 +53,6 @@ import 'api/post_session/entrypoints.dart';
 import 'api/secondary_rig.dart';
 import 'api/sequencer.dart';
 import 'api/sequencer/lifecycle.dart';
-import 'api/sequencer/mosaic.dart';
 import 'api/sequencer/runtime_config.dart';
 import 'api/sky_atlas.dart';
 import 'api/sky_atlas/frames.dart';
@@ -121,7 +132,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -925678261;
+  int get rustContentHash => 1346753897;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -136,18 +147,18 @@ abstract class RustLibApi extends BaseApi {
     required String argsJson,
   });
 
-  Future<Uint8List> crateApiImagingApiApplyStretch({
+  Future<Uint8List> crateApiImagingStretchApiApplyStretch({
     required String filePath,
     required StretchParamsApi params,
   });
 
-  Uint8List crateApiImagingApiAutoStretchColorImage({
+  Uint8List crateApiImagingStretchApiAutoStretchColorImage({
     required int width,
     required int height,
     required List<int> data,
   });
 
-  Uint8List crateApiImagingApiAutoStretchImage({
+  Uint8List crateApiImagingStretchApiAutoStretchImage({
     required int width,
     required int height,
     required List<int> data,
@@ -161,9 +172,10 @@ abstract class RustLibApi extends BaseApi {
     required int maxDimension,
   });
 
-  void crateApiSequencerMosaicApiBroadcastDeactivate();
+  void crateApiLiveStackingBroadcastApiBroadcastDeactivate();
 
-  LiveStackingBroadcastSnapshot? crateApiSequencerMosaicApiBroadcastGetActive();
+  LiveStackingBroadcastSnapshot?
+  crateApiLiveStackingBroadcastApiBroadcastGetActive();
 
   Future<String> crateApiPostSessionEntrypointsApiBuildCalibrationMaster({
     required String argsJson,
@@ -186,7 +198,7 @@ abstract class RustLibApi extends BaseApi {
     required double maxPulseMs,
   });
 
-  double crateApiSequencerMosaicApiCalculateAltitude({
+  double crateApiAstronomyApiCalculateAltitude({
     required double raHours,
     required double decDegrees,
     required double latitude,
@@ -194,11 +206,11 @@ abstract class RustLibApi extends BaseApi {
     required PlatformInt64 timeUnixMillis,
   });
 
-  Future<StretchParamsApi> crateApiImagingApiCalculateAutoStretch({
+  Future<StretchParamsApi> crateApiImagingStretchApiCalculateAutoStretch({
     required String filePath,
   });
 
-  Future<void> crateApiImagingApiCalibrateImageFile({
+  Future<void> crateApiImagingCalibrationApiCalibrateImageFile({
     required String lightPath,
     String? darkPath,
     String? flatPath,
@@ -206,14 +218,15 @@ abstract class RustLibApi extends BaseApi {
     required String outputPath,
   });
 
-  Future<ApiCalibratedPixels> crateApiImagingApiCalibratedLightPixels({
+  Future<ApiCalibratedPixels>
+  crateApiImagingCalibrationApiCalibratedLightPixels({
     required String lightPath,
     String? darkPath,
     String? flatPath,
     String? biasPath,
   });
 
-  Future<void> crateApiImagingApiCameraCancelExposure({
+  Future<void> crateApiImagingExposureApiCameraCancelExposure({
     required String deviceId,
   });
 
@@ -233,7 +246,7 @@ abstract class RustLibApi extends BaseApi {
     required String location,
   });
 
-  Future<void> crateApiImagingApiCameraStartExposureConfigured({
+  Future<void> crateApiImagingExposureApiCameraStartExposureConfigured({
     required String deviceId,
     required double durationSecs,
     int? gain,
@@ -254,23 +267,26 @@ abstract class RustLibApi extends BaseApi {
     String? readoutMode,
   });
 
-  Future<void> crateApiImagingApiCancelAutofocus();
+  Future<void> crateApiImagingAutofocusApiCancelAutofocus();
 
   void crateApiCenteringApiCancelCentering();
 
-  Future<void> crateApiImagingApiCancelFocuserBacklashCalibration();
+  Future<void>
+  crateApiImagingFocuserBacklashApiCancelFocuserBacklashCalibration();
 
   Stream<ApiCenteringStep> crateApiCenteringApiCenterOnTarget({
     required ApiCenteringRequest request,
   });
 
-  Future<void> crateApiImagingApiClearDeviceImage({required String deviceId});
+  Future<void> crateApiImagingExposureApiClearDeviceImage({
+    required String deviceId,
+  });
 
   Future<String> crateApiFinishingAnalyzeApiColorCalibrate({
     required String argsJson,
   });
 
-  Future<QualityMapsResultApi> crateApiImagingApiComputeFitsQualityMaps({
+  Future<QualityMapsResultApi> crateApiImagingQualityApiComputeFitsQualityMaps({
     required String filePath,
     required int gridRows,
     required int gridCols,
@@ -278,7 +294,8 @@ abstract class RustLibApi extends BaseApi {
     required int highClipAdu,
   });
 
-  Future<QualityMapsResultApi> crateApiImagingApiComputeLastCaptureQualityMaps({
+  Future<QualityMapsResultApi>
+  crateApiImagingQualityApiComputeLastCaptureQualityMaps({
     required String deviceId,
     required int gridRows,
     required int gridCols,
@@ -450,7 +467,7 @@ abstract class RustLibApi extends BaseApi {
     double? pixelScaleArcsec,
   });
 
-  Future<StarDetectionResultApi> crateApiImagingApiDetectStarsInFile({
+  Future<StarDetectionResultApi> crateApiImagingStarsApiDetectStarsInFile({
     required String filePath,
     StarDetectionConfigApi? config,
   });
@@ -552,7 +569,7 @@ abstract class RustLibApi extends BaseApi {
     required int position,
   });
 
-  Future<Uint8List> crateApiImagingApiGenerateFitsThumbnail({
+  Future<Uint8List> crateApiImagingThumbnailApiGenerateFitsThumbnail({
     required String filePath,
     required int maxSize,
   });
@@ -608,11 +625,11 @@ abstract class RustLibApi extends BaseApi {
     required String deviceId,
   });
 
-  Future<CapturedImageResult> crateApiImagingApiGetLastImage({
+  Future<CapturedImageResult> crateApiImagingExposureApiGetLastImage({
     required String deviceId,
   });
 
-  Future<Uint16List> crateApiImagingApiGetLastRawImageData({
+  Future<Uint16List> crateApiImagingExposureApiGetLastRawImageData({
     required String deviceId,
   });
 
@@ -638,7 +655,7 @@ abstract class RustLibApi extends BaseApi {
     required String deviceId,
   });
 
-  Future<List<StarCropApi>> crateApiImagingApiGetStarCropsFromLastImage({
+  Future<List<StarCropApi>> crateApiImagingStarsApiGetStarCropsFromLastImage({
     required String deviceId,
     required int maxCrops,
   });
@@ -818,7 +835,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiPhd2ApiPhd2SetExposure({required int exposureMs});
 
-  Future<String> crateApiImagingApiPlanFocuserBacklashCalibration({
+  Future<String>
+  crateApiImagingFocuserBacklashApiPlanFocuserBacklashCalibration({
     required String configJson,
     required int centerPosition,
   });
@@ -861,15 +879,15 @@ abstract class RustLibApi extends BaseApi {
     required List<ApiFloorSample> floor,
   });
 
-  Future<FitsReadResult> crateApiImagingApiReadFitsFile({
+  Future<FitsReadResult> crateApiImagingFrameReadApiReadFitsFile({
     required String filePath,
   });
 
-  Future<FitsLinearReadResult> crateApiImagingApiReadFitsLinearData({
+  Future<FitsLinearReadResult> crateApiImagingFrameReadApiReadFitsLinearData({
     required String filePath,
   });
 
-  Future<Float64List> crateApiImagingApiReadFrameCutouts({
+  Future<Float64List> crateApiImagingFrameReadApiReadFrameCutouts({
     required String filePath,
     required List<int> centersX,
     required List<int> centersY,
@@ -908,19 +926,20 @@ abstract class RustLibApi extends BaseApi {
     required double pa,
   });
 
-  Future<AutofocusResultApi> crateApiImagingApiRunAutofocus({
+  Future<AutofocusResultApi> crateApiImagingAutofocusApiRunAutofocus({
     required String deviceId,
     required String cameraId,
     required AutofocusConfigApi config,
   });
 
-  Future<String> crateApiImagingApiRunFocuserBacklashCalibration({
+  Future<String>
+  crateApiImagingFocuserBacklashApiRunFocuserBacklashCalibration({
     required String deviceId,
     required String cameraId,
     required String configJson,
   });
 
-  Future<String> crateApiImagingApiSaveFitsFromLastCapture({
+  Future<String> crateApiImagingFrameSaveApiSaveFitsFromLastCapture({
     required String deviceId,
     required String filePath,
     required FitsWriteHeader headerData,
@@ -931,7 +950,7 @@ abstract class RustLibApi extends BaseApi {
     required String argsJson,
   });
 
-  Future<void> crateApiImagingApiSavePngFile({
+  Future<void> crateApiImagingRasterSaveApiSavePngFile({
     required String filePath,
     required int width,
     required int height,
@@ -940,7 +959,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiStorageApiSaveProfile({required EquipmentProfile profile});
 
-  Future<void> crateApiImagingApiSaveRgbaJpegFile({
+  Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
     required String filePath,
     required int width,
     required int height,
@@ -948,7 +967,7 @@ abstract class RustLibApi extends BaseApi {
     required int quality,
   });
 
-  Future<void> crateApiImagingApiSaveRgbaPngFile({
+  Future<void> crateApiImagingRasterSaveApiSaveRgbaPngFile({
     required String filePath,
     required int width,
     required int height,
@@ -1379,7 +1398,8 @@ abstract class RustLibApi extends BaseApi {
     required int offset,
   });
 
-  Future<StarDetectionConfigApi> crateApiImagingStarDetectionConfigApiDefault();
+  Future<StarDetectionConfigApi>
+  crateApiImagingStarsStarDetectionConfigApiDefault();
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -1421,7 +1441,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<Uint8List> crateApiImagingApiApplyStretch({
+  Future<Uint8List> crateApiImagingStretchApiApplyStretch({
     required String filePath,
     required StretchParamsApi params,
   }) {
@@ -1430,7 +1450,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           var arg0 = cst_encode_String(filePath);
           var arg1 = cst_encode_box_autoadd_stretch_params_api(params);
-          return wire.wire__crate__api__imaging__api_apply_stretch(
+          return wire.wire__crate__api__imaging__stretch__api_apply_stretch(
             port_,
             arg0,
             arg1,
@@ -1440,21 +1460,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_list_prim_u_8_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiApplyStretchConstMeta,
+        constMeta: kCrateApiImagingStretchApiApplyStretchConstMeta,
         argValues: [filePath, params],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiApplyStretchConstMeta =>
+  TaskConstMeta get kCrateApiImagingStretchApiApplyStretchConstMeta =>
       const TaskConstMeta(
         debugName: "api_apply_stretch",
         argNames: ["filePath", "params"],
       );
 
   @override
-  Uint8List crateApiImagingApiAutoStretchColorImage({
+  Uint8List crateApiImagingStretchApiAutoStretchColorImage({
     required int width,
     required int height,
     required List<int> data,
@@ -1465,31 +1485,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_u_32(width);
           var arg1 = cst_encode_u_32(height);
           var arg2 = cst_encode_list_prim_u_16_loose(data);
-          return wire.wire__crate__api__imaging__api_auto_stretch_color_image(
-            arg0,
-            arg1,
-            arg2,
-          );
+          return wire
+              .wire__crate__api__imaging__stretch__api_auto_stretch_color_image(
+                arg0,
+                arg1,
+                arg2,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_list_prim_u_8_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiAutoStretchColorImageConstMeta,
+        constMeta: kCrateApiImagingStretchApiAutoStretchColorImageConstMeta,
         argValues: [width, height, data],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiAutoStretchColorImageConstMeta =>
+  TaskConstMeta get kCrateApiImagingStretchApiAutoStretchColorImageConstMeta =>
       const TaskConstMeta(
         debugName: "api_auto_stretch_color_image",
         argNames: ["width", "height", "data"],
       );
 
   @override
-  Uint8List crateApiImagingApiAutoStretchImage({
+  Uint8List crateApiImagingStretchApiAutoStretchImage({
     required int width,
     required int height,
     required List<int> data,
@@ -1500,24 +1521,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_u_32(width);
           var arg1 = cst_encode_u_32(height);
           var arg2 = cst_encode_list_prim_u_16_loose(data);
-          return wire.wire__crate__api__imaging__api_auto_stretch_image(
-            arg0,
-            arg1,
-            arg2,
-          );
+          return wire
+              .wire__crate__api__imaging__stretch__api_auto_stretch_image(
+                arg0,
+                arg1,
+                arg2,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_list_prim_u_8_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiAutoStretchImageConstMeta,
+        constMeta: kCrateApiImagingStretchApiAutoStretchImageConstMeta,
         argValues: [width, height, data],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiAutoStretchImageConstMeta =>
+  TaskConstMeta get kCrateApiImagingStretchApiAutoStretchImageConstMeta =>
       const TaskConstMeta(
         debugName: "api_auto_stretch_image",
         argNames: ["width", "height", "data"],
@@ -1567,49 +1589,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiSequencerMosaicApiBroadcastDeactivate() {
+  void crateApiLiveStackingBroadcastApiBroadcastDeactivate() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           return wire
-              .wire__crate__api__sequencer__mosaic__api_broadcast_deactivate();
+              .wire__crate__api__live_stacking__broadcast__api_broadcast_deactivate();
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequencerMosaicApiBroadcastDeactivateConstMeta,
+        constMeta:
+            kCrateApiLiveStackingBroadcastApiBroadcastDeactivateConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequencerMosaicApiBroadcastDeactivateConstMeta =>
+  TaskConstMeta
+  get kCrateApiLiveStackingBroadcastApiBroadcastDeactivateConstMeta =>
       const TaskConstMeta(debugName: "api_broadcast_deactivate", argNames: []);
 
   @override
   LiveStackingBroadcastSnapshot?
-  crateApiSequencerMosaicApiBroadcastGetActive() {
+  crateApiLiveStackingBroadcastApiBroadcastGetActive() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           return wire
-              .wire__crate__api__sequencer__mosaic__api_broadcast_get_active();
+              .wire__crate__api__live_stacking__broadcast__api_broadcast_get_active();
         },
         codec: DcoCodec(
           decodeSuccessData:
               dco_decode_opt_box_autoadd_live_stacking_broadcast_snapshot,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequencerMosaicApiBroadcastGetActiveConstMeta,
+        constMeta: kCrateApiLiveStackingBroadcastApiBroadcastGetActiveConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequencerMosaicApiBroadcastGetActiveConstMeta =>
+  TaskConstMeta
+  get kCrateApiLiveStackingBroadcastApiBroadcastGetActiveConstMeta =>
       const TaskConstMeta(debugName: "api_broadcast_get_active", argNames: []);
 
   @override
@@ -1773,7 +1798,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  double crateApiSequencerMosaicApiCalculateAltitude({
+  double crateApiAstronomyApiCalculateAltitude({
     required double raHours,
     required double decDegrees,
     required double latitude,
@@ -1788,27 +1813,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_f_64(latitude);
           var arg3 = cst_encode_f_64(longitude);
           var arg4 = cst_encode_i_64(timeUnixMillis);
-          return wire
-              .wire__crate__api__sequencer__mosaic__api_calculate_altitude(
-                arg0,
-                arg1,
-                arg2,
-                arg3,
-                arg4,
-              );
+          return wire.wire__crate__api__astronomy__api_calculate_altitude(
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_f_64,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequencerMosaicApiCalculateAltitudeConstMeta,
+        constMeta: kCrateApiAstronomyApiCalculateAltitudeConstMeta,
         argValues: [raHours, decDegrees, latitude, longitude, timeUnixMillis],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequencerMosaicApiCalculateAltitudeConstMeta =>
+  TaskConstMeta get kCrateApiAstronomyApiCalculateAltitudeConstMeta =>
       const TaskConstMeta(
         debugName: "api_calculate_altitude",
         argNames: [
@@ -1821,37 +1845,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<StretchParamsApi> crateApiImagingApiCalculateAutoStretch({
+  Future<StretchParamsApi> crateApiImagingStretchApiCalculateAutoStretch({
     required String filePath,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(filePath);
-          return wire.wire__crate__api__imaging__api_calculate_auto_stretch(
-            port_,
-            arg0,
-          );
+          return wire
+              .wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
+                port_,
+                arg0,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_stretch_params_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCalculateAutoStretchConstMeta,
+        constMeta: kCrateApiImagingStretchApiCalculateAutoStretchConstMeta,
         argValues: [filePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCalculateAutoStretchConstMeta =>
+  TaskConstMeta get kCrateApiImagingStretchApiCalculateAutoStretchConstMeta =>
       const TaskConstMeta(
         debugName: "api_calculate_auto_stretch",
         argNames: ["filePath"],
       );
 
   @override
-  Future<void> crateApiImagingApiCalibrateImageFile({
+  Future<void> crateApiImagingCalibrationApiCalibrateImageFile({
     required String lightPath,
     String? darkPath,
     String? flatPath,
@@ -1866,27 +1891,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_opt_String(flatPath);
           var arg3 = cst_encode_opt_String(biasPath);
           var arg4 = cst_encode_String(outputPath);
-          return wire.wire__crate__api__imaging__api_calibrate_image_file(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-            arg4,
-          );
+          return wire
+              .wire__crate__api__imaging__calibration__api_calibrate_image_file(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+                arg4,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCalibrateImageFileConstMeta,
+        constMeta: kCrateApiImagingCalibrationApiCalibrateImageFileConstMeta,
         argValues: [lightPath, darkPath, flatPath, biasPath, outputPath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCalibrateImageFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingCalibrationApiCalibrateImageFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_calibrate_image_file",
         argNames: [
@@ -1899,7 +1925,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ApiCalibratedPixels> crateApiImagingApiCalibratedLightPixels({
+  Future<ApiCalibratedPixels>
+  crateApiImagingCalibrationApiCalibratedLightPixels({
     required String lightPath,
     String? darkPath,
     String? flatPath,
@@ -1912,56 +1939,59 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_opt_String(darkPath);
           var arg2 = cst_encode_opt_String(flatPath);
           var arg3 = cst_encode_opt_String(biasPath);
-          return wire.wire__crate__api__imaging__api_calibrated_light_pixels(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-          );
+          return wire
+              .wire__crate__api__imaging__calibration__api_calibrated_light_pixels(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_api_calibrated_pixels,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCalibratedLightPixelsConstMeta,
+        constMeta: kCrateApiImagingCalibrationApiCalibratedLightPixelsConstMeta,
         argValues: [lightPath, darkPath, flatPath, biasPath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCalibratedLightPixelsConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingCalibrationApiCalibratedLightPixelsConstMeta =>
       const TaskConstMeta(
         debugName: "api_calibrated_light_pixels",
         argNames: ["lightPath", "darkPath", "flatPath", "biasPath"],
       );
 
   @override
-  Future<void> crateApiImagingApiCameraCancelExposure({
+  Future<void> crateApiImagingExposureApiCameraCancelExposure({
     required String deviceId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(deviceId);
-          return wire.wire__crate__api__imaging__api_camera_cancel_exposure(
-            port_,
-            arg0,
-          );
+          return wire
+              .wire__crate__api__imaging__exposure__api_camera_cancel_exposure(
+                port_,
+                arg0,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCameraCancelExposureConstMeta,
+        constMeta: kCrateApiImagingExposureApiCameraCancelExposureConstMeta,
         argValues: [deviceId],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCameraCancelExposureConstMeta =>
+  TaskConstMeta get kCrateApiImagingExposureApiCameraCancelExposureConstMeta =>
       const TaskConstMeta(
         debugName: "api_camera_cancel_exposure",
         argNames: ["deviceId"],
@@ -2094,7 +2124,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiImagingApiCameraStartExposureConfigured({
+  Future<void> crateApiImagingExposureApiCameraStartExposureConfigured({
     required String deviceId,
     required double durationSecs,
     int? gain,
@@ -2122,7 +2152,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg9 = cst_encode_opt_box_autoadd_u_32(height);
           var arg10 = cst_encode_String(frameType);
           return wire
-              .wire__crate__api__imaging__api_camera_start_exposure_configured(
+              .wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
                 port_,
                 arg0,
                 arg1,
@@ -2141,7 +2171,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCameraStartExposureConfiguredConstMeta,
+        constMeta:
+            kCrateApiImagingExposureApiCameraStartExposureConfiguredConstMeta,
         argValues: [
           deviceId,
           durationSecs,
@@ -2160,7 +2191,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCameraStartExposureConfiguredConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingExposureApiCameraStartExposureConfiguredConstMeta =>
       const TaskConstMeta(
         debugName: "api_camera_start_exposure_configured",
         argNames: [
@@ -2219,24 +2251,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiImagingApiCancelAutofocus() {
+  Future<void> crateApiImagingAutofocusApiCancelAutofocus() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          return wire.wire__crate__api__imaging__api_cancel_autofocus(port_);
+          return wire
+              .wire__crate__api__imaging__autofocus__api_cancel_autofocus(
+                port_,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCancelAutofocusConstMeta,
+        constMeta: kCrateApiImagingAutofocusApiCancelAutofocusConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiCancelAutofocusConstMeta =>
+  TaskConstMeta get kCrateApiImagingAutofocusApiCancelAutofocusConstMeta =>
       const TaskConstMeta(debugName: "api_cancel_autofocus", argNames: []);
 
   @override
@@ -2261,12 +2296,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_cancel_centering", argNames: []);
 
   @override
-  Future<void> crateApiImagingApiCancelFocuserBacklashCalibration() {
+  Future<void>
+  crateApiImagingFocuserBacklashApiCancelFocuserBacklashCalibration() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           return wire
-              .wire__crate__api__imaging__api_cancel_focuser_backlash_calibration(
+              .wire__crate__api__imaging__focuser_backlash__api_cancel_focuser_backlash_calibration(
                 port_,
               );
         },
@@ -2274,7 +2310,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiCancelFocuserBacklashCalibrationConstMeta,
+        constMeta:
+            kCrateApiImagingFocuserBacklashApiCancelFocuserBacklashCalibrationConstMeta,
         argValues: [],
         apiImpl: this,
       ),
@@ -2282,7 +2319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiImagingApiCancelFocuserBacklashCalibrationConstMeta =>
+  get kCrateApiImagingFocuserBacklashApiCancelFocuserBacklashCalibrationConstMeta =>
       const TaskConstMeta(
         debugName: "api_cancel_focuser_backlash_calibration",
         argNames: [],
@@ -2325,28 +2362,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiImagingApiClearDeviceImage({required String deviceId}) {
+  Future<void> crateApiImagingExposureApiClearDeviceImage({
+    required String deviceId,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(deviceId);
-          return wire.wire__crate__api__imaging__api_clear_device_image(
-            port_,
-            arg0,
-          );
+          return wire
+              .wire__crate__api__imaging__exposure__api_clear_device_image(
+                port_,
+                arg0,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiClearDeviceImageConstMeta,
+        constMeta: kCrateApiImagingExposureApiClearDeviceImageConstMeta,
         argValues: [deviceId],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiClearDeviceImageConstMeta =>
+  TaskConstMeta get kCrateApiImagingExposureApiClearDeviceImageConstMeta =>
       const TaskConstMeta(
         debugName: "api_clear_device_image",
         argNames: ["deviceId"],
@@ -2383,7 +2423,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<QualityMapsResultApi> crateApiImagingApiComputeFitsQualityMaps({
+  Future<QualityMapsResultApi> crateApiImagingQualityApiComputeFitsQualityMaps({
     required String filePath,
     required int gridRows,
     required int gridCols,
@@ -2398,27 +2438,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_u_32(gridCols);
           var arg3 = cst_encode_u_32(lowClipAdu);
           var arg4 = cst_encode_u_32(highClipAdu);
-          return wire.wire__crate__api__imaging__api_compute_fits_quality_maps(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-            arg4,
-          );
+          return wire
+              .wire__crate__api__imaging__quality__api_compute_fits_quality_maps(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+                arg4,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_quality_maps_result_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiComputeFitsQualityMapsConstMeta,
+        constMeta: kCrateApiImagingQualityApiComputeFitsQualityMapsConstMeta,
         argValues: [filePath, gridRows, gridCols, lowClipAdu, highClipAdu],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiComputeFitsQualityMapsConstMeta =>
+  TaskConstMeta get kCrateApiImagingQualityApiComputeFitsQualityMapsConstMeta =>
       const TaskConstMeta(
         debugName: "api_compute_fits_quality_maps",
         argNames: [
@@ -2431,7 +2472,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<QualityMapsResultApi> crateApiImagingApiComputeLastCaptureQualityMaps({
+  Future<QualityMapsResultApi>
+  crateApiImagingQualityApiComputeLastCaptureQualityMaps({
     required String deviceId,
     required int gridRows,
     required int gridCols,
@@ -2447,7 +2489,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg3 = cst_encode_u_32(lowClipAdu);
           var arg4 = cst_encode_u_32(highClipAdu);
           return wire
-              .wire__crate__api__imaging__api_compute_last_capture_quality_maps(
+              .wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps(
                 port_,
                 arg0,
                 arg1,
@@ -2460,14 +2502,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_quality_maps_result_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiComputeLastCaptureQualityMapsConstMeta,
+        constMeta:
+            kCrateApiImagingQualityApiComputeLastCaptureQualityMapsConstMeta,
         argValues: [deviceId, gridRows, gridCols, lowClipAdu, highClipAdu],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiComputeLastCaptureQualityMapsConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingQualityApiComputeLastCaptureQualityMapsConstMeta =>
       const TaskConstMeta(
         debugName: "api_compute_last_capture_quality_maps",
         argNames: [
@@ -3625,7 +3669,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<StarDetectionResultApi> crateApiImagingApiDetectStarsInFile({
+  Future<StarDetectionResultApi> crateApiImagingStarsApiDetectStarsInFile({
     required String filePath,
     StarDetectionConfigApi? config,
   }) {
@@ -3636,24 +3680,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_opt_box_autoadd_star_detection_config_api(
             config,
           );
-          return wire.wire__crate__api__imaging__api_detect_stars_in_file(
-            port_,
-            arg0,
-            arg1,
-          );
+          return wire
+              .wire__crate__api__imaging__stars__api_detect_stars_in_file(
+                port_,
+                arg0,
+                arg1,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_star_detection_result_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiDetectStarsInFileConstMeta,
+        constMeta: kCrateApiImagingStarsApiDetectStarsInFileConstMeta,
         argValues: [filePath, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiDetectStarsInFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingStarsApiDetectStarsInFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_detect_stars_in_file",
         argNames: ["filePath", "config"],
@@ -4458,7 +4503,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<Uint8List> crateApiImagingApiGenerateFitsThumbnail({
+  Future<Uint8List> crateApiImagingThumbnailApiGenerateFitsThumbnail({
     required String filePath,
     required int maxSize,
   }) {
@@ -4467,24 +4512,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           var arg0 = cst_encode_String(filePath);
           var arg1 = cst_encode_u_32(maxSize);
-          return wire.wire__crate__api__imaging__api_generate_fits_thumbnail(
-            port_,
-            arg0,
-            arg1,
-          );
+          return wire
+              .wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail(
+                port_,
+                arg0,
+                arg1,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_list_prim_u_8_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiGenerateFitsThumbnailConstMeta,
+        constMeta: kCrateApiImagingThumbnailApiGenerateFitsThumbnailConstMeta,
         argValues: [filePath, maxSize],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiGenerateFitsThumbnailConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingThumbnailApiGenerateFitsThumbnailConstMeta =>
       const TaskConstMeta(
         debugName: "api_generate_fits_thumbnail",
         argNames: ["filePath", "maxSize"],
@@ -4899,14 +4946,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<CapturedImageResult> crateApiImagingApiGetLastImage({
+  Future<CapturedImageResult> crateApiImagingExposureApiGetLastImage({
     required String deviceId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(deviceId);
-          return wire.wire__crate__api__imaging__api_get_last_image(
+          return wire.wire__crate__api__imaging__exposure__api_get_last_image(
             port_,
             arg0,
           );
@@ -4915,44 +4962,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_captured_image_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiGetLastImageConstMeta,
+        constMeta: kCrateApiImagingExposureApiGetLastImageConstMeta,
         argValues: [deviceId],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiGetLastImageConstMeta =>
+  TaskConstMeta get kCrateApiImagingExposureApiGetLastImageConstMeta =>
       const TaskConstMeta(
         debugName: "api_get_last_image",
         argNames: ["deviceId"],
       );
 
   @override
-  Future<Uint16List> crateApiImagingApiGetLastRawImageData({
+  Future<Uint16List> crateApiImagingExposureApiGetLastRawImageData({
     required String deviceId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(deviceId);
-          return wire.wire__crate__api__imaging__api_get_last_raw_image_data(
-            port_,
-            arg0,
-          );
+          return wire
+              .wire__crate__api__imaging__exposure__api_get_last_raw_image_data(
+                port_,
+                arg0,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_list_prim_u_16_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiGetLastRawImageDataConstMeta,
+        constMeta: kCrateApiImagingExposureApiGetLastRawImageDataConstMeta,
         argValues: [deviceId],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiGetLastRawImageDataConstMeta =>
+  TaskConstMeta get kCrateApiImagingExposureApiGetLastRawImageDataConstMeta =>
       const TaskConstMeta(
         debugName: "api_get_last_raw_image_data",
         argNames: ["deviceId"],
@@ -5150,7 +5198,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<List<StarCropApi>> crateApiImagingApiGetStarCropsFromLastImage({
+  Future<List<StarCropApi>> crateApiImagingStarsApiGetStarCropsFromLastImage({
     required String deviceId,
     required int maxCrops,
   }) {
@@ -5160,7 +5208,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_String(deviceId);
           var arg1 = cst_encode_u_32(maxCrops);
           return wire
-              .wire__crate__api__imaging__api_get_star_crops_from_last_image(
+              .wire__crate__api__imaging__stars__api_get_star_crops_from_last_image(
                 port_,
                 arg0,
                 arg1,
@@ -5170,14 +5218,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_list_star_crop_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiGetStarCropsFromLastImageConstMeta,
+        constMeta: kCrateApiImagingStarsApiGetStarCropsFromLastImageConstMeta,
         argValues: [deviceId, maxCrops],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiGetStarCropsFromLastImageConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingStarsApiGetStarCropsFromLastImageConstMeta =>
       const TaskConstMeta(
         debugName: "api_get_star_crops_from_last_image",
         argNames: ["deviceId", "maxCrops"],
@@ -6616,7 +6665,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<String> crateApiImagingApiPlanFocuserBacklashCalibration({
+  Future<String>
+  crateApiImagingFocuserBacklashApiPlanFocuserBacklashCalibration({
     required String configJson,
     required int centerPosition,
   }) {
@@ -6626,7 +6676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_String(configJson);
           var arg1 = cst_encode_i_32(centerPosition);
           return wire
-              .wire__crate__api__imaging__api_plan_focuser_backlash_calibration(
+              .wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
                 port_,
                 arg0,
                 arg1,
@@ -6636,7 +6686,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiPlanFocuserBacklashCalibrationConstMeta,
+        constMeta:
+            kCrateApiImagingFocuserBacklashApiPlanFocuserBacklashCalibrationConstMeta,
         argValues: [configJson, centerPosition],
         apiImpl: this,
       ),
@@ -6644,7 +6695,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiImagingApiPlanFocuserBacklashCalibrationConstMeta =>
+  get kCrateApiImagingFocuserBacklashApiPlanFocuserBacklashCalibrationConstMeta =>
       const TaskConstMeta(
         debugName: "api_plan_focuser_backlash_calibration",
         argNames: ["configJson", "centerPosition"],
@@ -6925,14 +6976,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<FitsReadResult> crateApiImagingApiReadFitsFile({
+  Future<FitsReadResult> crateApiImagingFrameReadApiReadFitsFile({
     required String filePath,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(filePath);
-          return wire.wire__crate__api__imaging__api_read_fits_file(
+          return wire.wire__crate__api__imaging__frame_read__api_read_fits_file(
             port_,
             arg0,
           );
@@ -6941,51 +6992,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_fits_read_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiReadFitsFileConstMeta,
+        constMeta: kCrateApiImagingFrameReadApiReadFitsFileConstMeta,
         argValues: [filePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiReadFitsFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingFrameReadApiReadFitsFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_read_fits_file",
         argNames: ["filePath"],
       );
 
   @override
-  Future<FitsLinearReadResult> crateApiImagingApiReadFitsLinearData({
+  Future<FitsLinearReadResult> crateApiImagingFrameReadApiReadFitsLinearData({
     required String filePath,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(filePath);
-          return wire.wire__crate__api__imaging__api_read_fits_linear_data(
-            port_,
-            arg0,
-          );
+          return wire
+              .wire__crate__api__imaging__frame_read__api_read_fits_linear_data(
+                port_,
+                arg0,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_fits_linear_read_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiReadFitsLinearDataConstMeta,
+        constMeta: kCrateApiImagingFrameReadApiReadFitsLinearDataConstMeta,
         argValues: [filePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiReadFitsLinearDataConstMeta =>
+  TaskConstMeta get kCrateApiImagingFrameReadApiReadFitsLinearDataConstMeta =>
       const TaskConstMeta(
         debugName: "api_read_fits_linear_data",
         argNames: ["filePath"],
       );
 
   @override
-  Future<Float64List> crateApiImagingApiReadFrameCutouts({
+  Future<Float64List> crateApiImagingFrameReadApiReadFrameCutouts({
     required String filePath,
     required List<int> centersX,
     required List<int> centersY,
@@ -6998,26 +7050,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_list_prim_i_32_loose(centersX);
           var arg2 = cst_encode_list_prim_i_32_loose(centersY);
           var arg3 = cst_encode_u_32(half);
-          return wire.wire__crate__api__imaging__api_read_frame_cutouts(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-          );
+          return wire
+              .wire__crate__api__imaging__frame_read__api_read_frame_cutouts(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_list_prim_f_64_strict,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiReadFrameCutoutsConstMeta,
+        constMeta: kCrateApiImagingFrameReadApiReadFrameCutoutsConstMeta,
         argValues: [filePath, centersX, centersY, half],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiReadFrameCutoutsConstMeta =>
+  TaskConstMeta get kCrateApiImagingFrameReadApiReadFrameCutoutsConstMeta =>
       const TaskConstMeta(
         debugName: "api_read_frame_cutouts",
         argNames: ["filePath", "centersX", "centersY", "half"],
@@ -7271,7 +7324,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<AutofocusResultApi> crateApiImagingApiRunAutofocus({
+  Future<AutofocusResultApi> crateApiImagingAutofocusApiRunAutofocus({
     required String deviceId,
     required String cameraId,
     required AutofocusConfigApi config,
@@ -7282,7 +7335,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_String(deviceId);
           var arg1 = cst_encode_String(cameraId);
           var arg2 = cst_encode_box_autoadd_autofocus_config_api(config);
-          return wire.wire__crate__api__imaging__api_run_autofocus(
+          return wire.wire__crate__api__imaging__autofocus__api_run_autofocus(
             port_,
             arg0,
             arg1,
@@ -7293,21 +7346,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_autofocus_result_api,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiRunAutofocusConstMeta,
+        constMeta: kCrateApiImagingAutofocusApiRunAutofocusConstMeta,
         argValues: [deviceId, cameraId, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiRunAutofocusConstMeta =>
+  TaskConstMeta get kCrateApiImagingAutofocusApiRunAutofocusConstMeta =>
       const TaskConstMeta(
         debugName: "api_run_autofocus",
         argNames: ["deviceId", "cameraId", "config"],
       );
 
   @override
-  Future<String> crateApiImagingApiRunFocuserBacklashCalibration({
+  Future<String>
+  crateApiImagingFocuserBacklashApiRunFocuserBacklashCalibration({
     required String deviceId,
     required String cameraId,
     required String configJson,
@@ -7319,7 +7373,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_String(cameraId);
           var arg2 = cst_encode_String(configJson);
           return wire
-              .wire__crate__api__imaging__api_run_focuser_backlash_calibration(
+              .wire__crate__api__imaging__focuser_backlash__api_run_focuser_backlash_calibration(
                 port_,
                 arg0,
                 arg1,
@@ -7330,21 +7384,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiRunFocuserBacklashCalibrationConstMeta,
+        constMeta:
+            kCrateApiImagingFocuserBacklashApiRunFocuserBacklashCalibrationConstMeta,
         argValues: [deviceId, cameraId, configJson],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiRunFocuserBacklashCalibrationConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingFocuserBacklashApiRunFocuserBacklashCalibrationConstMeta =>
       const TaskConstMeta(
         debugName: "api_run_focuser_backlash_calibration",
         argNames: ["deviceId", "cameraId", "configJson"],
       );
 
   @override
-  Future<String> crateApiImagingApiSaveFitsFromLastCapture({
+  Future<String> crateApiImagingFrameSaveApiSaveFitsFromLastCapture({
     required String deviceId,
     required String filePath,
     required FitsWriteHeader headerData,
@@ -7358,7 +7414,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_box_autoadd_fits_write_header(headerData);
           var arg3 = cst_encode_bool(keepCameraFile);
           return wire
-              .wire__crate__api__imaging__api_save_fits_from_last_capture(
+              .wire__crate__api__imaging__frame_save__api_save_fits_from_last_capture(
                 port_,
                 arg0,
                 arg1,
@@ -7370,14 +7426,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiSaveFitsFromLastCaptureConstMeta,
+        constMeta: kCrateApiImagingFrameSaveApiSaveFitsFromLastCaptureConstMeta,
         argValues: [deviceId, filePath, headerData, keepCameraFile],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiSaveFitsFromLastCaptureConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingFrameSaveApiSaveFitsFromLastCaptureConstMeta =>
       const TaskConstMeta(
         debugName: "api_save_fits_from_last_capture",
         argNames: ["deviceId", "filePath", "headerData", "keepCameraFile"],
@@ -7415,7 +7472,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiImagingApiSavePngFile({
+  Future<void> crateApiImagingRasterSaveApiSavePngFile({
     required String filePath,
     required int width,
     required int height,
@@ -7428,7 +7485,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_u_32(width);
           var arg2 = cst_encode_u_32(height);
           var arg3 = cst_encode_list_prim_u_16_loose(data);
-          return wire.wire__crate__api__imaging__api_save_png_file(
+          return wire.wire__crate__api__imaging__raster_save__api_save_png_file(
             port_,
             arg0,
             arg1,
@@ -7440,14 +7497,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiSavePngFileConstMeta,
+        constMeta: kCrateApiImagingRasterSaveApiSavePngFileConstMeta,
         argValues: [filePath, width, height, data],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiSavePngFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingRasterSaveApiSavePngFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_save_png_file",
         argNames: ["filePath", "width", "height", "data"],
@@ -7476,7 +7533,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_save_profile", argNames: ["profile"]);
 
   @override
-  Future<void> crateApiImagingApiSaveRgbaJpegFile({
+  Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
     required String filePath,
     required int width,
     required int height,
@@ -7491,34 +7548,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg2 = cst_encode_u_32(height);
           var arg3 = cst_encode_list_prim_u_8_loose(rgba);
           var arg4 = cst_encode_u_8(quality);
-          return wire.wire__crate__api__imaging__api_save_rgba_jpeg_file(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-            arg4,
-          );
+          return wire
+              .wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+                arg4,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiSaveRgbaJpegFileConstMeta,
+        constMeta: kCrateApiImagingRasterSaveApiSaveRgbaJpegFileConstMeta,
         argValues: [filePath, width, height, rgba, quality],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiSaveRgbaJpegFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingRasterSaveApiSaveRgbaJpegFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_save_rgba_jpeg_file",
         argNames: ["filePath", "width", "height", "rgba", "quality"],
       );
 
   @override
-  Future<void> crateApiImagingApiSaveRgbaPngFile({
+  Future<void> crateApiImagingRasterSaveApiSaveRgbaPngFile({
     required String filePath,
     required int width,
     required int height,
@@ -7531,26 +7589,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg1 = cst_encode_u_32(width);
           var arg2 = cst_encode_u_32(height);
           var arg3 = cst_encode_list_prim_u_8_loose(rgba);
-          return wire.wire__crate__api__imaging__api_save_rgba_png_file(
-            port_,
-            arg0,
-            arg1,
-            arg2,
-            arg3,
-          );
+          return wire
+              .wire__crate__api__imaging__raster_save__api_save_rgba_png_file(
+                port_,
+                arg0,
+                arg1,
+                arg2,
+                arg3,
+              );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiImagingApiSaveRgbaPngFileConstMeta,
+        constMeta: kCrateApiImagingRasterSaveApiSaveRgbaPngFileConstMeta,
         argValues: [filePath, width, height, rgba],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingApiSaveRgbaPngFileConstMeta =>
+  TaskConstMeta get kCrateApiImagingRasterSaveApiSaveRgbaPngFileConstMeta =>
       const TaskConstMeta(
         debugName: "api_save_rgba_png_file",
         argNames: ["filePath", "width", "height", "rgba"],
@@ -10840,12 +10899,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<StarDetectionConfigApi>
-  crateApiImagingStarDetectionConfigApiDefault() {
+  crateApiImagingStarsStarDetectionConfigApiDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           return wire
-              .wire__crate__api__imaging__star_detection_config_api_default(
+              .wire__crate__api__imaging__stars__star_detection_config_api_default(
                 port_,
               );
         },
@@ -10853,14 +10912,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_star_detection_config_api,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiImagingStarDetectionConfigApiDefaultConstMeta,
+        constMeta: kCrateApiImagingStarsStarDetectionConfigApiDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiImagingStarDetectionConfigApiDefaultConstMeta =>
+  TaskConstMeta
+  get kCrateApiImagingStarsStarDetectionConfigApiDefaultConstMeta =>
       const TaskConstMeta(
         debugName: "star_detection_config_api_default",
         argNames: [],

@@ -3,6 +3,7 @@
 /// surface the package exports.
 library;
 
+export 'api/astronomy.dart';
 export 'api/centering.dart';
 export 'api/connection.dart';
 export 'api/darkroom/entrypoints.dart';
@@ -27,9 +28,20 @@ export 'api/frame_file.dart';
 export 'api/guiding.dart';
 export 'api/heartbeat.dart';
 export 'api/hotplug.dart';
-export 'api/imaging.dart';
+export 'api/imaging/autofocus.dart';
+export 'api/imaging/calibration.dart';
+export 'api/imaging/exposure.dart';
+export 'api/imaging/focuser_backlash.dart';
+export 'api/imaging/frame_read.dart';
+export 'api/imaging/frame_save.dart';
+export 'api/imaging/quality.dart';
+export 'api/imaging/raster_save.dart';
+export 'api/imaging/stars.dart';
+export 'api/imaging/stretch.dart';
+export 'api/imaging/thumbnail.dart';
 export 'api/init.dart';
 export 'api/live_stacking.dart';
+export 'api/live_stacking/broadcast.dart';
 export 'api/mosaic.dart';
 export 'api/mount_guard.dart';
 export 'api/phd2.dart';
@@ -41,7 +53,6 @@ export 'api/post_session/entrypoints.dart';
 export 'api/secondary_rig.dart';
 export 'api/sequencer.dart';
 export 'api/sequencer/lifecycle.dart';
-export 'api/sequencer/mosaic.dart';
 export 'api/sequencer/runtime_config.dart';
 export 'api/sky_atlas.dart';
 export 'api/sky_atlas/frames.dart';

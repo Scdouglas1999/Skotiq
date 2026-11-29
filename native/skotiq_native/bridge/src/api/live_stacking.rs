@@ -27,6 +27,8 @@ use skotiq_imaging::{
 
 use crate::error::{Refusal, SkotiqError};
 
+pub mod broadcast;
+
 /// Default filter slot key when no filter is declared.
 pub(crate) const DEFAULT_FILTER_KEY: &str = "Unfiltered";
 

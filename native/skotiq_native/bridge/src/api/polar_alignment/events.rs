@@ -1,4 +1,4 @@
-use crate::api::imaging::CapturedImageResult;
+use crate::api::imaging::exposure::CapturedImageResult;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::{PolarAlignmentEvent, PolarAlignmentImageEvent, PolarAlignmentStatus};

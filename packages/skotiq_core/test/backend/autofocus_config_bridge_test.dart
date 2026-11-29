@@ -58,7 +58,7 @@ void main() {
     );
 
     expect(autofocusConfigForBridge(request), expected);
-    expect(frbFields('api/imaging.dart', 'AutofocusConfigApi'), {
+    expect(frbFields('api/imaging/autofocus.dart', 'AutofocusConfigApi'), {
       'exposureTime',
       'stepSize',
       'stepsOut',

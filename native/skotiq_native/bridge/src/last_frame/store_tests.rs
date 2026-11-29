@@ -1,5 +1,5 @@
 use super::{frames, put, StoredFrame, STORE_CAPACITY};
-use crate::api::imaging::{CapturedImageResult, ImageStatsResult};
+use crate::api::imaging::exposure::{CapturedImageResult, ImageStatsResult};
 
 fn fixture_display() -> CapturedImageResult {
     CapturedImageResult {

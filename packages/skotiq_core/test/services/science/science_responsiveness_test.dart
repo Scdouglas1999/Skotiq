@@ -110,7 +110,7 @@ void main() {
           );
       expect(map.tiles.where((t) => t.starCount > 0).single.medianFwhm, 4);
       verifyNever(
-        () => native.crateApiImagingApiReadFitsFile(
+        () => native.crateApiImagingFrameReadApiReadFitsFile(
           filePath: any(named: 'filePath'),
         ),
       );
@@ -254,7 +254,7 @@ void main() {
         expect(map!.vectors, hasLength(9));
         expect(map.rmsArcsec, closeTo(.75, 1e-6));
         verifyNever(
-          () => native.crateApiImagingApiReadFitsFile(
+          () => native.crateApiImagingFrameReadApiReadFitsFile(
             filePath: any(named: 'filePath'),
           ),
         );
@@ -272,7 +272,7 @@ void main() {
         ),
       );
       when(
-        () => native.crateApiImagingApiReadFitsLinearData(
+        () => native.crateApiImagingFrameReadApiReadFitsLinearData(
           filePath: any(named: 'filePath'),
         ),
       ).thenAnswer((call) async {
@@ -322,7 +322,7 @@ void main() {
   test('line-ratio input errors survive the worker boundary', () async {
     var mismatched = true;
     when(
-      () => native.crateApiImagingApiReadFitsLinearData(
+      () => native.crateApiImagingFrameReadApiReadFitsLinearData(
         filePath: any(named: 'filePath'),
       ),
     ).thenAnswer(
@@ -370,7 +370,7 @@ void main() {
 
   test('live quality fallback accepts the camera uint16 buffer', () async {
     when(
-      () => native.crateApiImagingApiComputeLastCaptureQualityMaps(
+      () => native.crateApiImagingQualityApiComputeLastCaptureQualityMaps(
         deviceId: any(named: 'deviceId'),
         gridRows: any(named: 'gridRows'),
         gridCols: any(named: 'gridCols'),
@@ -384,10 +384,12 @@ void main() {
     when(() => capture.width).thenReturn(64);
     when(() => capture.height).thenReturn(64);
     when(
-      () => native.crateApiImagingApiGetLastImage(deviceId: 'camera'),
+      () => native.crateApiImagingExposureApiGetLastImage(deviceId: 'camera'),
     ).thenAnswer((_) async => capture);
     when(
-      () => native.crateApiImagingApiGetLastRawImageData(deviceId: 'camera'),
+      () => native.crateApiImagingExposureApiGetLastRawImageData(
+        deviceId: 'camera',
+      ),
     ).thenAnswer((_) async => Uint16List.fromList(List.filled(64 * 64, 1050)));
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -411,7 +413,7 @@ void main() {
 
   test('FITS quality fallback keeps the event loop responsive', () async {
     when(
-      () => native.crateApiImagingApiComputeFitsQualityMaps(
+      () => native.crateApiImagingQualityApiComputeFitsQualityMaps(
         filePath: any(named: 'filePath'),
         gridRows: any(named: 'gridRows'),
         gridCols: any(named: 'gridCols'),
@@ -425,7 +427,7 @@ void main() {
       List.generate(1024 * 1024, (i) => 1000.0 + (i * 17 % 101)),
     );
     when(
-      () => native.crateApiImagingApiReadFitsLinearData(
+      () => native.crateApiImagingFrameReadApiReadFitsLinearData(
         filePath: any(named: 'filePath'),
       ),
     ).thenAnswer(
