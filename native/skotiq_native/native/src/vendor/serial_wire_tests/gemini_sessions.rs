@@ -377,3 +377,88 @@ async fn every_gemini_family_opens_the_port_its_id_names() {
         }
     }
 }
+
+fn listed(fakes: &[&FakeMount]) -> Vec<serialport::SerialPortInfo> {
+    fakes
+        .iter()
+        .map(|fake| serialport::SerialPortInfo {
+            port_name: fake.path.clone(),
+            port_type: serialport::SerialPortType::Unknown,
+        })
+        .collect()
+}
+
+/// What the mount scans wrote into `fake` after its "(identity scan
+/// over)" note.
+fn mount_bytes(fake: &FakeMount) -> Vec<String> {
+    fake.lines()
+        .into_iter()
+        .skip_while(|line| line != "(identity scan over)")
+        .filter(|line| line.starts_with('>'))
+        .collect()
+}
+
+/// Every mount scan, over the ports the identity scan did not identify, as
+/// native discovery runs them.
+fn mount_scans(ports: Vec<serialport::SerialPortInfo>, identified: &[String]) -> usize {
+    let ports = crate::vendor::serial_link::ports_to_probe(ports, identified);
+    crate::vendor::skywatcher::scan_port_list(ports.clone()).len()
+        + crate::vendor::ioptron::scan_port_list(ports.clone()).len()
+        + crate::vendor::lx200::scan_port_list(ports).len()
+}
+
+/// A port that answered a Gemini identity question gets no mount probe; a
+/// mount beside it is still found.
+#[test]
+fn a_port_a_gemini_device_answered_on_gets_no_mount_probe() {
+    let focuser = FakeMount::spawn(b'#', gemini_fakes::focuser(Arc::default()));
+    let panel = FakeMount::spawn(
+        b'#',
+        gemini_fakes::flat_panel(Arc::new(Mutex::new(PanelState::new(FakeModel::Rev2)))),
+    );
+    let hub = FakeMount::spawn(b'#', gemini_fakes::power_hub(Arc::default()));
+    let mount = FakeMount::spawn(
+        b'#',
+        super::fakes::lx200(super::fakes::Lx200Flavor::OnStep, None, Arc::default()),
+    );
+    let all = [&focuser, &panel, &hub, &mount];
+    let found = gemini::scan_port_list(listed(&all));
+    assert_eq!(found.len(), 3, "{found:?}");
+    let identified: Vec<String> = found
+        .iter()
+        .map(|d| crate::vendor::serial_link::sanitize_port_name(&d.port))
+        .collect();
+    for fake in all {
+        fake.mark("(identity scan over)");
+    }
+    assert_eq!(
+        mount_scans(listed(&all), &identified),
+        1,
+        "the mount is found"
+    );
+    for (name, fake) in [("focuser", &focuser), ("panel", &panel), ("hub", &hub)] {
+        assert!(
+            mount_bytes(fake).is_empty(),
+            "the Gemini {name} got mount probes: {:?}",
+            mount_bytes(fake)
+        );
+    }
+    assert!(!mount_bytes(&mount).is_empty());
+}
+
+/// A port a driver holds open gets no probe from any scan. INDI drivers
+/// open their port exclusive (TIOCEXCL), as this port is held here; a
+/// Windows COM port is always exclusive.
+#[test]
+fn a_port_a_driver_holds_gets_no_probe() {
+    let fake = FakeMount::spawn(b'#', gemini_fakes::focuser(Arc::default()));
+    let holder = crate::vendor::serial_link::open_port(&fake.path, 9600)
+        .unwrap_or_else(|e| panic!("hold the port: {e:?}"));
+    fake.mark("(identity scan over)");
+    let found = gemini::scan_port_list(listed(&[&fake]));
+    let mounts = mount_scans(listed(&[&fake]), &[]);
+    drop(holder);
+    assert!(found.is_empty());
+    assert_eq!(mounts, 0);
+    assert!(mount_bytes(&fake).is_empty(), "{:?}", mount_bytes(&fake));
+}
