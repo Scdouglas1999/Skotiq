@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1346753897;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2078838768;
 
 // Section: executor
 
@@ -6187,29 +6187,6 @@ fn wire__crate__api__live_stacking__api_stacking_frame_count_impl(
         },
     )
 }
-fn wire__crate__api__live_stacking__api_stacking_get_events_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_get_events",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_filter_key = filter_key.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok(
-                        crate::api::live_stacking::api_stacking_get_events(api_filter_key),
-                    )?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__live_stacking__api_stacking_get_result_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
@@ -10759,20 +10736,6 @@ impl SseDecode for Vec<crate::api::live_stacking::ApiLiveStackFilterSummary> {
         for idx_ in 0..len_ {
             ans_.push(
                 <crate::api::live_stacking::ApiLiveStackFilterSummary>::sse_decode(deserializer),
-            );
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(
-                <crate::api::live_stacking::ApiLiveStackFrameEvent>::sse_decode(deserializer),
             );
         }
         return ans_;
@@ -21233,16 +21196,6 @@ impl SseEncode for Vec<crate::api::live_stacking::ApiLiveStackFilterSummary> {
     }
 }
 
-impl SseEncode for Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::live_stacking::ApiLiveStackFrameEvent>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::target_scoring::ApiNightScore> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26143,18 +26096,6 @@ mod io {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::live_stacking::ApiLiveStackFilterSummary> {
-            let vec = unsafe {
-                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
-                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
-            };
-            vec.into_iter().map(CstDecode::cst_decode).collect()
-        }
-    }
-    impl CstDecode<Vec<crate::api::live_stacking::ApiLiveStackFrameEvent>>
-        for *mut wire_cst_list_api_live_stack_frame_event
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::api::live_stacking::ApiLiveStackFrameEvent> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -32741,14 +32682,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events(
-        port_: i64,
-        filter_key: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_get_events_impl(port_, filter_key)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(
         port_: i64,
     ) {
@@ -33784,20 +33717,6 @@ mod io {
         let wrap = wire_cst_list_api_live_stack_filter_summary {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_api_live_stack_filter_summary>::new_with_null_ptr(),
-                len,
-            ),
-            len,
-        };
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event(
-        len: i32,
-    ) -> *mut wire_cst_list_api_live_stack_frame_event {
-        let wrap = wire_cst_list_api_live_stack_frame_event {
-            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
-                <wire_cst_api_live_stack_frame_event>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -35811,12 +35730,6 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_api_live_stack_filter_summary {
         ptr: *mut wire_cst_api_live_stack_filter_summary,
-        len: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_list_api_live_stack_frame_event {
-        ptr: *mut wire_cst_api_live_stack_frame_event,
         len: i32,
     }
     #[repr(C)]

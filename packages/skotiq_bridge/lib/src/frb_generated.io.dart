@@ -638,11 +638,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  List<ApiLiveStackFrameEvent> dco_decode_list_api_live_stack_frame_event(
-    dynamic raw,
-  );
-
-  @protected
   List<ApiNightScore> dco_decode_list_api_night_score(dynamic raw);
 
   @protected
@@ -1786,11 +1781,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ApiLiveStackFilterSummary> sse_decode_list_api_live_stack_filter_summary(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  List<ApiLiveStackFrameEvent> sse_decode_list_api_live_stack_frame_event(
     SseDeserializer deserializer,
   );
 
@@ -3100,17 +3090,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
         raw[i],
         ans.ref.ptr[i],
       );
-    }
-    return ans;
-  }
-
-  @protected
-  ffi.Pointer<wire_cst_list_api_live_stack_frame_event>
-  cst_encode_list_api_live_stack_frame_event(List<ApiLiveStackFrameEvent> raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_api_live_stack_frame_event(raw.length);
-    for (var i = 0; i < raw.length; ++i) {
-      cst_api_fill_to_wire_api_live_stack_frame_event(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -9138,12 +9117,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_api_live_stack_filter_summary(
     List<ApiLiveStackFilterSummary> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_api_live_stack_frame_event(
-    List<ApiLiveStackFrameEvent> self,
     SseSerializer serializer,
   );
 
@@ -16456,33 +16429,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__live_stacking__api_stacking_frame_countPtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
-  void wire__crate__api__live_stacking__api_stacking_get_events(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_events(
-      port_,
-      filter_key,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_eventsPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_events =
-      _wire__crate__api__live_stacking__api_stacking_get_eventsPtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
   void wire__crate__api__live_stacking__api_stacking_get_result(int port_) {
     return _wire__crate__api__live_stacking__api_stacking_get_result(port_);
   }
@@ -18857,25 +18803,6 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_api_live_stack_filter_summary> Function(
               int,
             )
-          >();
-
-  ffi.Pointer<wire_cst_list_api_live_stack_frame_event>
-  cst_new_list_api_live_stack_frame_event(int len) {
-    return _cst_new_list_api_live_stack_frame_event(len);
-  }
-
-  late final _cst_new_list_api_live_stack_frame_eventPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_api_live_stack_frame_event> Function(
-            ffi.Int32,
-          )
-        >
-      >('frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event');
-  late final _cst_new_list_api_live_stack_frame_event =
-      _cst_new_list_api_live_stack_frame_eventPtr
-          .asFunction<
-            ffi.Pointer<wire_cst_list_api_live_stack_frame_event> Function(int)
           >();
 
   ffi.Pointer<wire_cst_list_api_night_score> cst_new_list_api_night_score(
@@ -22390,13 +22317,6 @@ final class wire_cst_api_live_stack_filter_summary extends ffi.Struct {
 
 final class wire_cst_list_api_live_stack_filter_summary extends ffi.Struct {
   external ffi.Pointer<wire_cst_api_live_stack_filter_summary> ptr;
-
-  @ffi.Int32()
-  external int len;
-}
-
-final class wire_cst_list_api_live_stack_frame_event extends ffi.Struct {
-  external ffi.Pointer<wire_cst_api_live_stack_frame_event> ptr;
 
   @ffi.Int32()
   external int len;

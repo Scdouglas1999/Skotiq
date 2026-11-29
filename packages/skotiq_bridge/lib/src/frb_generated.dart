@@ -132,7 +132,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 1346753897;
+  int get rustContentHash => -2078838768;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1176,9 +1176,6 @@ abstract class RustLibApi extends BaseApi {
   });
 
   int crateApiLiveStackingApiStackingFrameCount();
-
-  Future<List<ApiLiveStackFrameEvent>>
-  crateApiLiveStackingApiStackingGetEvents({String? filterKey});
 
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult();
 
@@ -9323,35 +9320,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_stacking_frame_count", argNames: []);
 
   @override
-  Future<List<ApiLiveStackFrameEvent>>
-  crateApiLiveStackingApiStackingGetEvents({String? filterKey}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire.wire__crate__api__live_stacking__api_stacking_get_events(
-            port_,
-            arg0,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_list_api_live_stack_frame_event,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingGetEventsConstMeta,
-        argValues: [filterKey],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingGetEventsConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_get_events",
-        argNames: ["filterKey"],
-      );
-
-  @override
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult() {
     return handler.executeNormal(
       NormalTask(
@@ -13344,16 +13312,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_api_live_stack_filter_summary)
-        .toList();
-  }
-
-  @protected
-  List<ApiLiveStackFrameEvent> dco_decode_list_api_live_stack_frame_event(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_api_live_stack_frame_event)
         .toList();
   }
 
@@ -18493,20 +18451,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ApiLiveStackFilterSummary>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_api_live_stack_filter_summary(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ApiLiveStackFrameEvent> sse_decode_list_api_live_stack_frame_event(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ApiLiveStackFrameEvent>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_api_live_stack_frame_event(deserializer));
     }
     return ans_;
   }
@@ -24151,18 +24095,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_api_live_stack_filter_summary(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_api_live_stack_frame_event(
-    List<ApiLiveStackFrameEvent> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_api_live_stack_frame_event(item, serializer);
     }
   }
 

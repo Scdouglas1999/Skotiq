@@ -1743,11 +1743,6 @@ typedef struct wire_cst_list_api_live_stack_filter_summary {
   int32_t len;
 } wire_cst_list_api_live_stack_filter_summary;
 
-typedef struct wire_cst_list_api_live_stack_frame_event {
-  struct wire_cst_api_live_stack_frame_event *ptr;
-  int32_t len;
-} wire_cst_list_api_live_stack_frame_event;
-
 typedef struct wire_cst_api_night_score {
   struct wire_cst_list_prim_u_8_strict *target_id;
   double total_score;
@@ -3696,9 +3691,6 @@ void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_fram
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_frame_count(void);
 
-void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events(int64_t port_,
-                                                                                   struct wire_cst_list_prim_u_8_strict *filter_key);
-
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(int64_t port_);
 
 void frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result_for_filter(int64_t port_,
@@ -4027,8 +4019,6 @@ struct wire_cst_list_api_floor_sample *frbgen_skotiq_bridge_cst_new_list_api_flo
 
 struct wire_cst_list_api_live_stack_filter_summary *frbgen_skotiq_bridge_cst_new_list_api_live_stack_filter_summary(int32_t len);
 
-struct wire_cst_list_api_live_stack_frame_event *frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event(int32_t len);
-
 struct wire_cst_list_api_night_score *frbgen_skotiq_bridge_cst_new_list_api_night_score(int32_t len);
 
 struct wire_cst_list_api_night_target *frbgen_skotiq_bridge_cst_new_list_api_night_target(int32_t len);
@@ -4166,7 +4156,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_depth_goal);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_floor_sample);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_live_stack_filter_summary);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_live_stack_frame_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_night_score);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_night_target);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_scheduler_target);
@@ -4381,7 +4370,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_frame_count);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_events);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result_for_filter);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats);
