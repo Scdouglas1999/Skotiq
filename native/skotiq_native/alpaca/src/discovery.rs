@@ -19,21 +19,6 @@ use tracing::{debug, info, warn};
 /// Alpaca discovery probe (ASCOM Alpaca protocol).
 pub const ALPACA_DISCOVERY_MESSAGE: &[u8] = b"alpacadiscovery1";
 
-/// Process-global dedupe for device-fetch failure warnings. Discovery runs
-/// once per device type (~11x per startup sweep) and re-queries every known
-/// Alpaca server each time, so a single non-compliant/unreachable server would
-/// otherwise emit the identical WARN ~11x. Returns `true` the first time a
-/// given `ip:port` fails so we WARN once and DEBUG the repeats.
-fn first_device_fetch_failure(addr: &str) -> bool {
-    use std::sync::{Mutex, OnceLock};
-    static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    WARNED
-        .get_or_init(|| Mutex::new(HashSet::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .insert(addr.to_string())
-}
-
 /// IPv6 all-nodes link-local multicast (Alpaca discovery uses multicast instead of broadcast).
 const IPV6_DISCOVERY_MULTICAST: &str = "ff02::1";
 
@@ -180,32 +165,6 @@ pub fn send_ipv6_discovery_probes(message: &[u8], port: u16) {
     }
 }
 
-impl DiscoveryConfig {
-    pub fn quick() -> Self {
-        Self {
-            discovery_timeout: Duration::from_secs(2),
-            response_wait: Duration::from_millis(200),
-            http_timeout: Duration::from_secs(5),
-            broadcast_count: 1,
-            broadcast_delay: Duration::from_millis(100),
-            use_ipv4: true,
-            use_ipv6: true,
-        }
-    }
-
-    pub fn thorough() -> Self {
-        Self {
-            discovery_timeout: Duration::from_secs(10),
-            response_wait: Duration::from_millis(1000),
-            http_timeout: Duration::from_secs(15),
-            broadcast_count: 5,
-            broadcast_delay: Duration::from_millis(500),
-            use_ipv4: true,
-            use_ipv6: true,
-        }
-    }
-}
-
 /// Discover Alpaca servers including supported management API versions.
 pub async fn discover_servers_detailed_with_config(
     config: DiscoveryConfig,
@@ -271,9 +230,6 @@ pub async fn discover_servers_detailed_with_config(
                 if let Ok(response) = serde_json::from_slice::<DiscoveryResponse>(&buf[..len]) {
                     let server = (addr.ip().to_string(), response.alpaca_port);
                     if servers.insert(server.clone()) {
-                        // debug, not info: discovery runs once per device-type
-                        // (Camera, Mount, Focuser, ...), so the same server is
-                        // re-discovered ~11x per startup sweep — noise at INFO.
                         debug!("Discovered Alpaca server at {}:{}", server.0, server.1);
                     }
                 } else {
@@ -412,12 +368,7 @@ pub async fn discover_all_devices_with_config(config: DiscoveryConfig) -> Vec<Al
                         devices
                     }
                     Err(e) => {
-                        let addr = format!("{}:{}", ip, port);
-                        if first_device_fetch_failure(&addr) {
-                            warn!("Failed to get devices from {}: {}", addr, e);
-                        } else {
-                            debug!("Failed to get devices from {} (repeat): {}", addr, e);
-                        }
+                        warn!("Failed to get devices from {}:{}: {}", ip, port, e);
                         Vec::new()
                     }
                 }
@@ -486,13 +437,6 @@ mod tests {
     }
 
     #[test]
-    fn test_discovery_config_quick() {
-        let config = DiscoveryConfig::quick();
-        assert_eq!(config.discovery_timeout, Duration::from_secs(2));
-        assert_eq!(config.broadcast_count, 1);
-    }
-
-    #[test]
     fn test_ipv4_broadcast_targets_non_empty_on_loopback_free_host() {
         let targets = ipv4_broadcast_targets(ALPACA_DISCOVERY_PORT);
         for addr in &targets {
@@ -521,12 +465,5 @@ mod tests {
         };
 
         assert_eq!(server.negotiated_api_version(), None);
-    }
-
-    #[test]
-    fn test_discovery_config_thorough() {
-        let config = DiscoveryConfig::thorough();
-        assert_eq!(config.discovery_timeout, Duration::from_secs(10));
-        assert_eq!(config.broadcast_count, 5);
     }
 }
