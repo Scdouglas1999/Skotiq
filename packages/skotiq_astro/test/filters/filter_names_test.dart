@@ -1,22 +1,16 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:skotiq_astro/filters.dart';
 import 'package:test/test.dart';
 
+import '../../../skotiq_core/test/harness/fixture.dart';
+
 void main() {
-  Map<String, dynamic> fixture() =>
-      jsonDecode(
-            File(
-              '../../test_fixtures/filter_matching_cases.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  Map<String, dynamic> pinned() =>
+      fixture('filter_matching_cases.json') as Map<String, dynamic>;
 
   // The native rule (`frame/src/filter_name.rs`) is tested against the same
   // file.
   test('a filter name stands for the bands it names', () {
-    final cases = (fixture()['bands'] as List).cast<Map<String, dynamic>>();
+    final cases = (pinned()['bands'] as List).cast<Map<String, dynamic>>();
     expect(cases, isNotEmpty);
     for (final c in cases) {
       final name = c['name'] as String;
@@ -29,7 +23,7 @@ void main() {
   });
 
   test('the matcher gives the slot the native wheel gives', () {
-    final cases = (fixture()['slots'] as List).cast<Map<String, dynamic>>();
+    final cases = (pinned()['slots'] as List).cast<Map<String, dynamic>>();
     expect(cases, isNotEmpty);
     for (final c in cases) {
       final names = (c['names'] as List).cast<String>();

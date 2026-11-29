@@ -9,10 +9,7 @@ use skotiq_imaging::header_text_cards;
 use std::path::PathBuf;
 
 fn fixture_root() -> PathBuf {
-    PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../test_fixtures/wcs_conformance"
-    ))
+    skotiq_wire_fixtures::fixture_path("wcs_conformance")
 }
 
 fn load_cases() -> Vec<Value> {

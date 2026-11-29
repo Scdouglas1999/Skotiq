@@ -2233,6 +2233,7 @@ dependencies = [
  "serde_json",
  "skotiq_imaging",
  "skotiq_process",
+ "skotiq_wire_fixtures",
  "thiserror",
  "tokio",
  "tracing",
@@ -2301,6 +2302,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "skotiq_wire_fixtures",
  "tempfile",
  "walkdir",
  "windows",
@@ -2311,6 +2313,7 @@ dependencies = [
 name = "skotiq_wire_fixtures"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
 ]
 

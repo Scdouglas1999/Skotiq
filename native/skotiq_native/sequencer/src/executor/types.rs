@@ -54,19 +54,9 @@ impl From<&RecoveryAction> for TriggerFiredAction {
     }
 }
 
-/// pre-loaded per-frame defect-map application state.
-///
-/// The bridge loads the `.ndm` file into memory once when the user toggles
-/// "Apply defect map" on (or sets the auto-apply default + a matching map
-/// exists). It then hands this struct to `SequenceExecutor::update_defect_map`
-/// so each frame's correction is a `correct_u16_slice` call against the
-/// pre-loaded `Arc<DefectMap>` — no per-frame disk I/O, no per-frame
-/// allocation.
-///
-/// Held behind `Arc<RwLock<Option<DefectMapApplyState>>>` inside the
-/// ExecutionContext. `None` means "do not apply". Mutating the inner
-/// Option (toggle on / toggle off) does NOT require restarting the
-/// sequence.
+/// The defect map each saved frame is corrected with, loaded once by the
+/// bridge (`SequenceExecutor::update_defect_map`). Turning it on or off
+/// applies from the next frame.
 #[derive(Clone)]
 pub struct DefectMapApplyState {
     /// Camera identifier this map applies to (`native:zwo:ASI2600MC`,
@@ -75,9 +65,6 @@ pub struct DefectMapApplyState {
     /// warning and skips the frame's correction (rather than mis-applying
     /// a map built for a different sensor).
     pub camera_id: String,
-    /// Shared pointer to the loaded defect map. Arc-wrapped so the
-    /// ExecutionContext clone shares the bitmap allocation across all
-    /// parallel branches and per-frame application is lock-free.
     pub map: Arc<skotiq_imaging::defect_map::DefectMap>,
     /// Replacement method — median (default), mean, or Gaussian-weighted.
     pub method: skotiq_imaging::defect_map::CorrectionMethod,
@@ -186,13 +173,6 @@ pub enum ExecutorCommand {
 }
 
 /// State of the sequence executor
-///
-/// `Recovering` was added as a first-class state so user-visible UI
-/// (Run Dashboard LED, banner, audible alert, push notification) can react
-/// to an in-flight recovery loop instead of seeing a vanilla `Running` while
-/// the sequence is actually waiting for a guide-star reacquisition. The
-/// recovery state machine itself lives in `crate::recovery` and is driven
-/// by the trigger-monitor when a recoverable failure fires.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExecutorState {
     Idle,
@@ -242,6 +222,12 @@ impl ExecutorState {
     pub fn is_under_way(self) -> bool {
         matches!(self, Self::Running | Self::Paused | Self::Recovering)
     }
+
+    /// A run is under way or stopping: started and not yet at its end (the
+    /// app's `NativeRunState.isInFlight`).
+    pub fn is_in_flight(self) -> bool {
+        self.is_under_way() || self == Self::Stopping
+    }
 }
 
 #[cfg(test)]
@@ -252,16 +238,28 @@ mod executor_state_tests {
     /// same file.
     #[test]
     fn state_words_match_the_app() {
-        let expected: Vec<String> = serde_json::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/wire_words/native_run_states.json"
-        )))
-        .expect("the fixture is JSON");
+        let expected: Vec<String> =
+            skotiq_wire_fixtures::fixture_json("wire_words/native_run_states.json");
         let sent: Vec<String> = ExecutorState::ALL
             .into_iter()
             .map(|state| state.as_wire().to_string())
             .collect();
         assert_eq!(sent, expected);
+    }
+
+    /// The app's `NativeRunState.isInFlight` answers as this does; its
+    /// `native_run_state_test.dart` reads the same file.
+    #[test]
+    fn in_flight_matches_the_app() {
+        let in_flight: serde_json::Map<String, serde_json::Value> = ExecutorState::ALL
+            .into_iter()
+            .map(|state| (state.as_wire().to_string(), state.is_in_flight().into()))
+            .collect();
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/native_run_states_in_flight.json",
+            &serde_json::Value::Object(in_flight),
+            "which states are in flight changed: update NativeRunState.isInFlight",
+        );
     }
 
     /// A checkpoint written before the state had its status words still
@@ -272,6 +270,132 @@ mod executor_state_tests {
         let read: Vec<ExecutorState> = serde_json::from_str(written).unwrap();
         assert_eq!(read, ExecutorState::ALL.to_vec());
         assert_eq!(serde_json::to_string(&read).unwrap(), written);
+    }
+}
+
+#[cfg(test)]
+mod action_word_tests {
+    use super::{RecoveryAction, TriggerFiredAction};
+    use crate::{DitherConfig, MeridianFlipConfig};
+    use skotiq_wire_fixtures::assert_lists_every_variant;
+
+    /// Each recovery action a plan may name, with its serde tag and the keys
+    /// of its payload (null for a bare word). The app's serializer writes
+    /// these; its `recovery_action_words_test.dart` reads the same file.
+    #[test]
+    fn recovery_action_words_match_the_app() {
+        let all = [
+            RecoveryAction::Continue,
+            RecoveryAction::Pause,
+            RecoveryAction::Autofocus,
+            RecoveryAction::NextTarget,
+            RecoveryAction::Retry { max_attempts: 3 },
+            RecoveryAction::ParkAndAbort,
+            RecoveryAction::CustomBranch,
+            RecoveryAction::MeridianFlip(MeridianFlipConfig::default()),
+            RecoveryAction::Dither(DitherConfig::default()),
+            RecoveryAction::Recenter,
+            RecoveryAction::PauseAndWaitForClear,
+            RecoveryAction::SlewToGapAndContinue,
+            RecoveryAction::SwitchTargetOrFilter,
+            RecoveryAction::Notify,
+        ];
+        assert_lists_every_variant!(
+            all,
+            [
+                RecoveryAction::Continue,
+                RecoveryAction::Pause,
+                RecoveryAction::Autofocus,
+                RecoveryAction::NextTarget,
+                RecoveryAction::Retry { .. },
+                RecoveryAction::ParkAndAbort,
+                RecoveryAction::CustomBranch,
+                RecoveryAction::MeridianFlip(_),
+                RecoveryAction::Dither(_),
+                RecoveryAction::Recenter,
+                RecoveryAction::PauseAndWaitForClear,
+                RecoveryAction::SlewToGapAndContinue,
+                RecoveryAction::SwitchTargetOrFilter,
+                RecoveryAction::Notify,
+            ]
+        );
+        let words: serde_json::Map<String, serde_json::Value> = all
+            .iter()
+            .map(
+                |action| match serde_json::to_value(action).expect("serialize") {
+                    serde_json::Value::String(word) => (word, serde_json::Value::Null),
+                    serde_json::Value::Object(tagged) => {
+                        let (tag, payload) = tagged.into_iter().next().expect("one tag");
+                        let mut keys: Vec<String> = payload
+                            .as_object()
+                            .expect("payload")
+                            .keys()
+                            .cloned()
+                            .collect();
+                        keys.sort();
+                        (tag, keys.into())
+                    }
+                    other => panic!("{other}"),
+                },
+            )
+            .collect();
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/recovery_actions.json",
+            &serde_json::Value::Object(words),
+            "a recovery action's wire form changed (saved sequences carry it): update the app's \
+             sequence serializer, then regenerate with SKOTIQ_WRITE_FIXTURES=1",
+        );
+    }
+
+    /// The words a `TriggerFired` event names its action by. The event codec
+    /// generator (`generate_event_wire.dart`) reads the same file for the
+    /// bridge's `SequencerTriggerAction`.
+    #[test]
+    fn trigger_fired_action_words_match_the_app() {
+        let all = [
+            TriggerFiredAction::Continue,
+            TriggerFiredAction::Pause,
+            TriggerFiredAction::Autofocus,
+            TriggerFiredAction::NextTarget,
+            TriggerFiredAction::Retry,
+            TriggerFiredAction::ParkAndAbort,
+            TriggerFiredAction::CustomBranch,
+            TriggerFiredAction::MeridianFlip,
+            TriggerFiredAction::Dither,
+            TriggerFiredAction::Recenter,
+            TriggerFiredAction::PauseAndWaitForClear,
+            TriggerFiredAction::SlewToGapAndContinue,
+            TriggerFiredAction::SwitchTargetOrFilter,
+            TriggerFiredAction::Notify,
+            TriggerFiredAction::Abort,
+            TriggerFiredAction::SkipTarget,
+        ];
+        assert_lists_every_variant!(
+            all,
+            [
+                TriggerFiredAction::Continue,
+                TriggerFiredAction::Pause,
+                TriggerFiredAction::Autofocus,
+                TriggerFiredAction::NextTarget,
+                TriggerFiredAction::Retry,
+                TriggerFiredAction::ParkAndAbort,
+                TriggerFiredAction::CustomBranch,
+                TriggerFiredAction::MeridianFlip,
+                TriggerFiredAction::Dither,
+                TriggerFiredAction::Recenter,
+                TriggerFiredAction::PauseAndWaitForClear,
+                TriggerFiredAction::SlewToGapAndContinue,
+                TriggerFiredAction::SwitchTargetOrFilter,
+                TriggerFiredAction::Notify,
+                TriggerFiredAction::Abort,
+                TriggerFiredAction::SkipTarget,
+            ]
+        );
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/trigger_fired_actions.json",
+            &serde_json::to_value(all).expect("serialize"),
+            "a fired trigger's action word changed: regenerate the event wire codec",
+        );
     }
 }
 
@@ -292,17 +416,12 @@ pub struct SequenceProgress {
     pub current_filter: Option<String>,
     pub message: Option<String>,
     pub node_statuses: HashMap<NodeId, NodeStatus>,
-    /// per-target / per-filter completed integration in
-    /// seconds. Outer key is the TargetHeader node id; inner key is the
-    /// filter name (`""` for no-filter cameras). Updated when the
-    /// exposure instruction emits an IntegrationBudget progress event so
-    /// the dashboard can render budget bars without re-reading the registry.
+    /// Completed integration in seconds by TargetHeader node id, then by
+    /// filter name (`""` for a camera without a wheel).
     #[serde(default)]
     pub integration_by_target_filter: HashMap<NodeId, HashMap<String, f64>>,
-    /// set of TargetHeader node ids whose integration
-    /// budget has fired. Surfaced so the dashboard can flip the target
-    /// tile to "complete" even while the executor is finishing the
-    /// final burst.
+    /// TargetHeader node ids whose integration budget is met, while the
+    /// final burst may still be running.
     #[serde(default)]
     pub targets_with_budget_met: std::collections::HashSet<NodeId>,
 }
@@ -331,23 +450,9 @@ impl Default for SequenceProgress {
 }
 
 /// Event emitted by the executor
-///
-/// `ProgressUpdated` carries a fully-populated
-/// `SequenceProgress` (~320 bytes once the budget HashMaps grew),
-/// which is far larger than every other variant on this enum. Without
-/// boxing, every `ExecutorEvent` value (including the small life-cycle
-/// variants) reserves the worst-case 320 bytes on the stack and inside
-/// the tokio broadcast channel — clippy rejects this under
-/// `clippy::large_enum_variant`. We box the heavy payload so the enum
-/// stays cache-friendly; the box dereferences automatically at every
-/// match site, so callers don't change.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ExecutorEvent {
     StateChanged(ExecutorState),
-    /// boxed to keep the enum size down (see enum doc-comment).
-    /// Serde transparently serializes `Box<SequenceProgress>` as
-    /// `SequenceProgress`, so the FRB wire format and JSON checkpoint
-    /// payloads are byte-identical to the pre-box version.
     ProgressUpdated(Box<SequenceProgress>),
     NodeStarted {
         id: NodeId,
@@ -425,16 +530,6 @@ pub enum ExecutorEvent {
     Cancelled,
     /// A non-fatal advisory: something the operator should know about a run
     /// that is otherwise proceeding normally.
-    ///
-    /// Distinct from [`ExecutorEvent::Error`] because severity is what the
-    /// whole downstream chain routes on. There was no `Warning` variant, so
-    /// advisories rode `Error` — and every consumer that only knows "an error
-    /// happened" acted on them. A solverless machine running three dark frames
-    /// produced, from ONE preflight advisory: a red `Critical - Sequencer`
-    /// toast, a `Sequence Error` toast, a `Sequence failed / Sequence aborted
-    /// at 20:14.` toast (plus the phone push behind it), and a red **Errors**
-    /// section in the Session Report of a run that finished `Completed` with
-    /// 3/3 frames accepted and 0 rejected.
     ///
     /// The bridge publishes this as a `SequencerEvent::Error` of kind
     /// `Advisory`; Dart lists it with the run's warnings, which the Session

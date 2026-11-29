@@ -1,9 +1,11 @@
-//! Test support for the files under the repository's `test_fixtures/` that
-//! Rust tests write and the app's tests read: the words, keys and shapes the
-//! two languages must agree on. A dev-dependency only.
+//! Test support for the two fixture trees: the repository's `test_fixtures/`
+//! that Rust tests write and the app's tests read (the words, keys and shapes
+//! the two languages must agree on), and `native/skotiq_native/test-fixtures/`
+//! (frames and solver files recorded from real rigs). A dev-dependency only.
 
 use std::path::PathBuf;
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 /// The environment variable that makes [`pin_json`] write the fixture instead
@@ -17,6 +19,24 @@ pub fn fixture_path(relative: &str) -> PathBuf {
         "/../../../test_fixtures"
     ))
     .join(relative)
+}
+
+/// The text of the committed fixture `relative` (under `test_fixtures/`).
+pub fn read_fixture(relative: &str) -> String {
+    let path = fixture_path(relative);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// The committed fixture `relative` (under `test_fixtures/`), read as `T`.
+pub fn fixture_json<T: DeserializeOwned>(relative: &str) -> T {
+    serde_json::from_str(&read_fixture(relative))
+        .unwrap_or_else(|e| panic!("{}: {e}", fixture_path(relative).display()))
+}
+
+/// The path of `relative` under `native/skotiq_native/test-fixtures/`, the
+/// frames and solver files recorded from real rigs.
+pub fn real_fixture(relative: &str) -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures")).join(relative)
 }
 
 /// Whether this test run regenerates the fixtures.
@@ -50,9 +70,7 @@ pub fn pin_json_by(
         std::fs::write(&path, text).expect("write fixture");
         return;
     }
-    let committed =
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let committed: Value = serde_json::from_str(&committed).expect("fixture JSON");
+    let committed: Value = fixture_json(relative);
     assert_eq!(compare(&committed), compare(value), "{changed}");
 }
 

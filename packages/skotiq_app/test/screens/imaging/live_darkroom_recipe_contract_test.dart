@@ -5,11 +5,12 @@
 // catalogue's bounds.
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
 import 'package:skotiq_core/models.dart' show recipeSchemaVersion;
+
+import '../../../../skotiq_core/test/harness/fixture.dart';
 
 const _everyStep = LiveDarkroomRecipeSettings(
   backgroundExtractEnabled: true,
@@ -48,11 +49,7 @@ const _unclamped = {
 };
 
 void main() {
-  final catalog = jsonDecode(
-    File(
-      '../../test_fixtures/darkroom_ops/catalog.json',
-    ).readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final catalog = fixture('darkroom_ops/catalog.json') as Map<String, dynamic>;
   final ops = {
     for (final op in (catalog['ops'] as List).cast<Map<String, dynamic>>())
       op['id'] as String: op,
@@ -119,11 +116,8 @@ void main() {
   // validates). Only the out-of-range settings, which the sliders cannot
   // reach, now clamp to the engine's wider bounds.
   test('the recipes in range are written as the base wrote them', () {
-    final base = jsonDecode(
-      File(
-        '../../test_fixtures/darkroom_live/base_recipes.json',
-      ).readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final base =
+        fixture('darkroom_live/base_recipes.json') as Map<String, dynamic>;
     const everyStepOn = LiveDarkroomRecipeSettings(
       backgroundExtractEnabled: true,
       denoiseEnabled: true,

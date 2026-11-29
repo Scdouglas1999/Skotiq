@@ -80,12 +80,8 @@ fn the_catalog_fixture_matches_the_catalogue() {
 /// rows, so every one must still read and validate.
 #[test]
 fn every_base_written_live_recipe_still_validates() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../test_fixtures/darkroom_live/base_recipes.json"
-    );
     let recipes: Map<String, Value> =
-        serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("JSON");
+        skotiq_wire_fixtures::fixture_json("darkroom_live/base_recipes.json");
     assert!(!recipes.is_empty());
     let registry = super::state::registry().expect("registry");
     for (name, recipe) in recipes {

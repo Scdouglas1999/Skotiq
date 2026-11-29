@@ -2,22 +2,19 @@
 // is written from `variable_catalog` (sequencer/src/expressions/catalog.rs) by
 // `the_catalog_fixture_matches_the_catalog`.
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 
-const _fixturePath = '../../test_fixtures/interpolation_catalog/catalog.json';
+import '../harness/fixture.dart';
+
+const _fixturePath = 'interpolation_catalog/catalog.json';
 
 void main() {
   test('the app offers every variable as the sequencer resolves it', () {
-    final fixture =
-        jsonDecode(File(_fixturePath).readAsStringSync())
-            as Map<String, dynamic>;
+    final pinned = fixture(_fixturePath) as Map<String, dynamic>;
     final native = [
       for (final entry
-          in (fixture['variables'] as List).cast<Map<String, dynamic>>())
+          in (pinned['variables'] as List).cast<Map<String, dynamic>>())
         {
           'name': entry['name'],
           'description': entry['description'],

@@ -19,11 +19,7 @@ const ENGINE_ONLY_FIELDS: &[&str] = &[
 ];
 
 fn cases() -> Vec<serde_json::Value> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../test_fixtures/autofocus_config/cases.json"
-    );
-    serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("fixture JSON")
+    skotiq_wire_fixtures::fixture_json("autofocus_config/cases.json")
 }
 
 fn engine_fields() -> BTreeSet<String> {

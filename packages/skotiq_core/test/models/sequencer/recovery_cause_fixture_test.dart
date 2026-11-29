@@ -4,23 +4,16 @@
 // by a Rust test from the sequencer's policy table, so a label or key changed
 // on one side fails here.
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
+import '../../harness/fixture.dart';
+
 void main() {
-  final rows =
-      (jsonDecode(
-                File(
-                  '../../test_fixtures/recovery_causes.json',
-                ).readAsStringSync(),
-              )
-              as List)
-          .cast<Map<String, dynamic>>();
+  final rows = (fixture('recovery_causes.json') as List)
+      .cast<Map<String, dynamic>>();
 
   test('every cause the sequencer has is in the sample', () {
     expect(rows, hasLength(9));

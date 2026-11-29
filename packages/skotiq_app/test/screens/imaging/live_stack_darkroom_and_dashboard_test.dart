@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -19,7 +17,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+
 import '../../harness/args_fixture.dart';
+import '../../../../skotiq_core/test/harness/fixture.dart';
 
 class _ScriptedDarkroomSeam implements DarkroomSeam {
   _ScriptedDarkroomSeam({this.registryReply});
@@ -517,11 +517,8 @@ void main() {
     () async {
       // A real registry reply over a synthetic master, written by
       // processing/src/darkroom/tests.rs.
-      final reply = jsonDecode(
-        File(
-          '../../test_fixtures/ffi_replies/darkroom_registry.json',
-        ).readAsStringSync(),
-      ) as Map<String, dynamic>;
+      final reply =
+          fixture('ffi_replies/darkroom_registry.json') as Map<String, dynamic>;
       final stretch = DarkroomRegistryDraft.of(reply)!.paramsOf('stretch')!;
       final seam = _ScriptedDarkroomSeam(registryReply: reply);
       final container = ProviderContainer(

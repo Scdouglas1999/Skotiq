@@ -1148,9 +1148,7 @@ fn recorded_hfr(sweep: &[(i32, f64)], position: i32) -> f64 {
 }
 
 fn rig_fixture(name: &str) -> ImageData {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/rig-2026-09-14")
-        .join(name);
+    let path = skotiq_wire_fixtures::real_fixture("rig-2026-09-14").join(name);
     let (image, _) =
         skotiq_imaging::read_fits(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     ImageData {

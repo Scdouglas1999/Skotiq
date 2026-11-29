@@ -1,0 +1,18 @@
+[
+  "Continue",
+  "Pause",
+  "Autofocus",
+  "NextTarget",
+  "Retry",
+  "ParkAndAbort",
+  "CustomBranch",
+  "MeridianFlip",
+  "Dither",
+  "Recenter",
+  "PauseAndWaitForClear",
+  "SlewToGapAndContinue",
+  "SwitchTargetOrFilter",
+  "Notify",
+  "Abort",
+  "SkipTarget"
+]

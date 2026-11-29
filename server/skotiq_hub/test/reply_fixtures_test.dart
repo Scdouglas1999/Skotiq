@@ -14,7 +14,9 @@ import 'package:shelf/shelf.dart';
 import 'package:skotiq_hub/skotiq_hub.dart';
 import 'package:test/test.dart';
 
-const _fixtureDir = '../../test_fixtures/hub_replies';
+import '../../../packages/skotiq_core/test/harness/fixture.dart';
+
+const _fixtureDir = 'hub_replies';
 
 /// Keys, nesting and value kinds of [value], without the values.
 Object? _shape(Object? value) => switch (value) {
@@ -30,7 +32,7 @@ Object? _shape(Object? value) => switch (value) {
 };
 
 void _pin(String name, Map<String, Object?> reply) {
-  final file = File('$_fixtureDir/$name.json');
+  final file = fixtureFile('$_fixtureDir/$name.json');
   if (Platform.environment['SKOTIQ_WRITE_FIXTURES'] == '1') {
     file.parent.createSync(recursive: true);
     file.writeAsStringSync(

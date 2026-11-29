@@ -1,19 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+
+import '../harness/fixture.dart';
 
 void main() {
   // The file `flip_events_match_the_app` in meridian_events.rs serializes the
   // native flip events against.
-  final events =
-      jsonDecode(
-            File(
-              '../../test_fixtures/meridian_flip_events.json',
-            ).readAsStringSync(),
-          )
-          as List<dynamic>;
+  final events = fixture('meridian_flip_events.json') as List<dynamic>;
 
   test('reads every flip event the native executor sends', () {
     expect(events.map(MeridianFlipEvent.fromWire).toList(), [
@@ -98,12 +91,7 @@ void main() {
   // `flip_step_words_match_the_app` reads the same file.
   test('every step the native executor sends has its one word', () {
     final words =
-        (jsonDecode(
-                  File(
-                    '../../test_fixtures/wire_words/flip_step_words.json',
-                  ).readAsStringSync(),
-                )
-                as Map<String, dynamic>)
+        (fixture('wire_words/flip_step_words.json') as Map<String, dynamic>)
             .cast<String, String>();
     for (final MapEntry(key: native, value: word) in words.entries) {
       expect(flipStepFromNativeName(native)?.displayName, word, reason: native);

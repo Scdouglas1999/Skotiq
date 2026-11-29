@@ -6,10 +6,7 @@ use skotiq_imaging::{measure_frame_trail, read_fits, FrameTrail, ImageData};
 use std::path::{Path, PathBuf};
 
 fn fixture(dir: &str, name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures")
-        .join(dir)
-        .join(name)
+    skotiq_wire_fixtures::real_fixture(dir).join(name)
 }
 
 fn trail(path: &Path) -> FrameTrail {

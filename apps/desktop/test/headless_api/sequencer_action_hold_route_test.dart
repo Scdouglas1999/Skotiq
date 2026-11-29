@@ -18,6 +18,7 @@ import 'package:skotiq_desktop/headless_api/request_context.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'handler_test_helpers.dart';
+import '../../../../packages/skotiq_core/test/harness/fixture.dart';
 
 class _MockSequencerBackend extends Mock implements SequencerBackend {}
 
@@ -34,12 +35,7 @@ class _HeldRunFfiBackend extends FfiBackend {
 /// pause keeps the run paused (`test_fixtures/ffi_replies/run_still_paused.json`).
 class _StillPausedNative extends Mock implements bridge_api.RustLibApi {
   static final pausedBy =
-      (jsonDecode(
-                File(
-                  '../../test_fixtures/ffi_replies/run_still_paused.json',
-                ).readAsStringSync(),
-              )
-              as Map)['pausedBy']
+      (fixture('ffi_replies/run_still_paused.json') as Map)['pausedBy']
           as String;
 
   @override

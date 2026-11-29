@@ -377,8 +377,7 @@ fn a_preview_level_scales_the_pixel_parameters_with_it() {
 /// frame untouched, and the frame stays 16-bit with its samples whole.
 #[test]
 fn reduce_stars_in_frame_shrinks_the_stars_of_a_rig_frame() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/rig-2026-09-14/focused_L_0005.fits");
+    let path = skotiq_wire_fixtures::real_fixture("rig-2026-09-14/focused_L_0005.fits");
     let (frame, _) = crate::read_fits(&path).expect("rig fixture");
     let (side, x0, y0) = (
         384usize,

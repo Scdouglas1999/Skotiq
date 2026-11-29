@@ -1,12 +1,10 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_progress.dart'
     show runEventStopEvidence;
+import '../../harness/fixture.dart';
 
 /// Every way a run's end reaches the end-of-night decision, and what the
 /// decision is. The table was written from the decisions the app made while
@@ -19,12 +17,7 @@ import 'package:skotiq_core/src/providers/sequence/sequence_progress.dart'
 
 /// The native trigger table's night end for a trigger id.
 final Map<String, Object?> _nativeNightEnds =
-    jsonDecode(
-          File(
-            '../../test_fixtures/night_end_triggers.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, Object?>;
+    fixture('night_end_triggers.json') as Map<String, Object?>;
 
 SequencerNightEnd? _nightEndOf(String id) {
   if (!_nativeNightEnds.containsKey(id)) {

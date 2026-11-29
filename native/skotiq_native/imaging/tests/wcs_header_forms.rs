@@ -9,14 +9,12 @@
 
 use serde_json::Value;
 use skotiq_imaging::{FitsHeader, SipWcs};
-use std::path::Path;
 
 /// Far below a pixel at any plate scale an amateur rig has (1e-9° is 4 µas).
 const TOLERANCE_DEG: f64 = 1e-9;
 
 fn fixture() -> Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/wcs-header-forms/astropy.json");
+    let path = skotiq_wire_fixtures::real_fixture("wcs-header-forms/astropy.json");
     serde_json::from_str(&std::fs::read_to_string(&path).expect("fixture")).expect("json")
 }
 

@@ -1,14 +1,11 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 
+import '../../harness/fixture.dart';
+
 /// The wire words the sequencer writes into `test_fixtures/wire_words/`.
 List<String> _words(String file) =>
-    (jsonDecode(File('../../test_fixtures/wire_words/$file').readAsStringSync())
-            as List)
-        .cast<String>();
+    (fixture('wire_words/$file') as List).cast<String>();
 
 void main() {
   test('every adaptive exposure reason the sequencer sends is known', () {

@@ -1,15 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fixture.dart';
 
 /// The keys a native request type reads, from
 /// `test_fixtures/ffi_args/[name].json`, which a Rust test traces from the
 /// type's `Deserialize` implementation: an object per struct, `[element]` per
 /// list, `{"*": value}` per map, and a word per value.
-Object? argsFixture(String name) => jsonDecode(
-  File('../../test_fixtures/ffi_args/$name.json').readAsStringSync(),
-);
+Object? argsFixture(String name) => fixture('ffi_args/$name.json');
 
 /// The keys of [args] none of the native request types [names] reads, as
 /// paths (`config.polyDegree`, `panels[].path`).

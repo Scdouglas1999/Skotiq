@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_core/models.dart';
@@ -8,13 +5,10 @@ import 'package:skotiq_core/src/errors/skotiq_exception.dart'
     show ValidationException;
 import 'package:skotiq_core/src/services/imaging_service.dart';
 
+import '../../harness/fixture.dart';
+
 final _runTokens =
-    jsonDecode(
-          File(
-            '../../test_fixtures/frame_naming/run_tokens.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+    fixture('frame_naming/run_tokens.json') as Map<String, dynamic>;
 
 NamingStep _step(FrameType frameType) => NamingStep(
   frameType: frameType,

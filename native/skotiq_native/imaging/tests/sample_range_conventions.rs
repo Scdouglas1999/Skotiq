@@ -15,12 +15,10 @@ use skotiq_imaging::{
     FitsHeader, FrameQualityConfig, ImageData, PixelType, ReferenceStars, RegistrationConfig,
     SampleRange, StarDetectionConfig,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/sample-range-2026-11-12")
-        .join(name)
+    skotiq_wire_fixtures::real_fixture("sample-range-2026-11-12").join(name)
 }
 
 fn load(name: &str) -> ImageData {

@@ -4,20 +4,13 @@
 // tests). The updater ships separately from the app that calls it, so this
 // command line and the file layout are a compatibility surface.
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
+import '../../skotiq_core/test/harness/fixture.dart';
+
 void main() {
-  final contract =
-      jsonDecode(
-            File(
-              '../../test_fixtures/updater_cli/contract.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final contract = fixture('updater_cli/contract.json') as Map<String, dynamic>;
   final values = contract['values'] as Map<String, dynamic>;
   final relaunch = (values['relaunch'] as List).cast<String>();
   final relaunchFlags = [for (final a in relaunch) '--relaunch-arg=$a'];

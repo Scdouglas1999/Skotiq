@@ -8,7 +8,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 
-const _fixturePath = '../../test_fixtures/altitude_floor/cases.json';
+import '../../harness/fixture.dart';
+
+const _fixturePath = 'altitude_floor/cases.json';
 
 AltitudeFloor _floor(Map<String, dynamic> spec) {
   final horizon = spec['horizon'] as List<dynamic>?;
@@ -29,7 +31,7 @@ AltitudeFloor _floor(Map<String, dynamic> spec) {
 String? _iso(DateTime? t) => t?.toUtc().toIso8601String();
 
 void main() {
-  final file = File(_fixturePath);
+  final file = fixtureFile(_fixturePath);
   final fixture = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
   final site = fixture['site'] as Map<String, dynamic>;
   final latitude = (site['latitude'] as num).toDouble();

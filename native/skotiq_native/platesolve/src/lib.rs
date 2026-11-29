@@ -3608,9 +3608,7 @@ mod rig_2026_09_14_tests {
     use super::*;
 
     fn fixture(name: &str) -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../test-fixtures/rig-2026-09-14")
-            .join(name)
+        skotiq_wire_fixtures::real_fixture("rig-2026-09-14").join(name)
     }
 
     /// ASTAP's own figures from the files: CRVAL1/2, CDELT1 (deg), CROTA2.
@@ -3672,8 +3670,8 @@ mod rig_2026_09_14_tests {
     /// the shared astrometry.net case with SIP distortion, in FITS and XISF.
     #[test]
     fn a_solved_frame_reads_back_the_solvers_own_wcs() {
-        let conformance = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../test_fixtures/wcs_conformance/cases/astrometry_net_sip.wcs");
+        let conformance =
+            skotiq_wire_fixtures::fixture_path("wcs_conformance/cases/astrometry_net_sip.wcs");
         // astropy 8.0.2 `all_pix2world(.., 0)` on each `.wcs`: x, y, RA, Dec.
         type Corners = [(f64, f64, f64, f64); 5];
         let solves: [(PathBuf, (u32, u32), Corners); 2] = [
@@ -3755,8 +3753,7 @@ mod rig_2026_09_14_tests {
     /// and every corner where astropy puts them reading the same file.
     #[test]
     fn every_solvers_wcs_reads_as_astropy_reads_it() {
-        let dir =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/solver-wcs-2026-11-12");
+        let dir = skotiq_wire_fixtures::real_fixture("solver-wcs-2026-11-12");
         let astropy: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(dir.join("astropy.json")).unwrap()).unwrap();
         let (width, height) = (4656_u32, 3520_u32);

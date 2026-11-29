@@ -185,8 +185,7 @@ fn reference_wcs_reads_cd_and_cdelt_forms_and_refuses_other_projections() {
 /// part.
 #[test]
 fn an_app_solved_sub_anchors_a_goal() {
-    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/solver-wcs-2026-11-12/astap-sip.wcs");
+    let fixture = skotiq_wire_fixtures::real_fixture("solver-wcs-2026-11-12/astap-sip.wcs");
     let solve = SipWcs::from_header(&skotiq_imaging::read_fits_header(&fixture).unwrap()).unwrap();
     assert!(solve.has_forward_sip());
     let mut frame = FitsHeader::new();

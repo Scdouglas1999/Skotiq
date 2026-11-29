@@ -806,7 +806,7 @@ class SequenceExecutor {
         // a busy executor refuses it, and ending a live run's session on the
         // way to that refusal would corrupt the run still in progress.
         final state = (await _backend.sequencerGetStatus()).state;
-        if (NativeRunState.parse(state).isUnderWay) {
+        if (NativeRunState.parse(state).isInFlight) {
           _logger.warning(
             'A session is open and the native executor reports "$state"; '
             'leaving the session alone and letting the start be refused',

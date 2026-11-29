@@ -40,8 +40,9 @@ enum NativeRunState {
   /// leaving a run alone.
   bool get mayBeInFlight => !isTerminal;
 
-  /// A run is known to be under way (running, paused, stopping, recovering).
-  bool get isUnderWay => switch (this) {
+  /// A run is known to be in flight: under way or stopping (the native
+  /// `ExecutorState::is_in_flight`).
+  bool get isInFlight => switch (this) {
     running || paused || stopping || recovering => true,
     _ => false,
   };
@@ -62,14 +63,8 @@ class SequencerStatus {
 
   final String? message;
 
-  /// Live run-vitals snapshot for the in-flight run, when one is active.
-  ///
-  /// Carried on the status poll so a slave can mirror the master's Session
-  /// Vitals tile (captured/rejected/autofocus/flips/dithers/triggers and the
-  /// integration/overhead split). `null` when no run is active or the host did
-  /// not include vitals. The local executor never populates these on a slave,
-  /// so without this the slave's Vitals tile reads idle next to a live progress
-  /// bar.
+  /// The host's live run vitals, which a slave's Session Vitals tile shows;
+  /// null when no run is active or the host sent none.
   final SequencerRunVitals? runVitals;
 
   /// Why guiding is stopped or held, as the host's guider names it
@@ -130,12 +125,8 @@ class SequencerStatus {
   bool get isIdle => state == 'idle';
 }
 
-/// Live run-vitals counters mirrored from the master's in-flight
-/// `SequenceRunStats` so a slave can reconstruct its Session Vitals tile.
-///
-/// This is a flat wire shape (no provider dependency) holding exactly the
-/// counters the Vitals tile and warnings panel read; the client maps it back
-/// onto a `SequenceRunStats` in the remote sync handler.
+/// The counters of the master's in-flight `SequenceRunStats` that a slave's
+/// Session Vitals tile and warnings panel read.
 class SequencerRunVitals {
   final DateTime startTime;
   final DateTime? endTime;
@@ -244,8 +235,8 @@ class CheckpointInfo {
   final String? ended;
 
   /// Frames each exposure step of the plan already has, by node id: every
-  /// loop pass and every earlier run of it. Empty for a checkpoint written
-  /// before the host recorded it.
+  /// loop pass and every earlier run of it. Empty when the checkpoint has
+  /// none.
   final Map<String, int> framesDoneByStep;
 
   /// Frames each Smart Exposure step of the plan already has, by node id and

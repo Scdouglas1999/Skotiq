@@ -173,12 +173,7 @@ mod tests {
     }
 
     fn fixture() -> Fixture {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/altitude_floor/cases.json"
-        );
-        serde_json::from_str(&std::fs::read_to_string(path).expect("the shared fixture"))
-            .expect("the fixture's shape")
+        skotiq_wire_fixtures::fixture_json("altitude_floor/cases.json")
     }
 
     fn close(

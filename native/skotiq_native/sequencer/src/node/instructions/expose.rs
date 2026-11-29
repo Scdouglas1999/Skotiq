@@ -1445,12 +1445,8 @@ mod tests {
     /// one path segment by one rule.
     #[test]
     fn a_value_becomes_one_path_segment_as_the_app_makes_it() {
-        let fixture = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/path_segment/cases.json"
-        ))
-        .expect("fixture");
-        let cases: serde_json::Value = serde_json::from_str(&fixture).expect("json");
+        let cases: serde_json::Value =
+            skotiq_wire_fixtures::fixture_json("path_segment/cases.json");
         for case in cases["cases"].as_array().expect("cases") {
             let value = case["value"].as_str().expect("value");
             assert_eq!(

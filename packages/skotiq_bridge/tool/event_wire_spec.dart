@@ -49,25 +49,13 @@ const Set<String> customCodecEnums = {'SequencerErrorKind'};
 const Map<String, Map<String, String>> enumWireNames = {
   'FrameType': {'darkFlat': 'darkFlat'},
   'SequencerPauseCause': {'operator_': 'operator'},
+};
+
+/// Enums whose wire names are the Rust variant names a Rust test lists in a
+/// file under the repository's `test_fixtures/`.
+const Map<String, String> enumWireWordFiles = {
   // The executor's names for the actions, as the run-watch page reads them.
-  'SequencerTriggerAction': {
-    'continue_': 'Continue',
-    'pause': 'Pause',
-    'autofocus': 'Autofocus',
-    'nextTarget': 'NextTarget',
-    'retry': 'Retry',
-    'parkAndAbort': 'ParkAndAbort',
-    'customBranch': 'CustomBranch',
-    'meridianFlip': 'MeridianFlip',
-    'dither': 'Dither',
-    'recenter': 'Recenter',
-    'pauseAndWaitForClear': 'PauseAndWaitForClear',
-    'slewToGapAndContinue': 'SlewToGapAndContinue',
-    'switchTargetOrFilter': 'SwitchTargetOrFilter',
-    'notify': 'Notify',
-    'abort': 'Abort',
-    'skipTarget': 'SkipTarget',
-  },
+  'SequencerTriggerAction': 'wire_words/trigger_fired_actions.json',
 };
 
 const Map<String, VariantSpec> variantSpecs = {
