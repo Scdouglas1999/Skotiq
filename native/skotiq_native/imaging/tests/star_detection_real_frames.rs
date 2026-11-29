@@ -20,10 +20,10 @@ use serde_json::Value;
 use skotiq_imaging::{
     detect_stars, detect_stars_with_stats, read_fits, DetectedStar, ImageData, StarDetectionConfig,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/star-detect-2026-10-21")
+    skotiq_wire_fixtures::real_fixture("star-detect-2026-10-21")
 }
 
 fn manifest() -> Value {

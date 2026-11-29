@@ -171,11 +171,7 @@ mod tests {
     #[test]
     fn every_name_the_app_sends_is_known() {
         let names: std::collections::BTreeMap<String, String> =
-            serde_json::from_str(include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../../test_fixtures/wire_words/camera_frame_type_names.json"
-            )))
-            .expect("the fixture is JSON");
+            skotiq_wire_fixtures::fixture_json("wire_words/camera_frame_type_names.json");
         for (name, frame) in names {
             assert_eq!(
                 FrameType::from_app_name(&name).map(FrameType::as_str),

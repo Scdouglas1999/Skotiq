@@ -2554,11 +2554,7 @@ mod tests {
         use super::super::*;
 
         fn contract() -> serde_json::Value {
-            let path = concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../../test_fixtures/updater_cli/contract.json"
-            );
-            serde_json::from_str(&fs::read_to_string(path).expect("fixture")).expect("JSON")
+            skotiq_wire_fixtures::fixture_json("updater_cli/contract.json")
         }
 
         fn argv(contract: &serde_json::Value, key: &str) -> Vec<String> {

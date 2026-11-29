@@ -11,10 +11,7 @@
 use super::ParsedDeviceId;
 use serde_json::{json, Value};
 
-const FIXTURE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../test_fixtures/device_id/cases.json"
-);
+const FIXTURE: &str = "device_id/cases.json";
 
 fn bridge_answer(id: &str) -> Value {
     match ParsedDeviceId::parse(id) {
@@ -31,8 +28,7 @@ fn bridge_answer(id: &str) -> Value {
 
 #[test]
 fn the_bridge_parses_every_fixture_id_as_recorded() {
-    let text = std::fs::read_to_string(FIXTURE).expect("fixture");
-    let mut cases: Vec<Value> = serde_json::from_str(&text).expect("fixture JSON");
+    let mut cases: Vec<Value> = skotiq_wire_fixtures::fixture_json(FIXTURE);
     assert!(!cases.is_empty());
     if skotiq_wire_fixtures::writing_fixtures() {
         for case in &mut cases {
@@ -41,7 +37,7 @@ fn the_bridge_parses_every_fixture_id_as_recorded() {
         }
         let mut out = serde_json::to_string_pretty(&cases).expect("serialize");
         out.push('\n');
-        std::fs::write(FIXTURE, out).expect("write fixture");
+        std::fs::write(skotiq_wire_fixtures::fixture_path(FIXTURE), out).expect("write fixture");
         return;
     }
     for case in &cases {

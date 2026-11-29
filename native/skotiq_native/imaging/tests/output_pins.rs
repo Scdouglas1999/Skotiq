@@ -28,9 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn fixtures(dir: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures")
-        .join(dir)
+    skotiq_wire_fixtures::real_fixture(dir)
 }
 
 fn load(dir: &str, file: &str) -> ImageData {

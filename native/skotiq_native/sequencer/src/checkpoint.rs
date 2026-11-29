@@ -691,12 +691,8 @@ mod file_name_fixture_tests {
 
     #[test]
     fn the_checkpoint_file_names_match_the_fixture() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/checkpoint/file_names.json"
-        );
         let names: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("JSON");
+            skotiq_wire_fixtures::fixture_json("checkpoint/file_names.json");
         assert_eq!(names["primary"], CheckpointManager::CHECKPOINT_FILENAME);
         assert_eq!(names["backup"], CheckpointManager::CHECKPOINT_BACKUP);
     }

@@ -41,7 +41,7 @@ fn rig_check() -> ImageQualityCheck {
 }
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/rig-2026-09-14")
+    skotiq_wire_fixtures::real_fixture("rig-2026-09-14")
 }
 
 fn rig_data() -> Option<PathBuf> {

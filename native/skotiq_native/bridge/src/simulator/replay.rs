@@ -341,7 +341,7 @@ mod tests {
     use super::*;
 
     fn night() -> Replay {
-        Replay::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/rig-2026-09-14"))
+        Replay::load(&skotiq_wire_fixtures::real_fixture("rig-2026-09-14"))
             .expect("fixture manifest loads")
     }
 

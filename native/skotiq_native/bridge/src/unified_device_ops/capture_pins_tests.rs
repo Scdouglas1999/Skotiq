@@ -186,8 +186,7 @@ impl CameraDriver for FixedFrameCamera {
 }
 
 fn rig_crop() -> (u32, u32, Vec<u16>) {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/rig-2026-09-14/focused_L_0005.fits");
+    let path = skotiq_wire_fixtures::real_fixture("rig-2026-09-14/focused_L_0005.fits");
     let (image, _) = skotiq_imaging::read_frame(&path).expect("read rig crop");
     let data = image
         .data
@@ -463,8 +462,7 @@ fn rig_frame_of_size(width: u32, height: u32) -> (u32, u32, Vec<u16>) {
     let path = std::env::var("SKOTIQ_TIMING_FRAME")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| {
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../test-fixtures/rig-2026-09-14/focused_L_0005.fits")
+            skotiq_wire_fixtures::real_fixture("rig-2026-09-14/focused_L_0005.fits")
         });
     let (image, _) = skotiq_imaging::read_frame(&path).expect("read the rig frame");
     let (cw, ch) = (image.width, image.height);

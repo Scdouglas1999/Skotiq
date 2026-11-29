@@ -177,11 +177,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> serde_json::Value {
-        serde_json::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/filter_matching_cases.json"
-        )))
-        .expect("the shared filter-name fixture is JSON")
+        skotiq_wire_fixtures::fixture_json("filter_matching_cases.json")
     }
 
     #[test]

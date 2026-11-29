@@ -381,8 +381,7 @@ fn every_maker_extension_is_a_frame_path() {
 }
 
 fn manifest() -> Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/camera-raw-2026-11-12/manifest.json");
+    let path = skotiq_wire_fixtures::real_fixture("camera-raw-2026-11-12/manifest.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

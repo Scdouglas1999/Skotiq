@@ -1233,11 +1233,7 @@ mod tests {
                 }
             }
         }
-        let sent: serde_json::Value = serde_json::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../test_fixtures/run_config_wire.json"
-        )))
-        .expect("the app's run config is JSON");
+        let sent: serde_json::Value = skotiq_wire_fixtures::fixture_json("run_config_wire.json");
         let config: RunConfig =
             serde_json::from_value(sent.clone()).expect("the app's run config loads");
         assert_eq!(config.validate(), Ok(()));

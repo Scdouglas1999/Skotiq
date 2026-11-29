@@ -203,12 +203,15 @@ mod tests {
         // A grid reference with no WCS of its own takes the solve ASTAP wrote
         // beside it.
         skotiq_imaging::write_fits(&grid, &image, &FitsHeader::new()).unwrap();
-        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures");
         for sidecar in [
             "solver-wcs-2026-11-12/astap-sip.wcs",
             "rig-2026-09-14/solve-verify.wcs",
         ] {
-            std::fs::copy(fixtures.join(sidecar), dir.join("grid.wcs")).unwrap();
+            std::fs::copy(
+                skotiq_wire_fixtures::real_fixture(sidecar),
+                dir.join("grid.wcs"),
+            )
+            .unwrap();
             let mut asked = false;
             let mut header = FitsHeader::new();
             let attached = attach_wcs_solved_by(

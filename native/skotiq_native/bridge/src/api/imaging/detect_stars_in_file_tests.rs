@@ -105,8 +105,7 @@ async fn the_default_config_still_returns_round_stars_only() {
 }
 
 fn sample_range_fixture(name: &str) -> String {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/sample-range-2026-11-12")
+    skotiq_wire_fixtures::real_fixture("sample-range-2026-11-12")
         .join(name)
         .to_string_lossy()
         .into_owned()

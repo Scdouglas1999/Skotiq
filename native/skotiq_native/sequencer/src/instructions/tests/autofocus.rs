@@ -311,9 +311,7 @@ fn stars_outside_the_hfr_window_are_counted_not_just_dropped() {
 }
 
 fn star_detect_fixture(name: &str) -> ImageData {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../test-fixtures/star-detect-2026-10-21")
-        .join(name);
+    let path = skotiq_wire_fixtures::real_fixture("star-detect-2026-10-21").join(name);
     let (image, _) =
         skotiq_imaging::read_fits(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     ImageData {

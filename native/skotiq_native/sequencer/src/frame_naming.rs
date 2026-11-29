@@ -232,7 +232,7 @@ fn free_suffixed_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
 
 /// A variable's value as one path segment of a frame's save path: the same
 /// rule the app's naming pattern applies (`ImagingService` `_sanitizePathComponent`,
-/// both pinned by `test_fixtures/path_segment_cases.json`). A target named
+/// both pinned by `test_fixtures/path_segment/cases.json`). A target named
 /// `M31/Ha` stays one folder, and nothing renders as `..`.
 pub(crate) fn path_segment(value: &str) -> String {
     let replaced: String = value
