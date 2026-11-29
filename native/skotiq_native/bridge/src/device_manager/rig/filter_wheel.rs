@@ -130,10 +130,13 @@ impl RigDriver for DriverFilterWheel {
             return Ok(false);
         };
         wheel.heartbeat().await.map_err(|e| {
-            DeviceFailure::words(format!(
-                "{} filter wheel liveness probe failed: {}",
-                self.protocol, e
-            ))
+            DeviceFailure::of_driver(
+                format!(
+                    "{} filter wheel liveness probe failed: {}",
+                    self.protocol, e
+                ),
+                &e,
+            )
         })
     }
 

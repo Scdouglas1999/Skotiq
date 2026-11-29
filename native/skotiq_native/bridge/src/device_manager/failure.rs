@@ -33,6 +33,20 @@ impl DeviceFailure {
         }
     }
 
+    /// A driver's failure in `words`, of the kind the driver named.
+    pub(crate) fn of_driver(words: impl Into<String>, error: &skotiq_device::DriverError) -> Self {
+        use skotiq_device::FailureKind as K;
+        let kind = match error.kind() {
+            K::NotConnected | K::Disconnected => FailureKind::NotConnected,
+            K::SessionLost => FailureKind::SessionLost,
+            _ => FailureKind::Other,
+        };
+        Self {
+            message: words.into(),
+            kind,
+        }
+    }
+
     /// The same failure in other words.
     pub(crate) fn reworded(self, words: impl FnOnce(String) -> String) -> Self {
         Self {

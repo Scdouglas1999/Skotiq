@@ -132,10 +132,10 @@ impl RigDriver for DriverCamera {
             return Ok(false);
         };
         camera.heartbeat().await.map_err(|e| {
-            DeviceFailure::words(format!(
-                "{} camera liveness probe failed: {}",
-                self.protocol.name, e
-            ))
+            DeviceFailure::of_driver(
+                format!("{} camera liveness probe failed: {}", self.protocol.name, e),
+                &e,
+            )
         })
     }
 

@@ -113,10 +113,10 @@ impl RigDriver for DriverFocuser {
             return Ok(false);
         };
         focuser.heartbeat().await.map_err(|e| {
-            DeviceFailure::words(format!(
-                "{} focuser liveness probe failed: {}",
-                self.protocol, e
-            ))
+            DeviceFailure::of_driver(
+                format!("{} focuser liveness probe failed: {}", self.protocol, e),
+                &e,
+            )
         })
     }
 
@@ -294,6 +294,70 @@ mod tests {
         async fn get_step_size(&self) -> f64 {
             0.0
         }
+    }
+
+    /// A focuser whose server link dropped: its position read fails with the
+    /// INDI client's own sentence, which does not say "disconnected".
+    #[derive(Debug)]
+    struct LinkDropped;
+
+    #[async_trait]
+    impl DeviceDriver for LinkDropped {
+        fn id(&self) -> &str {
+            "indi:test_focuser"
+        }
+        fn name(&self) -> &str {
+            "Focuser"
+        }
+        fn vendor(&self) -> Vendor {
+            Vendor::Zwo
+        }
+        fn is_connected(&self) -> bool {
+            true
+        }
+        async fn connect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn disconnect(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl FocuserDriver for LinkDropped {
+        async fn move_to(&mut self, _position: i32) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_position(&self) -> Result<i32, DriverError> {
+            Err(DriverError::from(skotiq_indi::IndiError::ChannelClosed(
+                "Failed to send INDI command to 127.0.0.1:7624: channel closed".to_string(),
+            )))
+        }
+        async fn is_moving(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn halt(&mut self) -> Result<(), DriverError> {
+            Ok(())
+        }
+        async fn get_temperature(&self) -> Result<Option<f64>, DriverError> {
+            Ok(None)
+        }
+        async fn get_max_position(&self) -> i32 {
+            1000
+        }
+        async fn get_step_size(&self) -> f64 {
+            1.0
+        }
+    }
+
+    /// Recovery reads a failed heartbeat by the kind the driver named, so a
+    /// focuser whose link dropped is gone even when the words do not say so.
+    #[tokio::test]
+    async fn a_heartbeat_that_finds_the_link_dropped_reads_as_gone() {
+        let focuser = DriverFocuser::vendor("indi:test_focuser", Box::new(LinkDropped));
+        let failure = focuser.heartbeat().await.expect_err("link dropped");
+        assert!(!failure.says_gone(), "{failure}");
+        assert!(failure.gone(), "{failure}");
     }
 
     /// Every vendor focuser was offered a Halt, and the lens answered it

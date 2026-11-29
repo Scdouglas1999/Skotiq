@@ -75,7 +75,7 @@ impl DeviceHandle {
                     tracing::debug!("{} heartbeat: not connected", device_id);
                     Ok(false)
                 }
-                Err(e) => Err(DeviceFailure::words(e.to_string())),
+                Err(e) => Err(DeviceFailure::of_driver(e.to_string(), &e)),
             },
             Link::Rig(driver) => driver.heartbeat().await,
         }

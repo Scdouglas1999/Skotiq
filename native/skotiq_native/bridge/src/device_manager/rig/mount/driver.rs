@@ -144,10 +144,10 @@ impl RigDriver for DriverMount {
             ))
         })?;
         mount.heartbeat().await.map_err(|e| {
-            DeviceFailure::words(format!(
-                "{} mount liveness probe failed: {}",
-                self.protocol.name, e
-            ))
+            DeviceFailure::of_driver(
+                format!("{} mount liveness probe failed: {}", self.protocol.name, e),
+                &e,
+            )
         })
     }
 
