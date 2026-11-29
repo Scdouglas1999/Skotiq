@@ -57,8 +57,6 @@ class PushNotification {
     'eventType': eventType,
     'category': category.name,
     'timestamp': timestamp.millisecondsSinceEpoch,
-    // Omitted rather than sent as null so an older phone build, which reads
-    // the map key-by-key, sees exactly the shape it saw before.
     if (deepLink != null) 'deepLink': deepLink,
   };
 }
