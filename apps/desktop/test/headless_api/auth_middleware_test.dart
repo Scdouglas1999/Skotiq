@@ -376,7 +376,7 @@ void main() {
       );
 
       expect(blocked.statusCode, HttpStatus.tooManyRequests);
-      expect(blocked.body['error'], 'Rate limit exceeded');
+      expect(blocked.body['code'], 'rate_limited');
       expect(blocked.body['maxRequests'], 12);
       expect(blocked.body['requestId'], 'test-rate-limited-1');
       expect(blocked.headers['x-request-id'], 'test-rate-limited-1');

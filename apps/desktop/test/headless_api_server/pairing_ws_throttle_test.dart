@@ -68,8 +68,19 @@ void main() {
 
       final blocked = await _post(client, baseUri, '/api/pairing/start');
       expect(blocked.statusCode, HttpStatus.tooManyRequests);
+      expect(blocked.body.keys.toSet(), {
+        'code',
+        'message',
+        'bucket',
+        'maxRequests',
+        'retryAfterSecs',
+        'requestId',
+      });
       expect(blocked.body['code'], 'rate_limited');
-      expect(blocked.headers['retry-after'], isNotNull);
+      expect(
+        blocked.headers['retry-after'],
+        '${blocked.body['retryAfterSecs']}',
+      );
     });
 
     test('POST /api/pairing/lan-claim is throttled with 429', () async {

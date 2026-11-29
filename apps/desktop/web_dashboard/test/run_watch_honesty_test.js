@@ -479,9 +479,9 @@ test('a control reports the server refusal instead of a success toast', async ()
 // the page must honour the server's own retry window rather than re-firing.
 test('a 429 is honoured as a retry window, not printed', async () => {
   const body = {
-    code: 'rate_limited', error: 'Rate limit exceeded',
+    code: 'rate_limited',
     message: 'Token token-6e609b0e exceeded read bucket',
-    bucket: 'read', maxRequests: 60, retryAfterSecs: 3, retryAfterSeconds: 3,
+    bucket: 'read', maxRequests: 60, retryAfterSecs: 3,
     requestId: 'abc',
   };
   let calls = 0;

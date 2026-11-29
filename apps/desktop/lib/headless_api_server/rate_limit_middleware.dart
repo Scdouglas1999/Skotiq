@@ -78,11 +78,8 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     );
   }
 
-  /// Build the 429 response shared between the per-token and the legacy
-  /// endpoint buckets. Body shape matches the task spec
-  /// (`{code: 'rate_limited', message, retryAfterSecs}`) while still
-  /// including the legacy `error` / `maxRequests` / `retryAfterSeconds`
-  /// keys so existing dashboards (which key off `error`) keep working.
+  /// The 429 both buckets answer: `{code: 'rate_limited', message, bucket,
+  /// maxRequests, retryAfterSecs, requestId}` and a `retry-after` header.
   Response _denyRateLimited({
     required Request request,
     required String path,
@@ -120,12 +117,10 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     return jsonRateLimited(
       {
         'code': 'rate_limited',
-        'error': 'Rate limit exceeded',
         'message': message,
         'bucket': bucketLabel,
         'maxRequests': decision.maxRequests,
         'retryAfterSecs': decision.retryAfterSeconds,
-        'retryAfterSeconds': decision.retryAfterSeconds,
         'requestId': requestId,
       },
       headers: {'retry-after': decision.retryAfterSeconds.toString()},
