@@ -44,6 +44,7 @@
 use rayon::prelude::*;
 use serde_json::Value;
 
+use crate::numeric::{LUMA_B, LUMA_G, LUMA_R};
 use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
 
 const OP_ID: &str = "saturation";
@@ -54,13 +55,6 @@ const THREE_CHANNELS_EXPECTED: &str = "a color master with 3 channels";
 
 /// The only channel layout this operation defines a result for.
 const REQUIRED_CHANNELS: u32 = 3;
-
-/// Rec. 709 luminance weight of the red channel.
-const LUMA_R: f64 = 0.2126;
-/// Rec. 709 luminance weight of the green channel.
-const LUMA_G: f64 = 0.7152;
-/// Rec. 709 luminance weight of the blue channel.
-const LUMA_B: f64 = 0.0722;
 
 /// Strongest desaturation; `−1` collapses every channel onto its luminance.
 const AMOUNT_MIN: f64 = -1.0;

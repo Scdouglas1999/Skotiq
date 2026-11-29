@@ -11,6 +11,7 @@ use std::sync::Arc;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use skotiq_imaging::numeric::HFR_PER_SIGMA;
 use skotiq_imaging::recipe::composite::{
     alignment_check, overlap_rect, plan_filter_set, register_onto, star_sigma, warp_window,
     Affine2, ChannelMix, FilterRole, FilterSetInput, Palette, PyramidSources, Rect,
@@ -292,7 +293,7 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
         let image = loaded[planned.index].master.pyramid.base();
         if let Some(sigma) = star_sigma(image, &ctx).map_err(|e| e.to_string())? {
             sigmas.insert(role.to_string(), json!(sigma));
-            sigma_report.insert(role.to_string(), json!(sigma * 1.177_410_022_515_474_6));
+            sigma_report.insert(role.to_string(), json!(sigma * HFR_PER_SIGMA));
         }
     }
     let mut params = json!({

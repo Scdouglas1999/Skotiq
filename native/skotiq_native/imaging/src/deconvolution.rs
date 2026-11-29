@@ -51,12 +51,10 @@
 //! synthetic frames at the bottom of this file.
 
 use crate::detection_plane::{DetectionPlane, Quantize};
+use crate::numeric::FWHM_PER_SIGMA;
 use crate::resample::bilinear_clamped;
 use crate::{detect_stars_in_plane, ImageData, StarDetectionConfig};
 use rayon::prelude::*;
-
-/// The Gaussian FWHM↔σ relationship: `FWHM = 2·√(2 ln 2)·σ`.
-const FWHM_PER_SIGMA: f64 = 2.354_820_045_030_949; // 2*sqrt(2*ln 2)
 
 /// Which family of PSF [`estimate_psf`] should produce.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

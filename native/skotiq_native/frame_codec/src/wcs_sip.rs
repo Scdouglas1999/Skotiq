@@ -852,8 +852,8 @@ pub fn rescale_header_wcs(header: &mut FitsHeader, scale: GridScale) {
     }
 }
 
-/// Normalise an angle in degrees to `[0, 360)`.
-fn normalize_deg(d: f64) -> f64 {
+/// An angle in degrees brought into `[0, 360)`.
+pub fn normalize_deg(d: f64) -> f64 {
     let mut v = d % 360.0;
     if v < 0.0 {
         v += 360.0;

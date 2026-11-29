@@ -25,7 +25,7 @@ pub mod live_stack_stretch;
 pub mod master_accumulation;
 pub mod mosaic_stitch;
 pub mod normalization;
-mod numeric;
+pub mod numeric;
 pub mod optimizer;
 pub mod product_header;
 mod raster;

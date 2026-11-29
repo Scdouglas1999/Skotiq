@@ -4,6 +4,18 @@
 
 use rayon::prelude::*;
 
+/// Gaussian full width at half maximum per sigma: `2·√(2 ln 2)`.
+pub const FWHM_PER_SIGMA: f64 = 2.354_820_045_030_949;
+/// Gaussian half-flux radius per sigma: `√(2 ln 2)`.
+pub const HFR_PER_SIGMA: f64 = 1.177_410_022_515_474_6;
+
+/// Rec. 709 luminance weight of the red channel.
+pub const LUMA_R: f64 = 0.2126;
+/// Rec. 709 luminance weight of the green channel.
+pub const LUMA_G: f64 = 0.7152;
+/// Rec. 709 luminance weight of the blue channel.
+pub const LUMA_B: f64 = 0.0722;
+
 /// Running sums of a weighted least-squares line `y = slope·x + intercept`.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct LineSums {

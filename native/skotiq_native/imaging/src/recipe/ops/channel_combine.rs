@@ -86,7 +86,7 @@ use crate::recipe::composite::mix::{
     apply_luminance, background_and_noise, blend, psf_match_sigmas, robust_fit, weighted_mean,
     LinearFit,
 };
-use crate::recipe::{DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage};
+use crate::recipe::{DarkroomOp, ImagePyramid, OpApplied, OpContext, OpError, OpImage, OpStage};
 
 const OP_ID: &str = "channel_combine";
 const OP_VERSION: u32 = 1;
@@ -579,16 +579,6 @@ pub fn output_size(params: &Value) -> Option<(u32, u32)> {
         .map(|settings| (settings.crop.width, settings.crop.height))
 }
 
-/// The size of a `width × height` image at pyramid level `level`.
-fn dims_at_level(width: u32, height: u32, level: u32) -> (u32, u32) {
-    let (mut w, mut h) = (width, height);
-    for _ in 0..level {
-        w = w.div_ceil(2);
-        h = h.div_ceil(2);
-    }
-    (w, h)
-}
-
 /// The fits a render used, measured or pinned, keyed as the parameters store
 /// them.
 struct Fits<'a> {
@@ -646,7 +636,7 @@ impl DarkroomOp for ChannelCombineV1 {
         let settings = read_settings(params)?;
         let level = ctx.level();
         let reference = &settings.inputs[settings.reference];
-        let expected = dims_at_level(reference.width, reference.height, level);
+        let expected = ImagePyramid::dims_at(reference.width, reference.height, level);
         if (image.width(), image.height()) != expected {
             return Err(invalid(format!(
                 "the base image is {}x{} at level {level}, but the reference master is {}x{} ({}x{} at this level); render this step over the reference master",
@@ -685,7 +675,7 @@ impl DarkroomOp for ChannelCombineV1 {
                     reason: "this render was given no masters beyond the base, so the other filters cannot be read".to_string(),
                 })?;
                 let loaded = sources.level(&input.path, level).map_err(invalid)?;
-                let expected = dims_at_level(input.width, input.height, level);
+                let expected = ImagePyramid::dims_at(input.width, input.height, level);
                 if (loaded.width(), loaded.height()) != expected {
                     return Err(invalid(format!(
                         "input {} ('{}') is {}x{} at level {level} but was registered as {}x{} ({}x{} at this level); the master changed since the step was drafted",
