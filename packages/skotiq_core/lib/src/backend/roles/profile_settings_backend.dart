@@ -35,6 +35,10 @@ abstract class ProfileSettingsBackend {
 
   Future<EquipmentProfile?> getActiveProfile();
 
+  /// Host only: hand the native side the profile it runs with, the devices
+  /// each role resolves to. The database stays the owner of every profile.
+  Future<void> setActiveProfile(EquipmentProfile profile);
+
   Future<models.ObserverLocation?> getLocation();
   Future<void> setLocation(models.ObserverLocation? location);
 }

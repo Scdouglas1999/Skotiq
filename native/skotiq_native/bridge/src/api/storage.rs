@@ -2,41 +2,10 @@ use crate::error::SkotiqError;
 use crate::state::{get_state, EquipmentProfile};
 use crate::storage::ObserverLocation;
 
-// Equipment profiles
-
-fn profiles() -> Result<&'static crate::storage::ProfileStore, SkotiqError> {
-    crate::host::profiles().map_err(SkotiqError::OperationFailed)
-}
-
-/// Get all equipment profiles
-#[flutter_rust_bridge::frb(sync)]
-pub fn api_get_profiles() -> Result<Vec<EquipmentProfile>, SkotiqError> {
-    profiles()?
-        .load_profiles()
-        .map_err(SkotiqError::OperationFailed)
-}
-
-/// Save an equipment profile
-#[flutter_rust_bridge::frb(sync)]
-pub fn api_save_profile(profile: EquipmentProfile) -> Result<(), SkotiqError> {
-    profiles()?
-        .save_profile(&profile)
-        .map_err(SkotiqError::OperationFailed)
-}
-
-/// Delete an equipment profile
-#[flutter_rust_bridge::frb(sync)]
-pub fn api_delete_profile(profile_id: String) -> Result<(), SkotiqError> {
-    profiles()?
-        .delete_profile(&profile_id)
-        .map_err(SkotiqError::OperationFailed)
-}
-
-/// Load a profile and set as active
-pub async fn api_load_profile(profile_id: String) -> Result<(), SkotiqError> {
-    let profile = profiles()?
-        .get_profile(&profile_id)
-        .map_err(SkotiqError::OperationFailed)?;
+/// Make `profile` the rig the native side runs with: the devices each role
+/// resolves to and the guide camera. The app's database owns the profiles;
+/// the native side keeps only the active one, in memory.
+pub async fn api_set_active_profile(profile: EquipmentProfile) -> Result<(), SkotiqError> {
     get_state().set_profile(Some(profile)).await;
     Ok(())
 }

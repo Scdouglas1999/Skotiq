@@ -717,6 +717,12 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   Future<int> saveProfile(EquipmentProfile profile) =>
       saveProfileFields(profile, fields: null);
 
+  /// Only a host pushes its native side; a linked client activates a host
+  /// profile with [loadProfile].
+  @override
+  Future<void> setActiveProfile(EquipmentProfile profile) async =>
+      throw UnsupportedError('setActiveProfile runs only on the host');
+
   @override
   Future<EquipmentProfile?> getActiveProfile() async {
     final response = await _get(ProfileApi.getActiveProfile);

@@ -1,12 +1,13 @@
 //! The native side of a host process: the stores rooted at its profile
-//! directory and the hooks other crates call back through. Started by
+//! directory and the hooks other crates call back through. `profiles.json`,
+//! which older builds kept there, is no longer read or written. Started by
 //! `api_init_host`.
 
 use crate::api::init::HostPaths;
 use crate::error::SkotiqError;
 use crate::event::system::SystemEvent;
 use crate::state::get_state;
-use crate::storage::{ProfileStore, SettingsStore};
+use crate::storage::SettingsStore;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -100,20 +101,11 @@ fn start_on(paths: &HostPaths) -> Result<(), SkotiqError> {
         paths.profile_directory
     );
     let profile_directory = Path::new(&paths.profile_directory);
-    open_profile_store(profile_directory).map_err(SkotiqError::OperationFailed)?;
     open_settings_stores(profile_directory).map_err(SkotiqError::OperationFailed)?;
     crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
 }
 
-static PROFILES: OnceLock<ProfileStore> = OnceLock::new();
 static SETTINGS: OnceLock<SettingsStore> = OnceLock::new();
-
-/// Open the profile store in `dir`.
-fn open_profile_store(dir: &Path) -> Result<(), String> {
-    PROFILES
-        .set(ProfileStore::open_in(dir)?)
-        .map_err(|_| "Profile storage already initialized".to_string())
-}
 
 /// Open the settings, plate-solver and DepthLock stores in `dir` and load the
 /// observing site into memory.
@@ -127,12 +119,6 @@ fn open_settings_stores(dir: &Path) -> Result<(), String> {
     crate::depthlock_service::init(dir)?;
     crate::state::get_state().load_observer_location_from_settings();
     Ok(())
-}
-
-pub(crate) fn profiles() -> Result<&'static ProfileStore, String> {
-    PROFILES
-        .get()
-        .ok_or_else(|| "Profile storage not initialized".to_string())
 }
 
 pub(crate) fn settings() -> Result<&'static SettingsStore, String> {

@@ -4,7 +4,7 @@ import '../database/rows/equipment_profile_remote_mapping.dart';
 import '../utils/logging_service.dart';
 
 /// Push the saved row of the active profile into the native executor store,
-/// which resolves the active profile from its own copy. Best effort: the save
+/// which keeps the active profile in memory. Best effort: the save
 /// has committed, so a native refusal is logged and the next activation
 /// ([activateProfileStrictTransactional]) carries the row across.
 ///
@@ -23,8 +23,7 @@ Future<void> writeActiveProfileThrough({
     final row = await dao.getProfileById(profileId);
     if (row == null) return;
     final remote = dbProfileToRemote(row);
-    await backend.saveProfile(remote);
-    await backend.loadProfile(remote.id);
+    await backend.setActiveProfile(remote);
   } on Object catch (e, stack) {
     logger.warning(
       'The saved active profile did not reach the native store: $e',
@@ -88,7 +87,7 @@ class ProfileActivationDivergenceError implements Exception {
 ///      then connect hardware for it.
 ///   2. The previous active row is snapshotted up front so the native store can
 ///      be restored if the SQLite commit later fails.
-///   3. The target is pushed into the native store (save THEN load) BEFORE the
+///   3. The target is pushed into the native store BEFORE the
 ///      SQLite active flag is committed. A native failure here throws with
 ///      SQLite completely untouched — the caller connects nothing and the
 ///      previous DB active/default selection is preserved exactly.
@@ -137,8 +136,7 @@ Future<void> activateProfileStrictTransactional({
   //     nothing.
   final targetRemote = dbProfileToRemote(target);
   try {
-    await backend.saveProfile(targetRemote);
-    await backend.loadProfile(targetRemote.id);
+    await backend.setActiveProfile(targetRemote);
   } on Object catch (e, stack) {
     logger.error(
       'Strict active-profile native write-through FAILED (SQLite left '
@@ -163,8 +161,7 @@ Future<void> activateProfileStrictTransactional({
     if (previousActive != null) {
       try {
         final previousRemote = dbProfileToRemote(previousActive);
-        await backend.saveProfile(previousRemote);
-        await backend.loadProfile(previousRemote.id);
+        await backend.setActiveProfile(previousRemote);
       } on Object catch (restoreError, restoreStack) {
         logger.error(
           'Strict activation DIVERGED: SQLite commit failed AND native restore '

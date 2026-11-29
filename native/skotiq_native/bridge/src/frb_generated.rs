@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1651314963;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -807668480;
 
 // Section: executor
 
@@ -1362,24 +1362,6 @@ fn wire__crate__api__defect_map__api_defect_map_set_correction_impl(
                     .await,
                 )
             }
-        },
-    )
-}
-fn wire__crate__api__storage__api_delete_profile_impl(
-    profile_id: impl CstDecode<String>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_delete_profile",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_profile_id = profile_id.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_delete_profile(api_profile_id)?;
-                Ok(output_ok)
-            })())
         },
     )
 }
@@ -2939,22 +2921,6 @@ fn wire__crate__api__devices__mount__api_get_mount_status_impl(
         },
     )
 }
-fn wire__crate__api__storage__api_get_profiles_impl(
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_get_profiles",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_get_profiles()?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__diagnostics__api_get_qhy_discovery_status_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
@@ -3507,31 +3473,6 @@ fn wire__crate__api__phd2__api_launch_phd2_impl(
                     let output_ok = crate::api::phd2::api_launch_phd2()?;
                     Ok(output_ok)
                 })())
-            }
-        },
-    )
-}
-fn wire__crate__api__storage__api_load_profile_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    profile_id: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_load_profile",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_profile_id = profile_id.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::storage::api_load_profile(api_profile_id).await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
             }
         },
     )
@@ -4902,24 +4843,6 @@ fn wire__crate__api__imaging__raster_save__api_save_png_file_impl(
         },
     )
 }
-fn wire__crate__api__storage__api_save_profile_impl(
-    profile: impl CstDecode<crate::state::EquipmentProfile>,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_save_profile",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let api_profile = profile.cst_decode();
-            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                let output_ok = crate::api::storage::api_save_profile(api_profile)?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_path: impl CstDecode<String>,
@@ -5872,6 +5795,31 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_ver
                          let output_ok = crate::api::sequencer::runtime_config::api_sequencer_update_weather_verdict(api_unsafe_override, api_advisory).await?;   Ok(output_ok)
                     })().await)
                 } })
+}
+fn wire__crate__api__storage__api_set_active_profile_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    profile: impl CstDecode<crate::state::EquipmentProfile>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_set_active_profile",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_profile = profile.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, crate::error::SkotiqError>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::storage::api_set_active_profile(api_profile).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
 }
 fn wire__crate__api__storage__api_set_location_impl(
     location: impl CstDecode<Option<crate::storage::ObserverLocation>>,
@@ -10795,18 +10743,6 @@ impl SseDecode for Vec<crate::device::DeviceType> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::device::DeviceType>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::state::EquipmentProfile> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::state::EquipmentProfile>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -21232,16 +21168,6 @@ impl SseEncode for Vec<crate::device::DeviceType> {
     }
 }
 
-impl SseEncode for Vec<crate::state::EquipmentProfile> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::state::EquipmentProfile>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::imaging::autofocus::FocusDataPoint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26149,16 +26075,6 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::state::EquipmentProfile>> for *mut wire_cst_list_equipment_profile {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::state::EquipmentProfile> {
-            let vec = unsafe {
-                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
-                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
-            };
-            vec.into_iter().map(CstDecode::cst_decode).collect()
-        }
-    }
     impl CstDecode<Vec<crate::api::imaging::autofocus::FocusDataPoint>>
         for *mut wire_cst_list_focus_data_point
     {
@@ -30864,13 +30780,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_delete_profile(
-        profile_id: *mut wire_cst_list_prim_u_8_strict,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_delete_profile_impl(profile_id)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__depthlock__api_depthlock_check_measurement(
         measurement: *mut wire_cst_api_depth_measurement,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -31389,12 +31298,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_get_profiles(
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_get_profiles_impl()
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__diagnostics__api_get_qhy_discovery_status(
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
         wire__crate__api__diagnostics__api_get_qhy_discovery_status_impl()
@@ -31578,14 +31481,6 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__phd2__api_launch_phd2(port_: i64) {
         wire__crate__api__phd2__api_launch_phd2_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_load_profile(
-        port_: i64,
-        profile_id: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__storage__api_load_profile_impl(port_, profile_id)
     }
 
     #[unsafe(no_mangle)]
@@ -32108,13 +32003,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_save_profile(
-        profile: *mut wire_cst_equipment_profile,
-    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
-        wire__crate__api__storage__api_save_profile_impl(profile)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
@@ -32526,6 +32414,14 @@ mod io {
             unsafe_override,
             advisory,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__storage__api_set_active_profile(
+        port_: i64,
+        profile: *mut wire_cst_equipment_profile,
+    ) {
+        wire__crate__api__storage__api_set_active_profile_impl(port_, profile)
     }
 
     #[unsafe(no_mangle)]
@@ -33767,20 +33663,6 @@ mod io {
     ) -> *mut wire_cst_list_device_type {
         let wrap = wire_cst_list_device_type {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(Default::default(), len),
-            len,
-        };
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_equipment_profile(
-        len: i32,
-    ) -> *mut wire_cst_list_equipment_profile {
-        let wrap = wire_cst_list_equipment_profile {
-            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
-                <wire_cst_equipment_profile>::new_with_null_ptr(),
-                len,
-            ),
             len,
         };
         flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
@@ -35725,12 +35607,6 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_device_type {
         ptr: *mut i32,
-        len: i32,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_list_equipment_profile {
-        ptr: *mut wire_cst_equipment_profile,
         len: i32,
     }
     #[repr(C)]

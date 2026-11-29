@@ -19,10 +19,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// widget test.
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> loadProfile(String id) async {}
-
-  @override
-  Future<void> saveProfile(remote_profile.EquipmentProfile profile) async {}
+  Future<void> setActiveProfile(
+      remote_profile.EquipmentProfile profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

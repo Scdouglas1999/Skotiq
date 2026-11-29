@@ -1,8 +1,6 @@
 //! The JSON files the native side keeps in the host's profile directory:
-//! `profiles.json`, `settings.json` and `platesolver.json`, each one
-//! [`JsonStore`].
+//! `settings.json` and `platesolver.json`, each one [`JsonStore`].
 
-use crate::state::EquipmentProfile;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
@@ -89,51 +87,6 @@ impl<T: Serialize + DeserializeOwned + Default> JsonStore<T> {
         let result = edit(&mut document)?;
         self.write(&document)?;
         Ok(result)
-    }
-}
-
-/// `profiles.json`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub(crate) struct ProfilesFile {
-    pub(crate) profiles: Vec<EquipmentProfile>,
-}
-
-pub(crate) type ProfileStore = JsonStore<ProfilesFile>;
-
-impl ProfileStore {
-    pub(crate) fn open_in(dir: &Path) -> Result<Self, String> {
-        Self::open(dir, "profiles.json")
-    }
-
-    pub(crate) fn load_profiles(&self) -> Result<Vec<EquipmentProfile>, String> {
-        Ok(self.load()?.profiles)
-    }
-
-    /// Save `profile`, replacing the one with its id.
-    pub(crate) fn save_profile(&self, profile: &EquipmentProfile) -> Result<(), String> {
-        self.update(|file| {
-            file.profiles.retain(|p| p.id != profile.id);
-            file.profiles.push(profile.clone());
-            Ok(())
-        })
-    }
-
-    pub(crate) fn delete_profile(&self, profile_id: &str) -> Result<(), String> {
-        self.update(|file| {
-            let before = file.profiles.len();
-            file.profiles.retain(|p| p.id != profile_id);
-            if file.profiles.len() == before {
-                return Err(format!("Profile not found: {}", profile_id));
-            }
-            Ok(())
-        })
-    }
-
-    pub(crate) fn get_profile(&self, profile_id: &str) -> Result<EquipmentProfile, String> {
-        self.load_profiles()?
-            .into_iter()
-            .find(|p| p.id == profile_id)
-            .ok_or_else(|| format!("Profile not found: {}", profile_id))
     }
 }
 
@@ -253,56 +206,26 @@ mod tests {
         }
     }
 
-    fn profile(id: &str) -> EquipmentProfile {
-        EquipmentProfile {
-            id: id.to_string(),
-            name: "Test Profile".to_string(),
-            camera_id: Some("camera1".to_string()),
-            mount_id: None,
-            focuser_id: None,
-            filter_wheel_id: None,
-            guider_id: None,
-            guide_camera_id: None,
-            guide_focal_length_mm: None,
-            rotator_id: None,
-            dome_id: None,
-            weather_id: None,
-            safety_monitor_id: None,
-            cover_calibrator_id: None,
-            telescope_focal_length: 1000.0,
-            telescope_aperture: 200.0,
-        }
-    }
-
-    #[test]
-    fn test_save_and_load_profile() {
-        let temp_dir = TempDir::new().unwrap();
-        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
-
-        storage.save_profile(&profile("test-profile")).unwrap();
-
-        let loaded = storage.load_profiles().unwrap();
-        assert_eq!(loaded.len(), 1);
-        assert_eq!(loaded[0].id, "test-profile");
-
-        let retrieved = storage.get_profile("test-profile").unwrap();
-        assert_eq!(retrieved.name, "Test Profile");
-    }
-
     /// A file cut short by a crash in an older build reads as empty, and the
     /// next save replaces it.
     #[test]
     fn a_truncated_file_does_not_lock_the_store() {
         let temp_dir = TempDir::new().unwrap();
         std::fs::write(
-            temp_dir.path().join("profiles.json"),
-            r#"{"profiles":[{"id":"a","na"#,
+            temp_dir.path().join("settings.json"),
+            r#"{"location":{"latitude":41.5,"lon"#,
         )
         .unwrap();
-        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
-        assert!(storage.load_profiles().unwrap().is_empty());
-        storage.save_profile(&profile("b")).unwrap();
-        assert_eq!(storage.get_profile("b").unwrap().id, "b");
+        let storage = SettingsStore::open_in(temp_dir.path()).unwrap();
+        assert!(storage.load_location().unwrap().is_none());
+        storage
+            .save_location(Some(ObserverLocation {
+                latitude: 1.0,
+                longitude: 2.0,
+                elevation: 3.0,
+            }))
+            .unwrap();
+        assert_eq!(storage.load_location().unwrap().unwrap().latitude, 1.0);
     }
 
     /// A save puts a complete new file in place by rename: it never writes
@@ -329,16 +252,5 @@ mod tests {
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(names, vec![std::ffi::OsString::from("settings.json")]);
-    }
-
-    #[test]
-    fn test_delete_profile() {
-        let temp_dir = TempDir::new().unwrap();
-        let storage = ProfileStore::open_in(temp_dir.path()).unwrap();
-
-        storage.save_profile(&profile("test-profile")).unwrap();
-        storage.delete_profile("test-profile").unwrap();
-
-        assert_eq!(storage.load_profiles().unwrap().len(), 0);
     }
 }

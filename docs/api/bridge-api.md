@@ -607,46 +607,18 @@ Get the current sequencer state.
 Future<SequencerState> apiSequencerGetState()
 ```
 
-## Profile Management
+## Profile and Site
 
-### `apiInitProfileStorage`
+The app database owns the equipment profiles. The native side keeps only the
+active one, in memory, and the observing site, which it also records in
+`settings.json` in the host's profile directory.
 
-Initialize profile storage.
+### `apiSetActiveProfile`
 
-```dart
-void apiInitProfileStorage({required String storagePath})
-```
-
-### `apiGetProfiles`
-
-Get all equipment profiles.
+Make `profile` the rig the native side runs with.
 
 ```dart
-List<EquipmentProfile> apiGetProfiles()
-```
-
-### `apiSaveProfile`
-
-Save an equipment profile.
-
-```dart
-void apiSaveProfile({required EquipmentProfile profile})
-```
-
-### `apiDeleteProfile`
-
-Delete an equipment profile.
-
-```dart
-void apiDeleteProfile({required String profileId})
-```
-
-### `apiLoadProfile`
-
-Load a profile and set as active.
-
-```dart
-Future<void> apiLoadProfile({required String profileId})
+Future<void> apiSetActiveProfile({required EquipmentProfile profile})
 ```
 
 ### `apiGetActiveProfile`
@@ -655,16 +627,6 @@ Get the currently active profile.
 
 ```dart
 Future<EquipmentProfile?> apiGetActiveProfile()
-```
-
-## Settings Management
-
-### `apiInitSettingsStorage`
-
-Initialize settings storage.
-
-```dart
-void apiInitSettingsStorage({required String storagePath})
 ```
 
 ### `apiGetLocation`

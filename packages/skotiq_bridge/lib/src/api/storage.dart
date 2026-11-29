@@ -9,23 +9,11 @@ import '../state.dart';
 import '../storage.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `profiles`
-
-/// Get all equipment profiles
-List<EquipmentProfile> apiGetProfiles() =>
-    RustLib.instance.api.crateApiStorageApiGetProfiles();
-
-/// Save an equipment profile
-void apiSaveProfile({required EquipmentProfile profile}) =>
-    RustLib.instance.api.crateApiStorageApiSaveProfile(profile: profile);
-
-/// Delete an equipment profile
-void apiDeleteProfile({required String profileId}) =>
-    RustLib.instance.api.crateApiStorageApiDeleteProfile(profileId: profileId);
-
-/// Load a profile and set as active
-Future<void> apiLoadProfile({required String profileId}) =>
-    RustLib.instance.api.crateApiStorageApiLoadProfile(profileId: profileId);
+/// Make `profile` the rig the native side runs with: the devices each role
+/// resolves to and the guide camera. The app's database owns the profiles;
+/// the native side keeps only the active one, in memory.
+Future<void> apiSetActiveProfile({required EquipmentProfile profile}) =>
+    RustLib.instance.api.crateApiStorageApiSetActiveProfile(profile: profile);
 
 /// Get the currently active profile
 Future<EquipmentProfile?> apiGetActiveProfile() =>

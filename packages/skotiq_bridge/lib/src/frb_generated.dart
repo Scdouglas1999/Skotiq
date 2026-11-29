@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 1651314963;
+  int get rustContentHash => -807668480;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -399,8 +399,6 @@ abstract class RustLibApi extends BaseApi {
     required bool saveOriginal,
   });
 
-  void crateApiStorageApiDeleteProfile({required String profileId});
-
   int crateApiDepthlockApiDepthlockCheckMeasurement({
     required ApiDepthMeasurement measurement,
   });
@@ -644,8 +642,6 @@ abstract class RustLibApi extends BaseApi {
     required String deviceId,
   });
 
-  List<EquipmentProfile> crateApiStorageApiGetProfiles();
-
   QhyDiscoveryStatus crateApiDiagnosticsApiGetQhyDiscoveryStatus();
 
   Future<RotatorStatus> crateApiDevicesRotatorApiGetRotatorStatus({
@@ -720,8 +716,6 @@ abstract class RustLibApi extends BaseApi {
   bool crateApiDiagnosticsApiIsQhyDiscoveryEnabled();
 
   Future<void> crateApiPhd2ApiLaunchPhd2();
-
-  Future<void> crateApiStorageApiLoadProfile({required String profileId});
 
   Future<String> crateApiPostSessionEntrypointsApiMasterAccumulate({
     required String argsJson,
@@ -954,8 +948,6 @@ abstract class RustLibApi extends BaseApi {
     required List<int> data,
   });
 
-  void crateApiStorageApiSaveProfile({required EquipmentProfile profile});
-
   Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
     required String filePath,
     required int width,
@@ -1121,6 +1113,10 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiSequencerRuntimeConfigApiSequencerUpdateWeatherVerdict({
     bool? unsafeOverride,
     required bool advisory,
+  });
+
+  Future<void> crateApiStorageApiSetActiveProfile({
+    required EquipmentProfile profile,
   });
 
   void crateApiStorageApiSetLocation({ObserverLocation? location});
@@ -3172,31 +3168,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiStorageApiDeleteProfile({required String profileId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_String(profileId);
-          return wire.wire__crate__api__storage__api_delete_profile(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiDeleteProfileConstMeta,
-        argValues: [profileId],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiDeleteProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_delete_profile",
-        argNames: ["profileId"],
-      );
-
-  @override
   int crateApiDepthlockApiDepthlockCheckMeasurement({
     required ApiDepthMeasurement measurement,
   }) {
@@ -5082,27 +5053,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  List<EquipmentProfile> crateApiStorageApiGetProfiles() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          return wire.wire__crate__api__storage__api_get_profiles();
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_list_equipment_profile,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiGetProfilesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiGetProfilesConstMeta =>
-      const TaskConstMeta(debugName: "api_get_profiles", argNames: []);
-
-  @override
   QhyDiscoveryStatus crateApiDiagnosticsApiGetQhyDiscoveryStatus() {
     return handler.executeSync(
       SyncTask(
@@ -5746,31 +5696,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPhd2ApiLaunchPhd2ConstMeta =>
       const TaskConstMeta(debugName: "api_launch_phd2", argNames: []);
-
-  @override
-  Future<void> crateApiStorageApiLoadProfile({required String profileId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(profileId);
-          return wire.wire__crate__api__storage__api_load_profile(port_, arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiLoadProfileConstMeta,
-        argValues: [profileId],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiLoadProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_load_profile",
-        argNames: ["profileId"],
-      );
 
   @override
   Future<String> crateApiPostSessionEntrypointsApiMasterAccumulate({
@@ -7459,28 +7384,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiStorageApiSaveProfile({required EquipmentProfile profile}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          var arg0 = cst_encode_box_autoadd_equipment_profile(profile);
-          return wire.wire__crate__api__storage__api_save_profile(arg0);
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiStorageApiSaveProfileConstMeta,
-        argValues: [profile],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStorageApiSaveProfileConstMeta =>
-      const TaskConstMeta(debugName: "api_save_profile", argNames: ["profile"]);
-
-  @override
   Future<void> crateApiImagingRasterSaveApiSaveRgbaJpegFile({
     required String filePath,
     required int width,
@@ -8894,6 +8797,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_sequencer_update_weather_verdict",
         argNames: ["unsafeOverride", "advisory"],
+      );
+
+  @override
+  Future<void> crateApiStorageApiSetActiveProfile({
+    required EquipmentProfile profile,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_box_autoadd_equipment_profile(profile);
+          return wire.wire__crate__api__storage__api_set_active_profile(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiStorageApiSetActiveProfileConstMeta,
+        argValues: [profile],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiSetActiveProfileConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_set_active_profile",
+        argNames: ["profile"],
       );
 
   @override
@@ -13306,12 +13239,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<DeviceType> dco_decode_list_device_type(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_device_type).toList();
-  }
-
-  @protected
-  List<EquipmentProfile> dco_decode_list_equipment_profile(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_equipment_profile).toList();
   }
 
   @protected
@@ -18496,20 +18423,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <DeviceType>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_device_type(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<EquipmentProfile> sse_decode_list_equipment_profile(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <EquipmentProfile>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_equipment_profile(deserializer));
     }
     return ans_;
   }
@@ -24130,18 +24043,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_device_type(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_equipment_profile(
-    List<EquipmentProfile> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_equipment_profile(item, serializer);
     }
   }
 

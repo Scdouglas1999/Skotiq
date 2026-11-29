@@ -660,9 +660,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceType> dco_decode_list_device_type(dynamic raw);
 
   @protected
-  List<EquipmentProfile> dco_decode_list_equipment_profile(dynamic raw);
-
-  @protected
   List<FocusDataPoint> dco_decode_list_focus_data_point(dynamic raw);
 
   @protected
@@ -1815,11 +1812,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DeviceType> sse_decode_list_device_type(SseDeserializer deserializer);
-
-  @protected
-  List<EquipmentProfile> sse_decode_list_equipment_profile(
-    SseDeserializer deserializer,
-  );
 
   @protected
   List<FocusDataPoint> sse_decode_list_focus_data_point(
@@ -3170,17 +3162,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_device_type(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       ans.ref.ptr[i] = cst_encode_device_type(raw[i]);
-    }
-    return ans;
-  }
-
-  @protected
-  ffi.Pointer<wire_cst_list_equipment_profile>
-  cst_encode_list_equipment_profile(List<EquipmentProfile> raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_equipment_profile(raw.length);
-    for (var i = 0; i < raw.length; ++i) {
-      cst_api_fill_to_wire_equipment_profile(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -9162,12 +9143,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_equipment_profile(
-    List<EquipmentProfile> self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_list_focus_data_point(
     List<FocusDataPoint> self,
     SseSerializer serializer,
@@ -11411,28 +11386,6 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  WireSyncRust2DartDco wire__crate__api__storage__api_delete_profile(
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> profile_id,
-  ) {
-    return _wire__crate__api__storage__api_delete_profile(profile_id);
-  }
-
-  late final _wire__crate__api__storage__api_delete_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_delete_profile');
-  late final _wire__crate__api__storage__api_delete_profile =
-      _wire__crate__api__storage__api_delete_profilePtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            )
-          >();
-
   WireSyncRust2DartDco
   wire__crate__api__depthlock__api_depthlock_check_measurement(
     ffi.Pointer<wire_cst_api_depth_measurement> measurement,
@@ -13043,18 +12996,6 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  WireSyncRust2DartDco wire__crate__api__storage__api_get_profiles() {
-    return _wire__crate__api__storage__api_get_profiles();
-  }
-
-  late final _wire__crate__api__storage__api_get_profilesPtr =
-      _lookup<ffi.NativeFunction<WireSyncRust2DartDco Function()>>(
-        'frbgen_skotiq_bridge_wire__crate__api__storage__api_get_profiles',
-      );
-  late final _wire__crate__api__storage__api_get_profiles =
-      _wire__crate__api__storage__api_get_profilesPtr
-          .asFunction<WireSyncRust2DartDco Function()>();
-
   WireSyncRust2DartDco
   wire__crate__api__diagnostics__api_get_qhy_discovery_status() {
     return _wire__crate__api__diagnostics__api_get_qhy_discovery_status();
@@ -13490,28 +13431,6 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__phd2__api_launch_phd2 =
       _wire__crate__api__phd2__api_launch_phd2Ptr
           .asFunction<void Function(int)>();
-
-  void wire__crate__api__storage__api_load_profile(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> profile_id,
-  ) {
-    return _wire__crate__api__storage__api_load_profile(port_, profile_id);
-  }
-
-  late final _wire__crate__api__storage__api_load_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_load_profile');
-  late final _wire__crate__api__storage__api_load_profile =
-      _wire__crate__api__storage__api_load_profilePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
 
   void wire__crate__api__post_session__entrypoints__api_master_accumulate(
     int port_,
@@ -14986,26 +14905,6 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  WireSyncRust2DartDco wire__crate__api__storage__api_save_profile(
-    ffi.Pointer<wire_cst_equipment_profile> profile,
-  ) {
-    return _wire__crate__api__storage__api_save_profile(profile);
-  }
-
-  late final _wire__crate__api__storage__api_save_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          WireSyncRust2DartDco Function(ffi.Pointer<wire_cst_equipment_profile>)
-        >
-      >('frbgen_skotiq_bridge_wire__crate__api__storage__api_save_profile');
-  late final _wire__crate__api__storage__api_save_profile =
-      _wire__crate__api__storage__api_save_profilePtr
-          .asFunction<
-            WireSyncRust2DartDco Function(
-              ffi.Pointer<wire_cst_equipment_profile>,
-            )
-          >();
-
   void wire__crate__api__imaging__raster_save__api_save_rgba_jpeg_file(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
@@ -16065,6 +15964,27 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdict =
       _wire__crate__api__sequencer__runtime_config__api_sequencer_update_weather_verdictPtr
           .asFunction<void Function(int, ffi.Pointer<ffi.Bool>, bool)>();
+
+  void wire__crate__api__storage__api_set_active_profile(
+    int port_,
+    ffi.Pointer<wire_cst_equipment_profile> profile,
+  ) {
+    return _wire__crate__api__storage__api_set_active_profile(port_, profile);
+  }
+
+  late final _wire__crate__api__storage__api_set_active_profilePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Int64, ffi.Pointer<wire_cst_equipment_profile>)
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__storage__api_set_active_profile',
+      );
+  late final _wire__crate__api__storage__api_set_active_profile =
+      _wire__crate__api__storage__api_set_active_profilePtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_equipment_profile>)
+          >();
 
   WireSyncRust2DartDco wire__crate__api__storage__api_set_location(
     ffi.Pointer<wire_cst_observer_location> location,
@@ -18878,24 +18798,6 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_device_type = _cst_new_list_device_typePtr
       .asFunction<ffi.Pointer<wire_cst_list_device_type> Function(int)>();
 
-  ffi.Pointer<wire_cst_list_equipment_profile> cst_new_list_equipment_profile(
-    int len,
-  ) {
-    return _cst_new_list_equipment_profile(len);
-  }
-
-  late final _cst_new_list_equipment_profilePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_equipment_profile> Function(ffi.Int32)
-        >
-      >('frbgen_skotiq_bridge_cst_new_list_equipment_profile');
-  late final _cst_new_list_equipment_profile =
-      _cst_new_list_equipment_profilePtr
-          .asFunction<
-            ffi.Pointer<wire_cst_list_equipment_profile> Function(int)
-          >();
-
   ffi.Pointer<wire_cst_list_focus_data_point> cst_new_list_focus_data_point(
     int len,
   ) {
@@ -19731,42 +19633,6 @@ final class wire_cst_fits_write_header extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
 }
 
-final class wire_cst_equipment_profile extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_wheel_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guider_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guide_camera_id;
-
-  external ffi.Pointer<ffi.Double> guide_focal_length_mm;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> weather_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> safety_monitor_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
-
-  @ffi.Double()
-  external double telescope_focal_length;
-
-  @ffi.Double()
-  external double telescope_aperture;
-}
-
 final class wire_cst_list_prim_u_8_loose extends ffi.Struct {
   external ffi.Pointer<ffi.Uint8> ptr;
 
@@ -19901,6 +19767,42 @@ final class wire_cst_list_record_string_map_string_f_64_none
 
   @ffi.Int32()
   external int len;
+}
+
+final class wire_cst_equipment_profile extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_wheel_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guider_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> guide_camera_id;
+
+  external ffi.Pointer<ffi.Double> guide_focal_length_mm;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> weather_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> safety_monitor_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
+
+  @ffi.Double()
+  external double telescope_focal_length;
+
+  @ffi.Double()
+  external double telescope_aperture;
 }
 
 final class wire_cst_observer_location extends ffi.Struct {
@@ -22459,13 +22361,6 @@ final class wire_cst_list_device_info extends ffi.Struct {
 
 final class wire_cst_list_device_type extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> ptr;
-
-  @ffi.Int32()
-  external int len;
-}
-
-final class wire_cst_list_equipment_profile extends ffi.Struct {
-  external ffi.Pointer<wire_cst_equipment_profile> ptr;
 
   @ffi.Int32()
   external int len;

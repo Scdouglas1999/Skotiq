@@ -25,10 +25,9 @@ import 'package:skotiq_core/src/models/equipment_profile.dart'
 /// onboarding provider test uses.
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> loadProfile(String id) async {}
-
-  @override
-  Future<void> saveProfile(remote_profile.EquipmentProfile profile) async {}
+  Future<void> setActiveProfile(
+    remote_profile.EquipmentProfile profile,
+  ) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
