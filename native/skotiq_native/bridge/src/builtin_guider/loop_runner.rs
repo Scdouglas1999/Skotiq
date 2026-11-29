@@ -399,7 +399,7 @@ where
                 consecutive_failures,
                 GUIDE_FRAME_RETRIES
             );
-            get_state().publish_event(crate::event::correlation::create_event_auto_id(
+            get_state().publish_event(crate::event::bus::SkotiqEvent::new(
                 EventSeverity::Warning,
                 crate::event::equipment::EventCategory::System,
                 crate::event::bus::EventPayload::System(SystemEvent::Notification {

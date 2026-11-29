@@ -34,8 +34,7 @@
 //! node and exposure bookkeeping, triggers, recovery) are not published: a
 //! one-shot operation has no run to report them for.
 
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::{SequencerErrorKind, SequencerEvent};
 use crate::state::SharedAppState;
@@ -190,7 +189,7 @@ fn forward_event(state: &SharedAppState, event: ExecutorEvent) {
         | ExecutorEvent::PluginNodeRequested { .. } => return,
     };
 
-    state.publish_event(create_event_auto_id(
+    state.publish_event(SkotiqEvent::new(
         severity,
         EventCategory::Sequencer,
         // No decision row goes out from a one-shot operation, so nothing here

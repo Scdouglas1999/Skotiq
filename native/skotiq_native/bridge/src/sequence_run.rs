@@ -2,8 +2,7 @@
 //! app's FFI functions.
 
 use crate::error::SkotiqError;
-use crate::event::bus::EventPayload;
-use crate::event::correlation::create_event_auto_id;
+use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::SequencerEvent;
 use crate::state::get_state;
@@ -27,7 +26,7 @@ pub(crate) async fn resume() -> Result<(), SkotiqError> {
             refused => crate::api::sequencer::lifecycle::run_command_refused(refused),
         })?;
 
-    get_state().publish_event(create_event_auto_id(
+    get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::Sequencer,
         EventPayload::Sequencer(SequencerEvent::Resumed),

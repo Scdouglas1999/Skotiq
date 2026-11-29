@@ -46,6 +46,10 @@ impl SequenceExecutor {
         self.device_ops = Some(ops);
     }
 
+    pub fn has_device_ops(&self) -> bool {
+        self.device_ops.is_some()
+    }
+
     /// Install the DepthLock verdict source consulted by bound Smart
     /// Exposure plans. Optional: without it a bound plan warns once per run
     /// and runs to its authored count.

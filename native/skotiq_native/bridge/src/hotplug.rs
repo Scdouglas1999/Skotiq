@@ -351,7 +351,7 @@ fn publish_device_change(action: &str) {
 }
 
 fn invalidate_discovery_caches() {
-    match crate::get_runtime() {
+    match crate::ensure_runtime() {
         Ok(runtime) => {
             runtime.spawn(async {
                 crate::discovery::forget().await;
@@ -371,7 +371,7 @@ fn invalidate_discovery_caches() {
 /// the libusb hotplug thread), which are not tokio contexts.
 fn poll_after_bus_event() {
     let generation = DEVICE_CHANGE_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
-    match crate::get_runtime() {
+    match crate::ensure_runtime() {
         Ok(runtime) => {
             runtime.spawn(async move {
                 get_device_manager().retry_lost_devices().await;

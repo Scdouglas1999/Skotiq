@@ -11,7 +11,6 @@
 
 use crate::depthlock_service::store::{Admission, GoalRecord, GoalStore, StoreError};
 use crate::event::bus::{EventPayload, SkotiqEvent};
-use crate::event::correlation::create_event_auto_id;
 use crate::event::depthlock_events::DepthLockEvent;
 use crate::event::equipment::{EventCategory, EventSeverity};
 use skotiq_imaging::depthlock::input::{
@@ -627,7 +626,7 @@ impl DepthLockService {
     }
 
     fn publish(&self, severity: EventSeverity, event: DepthLockEvent) {
-        (self.sink)(create_event_auto_id(
+        (self.sink)(SkotiqEvent::new(
             severity,
             EventCategory::Imaging,
             EventPayload::DepthLock(event),
