@@ -102,7 +102,7 @@ mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
       PlanningDataApi.insertTargetConstraint,
       body: constraint.toJson(),
     );
-    return _requiredPlanningInt(response, 'id', 'POST /api/target-constraints');
+    return requiredInt(response, 'id', 'POST /api/target-constraints', min: 1);
   }
 
   /// POST /api/target-constraints/set-enabled — toggle a constraint.
@@ -153,10 +153,11 @@ mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
       PlanningDataApi.getCapturedFrameCount,
       query: {'targetId': targetId.toString(), 'filter': filter},
     );
-    return _requiredPlanningInt(
+    return requiredInt(
       response,
       'count',
       'GET /api/integration-goals/captured-count',
+      min: 0,
     );
   }
 
@@ -176,7 +177,7 @@ mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
       PlanningDataApi.upsertIntegrationGoal,
       body: goal.toJson(),
     );
-    return _requiredPlanningInt(response, 'id', 'POST /api/integration-goals');
+    return requiredInt(response, 'id', 'POST /api/integration-goals', min: 1);
   }
 
   /// GET /api/horizon-profiles — every custom horizon profile.
@@ -319,19 +320,7 @@ mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
   }
 }
 
-extension _HostPlanningDataNumbers on NetworkBackendTransport {
-  int _requiredPlanningInt(
-    Map<String, dynamic> response,
-    String key,
-    String request,
-  ) {
-    final value = response[key];
-    if (value is! num) {
-      throw FormatException('$request returned no numeric `$key` field');
-    }
-    return value.toInt();
-  }
-}
+extension _HostPlanningDataNumbers on NetworkBackendTransport {}
 
 extension _HostPlanningDataLists on NetworkBackendTransport {
   List<T> _listFrom<T>(

@@ -41,48 +41,6 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
     await _post(GuidingApi.phd2Disconnect);
   }
 
-  String _requiredGuidingString(
-    Map<String, dynamic> response,
-    String key,
-    String endpoint,
-  ) {
-    final value = response[key];
-    if (value is! String) {
-      throw FormatException(
-        'GET /api/$endpoint returned no string `$key` field',
-      );
-    }
-    return value;
-  }
-
-  bool _requiredGuidingBool(
-    Map<String, dynamic> response,
-    String key,
-    String endpoint,
-  ) {
-    final value = response[key];
-    if (value is! bool) {
-      throw FormatException(
-        'GET /api/$endpoint returned no boolean `$key` field',
-      );
-    }
-    return value;
-  }
-
-  double _requiredGuidingDouble(
-    Map<String, dynamic> response,
-    String key,
-    String endpoint,
-  ) {
-    final value = response[key];
-    if (value is! num) {
-      throw FormatException(
-        'GET /api/$endpoint returned no numeric `$key` field',
-      );
-    }
-    return value.toDouble();
-  }
-
   List<GuideStar> _networkTrackedStars(Map<String, dynamic> response) {
     if (!response.containsKey('trackedStars')) return const [];
     final raw = response['trackedStars'];
@@ -292,14 +250,14 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
     final response = await _get(GuidingApi.guiderGetStatus);
     return Phd2Status(
       deviceId: response['deviceId'] as String?,
-      state: _requiredGuidingString(response, 'state', endpoint),
-      connected: _requiredGuidingBool(response, 'connected', endpoint),
-      rmsRa: _requiredGuidingDouble(response, 'rmsRa', endpoint),
-      rmsDec: _requiredGuidingDouble(response, 'rmsDec', endpoint),
-      rmsTotal: _requiredGuidingDouble(response, 'rmsTotal', endpoint),
-      snr: _requiredGuidingDouble(response, 'snr', endpoint),
-      starMass: _requiredGuidingDouble(response, 'starMass', endpoint),
-      avgDistance: _requiredGuidingDouble(response, 'avgDistance', endpoint),
+      state: requiredString(response, 'state', endpoint, allowEmpty: true),
+      connected: requiredBool(response, 'connected', endpoint),
+      rmsRa: requiredDouble(response, 'rmsRa', endpoint),
+      rmsDec: requiredDouble(response, 'rmsDec', endpoint),
+      rmsTotal: requiredDouble(response, 'rmsTotal', endpoint),
+      snr: requiredDouble(response, 'snr', endpoint),
+      starMass: requiredDouble(response, 'starMass', endpoint),
+      avgDistance: requiredDouble(response, 'avgDistance', endpoint),
       pixelScale: _positiveScale(response['pixelScale']),
       trackedStars: _networkTrackedStars(response),
       stopReason: response['stopReason'] as String?,

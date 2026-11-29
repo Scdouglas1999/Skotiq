@@ -91,7 +91,7 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
       PlanetariumApi.createObservingList,
       body: {'name': name, if (description != null) 'description': description},
     );
-    return _requiredObservingListId(response, 'POST /api/observing-lists');
+    return requiredInt(response, 'id', 'POST /api/observing-lists', min: 1);
   }
 
   /// POST /api/observing-lists/update — rename / re-describe a list on the host.
@@ -123,9 +123,11 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
       PlanetariumApi.duplicateObservingList,
       body: {'sourceId': sourceId},
     );
-    return _requiredObservingListId(
+    return requiredInt(
       response,
+      'id',
       'POST /api/observing-lists/duplicate',
+      min: 1,
     );
   }
 
@@ -156,9 +158,11 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
         if (notes != null) 'notes': notes,
       },
     );
-    return _requiredObservingListId(
+    return requiredInt(
       response,
+      'id',
       'POST /api/observing-lists/items',
+      min: 1,
     );
   }
 
@@ -177,13 +181,5 @@ mixin _NetworkBackendObservingListOperations on NetworkBackendTransport {
       PlanetariumApi.updateObservingListItemNotes,
       body: {'itemId': itemId, 'notes': notes},
     );
-  }
-
-  int _requiredObservingListId(Map<String, dynamic> response, String request) {
-    final id = response['id'];
-    if (id is! num) {
-      throw FormatException('$request returned no numeric `id` field');
-    }
-    return id.toInt();
   }
 }

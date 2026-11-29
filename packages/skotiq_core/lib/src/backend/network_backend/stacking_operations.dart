@@ -34,90 +34,22 @@ mixin _NetworkBackendStackingOperations on NetworkBackendTransport {
     const endpoint = 'GET /api/stacking/status';
     final response = await _get(StackingApi.status);
     return (
-      active: _requireStackingBool(response, 'active', endpoint),
-      frameCount: _requireStackingInt(response, 'frameCount', endpoint, min: 0),
+      active: requiredBool(response, 'active', endpoint),
+      frameCount: requiredInt(response, 'frameCount', endpoint, min: 0),
     );
   }
 }
 
 extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
-  /// Require an integral [key] on [json] that is at least [min]. JSON numbers
-  /// decode to `int` or `double`; a double is accepted only when it carries no
-  /// fractional part (so a genuinely non-integral count like `1.5` is rejected,
-  /// while a whole-valued `5.0` is honoured). Throws when absent, non-numeric,
-  /// non-finite, non-integral, or below [min].
-  int _requireStackingInt(
-    Map<String, dynamic> json,
-    String key,
-    String endpoint, {
-    required int min,
-    int? max,
-  }) {
-    final value = json[key];
-    if (value is int) {
-      if (value < min) {
-        throw FormatException(
-          '$endpoint response field `$key` must be >= $min, got $value',
-        );
-      }
-      if (max != null && value > max) {
-        throw FormatException(
-          '$endpoint response field `$key` must be <= $max, got $value',
-        );
-      }
-      return value;
-    }
-    if (value is double) {
-      if (!value.isFinite || value != value.roundToDouble()) {
-        throw FormatException(
-          '$endpoint response field `$key` must be an integer, got $value',
-        );
-      }
-      final asInt = value.toInt();
-      if (asInt < min) {
-        throw FormatException(
-          '$endpoint response field `$key` must be >= $min, got $asInt',
-        );
-      }
-      if (max != null && asInt > max) {
-        throw FormatException(
-          '$endpoint response field `$key` must be <= $max, got $asInt',
-        );
-      }
-      return asInt;
-    }
-    throw FormatException(
-      '$endpoint response field `$key` must be an integer, got '
-      '${value.runtimeType}',
-    );
-  }
-
   RemoteStackedResult _savedStackResultFromJson(
     Map<String, dynamic> json,
     String endpoint,
   ) {
-    final id = _requireStackingInt(json, 'id', endpoint, min: 1);
-    final width = _requireStackingInt(
-      json,
-      'width',
-      endpoint,
-      min: 1,
-      max: 200000,
-    );
-    final height = _requireStackingInt(
-      json,
-      'height',
-      endpoint,
-      min: 1,
-      max: 200000,
-    );
-    final framesStacked = _requireStackingInt(
-      json,
-      'framesStacked',
-      endpoint,
-      min: 0,
-    );
-    final framesAttempted = _requireStackingInt(
+    final id = requiredInt(json, 'id', endpoint, min: 1);
+    final width = requiredInt(json, 'width', endpoint, min: 1, max: 200000);
+    final height = requiredInt(json, 'height', endpoint, min: 1, max: 200000);
+    final framesStacked = requiredInt(json, 'framesStacked', endpoint, min: 0);
+    final framesAttempted = requiredInt(
       json,
       'framesAttempted',
       endpoint,
@@ -130,7 +62,7 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
       );
     }
     final channels = _requireStackingChannels(json, endpoint);
-    final isColor = _requireStackingBool(json, 'isColor', endpoint);
+    final isColor = requiredBool(json, 'isColor', endpoint);
     if (isColor != (channels == 3)) {
       throw FormatException(
         '$endpoint response fields `isColor` and `channels` disagree',
@@ -145,27 +77,25 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
         '$endpoint response field `createdAt` must be an ISO-8601 timestamp',
       );
     }
-    final previewAvailable = _requireStackingBool(
-      json,
-      'previewAvailable',
-      endpoint,
-    );
-    final integrationSecs = _requireStackingNonNegativeDouble(
+    final previewAvailable = requiredBool(json, 'previewAvailable', endpoint);
+    final integrationSecs = requiredDouble(
       json,
       'integrationSecs',
       endpoint,
+      min: 0,
     );
-    final avgAlignmentResidual = _requireStackingNonNegativeDouble(
+    final avgAlignmentResidual = requiredDouble(
       json,
       'avgAlignmentResidual',
       endpoint,
+      min: 0,
     );
 
     return RemoteStackedResult(
       result: StackAndShareResult(
         id: id,
-        sessionId: _optionalSavedStackId(json, 'sessionId', endpoint),
-        targetId: _optionalSavedStackId(json, 'targetId', endpoint),
+        sessionId: optionalInt(json, 'sessionId', endpoint, min: 1),
+        targetId: optionalInt(json, 'targetId', endpoint, min: 1),
         targetName: _optionalSavedStackString(
           json,
           'targetName',
@@ -178,7 +108,7 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
         framesAttempted: framesAttempted,
         integrationSecs: integrationSecs,
         avgAlignmentResidual: avgAlignmentResidual,
-        avgHfr: _optionalSavedStackDouble(json, 'avgHfr', endpoint),
+        avgHfr: optionalDouble(json, 'avgHfr', endpoint, min: 0),
         filter: _optionalSavedStackString(
           json,
           'filter',
@@ -234,7 +164,7 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
   /// truncated RGB buffer (width*height*3 samples the client reads as mono) be
   /// displayed as a valid mono stack, so a missing/malformed `channels` throws.
   int _requireStackingChannels(Map<String, dynamic> json, String endpoint) {
-    final channels = _requireStackingInt(json, 'channels', endpoint, min: 1);
+    final channels = requiredInt(json, 'channels', endpoint, min: 1);
     if (channels != 1 && channels != 3) {
       throw FormatException(
         '$endpoint response field `channels` must be 1 (mono) or 3 (RGB), '
@@ -296,53 +226,6 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
     return samples;
   }
 
-  // Strict field decoders
-  //
-  // Each helper requires the field to be present with the correct type and
-  // fails with a message naming the endpoint and field. Nothing is defaulted,
-  // clamped, or coerced from a missing value: absent data is a protocol error.
-
-  /// Require a boolean [key] on [json]. Throws when absent or non-boolean.
-  bool _requireStackingBool(
-    Map<String, dynamic> json,
-    String key,
-    String endpoint,
-  ) {
-    final value = json[key];
-    if (value is! bool) {
-      throw FormatException(
-        '$endpoint response field `$key` must be a boolean, got '
-        '${value.runtimeType}',
-      );
-    }
-    return value;
-  }
-
-  /// Require a finite, non-negative number for [key] on [json]. Averages ride
-  /// the wire as doubles; an `int` is tolerated (a whole-valued average) but a
-  /// missing value, a NaN/Infinity, or a negative is a protocol error.
-  double _requireStackingNonNegativeDouble(
-    Map<String, dynamic> json,
-    String key,
-    String endpoint,
-  ) {
-    final value = json[key];
-    if (value is! num) {
-      throw FormatException(
-        '$endpoint response field `$key` must be a number, got '
-        '${value.runtimeType}',
-      );
-    }
-    final asDouble = value.toDouble();
-    if (!asDouble.isFinite || asDouble < 0) {
-      throw FormatException(
-        '$endpoint response field `$key` must be a finite, non-negative '
-        'number, got $asDouble',
-      );
-    }
-    return asDouble;
-  }
-
   String? _optionalSavedStackString(
     Map<String, dynamic> json,
     String key,
@@ -358,23 +241,5 @@ extension _NetworkBackendStackingOperationsHelpers on NetworkBackendTransport {
       );
     }
     return value;
-  }
-
-  int? _optionalSavedStackId(
-    Map<String, dynamic> json,
-    String key,
-    String endpoint,
-  ) {
-    if (json[key] == null) return null;
-    return _requireStackingInt(json, key, endpoint, min: 1);
-  }
-
-  double? _optionalSavedStackDouble(
-    Map<String, dynamic> json,
-    String key,
-    String endpoint,
-  ) {
-    if (json[key] == null) return null;
-    return _requireStackingNonNegativeDouble(json, key, endpoint);
   }
 }
