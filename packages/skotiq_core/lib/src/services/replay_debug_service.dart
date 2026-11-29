@@ -119,19 +119,6 @@ class ReplayDebugService {
     return rows.map(_toDecision).toList(growable: false);
   }
 
-  /// One-shot fetch of every decision in a category for a run.
-  /// Convenience wrapper for the filter chip path on the replay screen.
-  Future<List<ReplayDecision>> listByRunAndCategory(
-    int sequenceRunId,
-    DecisionCategory category,
-  ) async {
-    final rows = await _db.sequenceDecisionsDao.decisionsForRun(
-      sequenceRunId,
-      category: category.wireKey,
-    );
-    return rows.map(_toDecision).toList(growable: false);
-  }
-
   static ReplayDecision _toDecision(db.SequenceDecisionRow row) =>
       ReplayDecision.fromDbRow({
         'id': row.id,

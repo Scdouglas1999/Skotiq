@@ -498,8 +498,6 @@ class DeviceService {
   Future<CameraRecommendedSettings> queryRecommendedCameraSettings(
     String deviceId,
   ) => _queryRecommendedCameraSettings(deviceId);
-  Future<bool> applyRecommendedCameraSettings(CameraRecommendedSettings rec) =>
-      _applyRecommendedCameraSettings(rec);
   Future<void> setCameraCooling({required bool enabled, double? targetTemp}) =>
       _setCameraCooling(enabled: enabled, targetTemp: targetTemp);
   Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) =>

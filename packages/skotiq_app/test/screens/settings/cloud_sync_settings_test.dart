@@ -83,9 +83,6 @@ class _FakeSyncService extends SyncService {
       provider == SyncProvider.s3 ? storedS3Secret : storedWebdavSecret;
 
   @override
-  Future<bool> hasStoredPassword() async => storedWebdavSecret;
-
-  @override
   Future<SyncStatus> status() async => SyncStatus(
         configured: config.isConfigured,
         autoPushEnabled: config.autoPushEnabled,

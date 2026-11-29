@@ -24,23 +24,15 @@ class SequenceDecisionsDao extends DatabaseAccessor<SkotiqDatabase>
     sequenceDecisions,
   )..where((d) => d.timestampUnixMs.isSmallerThanValue(timestampUnixMs))).go();
 
-  /// A run's decisions in the order they were made, optionally only those of
-  /// one [category] (a `DecisionCategory` wire key).
-  Future<List<SequenceDecisionRow>> decisionsForRun(
-    int sequenceRunId, {
-    String? category,
-  }) {
-    final query = select(sequenceDecisions)
-      ..where((d) => d.sequenceRunId.equals(sequenceRunId))
-      ..orderBy([
-        (d) => OrderingTerm.asc(d.timestampUnixMs),
-        (d) => OrderingTerm.asc(d.id),
-      ]);
-    if (category != null) {
-      query.where((d) => d.category.equals(category));
-    }
-    return query.get();
-  }
+  /// A run's decisions in the order they were made.
+  Future<List<SequenceDecisionRow>> decisionsForRun(int sequenceRunId) =>
+      (select(sequenceDecisions)
+            ..where((d) => d.sequenceRunId.equals(sequenceRunId))
+            ..orderBy([
+              (d) => OrderingTerm.asc(d.timestampUnixMs),
+              (d) => OrderingTerm.asc(d.id),
+            ]))
+          .get();
 
   Future<int> countAll() => _count(null);
 

@@ -107,50 +107,6 @@ void main() {
       ]);
     });
 
-    test('listByRunAndCategory filters server-side', () async {
-      const runId = 8;
-      final t = DateTime.utc(2026, 5, 17, 21, 0, 0);
-      await service.persist(
-        _decision(
-          runId,
-          t,
-          category: DecisionCategory.frameAccepted,
-          summary: 'accept',
-        ),
-      );
-      await service.persist(
-        _decision(
-          runId,
-          t.add(const Duration(seconds: 1)),
-          category: DecisionCategory.frameRejected,
-          summary: 'reject1',
-        ),
-      );
-      await service.persist(
-        _decision(
-          runId,
-          t.add(const Duration(seconds: 2)),
-          category: DecisionCategory.frameRejected,
-          summary: 'reject2',
-        ),
-      );
-      await service.persist(
-        _decision(
-          runId,
-          t.add(const Duration(seconds: 3)),
-          category: DecisionCategory.recoveryEntered,
-          summary: 'recovery',
-        ),
-      );
-
-      final rejects = await service.listByRunAndCategory(
-        runId,
-        DecisionCategory.frameRejected,
-      );
-      expect(rejects, hasLength(2));
-      expect(rejects.map((d) => d.summary).toList(), ['reject1', 'reject2']);
-    });
-
     test('deleteForRun wipes only the targeted run', () async {
       final t = DateTime.utc(2026, 5, 17, 21, 0, 0);
       await service.persist(_decision(1, t, summary: 'run1-a'));

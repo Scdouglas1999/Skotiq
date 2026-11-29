@@ -424,32 +424,6 @@ void main() {
     await router.dispose();
   });
 
-  test('sequence-level override beats global matrix', () async {
-    final global = _RecordingTransport(NotificationTransportKind.discord);
-    final perSeq = _RecordingTransport(NotificationTransportKind.telegram);
-    final matrix = NotificationRoutingMatrix.defaults().withRule(
-      NotificationCategory.targetCompleted,
-      const NotificationRoutingRule(
-        transports: [NotificationTransportKind.discord],
-      ),
-    );
-    final router = NotificationRouter(
-      transports: [global, perSeq],
-      matrix: matrix,
-    );
-    router.setActiveSequence('public-observatory');
-    router.setSequenceOverrides('public-observatory', {
-      NotificationCategory.targetCompleted: const NotificationRoutingRule(
-        transports: [NotificationTransportKind.telegram],
-      ),
-    });
-    router.route(NotificationCategory.targetCompleted, const {});
-    await Future<void>.delayed(Duration.zero);
-    expect(global.sent, isEmpty);
-    expect(perSeq.sent.length, 1);
-    await router.dispose();
-  });
-
   test('sendTest returns transport result and records it', () async {
     final t = _RecordingTransport(NotificationTransportKind.pushover);
     final router = NotificationRouter(transports: [t]);

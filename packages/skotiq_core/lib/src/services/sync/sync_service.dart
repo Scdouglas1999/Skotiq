@@ -226,10 +226,6 @@ class SyncService {
   Future<bool> hasStoredSecret(SyncProvider provider) =>
       secretsStore.has(_secretFieldFor(provider));
 
-  /// Back-compat: whether the WebDAV password is stored. Prefer
-  /// [hasStoredSecret].
-  Future<bool> hasStoredPassword() => secretsStore.has(passwordSecretField);
-
   /// Default machine name: the local hostname, sanitized for use as a
   /// remote directory name.
   static String defaultMachineName() =>

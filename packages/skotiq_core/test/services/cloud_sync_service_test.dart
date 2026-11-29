@@ -649,7 +649,6 @@ void main() {
       await secrets.write(SecretField.cloudSyncPassword, 'pw');
       expect(await service.hasStoredSecret(SyncProvider.webdav), isTrue);
       expect(await service.hasStoredSecret(SyncProvider.s3), isFalse);
-      expect(await service.hasStoredPassword(), isTrue);
 
       await secrets.write(SecretField.cloudSyncS3SecretKey, 'sk');
       expect(await service.hasStoredSecret(SyncProvider.s3), isTrue);

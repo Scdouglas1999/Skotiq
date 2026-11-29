@@ -30,16 +30,9 @@ import '../database/daos/settings_dao.dart';
 import '../settings/store_settings.dart';
 import 'scheduler/integration_goal_service_provider.dart';
 
-/// Service provider for SessionOptimizerService.
-///
-/// Depends on [targetSuggestionServiceProvider] which is injected via the
-/// service constructor.
-final sessionOptimizerServiceProvider = Provider<SessionOptimizerService>((
-  ref,
-) {
-  final suggestionService = ref.watch(targetSuggestionServiceProvider);
-  return SessionOptimizerService(suggestionService: suggestionService);
-});
+final sessionOptimizerServiceProvider = Provider<SessionOptimizerService>(
+  (ref) => const SessionOptimizerService(),
+);
 
 /// Builds the Smart Night exposure context used by Plan Tonight and dashboard
 /// recommendations.

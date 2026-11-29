@@ -5,12 +5,6 @@ import 'database_provider.dart';
 import 'sequence_provider.dart';
 import 'settings_provider.dart';
 
-/// Service provider for SessionHandoffService.
-///
-/// Wires the DAOs so the service can perform multi-night
-/// carry-over detection. The original device-to-device handoff API
-/// (`exportBundle` / `describe`) still works without DAOs because the
-/// constructor parameters are optional.
 final sessionHandoffServiceProvider = Provider<SessionHandoffService>((ref) {
   return SessionHandoffService(
     sessionsDao: ref.watch(sessionsDaoProvider),

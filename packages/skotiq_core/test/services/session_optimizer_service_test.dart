@@ -114,16 +114,39 @@ SessionReport _fakeReport({
 
 void main() {
   group('SessionOptimizerService', () {
+    late TargetSuggestionService suggestions;
     late SessionOptimizerService service;
 
     setUp(() {
-      service = SessionOptimizerService(
-        suggestionService: TargetSuggestionService(
-          loggingService: _MockLoggingService(),
-          scorer: TargetScorer(FakeTargetScoring()),
-        ),
+      suggestions = TargetSuggestionService(
+        loggingService: _MockLoggingService(),
+        scorer: TargetScorer(FakeTargetScoring()),
       );
+      service = const SessionOptimizerService();
     });
+
+    // Tonight's suggestions, then the plan built from them.
+    Future<SessionOptimizationPlan> planTonight({
+      required TargetSuggestionConfig config,
+      required List<DbTarget> targets,
+      required List<ImagingSession> sessions,
+      required DateTime observationTime,
+      required AltitudeFloor floor,
+    }) async {
+      final tonight = await suggestions.getSuggestionsForTonight(
+        config: config,
+        latitude: 40,
+        longitude: -75,
+        targets: targets,
+        sessions: sessions,
+        observationTime: observationTime,
+        floor: floor,
+      );
+      return service.buildPlanFromSuggestions(
+        tonight,
+        generatedAt: observationTime,
+      );
+    }
 
     DbTarget target({
       required int id,
@@ -173,10 +196,8 @@ void main() {
     }
 
     test('produces a primary recommendation and alternates', () async {
-      final plan = await service.optimizeTonight(
+      final plan = await planTonight(
         config: const TargetSuggestionConfig(minScore: 0),
-        latitude: 40,
-        longitude: -75,
         targets: [
           target(id: 1, name: 'Vega', ra: 18.6, dec: 38.8, objectType: 'Star'),
           target(id: 2, name: 'Deneb', ra: 20.7, dec: 45.3, objectType: 'Star'),
@@ -202,10 +223,8 @@ void main() {
     });
 
     test('returns actionable fallback when no targets fit', () async {
-      final plan = await service.optimizeTonight(
+      final plan = await planTonight(
         config: const TargetSuggestionConfig(minScore: 95),
-        latitude: 40,
-        longitude: -75,
         targets: [target(id: 1, name: 'Low South', ra: 12, dec: -70)],
         sessions: const [],
         observationTime: DateTime(2026, 3, 1, 22),
@@ -218,10 +237,8 @@ void main() {
     });
 
     test('flags nearly complete targets as a risk factor', () async {
-      final plan = await service.optimizeTonight(
+      final plan = await planTonight(
         config: const TargetSuggestionConfig(minScore: 0),
-        latitude: 40,
-        longitude: -75,
         targets: [
           target(
             id: 1,

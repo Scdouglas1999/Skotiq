@@ -5,12 +5,11 @@
 //   * Optical-train baseline / current-snapshot providers
 //     (`opticalTrainBaselineProvider`, `opticalTrainCurrentSnapshotProvider`)
 //   * Post-session health summary (`postSessionHealthSummaryProvider`)
-//   * NotificationRouter active sequence (`router.setActiveSequence`)
 //
 // Plus the USB disconnect log feeding
 // `DeviceHealthSnapshot.disconnectCountLast24h`.
 //
-// This test pins all four wirings end-to-end so dropping any one of them fires
+// This test pins all three wirings end-to-end so dropping any one of them fires
 // loudly at `flutter test` time. The executor's
 // session-start / session-end hook methods are exposed via @visibleForTesting
 // shims so the test drives them directly without spinning up a full
@@ -26,26 +25,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 
 import '../../mocks/mock_backend.dart';
 
 import 'package:skotiq_core/src/models/backend/backend_types.dart'
     as bridge_event;
-
-/// Records the sequence the router is told is active, which picks the
-/// per-sequence notification overrides.
-class _RecordingRouter extends NotificationRouter {
-  _RecordingRouter() : super(transports: const []);
-
-  final activeSequences = <String?>[];
-
-  @override
-  void setActiveSequence(String? sequenceId) {
-    activeSequences.add(sequenceId);
-    super.setActiveSequence(sequenceId);
-  }
-}
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -103,12 +87,9 @@ void main() {
   ProviderContainer buildContainer({
     int dbSessionId = 42,
     List<PsfFieldTileRow> seededPsfTiles = const [],
-    NotificationRouter? router,
   }) {
     final container = ProviderContainer(
       overrides: [
-        if (router != null)
-          notificationRouterProvider.overrideWithValue(router),
         databaseProvider.overrideWithValue(db),
         backendProvider.overrideWith(
           (ref) => _TestBackendNotifier(ref, backend),
@@ -195,23 +176,6 @@ void main() {
       );
       // Baseline left at its default (null).
       expect(container.read(opticalTrainBaselineProvider), isNull);
-    });
-
-    test('NotificationRouter setActiveSequence does not throw', () {
-      final container = buildContainer();
-      final executor = container.read(sequenceExecutorProvider);
-
-      // The router is constructed lazily by the provider. The hook
-      // must complete without throwing even when no transports / no
-      // event stream are wired (the router constructor handles that).
-      expect(
-        () => executor.captureSessionStartHooksForTest('seq-router'),
-        returnsNormally,
-      );
-      // Verify the router was actually obtained from the container
-      // (which means setActiveSequence was called against a real
-      // instance, not a stub that silently swallowed the call).
-      expect(container.read(notificationRouterProvider), isNotNull);
     });
   });
 
@@ -378,17 +342,18 @@ void main() {
       expect(() => executor.captureSessionEndHooksForTest(), returnsNormally);
     });
 
-    test('the notification router follows the run and is cleared once at '
-        'its end', () {
-      final router = _RecordingRouter();
-      final container = buildContainer(router: router);
+    test('a second end call publishes nothing', () {
+      final container = buildContainer(dbSessionId: 21);
       final executor = container.read(sequenceExecutorProvider);
 
       executor.captureSessionStartHooksForTest('seq-end-test');
       executor.captureSessionEndHooksForTest();
+      const sentinel = PostSessionHealthSummary(autofocusRuns: 99);
+      container.read(postSessionHealthSummaryProvider(21).notifier).state =
+          sentinel;
       executor.captureSessionEndHooksForTest();
 
-      expect(router.activeSequences, ['seq-end-test', null]);
+      expect(container.read(postSessionHealthSummaryProvider(21)), sentinel);
     });
   });
 
@@ -427,7 +392,7 @@ void main() {
         // 3. Sanity: the log saw the disconnect.
         final log = container.read(usbDisconnectLogProvider);
         expect(
-          log.countForDevice('lifecycle-cam'),
+          log.perDeviceCounts()['lifecycle-cam'] ?? 0,
           1,
           reason: 'the event bridge must forward the disconnect into the log',
         );

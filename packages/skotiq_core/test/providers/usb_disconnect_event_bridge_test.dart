@@ -76,7 +76,7 @@ void main() {
 
     final log = container.read(usbDisconnectLogProvider);
     expect(log.totalLast24h(), 0);
-    expect(log.countForDevice('cam-1'), 0);
+    expect(log.perDeviceCounts()['cam-1'] ?? 0, 0);
   });
 
   test('a device that stopped answering is one dropout', () async {
@@ -110,7 +110,7 @@ void main() {
     );
 
     final log = container.read(usbDisconnectLogProvider);
-    expect(log.countForDevice('cam-1'), 1);
+    expect(log.perDeviceCounts()['cam-1'] ?? 0, 1);
     expect(log.recentEntries().first.reason, contains('unresponsive'));
   });
 
@@ -208,7 +208,10 @@ void main() {
     );
     addTearDown(overridden.dispose);
     expect(
-      overridden.read(usbDisconnectLogProvider).countForDevice('pre-existing'),
+      overridden
+              .read(usbDisconnectLogProvider)
+              .perDeviceCounts()['pre-existing'] ??
+          0,
       1,
     );
   });

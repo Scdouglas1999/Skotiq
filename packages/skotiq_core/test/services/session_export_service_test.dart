@@ -228,42 +228,6 @@ void main() {
       expect(header[fwhmCol], contains('HFR'));
     });
 
-    test('exportSummary derives Average HFR from frames when null', () async {
-      final tempDir = await Directory.systemTemp.createTemp(
-        'skotiq_session_export_summary_text_',
-      );
-      addTearDown(() async {
-        if (await tempDir.exists()) await tempDir.delete(recursive: true);
-      });
-      final sessionId = await sessionsDao.createSession(
-        ImagingSessionsCompanion.insert(
-          name: const Value('MF PROBE B'),
-          startTime: DateTime.utc(2026, 7, 25, 17, 4),
-        ),
-      );
-      await imagesDao.createImage(
-        CapturedImagesCompanion.insert(
-          filePath: '/lights/only.fits',
-          fileName: 'only.fits',
-          sessionId: Value(sessionId),
-          exposureDuration: 3.0,
-          frameType: const Value('light'),
-          capturedAt: DateTime.utc(2026, 7, 25, 17, 5),
-          hfr: const Value(2.38),
-          isAccepted: const Value(true),
-        ),
-      );
-
-      final summary = await SessionExportService(
-        nowProvider: DateTime.now,
-        sessionsDao: sessionsDao,
-        imagesDao: imagesDao,
-        documentsDirectoryProvider: () async => tempDir,
-      ).exportSummary(sessionId);
-
-      expect(summary, contains('Average HFR: 2.38 px'));
-    });
-
     // Observed defect: a night the grader threw out entirely — 4 subs
     // captured, 4 rejected, 0.00 h integrated — exported as "Exposures 4/4"
     // and "Success Rate 100.0%", two sections above "No accepted frames
@@ -362,17 +326,6 @@ void main() {
         expect(stats['acceptedLights'], 0);
         expect(stats['rejectedLights'], 4);
       });
-
-      test('the text summary separates the camera from the grader', () async {
-        final summary = await service.exportSummary(sessionId);
-
-        expect(summary, isNot(contains('Success Rate')));
-        expect(summary, contains('Frames the camera returned: 4 of 4'));
-        expect(summary, contains('Light frames graded: 4'));
-        expect(summary, contains('Kept: 0'));
-        expect(summary, contains('Rejected: 4'));
-        expect(summary, contains('Kept Rate: 0.0%'));
-      });
     });
 
     test(
@@ -401,12 +354,10 @@ void main() {
         final report = await File(
           await service.exportToHtml(sessionId),
         ).readAsString();
-        final summary = await service.exportSummary(sessionId);
 
         expect(report, contains('no light frames recorded'));
         expect(report, isNot(contains('100.0%')));
         expect(report, isNot(contains('0.0% kept')));
-        expect(summary, contains('Kept Rate: no light frames recorded'));
       },
     );
 

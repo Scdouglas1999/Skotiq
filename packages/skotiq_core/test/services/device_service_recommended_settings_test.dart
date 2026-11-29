@@ -4,7 +4,7 @@
 // - Camera reports a recommendation, profile has no defaultGain  → applied.
 // - Camera reports nothing                                       → profile unchanged.
 // - Profile already has user-set defaultGain                     → never overwritten.
-// - Public re-entry hook proxies the backend faithfully.
+// - The query hook proxies the backend faithfully.
 
 import 'dart:async';
 
@@ -108,36 +108,6 @@ void main() {
         service.queryRecommendedCameraSettings('cam-broken'),
         throwsA(isA<Exception>()),
       );
-    });
-  });
-
-  group('applyRecommendedCameraSettings (UI confirm path)', () {
-    test('returns false when no active profile is set', () async {
-      final container = buildContainer(null);
-      addTearDown(container.dispose);
-
-      final service = container.read(deviceServiceProvider);
-      final applied = await service.applyRecommendedCameraSettings(
-        const CameraRecommendedSettings(
-          unityGain: 100,
-          defaultOffset: 30,
-          notes: '',
-        ),
-      );
-      expect(applied, isFalse);
-    });
-
-    test('returns false when SDK reported nothing', () async {
-      final container = buildContainer(
-        const EquipmentProfileModel(id: 1, name: 'Test rig'),
-      );
-      addTearDown(container.dispose);
-
-      final service = container.read(deviceServiceProvider);
-      final applied = await service.applyRecommendedCameraSettings(
-        const CameraRecommendedSettings(notes: ''),
-      );
-      expect(applied, isFalse);
     });
   });
 

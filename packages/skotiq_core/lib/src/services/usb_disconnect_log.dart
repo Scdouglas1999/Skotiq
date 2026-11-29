@@ -142,15 +142,7 @@ class UsbDisconnectLog {
     return _entries.length;
   }
 
-  /// Per-device disconnect count in the last 24 hours. Pass `<unknown>`
-  /// to query disconnects that carried no device id.
-  int countForDevice(String deviceId, {DateTime? now}) {
-    prune(now: now);
-    return _entries.where((entry) => entry.deviceId == deviceId).length;
-  }
-
-  /// All recorded entries (sorted oldest first). Cheap copy — used by
-  /// the post-session diagnostics builder and by tests.
+  /// The entries of the last 24 hours, oldest first.
   List<UsbDisconnectEntry> recentEntries({DateTime? now}) {
     prune(now: now);
     return List<UsbDisconnectEntry>.unmodifiable(_entries);
@@ -174,19 +166,6 @@ class UsbDisconnectLog {
   int countSince(DateTime since, {DateTime? now}) {
     prune(now: now);
     return _entries.where((entry) => !entry.timestamp.isBefore(since)).length;
-  }
-
-  /// Per-device disconnect count since [since]. Used by the
-  /// post-session diagnostics summary to drive the "USB flake during
-  /// this run" line items.
-  Map<String, int> perDeviceCountsSince(DateTime since, {DateTime? now}) {
-    prune(now: now);
-    final counts = <String, int>{};
-    for (final entry in _entries) {
-      if (entry.timestamp.isBefore(since)) continue;
-      counts[entry.deviceId] = (counts[entry.deviceId] ?? 0) + 1;
-    }
-    return counts;
   }
 
   /// Clear all entries. Test helper; production code should never need

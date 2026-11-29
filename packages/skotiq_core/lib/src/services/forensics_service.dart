@@ -145,21 +145,6 @@ class ForensicsService {
     return row == null ? null : _toRecord(row);
   }
 
-  /// Filter records by classified cause (used by the "Show me all
-  /// CloudPassage rejections" link).
-  Future<List<FrameForensicsRecord>> loadByCause(
-    LikelyCause cause, {
-    int? sequenceRunId,
-    int limit = 200,
-  }) async {
-    final rows = await _db.frameForensicsDao.byCause(
-      cause.label,
-      sequenceRunId: sequenceRunId,
-      limit: limit,
-    );
-    return rows.map(_toRecord).toList();
-  }
-
   static FrameForensicsRecord _toRecord(FrameForensicsRow row) =>
       FrameForensicsRecord.fromRow({
         'id': row.id,

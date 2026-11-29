@@ -64,25 +64,6 @@ class TargetProgressService {
     );
   }
 
-  /// Compute progress for many targets at once. Avoids the N+1 query
-  /// pattern by issuing one goals-load and one aggregate-load per target;
-  /// callers that need many should still prefer this entry point because
-  /// the per-target queries run sequentially against the same connection.
-  Future<Map<int, TargetProgress>> forTargets(
-    List<({int id, String name})> targets, {
-    List<db.DbCapturedImage>? capturedImages,
-  }) async {
-    final out = <int, TargetProgress>{};
-    for (final t in targets) {
-      out[t.id] = await forTarget(
-        targetId: t.id,
-        targetName: t.name,
-        capturedImages: capturedImages,
-      );
-    }
-    return out;
-  }
-
   /// Build the [TargetProgress] aggregate from already-loaded inputs.
   TargetProgress _assemble({
     required int targetId,
