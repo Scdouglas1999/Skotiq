@@ -55,24 +55,23 @@ impl ReconnectionConfig {
     /// The jitter is sampled from the owning client's PRNG so concurrent
     /// clients do not collapse onto identical retry schedules.
     pub fn calculate_delay(&self, attempt: u32, rng: &JitterRng) -> Duration {
-        // Calculate base exponential delay: base * 2^(attempt-1)
-        let base = Duration::from_secs(self.base_delay_secs);
-        let max = Duration::from_secs(self.max_delay_secs);
-
-        let exponential_delay = base
-            .checked_mul(2u32.pow(attempt.saturating_sub(1)))
-            .unwrap_or(max)
-            .min(max);
-
-        if self.use_jitter && self.jitter_factor > 0.0 {
-            // Add jitter: delay * (1 - jitter_factor/2 + random * jitter_factor)
-            // This gives a range of [delay * (1 - jitter_factor/2), delay * (1 + jitter_factor/2)]
-            let jitter_range = exponential_delay.as_secs_f64() * self.jitter_factor;
-            let random_factor = jitter_sample(rng) * jitter_range - (jitter_range / 2.0);
-            let jittered_secs = (exponential_delay.as_secs_f64() + random_factor).max(0.1);
-            Duration::from_secs_f64(jittered_secs.min(max.as_secs_f64()))
+        let jitter = if self.use_jitter {
+            self.jitter_factor
         } else {
-            exponential_delay
-        }
+            0.0
+        };
+        let backoff = skotiq_device::backoff::Backoff {
+            initial: Duration::from_secs(self.base_delay_secs),
+            max: Duration::from_secs(self.max_delay_secs),
+            multiplier: 2.0,
+            jitter,
+            jittered_floor: Some(Duration::from_millis(100)),
+        };
+        let sample = if jitter > 0.0 {
+            jitter_sample(rng)
+        } else {
+            0.0
+        };
+        backoff.delay(attempt.saturating_sub(1), sample)
     }
 }

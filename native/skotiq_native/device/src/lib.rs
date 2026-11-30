@@ -6,6 +6,7 @@
 //! driver traits and the driver error.
 
 pub mod ascom;
+pub mod backoff;
 pub mod camera;
 pub mod driver;
 pub mod error;
