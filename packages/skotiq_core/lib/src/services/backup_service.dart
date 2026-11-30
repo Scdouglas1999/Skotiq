@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../database/integrity_check.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
+import '../settings/retired_settings.dart';
 import '../models/backup/restore_mode.dart';
 import '../models/sequence/sequence_models.dart';
 import '../utils/logging_service.dart';
@@ -62,7 +63,7 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
       omitSettings: const {
         BackupService.backupDirectorySettingKey,
         BackupService.restoredSolverRowsSettingKey,
-        ...kRetiredSettingKeys,
+        ...retiredSettingKeys,
       },
       report: report,
     );
