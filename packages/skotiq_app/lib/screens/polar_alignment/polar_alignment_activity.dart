@@ -1,38 +1,32 @@
+import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
 import 'package:skotiq_core/models.dart';
 
 import 'polar_alignment_error_format.dart';
 
 /// Which measurement point the published status is talking about.
 ///
-/// `state.currentPoint` is the point that has been MEASURED — the run only
-/// advances it once the next point's frame is in hand — so during a move it
-/// still reads the point behind, while the status text names the destination.
-/// When the status names a point, that number wins.
-int polarRunEffectivePoint(String status, int point) {
-  final match = RegExp(r'point\s+(\d+)', caseSensitive: false).firstMatch(
-    status,
-  );
-  final named = match == null ? null : int.tryParse(match.group(1)!);
-  if (named == null || named < 1 || named > 3) return point;
-  return named;
+/// `point` is the point the run is at; a rotation is on its way to the next
+/// one, and the screen names that destination.
+int polarRunEffectivePoint(PolarAlignStep? step, int point) =>
+    step == PolarAlignStep.rotate ? point + 1 : point;
+
+/// The activity line of a measuring run, from the step its last status names.
+String polarRunActivityLabel(PolarAlignStep? step, int point) {
+  final at = polarRunEffectivePoint(step, point);
+  return switch (step) {
+    PolarAlignStep.solve => 'Plate solving point $at of 3',
+    PolarAlignStep.slewToPole ||
+    PolarAlignStep.rotate =>
+      'Slewing to point $at of 3',
+    PolarAlignStep.rotateByHand => 'Rotating to point $at of 3',
+    PolarAlignStep.capture => 'Capturing point $at of 3',
+    _ => 'Point $at of 3',
+  };
 }
 
-/// The activity line of a measuring run.
-///
-/// Derived from the status the run publishes, so two lines on screen cannot
-/// disagree. A fixed "Capturing Point N" spans the plate solve that follows
-/// the exposure and goes minutes stale.
-String polarRunActivityLabel(String status, int point) {
-  final phrase = status.toLowerCase();
-  final at = polarRunEffectivePoint(status, point);
-  if (phrase.contains('solv')) return 'Plate solving point $at of 3';
-  if (phrase.contains('slew')) return 'Slewing to point $at of 3';
-  if (phrase.contains('rotat')) return 'Rotating to point $at of 3';
-  if (phrase.contains('captur') || phrase.contains('expos')) {
-    return 'Capturing point $at of 3';
-  }
-  return 'Point $at of 3';
-}
+/// Whether the run's last status is a measuring point's plate solve.
+bool polarRunIsSolving(PolarAlignmentState state) =>
+    state.step == PolarAlignStep.solve;
 
 /// Whether a polar alignment run is in progress: measuring or adjusting.
 bool polarRunIsLive(PolarAlignmentState state) =>
@@ -45,7 +39,7 @@ bool polarRunIsLive(PolarAlignmentState state) =>
 String? polarRunSummary(PolarAlignmentState state) {
   switch (state.phase) {
     case PolarAlignPhase.measuring:
-      return polarRunActivityLabel(state.statusMessage, state.currentPoint);
+      return polarRunActivityLabel(state.step, state.currentPoint);
     case PolarAlignPhase.adjusting:
       final error = state.currentError;
       return error == null

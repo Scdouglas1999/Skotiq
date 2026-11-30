@@ -31,6 +31,7 @@ fn publish_status(status: &PolarAlignStatus) {
         EventPayload::PolarAlignmentStatus(PolarAlignmentStatus {
             status: status.text.clone(),
             phase: phase.to_string(),
+            step: status.step,
             point: status.point,
         }),
     ));

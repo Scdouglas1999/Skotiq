@@ -96,6 +96,20 @@ sealed class ImagingEvent with _$ImagingEvent {
       ImagingEvent_ExposureFailedOld;
 }
 
+/// What a polar alignment run is doing.
+enum PolarAlignStep {
+  slewToPole,
+  capture,
+  solve,
+  rotate,
+  rotateByHand,
+  calculate,
+  adjust,
+  complete,
+  stopped,
+  failed,
+}
+
 /// Polar alignment error data
 class PolarAlignmentEvent {
   final double azimuthError;
@@ -199,16 +213,21 @@ class PolarAlignmentImageEvent {
 class PolarAlignmentStatus {
   final String status;
   final String phase;
+
+  /// The step the status names; `point` is the measurement point it is at.
+  final PolarAlignStep step;
   final int point;
 
   const PolarAlignmentStatus({
     required this.status,
     required this.phase,
+    required this.step,
     required this.point,
   });
 
   @override
-  int get hashCode => status.hashCode ^ phase.hashCode ^ point.hashCode;
+  int get hashCode =>
+      status.hashCode ^ phase.hashCode ^ step.hashCode ^ point.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -217,5 +236,6 @@ class PolarAlignmentStatus {
           runtimeType == other.runtimeType &&
           status == other.status &&
           phase == other.phase &&
+          step == other.step &&
           point == other.point;
 }

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
 
 import 'backend/device_capabilities.dart';
 
@@ -392,6 +393,9 @@ abstract class PolarAlignmentState with _$PolarAlignmentState {
     @Default(0) int currentPoint,
 
     @Default('Ready to start polar alignment') String statusMessage,
+
+    /// The step the run's last status named; null before the first one.
+    PolarAlignStep? step,
 
     /// Current error measurements (null if not yet calculated)
     PolarAlignmentError? currentError,

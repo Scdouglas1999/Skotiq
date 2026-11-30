@@ -9,6 +9,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/pump_app_screen.dart';
 import 'package:skotiq_app/router/app_routes.dart';
+import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
 
 class _Fixed extends PolarAlignmentStateNotifier {
   _Fixed(super.ref, PolarAlignmentState fixed) {
@@ -65,6 +66,7 @@ void main() {
         phase: PolarAlignPhase.measuring,
         currentPoint: 1,
         statusMessage: 'Plate solving point 1/3...',
+        step: PolarAlignStep.solve,
       ),
     );
     expect(find.text('Polar alignment'), findsOneWidget);

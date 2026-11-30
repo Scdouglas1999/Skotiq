@@ -95,7 +95,12 @@ SkotiqEvent _status(String phase, String status, int point) => SkotiqEvent(
       severity: EventSeverity.info,
       category: EventCategory.polarAlignment,
       eventType: 'PolarAlignmentStatus',
-      data: {'phase': phase, 'status': status, 'point': point},
+      data: {
+        'phase': phase,
+        'status': status,
+        'step': _wireStep(phase, status),
+        'point': point,
+      },
     );
 
 SkotiqEvent _error(double az, double alt) => SkotiqEvent(
@@ -326,3 +331,12 @@ void main() {
         polarBullseyeOuterScaleArcsec(1e9, 0), kPolarBullseyeScalesArcsec.last);
   });
 }
+
+/// The step a native status in [phase] names (the solve when [status] is one).
+String _wireStep(String phase, String status) => switch (phase) {
+      'measuring' => status.contains('solving') ? 'solve' : 'capture',
+      'adjusting' => 'adjust',
+      'complete' => 'complete',
+      'error' => 'failed',
+      _ => 'stopped',
+    };

@@ -806,7 +806,12 @@ class _EventedPolarBackend extends DisconnectedBackend {
         severity: EventSeverity.info,
         category: EventCategory.polarAlignment,
         eventType: 'PolarAlignmentStatus',
-        data: {'phase': phase, 'status': status, 'point': 0},
+        data: {
+          'phase': phase,
+          'status': status,
+          'step': _wireStep(phase, status),
+          'point': 0,
+        },
       ),
     );
   }
@@ -837,3 +842,12 @@ class _EventedPolarBackend extends DisconnectedBackend {
 
   Future<void> close() => _events.close();
 }
+
+/// The step a native status in [phase] names (the solve when [status] is one).
+String _wireStep(String phase, String status) => switch (phase) {
+  'measuring' => status.contains('solving') ? 'solve' : 'capture',
+  'adjusting' => 'adjust',
+  'complete' => 'complete',
+  'error' => 'failed',
+  _ => 'stopped',
+};

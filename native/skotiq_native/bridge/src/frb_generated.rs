@@ -7522,6 +7522,24 @@ impl CstDecode<crate::device::PierSide> for i32 {
         }
     }
 }
+impl CstDecode<crate::event::imaging::PolarAlignStep> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::event::imaging::PolarAlignStep {
+        match self {
+            0 => crate::event::imaging::PolarAlignStep::SlewToPole,
+            1 => crate::event::imaging::PolarAlignStep::Capture,
+            2 => crate::event::imaging::PolarAlignStep::Solve,
+            3 => crate::event::imaging::PolarAlignStep::Rotate,
+            4 => crate::event::imaging::PolarAlignStep::RotateByHand,
+            5 => crate::event::imaging::PolarAlignStep::Calculate,
+            6 => crate::event::imaging::PolarAlignStep::Adjust,
+            7 => crate::event::imaging::PolarAlignStep::Complete,
+            8 => crate::event::imaging::PolarAlignStep::Stopped,
+            9 => crate::event::imaging::PolarAlignStep::Failed,
+            _ => unreachable!("Invalid variant for PolarAlignStep: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::api::live_stacking::SensorMode> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::api::live_stacking::SensorMode {
@@ -11951,6 +11969,26 @@ impl SseDecode for crate::solver::preference::PlateSolverPreference {
     }
 }
 
+impl SseDecode for crate::event::imaging::PolarAlignStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::event::imaging::PolarAlignStep::SlewToPole,
+            1 => crate::event::imaging::PolarAlignStep::Capture,
+            2 => crate::event::imaging::PolarAlignStep::Solve,
+            3 => crate::event::imaging::PolarAlignStep::Rotate,
+            4 => crate::event::imaging::PolarAlignStep::RotateByHand,
+            5 => crate::event::imaging::PolarAlignStep::Calculate,
+            6 => crate::event::imaging::PolarAlignStep::Adjust,
+            7 => crate::event::imaging::PolarAlignStep::Complete,
+            8 => crate::event::imaging::PolarAlignStep::Stopped,
+            9 => crate::event::imaging::PolarAlignStep::Failed,
+            _ => unreachable!("Invalid variant for PolarAlignStep: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::event::imaging::PolarAlignmentEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -12000,10 +12038,12 @@ impl SseDecode for crate::event::imaging::PolarAlignmentStatus {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_status = <String>::sse_decode(deserializer);
         let mut var_phase = <String>::sse_decode(deserializer);
+        let mut var_step = <crate::event::imaging::PolarAlignStep>::sse_decode(deserializer);
         let mut var_point = <i32>::sse_decode(deserializer);
         return crate::event::imaging::PolarAlignmentStatus {
             status: var_status,
             phase: var_phase,
+            step: var_step,
             point: var_point,
         };
     }
@@ -17102,6 +17142,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::solver::preference::PlateSolverPre
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::event::imaging::PolarAlignStep> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::event::imaging::PolarAlignStep::SlewToPole => 0.into_dart(),
+            crate::event::imaging::PolarAlignStep::Capture => 1.into_dart(),
+            crate::event::imaging::PolarAlignStep::Solve => 2.into_dart(),
+            crate::event::imaging::PolarAlignStep::Rotate => 3.into_dart(),
+            crate::event::imaging::PolarAlignStep::RotateByHand => 4.into_dart(),
+            crate::event::imaging::PolarAlignStep::Calculate => 5.into_dart(),
+            crate::event::imaging::PolarAlignStep::Adjust => 6.into_dart(),
+            crate::event::imaging::PolarAlignStep::Complete => 7.into_dart(),
+            crate::event::imaging::PolarAlignStep::Stopped => 8.into_dart(),
+            crate::event::imaging::PolarAlignStep::Failed => 9.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::event::imaging::PolarAlignStep>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::event::imaging::PolarAlignStep>>
+    for crate::event::imaging::PolarAlignStep
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::event::imaging::PolarAlignStep> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::event::imaging::PolarAlignmentEvent {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -17159,6 +17228,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::imaging::PolarAlignmentStat
         [
             self.status.into_into_dart().into_dart(),
             self.phase.into_into_dart().into_dart(),
+            self.step.into_into_dart().into_dart(),
             self.point.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -21907,6 +21977,30 @@ impl SseEncode for crate::solver::preference::PlateSolverPreference {
     }
 }
 
+impl SseEncode for crate::event::imaging::PolarAlignStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::event::imaging::PolarAlignStep::SlewToPole => 0,
+                crate::event::imaging::PolarAlignStep::Capture => 1,
+                crate::event::imaging::PolarAlignStep::Solve => 2,
+                crate::event::imaging::PolarAlignStep::Rotate => 3,
+                crate::event::imaging::PolarAlignStep::RotateByHand => 4,
+                crate::event::imaging::PolarAlignStep::Calculate => 5,
+                crate::event::imaging::PolarAlignStep::Adjust => 6,
+                crate::event::imaging::PolarAlignStep::Complete => 7,
+                crate::event::imaging::PolarAlignStep::Stopped => 8,
+                crate::event::imaging::PolarAlignStep::Failed => 9,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::event::imaging::PolarAlignmentEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -21938,6 +22032,7 @@ impl SseEncode for crate::event::imaging::PolarAlignmentStatus {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.status, serializer);
         <String>::sse_encode(self.phase, serializer);
+        <crate::event::imaging::PolarAlignStep>::sse_encode(self.step, serializer);
         <i32>::sse_encode(self.point, serializer);
     }
 }
@@ -26326,6 +26421,7 @@ mod io {
             crate::event::imaging::PolarAlignmentStatus {
                 status: self.status.cst_decode(),
                 phase: self.phase.cst_decode(),
+                step: self.step.cst_decode(),
                 point: self.point.cst_decode(),
             }
         }
@@ -29016,6 +29112,7 @@ mod io {
             Self {
                 status: core::ptr::null_mut(),
                 phase: core::ptr::null_mut(),
+                step: Default::default(),
                 point: Default::default(),
             }
         }
@@ -35470,6 +35567,7 @@ mod io {
     pub struct wire_cst_polar_alignment_status {
         status: *mut wire_cst_list_prim_u_8_strict,
         phase: *mut wire_cst_list_prim_u_8_strict,
+        step: i32,
         point: i32,
     }
     #[repr(C)]

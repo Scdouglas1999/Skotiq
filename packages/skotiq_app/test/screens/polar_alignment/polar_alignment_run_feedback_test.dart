@@ -18,6 +18,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
 
 import '../../harness/pump_app_screen.dart';
 
@@ -53,11 +54,12 @@ class _ConnectedCamera extends CameraStateNotifier {
 
 const _config = PolarAlignmentConfig();
 
-PolarAlignmentState _measuring(String status) => const PolarAlignmentState(
+PolarAlignmentState _measuring(PolarAlignStep step, String status) =>
+    const PolarAlignmentState(
       phase: PolarAlignPhase.measuring,
       config: _config,
       currentPoint: 1,
-    ).copyWith(statusMessage: status);
+    ).copyWith(statusMessage: status, step: step);
 
 GoRouter _router() => GoRouter(
       initialLocation: '/polar-alignment',
@@ -111,7 +113,8 @@ void main() {
   testWidgets('the run states one current activity, not two', (tester) async {
     await _pumpScreen(
       tester,
-      alignmentState: _measuring('Plate solving point 1/3...'),
+      alignmentState:
+          _measuring(PolarAlignStep.solve, 'Plate solving point 1/3...'),
     );
 
     expect(find.text('Plate solving point 1/3...'), findsWidgets);
@@ -126,7 +129,8 @@ void main() {
   testWidgets('the capture phase still says it is capturing', (tester) async {
     await _pumpScreen(
       tester,
-      alignmentState: _measuring('Capturing point 1/3...'),
+      alignmentState:
+          _measuring(PolarAlignStep.capture, 'Capturing point 1/3...'),
     );
 
     expect(find.text('Capturing point 1 of 3'), findsOneWidget);
@@ -136,7 +140,8 @@ void main() {
       (tester) async {
     final handle = await _pumpScreen(
       tester,
-      alignmentState: _measuring('Plate solving point 1/3...'),
+      alignmentState:
+          _measuring(PolarAlignStep.solve, 'Plate solving point 1/3...'),
     );
     // A real teardown waits for the run to reach a checkpoint — the seconds
     // during which the screen used to look untouched.

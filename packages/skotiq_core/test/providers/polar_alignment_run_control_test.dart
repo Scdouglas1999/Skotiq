@@ -58,7 +58,12 @@ SkotiqEvent _statusEvent(String phase, {String status = ''}) => SkotiqEvent(
   severity: EventSeverity.info,
   category: EventCategory.polarAlignment,
   eventType: 'PolarAlignmentStatus',
-  data: {'status': status, 'phase': phase, 'point': 0},
+  data: {
+    'status': status,
+    'phase': phase,
+    'step': _wireStep(phase, status),
+    'point': 0,
+  },
 );
 
 SkotiqEvent _errorEvent({num azimuth = 5, num altitude = 5, num total = 7}) =>
@@ -242,6 +247,7 @@ void main() {
           bridge.PolarAlignmentStatus(
             status: 'Point 2: solving',
             phase: phase,
+            step: bridge.PolarAlignStep.solve,
             point: 2,
           ),
         ),
@@ -947,3 +953,12 @@ void main() {
     },
   );
 }
+
+/// The step a native status in [phase] names (the solve when [status] is one).
+String _wireStep(String phase, String status) => switch (phase) {
+  'measuring' => status.contains('solving') ? 'solve' : 'capture',
+  'adjusting' => 'adjust',
+  'complete' => 'complete',
+  'error' => 'failed',
+  _ => 'stopped',
+};

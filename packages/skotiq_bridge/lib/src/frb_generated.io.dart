@@ -918,6 +918,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw);
 
   @protected
+  PolarAlignStep dco_decode_polar_align_step(dynamic raw);
+
+  @protected
   PolarAlignmentEvent dco_decode_polar_alignment_event(dynamic raw);
 
   @protected
@@ -2126,6 +2129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlateSolverPreference sse_decode_plate_solver_preference(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PolarAlignStep sse_decode_polar_align_step(SseDeserializer deserializer);
 
   @protected
   PolarAlignmentEvent sse_decode_polar_alignment_event(
@@ -6715,6 +6721,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ) {
     wireObj.status = cst_encode_String(apiObj.status);
     wireObj.phase = cst_encode_String(apiObj.phase);
+    wireObj.step = cst_encode_polar_align_step(apiObj.step);
     wireObj.point = cst_encode_i_32(apiObj.point);
   }
 
@@ -7934,6 +7941,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int cst_encode_pier_side(PierSide raw);
+
+  @protected
+  int cst_encode_polar_align_step(PolarAlignStep raw);
 
   @protected
   int cst_encode_sensor_mode(SensorMode raw);
@@ -9321,6 +9331,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_plate_solver_preference(
     PlateSolverPreference self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_polar_align_step(
+    PolarAlignStep self,
     SseSerializer serializer,
   );
 
@@ -20916,6 +20932,9 @@ final class wire_cst_polar_alignment_status extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> status;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
+
+  @ffi.Int32()
+  external int step;
 
   @ffi.Int32()
   external int point;
