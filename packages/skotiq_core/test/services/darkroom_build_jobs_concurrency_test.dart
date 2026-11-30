@@ -340,7 +340,7 @@ void main() {
       },
     );
 
-    Future<(DarkroomJobStage, List<String>)> endUnattended(Object error) async {
+    Future<(DarkroomBuildJob, List<String>)> endUnattended(Object error) async {
       final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final targetId = await db.targetsDao.createTarget(
@@ -394,27 +394,31 @@ void main() {
       final jobs = container.read(darkroomBuildJobsProvider.notifier);
       final outcome = await jobs.startUnattended('NGC 891', announce: true);
 
-      return (outcome.stage, notifications.titles);
+      return (outcome, notifications.titles);
     }
 
     test(
       'startUnattended marks a stopped build as stopped without failure alert',
       () async {
-        final (stage, alerts) = await endUnattended(
+        final (job, alerts) = await endUnattended(
           DarkroomBuildStopped(
             'Stopped. Resume this folder to keep completed filters.',
           ),
         );
-        expect(stage, DarkroomJobStage.stopped);
+        expect(job.stage, DarkroomJobStage.stopped);
+        expect(
+          job.message,
+          'Stopped. Resume this folder to keep completed filters.',
+        );
         expect(alerts, isEmpty);
       },
     );
 
     test('a failure whose words say Stopped is a failure', () async {
-      final (stage, alerts) = await endUnattended(
+      final (job, alerts) = await endUnattended(
         StateError('Stopped receiving frames from the camera.'),
       );
-      expect(stage, DarkroomJobStage.failed);
+      expect(job.stage, DarkroomJobStage.failed);
       expect(alerts, isNotEmpty);
     });
 

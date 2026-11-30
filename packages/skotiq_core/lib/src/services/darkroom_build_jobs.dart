@@ -1159,7 +1159,7 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
     if (job == null) return null;
     final stopped = job.copyWith(
       stage: DarkroomJobStage.stopped,
-      message: '$e',
+      message: e.message,
       clearEta: true,
       finishedAt: DateTime.now(),
     );
