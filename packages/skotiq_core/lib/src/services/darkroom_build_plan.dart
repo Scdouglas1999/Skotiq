@@ -37,8 +37,7 @@ class DarkroomPlanLight {
         raw['id'] is! int ||
         raw['exposureSec'] is! num ||
         !(raw['exposureSec'] as num).isFinite ||
-        (raw['exposureSec'] as num) <= 0 ||
-        (raw['side'] != null && raw['side'] is! String)) {
+        (raw['exposureSec'] as num) <= 0) {
       throw const FormatException(
         'A light is invalid or appears more than once in this build.',
       );
@@ -47,8 +46,13 @@ class DarkroomPlanLight {
       id: raw['id'] as int,
       path: raw['path'] as String,
       exposureSec: raw['exposureSec'] as num,
-      side: raw['side'] as String?,
-      extra: _rest(raw, const {'id', 'path', 'exposureSec', 'side'}),
+      side: raw['side'] is String ? raw['side'] as String : null,
+      extra: _rest(raw, {
+        'id',
+        'path',
+        'exposureSec',
+        if (raw['side'] == null || raw['side'] is String) 'side',
+      }),
     );
   }
 
@@ -146,24 +150,19 @@ class DarkroomPlanGroup {
     if (id is! String || id.isEmpty) {
       throw const FormatException('Invalid or duplicate build group ID.');
     }
-    final warnings = _optionalList(
-      raw['warnings'],
-      'Invalid calibration group in saved build.',
-    );
+    final warnings = _stringList(raw['warnings']);
     return DarkroomPlanGroup._(
       label: raw['label'] as String,
       filter: raw['filter'] as String,
       calibration: Map.unmodifiable(calibration),
-      warnings: warnings != null
-          ? List.unmodifiable([for (final w in warnings) '$w'])
-          : null,
+      warnings: warnings,
       lights: List.unmodifiable(lights),
       groupId: id,
-      extra: _rest(raw, const {
+      extra: _rest(raw, {
         'label',
         'filter',
         'calibration',
-        'warnings',
+        if (warnings != null || raw['warnings'] == null) 'warnings',
         'lights',
         'groupId',
       }),
@@ -181,47 +180,32 @@ class DarkroomPlanGroup {
   };
 }
 
-/// A light left out of a build, with the reason.
+/// A light left out of a build, with the reason. Read leniently: an entry
+/// an older version wrote with a field missing still reads, and is written
+/// back as it was stored.
 class DarkroomExcludedLight {
-  const DarkroomExcludedLight({
-    required this.filter,
-    required this.path,
-    required this.reason,
-  }) : _extra = const {};
+  DarkroomExcludedLight({
+    required String? filter,
+    required String path,
+    required String reason,
+  }) : _raw = {'filter': filter, 'path': path, 'reason': reason};
 
-  const DarkroomExcludedLight._({
-    required this.filter,
-    required this.path,
-    required this.reason,
-    required Map<String, Object?> extra,
-  }) : _extra = extra;
+  const DarkroomExcludedLight._(this._raw);
 
-  final String? filter;
-  final String path;
-  final String reason;
-  final Map<String, Object?> _extra;
+  final Object? _raw;
 
-  static DarkroomExcludedLight _parse(Object? raw) {
-    if (raw is! Map ||
-        raw['path'] is! String ||
-        raw['reason'] is! String ||
-        (raw['filter'] != null && raw['filter'] is! String)) {
-      throw const FormatException('Invalid left-out light in saved build.');
-    }
-    return DarkroomExcludedLight._(
-      filter: raw['filter'] as String?,
-      path: raw['path'] as String,
-      reason: raw['reason'] as String,
-      extra: _rest(raw, const {'filter', 'path', 'reason'}),
-    );
+  Object? _field(String key) {
+    final raw = _raw;
+    return raw is Map ? raw[key] : null;
   }
 
-  Map<String, dynamic> toJson() => {
-    'filter': filter,
-    'path': path,
-    'reason': reason,
-    ..._copy(_extra),
-  };
+  String? get filter =>
+      _field('filter') is String ? _field('filter') as String : null;
+  String get path => _field('path') is String ? _field('path') as String : '';
+  String get reason =>
+      _field('reason') is String ? _field('reason') as String : '';
+
+  Object? toJson() => jsonDecode(jsonEncode(_raw));
 }
 
 /// Validated, frozen native build inputs. Kept with a run so recovery cannot
@@ -316,20 +300,14 @@ class DarkroomBuildPlan {
     if (options != null && options is! Map) {
       throw const FormatException('Invalid processing options.');
     }
-    final excluded = _optionalList(
-      value['excluded'],
-      'Invalid left-out light in saved build.',
-    );
-    final noFlat = _optionalList(
-      value['noFlatFilters'],
-      'Invalid filter list in saved build.',
-    );
+    final excluded = value['excluded'];
+    final noFlat = _stringList(value['noFlatFilters']);
     return DarkroomBuildPlan._(
       processing: DarkroomProcessingOptions.fromJson(options as Map? ?? {}),
       target: value['target'] as String,
-      excluded: excluded != null
+      excluded: excluded is List
           ? List.unmodifiable([
-              for (final e in excluded) DarkroomExcludedLight._parse(e),
+              for (final e in excluded) DarkroomExcludedLight._(e),
             ])
           : null,
       groups: List.unmodifiable(groups),
@@ -337,10 +315,14 @@ class DarkroomBuildPlan {
       minOverlap: overlap,
       maxEccentricity: eccentricity,
       minRetainedArea: retained,
-      noFlatFilters: noFlat != null
-          ? List.unmodifiable([for (final f in noFlat) '$f'])
-          : null,
-      extra: _rest(value, _planKeys),
+      noFlatFilters: noFlat,
+      extra: _rest(
+        value,
+        _planKeys.difference({
+          if (excluded != null && excluded is! List) 'excluded',
+          if (noFlat == null && value['noFlatFilters'] != null) 'noFlatFilters',
+        }),
+      ),
     );
   }
 
@@ -497,12 +479,12 @@ Map<String, Object?> _rest(Map raw, Set<String> known) => Map.unmodifiable({
     if (!known.contains(entry.key)) entry.key as String: entry.value,
 });
 
-/// [value] as a list, or null when absent; anything else is a
-/// [FormatException] with [message].
-List? _optionalList(Object? value, String message) {
-  if (value == null || value is List) return value as List?;
-  throw FormatException(message);
-}
+/// [value] as a list of strings, or null when it is not one. A value that
+/// is present but not a list of strings is kept as stored by the caller.
+List<String>? _stringList(Object? value) =>
+    value is List && value.every((v) => v is String)
+    ? List.unmodifiable(value.cast<String>())
+    : null;
 
 Map<String, dynamic> _copy(Map<String, Object?> value) =>
     Map<String, dynamic>.from(jsonDecode(jsonEncode(value)) as Map);

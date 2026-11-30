@@ -64,6 +64,63 @@ void main() {
     expect(jsonEncode(job.toJson()), jsonEncode(saved));
   });
 
+  test(
+    'fields an older version stored loosely read and write back as stored',
+    () {
+      final input = <String, dynamic>{
+        'version': 1,
+        'target': 'M42',
+        'excluded': [
+          {'filter': 'L', 'path': '/ROOT/x/L_7.fits', 'reason': null},
+          {'path': '/ROOT/x/L_8.fits', 'reason': 'Trailed'},
+          {'filter': 'L', 'path': '/ROOT/x/L_9.fits'},
+        ],
+        'groups': [
+          {
+            'label': 'Night of 2025-01-02 · L',
+            'filter': 'L',
+            'calibration': <String, dynamic>{},
+            'warnings': ['ok', 3],
+            'lights': [
+              {
+                'id': 1,
+                'path': '/ROOT/x/L_1.fits',
+                'exposureSec': 60,
+                'side': 1,
+              },
+            ],
+          },
+        ],
+        'referencePath': '/ROOT/x/L_1.fits',
+        'minOverlap': .95,
+        'maxEccentricity': .65,
+        'noFlatFilters': 'L',
+      };
+      final plan = DarkroomBuildPlan.fromJson(input);
+      expect(plan.toJson(), {
+        ...input,
+        'groups': [
+          {
+            ...(input['groups'] as List).single as Map,
+            'groupId': '/ROOT/x/L_1.fits',
+          },
+        ],
+        'minRetainedArea': defaultMinRetainedArea,
+        'processing': const DarkroomProcessingOptions().toJson(),
+      });
+      expect(plan.excluded.map((e) => (e.filter, e.path, e.reason)), [
+        ('L', '/ROOT/x/L_7.fits', ''),
+        (null, '/ROOT/x/L_8.fits', 'Trailed'),
+        ('L', '/ROOT/x/L_9.fits', ''),
+      ]);
+      expect(plan.lights.single.side, isNull);
+      expect(plan.groups.single.warnings, isNull);
+      expect(plan.noFlatFilters, isNull);
+      final edited = plan.withoutLights(const {});
+      expect(edited.toJson()['excluded'], input['excluded']);
+    },
+  );
+
   test('edits keep the keys this version does not know', () {
     final plan = DarkroomBuildPlan.fromJson(map('plan_legacy_input'));
     final edited = plan.withMinRetainedArea(.5);
