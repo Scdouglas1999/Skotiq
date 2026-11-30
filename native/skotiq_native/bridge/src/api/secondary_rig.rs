@@ -6,8 +6,8 @@
 //! that:
 //!
 //!   * owns the single active [`SecondaryRig`] handle + its
-//!     [`DitherBarrier`] (installed into the sequencer's process-wide slot so
-//!     the primary's dither call sites coordinate with it);
+//!     [`DitherBarrier`] (put in the executor's dither-barrier slot so the
+//!     primary's dithers coordinate with it);
 //!   * reuses [`create_unified_device_ops`] so the secondary camera is driven
 //!     through the SAME `DeviceManager` path as everything else — no duplicated
 //!     driver code, no second camera "slot" concept. The device layer already
@@ -20,8 +20,8 @@
 use crate::error::SkotiqError;
 use crate::unified_device_ops::create_unified_device_ops;
 use skotiq_sequencer::dual_rig::{
-    self, DitherBarrier, InFlightDitherPolicy, SecondaryFrameMeta, SecondaryRig,
-    SecondaryRigConfig, DEFAULT_DITHER_MAX_WAIT_SECS,
+    DitherBarrier, InFlightDitherPolicy, SecondaryFrameMeta, SecondaryRig, SecondaryRigConfig,
+    DEFAULT_DITHER_MAX_WAIT_SECS,
 };
 use std::sync::Arc;
 
@@ -117,16 +117,9 @@ impl Default for SecondaryRigStatusApi {
     }
 }
 
-/// Arm + start the secondary capture loop. Installs the dither barrier into the
-/// sequencer's process-wide slot so the primary coordinates with it; if a
-/// sequence is already running the executor will pick up the barrier on its
-/// next dither (it reads `active_barrier()` at `start()` — see note below).
-///
-/// Best practice: arm the secondary BEFORE starting the primary sequence so the
-/// barrier is installed when the executor builds its context. Arming mid-run
-/// still coordinates the *secondary* side (it gates on `dither_pending`), but
-/// the *primary* only consults the barrier it captured at start; a future
-/// enhancement could push a live barrier into the running executor.
+/// Arm + start the secondary capture loop. Puts the dither barrier in the
+/// executor's slot, which a running sequence reads at each dither, so the
+/// primary coordinates with it from its next dither.
 pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<(), SkotiqError> {
     if !config.exposure_secs.is_finite() || !(0.001..=86_400.0).contains(&config.exposure_secs) {
         return Err(SkotiqError::invalid_parameter(
@@ -252,11 +245,11 @@ pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<()
     if let Some(prev) = manager.rig.take() {
         await_rig_teardown(prev).await?;
     }
-    dual_rig::clear_active_barrier();
+    let barrier_slot = skotiq_sequencer::executor_handle().dither_barrier();
+    barrier_slot.take();
 
-    // Install the barrier into the sequencer's process-wide slot BEFORE
-    // spawning the loop so the executor (if it starts now) sees it.
-    dual_rig::install_active_barrier(barrier.clone());
+    // In place before the loop starts, so a run starting now sees it.
+    barrier_slot.replace(barrier.clone());
 
     let rig = SecondaryRig::start(rig_config, device_ops, barrier, meta);
     manager.rig = Some(rig);
@@ -280,9 +273,9 @@ pub async fn api_secondary_rig_stop() -> Result<(), SkotiqError> {
     } else {
         Ok(())
     };
-    // Keep the barrier installed until teardown completes so a primary dither
+    // Keep the barrier in place until teardown completes so a primary dither
     // cannot move the mount while the cancelled exposure is still draining.
-    dual_rig::clear_active_barrier();
+    skotiq_sequencer::executor_handle().dither_barrier().take();
     tracing::info!("Secondary rig stopped");
     teardown
 }
@@ -294,7 +287,9 @@ pub async fn api_secondary_rig_get_status() -> SecondaryRigStatusApi {
         return SecondaryRigStatusApi::default();
     };
     let s = rig.status();
-    let (dither_pending, forced) = dual_rig::active_barrier()
+    let (dither_pending, forced) = skotiq_sequencer::executor_handle()
+        .dither_barrier()
+        .get()
         .map(|b| (b.is_dither_pending(), b.forced_proceed_count()))
         .unwrap_or((false, 0));
     SecondaryRigStatusApi {

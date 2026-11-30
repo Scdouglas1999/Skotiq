@@ -35,6 +35,7 @@ mod polar_align;
 pub mod quality;
 pub mod recovery;
 pub mod scheduling;
+pub mod shared_slot;
 pub mod slew_arrival;
 pub mod solar;
 pub mod temperature_compensation;

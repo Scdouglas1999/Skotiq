@@ -23,6 +23,12 @@ pub struct PlateSolveResult {
 
 #[async_trait]
 pub trait PlateSolveOps: Send + Sync {
+    /// Whether a plate solver program is installed for this rig's solves.
+    fn solver_installed(&self) -> bool;
+
+    /// Whether ASTAP's star catalog was found where ASTAP looks for it.
+    fn astap_catalog_found(&self) -> bool;
+
     async fn plate_solve(
         &self,
         image_data: &ImageData,

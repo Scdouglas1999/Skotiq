@@ -359,10 +359,9 @@ pub(crate) fn announce_dither_performed(ctx: &InstructionContext) {
 ///   3. run the actual dither;
 ///   4. release the barrier — secondary resumes its loop.
 ///
-/// When `ctx.dither_barrier` is `None` (single-rig — the common case) this is a
-/// plain `closure().await` with zero overhead. The barrier is released even if
-/// the dither itself fails, so a failed pulse never leaves the secondary parked
-/// forever.
+/// With no secondary rig armed (the common case) this is a plain
+/// `closure().await`. The barrier is released even if the dither itself
+/// fails, so a failed pulse never leaves the secondary parked forever.
 pub(crate) async fn dither_guarded<F, Fut>(
     ctx: &InstructionContext,
     dither_call: F,
@@ -371,7 +370,7 @@ where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = DeviceResult<()>>,
 {
-    let Some(barrier) = ctx.run.dither_barrier.clone() else {
+    let Some(barrier) = ctx.run.dither_barrier.get() else {
         return dither_call().await;
     };
 
