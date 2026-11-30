@@ -244,6 +244,13 @@ pub fn apply_stretch_rgb_per_channel(
     out
 }
 
+/// Interleaved RGB16 as the screen shows it: each channel through its own
+/// auto STF, unlinked (PixInsight's default).
+pub fn display_rgb(rgb_data: &[u16], width: u32, height: u32) -> Vec<u8> {
+    let (r, g, b) = auto_stretch_rgb(rgb_data, width, height);
+    apply_stretch_rgb_per_channel(rgb_data, width, height, &r, &g, &b)
+}
+
 /// Calculate auto stretch parameters for RGB image (per-channel, "Unlinked").
 ///
 /// Returns `(R params, G params, B params)`. Each channel's STF is computed

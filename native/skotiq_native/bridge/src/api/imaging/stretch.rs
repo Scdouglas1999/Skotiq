@@ -1,5 +1,4 @@
 use crate::error::SkotiqError;
-use rayon::prelude::*;
 use skotiq_imaging::ImageData;
 
 /// Stretch parameters for manual control
@@ -55,42 +54,15 @@ fn auto_stretch_image(width: u32, height: u32, data: Vec<u16>) -> Vec<u8> {
     crate::frame_display::mono(&ImageData::from_u16(width, height, 1, &data)).rgba
 }
 
-/// Auto-stretch an interleaved RGB16 image for display, returning RGBA
-/// (4 bytes per pixel, alpha=255).
-///
-/// Each channel is stretched independently with its own PixInsight MAD-based
-/// Screen-Transfer-Function (the "Unlinked" mode that maximizes per-channel
-/// contrast), mirroring the colour path the native capture pipeline uses. This
-/// is the colour counterpart to [`auto_stretch_image`]; the OSC live-stacking /
-/// Stack-and-Share display delegates here rather than reimplementing the STF in
-/// Dart, so the curve is computed in exactly one place.
-///
-/// `data` must be `width * height * 3` u16 samples (interleaved R,G,B). A
-/// mismatched length yields a fully black RGBA buffer of the correct size
-/// (matching `apply_stretch_rgb_per_channel`'s defensive length guard).
+/// An interleaved RGB16 image (a stack, not a raw mosaic) for display, as
+/// RGBA. `data` must be `width * height * 3` samples; any other length gives
+/// a buffer of zeros, alpha included.
 fn auto_stretch_color_image(width: u32, height: u32, data: Vec<u16>) -> Vec<u8> {
-    use skotiq_imaging::{apply_stretch_rgb_per_channel, auto_stretch_rgb};
-
     let pixel_count = (width as usize) * (height as usize);
     if data.len() != pixel_count * 3 {
         return vec![0u8; pixel_count * 4];
     }
-
-    let (r_params, g_params, b_params) = auto_stretch_rgb(&data, width, height);
-    let rgb8 = apply_stretch_rgb_per_channel(&data, width, height, &r_params, &g_params, &b_params);
-
-    // Expand interleaved RGB8 → RGBA8 (opaque alpha) so the display layer
-    // consumes the same 4-byte layout as the grayscale path.
-    let mut rgba = vec![0u8; pixel_count * 4];
-    rgba.par_chunks_exact_mut(4)
-        .zip(rgb8.par_chunks_exact(3))
-        .for_each(|(dst, src)| {
-            dst[0] = src[0];
-            dst[1] = src[1];
-            dst[2] = src[2];
-            dst[3] = 255;
-        });
-    rgba
+    crate::frame_display::rgb_to_rgba(&skotiq_imaging::display_rgb(&data, width, height))
 }
 
 #[flutter_rust_bridge::frb(sync)]

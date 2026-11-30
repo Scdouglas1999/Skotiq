@@ -16,6 +16,7 @@ pub mod difference_image;
 pub mod drizzle;
 
 mod debayer;
+mod display;
 mod frame_cutouts;
 mod frame_shape;
 mod frame_validation;
@@ -48,6 +49,7 @@ pub use debayer::*;
 pub use deconvolution::*;
 pub use detection_plane::{ChannelCollapse, DetectionPlane, Quantize};
 pub use difference_image::*;
+pub use display::{display_mosaic, display_pixels, DisplayPixels};
 pub use drizzle::*;
 pub use frame_cutouts::read_frame_cutouts;
 pub use frame_shape::*;
