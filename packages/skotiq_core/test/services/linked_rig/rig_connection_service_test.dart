@@ -341,6 +341,52 @@ void main() {
     });
   });
 
+  group('a typed address of a host that answers only over TLS', () {
+    late List<String> schemes;
+
+    RigConnectionService tlsOnlyHost() {
+      schemes = [];
+      return build(
+        read: (s) async {
+          schemes.add(s.scheme);
+          return s.isTls
+              ? ServerRead(s.copyWith(name: 'NYX'), null)
+              : ServerRead(
+                  s,
+                  LinkProblem.wrongAddress('${s.host}:${s.webPort}'),
+                );
+        },
+      );
+    }
+
+    test('typed without a scheme, it links over https', () async {
+      final service = tlsOnlyHost();
+      expect(
+        await service.connectAddress(
+          RigAddress.parse('rig.tail1234.ts.net:8443'),
+          authToken: 'typed-token',
+        ),
+        isTrue,
+      );
+      expect(schemes.take(2), ['http', 'https']);
+      expect(service.state.connected?.scheme, 'https');
+      expect(session.opened, ['rig.tail1234.ts.net:8443 typed-token']);
+    });
+
+    test('typed as an http URL, it is asked over http only', () async {
+      final service = tlsOnlyHost();
+      expect(
+        await service.connectAddress(
+          RigAddress.parse('http://rig.tail1234.ts.net:8443'),
+          authToken: 'typed-token',
+        ),
+        isFalse,
+      );
+      expect(schemes, ['http']);
+      expect(service.state.problem, isA<ConnectHostProblem>());
+    });
+  });
+
   test(
     'a reachable host links, is saved twice and the screen clears',
     () async {

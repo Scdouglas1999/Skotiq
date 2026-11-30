@@ -517,7 +517,7 @@ class RigConnectionService extends ChangeNotifier {
       ),
     );
 
-    final read = await network.read(
+    final read = await readTypedAddress(
       DiscoveredServer(
         name: 'Skotiq Server',
         host: address.host,
@@ -527,6 +527,8 @@ class RigConnectionService extends ChangeNotifier {
         authToken: authToken,
         pairingSupported: true,
       ),
+      schemeTyped: address.schemeTyped,
+      read: network.read,
     );
     final problem = read.problem;
     if (problem != null && problem.kind != LinkProblemKind.mismatch) {
@@ -543,7 +545,7 @@ class RigConnectionService extends ChangeNotifier {
         ? await device.savedPairingFor(
             host: address.host,
             port: address.port,
-            scheme: address.scheme,
+            scheme: read.server.scheme,
           )
         : null;
     // connect pairs when the host needs it: one tap on the home network,
