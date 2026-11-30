@@ -1,7 +1,7 @@
 use crate::device_capabilities::types::FocuserCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::rig::focuser::Focuser;
 use crate::device_manager::rig::RigDriver;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::simulator::focuser::{
     begin_sim_focuser_travel, get_sim_focuser, halt_sim_focuser_travel, sim_focuser_status_now,

@@ -7,7 +7,7 @@
 
 use crate::ascom_wrapper::com::{Com, MountCom};
 use crate::ascom_wrapper::sta_device::{QueueWait, StaDevice};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use skotiq_device::{
     DeviceDriver, DriverError, GuideDirection, MountDescription, MountDriver, TrackingRate, Vendor,
@@ -673,8 +673,8 @@ mod tests {
             let error = result.expect_err("a wedged worker answered");
             assert!(
                 matches!(
-                    crate::dispatch::error::DeviceOpError::from(error),
-                    crate::dispatch::error::DeviceOpError::Timeout { .. }
+                    crate::device_manager::error::DeviceOpError::from(error),
+                    crate::device_manager::error::DeviceOpError::Timeout { .. }
                 ),
                 "a caller behind the wedged worker failed with something other than a timeout"
             );

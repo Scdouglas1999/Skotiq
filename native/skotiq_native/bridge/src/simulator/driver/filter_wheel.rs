@@ -1,7 +1,7 @@
 use crate::device_capabilities::types::FilterWheelCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::rig::filter_wheel::FilterWheel;
 use crate::device_manager::rig::RigDriver;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::simulator::filter_wheel::get_sim_filterwheel;
 use crate::simulator::{faults, gate};

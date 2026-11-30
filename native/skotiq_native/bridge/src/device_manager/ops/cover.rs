@@ -5,9 +5,9 @@
 //! `skotiq_device::ascom::cover_calibrator::state`).
 
 use crate::device::{CoverCalibratorStatus, DeviceKind};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 
 use crate::device_manager::ops::state_events::property;
 

@@ -13,11 +13,11 @@ use crate::device::{
 };
 use crate::device_capabilities::driver::mount_capabilities;
 use crate::device_capabilities::types::DeviceCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::timeout_ops::{with_timeout, Timeouts};
 use async_trait::async_trait;

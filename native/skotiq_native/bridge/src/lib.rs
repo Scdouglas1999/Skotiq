@@ -46,7 +46,6 @@ pub(crate) mod device_capabilities;
 pub(crate) mod device_id;
 pub(crate) mod device_manager;
 mod discovery;
-mod dispatch;
 pub(crate) mod error;
 pub(crate) mod event;
 mod filter_matching;

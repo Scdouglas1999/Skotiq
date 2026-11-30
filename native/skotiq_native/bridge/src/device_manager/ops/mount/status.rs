@@ -1,6 +1,6 @@
 use crate::device::{DeviceKind, FieldAvailability, MountStatus};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use std::collections::HashMap;
 
 impl DeviceManager {

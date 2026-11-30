@@ -32,7 +32,7 @@ pub(crate) mod driver;
 
 use super::RigDriver;
 use crate::device::DriverType;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 use skotiq_device::{ImageData, SubFrame};
