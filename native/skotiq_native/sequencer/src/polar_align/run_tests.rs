@@ -214,7 +214,17 @@ impl PlateSolveOps for TiltedRig {
         _dec: Option<f64>,
         _scale: Option<f64>,
     ) -> DeviceResult<PlateSolveResult> {
-        Err("the run solves through plate_solve_frame".into())
+        let image = _image;
+        self.plate_solve_frame(FrameSolve {
+            what: "frame",
+            image,
+            camera_id: "camera",
+            binning: 1,
+            position: None,
+            downsample: 1,
+            timeout_secs: 1.0,
+        })
+        .await
     }
     async fn plate_solve_frame(&self, request: FrameSolve<'_>) -> DeviceResult<PlateSolveResult> {
         let at = request.image.metadata.timestamp;
@@ -272,7 +282,22 @@ impl PolarAlignReport for Quiet {
     fn image(&self, _image: PolarAlignmentImageData) {}
 }
 
+#[derive(Clone, Copy)]
+enum Entry {
+    Screen,
+    SequenceNode,
+}
+
 async fn measure(alt_arcmin: f64, az_arcmin: f64, rotate_east: bool) -> PolarAlignResult {
+    measure_through(Entry::Screen, alt_arcmin, az_arcmin, rotate_east).await
+}
+
+async fn measure_through(
+    entry: Entry,
+    alt_arcmin: f64,
+    az_arcmin: f64,
+    rotate_east: bool,
+) -> PolarAlignResult {
     let cancel = Arc::new(AtomicBool::new(false));
     let rig = Arc::new(TiltedRig::new(
         alt_arcmin,
@@ -294,7 +319,12 @@ async fn measure(alt_arcmin: f64, az_arcmin: f64, rotate_east: bool) -> PolarAli
         auto_complete_threshold: 0.0,
         ..PolarAlignConfig::default()
     };
-    let result = perform_polar_alignment(&config, &ctx, &Quiet).await;
+    let result = match entry {
+        Entry::Screen => perform_polar_alignment(&config, &ctx, &Quiet).await,
+        Entry::SequenceNode => {
+            crate::instructions::execute_polar_alignment(&config, &ctx, |_, _| {}, |_| {}).await
+        }
+    };
     assert_eq!(result.status, NodeStatus::Cancelled, "{:?}", result.message);
     let updates = rig.updates.lock().unwrap();
     updates.last().cloned().expect("an adjustment measurement")
@@ -322,5 +352,22 @@ async fn the_run_reports_the_axis_offset_it_was_given_east_and_west() {
                 measured.total_error
             );
         }
+    }
+}
+
+/// The PolarAlignment node runs the same alignment as the screen: same
+/// measurement, reported in arcseconds like the screen's.
+#[tokio::test]
+async fn the_sequence_node_measures_what_the_screen_measures() {
+    for rotate_east in [true, false] {
+        let (alt, az) = (20.0, 30.0);
+        let measured = measure_through(Entry::SequenceNode, alt, az, rotate_east).await;
+        assert!(
+            (measured.altitude_error - alt * 60.0).abs() < 2.0
+                && (measured.azimuth_error - az * 60.0).abs() < 2.0,
+            "east={rotate_east}: the node read ({:.1}, {:.1}) for an axis {alt}' high, {az}' east",
+            measured.altitude_error,
+            measured.azimuth_error
+        );
     }
 }
