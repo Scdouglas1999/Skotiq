@@ -464,6 +464,11 @@ class _NightMountMovePadState extends ConsumerState<NightMountMovePad> {
   Future<void> _pulseWhileHeld(String direction) async {
     final service = ref.read(mountCommandServiceProvider);
     while (mounted && _held == direction) {
+      // One pulse per pulse length: a host whose pulse returns once it is
+      // over is not paced twice, one that returns at once does not spin.
+      final paced = Future<void>.delayed(
+        const Duration(milliseconds: kMountJogPulseMs),
+      );
       final result =
           await service.pulseGuide(direction, durationMs: kMountJogPulseMs);
       if (!result.isSuccess) {
@@ -471,11 +476,7 @@ class _NightMountMovePadState extends ConsumerState<NightMountMovePad> {
         await _stopJog();
         return;
       }
-      // Pace the next pulse behind the one just issued so the loop cannot
-      // spin.
-      await Future<void>.delayed(
-        const Duration(milliseconds: kMountJogPulseMs),
-      );
+      await paced;
     }
   }
 
