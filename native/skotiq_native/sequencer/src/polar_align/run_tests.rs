@@ -7,7 +7,7 @@ use crate::device_ops::*;
 use crate::instructions::{InstructionContext, RunShared};
 use crate::NodeStatus;
 use async_trait::async_trait;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const LATITUDE: f64 = 40.0;
@@ -82,6 +82,8 @@ struct TiltedRig {
     updates: Mutex<Vec<PolarAlignResult>>,
     stop_after: usize,
     cancel: Arc<AtomicBool>,
+    /// Exposures still to fail before the camera delivers.
+    failing_exposures: AtomicUsize,
 }
 
 impl TiltedRig {
@@ -109,6 +111,7 @@ impl TiltedRig {
             updates: Mutex::new(Vec::new()),
             stop_after: 3,
             cancel,
+            failing_exposures: AtomicUsize::new(0),
         }
     }
 
@@ -175,6 +178,13 @@ impl CameraOps for TiltedRig {
         &self,
         _request: ExposureRequest<'_>,
     ) -> DeviceResult<ImageData> {
+        if self
+            .failing_exposures
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .is_ok()
+        {
+            return Err(DeviceError::Failed("USB transfer timed out".into()));
+        }
         let mut frame = ImageData {
             width: 8,
             height: 8,
@@ -289,7 +299,7 @@ enum Entry {
 }
 
 async fn measure(alt_arcmin: f64, az_arcmin: f64, rotate_east: bool) -> PolarAlignResult {
-    measure_through(Entry::Screen, alt_arcmin, az_arcmin, rotate_east).await
+    measure_through(Entry::Screen, alt_arcmin, az_arcmin, rotate_east, 0).await
 }
 
 async fn measure_through(
@@ -297,6 +307,7 @@ async fn measure_through(
     alt_arcmin: f64,
     az_arcmin: f64,
     rotate_east: bool,
+    failing_exposures: usize,
 ) -> PolarAlignResult {
     let cancel = Arc::new(AtomicBool::new(false));
     let rig = Arc::new(TiltedRig::new(
@@ -305,11 +316,19 @@ async fn measure_through(
         rotate_east,
         cancel.clone(),
     ));
+    rig.failing_exposures
+        .store(failing_exposures, Ordering::Relaxed);
     let mut run = RunShared::new(rig.clone());
     run.rig.camera_id = Some("camera".into());
     run.rig.mount_id = Some("mount".into());
     run.rig.latitude = Some(LATITUDE);
     run.rig.longitude = Some(LONGITUDE);
+    if let Entry::SequenceNode = entry {
+        // A sequence run retries its camera; a one-shot screen run does not.
+        run.device_retry = crate::instructions::DeviceRetryHandle::new(
+            crate::instructions::DeviceRetryPolicy::default(),
+        );
+    }
     let ctx = InstructionContext::new(run, cancel);
     let config = PolarAlignConfig {
         step_size: 30.0,
@@ -361,7 +380,7 @@ async fn the_run_reports_the_axis_offset_it_was_given_east_and_west() {
 async fn the_sequence_node_measures_what_the_screen_measures() {
     for rotate_east in [true, false] {
         let (alt, az) = (20.0, 30.0);
-        let measured = measure_through(Entry::SequenceNode, alt, az, rotate_east).await;
+        let measured = measure_through(Entry::SequenceNode, alt, az, rotate_east, 0).await;
         assert!(
             (measured.altitude_error - alt * 60.0).abs() < 2.0
                 && (measured.azimuth_error - az * 60.0).abs() < 2.0,
@@ -370,4 +389,19 @@ async fn the_sequence_node_measures_what_the_screen_measures() {
             measured.azimuth_error
         );
     }
+}
+
+/// In a sequence a dropped frame is retried like every other frame of the
+/// run: the first point's failed exposure does not end the alignment.
+#[tokio::test]
+async fn in_a_sequence_a_dropped_frame_is_retried_and_the_run_measures_on() {
+    let (alt, az) = (20.0, 30.0);
+    let measured = measure_through(Entry::SequenceNode, alt, az, true, 1).await;
+    assert!(
+        (measured.altitude_error - alt * 60.0).abs() < 2.0
+            && (measured.azimuth_error - az * 60.0).abs() < 2.0,
+        "read ({:.1}, {:.1}) for an axis {alt}' high, {az}' east",
+        measured.altitude_error,
+        measured.azimuth_error
+    );
 }

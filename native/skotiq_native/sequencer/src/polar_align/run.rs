@@ -13,7 +13,9 @@ use super::{
     PolarAlignStatus, PolarAlignStep,
 };
 use crate::device_ops::{ExposureRequest, FrameSolve, ImageData, PlateSolveResult};
-use crate::instructions::{InstructionContext, InstructionResult};
+use crate::instructions::{
+    take_frame, CaptureSite, FrameEnd, InstructionContext, InstructionResult,
+};
 use crate::wizard::{
     NoopProgressReporter, NullCheckpointSink, Wizard, WizardExecutor, WizardProgressReporter,
     WizardRunStatus, WizardStepOutcome,
@@ -171,17 +173,24 @@ impl ThreePointRun<'_> {
         }
     }
 
-    async fn capture(&self, ctx: &InstructionContext, binning: i32) -> Result<ImageData, String> {
-        ctx.run
-            .device_ops
-            .camera_start_exposure(
-                ExposureRequest::new(&self.camera_id, self.config.exposure_time)
-                    .gain(self.config.gain)
-                    .offset(self.config.offset)
-                    .binning(binning, binning),
-            )
-            .await
-            .map_err(|e| e.to_string())
+    /// A frame at `site` with the run's camera retries; `Ok(None)` when the
+    /// run was stopped while it was taken.
+    async fn capture(
+        &self,
+        ctx: &InstructionContext,
+        site: CaptureSite,
+        binning: i32,
+        what: &str,
+    ) -> Result<Option<ImageData>, String> {
+        let request = ExposureRequest::new(&self.camera_id, self.config.exposure_time)
+            .gain(self.config.gain)
+            .offset(self.config.offset)
+            .binning(binning, binning);
+        match take_frame(ctx, site, request, what).await {
+            Ok(image) => Ok(Some(image)),
+            Err(FrameEnd::Stopped { .. } | FrameEnd::Cancelled) => Ok(None),
+            Err(FrameEnd::Failed(failure)) => Err(failure.into_error().to_string()),
+        }
     }
 
     async fn solve(
@@ -237,10 +246,18 @@ impl ThreePointRun<'_> {
             format!("Capturing point {point}/3..."),
         );
         let taken_at = polar_mid_exposure(chrono::Utc::now(), self.config.exposure_time);
-        let image = self
-            .capture(ctx, self.binning)
+        let Some(image) = self
+            .capture(
+                ctx,
+                CaptureSite::PolarAlignMeasure,
+                self.binning,
+                &format!("on polar alignment point {point}"),
+            )
             .await
-            .map_err(|e| format!("Failed to capture: {e}"))?;
+            .map_err(|e| format!("Failed to capture: {e}"))?
+        else {
+            return Ok(StageEnd::Cancelled);
+        };
 
         // Where the declination axis was for this frame; the fit takes a move
         // between points out instead of reading it as misalignment.
@@ -438,8 +455,17 @@ impl ThreePointRun<'_> {
 
             self.say(PolarAlignStep::Adjust, 0, "Capturing...");
             let frame_time = polar_mid_exposure(chrono::Utc::now(), self.config.exposure_time);
-            let image = match self.capture(ctx, binning).await {
-                Ok(image) => image,
+            let captured = self
+                .capture(
+                    ctx,
+                    CaptureSite::PolarAlignAdjust,
+                    binning,
+                    "on a polar alignment adjustment frame",
+                )
+                .await;
+            let image = match captured {
+                Ok(Some(image)) => image,
+                Ok(None) => return Ok(StageEnd::Cancelled),
                 Err(e) if binning != self.binning => {
                     // A camera that refuses the faster binning still aligns at
                     // the binning the operator chose.
