@@ -269,7 +269,6 @@ native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	run_polar_alignm
 native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0676	let auto_complete_threshold_val = auto_complete_threshold.unwrap_or(1.0); // Default 1 arcminute
 native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0675	let start_from_current_val = start_from_current.unwrap_or(true);
 native/skotiq_native/bridge/src/api/secondary_rig.rs	new_secondary_session_id	unwrap_or_literal	1	V0121	.unwrap_or(0);
-native/skotiq_native/bridge/src/api/sequencer/event_translation.rs	instruction_progress_event	unwrap_or_default	1	O10-03	.unwrap_or_default(),
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announces_the_plan_by_name	rust_drop_result	1	U2-21	.ok();
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	pause_command_does_not_announce_a_pause_itself	rust_let_underscore	1	U2-12	let _ = crate::api::sequencer::lifecycle::api_sequencer_pause(None).await;
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announces_the_plan_by_name	simulated_runtime_path	1	U2-21	skotiq_sequencer::device_ops::NullDeviceOps,
@@ -316,7 +315,6 @@ native/skotiq_native/bridge/src/builtin_guider/control.rs	start_synthetic_loop	r
 native/skotiq_native/bridge/src/builtin_guider/control.rs	stop_locked	rust_let_underscore	1	V0695	let _ = handle.await;
 native/skotiq_native/bridge/src/builtin_guider/control.rs	set_config	unwrap_or_literal	1	V0693	.unwrap_or(0.0);
 native/skotiq_native/bridge/src/builtin_guider/dither.rs	dither_offset	unwrap_or_literal	1	V0696	let rms = recent_rms.unwrap_or(0.0).max(0.0);
-native/skotiq_native/bridge/src/builtin_guider/loop_runner.rs	capture_guide_frame	rust_let_underscore	1	V0697	let _ = device_manager.camera_abort_exposure(&camera_id).await;
 native/skotiq_native/bridge/src/builtin_guider/loop_runner.rs	capture_guide_frame	unwrap_or_literal	1	V0698	.unwrap_or(1)
 native/skotiq_native/bridge/src/builtin_guider/loop_runner.rs	publish_star_measurement	unwrap_or_literal	1	V0699	let snr = star.map(|s| s.snr).unwrap_or(0.0);
 native/skotiq_native/bridge/src/builtin_guider/loop_runner.rs	publish_star_measurement	unwrap_or_literal	1	V0700	let star_mass = star.map(|s| s.flux).unwrap_or(0.0);
@@ -419,6 +417,7 @@ native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_DI
 native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_GUARD.set(guard).ok();
 native/skotiq_native/bridge/src/mount_recovery/flow_tests.rs	the_simulated_runaway_is_caught_and_recovered_end_to_end	rust_drop_result	2	V0911	mgr.mount_get_status(device_id).await.ok();
 native/skotiq_native/bridge/src/mount_recovery/mod.rs	a_mount_fault_hold_puts_one_paused_on_the_wire	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
+native/skotiq_native/bridge/src/sequence_run.rs	start_long_wait	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// `NullDeviceOps` fabricates HFR and star positions, but it is a test
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	gain: crate::simulator::camera::sim_render_gain(device_id, sim.gain.unwrap_or(0)),
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	offset: sim.offset.unwrap_or(0),
@@ -534,6 +533,8 @@ native/skotiq_native/imaging/src/calibration_master_stream.rs	drop	rust_let_unde
 native/skotiq_native/imaging/src/calibration_master_stream.rs	hidden_entries	unwrap_or_default	1	O7-01	.unwrap_or_default()
 native/skotiq_native/imaging/src/calibration_master_stream.rs	decoded_copies_are_spilled_beside_the_master_not_into_the_system_temp_folder	unwrap_or_literal	1	O7-01	.unwrap_or(false);
 native/skotiq_native/imaging/src/calibration_master_stream.rs	open	unwrap_or_literal	1	V0785	let naxis = header.get_int("NAXIS").unwrap_or(0);
+native/skotiq_native/imaging/src/calibration_masters.rs	combine_master_frames	unwrap_or_literal	1	V0542	.unwrap_or(0);
+native/skotiq_native/imaging/src/calibration_masters.rs	combine_master_frames	unwrap_or_literal	1	V0543	.unwrap_or(1)
 native/skotiq_native/imaging/src/debayer.rs	debayer_vng	unwrap_or_literal	1	V0054	let min_g = gradients.iter().copied().min().unwrap_or(0);
 native/skotiq_native/imaging/src/debayer.rs	demosaic_xtrans	unwrap_or_literal	1	U2-24	.unwrap_or(0)
 native/skotiq_native/imaging/src/deconvolution.rs	normalized_profile	unwrap_or_literal	1	V0121	let peak = profile.first().copied().unwrap_or(0.0);
@@ -564,8 +565,6 @@ native/skotiq_native/imaging/src/sky_atlas.rs	store_tile_unique_temp_no_collisio
 native/skotiq_native/imaging/src/sky_atlas.rs	coverage_max	unwrap_or_literal	1	U2-01	self.state.coverage.iter().copied().max().unwrap_or(0)
 native/skotiq_native/imaging/src/sky_atlas.rs	estimate_frame_norm	unwrap_or_literal	1	V0163	let npix = src.len().checked_div(ch).unwrap_or(0);
 native/skotiq_native/imaging/src/sky_atlas.rs	fold_prepared_frames	unwrap_or_literal	1	V0163	>= tile_buffer_bytes(frames.first().map(|f| f.channels()).unwrap_or(1))
-native/skotiq_native/imaging/src/stacking.rs	combine_master_frames	unwrap_or_literal	1	V0542	.unwrap_or(0);
-native/skotiq_native/imaging/src/stacking.rs	combine_master_frames	unwrap_or_literal	1	V0543	.unwrap_or(1)
 native/skotiq_native/indi/src/camera.rs	-	unwrap_or_literal	1	V0058	//! # `unwrap_or(false)` policy
 native/skotiq_native/indi/src/camera.rs	-	unwrap_or_literal	1	V0058	//! Each `get_switch(...).unwrap_or(false)` in this module is reading an
 native/skotiq_native/indi/src/camera.rs	get_frame_type	unwrap_or_literal	3	V0058	.unwrap_or(false)
