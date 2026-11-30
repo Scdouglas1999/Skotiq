@@ -113,6 +113,8 @@ struct ScriptedDomeRotatorOps {
     /// the guider was stopped before the mount was parked.
     guider_stops_at_park: Mutex<Vec<u32>>,
     guider_start_calls: AtomicU32,
+    /// The settle bar of every start of guiding: pixels, time, timeout.
+    guider_start_settles: Mutex<Vec<(f64, f64, f64)>>,
     /// Every reason the run gave for stopping the guider, in order.
     guider_stop_reasons: Mutex<Vec<Option<crate::GuidingStopReason>>>,
     /// The reason the guider has recorded, as the device layer keeps it.
@@ -316,6 +318,7 @@ impl ScriptedDomeRotatorOps {
             off_target_solves: AtomicU32::new(0),
             solve_dec_offset_arcsec: 0.0,
             guider_start_calls: AtomicU32::new(0),
+            guider_start_settles: Mutex::new(Vec::new()),
             guider_stop_reasons: Mutex::new(Vec::new()),
             guider_stop_reason: Mutex::new(None),
             stop_during_dither: None,
@@ -1156,14 +1159,18 @@ impl GuiderOps for ScriptedDomeRotatorOps {
             None => self.inner.guider_get_calibration().await,
         }
     }
-    async fn guider_start(&self, _sp: f64, _st: f64, _sto: f64) -> DeviceResult<()> {
+    async fn guider_start(&self, sp: f64, st: f64, sto: f64) -> DeviceResult<crate::GuiderStart> {
         self.guider_start_calls.fetch_add(1, Ordering::SeqCst);
+        self.guider_start_settles
+            .lock()
+            .unwrap()
+            .push((sp, st, sto));
         if !self.guider_resume_never_guides
             && self.guider_polls_before_lock.load(Ordering::SeqCst) == 0
         {
             self.guiding.store(true, Ordering::SeqCst);
         }
-        Ok(())
+        Ok(crate::GuiderStart::Settled)
     }
     async fn guider_select_fresh_star(&self) -> DeviceResult<()> {
         self.fresh_star_selections

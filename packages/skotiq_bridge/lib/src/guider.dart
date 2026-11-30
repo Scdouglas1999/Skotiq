@@ -127,6 +127,11 @@ class GuiderStatus {
   final double snr;
   final double starMass;
 
+  /// How far the guide star sits from its lock position, smoothed, in
+  /// pixels: PHD2's latest AvgDist, or the built-in guider's mean of its
+  /// recent frame offsets. 0 before the first guide frame.
+  final double avgDistance;
+
   /// Guide camera pixel scale in arcseconds per pixel. `None` when the
   /// guider has no scale to give (PHD2 without focal length and pixel size
   /// in its profile, or a failed read). Never a placeholder 0.
@@ -150,6 +155,7 @@ class GuiderStatus {
     required this.rmsTotal,
     required this.snr,
     required this.starMass,
+    required this.avgDistance,
     this.pixelScale,
     this.stopReason,
     required this.trackedStars,
@@ -165,6 +171,7 @@ class GuiderStatus {
       rmsTotal.hashCode ^
       snr.hashCode ^
       starMass.hashCode ^
+      avgDistance.hashCode ^
       pixelScale.hashCode ^
       stopReason.hashCode ^
       trackedStars.hashCode;
@@ -182,6 +189,7 @@ class GuiderStatus {
           rmsTotal == other.rmsTotal &&
           snr == other.snr &&
           starMass == other.starMass &&
+          avgDistance == other.avgDistance &&
           pixelScale == other.pixelScale &&
           stopReason == other.stopReason &&
           trackedStars == other.trackedStars;

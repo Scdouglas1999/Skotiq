@@ -125,7 +125,7 @@ pub async fn dither(
         // A dither only settles if the guiding loop is actually running to drive
         // `apply_settle_state`; otherwise nothing ever clears `dither_pending`
         // and we would block forever. Fail closed.
-        if !guard.guiding {
+        if !guard.guiding() {
             return Err(SkotiqError::operation_failed(
                 "Built-in guider dither requires active guiding; not guiding".to_string(),
             ));
@@ -201,7 +201,7 @@ pub async fn dither(
                     ));
                 }
                 // Cleared by apply_settle_state on a successful settle.
-                if guard.guiding {
+                if guard.guiding() {
                     return Ok(());
                 }
                 // Loop is no longer guiding: the dither settle could not be
@@ -211,7 +211,7 @@ pub async fn dither(
                         .to_string(),
                 ));
             }
-            if !guard.guiding {
+            if !guard.guiding() {
                 return Err(SkotiqError::operation_failed(
                     "Built-in guider dither did not settle: guiding loop stopped".to_string(),
                 ));

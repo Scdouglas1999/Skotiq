@@ -746,6 +746,7 @@ Phd2Status _guiderStatus(bridge.GuiderStatus status) => Phd2Status(
   rmsTotal: status.rmsTotal,
   snr: status.snr,
   starMass: status.starMass,
+  avgDistance: status.avgDistance,
   pixelScale: status.pixelScale,
   trackedStars: [
     for (final star in status.trackedStars)

@@ -74,7 +74,7 @@ pub(crate) async fn start_guiding_on_fresh_star(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), GuidingStartError> {
+) -> Result<crate::GuiderStart, GuidingStartError> {
     start_guiding_on_fresh_star_above(device_ops, None, settle_pixels, settle_time, settle_timeout)
         .await
 }
@@ -87,7 +87,7 @@ pub(crate) async fn start_guiding_on_fresh_star_above(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), GuidingStartError> {
+) -> Result<crate::GuiderStart, GuidingStartError> {
     match floor {
         Some(floor) => device_ops.guider_select_fresh_star_above(floor).await,
         None => device_ops.guider_select_fresh_star().await,
@@ -112,58 +112,49 @@ pub(crate) fn is_settle_timeout(error: &DeviceError) -> bool {
     matches!(error, DeviceError::Timeout(_))
 }
 
-/// How a start of guiding on a fresh star ended when it did not fail.
+/// How a restart of guiding on a fresh star ended when it did not fail.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum GuidingStarted {
     Settled,
-    /// The settle ran out of time while the guider kept the star locked with
-    /// its RMS under the run's post-settle limit: guiding goes on, and the
-    /// note says so.
+    /// The settle ran out while the guider kept guiding on the star: guiding
+    /// goes on, and the note says so.
     HeldWithoutSettling {
         note: String,
     },
 }
 
-/// [`start_guiding_on_fresh_star_above`] at the run's settle bar, taking a
-/// settle that ran out as a soft result when the guider still guides with
-/// the star locked and its RMS (guide-camera pixels) at or under
-/// `max_rms_pixels`.
-pub(crate) async fn start_guiding_holding_on_settle_timeout(
+/// Restart guiding on a fresh star at `settle`, judging the guider's answer:
+/// a guider that held its star without settling inside the bar carries on,
+/// with a note for the operator.
+pub(crate) async fn restart_guiding(
     device_ops: &SharedDeviceOps,
     floor: Option<crate::GuideStarFloor>,
     settle: crate::GuiderSettle,
-    max_rms_pixels: f64,
 ) -> Result<GuidingStarted, GuidingStartError> {
-    match start_guiding_on_fresh_star_above(
+    let started = start_guiding_on_fresh_star_above(
         device_ops,
         floor,
         settle.pixels,
         settle.time_secs,
         settle.timeout_secs,
     )
-    .await
-    {
-        Ok(()) => Ok(GuidingStarted::Settled),
-        Err(GuidingStartError::Start(error)) if is_settle_timeout(&error) => {
-            match device_ops.guider_get_status().await {
-                Ok(status)
-                    if status.is_guiding
-                        && status.rms_total > 0.0
-                        && status.rms_total <= max_rms_pixels =>
-                {
-                    let note = format!(
-                        "Guiding did not settle to {:.1} px within {:.0} s, but the guider holds \
-                         the star at RMS {:.2} px (limit {:.1} px), so guiding carries on.",
-                        settle.pixels, settle.timeout_secs, status.rms_total, max_rms_pixels
-                    );
-                    tracing::warn!("[GUIDING] {note}");
-                    Ok(GuidingStarted::HeldWithoutSettling { note })
-                }
-                _ => Err(GuidingStartError::Start(error)),
-            }
+    .await?;
+    Ok(match started {
+        crate::GuiderStart::Settled => GuidingStarted::Settled,
+        crate::GuiderStart::HeldWithoutSettling { rms_pixels } => {
+            let held = match rms_pixels {
+                Some(rms) => format!("the guider holds the star at RMS {rms:.2} px"),
+                None => "the guider holds the star".to_string(),
+            };
+            let note = format!(
+                "Guiding did not settle to {:.1} px within {:.0} s, but {held}, so guiding \
+                 carries on.",
+                settle.pixels, settle.timeout_secs
+            );
+            tracing::warn!("[GUIDING] {note}");
+            GuidingStarted::HeldWithoutSettling { note }
         }
-        Err(error) => Err(error),
-    }
+    })
 }
 
 /// Report a missed settle against a currently usable guide lock. An instant
@@ -504,8 +495,10 @@ pub(crate) async fn resume_guiding_after_motion(
             return None;
         }
     }
-    let reference = trigger_state.read().await.target.guide_star_reference;
-    let defaults = StartGuidingConfig::default();
+    let (reference, settle) = {
+        let state = trigger_state.read().await;
+        (state.target.guide_star_reference, state.restart_settle())
+    };
     tracing::info!(
         "[GUIDING] {} guiding on a fresh star",
         match restart {
@@ -515,12 +508,10 @@ pub(crate) async fn resume_guiding_after_motion(
     );
     let started = cancelable(
         ctx,
-        start_guiding_on_fresh_star_above(
+        restart_guiding(
             &ctx.run.device_ops,
             crate::GuideStarFloor::relative_to(reference),
-            defaults.settle_pixels,
-            defaults.settle_time,
-            defaults.settle_timeout,
+            settle,
         ),
     )
     .await;
@@ -534,7 +525,17 @@ pub(crate) async fn resume_guiding_after_motion(
             return ctx.check_cancelled();
         }
         Some(Err(error)) => error.message().to_string(),
-        Some(Ok(())) => {
+        Some(Ok(started)) => {
+            if let GuidingStarted::HeldWithoutSettling { note } = started {
+                if let Some(event_tx) = &ctx.run.event_tx {
+                    if event_tx
+                        .send(crate::executor::ExecutorEvent::Warning { message: note })
+                        .is_err()
+                    {
+                        tracing::debug!("No run feed listens for the guiding restart's note");
+                    }
+                }
+            }
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;
             loop {
                 if let Ok(status) = ctx.run.device_ops.guider_get_status().await {
@@ -854,15 +855,8 @@ async fn start_guiding(
                 result
             } else {
                 match ctx.run.device_ops.guider_stop().await {
-                    Ok(()) => {
-                        cleanup_guard.disarm();
-                        if let Some(trigger_state) = &ctx.run.trigger_state {
-                            trigger_state.write().await.set_guiding_enabled(false);
-                        }
-                        result
-                    }
                     // Nothing is left guiding on a rig whose guider is gone.
-                    Err(crate::device_ops::DeviceError::NO_GUIDER) => {
+                    Ok(()) | Err(crate::device_ops::DeviceError::NO_GUIDER) => {
                         cleanup_guard.disarm();
                         if let Some(trigger_state) = &ctx.run.trigger_state {
                             trigger_state.write().await.set_guiding_enabled(false);
@@ -959,16 +953,8 @@ pub async fn execute_stop_guiding(
         .await
     {
         Ok(_) => {
-            // Disarm the GuideStarLost trigger on an intentional stop, so the
-            // subsequent is_guiding==false does not get misread as a lost star
-            // (which would request recovery for a deliberately-stopped guider).
-            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-                let mut tstate = trigger_state_lock.write().await;
-                tstate.set_guiding_enabled(false);
-                tstate.set_guide_star_lost(false);
-                tstate.guiding.set_resume_pending(false);
-                // The run no longer wants guiding, so nothing retries it.
-                tstate.guiding.set_unguided(false);
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.guiding.guiding_ended();
             }
             if let Some(cb) = progress_callback {
                 cb(100.0, "Guiding stopped".to_string());
@@ -976,11 +962,8 @@ pub async fn execute_stop_guiding(
             InstructionResult::success_with_message("Guiding stopped")
         }
         Err(crate::device_ops::DeviceError::NO_GUIDER) => {
-            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-                let mut tstate = trigger_state_lock.write().await;
-                tstate.set_guiding_enabled(false);
-                tstate.guiding.set_resume_pending(false);
-                tstate.guiding.set_unguided(false);
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.guiding.guiding_ended();
             }
             InstructionResult::success_with_message("No guider is connected; nothing to stop")
         }

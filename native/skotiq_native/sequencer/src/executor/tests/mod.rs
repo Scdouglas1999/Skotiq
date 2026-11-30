@@ -1622,12 +1622,12 @@ impl GuiderOps for ReacquireGuiderOps {
         _settle_pixels: f64,
         _settle_time: f64,
         _settle_timeout: f64,
-    ) -> DeviceResult<()> {
+    ) -> DeviceResult<crate::GuiderStart> {
         if self.start_should_fail {
             return Err("simulated guider_start failure".into());
         }
         self.started.store(true, Ordering::Relaxed);
-        Ok(())
+        Ok(crate::GuiderStart::Settled)
     }
     async fn guider_dither(
         &self,

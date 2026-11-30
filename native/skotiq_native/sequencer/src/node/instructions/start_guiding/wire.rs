@@ -99,8 +99,8 @@ impl GuiderSettle {
         timeout_secs: 120.0,
     };
 
-    /// The bar a planned restart of guiding (after autofocus or a flip)
-    /// settles at: the looser of the guider and dither settle thresholds,
+    /// The bar every restart of guiding (after a move, autofocus, a flip or
+    /// a guide-star recovery) settles at: the looser of the guider and dither settle thresholds,
     /// so a restart never waits on a bar the rig cannot meet. Settle time
     /// is the guider's; the timeout is the longer of the two.
     pub fn restart_bar(dither: GuiderSettle, guiding: Option<GuiderSettle>) -> GuiderSettle {

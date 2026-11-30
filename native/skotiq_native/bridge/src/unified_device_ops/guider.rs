@@ -77,7 +77,7 @@ impl GuiderOps for UnifiedDeviceOps {
         settle_pixels: f64,
         settle_time: f64,
         settle_timeout: f64,
-    ) -> DeviceResult<()> {
+    ) -> DeviceResult<skotiq_sequencer::GuiderStart> {
         tracing::info!("Starting guiding");
         active_guider()
             .await?

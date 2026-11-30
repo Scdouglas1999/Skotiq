@@ -281,6 +281,31 @@ async fn stop_guiding_without_a_guider_is_a_no_op() {
     assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
 }
 
+/// Stop Guiding ends the run's guiding the same way whether or not a guider
+/// is connected: no star counts as lost afterwards.
+#[tokio::test(start_paused = true)]
+async fn stop_guiding_without_a_guider_ends_the_runs_guiding() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guider_absent());
+    let mut ec = crate::node::context::ExecutionContext::new_for_test("stop".to_string());
+    ec.run.device_ops = ops;
+    let mut state = crate::triggers::TriggerState::new();
+    state.set_guiding_enabled(true);
+    state.set_guide_star_lost(true);
+    state.guiding.set_resume_pending(true);
+    state.guiding.set_unguided(true);
+    let trigger_state = Arc::new(tokio::sync::RwLock::new(state));
+    ec.run.trigger_state = Some(trigger_state.clone());
+    let ctx = ec.to_instruction_context("stop").await;
+
+    let result = execute_stop_guiding(&ctx, None).await;
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    let state = trigger_state.read().await;
+    assert!(!state.guiding.is_enabled());
+    assert!(!state.guiding.star_lost(), "a star still counted as lost");
+    assert!(!state.guiding.resume_pending());
+    assert!(!state.guiding.is_unguided());
+}
+
 /// A guider that will not stop is told to the operator and the steps after
 /// Stop Guiding still run.
 #[tokio::test(start_paused = true)]
@@ -590,6 +615,36 @@ async fn guiding_is_not_restarted_on_a_mount_that_is_not_tracking() {
     let state = trigger_state.read().await;
     assert!(!state.guiding.resume_pending());
     assert!(state.guiding.is_enabled());
+}
+
+/// Guiding a move stopped is started again at the run's restart bar, the
+/// same one autofocus and a flip restart it at.
+#[tokio::test(start_paused = true)]
+async fn guiding_after_a_move_restarts_at_the_runs_restart_bar() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let (ctx, trigger_state, _events) = restart_ctx(ops.clone()).await;
+    let bar = {
+        let mut state = trigger_state.write().await;
+        state.settings.dither_settle = crate::GuiderSettle {
+            pixels: 2.5,
+            time_secs: 8.0,
+            timeout_secs: 90.0,
+        };
+        state.settings.guiding_settle = Some(crate::GuiderSettle {
+            pixels: 1.0,
+            time_secs: 6.0,
+            timeout_secs: 45.0,
+        });
+        state.guiding.set_resume_pending(true);
+        state.restart_settle()
+    };
+
+    assert!(resume_guiding_after_motion(&ctx).await.is_none());
+
+    assert_eq!(
+        *ops.guider_start_settles.lock().unwrap(),
+        vec![(bar.pixels, bar.time_secs, bar.timeout_secs)]
+    );
 }
 
 /// A night whose guiding was lost does not stay unguided: before a light

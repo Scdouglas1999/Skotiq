@@ -2231,6 +2231,7 @@ dependencies = [
 name = "skotiq_phd2"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "serde",
  "serde_json",
  "skotiq_process",

@@ -492,6 +492,9 @@ pub(crate) async fn apply_settle_state(
             }
             // As with PHD2, a settle that runs out while the star is held
             // leaves guiding running: the run is told and carries on.
+            guard.start_settle = Some(skotiq_sequencer::GuiderStart::HeldWithoutSettling {
+                rms_pixels: Some(rms_total),
+            });
             drop(guard);
             let message =
                 settle_timeout_message(rms_total, settle_pixels, settle_time, settle_timeout);
@@ -514,6 +517,8 @@ pub(crate) async fn apply_settle_state(
                     guard.dither_pending = false;
                     get_state()
                         .publish_guiding_event(GuidingEvent::DitherCompleted, EventSeverity::Info);
+                } else {
+                    guard.start_settle = Some(skotiq_sequencer::GuiderStart::Settled);
                 }
                 get_state().publish_guiding_event(
                     GuidingEvent::Settled {

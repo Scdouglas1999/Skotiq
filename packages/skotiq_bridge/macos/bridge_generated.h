@@ -2421,6 +2421,7 @@ typedef struct wire_cst_guider_status {
   double rms_total;
   double snr;
   double star_mass;
+  double avg_distance;
   double *pixel_scale;
   struct wire_cst_list_prim_u_8_strict *stop_reason;
   struct wire_cst_list_tracked_guide_star *tracked_stars;
@@ -3215,6 +3216,9 @@ void frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_algo_param(int64_
 
 void frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_exposure(int64_t port_,
                                                                         uint32_t exposure_ms);
+
+void frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_use_program(int64_t port_,
+                                                                       struct wire_cst_list_prim_u_8_strict *program);
 
 void frbgen_skotiq_bridge_wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(int64_t port_,
                                                                                                              struct wire_cst_list_prim_u_8_strict *config_json,
@@ -4174,6 +4178,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_get_profile);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_algo_param);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_set_exposure);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_use_program);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_plate_solve_blind);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_plate_solve_near);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__plate_solve__api_platesolve_detect);

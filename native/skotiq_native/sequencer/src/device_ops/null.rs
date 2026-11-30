@@ -272,10 +272,10 @@ impl GuiderOps for NullDeviceOps {
         _settle_pixels: f64,
         settle_time: f64,
         _settle_timeout: f64,
-    ) -> DeviceResult<()> {
+    ) -> DeviceResult<crate::GuiderStart> {
         tracing::info!("[NULL] Starting guiding");
         tokio::time::sleep(std::time::Duration::from_secs_f64(settle_time.min(5.0))).await;
-        Ok(())
+        Ok(crate::GuiderStart::Settled)
     }
 
     async fn guider_stop(&self) -> DeviceResult<()> {

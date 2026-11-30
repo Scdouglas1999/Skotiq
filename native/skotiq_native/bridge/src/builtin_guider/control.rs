@@ -2,8 +2,8 @@ use crate::builtin_guider::config::{
     guiding_failure_reason, GuiderConfig, Vec2, BUILTIN_GUIDER_ID, GUIDE_MAX_MATCH_DISTANCE_PX,
 };
 use crate::builtin_guider::loop_runner::{
-    capture_and_store_loop_frame, ensure_connected, ensure_frame_available, resolve_devices,
-    resolve_unbinned_guide_pixel_scale, run_guiding_loop,
+    capture_and_store_loop_frame, ensure_connected, ensure_frame_available, loop_frames,
+    resolve_devices, resolve_unbinned_guide_pixel_scale, run_guiding_loop, LOOP_FRAME_RETRY_DELAY,
 };
 use crate::builtin_guider::metrics::{
     choose_lock_star, lock_on, nearest_star, update_snapshot_from_frame, PulseDebt,
@@ -19,6 +19,7 @@ use crate::event::system::SystemEvent;
 use crate::guider::GuiderActivity;
 use crate::guider::{GuideStarImage, GuiderCalibration, GuiderStatus};
 use crate::state::get_state;
+use skotiq_sequencer::GuiderStart;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
@@ -73,25 +74,24 @@ pub async fn disconnect() -> Result<(), SkotiqError> {
     Ok(())
 }
 
+/// Start guiding: calibrate, then wait for the guider to settle. A settle
+/// that runs out leaves guiding running and answers with the guide error.
 pub async fn start_guiding(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), SkotiqError> {
+) -> Result<GuiderStart, SkotiqError> {
     ensure_connected().await?;
     // Hold the op-lock across the ENTIRE start (stop-previous → set guiding=true
     // → spawn loop → record handle). This is what makes start atomic with respect
     // to a concurrent `stop()`: a stop cannot land in the window between the loop
     // being spawned and its handle being recorded, so it can never observe `None`
     // and orphan a live mount-pulsing loop.
-    let _op = op_lock().lock().await;
+    let op = op_lock().lock().await;
     stop_locked().await?;
 
     begin_loop(
         |guard| {
-            guard.guiding = true;
-            guard.looping = false;
-            guard.calibrating = true;
             guard.last_status.state = GuiderActivity::Calibrating;
             guard.last_status.connected = true;
         },
@@ -120,7 +120,48 @@ pub async fn start_guiding(
         },
     )
     .await;
-    Ok(())
+    let session = state().read().await.stop_flag.clone();
+    drop(op);
+    match session {
+        Some(session) => wait_for_start_settle(&session).await,
+        None => Err(SkotiqError::operation_failed(
+            "Guiding did not settle: guiding was stopped while it settled".to_string(),
+        )),
+    }
+}
+
+/// Wait for the settle that follows calibration in the guiding session
+/// whose stop flag is `session`. Calibration does not count against the
+/// settle timeout: the loop arms that only once calibration is over.
+pub(crate) async fn wait_for_start_settle(
+    session: &Arc<std::sync::atomic::AtomicBool>,
+) -> Result<GuiderStart, SkotiqError> {
+    loop {
+        {
+            let guard = state().read().await;
+            let current = guard
+                .stop_flag
+                .as_ref()
+                .is_some_and(|flag| Arc::ptr_eq(flag, session));
+            if !current || session.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(SkotiqError::operation_failed(
+                    "Guiding did not settle: guiding was stopped while it settled".to_string(),
+                ));
+            }
+            if let Some(started) = guard.start_settle {
+                return Ok(started);
+            }
+            if !guard.guiding() {
+                return Err(SkotiqError::operation_failed(
+                    guard
+                        .failure
+                        .clone()
+                        .unwrap_or_else(|| "Guiding stopped before it settled".to_string()),
+                ));
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }
 
 pub async fn loop_exposures() -> Result<(), SkotiqError> {
@@ -131,23 +172,17 @@ pub async fn loop_exposures() -> Result<(), SkotiqError> {
 
     begin_loop(
         |guard| {
-            guard.guiding = false;
-            guard.looping = true;
-            guard.calibrating = false;
             guard.last_status.state = GuiderActivity::Looping;
             guard.last_status.connected = true;
         },
         GuidingEvent::Looping,
         |controller, stop_flag_for_task| async move {
-            loop {
-                if stop_flag_for_task.load(std::sync::atomic::Ordering::Relaxed) {
-                    break;
-                }
-                if let Err(error) = capture_and_store_loop_frame(controller.clone()).await {
-                    tracing::warn!("Built-in guider looping frame failed: {}", error);
-                    tokio::time::sleep(Duration::from_millis(500)).await;
-                }
-            }
+            loop_frames(
+                || capture_and_store_loop_frame(controller.clone()),
+                &stop_flag_for_task,
+                LOOP_FRAME_RETRY_DELAY,
+            )
+            .await;
         },
     )
     .await;
@@ -175,6 +210,8 @@ where
     {
         let mut guard = state().write().await;
         set_state(&mut guard);
+        guard.start_settle = None;
+        guard.failure = None;
         // Store the stop flag together with the run-state flip so `stop()` always
         // observes a live flag for an active loop. The previous handle was already
         // joined by the caller's `stop_locked()`.
@@ -204,9 +241,7 @@ pub(crate) async fn start_synthetic_loop(live_loops: Arc<std::sync::atomic::Atom
     let _ = stop_locked().await;
     begin_loop(
         |guard| {
-            guard.guiding = true;
-            guard.looping = false;
-            guard.calibrating = true;
+            guard.last_status.state = GuiderActivity::Calibrating;
         },
         GuidingEvent::Calibrating,
         move |_controller, stop_flag_for_task| async move {
@@ -250,9 +285,6 @@ pub(crate) async fn stop_locked() -> Result<(), SkotiqError> {
 
     {
         let mut guard = state().write().await;
-        guard.guiding = false;
-        guard.looping = false;
-        guard.calibrating = false;
         guard.paused = false;
         guard.reference_stars.clear();
         guard.desired_offset = Vec2::default();
@@ -428,10 +460,20 @@ pub async fn get_status() -> GuiderStatus {
         rms_total: status.rms_total,
         snr: status.snr,
         star_mass: status.star_mass,
+        avg_distance: mean_distance(&guard.rms_history),
         // The guider keeps 0 until a camera and binning give it a scale.
         pixel_scale: Some(status.pixel_scale).filter(|scale| scale.is_finite() && *scale > 0.0),
         stop_reason: None,
         tracked_stars: build_tracked_stars(&guard),
+    }
+}
+
+/// The mean of the recent per-frame offsets, in pixels; 0 before any frame.
+fn mean_distance(offsets: &[f64]) -> f64 {
+    if offsets.is_empty() {
+        0.0
+    } else {
+        offsets.iter().sum::<f64>() / offsets.len() as f64
     }
 }
 
@@ -441,7 +483,7 @@ pub async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
     ensure_connected().await?;
     {
         let mut guard = state().write().await;
-        if !guard.guiding {
+        if !guard.guiding() {
             return Err(SkotiqError::invalid_state(
                 "The built-in guider is not guiding, so there is nothing to pause or resume."
                     .to_string(),
@@ -451,7 +493,7 @@ pub async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
             return Ok(());
         }
         guard.paused = paused;
-        if !guard.calibrating {
+        if !guard.calibrating() {
             guard.last_status.state = if paused {
                 GuiderActivity::Paused
             } else {
@@ -512,10 +554,8 @@ pub(crate) async fn finish_failed_guiding(
     reason: &str,
 ) {
     let mut guard = controller.write().await;
-    guard.guiding = false;
-    guard.looping = false;
-    guard.calibrating = false;
     guard.settling = false;
+    guard.failure = Some(reason.to_string());
     guard.last_status.state = GuiderActivity::Stopped;
     guard.last_status.connected = guard.connected;
     tracing::info!("Built-in guider stopped and stays connected: {}", reason);

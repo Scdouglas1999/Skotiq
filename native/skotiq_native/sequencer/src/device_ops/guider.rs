@@ -112,6 +112,18 @@ pub struct GuidingCalibration {
     pub dec_angle_deg: Option<f64>,
 }
 
+/// How a guider that took a start of guiding came out of the settle after
+/// it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GuiderStart {
+    /// It settled inside the bar it was given.
+    Settled,
+    /// The settle ran out while the guider kept guiding on its star.
+    /// `rms_pixels` is its guide error then, in guide-camera pixels, when it
+    /// has measured one.
+    HeldWithoutSettling { rms_pixels: Option<f64> },
+}
+
 #[async_trait]
 pub trait GuiderOps: Send + Sync {
     async fn guider_dither(
@@ -143,12 +155,15 @@ pub trait GuiderOps: Send + Sync {
         ))
     }
 
+    /// Start guiding and wait for it to settle inside `settle_pixels` for
+    /// `settle_time` seconds, giving up after `settle_timeout`. A guider that
+    /// does not start, or stops while it settles, is an Err.
     async fn guider_start(
         &self,
         settle_pixels: f64,
         settle_time: f64,
         settle_timeout: f64,
-    ) -> DeviceResult<()>;
+    ) -> DeviceResult<GuiderStart>;
 
     /// Make the guider drop the star it had and pick one afresh from a new
     /// frame. Called before every start of guiding the run makes, because the

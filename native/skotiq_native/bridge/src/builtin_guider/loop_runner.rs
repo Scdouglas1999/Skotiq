@@ -247,7 +247,7 @@ pub(crate) async fn ensure_frame_available() -> Result<GuideFrame, SkotiqError> 
         let guard = state().read().await;
         if let Some(frame) = guard.last_frame.clone() {
             Decision::Stored(frame)
-        } else if guard.guiding || guard.looping || guard.calibrating {
+        } else if guard.guiding() || guard.looping() {
             Decision::Busy
         } else {
             Decision::Capture
@@ -288,7 +288,7 @@ pub(crate) async fn capture_and_store_loop_frame(
     }
     update_snapshot_from_frame(&mut guard, &frame, SNAPSHOT_CROP_PX);
     guard.last_status.connected = true;
-    guard.last_status.state = if guard.looping {
+    guard.last_status.state = if guard.looping() {
         GuiderActivity::Looping
     } else {
         GuiderActivity::Connected
@@ -296,6 +296,70 @@ pub(crate) async fn capture_and_store_loop_frame(
     publish_star_measurement(&mut guard, selected.as_ref());
     guard.last_frame = Some(frame);
     Ok(())
+}
+
+/// Pause after a failed looping frame before the next one.
+pub(crate) const LOOP_FRAME_RETRY_DELAY: Duration = Duration::from_millis(500);
+
+/// Take looping frames with `take` until `stop_flag` is set. A failed frame
+/// is tried again after `retry_delay`, for as long as looping runs: the
+/// operator is told once when the frames stop coming and once when they are
+/// back.
+pub(crate) async fn loop_frames<F, Fut>(
+    mut take: F,
+    stop_flag: &std::sync::atomic::AtomicBool,
+    retry_delay: Duration,
+) where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<(), SkotiqError>>,
+{
+    let mut camera_lost = false;
+    while !stop_flag.load(std::sync::atomic::Ordering::Relaxed) {
+        match take().await {
+            Ok(()) if camera_lost => {
+                camera_lost = false;
+                tracing::info!("Built-in guider looping has its frames back");
+                notify_looping(
+                    EventSeverity::Info,
+                    "The built-in guider's looping has its camera back.".to_string(),
+                );
+            }
+            Ok(()) => {}
+            Err(error) if camera_lost => {
+                tracing::debug!("Built-in guider looping frame failed again: {}", error);
+                tokio::time::sleep(retry_delay).await;
+            }
+            Err(error) => {
+                camera_lost = true;
+                tracing::warn!("Built-in guider looping frame failed: {}", error);
+                notify_looping(
+                    EventSeverity::Warning,
+                    format!(
+                        "The built-in guider's looping lost its camera: {error}. It keeps \
+                         trying and says so when frames are back."
+                    ),
+                );
+                tokio::time::sleep(retry_delay).await;
+            }
+        }
+    }
+}
+
+fn notify_looping(severity: EventSeverity, message: String) {
+    let level = match severity {
+        EventSeverity::Warning => "warning",
+        _ => "info",
+    };
+    get_state().publish_event(crate::event::bus::SkotiqEvent::new(
+        severity,
+        crate::event::equipment::EventCategory::System,
+        crate::event::bus::EventPayload::System(SystemEvent::Notification {
+            title: "Built-in guider".to_string(),
+            message,
+            level: level.to_string(),
+            explicit_transports: None,
+        }),
+    ));
 }
 
 /// Record the frame's star measurement AND announce it.
@@ -423,7 +487,6 @@ pub(crate) async fn run_guiding_loop(
     {
         let mut guard = controller.write().await;
         guard.calibration = Some(calibration);
-        guard.calibrating = false;
         guard.last_status.state = GuiderActivity::Guiding;
         // Arm the settle timeout for the initial settle after calibration, and
         // publish the spec this episode is judged by so `apply_settle_state`

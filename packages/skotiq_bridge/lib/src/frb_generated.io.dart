@@ -5917,6 +5917,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.rms_total = cst_encode_f_64(apiObj.rmsTotal);
     wireObj.snr = cst_encode_f_64(apiObj.snr);
     wireObj.star_mass = cst_encode_f_64(apiObj.starMass);
+    wireObj.avg_distance = cst_encode_f_64(apiObj.avgDistance);
     wireObj.pixel_scale = cst_encode_opt_box_autoadd_f_64(apiObj.pixelScale);
     wireObj.stop_reason = cst_encode_opt_String(apiObj.stopReason);
     wireObj.tracked_stars = cst_encode_list_tracked_guide_star(
@@ -13903,6 +13904,28 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__phd2__api_phd2_set_exposure =
       _wire__crate__api__phd2__api_phd2_set_exposurePtr
           .asFunction<void Function(int, int)>();
+
+  void wire__crate__api__phd2__api_phd2_use_program(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> program,
+  ) {
+    return _wire__crate__api__phd2__api_phd2_use_program(port_, program);
+  }
+
+  late final _wire__crate__api__phd2__api_phd2_use_programPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_use_program');
+  late final _wire__crate__api__phd2__api_phd2_use_program =
+      _wire__crate__api__phd2__api_phd2_use_programPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void
   wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
@@ -22958,6 +22981,9 @@ final class wire_cst_guider_status extends ffi.Struct {
 
   @ffi.Double()
   external double star_mass;
+
+  @ffi.Double()
+  external double avg_distance;
 
   external ffi.Pointer<ffi.Double> pixel_scale;
 

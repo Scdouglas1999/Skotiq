@@ -12,6 +12,7 @@ use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::state::get_state;
+use skotiq_sequencer::GuiderStart;
 
 /// What the guider is doing and how well it guides.
 #[derive(Debug, Clone)]
@@ -28,6 +29,10 @@ pub struct GuiderStatus {
     pub rms_total: f64,
     pub snr: f64,
     pub star_mass: f64,
+    /// How far the guide star sits from its lock position, smoothed, in
+    /// pixels: PHD2's latest AvgDist, or the built-in guider's mean of its
+    /// recent frame offsets. 0 before the first guide frame.
+    pub avg_distance: f64,
     /// Guide camera pixel scale in arcseconds per pixel. `None` when the
     /// guider has no scale to give (PHD2 without focal length and pixel size
     /// in its profile, or a failed read). Never a placeholder 0.
@@ -226,26 +231,26 @@ impl Guider {
     }
 
     /// Start guiding and wait for it to settle. A settle that runs out while
-    /// the guider still holds the star leaves it guiding; the caller judges
-    /// the guide error itself.
+    /// the guider still holds the star leaves it guiding and says so; the
+    /// caller judges it.
     pub(crate) async fn start(
         self,
         settle_pixels: f64,
         settle_time: f64,
         settle_timeout: f64,
-    ) -> Result<(), SkotiqError> {
+    ) -> Result<GuiderStart, SkotiqError> {
         refuse_unless_the_mount_tracks().await?;
         match self {
             Self::Phd2 => phd2::start_guiding(settle_pixels, settle_time, settle_timeout).await,
             Self::Builtin => {
-                crate::builtin_guider::control::start_guiding(
+                let started = crate::builtin_guider::control::start_guiding(
                     settle_pixels,
                     settle_time,
                     settle_timeout,
                 )
                 .await?;
                 stop_reason::set(None);
-                Ok(())
+                Ok(started)
             }
         }
     }
@@ -473,7 +478,7 @@ mod tests {
             .disconnect_device("sim_mount_1")
             .await
             .expect("disconnect simulator");
-        started
+        started.map(|_| ())
     }
 
     /// The phone check started the built-in guider on a parked simulated

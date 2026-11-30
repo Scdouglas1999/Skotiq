@@ -14,7 +14,13 @@ Future<void> apiPhd2Connect({String? host, int? port}) =>
 Future<void> apiPhd2Disconnect() =>
     RustLib.instance.api.crateApiPhd2ApiPhd2Disconnect();
 
-/// Start the PHD2 program installed on this machine.
+/// The PHD2 program the operator configured (`None` or blank: the installed
+/// one), used by every start of PHD2 from here on, the reconnect during a
+/// run included.
+Future<void> apiPhd2UseProgram({String? program}) =>
+    RustLib.instance.api.crateApiPhd2ApiPhd2UseProgram(program: program);
+
+/// Start PHD2 on this machine: the configured program, or the installed one.
 Future<void> apiLaunchPhd2() =>
     RustLib.instance.api.crateApiPhd2ApiLaunchPhd2();
 

@@ -35,6 +35,7 @@ pub async fn api_guider_start_guiding(
         .await?
         .start(settle_pixels, settle_time, settle_timeout)
         .await
+        .map(|_| ())
 }
 
 /// Stop guiding from the guider controls.

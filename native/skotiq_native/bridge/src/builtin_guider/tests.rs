@@ -6,16 +6,17 @@ use crate::builtin_guider::config::{
 };
 use crate::builtin_guider::control::{
     begin_loop, calibration_data, connect, disconnect, finish_failed_guiding, get_star_image,
-    set_paused, start_guiding, start_synthetic_loop, stop, stop_locked,
+    get_status, set_paused, start_guiding, start_synthetic_loop, stop, stop_locked,
+    wait_for_start_settle,
 };
 use crate::builtin_guider::dither::{
     abandon_dither, dither, dither_offset, dither_target_within_jump, DITHER_MATCH_GRACE_FRAMES,
     DITHER_MAX_JUMP_PX, DITHER_PATTERN_POINTS,
 };
 use crate::builtin_guider::loop_runner::{
-    choose_guide_camera, ensure_frame_available, guide_focal_length_mm, next_guiding_frame,
-    pick_guide_camera, publish_star_measurement, retry_guide_frame, GuideFrameAttempt,
-    GUIDE_CAPTURES, GUIDE_FRAME_RETRIES, NO_GUIDE_CAMERA,
+    choose_guide_camera, ensure_frame_available, guide_focal_length_mm, loop_frames,
+    next_guiding_frame, pick_guide_camera, publish_star_measurement, retry_guide_frame,
+    GuideFrameAttempt, GUIDE_CAPTURES, GUIDE_FRAME_RETRIES, NO_GUIDE_CAMERA,
 };
 use crate::builtin_guider::metrics::{
     apply_settle_state, axis_rms, compute_pulse_durations, crop_raw_u16_image, measure_offset,
@@ -24,8 +25,8 @@ use crate::builtin_guider::metrics::{
 };
 use crate::builtin_guider::state::{
     build_tracked_stars, guide_offset_arcsec, guide_pixel_scale_arcsec, op_lock, state,
-    BuiltinGuiderState, DecDirection, GuideCalibration, GuideReferenceStar, GuideSnapshot,
-    SettleSpec, RMS_HISTORY_LEN,
+    BuiltinGuideStatus, BuiltinGuiderState, DecDirection, GuideCalibration, GuideReferenceStar,
+    GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
 };
 use crate::device::DeviceKind;
 use crate::error::SkotiqError;
@@ -50,6 +51,14 @@ fn star(x: f64, y: f64, flux: f64) -> DetectedStar {
         eccentricity: 0.1,
         sharpness: 0.4,
         elongation_angle_deg: 0.0,
+    }
+}
+
+/// A guider status in `state`, everything else at rest.
+fn in_state(state: GuiderActivity) -> BuiltinGuideStatus {
+    BuiltinGuideStatus {
+        state,
+        ..BuiltinGuideStatus::default()
     }
 }
 
@@ -1072,7 +1081,7 @@ async fn dither_step_resets_when_guiding_stops() {
 #[test]
 fn abandoned_dither_rolls_back_and_leaves_guiding_running() {
     let mut guard = BuiltinGuiderState {
-        guiding: true,
+        last_status: in_state(GuiderActivity::Guiding),
         desired_offset: Vec2 { x: 4.0, y: -3.0 },
         dither_origin: Vec2 { x: 1.0, y: 1.0 },
         dither_pending: true,
@@ -1084,7 +1093,7 @@ fn abandoned_dither_rolls_back_and_leaves_guiding_running() {
 
     abandon_dither(&mut guard);
 
-    assert!(guard.guiding, "guiding must survive an abandoned dither");
+    assert!(guard.guiding(), "guiding must survive an abandoned dither");
     assert!((guard.desired_offset.x - 1.0).abs() < 1e-9);
     assert!((guard.desired_offset.y - 1.0).abs() < 1e-9);
     assert!(!guard.dither_pending);
@@ -1107,7 +1116,7 @@ fn abandoned_dither_rolls_back_and_leaves_guiding_running() {
 #[tokio::test]
 async fn a_completed_settle_does_not_re_arm_on_the_next_guiding_frame() {
     let controller = Arc::new(RwLock::new(BuiltinGuiderState {
-        guiding: true,
+        last_status: in_state(GuiderActivity::Guiding),
         settling: true,
         settle_spec: SettleSpec {
             pixels: 1.0,
@@ -1157,7 +1166,7 @@ async fn a_looping_frame_announces_its_star_measurement() {
     let _sims = crate::simulator::sim_singleton_test_lock().lock().await;
     let mut events = get_state().event_bus.subscribe();
     let mut guard = BuiltinGuiderState {
-        looping: true,
+        last_status: in_state(GuiderActivity::Looping),
         ..BuiltinGuiderState::default()
     };
 
@@ -1184,7 +1193,7 @@ async fn a_looping_frame_announces_its_star_measurement() {
 #[tokio::test]
 async fn a_dither_opens_a_new_settle_episode() {
     let controller = Arc::new(RwLock::new(BuiltinGuiderState {
-        guiding: true,
+        last_status: in_state(GuiderActivity::Guiding),
         settling: true,
         dither_pending: true,
         settle_spec: SettleSpec {
@@ -1217,7 +1226,7 @@ async fn a_dither_opens_a_new_settle_episode() {
 #[tokio::test]
 async fn a_dither_settles_on_its_own_tolerance_not_the_sessions() {
     let controller = Arc::new(RwLock::new(BuiltinGuiderState {
-        guiding: true,
+        last_status: in_state(GuiderActivity::Guiding),
         settling: true,
         dither_pending: true,
         // What `start_guiding` left behind: a loose session tolerance.
@@ -1338,7 +1347,7 @@ async fn start_then_immediate_stop_cancels_loop() {
         "loop still alive after stop — orphaned mount-pulsing task"
     );
     let guard = state().read().await;
-    assert!(!guard.guiding, "guiding must be cleared by stop");
+    assert!(!guard.guiding(), "guiding must be cleared by stop");
     assert!(
         guard.stop_flag.is_none(),
         "stop must consume the stop_flag (no dead handle left behind)"
@@ -1359,7 +1368,7 @@ async fn active_loop_always_has_a_live_stop_flag() {
 
     {
         let guard = state().read().await;
-        assert!(guard.guiding || guard.looping || guard.calibrating);
+        assert!(guard.guiding() || guard.looping());
         assert!(
             guard.stop_flag.is_some(),
             "active loop must always carry a live stop_flag"
@@ -1409,7 +1418,7 @@ async fn concurrent_start_stop_start_never_orphans_loop() {
 
         let guard = state().read().await;
         assert!(
-            !guard.guiding && !guard.looping && !guard.calibrating,
+            !guard.guiding() && !guard.looping(),
             "round {round}: run-state still active after final stop"
         );
         assert!(
@@ -1627,7 +1636,15 @@ async fn the_builtin_guider_calibrates_and_guides_on_the_simulated_guide_camera(
         state().read().await.camera_id.as_deref(),
         Some(SIM_GUIDE_CAMERA_ID)
     );
-    start_guiding(1.5, 2.0, 120.0).await.expect("start guiding");
+    let started = start_guiding(1.5, 2.0, 120.0).await.expect("start guiding");
+    {
+        let guard = state().read().await;
+        assert!(
+            guard.calibration.is_some() && !guard.settling,
+            "the start answered {started:?} before calibration and settle were over: {:?}",
+            guard.last_status
+        );
+    }
 
     let deadline = Instant::now() + Duration::from_secs(150);
     let mut guiding = false;
@@ -1698,15 +1715,13 @@ async fn a_failed_guiding_task_leaves_the_guider_connected_and_stopped() {
     {
         let mut guard = state().write().await;
         guard.connected = true;
-        guard.guiding = true;
-        guard.calibrating = true;
         guard.last_status.connected = true;
         guard.last_status.state = GuiderActivity::Guiding;
     }
     finish_failed_guiding(state(), "Guiding stopped: Settle timeout exceeded").await;
     let guard = state().read().await;
     assert!(guard.connected);
-    assert!(!guard.guiding && !guard.calibrating);
+    assert!(!guard.guiding());
     assert_eq!(guard.last_status.state, GuiderActivity::Stopped);
     assert!(guard.last_status.connected);
     drop(guard);
@@ -1751,7 +1766,7 @@ async fn the_profile_names_the_runs_guider() {
 #[tokio::test]
 async fn a_settle_that_runs_out_keeps_guiding_and_reads_true() {
     let controller = Arc::new(RwLock::new(BuiltinGuiderState {
-        guiding: true,
+        last_status: in_state(GuiderActivity::Guiding),
         settling: true,
         settle_spec: SettleSpec {
             pixels: 1.5,
@@ -1766,7 +1781,7 @@ async fn a_settle_that_runs_out_keeps_guiding_and_reads_true() {
         .await
         .expect("a settle timeout does not fail guiding");
     let guard = controller.read().await;
-    assert!(guard.guiding);
+    assert!(guard.guiding());
     assert!(!guard.settling);
 
     let within = settle_timeout_message(0.33, 1.5, 5.0, 60.0);
@@ -1788,7 +1803,6 @@ async fn a_stop_during_a_guide_frame_leaves_the_guider_connected() {
         let _op = op_lock().lock().await;
         begin_loop(
             |guard| {
-                guard.guiding = true;
                 guard.last_status.state = GuiderActivity::Guiding;
             },
             GuidingEvent::Calibrating,
@@ -1808,7 +1822,7 @@ async fn a_stop_during_a_guide_frame_leaves_the_guider_connected() {
 
     let guard = state().read().await;
     assert_eq!(guard.last_status.state, GuiderActivity::Connected);
-    assert!(!guard.guiding);
+    assert!(!guard.guiding());
     drop(guard);
     reset_guider_state().await;
 }
@@ -1834,7 +1848,7 @@ async fn a_paused_or_idle_guider_refuses_with_an_invalid_state() {
 
     {
         let mut guard = state().write().await;
-        guard.guiding = true;
+        guard.last_status.state = GuiderActivity::Paused;
         guard.paused = true;
     }
     match dither(3.0, false, 1.5, 2.0, 10.0).await {
@@ -1862,8 +1876,7 @@ async fn preview_during_first_guide_exposure_does_not_start_another_capture() {
     {
         let mut guard = state().write().await;
         guard.connected = true;
-        guard.guiding = true;
-        guard.calibrating = true;
+        guard.last_status.state = GuiderActivity::Calibrating;
     }
     // The one exposure the loop already started.
     GUIDE_CAPTURES.store(1, Ordering::Relaxed);
@@ -1889,4 +1902,101 @@ async fn preview_during_first_guide_exposure_does_not_start_another_capture() {
         "preview started a second guide exposure"
     );
     reset_guider_state().await;
+}
+
+/// A start waiting for its settle ends when guiding is stopped, and a
+/// failed guiding task ends it with the task's reason.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_waiting_for_its_settle_ends_on_a_stop_or_a_failure() {
+    let _serial = test_serial().lock().await;
+    reset_guider_state().await;
+    let live = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    start_synthetic_loop(live.clone()).await;
+    let session = state().read().await.stop_flag.clone().expect("session");
+    let waiting = tokio::spawn(async move { wait_for_start_settle(&session).await });
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert!(
+        !waiting.is_finished(),
+        "the start answered before its settle"
+    );
+    stop().await.expect("stop");
+    let ended = tokio::time::timeout(Duration::from_secs(2), waiting)
+        .await
+        .expect("the stop ended the wait")
+        .expect("join");
+    assert!(ended.is_err(), "{ended:?}");
+
+    start_synthetic_loop(live.clone()).await;
+    let session = state().read().await.stop_flag.clone().expect("session");
+    finish_failed_guiding(state(), "Guiding stopped: no guide stars detected").await;
+    let ended = wait_for_start_settle(&session).await;
+    match ended {
+        Err(error) => assert!(error.to_string().contains("no guide stars"), "{error}"),
+        other => panic!("{other:?}"),
+    }
+    stop().await.expect("stop");
+    reset_guider_state().await;
+}
+
+/// The built-in guider's status gives how far its star sits from the lock
+/// position: the mean of its recent frame offsets, 0 before any frame.
+#[tokio::test]
+async fn the_status_gives_the_mean_of_the_recent_frame_offsets() {
+    let _serial = test_serial().lock().await;
+    reset_guider_state().await;
+    assert_eq!(get_status().await.avg_distance, 0.0);
+
+    state().write().await.rms_history = vec![0.2, 0.4, 0.9];
+    let distance = get_status().await.avg_distance;
+    reset_guider_state().await;
+
+    assert!((distance - 0.5).abs() < 1e-9, "{distance}");
+}
+
+/// Looping that loses its camera says so once, keeps trying, and says so
+/// again once its frames are back, rather than retrying in silence.
+#[tokio::test]
+async fn looping_that_loses_its_camera_tells_the_operator_once_and_when_it_is_back() {
+    let _serial = test_serial().lock().await;
+    let mut events = get_state().event_bus.subscribe();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let take = {
+        let stop = stop.clone();
+        let attempts = attempts.clone();
+        move || {
+            let attempt = attempts.fetch_add(1, Ordering::SeqCst);
+            let stop = stop.clone();
+            async move {
+                match attempt {
+                    0 => Ok(()),
+                    1..=4 => Err(SkotiqError::operation_failed("camera unplugged".into())),
+                    _ => {
+                        if attempt >= 6 {
+                            stop.store(true, Ordering::SeqCst);
+                        }
+                        Ok(())
+                    }
+                }
+            }
+        }
+    };
+
+    loop_frames(take, &stop, Duration::ZERO).await;
+
+    let mut notices = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let crate::event::bus::EventPayload::System(
+            crate::event::system::SystemEvent::Notification { message, level, .. },
+        ) = event.payload
+        {
+            if message.contains("looping") {
+                notices.push((level, message));
+            }
+        }
+    }
+    assert_eq!(notices.len(), 2, "{notices:?}");
+    assert_eq!(notices[0].0, "warning", "{notices:?}");
+    assert!(notices[0].1.contains("camera unplugged"), "{notices:?}");
+    assert_eq!(notices[1].0, "info", "{notices:?}");
 }

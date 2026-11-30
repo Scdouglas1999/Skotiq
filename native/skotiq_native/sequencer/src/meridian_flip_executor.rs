@@ -1819,11 +1819,10 @@ impl MeridianFlipExecutor {
             Some(state) => state.read().await.target.guide_star_reference,
             None => None,
         };
-        match crate::instructions::start_guiding_holding_on_settle_timeout(
+        match crate::instructions::restart_guiding(
             &ctx.run.device_ops,
             Some(crate::GuideStarFloor::for_new_field(reference)),
             settle,
-            self.config.max_post_settle_rms_pixels,
         )
         .await
         {
@@ -2413,7 +2412,7 @@ mod tests {
         SafetyOps, SiteOps,
     };
     use crate::device_ops::{
-        DeviceError, DeviceResult, ExposureRequest, GuidingStatus, ImageData, PlateSolveResult,
+        DeviceResult, ExposureRequest, GuidingStatus, ImageData, PlateSolveResult,
     };
     use async_trait::async_trait;
     use std::sync::atomic::AtomicI32;
@@ -2919,7 +2918,7 @@ mod tests {
             settle_pixels: f64,
             settle_time: f64,
             settle_timeout: f64,
-        ) -> DeviceResult<()> {
+        ) -> DeviceResult<crate::GuiderStart> {
             self.state
                 .guider_start_calls
                 .fetch_add(1, Ordering::Relaxed);
@@ -2930,11 +2929,9 @@ mod tests {
             ));
             if self.state.guider_settle_times_out.load(Ordering::Relaxed) {
                 self.state.guider_stopped.store(false, Ordering::Relaxed);
-                return Err(DeviceError::Timeout(
-                    "Guiding did not settle: PHD2 settle failed (status 1): timed-out waiting \
-                     for guider to settle"
-                        .to_string(),
-                ));
+                return Ok(crate::GuiderStart::HeldWithoutSettling {
+                    rms_pixels: Some(0.64),
+                });
             }
             self.state.post_flip_calls.lock().unwrap().push("guide");
             let transient_failure = self
@@ -2948,7 +2945,7 @@ mod tests {
                 return Err("simulated guider start failure: no star".into());
             }
             self.state.guider_stopped.store(false, Ordering::Relaxed);
-            Ok(())
+            Ok(crate::GuiderStart::Settled)
         }
 
         async fn guider_select_fresh_star_above(

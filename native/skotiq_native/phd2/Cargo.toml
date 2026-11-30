@@ -8,6 +8,7 @@ publish.workspace = true
 description = "Client for PHD2's event server (JSON-RPC over TCP) and the PHD2 process"
 
 [dependencies]
+base64.workspace = true
 skotiq_process = { path = "../process" }
 serde.workspace = true
 serde_json.workspace = true
