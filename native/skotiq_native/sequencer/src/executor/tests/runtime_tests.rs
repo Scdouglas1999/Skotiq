@@ -3924,3 +3924,67 @@ async fn a_live_stack_broadcast_ends_with_its_run() {
         "the ended run left its broadcast armed"
     );
 }
+
+/// What the host reads and writes through the executor's handle is what the
+/// run in flight uses: the broadcast its LiveStacking step arms, and the
+/// barrier a secondary rig puts in place mid-run.
+#[tokio::test]
+async fn the_executor_handle_reaches_the_runs_broadcast_and_barrier() {
+    let mut executor = SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
+    let node = |id: &str, node_type: crate::NodeType, children: &[&str]| crate::NodeDefinition {
+        id: id.to_string(),
+        name: id.to_string(),
+        node_type,
+        enabled: true,
+        children: children.iter().map(|c| c.to_string()).collect(),
+    };
+    let mut sequence = SequenceDefinition::new("Broadcast".to_string());
+    sequence.nodes = vec![
+        node(
+            "night",
+            crate::NodeType::Loop(crate::LoopConfig {
+                iterations: Some(1),
+                condition: crate::LoopCondition::Count,
+                ..Default::default()
+            }),
+            &["stack", "hold"],
+        ),
+        node(
+            "stack",
+            crate::NodeType::LiveStacking(crate::LiveStackingConfig::default()),
+            &[],
+        ),
+        node(
+            "hold",
+            crate::NodeType::Delay(crate::DelayConfig { seconds: 60.0 }),
+            &[],
+        ),
+    ];
+    sequence.root_node_id = Some("night".to_string());
+    executor.load_sequence(sequence).expect("sequence loads");
+    executor.start().await.expect("run starts");
+
+    let handle = executor.handle();
+    let armed = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while handle.broadcast().get().map(|s| s.node_id) != Some("stack".to_string()) {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+
+    let barrier = Arc::new(crate::dual_rig::DitherBarrier::new(
+        1.0,
+        crate::dual_rig::InFlightDitherPolicy::default(),
+    ));
+    handle.dither_barrier().replace(barrier.clone());
+    let run = executor.run.clone().expect("a run is in flight");
+    let runs_barrier = run.shared.dither_barrier.get();
+
+    executor.stop().await.ok();
+    assert!(armed.is_ok(), "the handle never saw the run's broadcast");
+    assert!(
+        runs_barrier.is_some_and(|b| Arc::ptr_eq(&b, &barrier)),
+        "the run does not see the barrier put in through the handle"
+    );
+}
