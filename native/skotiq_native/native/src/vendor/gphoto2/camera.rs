@@ -1317,6 +1317,7 @@ impl GPhoto2Camera {
             extension,
         );
 
+        let raw_record = frame.camera_record();
         let skotiq_frame_codec::RawFrame {
             width,
             height,
@@ -1350,6 +1351,7 @@ impl GPhoto2Camera {
             },
             ..Default::default()
         };
+        image.metadata.raw_record = Some(raw_record);
         image
     }
 }

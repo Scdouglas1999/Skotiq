@@ -623,6 +623,48 @@ fn a_frame_records_the_exposure_the_camera_made() {
     );
 }
 
+/// The lens, black level and temperature source of the raw file reach the
+/// frame, so its FITS header gets the cards a raw file read from disk gets.
+#[test]
+fn a_decoded_frame_keeps_what_its_raw_file_records() {
+    let frame = skotiq_frame_codec::RawFrame {
+        width: 4,
+        height: 2,
+        data: vec![600; 8],
+        cfa: skotiq_frame::BayerPattern::Rggb.into(),
+        bits_per_pixel: 14,
+        white_level: 16383,
+        saturation_level: 16383,
+        black_levels: vec![510, 511, 511, 510],
+        metadata: skotiq_frame_codec::RawMetadata {
+            make: "Canon".into(),
+            model: "EOS M50".into(),
+            lens: Some("EF-M18-150mm f/3.5-6.3 IS STM".into()),
+            iso: Some(800.0),
+            exposure_seconds: Some(120.0),
+            f_number: Some(3.5),
+            temperature: Some(skotiq_frame_codec::SensorTemperature {
+                celsius: 32.0,
+                source: skotiq_frame::TemperatureSource::CameraBody,
+            }),
+            ..Default::default()
+        },
+    };
+    let mut camera = camera_with_model_table("Canon EOS M50");
+    let image = camera.image_from_raw_frame(frame, MadeExposure::Timed(120.0), "CR3");
+    assert_eq!(
+        image.metadata.raw_record,
+        Some(skotiq_frame::RawCameraRecord {
+            lens: Some("EF-M18-150mm f/3.5-6.3 IS STM".into()),
+            f_number: Some(3.5),
+            black_level: Some(511),
+            temperature_source: Some(skotiq_frame::TemperatureSource::CameraBody),
+        })
+    );
+    assert_eq!(image.metadata.gain, Some(800));
+    assert_eq!(image.metadata.temperature, Some(32.0));
+}
+
 fn detected(index: usize, model: &str, port: &str) -> DetectedGPhoto2Camera {
     DetectedGPhoto2Camera {
         model: model.to_string(),
