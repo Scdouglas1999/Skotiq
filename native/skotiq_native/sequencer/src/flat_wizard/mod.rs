@@ -186,7 +186,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                         "Captured {} flat frames at {:.3}s (ADU: {}, brightness: {})",
                         self.config.flat_count, optimal_exposure, actual_adu, final_brightness
                     )),
-                    data: Some(serde_json::json!({
+                    data: Some(Box::new(serde_json::json!({
                         "optimal_exposure_secs": optimal_exposure,
                         "actual_adu": actual_adu,
                         "target_adu": self.config.target_adu,
@@ -194,7 +194,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                         "filter": self.config.filter,
                         "brightness": final_brightness,
                         "panel_location": format!("{:?}", self.config.panel_location),
-                    })),
+                    }))),
                     hfr_values: Vec::new(),
                     frames: Vec::new(),
                 }

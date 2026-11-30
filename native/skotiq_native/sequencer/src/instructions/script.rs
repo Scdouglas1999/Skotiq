@@ -91,11 +91,11 @@ pub async fn execute_script(
                     cursor: None,
                     status: NodeStatus::Success,
                     message: Some(format!("Script {} completed", config.script_path)),
-                    data: Some(serde_json::json!({
+                    data: Some(Box::new(serde_json::json!({
                         "stdout": stdout.to_string(),
                         "stderr": String::from_utf8_lossy(&output.stderr).to_string(),
                         "exit_code": output.status.code(),
-                    })),
+                    }))),
                     hfr_values: Vec::new(),
                     frames: Vec::new(),
                 }

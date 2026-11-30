@@ -278,7 +278,7 @@ pub async fn api_run_autofocus(
                 )
             })?;
 
-            let af_result = serde_json::from_value::<skotiq_sequencer::AutofocusResult>(data)
+            let af_result = serde_json::from_value::<skotiq_sequencer::AutofocusResult>(*data)
                 .map_err(|_| {
                     SkotiqError::operation_failed(
                         "Autofocus completed but returned an unrecognized payload format"

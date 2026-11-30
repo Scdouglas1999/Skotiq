@@ -1565,7 +1565,9 @@ pub(crate) async fn execute_autofocus_sweep_around(
             // edge itself still inside it.
             let center = sweep_center.unwrap_or(current_position);
             let next_center = edge + (edge - center) / 2;
-            result.data = Some(serde_json::json!({ AF_RECENTER_AT_KEY: next_center }));
+            result.data = Some(Box::new(
+                serde_json::json!({ AF_RECENTER_AT_KEY: next_center }),
+            ));
             return result;
         }
 
@@ -1846,7 +1848,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 "Autofocus complete: position {}, HFR {:.2} ({}), R² {:.3}",
                 best_position, reported_hfr, hfr_note, r_squared
             )),
-            data: serde_json::to_value(&af_result).ok(),
+            data: serde_json::to_value(&af_result).ok().map(Box::new),
             hfr_values: vec![reported_hfr],
             frames: Vec::new(),
         }
@@ -1908,7 +1910,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             ));
             result = result.caused_by(error);
         }
-        let mut metadata = match result.data.take() {
+        let mut metadata = match result.data.take().map(|data| *data) {
             Some(serde_json::Value::Object(object)) => object,
             _ => serde_json::Map::new(),
         };
@@ -1916,7 +1918,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             "autofocus_origin_restored".to_string(),
             serde_json::Value::Bool(restored.is_ok()),
         );
-        result.data = Some(serde_json::Value::Object(metadata));
+        result.data = Some(Box::new(serde_json::Value::Object(metadata)));
     }
 
     result

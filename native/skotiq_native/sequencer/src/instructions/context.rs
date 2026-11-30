@@ -43,7 +43,7 @@ pub enum Setback {
 pub struct InstructionResult {
     pub status: NodeStatus,
     pub message: Option<String>,
-    pub data: Option<serde_json::Value>,
+    pub data: Option<Box<serde_json::Value>>,
     /// HFR values from exposures (for trigger monitoring)
     pub hfr_values: Vec<f64>,
     /// The frames an exposure burst saved, in order.
@@ -52,7 +52,7 @@ pub struct InstructionResult {
     /// [`Self::setback`].
     pub setback: Option<Setback>,
     /// What the step moved, for the node tree's cursor.
-    pub cursor: Option<CursorMove>,
+    pub cursor: Option<Box<CursorMove>>,
 }
 
 impl InstructionResult {
@@ -74,7 +74,7 @@ impl InstructionResult {
             return self;
         }
         Self {
-            cursor: Some(change),
+            cursor: Some(Box::new(change)),
             ..self
         }
     }
