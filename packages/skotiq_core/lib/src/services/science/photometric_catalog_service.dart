@@ -5,7 +5,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
-import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show CatalogManager, nearestOnSky;
 import 'package:path/path.dart' as p;
 
 import '../../models/science/science_models.dart';
@@ -77,19 +78,14 @@ class PhotometricConeResult {
     required double decDegrees,
     required double maxSeparationArcsec,
   }) {
-    PhotometricCatalogStar? best;
-    var bestSep = maxSeparationArcsec / 3600.0;
-    final cosDec = math.cos(decDegrees * math.pi / 180);
-    for (final star in stars) {
-      final dRa = (star.raDegrees - raDegrees) * cosDec;
-      final dDec = star.decDegrees - decDegrees;
-      final sep = math.sqrt(dRa * dRa + dDec * dDec);
-      if (sep < bestSep) {
-        bestSep = sep;
-        best = star;
-      }
-    }
-    return best;
+    return nearestOnSky(
+      stars,
+      raDeg: raDegrees,
+      decDeg: decDegrees,
+      raDegOf: (star) => star.raDegrees,
+      decDegOf: (star) => star.decDegrees,
+      maxSeparationDeg: maxSeparationArcsec / 3600.0,
+    )?.item;
   }
 }
 

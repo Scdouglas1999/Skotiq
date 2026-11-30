@@ -30,4 +30,11 @@ void main() {
     final cone = _cone([(120.0, 30.0, 0.4)]);
     expect(_bvNear(cone, 120.0, 30.001), isNull);
   });
+
+  test('a star across RA 0/360 is the same star', () {
+    final cone = _cone([(359.9998, 10.0, 0.65)]);
+    expect(_bvNear(cone, 0.0002, 10.0), 0.65);
+    final back = _cone([(0.0002, -20.0, 1.1)]);
+    expect(_bvNear(back, 359.9998, -20.0), 1.1);
+  });
 }
