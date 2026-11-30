@@ -239,14 +239,14 @@ impl Guider {
         match self {
             Self::Phd2 => phd2::start_guiding(settle_pixels, settle_time, settle_timeout).await,
             Self::Builtin => {
-                crate::builtin_guider::control::start_guiding(
+                let started = crate::builtin_guider::control::start_guiding(
                     settle_pixels,
                     settle_time,
                     settle_timeout,
                 )
                 .await?;
                 stop_reason::set(None);
-                Ok(GuiderStart::Settled)
+                Ok(started)
             }
         }
     }

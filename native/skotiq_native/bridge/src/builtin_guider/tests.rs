@@ -6,7 +6,7 @@ use crate::builtin_guider::config::{
 };
 use crate::builtin_guider::control::{
     begin_loop, calibration_data, connect, disconnect, finish_failed_guiding, get_star_image,
-    set_paused, start_guiding, start_synthetic_loop, stop, stop_locked,
+    set_paused, start_guiding, start_synthetic_loop, stop, stop_locked, wait_for_start_settle,
 };
 use crate::builtin_guider::dither::{
     abandon_dither, dither, dither_offset, dither_target_within_jump, DITHER_MATCH_GRACE_FRAMES,
@@ -1635,7 +1635,15 @@ async fn the_builtin_guider_calibrates_and_guides_on_the_simulated_guide_camera(
         state().read().await.camera_id.as_deref(),
         Some(SIM_GUIDE_CAMERA_ID)
     );
-    start_guiding(1.5, 2.0, 120.0).await.expect("start guiding");
+    let started = start_guiding(1.5, 2.0, 120.0).await.expect("start guiding");
+    {
+        let guard = state().read().await;
+        assert!(
+            guard.calibration.is_some() && !guard.settling,
+            "the start answered {started:?} before calibration and settle were over: {:?}",
+            guard.last_status
+        );
+    }
 
     let deadline = Instant::now() + Duration::from_secs(150);
     let mut guiding = false;
@@ -1892,5 +1900,39 @@ async fn preview_during_first_guide_exposure_does_not_start_another_capture() {
         1,
         "preview started a second guide exposure"
     );
+    reset_guider_state().await;
+}
+
+/// A start waiting for its settle ends when guiding is stopped, and a
+/// failed guiding task ends it with the task's reason.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_waiting_for_its_settle_ends_on_a_stop_or_a_failure() {
+    let _serial = test_serial().lock().await;
+    reset_guider_state().await;
+    let live = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    start_synthetic_loop(live.clone()).await;
+    let session = state().read().await.stop_flag.clone().expect("session");
+    let waiting = tokio::spawn(async move { wait_for_start_settle(&session).await });
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert!(
+        !waiting.is_finished(),
+        "the start answered before its settle"
+    );
+    stop().await.expect("stop");
+    let ended = tokio::time::timeout(Duration::from_secs(2), waiting)
+        .await
+        .expect("the stop ended the wait")
+        .expect("join");
+    assert!(ended.is_err(), "{ended:?}");
+
+    start_synthetic_loop(live.clone()).await;
+    let session = state().read().await.stop_flag.clone().expect("session");
+    finish_failed_guiding(state(), "Guiding stopped: no guide stars detected").await;
+    let ended = wait_for_start_settle(&session).await;
+    match ended {
+        Err(error) => assert!(error.to_string().contains("no guide stars"), "{error}"),
+        other => panic!("{other:?}"),
+    }
+    stop().await.expect("stop");
     reset_guider_state().await;
 }

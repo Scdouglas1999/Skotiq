@@ -272,6 +272,11 @@ pub(crate) struct BuiltinGuiderState {
     /// episode completes nothing re-opens it until something asks again.
     pub(crate) settling: bool,
     pub(crate) dither_pending: bool,
+    /// How the settle after the latest start of guiding ended; `None` while
+    /// it is still open.
+    pub(crate) start_settle: Option<skotiq_sequencer::GuiderStart>,
+    /// Why the latest guiding task failed, for a start waiting on it.
+    pub(crate) failure: Option<String>,
     /// Offset the pending dither started from, restored when that dither has to
     /// be abandoned so an unsatisfiable dither leaves guiding where it was.
     pub(crate) dither_origin: Vec2,
@@ -330,6 +335,8 @@ impl Default for BuiltinGuiderState {
             settle_spec: SettleSpec::default(),
             settling: false,
             dither_pending: false,
+            start_settle: None,
+            failure: None,
             dither_origin: Vec2::default(),
             dither_misses: 0,
             dither_abandoned: false,
