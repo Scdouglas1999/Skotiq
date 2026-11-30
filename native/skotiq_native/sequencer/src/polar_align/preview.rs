@@ -1,112 +1,94 @@
-//! Live-preview image preparation for polar alignment.
-//!
-//! Shared between three-point and all-sky polar alignment: applies
-//! debayer + stretch + JPEG encoding so the UI can show the framing
-//! while the wizard runs.
+//! The live preview the three-point and all-sky polar wizards show while
+//! they run, JPEG-encoded.
 
 use super::PolarAlignmentImageData;
-use skotiq_imaging::{
-    apply_stretch, apply_stretch_rgb, auto_stretch_rgb, auto_stretch_stf, debayer, BayerPattern,
-    DebayerAlgorithm, ImageData as ImagingImageData, PixelType,
-};
+use skotiq_imaging::ImageData as ImagingImageData;
 
-/// Prepare image data for display by applying debayering (if color)
-/// and stretching, then encoding to JPEG.
-pub fn prepare_image_for_display(
-    image_data: &ImagingImageData,
-    is_color: bool,
-    bayer_pattern: Option<BayerPattern>,
-) -> Result<Vec<u8>, String> {
-    use image::ImageEncoder;
-
-    let (display_data, width, height, color_type) = if is_color {
-        // Why: defaults to RGGB (most common OSC layout —
-        // QHY/ZWO/Atik OSC all use RGGB). User-overridable per camera.
-        let pattern = bayer_pattern.unwrap_or(BayerPattern::Rggb);
-
-        let rgb_image = debayer(
-            &image_data.data,
-            image_data.width,
-            image_data.height,
-            pattern,
-            DebayerAlgorithm::Bilinear,
-        );
-
-        let rgb16_data = rgb_image.to_rgb16();
-        let (_r_params, g_params, _b_params) =
-            auto_stretch_rgb(&rgb16_data, rgb_image.width, rgb_image.height);
-        let stretched =
-            apply_stretch_rgb(&rgb16_data, rgb_image.width, rgb_image.height, &g_params);
-        (
-            stretched,
-            rgb_image.width,
-            rgb_image.height,
-            image::ColorType::Rgb8,
-        )
-    } else {
-        let params = auto_stretch_stf(image_data);
-        let stretched = apply_stretch(image_data, &params);
-        (
-            stretched,
-            image_data.width,
-            image_data.height,
-            image::ColorType::L8,
-        )
-    };
-
-    let mut jpeg_data = Vec::new();
-    {
-        let mut cursor = std::io::Cursor::new(&mut jpeg_data);
-        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 85);
-        encoder
-            .write_image(&display_data, width, height, color_type)
-            .map_err(|e| format!("Failed to encode JPEG: {}", e))?;
-    }
-
-    Ok(jpeg_data)
+/// One frame's encoded preview, sent once before its solve and again with
+/// the solved position.
+pub(crate) struct FramePreview {
+    jpeg: Vec<u8>,
+    width: u32,
+    height: u32,
 }
 
-/// Convert a raw camera frame into a `PolarAlignmentImageData`
-/// snapshot and hand it to the image callback. Used by both the
-/// three-point and all-sky polar wizards.
-pub(crate) fn emit_preview<I>(
-    image_data: &crate::device_ops::ImageData,
-    image_callback: &I,
-    solved_ra: Option<f64>,
-    solved_dec: Option<f64>,
-    point: i32,
-    phase: &str,
-) where
-    I: Fn(PolarAlignmentImageData),
-{
-    // An X-Trans frame has no 2x2 cell to demosaic with; it previews as
-    // luminance.
-    let bayer_pattern = image_data.bayer_cell();
-    let is_color = bayer_pattern.is_some();
+impl FramePreview {
+    /// Display and encode `frame` on a blocking thread: demosaicing a large
+    /// color frame takes a good part of a second. `None` when it cannot be
+    /// encoded.
+    pub(crate) async fn of(frame: &crate::device_ops::ImageData) -> Option<Self> {
+        let (width, height, cfa) = (frame.width, frame.height, frame.bayer_pattern);
+        let image = ImagingImageData::from_u16(width, height, 1, &frame.data);
+        let jpeg = tokio::task::spawn_blocking(move || preview_jpeg(&image, cfa.as_ref()))
+            .await
+            .ok()?;
+        match jpeg {
+            Ok(jpeg) => Some(Self {
+                jpeg,
+                width,
+                height,
+            }),
+            Err(e) => {
+                tracing::warn!("Polar alignment preview not sent: {e}");
+                None
+            }
+        }
+    }
 
-    let packed_data: Vec<u8> = image_data
-        .data
-        .iter()
-        .flat_map(|&v| v.to_le_bytes())
-        .collect();
-    let imaging_image_data = ImagingImageData {
-        width: image_data.width,
-        height: image_data.height,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data: packed_data,
-        range: skotiq_imaging::SampleRange::ADU,
-    };
-
-    if let Ok(jpeg_data) = prepare_image_for_display(&imaging_image_data, is_color, bayer_pattern) {
+    pub(crate) fn emit<I>(
+        &self,
+        image_callback: &I,
+        solved_ra: Option<f64>,
+        solved_dec: Option<f64>,
+        point: i32,
+        phase: &str,
+    ) where
+        I: Fn(PolarAlignmentImageData),
+    {
         image_callback(PolarAlignmentImageData {
-            image_data: jpeg_data,
-            width: image_data.width,
-            height: image_data.height,
+            image_data: self.jpeg.clone(),
+            width: self.width,
+            height: self.height,
             solved_ra,
             solved_dec,
             point,
             phase: phase.to_string(),
         });
     }
+}
+
+/// `image` for the preview, as a JPEG: a Bayer frame demosaiced and
+/// stretched on its green channel, anything else gray.
+fn preview_jpeg(
+    image: &ImagingImageData,
+    cfa: Option<&skotiq_imaging::ColorFilterArray>,
+) -> Result<Vec<u8>, String> {
+    use image::ImageEncoder;
+
+    let (pixels, color_type) = match cfa.and_then(|cfa| cfa.bayer()) {
+        Some(pattern) => {
+            let rgb = skotiq_imaging::debayer(
+                &image.data,
+                image.width,
+                image.height,
+                pattern,
+                skotiq_imaging::DebayerAlgorithm::Bilinear,
+            )
+            .to_rgb16();
+            let (_, green, _) = skotiq_imaging::auto_stretch_rgb(&rgb, image.width, image.height);
+            (
+                skotiq_imaging::apply_stretch_rgb(&rgb, image.width, image.height, &green),
+                image::ColorType::Rgb8,
+            )
+        }
+        None => (
+            skotiq_imaging::apply_stretch(image, &skotiq_imaging::auto_stretch_stf(image)),
+            image::ColorType::L8,
+        ),
+    };
+    let mut jpeg = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(std::io::Cursor::new(&mut jpeg), 85)
+        .write_image(&pixels, image.width, image.height, color_type)
+        .map_err(|e| format!("Failed to encode JPEG: {}", e))?;
+    Ok(jpeg)
 }

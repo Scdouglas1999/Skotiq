@@ -32,7 +32,7 @@ pub use math::{
     fit_rotation_axis_with_dec_moves, rotate_axis_by_attitude_change, up_position_angle_deg,
     AlignmentPoint, CameraAttitude, MountAxisFit, RotationAxisFit,
 };
-pub use preview::prepare_image_for_display;
+pub(crate) use preview::FramePreview;
 
 /// The middle of an exposure of `exposure_secs` started at `started`: the
 /// instant a polar-alignment frame's solve describes.
@@ -308,14 +308,16 @@ where
             .ok()
             .map(|(_, dec)| dec);
 
-        preview::emit_preview(
-            &image_data,
-            self.image_callback,
-            None,
-            None,
-            i32::from(i + 1),
-            "measuring",
-        );
+        let preview = FramePreview::of(&image_data).await;
+        if let Some(preview) = &preview {
+            preview.emit(
+                self.image_callback,
+                None,
+                None,
+                i32::from(i + 1),
+                "measuring",
+            );
+        }
 
         let solve_result = match ctx
             .run
@@ -336,14 +338,15 @@ where
             Err(e) => return WizardStepOutcome::Failed(format!("Plate solve error: {}", e)),
         };
 
-        preview::emit_preview(
-            &image_data,
-            self.image_callback,
-            Some(solve_result.ra_degrees),
-            Some(solve_result.dec_degrees),
-            i32::from(i + 1),
-            "measuring",
-        );
+        if let Some(preview) = &preview {
+            preview.emit(
+                self.image_callback,
+                Some(solve_result.ra_degrees),
+                Some(solve_result.dec_degrees),
+                i32::from(i + 1),
+                "measuring",
+            );
+        }
 
         self.points.push(math::AlignmentPoint {
             ra_degrees: solve_result.ra_degrees,
@@ -501,7 +504,10 @@ where
                 }
             };
 
-            preview::emit_preview(&image_data, self.image_callback, None, None, 0, "adjusting");
+            let preview = FramePreview::of(&image_data).await;
+            if let Some(preview) = &preview {
+                preview.emit(self.image_callback, None, None, 0, "adjusting");
+            }
 
             let solve_result = match ctx
                 .run
@@ -521,14 +527,15 @@ where
                 _ => continue, // Ignore solve failures and retry.
             };
 
-            preview::emit_preview(
-                &image_data,
-                self.image_callback,
-                Some(solve_result.ra_degrees),
-                Some(solve_result.dec_degrees),
-                0,
-                "adjusting",
-            );
+            if let Some(preview) = &preview {
+                preview.emit(
+                    self.image_callback,
+                    Some(solve_result.ra_degrees),
+                    Some(solve_result.dec_degrees),
+                    0,
+                    "adjusting",
+                );
+            }
 
             let pole_dec = if self.config.is_north { 90.0 } else { -90.0 };
 
