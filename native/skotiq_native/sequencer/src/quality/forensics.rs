@@ -19,7 +19,7 @@
 //! 1. **The rejected frame's own metrics** — HFR, eccentricity, star count.
 //!    These match against the absolute / baseline thresholds the grader
 //!    already used.
-//! 2. **Recent frame history** — `recent_frames` holds the last N frame
+//! 2. **Recent frame history** — `history` holds the last N frame
 //!    outcomes (accepted or rejected) with metrics + timestamps. We look at
 //!    HFR trajectory, the cluster of rejects, etc.
 //! 3. **Environment snapshot** — sky brightness, cloud cover, wind speed,
@@ -127,20 +127,14 @@ pub struct EnvironmentSnapshot {
 /// Inputs the classifier needs to render a verdict.
 #[derive(Debug, Clone)]
 pub struct ForensicInputs<'a> {
-    /// HFR for the rejected frame (if measured).
-    pub hfr: Option<f64>,
-    /// Eccentricity for the rejected frame (if measured).
-    pub eccentricity: Option<f64>,
-    /// Star count for the rejected frame (if measured).
-    pub star_count: Option<u32>,
-    /// Pre-frame HFR baseline (rolling median from the first 5 accepted
-    /// frames of the target). `None` until the baseline locks.
+    /// The frames graded before the rejected one, oldest first. The rejected
+    /// frame is never among them.
+    pub history: &'a [RecentFrameSample],
+    /// The rejected frame: its own metrics and the conditions at capture.
+    pub current: RecentFrameSample,
+    /// The run's HFR baseline (rolling median of its first accepted frames).
+    /// `None` until the baseline locks.
     pub hfr_baseline: Option<f64>,
-    /// Environment at capture time.
-    pub environment: EnvironmentSnapshot,
-    /// Recent frame samples, oldest first. The classifier looks at the
-    /// last 5-10 of these for trend / cluster detection.
-    pub recent_frames: &'a [RecentFrameSample],
     /// The check that rejected the frame. Star-count rejects add weight to
     /// the cloud and hot-pixel readings.
     pub reason: RejectReason,
@@ -185,11 +179,12 @@ pub struct ForensicVerdict {
 ///   silently pick a default.
 pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     let mut evidence: Vec<String> = Vec::new();
-    let env = &inputs.environment;
-    let recent = inputs.recent_frames;
+    let env = &inputs.current.environment();
+    let recent = inputs.history;
+    let current = &inputs.current;
 
     // ----- Pre-compute some shared signals so each branch can reach
-    // them without re-walking the recent_frames slice.
+    // them without re-walking the history.
     let last_n_window_secs = 120.0; // "concurrent" rejects defined as <2min apart
     let now_unix = recent.last().map(|s| s.unix_secs).unwrap_or(0.0);
     let nearby_rejects: usize = recent
@@ -315,7 +310,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     // 4) Focus drift — monotonic upward HFR trend across last 5-10
     //    frames. We require at least 4 successive non-decreasing HFR
     //    samples AND a meaningful total rise (>=15%) before naming this.
-    if let Some(rise) = monotonic_hfr_rise(recent, inputs.hfr) {
+    if let Some(rise) = monotonic_hfr_rise(recent, current.hfr) {
         evidence.push(format!(
             "HFR trend up {:.0}% over last {} frames",
             rise.percent, rise.frames
@@ -324,7 +319,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
             evidence.push(format!(
                 "Baseline HFR {:.2} px, current {:.2} px",
                 baseline,
-                inputs.hfr.unwrap_or(0.0),
+                current.hfr.unwrap_or(0.0),
             ));
         }
         return ForensicVerdict {
@@ -337,7 +332,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     //    HFR creep relative to baseline (but no monotonic drift, which
     //    would have been caught above). The "spike" framing distinguishes
     //    this from gradual focus drift.
-    if let (Some(hfr), Some(baseline)) = (inputs.hfr, inputs.hfr_baseline) {
+    if let (Some(hfr), Some(baseline)) = (current.hfr, inputs.hfr_baseline) {
         if baseline > 0.0 && hfr >= baseline * 2.0 {
             let elevated_neighbours = recent
                 .iter()
@@ -369,12 +364,12 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     //    cosmic rays add detections; none of them removes a field's stars.
     //    What does is cloud or something in front of the optics (a tree, a
     //    dew-covered corrector, a cap).
-    let near_empty = match inputs.star_count {
+    let near_empty = match current.star_count {
         Some(count) => count <= NEAR_EMPTY_STAR_COUNT,
         None => inputs.reason == RejectReason::NoStars,
     };
     if near_empty {
-        evidence.push(match inputs.star_count {
+        evidence.push(match current.star_count {
             Some(count) => format!("Only {count} stars detected"),
             None => "No stars detected".to_string(),
         });
@@ -401,18 +396,18 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     let has_good_neighbours = recent.iter().rev().take(3).any(|s| s.accepted);
     if nearby_bad == 0 && has_good_neighbours {
         // Look at the rejected frame's own metrics to decide the flavour.
-        let hfr_elevated = match (inputs.hfr, inputs.hfr_baseline) {
+        let hfr_elevated = match (current.hfr, inputs.hfr_baseline) {
             (Some(hfr), Some(baseline)) if baseline > 0.0 => hfr >= baseline * 1.5,
             (Some(hfr), None) => hfr >= 4.0,
             _ => false,
         };
-        let ecc_elevated = inputs.eccentricity.map(|e| e >= 0.7).unwrap_or(false);
+        let ecc_elevated = current.eccentricity.map(|e| e >= 0.7).unwrap_or(false);
         if hfr_elevated || ecc_elevated {
             evidence.push("Isolated rejection — no nearby frames bad".to_string());
-            if let Some(h) = inputs.hfr {
+            if let Some(h) = current.hfr {
                 evidence.push(format!("HFR {:.2} px on this frame only", h));
             }
-            if let Some(e) = inputs.eccentricity {
+            if let Some(e) = current.eccentricity {
                 evidence.push(format!("Eccentricity {:.2}", e));
             }
             return ForensicVerdict {
@@ -426,7 +421,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
         if inputs.reason.star_count_low() && !hfr_elevated && !ecc_elevated {
             evidence
                 .push("Isolated rejection — star count low without HFR/ecc elevation".to_string());
-            if let Some(c) = inputs.star_count {
+            if let Some(c) = current.star_count {
                 evidence.push(format!("Detected stars: {}", c));
             }
             return ForensicVerdict {
@@ -438,13 +433,13 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
 
     // 8) Unknown — emit raw metrics so the user still has *something* to
     //    look at instead of a blank panel.
-    if let Some(h) = inputs.hfr {
+    if let Some(h) = current.hfr {
         evidence.push(format!("HFR {:.2} px", h));
     }
-    if let Some(e) = inputs.eccentricity {
+    if let Some(e) = current.eccentricity {
         evidence.push(format!("Eccentricity {:.2}", e));
     }
-    if let Some(s) = inputs.star_count {
+    if let Some(s) = current.star_count {
         evidence.push(format!("Star count: {}", s));
     }
     if env.is_empty() && evidence.is_empty() {
@@ -453,6 +448,42 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     ForensicVerdict {
         likely_cause: Some(LikelyCause::Unknown),
         evidence,
+    }
+}
+
+impl RecentFrameSample {
+    /// A graded frame with its metrics and the conditions it was taken in.
+    pub fn taken(
+        unix_secs: f64,
+        accepted: bool,
+        hfr: Option<f64>,
+        eccentricity: Option<f64>,
+        star_count: Option<u32>,
+        environment: &EnvironmentSnapshot,
+    ) -> Self {
+        Self {
+            unix_secs,
+            accepted,
+            hfr,
+            eccentricity,
+            star_count,
+            sky_brightness_mag: environment.sky_brightness_mag,
+            cloud_cover_percent: environment.cloud_cover_percent,
+            wind_kph: environment.wind_kph,
+            guide_rms_arcsec: environment.guide_rms_arcsec,
+            sensor_temp_c: environment.sensor_temp_c,
+        }
+    }
+
+    /// The conditions this frame was taken in.
+    pub fn environment(&self) -> EnvironmentSnapshot {
+        EnvironmentSnapshot {
+            sky_brightness_mag: self.sky_brightness_mag,
+            cloud_cover_percent: self.cloud_cover_percent,
+            wind_kph: self.wind_kph,
+            guide_rms_arcsec: self.guide_rms_arcsec,
+            sensor_temp_c: self.sensor_temp_c,
+        }
     }
 }
 
@@ -652,6 +683,23 @@ mod tests {
         }
     }
 
+    /// The rejected frame, taken at 1_700_000_000.
+    fn frame(
+        hfr: Option<f64>,
+        eccentricity: Option<f64>,
+        star_count: Option<u32>,
+        environment: EnvironmentSnapshot,
+    ) -> RecentFrameSample {
+        RecentFrameSample::taken(
+            1_700_000_000.0,
+            false,
+            hfr,
+            eccentricity,
+            star_count,
+            &environment,
+        )
+    }
+
     fn with_hfr(mut s: RecentFrameSample, hfr: f64) -> RecentFrameSample {
         s.hfr = Some(hfr);
         s
@@ -684,16 +732,18 @@ mod tests {
         });
 
         let inputs = ForensicInputs {
-            hfr: None,
-            eccentricity: None,
-            star_count: Some(15),
+            history: &history,
+            current: frame(
+                None,
+                None,
+                Some(15),
+                EnvironmentSnapshot {
+                    sky_brightness_mag: Some(20.5),
+                    cloud_cover_percent: Some(78.0),
+                    ..Default::default()
+                },
+            ),
             hfr_baseline: Some(2.5),
-            environment: EnvironmentSnapshot {
-                sky_brightness_mag: Some(20.5),
-                cloud_cover_percent: Some(78.0),
-                ..Default::default()
-            },
-            recent_frames: &history,
             reason: RejectReason::StarCountBelowMinimum {
                 count: 15,
                 minimum: 80,
@@ -728,15 +778,17 @@ mod tests {
         current.guide_rms_arcsec = Some(2.5);
         recent.push(current);
         let inputs = ForensicInputs {
-            hfr: Some(3.0),
-            eccentricity: None,
-            star_count: None,
+            history: &recent,
+            current: frame(
+                Some(3.0),
+                None,
+                None,
+                EnvironmentSnapshot {
+                    guide_rms_arcsec: Some(2.5),
+                    ..Default::default()
+                },
+            ),
             hfr_baseline: Some(2.5),
-            environment: EnvironmentSnapshot {
-                guide_rms_arcsec: Some(2.5),
-                ..Default::default()
-            },
-            recent_frames: &recent,
             reason: RejectReason::HfrAboveLimit {
                 hfr: 3.0,
                 limit: 2.5,
@@ -763,12 +815,9 @@ mod tests {
             })
             .collect();
         let inputs = ForensicInputs {
-            hfr: Some(2.8),
-            eccentricity: None,
-            star_count: None,
+            history: &recent,
+            current: frame(Some(2.8), None, None, EnvironmentSnapshot::default()),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &recent,
             reason: RejectReason::HfrAboveBaseline {
                 hfr: 2.8,
                 baseline: 2.0,
@@ -794,12 +843,9 @@ mod tests {
             })
             .collect();
         let inputs = ForensicInputs {
-            hfr: Some(4.2),
-            eccentricity: None,
-            star_count: None,
+            history: &recent,
+            current: frame(Some(4.2), None, None, EnvironmentSnapshot::default()),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &recent,
             reason: RejectReason::HfrAboveLimit {
                 hfr: 4.2,
                 limit: 3.5,
@@ -827,15 +873,17 @@ mod tests {
         current.wind_kph = Some(48.0);
         recent.push(current);
         let inputs = ForensicInputs {
-            hfr: Some(5.0),
-            eccentricity: None,
-            star_count: None,
+            history: &recent,
+            current: frame(
+                Some(5.0),
+                None,
+                None,
+                EnvironmentSnapshot {
+                    wind_kph: Some(48.0),
+                    ..Default::default()
+                },
+            ),
             hfr_baseline: Some(2.5),
-            environment: EnvironmentSnapshot {
-                wind_kph: Some(48.0),
-                ..Default::default()
-            },
-            recent_frames: &recent,
             reason: RejectReason::HfrAboveLimit {
                 hfr: 5.0,
                 limit: 3.5,
@@ -854,12 +902,14 @@ mod tests {
             .map(|i| with_hfr(sample(now - 240.0 + i as f64 * 60.0, true), 2.0))
             .collect();
         let inputs = ForensicInputs {
-            hfr: Some(3.8),
-            eccentricity: Some(0.75),
-            star_count: Some(120),
+            history: &recent,
+            current: frame(
+                Some(3.8),
+                Some(0.75),
+                Some(120),
+                EnvironmentSnapshot::default(),
+            ),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &recent,
             reason: RejectReason::Eccentricity {
                 eccentricity: 0.75,
                 limit: 0.6,
@@ -880,12 +930,14 @@ mod tests {
             .map(|i| with_hfr(sample(now - 240.0 + i as f64 * 60.0, true), 2.0))
             .collect();
         let inputs = ForensicInputs {
-            hfr: Some(2.1),
-            eccentricity: Some(0.3),
-            star_count: Some(8),
+            history: &recent,
+            current: frame(
+                Some(2.1),
+                Some(0.3),
+                Some(8),
+                EnvironmentSnapshot::default(),
+            ),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &recent,
             reason: RejectReason::StarCountBelowMinimum {
                 count: 8,
                 minimum: 30,
@@ -900,12 +952,9 @@ mod tests {
     #[test]
     fn a_first_frame_with_almost_no_stars_is_cloud_or_obstruction() {
         let inputs = ForensicInputs {
-            hfr: None,
-            eccentricity: None,
-            star_count: Some(2),
+            history: &[],
+            current: frame(None, None, Some(2), EnvironmentSnapshot::default()),
             hfr_baseline: None,
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &[],
             reason: RejectReason::StarCountBelowMinimum {
                 count: 2,
                 minimum: 10,
@@ -923,12 +972,9 @@ mod tests {
             .map(|i| with_hfr(sample(now - 240.0 + i as f64 * 60.0, true), 2.0))
             .collect();
         let inputs = ForensicInputs {
-            hfr: None,
-            eccentricity: None,
-            star_count: None,
+            history: &recent,
+            current: frame(None, None, None, EnvironmentSnapshot::default()),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &recent,
             reason: RejectReason::NoStars,
         };
         let verdict = analyze_rejection(&inputs);
@@ -938,12 +984,14 @@ mod tests {
     #[test]
     fn unknown_when_signals_too_weak() {
         let inputs = ForensicInputs {
-            hfr: Some(2.6),
-            eccentricity: Some(0.4),
-            star_count: Some(60),
+            history: &[],
+            current: frame(
+                Some(2.6),
+                Some(0.4),
+                Some(60),
+                EnvironmentSnapshot::default(),
+            ),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &[],
             reason: RejectReason::HfrAboveLimit {
                 hfr: 2.6,
                 limit: 2.5,
@@ -958,12 +1006,9 @@ mod tests {
     #[test]
     fn unknown_fallback_records_no_telemetry_bullet_when_truly_empty() {
         let inputs = ForensicInputs {
-            hfr: None,
-            eccentricity: None,
-            star_count: None,
+            history: &[],
+            current: frame(None, None, None, EnvironmentSnapshot::default()),
             hfr_baseline: None,
-            environment: EnvironmentSnapshot::default(),
-            recent_frames: &[],
             reason: RejectReason::HfrAboveLimit {
                 hfr: 3.0,
                 limit: 2.5,
@@ -1006,16 +1051,18 @@ mod tests {
             })
             .collect();
         let inputs = ForensicInputs {
-            hfr: Some(3.7),
-            eccentricity: Some(0.65),
-            star_count: Some(110),
+            history: &recent,
+            current: frame(
+                Some(3.7),
+                Some(0.65),
+                Some(110),
+                EnvironmentSnapshot {
+                    sky_brightness_mag: Some(21.4),
+                    cloud_cover_percent: Some(6.0),
+                    ..Default::default()
+                },
+            ),
             hfr_baseline: Some(2.0),
-            environment: EnvironmentSnapshot {
-                sky_brightness_mag: Some(21.4),
-                cloud_cover_percent: Some(6.0),
-                ..Default::default()
-            },
-            recent_frames: &recent,
             reason: RejectReason::Eccentricity {
                 eccentricity: 0.65,
                 limit: 0.6,

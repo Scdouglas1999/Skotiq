@@ -437,18 +437,14 @@ pub(crate) async fn emit_grade_progress(
             // require trailing accepted frames to have HFR populated.
             push_forensic_sample(
                 ctx,
-                crate::quality::RecentFrameSample {
-                    unix_secs: ctx.run.clock.now_timestamp() as f64,
-                    accepted: true,
-                    hfr: metrics.hfr,
-                    eccentricity: metrics.eccentricity,
-                    star_count: metrics.star_count,
-                    sky_brightness_mag: env_snapshot.sky_brightness_mag,
-                    cloud_cover_percent: env_snapshot.cloud_cover_percent,
-                    wind_kph: env_snapshot.wind_kph,
-                    guide_rms_arcsec: env_snapshot.guide_rms_arcsec,
-                    sensor_temp_c: env_snapshot.sensor_temp_c,
-                },
+                crate::quality::RecentFrameSample::taken(
+                    ctx.run.clock.now_timestamp() as f64,
+                    true,
+                    metrics.hfr,
+                    metrics.eccentricity,
+                    metrics.star_count,
+                    &env_snapshot,
+                ),
             )
             .await;
             // emit a structured `ProgressDetail::FrameAccepted` so
@@ -539,26 +535,25 @@ pub(crate) async fn emit_grade_progress(
                 full_path.display()
             );
 
-            // forensics — read the rolling history (cheap clone of
-            // VecDeque -> Vec since only the analyzer needs a contiguous
-            // slice) and consult the classifier. The history read MUST
-            // happen before `push_forensic_sample` below so the current
-            // frame doesn't classify against itself. We snapshot the HFR
-            // baseline from the shared Arc the grader already uses, so
-            // the classifier sees the same "what counts as elevated"
-            // anchor.
+            // The history is read before this frame joins it: the rejected
+            // frame is the classifier's `current`, never part of its history.
             let history_snapshot: Vec<crate::quality::RecentFrameSample> = {
                 let lock = ctx.run.grading.forensics_history.read().await;
                 lock.iter().cloned().collect()
             };
             let baseline_snapshot = *ctx.run.grading.hfr_baseline.read().await;
+            let rejected_sample = crate::quality::RecentFrameSample::taken(
+                ctx.run.clock.now_timestamp() as f64,
+                false,
+                *hfr,
+                *eccentricity,
+                *star_count,
+                &env_snapshot,
+            );
             let verdict = crate::quality::analyze_rejection(&crate::quality::ForensicInputs {
-                hfr: *hfr,
-                eccentricity: *eccentricity,
-                star_count: *star_count,
+                history: &history_snapshot,
+                current: rejected_sample.clone(),
                 hfr_baseline: baseline_snapshot,
-                environment: env_snapshot.clone(),
-                recent_frames: &history_snapshot,
                 reason: *reason,
             });
             tracing::info!(
@@ -594,25 +589,7 @@ pub(crate) async fn emit_grade_progress(
                 sensor_temp_at_capture: env_snapshot.sensor_temp_c,
                 capture: capture.clone(),
             };
-            // Append the rejected sample to the history AFTER
-            // classification so the next reject sees this one in its
-            // neighbour cluster.
-            push_forensic_sample(
-                ctx,
-                crate::quality::RecentFrameSample {
-                    unix_secs: ctx.run.clock.now_timestamp() as f64,
-                    accepted: false,
-                    hfr: *hfr,
-                    eccentricity: *eccentricity,
-                    star_count: *star_count,
-                    sky_brightness_mag: env_snapshot.sky_brightness_mag,
-                    cloud_cover_percent: env_snapshot.cloud_cover_percent,
-                    wind_kph: env_snapshot.wind_kph,
-                    guide_rms_arcsec: env_snapshot.guide_rms_arcsec,
-                    sensor_temp_c: env_snapshot.sensor_temp_c,
-                },
-            )
-            .await;
+            push_forensic_sample(ctx, rejected_sample).await;
             if let Some(event_tx) = &ctx.run.event_tx {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::NodeProgress {
                     node_id: ctx.node_id.clone(),
