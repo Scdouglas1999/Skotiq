@@ -1,17 +1,20 @@
-//! Taking a camera frame: the one capture path of the host.
+//! Taking a camera frame: the one capture path of the host, for imaging
+//! frames and built-in guider frames.
 
 pub(crate) mod exposure_wait;
 
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
+use crate::error::SkotiqError;
 use crate::event::equipment::EventSeverity;
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
     claim_camera_acquisition, exposure_abort_generation, exposure_completion_timeout,
-    wait_for_camera_exposure_complete,
+    wait_for_camera_exposure_complete, watch_exposure, Watch,
 };
 use skotiq_sequencer::{DeviceError, DeviceResult, ExposureRequest, ImageData};
+use std::time::Duration;
 
 /// What the sequencer is told about a failed operation on its `device`: the
 /// same kind of failure, in the device layer's words.
@@ -97,16 +100,10 @@ impl DeviceManager {
             bin_y
         );
 
-        // Mark the rig as USB-contended for the whole exposure+download window.
         // On shared-USB rigs (a ZWO EAF/EFW behind an ASI camera) the camera
-        // saturates the bus during frame download, so an auxiliary device's
-        // liveness poll loses the race and returns a transient failure — the
-        // real cause of the spurious focuser/filter-wheel disconnects. While
-        // this guard is alive the heartbeat loop SKIPS polls for the
-        // focuser/filter-wheel/rotator (see `run_heartbeat_loop` /
-        // `is_usb_contended`). The guard clears the marker when this function
-        // returns — success, error, or panic — including every `?` early return
-        // below, so it can never leak and permanently silence those heartbeats.
+        // saturates the bus during the download and an auxiliary device's
+        // liveness poll fails. While this guard lives, the heartbeat loop
+        // skips the focuser, filter wheel and rotator.
         let _usb_contention = mgr.busy(camera_id, crate::device_manager::busy::Busy::Exposure);
 
         let mut exposure = AnnouncedExposure::start(
@@ -176,19 +173,10 @@ impl DeviceManager {
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
 
-        // Download image under a hard ceiling so a stalled download cannot
-        // hang the whole sequence indefinitely. A USB stall / hub brown-out /
-        // contention on the shared vendor SDK mutex makes the download block;
-        // bounding it turns "hang until morning" into a recoverable node
-        // failure that the disconnect/recovery path can act on.
-        //
-        // NOTE: tokio's timeout cancels at an await point. It reliably fires
-        // for stalls that yield (lock contention, the shared-mutex cascade,
-        // late-returning USB calls). A vendor FFI call that blocks the worker
-        // thread and literally never returns cannot be force-cancelled here —
-        // fully isolating that would require running the blocking SDK call on
-        // spawn_blocking inside each vendor driver, which is tracked
-        // separately as it needs on-hardware validation per SDK.
+        // A USB stall, a hub brown-out or a held vendor SDK mutex blocks the
+        // download; the ceiling turns it into a failed frame recovery can act
+        // on. It fires only at an await point: a vendor FFI call that blocks
+        // its thread forever is not cancelled.
         let native_image = match tokio::time::timeout(
             crate::timeout_ops::Timeouts::image_download_large(),
             mgr.camera_download_image(camera_id),
@@ -352,6 +340,71 @@ impl DeviceManager {
         );
 
         Ok(frame)
+    }
+}
+
+/// The settings of a built-in guider frame.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GuideExposure {
+    pub(crate) secs: f64,
+    pub(crate) gain: i32,
+    pub(crate) offset: i32,
+    pub(crate) binning: i32,
+}
+
+/// How long after the end of a guide exposure its frame is given up on.
+const GUIDE_COMPLETION_MARGIN: Duration = Duration::from_secs(30);
+
+impl DeviceManager {
+    /// A built-in guider frame from `camera_id`, started, watched and
+    /// downloaded as every frame is, without what [`Self::capture`] adds
+    /// around it. Guide frames run back to back, so the USB guard is not
+    /// held: it would starve the auxiliary devices' heartbeats. The imaging
+    /// events carry no camera id, so the frame is not announced, and it is
+    /// neither validated nor stored as the camera's last frame. An exposure
+    /// that does not complete in time is aborted, so the sensor is left idle.
+    pub(crate) async fn capture_guide_frame(
+        &self,
+        camera_id: &str,
+        exposure: GuideExposure,
+    ) -> Result<skotiq_device::ImageData, SkotiqError> {
+        self.camera_start_exposure(
+            camera_id,
+            exposure.secs,
+            Some(exposure.gain),
+            Some(exposure.offset),
+            exposure.binning,
+            exposure.binning,
+            skotiq_device::FrameType::Light,
+        )
+        .await?;
+
+        let timeout_after =
+            Duration::from_secs_f64(exposure.secs.max(0.0)) + GUIDE_COMPLETION_MARGIN;
+        let watched = watch_exposure(
+            camera_id,
+            exposure.secs,
+            timeout_after,
+            Watch::Guiding,
+            || self.camera_is_exposure_complete(camera_id),
+        )
+        .await;
+        match watched {
+            Ok(()) => {}
+            Err(exposure_wait::WatchEnd::Poll(error)) => return Err(error.into()),
+            Err(exposure_wait::WatchEnd::Deadline | exposure_wait::WatchEnd::PollStalled) => {
+                if let Err(e) = self.camera_abort_exposure(camera_id).await {
+                    tracing::warn!("Could not abort the late guide exposure on {camera_id}: {e}");
+                }
+                return Err(SkotiqError::operation_failed(format!(
+                    "Guide exposure on {} did not complete within {:.0}s",
+                    camera_id,
+                    exposure.secs + GUIDE_COMPLETION_MARGIN.as_secs_f64()
+                )));
+            }
+        }
+
+        Ok(self.camera_download_image(camera_id).await?)
     }
 }
 

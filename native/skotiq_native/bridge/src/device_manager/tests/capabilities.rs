@@ -189,3 +189,30 @@ async fn a_safety_monitor_has_no_capabilities_to_report() {
         "got {answer:?}"
     );
 }
+
+/// What a device supports is read again after it reconnects, whether the
+/// user reconnects it or a reopen does: the device behind the id may have
+/// changed.
+#[tokio::test]
+async fn a_reconnected_device_answers_with_freshly_read_capabilities() {
+    let _guard = simulator_singleton_test_lock().lock().await;
+    let id = "sim_focuser_42";
+    let manager = connect_sim(id, DeviceKind::Focuser).await;
+    let cached = || async {
+        crate::device_capabilities::cache::capability_cache()
+            .lock()
+            .await
+            .contains_key(id)
+    };
+
+    get_device_capabilities(id).await.expect("capabilities");
+    assert!(cached().await);
+    manager.reopen_device(id).await.expect("reopen");
+    assert!(!cached().await, "a reopen kept the old capabilities");
+
+    get_device_capabilities(id).await.expect("capabilities");
+    manager.disconnect_device(id).await.expect("disconnect");
+    manager.connect_device(id).await.expect("connect");
+    assert!(!cached().await, "a reconnect kept the old capabilities");
+    release(manager, id).await;
+}

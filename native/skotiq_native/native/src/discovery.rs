@@ -1,46 +1,17 @@
-//! Device Discovery for Native Drivers
-//!
-//! Discovers devices by querying vendor SDKs directly.
-//! Each vendor SDK provides its own discovery mechanism.
-//!
-//! IMPORTANT: Most vendor SDKs are NOT thread-safe. This module uses a mutex
-//! to ensure only one discovery operation runs at a time, plus caching to
-//! avoid redundant SDK queries.
+//! Device discovery for native drivers: each vendor SDK's own enumeration
+//! and the serial port scans. Most vendor SDKs are not thread-safe, so one
+//! discovery runs at a time. What was found is remembered by the bridge.
 
 use crate::catalog::{Discover, Family, Found, FAMILIES};
 use skotiq_device::DeviceKind;
 use skotiq_device::DriverError;
 use skotiq_device::Vendor;
-use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::sync::Mutex;
 
-/// Global mutex to serialize all native SDK discovery calls.
-/// Most vendor SDKs (ZWO, QHY, etc.) are NOT thread-safe and will crash
-/// if called concurrently from multiple threads.
-static DISCOVERY_MUTEX: OnceLock<Mutex<()>> = OnceLock::new();
-
-fn get_discovery_mutex() -> &'static Mutex<()> {
-    DISCOVERY_MUTEX.get_or_init(|| Mutex::new(()))
-}
-
-/// Cached discovery results, with the scope they were found in.
-struct DiscoveryCache {
-    scope: DiscoveryScope,
-    devices: Vec<NativeDeviceInfo>,
-    timestamp: Instant,
-}
-
-/// Global cache for discovery results (protected by DISCOVERY_MUTEX)
-static DISCOVERY_CACHE: OnceLock<Mutex<Option<DiscoveryCache>>> = OnceLock::new();
-
-fn get_discovery_cache() -> &'static Mutex<Option<DiscoveryCache>> {
-    DISCOVERY_CACHE.get_or_init(|| Mutex::new(None))
-}
-
-/// How long to cache discovery results before re-querying SDKs
-/// Discovery can still be triggered manually via the UI refresh button.
-const CACHE_TTL: Duration = Duration::from_secs(60);
+/// Held across every discovery: most vendor SDKs (ZWO, QHY, ...) crash when
+/// enumerated from two threads at once.
+static DISCOVERY_MUTEX: Mutex<()> = Mutex::const_new(());
 
 const SERIAL_SCAN_GAP: Duration = Duration::from_millis(200);
 
@@ -159,10 +130,8 @@ pub fn serial_port_of_id(device_id: &str) -> Option<String> {
     family.port_of(address).map(str::to_string)
 }
 
-/// The native devices found within `scope`. A result is reused for
-/// [`CACHE_TTL`] by a discovery of the same scope.
-///
-/// Discoveries run one at a time: most vendor SDKs are not thread-safe.
+/// The native devices found within `scope`. Discoveries run one at a time:
+/// most vendor SDKs are not thread-safe.
 pub async fn discover_native_devices(
     scope: &DiscoveryScope,
 ) -> Result<Vec<NativeDeviceInfo>, DriverError> {
@@ -171,21 +140,7 @@ pub async fn discover_native_devices(
     // process with `undefined symbol: libusb_init` on first use. Idempotent.
     crate::vendor::sdk_loader::ensure_libusb_global();
 
-    let _guard = get_discovery_mutex().lock().await;
-
-    {
-        let cache = get_discovery_cache().lock().await;
-        if let Some(ref cached) = *cache {
-            if cached.scope == *scope && cached.timestamp.elapsed() < CACHE_TTL {
-                tracing::debug!(
-                    "Using cached discovery results ({} devices, {:.1}s old)",
-                    cached.devices.len(),
-                    cached.timestamp.elapsed().as_secs_f32()
-                );
-                return Ok(cached.devices.clone());
-            }
-        }
-    }
+    let _guard = DISCOVERY_MUTEX.lock().await;
 
     tracing::debug!("Starting native device discovery sequence...");
     let devices = discover_families(FAMILIES, scope).await;
@@ -195,13 +150,6 @@ pub async fn discover_native_devices(
         scope.describe(),
         devices.len()
     );
-
-    let mut cache = get_discovery_cache().lock().await;
-    *cache = Some(DiscoveryCache {
-        scope: scope.clone(),
-        devices: devices.clone(),
-        timestamp: Instant::now(),
-    });
 
     Ok(devices)
 }
@@ -314,14 +262,6 @@ async fn discover_families(
         }
     }
     devices
-}
-
-/// Invalidate the discovery cache, forcing the next discovery call to re-query all SDKs
-pub async fn invalidate_discovery_cache() {
-    let _guard = get_discovery_mutex().lock().await;
-    let mut cache = get_discovery_cache().lock().await;
-    *cache = None;
-    tracing::debug!("Discovery cache invalidated");
 }
 
 #[cfg(test)]

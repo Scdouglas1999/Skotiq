@@ -27,7 +27,6 @@ use crate::device::DriverType;
 use crate::error::SkotiqError;
 use serde::{Deserialize, Serialize};
 
-pub mod cache;
 #[cfg(test)]
 mod fixture_tests;
 #[cfg(test)]

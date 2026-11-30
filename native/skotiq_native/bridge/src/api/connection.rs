@@ -1,7 +1,6 @@
 use crate::api::discovery::api_discover_devices;
 use crate::device::{DeviceInfo, DeviceKind, DriverType};
-use crate::device_id::cache::parse_device_id_cached;
-use crate::device_id::ConnectionInfo;
+use crate::device_id::{ConnectionInfo, ParsedDeviceId};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
@@ -9,7 +8,7 @@ use crate::error::SkotiqError;
 /// This avoids opening/closing hardware (e.g. ZWO EFW) which can interfere with
 /// subsequent position reads.
 pub(crate) fn device_info_from_id(device_id: &str, device_type: DeviceKind) -> Option<DeviceInfo> {
-    let parsed = parse_device_id_cached(device_id).ok()?;
+    let parsed = ParsedDeviceId::parse(device_id).ok()?;
     match parsed.connection_info {
         ConnectionInfo::Native {
             vendor,

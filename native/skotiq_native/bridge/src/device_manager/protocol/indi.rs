@@ -8,15 +8,32 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
 
+/// Whether Skotiq drives INDI devices of `kind`. It guides through the
+/// built-in guider or PHD2, so a device that is only a guide port (an ST4
+/// box) is not offered.
+fn drives(kind: DeviceKind) -> bool {
+    kind != DeviceKind::Guider
+}
+
 /// How every INDI discovery path lists a device: id, names and the kind the
-/// INDI crate's classifier gave it.
+/// INDI crate's classifier gave it; `None` for a kind Skotiq does not drive.
 pub(crate) fn indi_device_info(
     host: &str,
     port: u16,
     device: skotiq_indi::IndiDeviceInfo,
     serial_number: Option<String>,
-) -> DeviceInfo {
-    DeviceInfo {
+) -> Option<DeviceInfo> {
+    if !drives(device.kind) {
+        tracing::debug!(
+            "Not listing INDI device '{}' on {}:{}: Skotiq does not drive an INDI {:?}",
+            device.name,
+            host,
+            port,
+            device.kind
+        );
+        return None;
+    }
+    Some(DeviceInfo {
         id: format!("indi:{}:{}:{}", host, port, device.name),
         name: device.name.clone(),
         device_type: device.kind,
@@ -26,10 +43,10 @@ pub(crate) fn indi_device_info(
         unique_id: serial_number.clone(),
         serial_number,
         display_name: device.name,
-    }
+    })
 }
 
-/// The handle for an INDI device, `None` for the device types that have none.
+/// The handle for an INDI device of a kind Skotiq [`drives`].
 fn handle(
     info: &DeviceInfo,
     client: Arc<RwLock<skotiq_indi::IndiClient>>,
@@ -74,13 +91,13 @@ fn handle(
         DeviceKind::CoverCalibrator => {
             DeviceHandle::CoverCalibrator(Arc::new(IndiCoverCalibrator::new(client, device_name)))
         }
-        _ => return None,
+        DeviceKind::Guider => return None,
     })
 }
 
 impl DeviceManager {
     pub(crate) fn parse_indi_device_id(device_id: &str) -> Result<(String, u16, String), String> {
-        let parsed = crate::device_id::cache::parse_device_id_cached(device_id)
+        let parsed = crate::device_id::ParsedDeviceId::parse(device_id)
             .map_err(|e| format!("Invalid INDI device ID format: {}", e))?;
         match parsed.connection_info {
             crate::device_id::ConnectionInfo::Indi {
@@ -158,7 +175,7 @@ impl DeviceManager {
         Ok(client)
     }
 
-    /// Discover INDI devices at a specific address
+    /// Every device the INDI server at `host:port` lists.
     pub async fn discover_indi_devices(
         &self,
         host: &str,
@@ -172,7 +189,7 @@ impl DeviceManager {
         let devices = skotiq_indi::list_devices(&*client.read().await).await;
         Ok(devices
             .into_iter()
-            .map(|device| indi_device_info(host, port, device, None))
+            .filter_map(|device| indi_device_info(host, port, device, None))
             .collect())
     }
 
@@ -185,9 +202,9 @@ impl DeviceManager {
             let client = client.read().await;
             let devices = skotiq_indi::list_devices(&client).await;
             all_devices.extend(
-                devices
-                    .into_iter()
-                    .map(|device| indi_device_info(client.host(), client.port(), device, None)),
+                devices.into_iter().filter_map(|device| {
+                    indi_device_info(client.host(), client.port(), device, None)
+                }),
             );
         }
         all_devices

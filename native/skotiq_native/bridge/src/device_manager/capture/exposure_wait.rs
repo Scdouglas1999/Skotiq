@@ -40,23 +40,48 @@ pub(crate) fn exposure_completion_timeout(duration_secs: f64) -> std::time::Dura
     std::time::Duration::from_secs_f64(duration_secs.max(0.0)) + EXPOSURE_COMPLETION_MARGIN
 }
 
-/// [acquisition_generation] is the abort generation read when this acquisition
-/// started. Once it moves the operator has aborted, and this returns
-/// immediately: a driver that answers "not complete" for an exposure it has
-/// already been told to stop would otherwise keep this loop publishing
-/// `ExposureProgress` until the duration+margin deadline, so the preview went
-/// on counting down a frame that was never going to arrive.
-pub(crate) async fn wait_for_camera_exposure_complete<F, Fut>(
+/// How [`watch_exposure`] follows an exposure.
+pub(crate) enum Watch<'a> {
+    /// A frame for the run, a preview, autofocus or a solve. Polls back off
+    /// to the end of the exposure and progress is published. Once the abort
+    /// generation moves away from `acquisition_generation` (read when the
+    /// acquisition started) the operator has aborted and the watch ends at
+    /// once: a driver that answers "not complete" for an exposure it was
+    /// told to stop would otherwise keep the preview counting down a frame
+    /// that never arrives.
+    Imaging {
+        app_state: &'a SharedAppState,
+        acquisition_generation: u64,
+    },
+    /// A built-in guider frame: polled every 100 ms, nothing published.
+    Guiding,
+}
+
+const GUIDE_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// Why [`watch_exposure`] ended without the exposure completing.
+#[derive(Debug)]
+pub(crate) enum WatchEnd<E> {
+    /// `timeout_after` passed.
+    Deadline,
+    /// A status poll did not return before `timeout_after`.
+    PollStalled,
+    /// A status poll failed.
+    Poll(E),
+}
+
+/// Poll `is_complete` until the exposure of `duration_secs` on `camera_id`
+/// is done, it was aborted (imaging), or `timeout_after` passes.
+pub(crate) async fn watch_exposure<F, Fut, E>(
     camera_id: &str,
     duration_secs: f64,
     timeout_after: std::time::Duration,
-    acquisition_generation: u64,
-    app_state: &SharedAppState,
+    watch: Watch<'_>,
     mut is_complete: F,
-) -> DeviceResult<()>
+) -> Result<(), WatchEnd<E>>
 where
     F: FnMut() -> Fut,
-    Fut: std::future::Future<Output = DeviceResult<bool>>,
+    Fut: std::future::Future<Output = Result<bool, E>>,
 {
     let start_time = std::time::Instant::now();
     let exposure = std::time::Duration::from_secs_f64(duration_secs.max(0.0));
@@ -64,43 +89,37 @@ where
     let mut poller: AdaptivePoller<bool> = AdaptivePoller::exposure();
 
     loop {
-        if exposure_abort_generation(camera_id).await != acquisition_generation {
-            return Ok(());
+        if let Watch::Imaging {
+            acquisition_generation,
+            ..
+        } = watch
+        {
+            if exposure_abort_generation(camera_id).await != acquisition_generation {
+                return Ok(());
+            }
         }
         let elapsed_now = start_time.elapsed();
         if elapsed_now >= timeout_after {
-            return Err(DeviceError::Timeout(format!(
-                "Exposure on {} did not complete within {:.1}s timeout ({:.1}s requested exposure plus safety margin)",
-                camera_id,
-                timeout_after.as_secs_f64(),
-                duration_secs
-            )));
+            return Err(WatchEnd::Deadline);
         }
         let remaining = timeout_after - elapsed_now;
 
-        // Bound each status poll by the remaining deadline. Without this the
-        // deadline check above is only reached BETWEEN polls, so a status call
-        // that itself stalls (USB hiccup, or contention on a shared vendor SDK
-        // mutex held by a slow/wedged download) would never return control to
-        // the check and the advertised timeout could never fire. With the
-        // per-poll bound the overall deadline stays authoritative.
-        match tokio::time::timeout(remaining, is_complete()).await {
-            Ok(Ok(true)) => return Ok(()),
-            Ok(Ok(false)) => {}
-            Ok(Err(error @ (DeviceError::Failed(_) | DeviceError::SessionLost(_)))) => {
-                return Err(error.context("Failed to check exposure status"))
-            }
-            Ok(Err(other)) => return Err(other),
-            Err(_) => {
-                return Err(DeviceError::Timeout(format!(
-                    "Exposure status poll on {} did not return within the {:.1}s deadline ({:.1}s requested exposure plus safety margin)",
-                    camera_id,
-                    timeout_after.as_secs_f64(),
-                    duration_secs
-                )));
-            }
+        // Each poll is bounded by the remaining deadline: a status call that
+        // stalls (a USB hiccup, a shared vendor SDK mutex held by a wedged
+        // download) would otherwise never return to the check.
+        let polled = tokio::time::timeout(remaining, is_complete())
+            .await
+            .map_err(|_| WatchEnd::PollStalled)?;
+        match polled {
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(error) => return Err(WatchEnd::Poll(error)),
         }
 
+        let Watch::Imaging { app_state, .. } = watch else {
+            tokio::time::sleep(GUIDE_POLL_INTERVAL).await;
+            continue;
+        };
         let elapsed = start_time.elapsed();
         let progress = if duration_secs > 0.0 {
             (elapsed.as_secs_f64() / duration_secs).min(1.0)
@@ -117,12 +136,10 @@ where
             EventSeverity::Info,
         );
 
-        // Reaching this point means the current poll observed "not complete";
-        // a completed exposure returns immediately above. The backoff never
-        // sleeps past the end of the exposure: the poll lands when the shutter
-        // closes, and from there the readout is polled from the base interval
-        // again, so a frame is fetched when it is ready rather than up to a
-        // whole backed-off interval later.
+        // The backoff never sleeps past the end of the exposure: the poll
+        // lands when the shutter closes, and from there the readout is polled
+        // from the base interval again, so a frame is fetched when it is
+        // ready rather than up to a whole backed-off interval later.
         let until_exposure_end = exposure.saturating_sub(start_time.elapsed());
         let wait = if until_exposure_end.is_zero() {
             if !reading_out {
@@ -136,6 +153,45 @@ where
         let remaining_timeout = timeout_after.saturating_sub(start_time.elapsed());
         tokio::time::sleep(wait.min(remaining_timeout)).await;
     }
+}
+
+/// [`watch_exposure`] of an imaging frame, its ends in the sequencer's words.
+pub(crate) async fn wait_for_camera_exposure_complete<F, Fut>(
+    camera_id: &str,
+    duration_secs: f64,
+    timeout_after: std::time::Duration,
+    acquisition_generation: u64,
+    app_state: &SharedAppState,
+    is_complete: F,
+) -> DeviceResult<()>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = DeviceResult<bool>>,
+{
+    let watch = Watch::Imaging {
+        app_state,
+        acquisition_generation,
+    };
+    watch_exposure(camera_id, duration_secs, timeout_after, watch, is_complete)
+        .await
+        .map_err(|end| match end {
+            WatchEnd::Deadline => DeviceError::Timeout(format!(
+                "Exposure on {} did not complete within {:.1}s timeout ({:.1}s requested exposure plus safety margin)",
+                camera_id,
+                timeout_after.as_secs_f64(),
+                duration_secs
+            )),
+            WatchEnd::PollStalled => DeviceError::Timeout(format!(
+                "Exposure status poll on {} did not return within the {:.1}s deadline ({:.1}s requested exposure plus safety margin)",
+                camera_id,
+                timeout_after.as_secs_f64(),
+                duration_secs
+            )),
+            WatchEnd::Poll(error @ (DeviceError::Failed(_) | DeviceError::SessionLost(_))) => {
+                error.context("Failed to check exposure status")
+            }
+            WatchEnd::Poll(other) => other,
+        })
 }
 
 /// Own the sensor from configuration through download. A second consumer must
@@ -196,6 +252,31 @@ mod wait_tests {
             seen < duration + 0.25,
             "a {duration} s exposure was collected after {seen:.2} s"
         );
+    }
+}
+
+#[cfg(test)]
+mod guide_watch_tests {
+    use super::*;
+
+    /// A guide camera whose status read never returns (a USB stall, a wedged
+    /// SDK) ends the watch at its deadline, so stopping the guider, which
+    /// joins the loop, does not hang with it.
+    #[tokio::test]
+    async fn a_guide_frame_whose_status_poll_hangs_ends_at_its_deadline() {
+        let watched = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            watch_exposure(
+                "hung-guide-camera",
+                0.0,
+                std::time::Duration::from_millis(300),
+                Watch::Guiding,
+                || std::future::pending::<Result<bool, ()>>(),
+            ),
+        )
+        .await
+        .expect("the watch ends at its deadline");
+        assert!(matches!(watched, Err(WatchEnd::PollStalled)), "{watched:?}");
     }
 }
 
