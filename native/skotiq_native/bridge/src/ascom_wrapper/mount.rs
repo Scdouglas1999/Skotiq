@@ -7,6 +7,7 @@
 
 use crate::ascom_wrapper::com::{Com, MountCom};
 use crate::ascom_wrapper::sta_device::{QueueWait, StaDevice};
+use crate::dispatch::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use skotiq_device::{DeviceDriver, DriverError, GuideDirection, MountDriver, TrackingRate, Vendor};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -94,14 +95,19 @@ impl AscomMountWrapper {
     /// queue; a call then gives up after the write timeout instead of holding
     /// every device lock its caller holds.
     fn over(prog_id: String, device: StaDevice<MountCom>, connected: bool) -> Self {
-        let device = device.waiting_at_most(QueueWait {
-            wait: Timeouts::property_write(),
-            full: format!(
-                "Operation timeout: ASCOM mount {prog_id} is not taking commands: an earlier \
+        let device = device
+            .waiting_at_most(QueueWait {
+                wait: Timeouts::property_write(),
+                full: format!(
+                    "Operation timeout: ASCOM mount {prog_id} is not taking commands: an earlier \
                  driver call has not returned"
-            ),
-            stopped: "Unknown error: ASCOM mount worker thread is not running".to_string(),
-        });
+                ),
+            })
+            .stopped_as(|| {
+                DeviceOpError::Message(
+                    "Unknown error: ASCOM mount worker thread is not running".to_string(),
+                )
+            });
         Self {
             id: prog_id.clone(),
             name: prog_id,

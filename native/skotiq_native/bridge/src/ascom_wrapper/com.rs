@@ -67,3 +67,6 @@ impl ComDispatch for Com {
 
 pub(crate) type MountCom = skotiq_ascom::Mount<Com>;
 pub(crate) type CameraCom = skotiq_ascom::Camera<Com>;
+pub(crate) type FilterWheelCom = skotiq_ascom::FilterWheel<Com>;
+pub(crate) type FocuserCom = skotiq_ascom::Focuser<Com>;
+pub(crate) type RotatorCom = skotiq_ascom::Rotator<Com>;

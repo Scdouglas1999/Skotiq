@@ -20,6 +20,12 @@ pub(crate) struct StaDevice<D> {
     jobs: mpsc::Sender<Job<D>>,
     /// How long a call waits for room in the queue; `None` waits for room.
     queue_wait: Option<QueueWait>,
+    /// What a call is told once the worker has stopped.
+    stopped: Box<dyn Fn() -> DeviceOpError + Send + Sync>,
+}
+
+fn send_error() -> DeviceOpError {
+    DeviceOpError::Message("Send error: channel closed".to_string())
 }
 
 impl<D: 'static> StaDevice<D> {
@@ -63,6 +69,7 @@ impl<D: 'static> StaDevice<D> {
                 kind,
                 jobs,
                 queue_wait: None,
+                stopped: Box::new(send_error),
             },
             description,
         ))
@@ -81,6 +88,7 @@ impl<D: 'static> StaDevice<D> {
             kind,
             jobs,
             queue_wait: None,
+            stopped: Box::new(send_error),
         }
     }
 
@@ -89,6 +97,15 @@ impl<D: 'static> StaDevice<D> {
     /// leaving each caller (and the device locks it holds) waiting for ever.
     pub(crate) fn waiting_at_most(mut self, wait: QueueWait) -> Self {
         self.queue_wait = Some(wait);
+        self
+    }
+
+    /// A call made once the worker has stopped is refused with `stopped`.
+    pub(crate) fn stopped_as(
+        mut self,
+        stopped: impl Fn() -> DeviceOpError + Send + Sync + 'static,
+    ) -> Self {
+        self.stopped = Box::new(stopped);
         self
     }
 
@@ -157,14 +174,10 @@ impl<D: 'static> StaDevice<D> {
 
     async fn send(&self, job: Job<D>) -> Result<(), DeviceOpError> {
         let Some(wait) = &self.queue_wait else {
-            return self
-                .jobs
-                .send(job)
-                .await
-                .map_err(|e| DeviceOpError::Message(format!("Send error: {e}")));
+            return self.jobs.send(job).await.map_err(|_| (self.stopped)());
         };
         match tokio::time::timeout(wait.wait, self.jobs.send(job)).await {
-            Ok(sent) => sent.map_err(|_| DeviceOpError::Message(wait.stopped.clone())),
+            Ok(sent) => sent.map_err(|_| (self.stopped)()),
             Err(_) => Err(DeviceOpError::Timeout {
                 device_id: None,
                 detail: wait.full.clone(),
@@ -174,11 +187,10 @@ impl<D: 'static> StaDevice<D> {
 }
 
 /// A bounded wait for room in a device's queue, and what a caller is told
-/// when the queue stays full or the worker has stopped.
+/// when the queue stays full.
 pub(crate) struct QueueWait {
     pub(crate) wait: Duration,
     pub(crate) full: String,
-    pub(crate) stopped: String,
 }
 
 /// The worker side of one device: runs each queued call against `device`.

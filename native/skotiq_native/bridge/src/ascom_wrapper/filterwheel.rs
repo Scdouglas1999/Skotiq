@@ -1,27 +1,13 @@
-//! An ASCOM filter wheel on the STA worker: one command per `IFilterWheel`
+//! An ASCOM filter wheel on the STA worker: one call per `IFilterWheel`
 //! member. What the members mean is decided in `device_manager::rig::ascom`.
 
-use crate::ascom_wrapper::sta_worker::{register_device, PumpOutcome};
+use crate::ascom_wrapper::com::{Com, FilterWheelCom};
+use crate::ascom_wrapper::sta_device::StaDevice;
 use crate::dispatch::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
-use skotiq_ascom::AscomFilterWheel;
-use std::time::Duration;
-use tokio::sync::{mpsc, oneshot};
-
-type Reply<T> = oneshot::Sender<Result<T, DeviceOpError>>;
-
-enum AscomFilterWheelCommand {
-    Connect(Reply<()>),
-    Disconnect(Reply<()>),
-    Connected(Reply<bool>),
-    Position(Reply<i32>),
-    SetPosition(i32, Reply<()>),
-    Names(Reply<Vec<String>>),
-    FocusOffsets(Reply<Vec<i32>>),
-}
 
 pub struct AscomFilterWheelWrapper {
-    sender: mpsc::Sender<AscomFilterWheelCommand>,
+    device: StaDevice<FilterWheelCom>,
 }
 
 impl std::fmt::Debug for AscomFilterWheelWrapper {
@@ -30,257 +16,185 @@ impl std::fmt::Debug for AscomFilterWheelWrapper {
     }
 }
 
+/// Names is the source of truth for the slot count: a wheel whose Names
+/// fails is unusable, so the connect fails and the caller drops the wrapper
+/// before it is registered.
+fn connect(fw: &mut FilterWheelCom) -> Result<(), DeviceOpError> {
+    fw.connect()?;
+    let names = fw.names().map_err(|e| {
+        let msg = format!("ASCOM FilterWheel `Names` query failed after connect: {e}");
+        tracing::error!("{}", msg);
+        if let Err(d) = fw.disconnect() {
+            tracing::warn!(
+                "ASCOM FilterWheel disconnect after Names failure failed: {}",
+                d
+            );
+        }
+        DeviceOpError::caused_by(None, msg, e)
+    })?;
+    tracing::info!(
+        "ASCOM FilterWheel connected with {} filters: {:?}",
+        names.len(),
+        names
+    );
+    // The driver settles before the first position read, which is only
+    // logged.
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    match fw.position() {
+        Ok(pos) => tracing::info!("[ASCOM FW] Post-connect initial position read: {}", pos),
+        Err(e) => tracing::warn!("[ASCOM FW] Post-connect position read failed: {}", e),
+    }
+    Ok(())
+}
+
 impl AscomFilterWheelWrapper {
     pub fn new(prog_id: String) -> Result<Self, String> {
-        let (tx, mut rx) = mpsc::channel(32);
-
-        // Build the COM object and its command pump on the shared STA apartment.
-        // A construction failure is propagated out of `register_device` so the
-        // caller drops the wrapper.
-        register_device(move || {
-            let mut fw = match AscomFilterWheel::new(&prog_id) {
-                Ok(f) => f,
-                Err(e) => {
-                    return Err(format!("Failed to create ASCOM filter wheel: {}", e));
+        let (device, ()) = StaDevice::open(
+            "FilterWheel",
+            move || {
+                let fw = Com::open(&prog_id)
+                    .map(FilterWheelCom::over)
+                    .map_err(|e| format!("Failed to create ASCOM filter wheel: {e}"))?;
+                tracing::info!("ASCOM FilterWheel COM object created for: {}", prog_id);
+                Ok(fw)
+            },
+            |_| (),
+            |fw| {
+                if let Err(e) = fw.disconnect() {
+                    tracing::warn!(
+                        "ASCOM filter wheel STA-worker shutdown disconnect failed: {}",
+                        e
+                    );
                 }
-            };
-            tracing::info!("ASCOM FilterWheel COM object created for: {}", prog_id);
-
-            Ok(Box::new(move || {
-                use tokio::sync::mpsc::error::TryRecvError;
-                let cmd = match rx.try_recv() {
-                    Ok(cmd) => cmd,
-                    Err(TryRecvError::Empty) => return PumpOutcome::Idle,
-                    Err(TryRecvError::Disconnected) => {
-                        // Why: COM teardown ordering — issue the final disconnect
-                        // on the STA worker thread that owns the apartment. The
-                        // typed `AscomFilterWheel` (and its IDispatch) is then
-                        // released when this closure is dropped, still on this
-                        // thread. The apartment persists for the process
-                        // lifetime, so COM is NOT uninitialized here.
-                        if let Err(e) = fw.disconnect() {
-                            tracing::warn!(
-                                "ASCOM filter wheel STA-worker shutdown disconnect failed: {}",
-                                e
-                            );
-                        }
-                        return PumpOutcome::Finished;
-                    }
-                };
-                fn answer<T>(reply: Reply<T>, result: skotiq_ascom::AscomResult<T>) {
-                    let _ = reply.send(result.map_err(DeviceOpError::from));
-                }
-                match cmd {
-                    AscomFilterWheelCommand::Connect(reply) => {
-                        let result = fw.connect().map_err(DeviceOpError::from).and_then(|()| {
-                            // Why: Names is the source of truth for the slot
-                            // count. A wheel whose Names throws is unusable, so
-                            // the connect fails and the caller drops the wrapper
-                            // before it is registered.
-                            let names = fw.names().map_err(|e| {
-                                let msg = format!(
-                                    "ASCOM FilterWheel `Names` query failed after connect: {}",
-                                    e
-                                );
-                                tracing::error!("{}", msg);
-                                if let Err(d) = fw.disconnect() {
-                                    tracing::warn!(
-                                        "ASCOM FilterWheel disconnect after Names failure failed: {}",
-                                        d
-                                    );
-                                }
-                                DeviceOpError::caused_by(None, msg, e)
-                            })?;
-                            tracing::info!(
-                                "ASCOM FilterWheel connected with {} filters: {:?}",
-                                names.len(),
-                                names
-                            );
-
-                            // Give the ASCOM driver a moment to settle, then
-                            // read initial position for diagnostic logging.
-                            std::thread::sleep(std::time::Duration::from_millis(500));
-                            match fw.position() {
-                                Ok(pos) => tracing::info!(
-                                    "[ASCOM FW] Post-connect initial position read: {}",
-                                    pos
-                                ),
-                                Err(e) => tracing::warn!(
-                                    "[ASCOM FW] Post-connect position read failed: {}",
-                                    e
-                                ),
-                            }
-                            Ok(())
-                        });
-                        let _ = reply.send(result);
-                    }
-                    AscomFilterWheelCommand::Disconnect(reply) => answer(reply, fw.disconnect()),
-                    AscomFilterWheelCommand::Connected(reply) => answer(reply, fw.is_connected()),
-                    AscomFilterWheelCommand::Position(reply) => {
-                        let result = fw.position();
-                        if let Err(e) = &result {
-                            tracing::error!("[ASCOM FW] GetPosition failed: {}", e);
-                        }
-                        answer(reply, result)
-                    }
-                    AscomFilterWheelCommand::SetPosition(slot, reply) => {
-                        answer(reply, fw.set_position(slot))
-                    }
-                    AscomFilterWheelCommand::Names(reply) => {
-                        let result = fw.names();
-                        if let Err(e) = &result {
-                            tracing::error!("ASCOM FilterWheel GetNames failed: {}", e);
-                        }
-                        answer(reply, result)
-                    }
-                    AscomFilterWheelCommand::FocusOffsets(reply) => {
-                        answer(reply, fw.focus_offsets())
-                    }
-                }
-                PumpOutcome::DidWork
-            })
-                as crate::ascom_wrapper::sta_worker::DevicePump)
-        })?;
-
-        Ok(Self { sender: tx })
+            },
+        )?;
+        Ok(Self::over(device))
     }
 
-    async fn ask<T>(
-        &self,
-        command: impl FnOnce(Reply<T>) -> AscomFilterWheelCommand,
-        timeout: Duration,
-        operation: &str,
-    ) -> Result<T, DeviceOpError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender.send(command(tx)).await.map_err(|_| {
-            DeviceOpError::not_connected(None, "ASCOM filter wheel worker has stopped")
-        })?;
-        super::recv_with_timeout("FilterWheel", rx, timeout, operation).await
+    fn over(device: StaDevice<FilterWheelCom>) -> Self {
+        Self {
+            device: device.stopped_as(|| {
+                DeviceOpError::not_connected(None, "ASCOM filter wheel worker has stopped")
+            }),
+        }
     }
 
     pub async fn connect(&self) -> Result<(), DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::Connect,
-            Timeouts::connection(),
-            "connect",
-        )
-        .await
+        self.device
+            .run_as("connect", Timeouts::connection(), connect)
+            .await
     }
 
     pub async fn disconnect(&self) -> Result<(), DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::Disconnect,
-            Timeouts::connection(),
-            "disconnect",
-        )
-        .await
+        self.device
+            .run("disconnect", Timeouts::connection(), |fw| fw.disconnect())
+            .await
     }
 
     pub async fn connected(&self) -> Result<bool, DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::Connected,
-            Timeouts::property_read(),
-            "connected",
-        )
-        .await
+        self.device
+            .run("connected", Timeouts::property_read(), |fw| {
+                fw.is_connected()
+            })
+            .await
     }
 
     pub async fn position(&self) -> Result<i32, DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::Position,
-            Timeouts::property_read(),
-            "get_position",
-        )
-        .await
+        self.device
+            .run("get_position", Timeouts::property_read(), |fw| {
+                let result = fw.position();
+                if let Err(e) = &result {
+                    tracing::error!("[ASCOM FW] GetPosition failed: {}", e);
+                }
+                result
+            })
+            .await
     }
 
     /// `Position` set. An IFilterWheelV2 driver may return only once the
     /// wheel is there.
     pub async fn set_position(&self, slot: i32) -> Result<(), DeviceOpError> {
-        self.ask(
-            |reply| AscomFilterWheelCommand::SetPosition(slot, reply),
-            Timeouts::filter_wheel(),
-            "move_to_position",
-        )
-        .await
+        self.device
+            .run("move_to_position", Timeouts::filter_wheel(), move |fw| {
+                fw.set_position(slot)
+            })
+            .await
     }
 
     pub async fn names(&self) -> Result<Vec<String>, DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::Names,
-            Timeouts::property_read(),
-            "get_filter_names",
-        )
-        .await
+        self.device
+            .run("get_filter_names", Timeouts::property_read(), |fw| {
+                let result = fw.names();
+                if let Err(e) = &result {
+                    tracing::error!("ASCOM FilterWheel GetNames failed: {}", e);
+                }
+                result
+            })
+            .await
     }
 
     pub async fn focus_offsets(&self) -> Result<Vec<i32>, DeviceOpError> {
-        self.ask(
-            AscomFilterWheelCommand::FocusOffsets,
-            Timeouts::property_read(),
-            "get_focus_offsets",
-        )
-        .await
+        self.device
+            .run("get_focus_offsets", Timeouts::property_read(), |fw| {
+                fw.focus_offsets()
+            })
+            .await
     }
 }
 
-//
-// Why: `new()` spawns a real STA thread that requires Windows COM to load the
-// ASCOM driver. The tests below build a wrapper struct directly with a mock
-// worker thread that intercepts `AscomFilterWheelCommand` messages, so we can
-// exercise the public API without any COM dependency.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::thread;
+    use crate::ascom_wrapper::fake_com::{not_implemented, refused, Answer, Call, Scripted};
+    use skotiq_ascom::com::{ComValue, Dispatch};
+    use std::sync::{Arc, Mutex};
 
-    fn build_test_wrapper<F>(handler: F) -> AscomFilterWheelWrapper
-    where
-        F: FnMut(AscomFilterWheelCommand) -> bool + Send + 'static,
-    {
-        let (tx, mut rx) = mpsc::channel(8);
-        let _handle = thread::spawn(move || {
-            let mut handler = handler;
-            while let Some(cmd) = crate::ascom_wrapper::pump_blocking_recv(&mut rx) {
-                if handler(cmd) {
-                    break;
-                }
-            }
-        });
-        AscomFilterWheelWrapper { sender: tx }
+    fn wheel(
+        script: impl FnMut(&Call<'_>) -> Answer + Send + 'static,
+    ) -> (AscomFilterWheelWrapper, Arc<Mutex<Vec<String>>>) {
+        let seen: Arc<Mutex<Vec<String>>> = Default::default();
+        let log = Arc::clone(&seen);
+        let device = StaDevice::on_test_thread(
+            "FilterWheel",
+            move || {
+                FilterWheelCom::over(Scripted::com(script, move |line| {
+                    log.lock().expect("lock seen").push(line)
+                }))
+            },
+            |_| {},
+        );
+        (AscomFilterWheelWrapper::over(device), seen)
     }
 
-    /// When the worker reports a `Names` failure during connect, `connect()`
-    /// fails with it; the bridge dispatch then drops the wrapper, so the
-    /// device is never registered.
+    /// A wheel whose `Names` fails after connect fails the connect and is
+    /// released; the bridge dispatch then drops the wrapper, so the device
+    /// is never registered.
     #[tokio::test]
-    async fn test_connect_propagates_names_failure() {
-        let wrapper = build_test_wrapper(move |cmd| {
-            if let AscomFilterWheelCommand::Connect(reply) = cmd {
-                let _ = reply.send(Err(DeviceOpError::hardware(
-                    None,
-                    "ASCOM FilterWheel `Names` query failed after connect: COM error 0x80004005",
-                )));
-                return true;
-            }
-            false
+    async fn a_wheel_without_names_fails_the_connect() {
+        let (wrapper, seen) = wheel(|call| match call.member {
+            "Names" => Err(refused(call, "COM error 0x80004005")),
+            other => Err(not_implemented(other)),
         });
-
         let error = wrapper
             .connect()
             .await
             .expect_err("Names failure must propagate");
         assert!(error.to_string().contains("Names"), "{error}");
+        assert_eq!(
+            seen.lock().expect("lock seen").as_slice(),
+            ["connection.connect", "get Names", "connection.disconnect"]
+        );
     }
 
     #[tokio::test]
     async fn focus_offsets_are_read_from_the_driver() {
-        let wrapper = build_test_wrapper(move |cmd| {
-            if let AscomFilterWheelCommand::FocusOffsets(reply) = cmd {
-                let _ = reply.send(Ok(vec![0, 120, 240]));
-                return true;
-            }
-            false
+        let (wrapper, _) = wheel(|call| match (call.dispatch, call.member) {
+            (Dispatch::Get, "FocusOffsets") => Ok(ComValue::I4Array {
+                data: vec![0, 120, 240],
+                dim1: 3,
+                dim2: 1,
+            }),
+            (_, other) => Err(not_implemented(other)),
         });
         assert_eq!(wrapper.focus_offsets().await.unwrap(), vec![0, 120, 240]);
     }
