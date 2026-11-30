@@ -1960,7 +1960,7 @@ async fn dome_cover_and_rotator_readings() {
     );
     definitions.push(connection_def("DBare"));
 
-    let covers: [(&str, &str, &str, Vec<(&str, bool)>); 13] = [
+    let covers = [
         (
             "KCapClosed",
             "CAP_PARK",
