@@ -76,6 +76,13 @@ mod onstep_status_tests {
     }
 
     #[test]
+    fn a_home_slew_on_the_sensors_is_slewing() {
+        let (_, slewing, _, homed, _) = parse_onstep_status_fields("NphET000#");
+        assert!(slewing, "h is slewing home, though N is set");
+        assert!(!homed);
+    }
+
+    #[test]
     fn gem_mount_type_e_is_not_pier_east() {
         let (_, _, _, _, pier) = parse_onstep_status_fields("NPE");
         assert_eq!(

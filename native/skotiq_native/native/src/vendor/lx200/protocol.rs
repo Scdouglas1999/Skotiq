@@ -223,8 +223,9 @@ pub(crate) fn parse_onstep_status_fields(status: &str) -> (bool, bool, bool, boo
 
     // Source `Command.ino`: leading `n` is the not-tracking indicator.
     // During a normal goto, OnStep can omit both `n` and `N`, so the mount is
-    // both tracking and slewing.
-    let is_slewing = !has_no_goto;
+    // both tracking and slewing. A home found on the sensors keeps `N` and
+    // flags `h`, "Slewing [h]ome" (OnStepX Status.command.cpp).
+    let is_slewing = !has_no_goto || s.contains('h');
     let is_tracking = !has_not_tracking;
 
     // Park letter is always the third prefix slot when firmware follows the spec.

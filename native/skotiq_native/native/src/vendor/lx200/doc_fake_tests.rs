@@ -872,10 +872,8 @@ async fn onstep_home_drives_there() {
 }
 
 /// OnStepX reports a sensor-driven home with `h` ("Slewing [h]ome") while
-/// `N` (no goto) stays set (Status.command.cpp). The driver reads only `N`,
-/// so a homing mount reads as still. Affects the NYX-101: rig-night item.
+/// `N` (no goto) stays set (Status.command.cpp).
 #[tokio::test]
-#[ignore = "OnStep `h` (slewing home) is not read as slewing; NYX rig-night item"]
 async fn an_onstep_homing_on_its_sensors_reads_as_slewing() {
     let (mut mount, _) = connect(Fw::OnStep, |_| {}).await;
     mount.find_home().await.unwrap();
