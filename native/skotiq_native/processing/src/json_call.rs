@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn each_failure_keeps_the_words_entry_points_answered_with() {
-        let bad = json_call::<u32, u32>("stitch", "\"x\"", |n| Ok(n)).unwrap_err();
+        let bad = json_call::<u32, u32>("stitch", "\"x\"", Ok).unwrap_err();
         assert!(matches!(&bad, JsonCallError::Args(_)));
         assert!(
             bad.to_string().starts_with("invalid stitch args: "),
