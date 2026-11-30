@@ -1,8 +1,4 @@
-//! Native (vendor SDK) driver dispatch helpers.
-//!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! provide native-SDK-only connect logic. Invoked from the dispatcher methods
-//! in `crate::device_manager`.
+//! The vendor SDK connect path.
 
 use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::handle::DeviceHandle;
@@ -38,6 +34,10 @@ impl DeviceManager {
                     tracing::warn!("{}", message);
                     message
                 })?;
+            self.handles.insert(
+                &info.id,
+                DeviceHandle::Guider(crate::guider::Guider::Builtin),
+            );
             tracing::info!("Connected to built-in multi-star guider");
             return Ok(());
         }
@@ -236,30 +236,6 @@ impl DeviceManager {
             }
         }
         Ok(())
-    }
-
-    /// Native driver liveness probe for the heartbeat loop.
-    ///
-    /// Uses a lightweight SDK read per device class instead of the in-process
-    /// `connected` flag, which can stay true after USB unplug.
-    pub(crate) async fn perform_native_health_check(
-        &self,
-        device_id: &str,
-        device_type: &DeviceKind,
-    ) -> Result<bool, String> {
-        if device_id == crate::builtin_guider::control::device_id() {
-            let connected = crate::builtin_guider::control::is_connected().await;
-            return Ok(connected);
-        }
-
-        let devices = self.native_devices.read().await;
-        let device = devices.get(device_id).ok_or_else(|| {
-            format!(
-                "Native device {} (type {:?}) not registered in device manager",
-                device_id, device_type
-            )
-        })?;
-        Ok(device.is_connected())
     }
 }
 

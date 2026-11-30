@@ -7,8 +7,8 @@ use crate::ascom_wrapper::fake_com::{telescope, Answer, Call};
 use crate::ascom_wrapper::mount::test_support::scripted_mount_wrapper;
 use crate::device::{mount_status_field, DriverType, FieldAvailability};
 use crate::device_capabilities::types::DeviceCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::tests::mount_home::register_mount;
-use crate::dispatch::error::DeviceOpError;
 use skotiq_ascom::com::{ComValue, Dispatch};
 use std::sync::Mutex as StdMutex;
 

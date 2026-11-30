@@ -162,6 +162,36 @@ async fn a_phd2_that_restarts_is_connected_again() {
     assert!(listed, "PHD2 is listed as the connected guider again");
 }
 
+/// `disconnect_device` on PHD2 closes its socket and forgets its handle, as
+/// the guider panel's disconnect does.
+#[tokio::test]
+async fn disconnecting_phd2_as_a_device_closes_its_socket() {
+    let _slot = sim_singleton_test_lock().lock().await;
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = serve_until_closed(listener, Arc::new(AtomicBool::new(false)));
+    connect(Some("127.0.0.1".into()), Some(port)).await.unwrap();
+    let manager = get_device_manager();
+    let probed = match manager.handles.get(DEVICE_ID) {
+        Some(handle) => handle.heartbeat(DEVICE_ID).await,
+        None => Ok(false),
+    };
+
+    let released = manager.disconnect_device(DEVICE_ID).await;
+    let socket_open = is_connected().await;
+    let listed = manager
+        .is_device_connected(DeviceKind::Guider, DEVICE_ID)
+        .await;
+    let handle_left = manager.handles.get(DEVICE_ID).is_some();
+    server.join().unwrap();
+
+    assert!(matches!(probed, Ok(true)), "{probed:?}");
+    assert!(released.is_ok(), "{released:?}");
+    assert!(!socket_open, "the PHD2 client is closed");
+    assert!(!listed);
+    assert!(!handle_left);
+}
+
 /// A deliberate disconnect stays disconnected: nothing reconnects it.
 #[tokio::test]
 async fn a_phd2_the_user_disconnected_is_not_connected_again() {

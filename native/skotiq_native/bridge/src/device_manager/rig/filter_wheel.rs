@@ -4,10 +4,10 @@
 
 use super::{closed, RigDriver, Slot};
 use crate::device_capabilities::types::FilterWheelCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 use skotiq_device::{DriverError, FilterWheelDriver};

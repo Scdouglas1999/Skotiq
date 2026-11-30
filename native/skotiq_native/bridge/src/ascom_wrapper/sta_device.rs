@@ -7,7 +7,7 @@
 //! naming the member, its timeout and the call.
 
 use crate::ascom_wrapper::sta_worker::{register_device, DevicePump, PumpOutcome};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use skotiq_ascom::AscomResult;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};

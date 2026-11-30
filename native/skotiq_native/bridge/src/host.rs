@@ -127,11 +127,13 @@ pub(crate) fn settings() -> Result<&'static SettingsStore, String> {
         .ok_or_else(|| "Settings storage not initialized".to_string())
 }
 
-/// Hand the processing crate the bridge's callbacks: pass reports onto the
-/// event bus, and Darkroom's lookup of an in-memory live stack.
+/// Hand the lower layers the bridge's callbacks: pass reports onto the
+/// event bus, Darkroom's lookup of an in-memory live stack, and the run
+/// side's answer to the mount motion guard.
 pub(crate) fn install_hooks() {
     crate::api::post_session::publish_pass_reports();
     crate::api::live_stacking::register_darkroom_live_stack_resolver();
+    crate::mount_recovery::attach();
 }
 
 #[cfg(test)]
@@ -145,6 +147,13 @@ mod tests {
             log_directory: format!("{root}/logs"),
             profile_directory: format!("{root}/profile"),
         }
+    }
+
+    /// A mount fault found after start has the run side to answer it.
+    #[test]
+    fn the_host_hooks_attach_the_answer_to_the_motion_guard() {
+        install_hooks();
+        assert!(crate::device_manager::motion_guard::is_attached());
     }
 
     #[test]

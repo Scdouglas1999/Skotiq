@@ -1,4 +1,4 @@
-use super::{sequencer_error, UnifiedDeviceOps};
+use super::{at, sequencer_error, UnifiedDeviceOps};
 use crate::device_manager::get_device_manager;
 use async_trait::async_trait;
 use skotiq_device::match_filter_slot;
@@ -7,6 +7,7 @@ use skotiq_sequencer::{DeviceResult, FilterWheelOps};
 #[async_trait]
 impl FilterWheelOps for UnifiedDeviceOps {
     async fn filterwheel_set_position(&self, fw_id: &str, position: i32) -> DeviceResult<()> {
+        let fw_id = &at(fw_id);
         // `DeviceManager::filter_wheel_set_position` publishes `FilterChanging`
         // and `FilterChanged`.
         get_device_manager()
@@ -16,6 +17,7 @@ impl FilterWheelOps for UnifiedDeviceOps {
     }
 
     async fn filterwheel_get_position(&self, fw_id: &str) -> DeviceResult<i32> {
+        let fw_id = &at(fw_id);
         get_device_manager()
             .filter_wheel_get_position(fw_id)
             .await
@@ -23,6 +25,7 @@ impl FilterWheelOps for UnifiedDeviceOps {
     }
 
     async fn filterwheel_get_names(&self, fw_id: &str) -> DeviceResult<Vec<String>> {
+        let fw_id = &at(fw_id);
         let (_, names) = get_device_manager()
             .filter_wheel_get_config(fw_id)
             .await
@@ -31,6 +34,7 @@ impl FilterWheelOps for UnifiedDeviceOps {
     }
 
     async fn filterwheel_set_filter_by_name(&self, fw_id: &str, name: &str) -> DeviceResult<i32> {
+        let fw_id = &at(fw_id);
         let names = self.filterwheel_get_names(fw_id).await?;
 
         let index = match_filter_slot(&names, name).into_slot(&names, name)?;

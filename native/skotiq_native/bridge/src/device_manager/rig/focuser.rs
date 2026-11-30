@@ -8,10 +8,10 @@
 
 use super::{RigDriver, Slot};
 use crate::device_capabilities::types::FocuserCapabilities;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::timeout_ops::{focuser_move_timeout, with_device_timeout, Timeouts};
 use async_trait::async_trait;

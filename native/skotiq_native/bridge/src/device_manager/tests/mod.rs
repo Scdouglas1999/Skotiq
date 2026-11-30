@@ -181,14 +181,21 @@ fn build_identity_camera_info() -> DeviceInfo {
     }
 }
 
-async fn install_fake_device(manager: &DeviceManager, id: &str, model: &str, serial: Option<&str>) {
-    manager.native_devices.write().await.insert(
-        id.to_string(),
-        Box::new(FakeIdentityDevice {
-            id: id.to_string(),
-            model: model.to_string(),
-            serial: serial.map(|s| s.to_string()),
-        }),
+/// Holds a vendor device at `id` that names itself `model` (and `serial`),
+/// as a connect would.
+fn hold_fake_device(manager: &DeviceManager, id: &str, model: &str, serial: Option<&str>) {
+    use crate::device_manager::handle::DeviceHandle;
+    use crate::device_manager::rig::filter_wheel::DriverFilterWheel;
+    manager.handles.insert(
+        id,
+        DeviceHandle::FilterWheel(Arc::new(DriverFilterWheel::vendor(
+            id,
+            Box::new(FakeIdentityDevice {
+                id: id.to_string(),
+                model: model.to_string(),
+                serial: serial.map(|s| s.to_string()),
+            }),
+        ))),
     );
 }
 

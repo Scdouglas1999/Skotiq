@@ -1,5 +1,6 @@
 //! Which device plays a role in an operation: one resolver, and each role's
-//! order of the places a device is looked up in.
+//! order of the places a device is looked up in. It reads the run, the
+//! profile and the device registry, so it sits above all three.
 
 use crate::device::DeviceKind;
 use crate::device_manager::DeviceManager;

@@ -1,16 +1,13 @@
 //! Device connection lifecycle: register, connect, disconnect, auto-reconnect.
 //!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! contain the cross-driver lifecycle logic. Driver-specific `connect_*`
-//! helpers continue to live in `crate::dispatch::{ascom,alpaca,indi,native}`
-//! (also split-impl-block) and are invoked from `connect_device_internal`
-//! below.
+//! The lifecycle is the same for every protocol; `connect_device_internal`
+//! calls each protocol's own connect path (`protocol::*`).
 
 use crate::device::{ConnectionState, DeviceInfo, DeviceKind, DriverType};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::identity::{DeviceIdentity, IDENTITY_CONFLICT_MARKER};
 use crate::device_manager::policy::policy;
 use crate::device_manager::{DeviceManager, ManagedDevice};
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -287,8 +284,8 @@ impl DeviceManager {
     /// The normal lifecycle is `register_device` (as `Disconnected`) then
     /// `connect_device`, which dispatches to a driver and flips the state. A
     /// backend that owns its own out-of-band transport — PHD2 talks JSON-RPC
-    /// over its own TCP socket, opened by `guider::phd2::connect`, not by any driver
-    /// in `dispatch/` — has nothing for `connect_device` to dispatch to, so it
+    /// over its own TCP socket, opened by `guider::phd2::connect`, not by any
+    /// protocol connect path — has nothing for `connect_device` to dispatch to, so it
     /// records the already-live connection here instead. A backend that skips
     /// this is invisible to `is_device_connected` /
     /// `get_connected_device_infos`, so the app reports "no guider connected"
@@ -603,11 +600,7 @@ impl DeviceManager {
 
         match &result {
             Ok(_) => {
-                // Before anything else reaches the camera, and before any
-                // wait: a reopened camera's sensor warms from the moment its
-                // cooler stopped.
-                let cooler_restored =
-                    info.device_type == DeviceKind::Camera && self.restore_camera_state(info).await;
+                let cooler_restored = self.before_announcing(info).await;
                 self.restore_commanded_state(info).await;
                 crate::device_capabilities::cache::invalidate_capability_cache_for_device(
                     device_id,
@@ -634,12 +627,7 @@ impl DeviceManager {
                     EventSeverity::Info,
                 );
 
-                // A client that links later learns the gain, offset and
-                // binning from this, not from a poll it may never run.
-                if info.device_type == DeviceKind::Camera {
-                    self.publish_camera_settings(device_id).await;
-                    self.publish_unknown_pixel_size_notice(device_id).await;
-                }
+                self.on_announced(info).await;
 
                 // A reconnected wheel or focuser is read, never set: where it
                 // is now is what it holds.
@@ -649,12 +637,6 @@ impl DeviceManager {
                 // by the backstop poll (`ops::backstop`).
                 if policy(info.device_type).backstop_polled {
                     self.ensure_backstop_poll();
-                }
-
-                // A mount that moves on its own or loses its position is
-                // caught by the motion guard (`motion_guard`).
-                if info.device_type == DeviceKind::Mount {
-                    crate::device_manager::motion_guard::ensure_sampler();
                 }
 
                 // Auto-start heartbeat monitoring for the connected device
@@ -668,16 +650,8 @@ impl DeviceManager {
                     tracing::info!("Auto-started heartbeat for device {}", device_id);
                 }
 
-                // A mount keeps the tracking it had at its last disconnect
-                // (`keep_state`); a camera restores what it held above.
-                if info.device_type == DeviceKind::Mount {
-                    self.keep_mount_tracking(info, held_tracking).await;
-                    self.check_mount_after_connect(info);
-                }
-                // A cooler this connect just switched back on has not settled.
-                if info.device_type == DeviceKind::Camera && !cooler_restored {
-                    self.check_cooler_at_connect(info).await;
-                }
+                self.on_monitored(info, held_tracking, cooler_restored)
+                    .await;
             }
             Err(e) => {
                 self.app_state.publish_equipment_event(
@@ -880,10 +854,6 @@ impl DeviceManager {
             }
         }
 
-        if let Some(device) = self.native_devices.read().await.get(&info.id) {
-            return Self::identity_from_device(&info.id, device.as_ref());
-        }
-
         if info.driver_type == DriverType::Simulator && info.device_type == DeviceKind::Camera {
             return Self::simulated_camera_identity(&info.id).await;
         }
@@ -1017,7 +987,7 @@ impl DeviceManager {
     /// reopen (`device_reopen`) does not, since the device is not lost.
     pub(crate) async fn close_device(&self, device_id: &str, announce: bool) -> Result<(), String> {
         if announce {
-            self.keep_cooler_through_disconnect(device_id).await;
+            self.on_closing(device_id).await;
         }
         // Stop heartbeat monitoring first to prevent false disconnect events
         let _ = self.stop_heartbeat(device_id).await;
@@ -1068,52 +1038,18 @@ impl DeviceManager {
             };
         }
 
-        if device_info.id == crate::builtin_guider::control::device_id() {
-            record_disconnect!(
-                "Built-in guider",
-                crate::builtin_guider::control::disconnect().await
-            );
-        }
-        // PHD2 has its own out-of-band disconnect path (the PHD2
-        // client storage lives outside the per-driver maps below). If a user
-        // disconnects PHD2 via the generic `disconnect_device` route, we have
-        // to mirror the built-in-guider check above so the PHD2 socket is
-        // actually torn down. Without this the PHD2 client was leaked: state
-        // was reset but the TCP connection and event listener kept running,
-        // so a subsequent reconnect attempted to talk through a stale client.
-        if crate::guider::phd2::is_device_id(&device_info.id) {
-            if let Err(e) = crate::guider::phd2::disconnect().await {
-                // Log loudly so a stuck PHD2 client is never hidden, but
-                // continue with the generic cleanup either way: the device is
-                // already being released and a PHD2-side error must not block
-                // disconnecting the rest of the device record.
-                tracing::warn!(
-                    "PHD2 disconnect via generic route failed for {}: {}",
-                    device_info.id,
-                    e
-                );
-            }
-        }
         if let Some(handle) = self.handles.remove(device_id) {
-            let label = format!(
-                "{} {}",
-                device_info.driver_type.label(),
-                device_info.device_type.noun()
-            );
-            record_disconnect!(label, handle.disconnect().await);
+            record_disconnect!(handle.label(&device_info), handle.disconnect().await);
         } else {
             match device_info.driver_type {
-                DriverType::Native => {
-                    let mut native_devices = self.native_devices.write().await;
-                    if let Some(mut device) = native_devices.remove(device_id) {
-                        record_disconnect!("Native device", device.disconnect().await);
-                    }
-                }
-                // Every Alpaca, ASCOM and simulated device is released
-                // through its handle above.
-                DriverType::Alpaca | DriverType::Ascom | DriverType::Simulator => {}
-                // A device type with no handle (a guider) is released on its
-                // server's shared connection.
+                // Every native, Alpaca, ASCOM and simulated device is
+                // released through its handle above.
+                DriverType::Native
+                | DriverType::Alpaca
+                | DriverType::Ascom
+                | DriverType::Simulator => {}
+                // An INDI device type with no handle (a guider) is released
+                // on its server's shared connection.
                 DriverType::Indi => {
                     record_disconnect!("INDI device", self.release_indi_device(device_id).await);
                 }
@@ -1172,6 +1108,7 @@ impl DeviceManager {
         let mut devices = self.devices.write().await;
         devices.remove(device_id);
         drop(devices);
+        self.handles.remove(device_id);
         self.forget_moves_of(device_id);
     }
 }

@@ -14,8 +14,8 @@ use crate::api::polar_alignment::solve::{
 };
 use crate::device::DriverType;
 use crate::device_manager::get_device_manager;
-use crate::device_manager::roles::RigRole;
 use crate::error::SkotiqError;
+use crate::roles::RigRole;
 use crate::solver::{gather_solve_hints_for_camera, SolveHints, SolvePosition};
 use crate::state::get_state;
 use crate::unified_device_ops::create_unified_device_ops;

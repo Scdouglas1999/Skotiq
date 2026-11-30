@@ -1,9 +1,14 @@
-//! What the guard does about a finding, and the operator's ways out.
+//! What the run side does about a finding of the mount motion guard
+//! ([`crate::device_manager::motion_guard`]): stop a mount that dives, hold
+//! the run or stop guiding, tell the operator, and recover the mount's
+//! position on its own; and the operator's ways out.
 
 use std::time::Duration;
 
-use super::{config, now, unix_now, with_registry, FaultRecord, LostRecord};
 use crate::device_manager::motion_guard::detector::{Finding, LostReason, MotionKind};
+use crate::device_manager::motion_guard::{
+    config, now, unix_now, with_registry, FaultRecord, LostRecord, Response,
+};
 use crate::event::equipment::EventSeverity;
 use crate::event::system::SafetyEvent;
 
@@ -53,6 +58,31 @@ fn motion_message(kind: MotionKind, rate: f64, position: &str) -> String {
              caught it reported {position}."
         ),
     }
+}
+
+/// The guard's findings go to this module, and it says whether a run is
+/// active. Attached once at host start, before any mount connects.
+pub(crate) fn attach() {
+    struct RunSide;
+    impl Response for RunSide {
+        fn run_is_active(&self) -> bool {
+            crate::sequence_run::run_is_active()
+        }
+        fn handle_finding(
+            &self,
+            device_id: String,
+            finding: Finding,
+            run_active: bool,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+            handle_finding(device_id, finding, run_active)
+        }
+        fn remind_open_faults(
+            &self,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
+            Box::pin(remind_open_faults())
+        }
+    }
+    crate::device_manager::motion_guard::attach(&RunSide);
 }
 
 /// Act on one finding from the detector.
@@ -543,10 +573,7 @@ pub struct RecoverySolve {
 /// the profile's, or the only connected camera.
 async fn recovery_camera(camera_id: Option<String>) -> Option<String> {
     crate::device_manager::get_device_manager()
-        .rig_device(
-            crate::device_manager::roles::RigRole::RecoveryCamera,
-            camera_id.as_deref(),
-        )
+        .rig_device(crate::roles::RigRole::RecoveryCamera, camera_id.as_deref())
         .await
 }
 
@@ -573,7 +600,7 @@ pub(crate) fn recovery_slot(names: &[String]) -> Option<usize> {
 async fn wheel_to_recovery_filter() {
     let manager = crate::device_manager::get_device_manager();
     let wheel = manager
-        .rig_device(crate::device_manager::roles::RigRole::RecoveryWheel, None)
+        .rig_device(crate::roles::RigRole::RecoveryWheel, None)
         .await;
     let Some(wheel) = wheel else {
         return;
@@ -647,7 +674,7 @@ pub async fn solve_for_recovery(
         .await
         .map_err(|e| format!("The mount did not report its position: {e}"))?;
     let ra_hours = solved.ra_degrees / 15.0;
-    let separation_deg = super::detector::separation_deg(
+    let separation_deg = crate::device_manager::motion_guard::detector::separation_deg(
         (status.right_ascension, status.declination),
         (ra_hours, solved.dec_degrees),
     );
@@ -918,3 +945,6 @@ mod hold_tests {
         assert_eq!(paused, 1, "one fault is one Paused on the wire");
     }
 }
+
+#[cfg(test)]
+mod flow_tests;

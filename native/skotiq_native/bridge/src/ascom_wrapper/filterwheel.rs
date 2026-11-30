@@ -3,7 +3,7 @@
 
 use crate::ascom_wrapper::com::{Com, FilterWheelCom};
 use crate::ascom_wrapper::sta_device::StaDevice;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 
 pub struct AscomFilterWheelWrapper {

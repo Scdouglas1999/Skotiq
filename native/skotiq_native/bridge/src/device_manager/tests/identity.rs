@@ -9,22 +9,16 @@ async fn display_name(manager: &DeviceManager, device_id: &str) -> Option<String
 
 /// A connect must read identity back off the driver and replace the
 /// id-derived placeholder name with it.
-///
-/// Before this, `GET /api/devices/connected` reported `native:zwo:1` as
-/// `"ZWO 1"` on the live rig while discovery for the same id said
-/// `"ZWO ASI178MM"` — the connected-device name was a pure function of the
-/// id string and the driver was never asked.
 #[tokio::test]
 async fn connect_replaces_the_id_derived_name_with_the_drivers_own() {
-    let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let info = build_identity_camera_info();
 
     manager.register_device(info.clone(), false).await;
-    install_fake_device(&manager, &info.id, "ZWO ASI1600MM-Cool", None).await;
+    hold_fake_device(&manager, &info.id, "ZWO ASI1600MM-Cool", None);
 
     manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect("connect should succeed");
 
@@ -33,36 +27,29 @@ async fn connect_replaces_the_id_derived_name_with_the_drivers_own() {
         Some("ZWO ASI1600MM-Cool"),
         "the driver's own name must replace the id-derived placeholder"
     );
-
-    crate::simulator::camera::get_sim_camera()
-        .write()
-        .await
-        .status
-        .connected = false;
 }
 
 /// The headline case: the id survives a replug but the hardware behind it
 /// does not. The connect must fail rather than image the wrong sensor.
 #[tokio::test]
 async fn connect_refuses_an_id_that_re_bound_to_different_hardware() {
-    let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let info = build_identity_camera_info();
 
     manager.register_device(info.clone(), false).await;
 
     // First connect: this id is the 1600, and that is recorded.
-    install_fake_device(&manager, &info.id, "ZWO ASI1600MM-Cool", None).await;
+    hold_fake_device(&manager, &info.id, "ZWO ASI1600MM-Cool", None);
     manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect("first connect should succeed");
 
     // Replug. The SDK re-enumerates and the same id is now the other body.
-    install_fake_device(&manager, &info.id, "ZWO ASI178MM", Some("3520810329000900")).await;
+    hold_fake_device(&manager, &info.id, "ZWO ASI178MM", Some("3520810329000900"));
 
     let err = manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect_err("a swapped camera must not connect")
         .to_string();
@@ -75,39 +62,26 @@ async fn connect_refuses_an_id_that_re_bound_to_different_hardware() {
         err.contains("ZWO ASI1600MM-Cool") && err.contains("ZWO ASI178MM"),
         "error should name both cameras so the operator can see the swap, got: {err}"
     );
-
-    crate::simulator::camera::get_sim_camera()
-        .write()
-        .await
-        .status
-        .connected = false;
 }
 
 /// Reconnecting to the SAME hardware must stay routine — the gate must not
 /// turn an ordinary USB blip into a night-ending failure.
 #[tokio::test]
 async fn reconnecting_the_same_camera_is_not_treated_as_a_swap() {
-    let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let info = build_identity_camera_info();
 
     manager.register_device(info.clone(), false).await;
-    install_fake_device(&manager, &info.id, "ZWO ASI178MM", Some("3520810329000900")).await;
+    hold_fake_device(&manager, &info.id, "ZWO ASI178MM", Some("3520810329000900"));
 
     manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect("first connect should succeed");
     manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect("reconnecting the same camera must succeed");
-
-    crate::simulator::camera::get_sim_camera()
-        .write()
-        .await
-        .status
-        .connected = false;
 }
 
 /// The swap has to be reported on the path it actually happens on.
@@ -120,12 +94,16 @@ async fn reconnecting_the_same_camera_is_not_treated_as_a_swap() {
 /// nothing at all about the swap on the one path the check exists for.
 #[tokio::test]
 async fn a_swap_found_during_auto_reconnect_is_not_reported_as_a_user_cancel() {
+    use crate::simulator::camera::{
+        reset_sim_camera_bus, unplug_sim_camera, SIM_IMAGING_CAMERA_ID,
+    };
+
     let _guard = simulator_singleton_test_lock().lock().await;
+    reset_sim_camera_bus();
     let manager = build_device_manager();
-    let info = build_identity_camera_info();
+    let info = build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceKind::Camera);
 
     manager.register_device(info.clone(), false).await;
-    install_fake_device(&manager, &info.id, "ZWO ASI1600MM-Cool", None).await;
     manager
         .connect_device_internal(&info)
         .await
@@ -134,7 +112,7 @@ async fn a_swap_found_during_auto_reconnect_is_not_reported_as_a_user_cancel() {
     // What the reconnection loop does before every retry.
     let _cancel_rx = manager.install_reconnect_cancel_token(&info.id).await;
 
-    install_fake_device(&manager, &info.id, "ZWO ASI178MM", Some("3520810329000900")).await;
+    unplug_sim_camera(SIM_IMAGING_CAMERA_ID, true).await;
     let err = manager
         .connect_device_internal(&info)
         .await
@@ -147,36 +125,31 @@ async fn a_swap_found_during_auto_reconnect_is_not_reported_as_a_user_cancel() {
         "nobody canceled anything; the swap must not be reported as a user disconnect"
     );
     assert!(
-        err.contains("ZWO ASI1600MM-Cool") && err.contains("ZWO ASI178MM"),
-        "the reconnect error must still name both cameras, got: {err}"
+        err.contains(crate::device_manager::identity::IDENTITY_CONFLICT_MARKER),
+        "the reconnect error must still say the id answered as other hardware, got: {err}"
     );
 
-    crate::simulator::camera::get_sim_camera()
-        .write()
-        .await
-        .status
-        .connected = false;
+    let _ = manager.disconnect_device(SIM_IMAGING_CAMERA_ID).await;
+    reset_sim_camera_bus();
 }
 
 /// A driver that answers its own id when asked for its name has told us
 /// nothing, and must not be allowed to overwrite the name with it.
 ///
-/// `ZwoCamera::name()` returned `native:zwo:1` until the model cache landed,
-/// and `PlayerOneCamera` still returns its `device_id`. Accepting that as
+/// `PlayerOneCamera` returns its `device_id` as its name. Accepting that as
 /// the model swaps one id-derived placeholder for another — and it reaches
 /// further than the device list, because the FITS `INSTRUME` keyword is
 /// written from the same string.
 #[tokio::test]
 async fn a_driver_echoing_its_own_id_does_not_become_the_name() {
-    let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let info = build_identity_camera_info();
 
     manager.register_device(info.clone(), false).await;
-    install_fake_device(&manager, &info.id, &info.id, None).await;
+    hold_fake_device(&manager, &info.id, &info.id, None);
 
     manager
-        .connect_device_internal(&info)
+        .verify_identity_after_connect(&info)
         .await
         .expect("connect should succeed");
 
@@ -185,12 +158,6 @@ async fn a_driver_echoing_its_own_id_does_not_become_the_name() {
         Some("ZWO 1"),
         "the placeholder must survive a driver that only echoed the device id"
     );
-
-    crate::simulator::camera::get_sim_camera()
-        .write()
-        .await
-        .status
-        .connected = false;
 }
 
 /// The rig's hub dropout, on the simulators: both cameras come back at each

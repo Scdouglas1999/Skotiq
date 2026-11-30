@@ -148,11 +148,11 @@ pub(crate) async fn with_device_timeout<T, F>(
     timeout_duration: Duration,
     device_id: &str,
     operation: &str,
-) -> Result<T, crate::dispatch::error::DeviceOpError>
+) -> Result<T, crate::device_manager::error::DeviceOpError>
 where
-    F: Future<Output = Result<T, crate::dispatch::error::DeviceOpError>>,
+    F: Future<Output = Result<T, crate::device_manager::error::DeviceOpError>>,
 {
-    use crate::dispatch::error::DeviceOpError;
+    use crate::device_manager::error::DeviceOpError;
     match timeout(timeout_duration, future).await {
         Ok(Ok(value)) => Ok(value),
         Ok(Err(error)) => {

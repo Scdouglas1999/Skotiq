@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::device::DriverType;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

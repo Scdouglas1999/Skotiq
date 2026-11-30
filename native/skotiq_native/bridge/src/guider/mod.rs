@@ -169,6 +169,31 @@ impl Guider {
         }
     }
 
+    /// How a failed release of this guider is named.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Phd2 => "PHD2",
+            Self::Builtin => "Built-in guider",
+        }
+    }
+
+    /// Release the guider: PHD2's socket is closed, the built-in guider
+    /// stops and forgets its session.
+    pub(crate) async fn disconnect(self) -> Result<(), SkotiqError> {
+        match self {
+            Self::Phd2 => phd2::disconnect().await,
+            Self::Builtin => crate::builtin_guider::control::disconnect().await,
+        }
+    }
+
+    /// Whether the guider's session is up, for its heartbeat.
+    pub(crate) async fn is_connected(self) -> bool {
+        match self {
+            Self::Phd2 => phd2::is_connected().await,
+            Self::Builtin => crate::builtin_guider::control::is_connected().await,
+        }
+    }
+
     /// The guider the rig guides with: the profile's guider when it is
     /// connected, otherwise the guider that is connected, otherwise the
     /// profile's guider (whose operations then say it is not connected).

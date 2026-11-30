@@ -18,8 +18,8 @@
 
 use super::RigDriver;
 use crate::device_capabilities::types::{FilterWheelCapabilities, FocuserCapabilities};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::timeout_ops::{focuser_move_timeout, with_device_timeout, Timeouts};
 use async_trait::async_trait;
@@ -583,7 +583,7 @@ mod com {
     use super::{DeviceMembers, FilterWheelMembers, FocuserMembers};
     use crate::ascom_wrapper::filterwheel::AscomFilterWheelWrapper;
     use crate::ascom_wrapper::focuser::AscomFocuserWrapper;
-    use crate::dispatch::error::DeviceOpError;
+    use crate::device_manager::error::DeviceOpError;
     use async_trait::async_trait;
     use skotiq_device::DriverError;
 

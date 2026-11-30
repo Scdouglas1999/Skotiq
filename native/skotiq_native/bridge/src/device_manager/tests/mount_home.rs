@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::device::{DriverType, MountStatus};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::storage::ObserverLocation;
 
 pub(super) async fn register_mount(

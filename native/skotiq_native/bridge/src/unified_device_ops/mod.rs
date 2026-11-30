@@ -41,7 +41,7 @@ use crate::unified_device_ops::pointing::{altitude_degrees, MountPointing};
 // Julian Day and local sidereal time come from the sequencer; this file keeps
 // no copy of either.
 pub(crate) use crate::device_manager::capture::sequencer_error;
-use crate::device_manager::roles::RigRole;
+use crate::roles::RigRole;
 use skotiq_sequencer::{DeviceError, DeviceResult, SiteOps};
 use std::sync::Arc;
 
@@ -65,6 +65,8 @@ mod guider;
 mod mount;
 #[cfg(test)]
 mod moved_camera_tests;
+#[cfg(test)]
+mod moved_device_tests;
 mod operator;
 mod plate_solve;
 pub(crate) mod pointing;
@@ -81,6 +83,14 @@ mod site;
 mod solve_diagnostics;
 #[cfg(test)]
 mod tests;
+
+/// Where the run's device `device_id` is now. A run keeps the ids it started
+/// with; a camera, focuser or filter wheel the device manager followed to
+/// another id ([`crate::device_manager::DeviceManager::current_id`]) is
+/// reached there.
+pub(crate) fn at(device_id: &str) -> String {
+    get_device_manager().current_id(device_id)
+}
 
 /// Unified device operations implementation
 ///

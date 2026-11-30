@@ -1,9 +1,8 @@
 //! The device registry and the per-device state that goes with it.
 //!
 //! `DeviceManager` is split over sibling modules: `connection` (register,
-//! connect, disconnect, reconnect), `heartbeat`, and `ops/*` (one module per
-//! device type). The per-protocol connect and health-check helpers live in
-//! `crate::dispatch`.
+//! connect, disconnect, reconnect), `protocol/*` (each protocol's connect
+//! path), `heartbeat`, and `ops/*` (one module per device type).
 
 /// One `pub(crate) const NAME: &str` per word, and (in tests) `ALL`, every
 /// `(NAME, word)` pair in declaration order, so the fixture the app's tests
@@ -23,6 +22,7 @@ pub(crate) mod connect_check;
 pub(crate) mod connection;
 pub(crate) mod device_reopen;
 pub(crate) mod epoch;
+pub(crate) mod error;
 pub(crate) mod failure;
 pub(crate) mod follow;
 pub(crate) mod handle;
@@ -32,13 +32,13 @@ pub(crate) mod keep_state;
 pub(crate) mod motion_guard;
 pub(crate) mod ops;
 pub(crate) mod policy;
+pub(crate) mod protocol;
 pub(crate) mod read_health;
 pub(crate) mod rig;
-pub(crate) mod roles;
+pub(crate) mod type_hooks;
 
 use crate::device::{ConnectionState, DeviceInfo, DeviceKind};
 use crate::state::SharedAppState;
-use skotiq_device::DeviceDriver;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
@@ -191,11 +191,8 @@ pub struct DeviceManager {
 
     reconnect_config: ReconnectConfig,
 
-    /// The connected devices' handles: every device type but the guider.
+    /// The connected devices' handles.
     pub(crate) handles: handle::Handles,
-
-    /// A vendor camera registered as a guider, held as a plain device.
-    pub(crate) native_devices: RwLock<HashMap<String, Box<dyn DeviceDriver>>>,
 
     /// Active INDI clients (key: "host:port")
     pub(crate) indi_clients: RwLock<HashMap<String, Arc<RwLock<skotiq_indi::IndiClient>>>>,
@@ -314,11 +311,8 @@ pub(crate) struct OperationGuard {
 
 impl Drop for OperationGuard {
     fn drop(&mut self) {
-        // A poisoned lock means a previous holder panicked mid-mutation; the
-        // set is still structurally valid, so recover the guard via
-        // `into_inner` and clear our entry. Failing to clear would leave the
-        // device's heartbeat suppressed forever, which is worse than a
-        // momentary inconsistency.
+        // Clearing past a poisoned lock: an entry left behind would hold the
+        // device's heartbeat off forever.
         let mut set = match self.active.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
@@ -417,9 +411,7 @@ impl DeviceManager {
             manager.positions.keep_under_data_root();
         }
 
-        // Note: Must have runtime available - ensured by api_init_host() calling ensure_runtime()
         let manager_clone = Arc::clone(&manager);
-        // We use the crate-level runtime which must be initialized first
         if let Ok(runtime) = crate::ensure_runtime() {
             runtime.handle().spawn(async move {
                 manager_clone.reconnection_loop().await;
@@ -441,7 +433,6 @@ impl DeviceManager {
             expected_models: Default::default(),
             reconnect_config: ReconnectConfig::default(),
             handles: Default::default(),
-            native_devices: RwLock::new(HashMap::new()),
             indi_clients: RwLock::new(HashMap::new()),
             heartbeat_tasks: RwLock::new(HashMap::new()),
             reconnect_cancel_tokens: RwLock::new(HashMap::new()),

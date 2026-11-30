@@ -1,6 +1,6 @@
 use crate::device::FocuserStatus;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::get_device_manager;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 
 /// A move the driver refused because the focuser is moving is a busy

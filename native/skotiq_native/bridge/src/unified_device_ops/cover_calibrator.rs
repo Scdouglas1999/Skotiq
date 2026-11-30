@@ -7,10 +7,7 @@ use skotiq_sequencer::{CoverCalibratorOps, DeviceResult};
 impl CoverCalibratorOps for UnifiedDeviceOps {
     async fn active_cover_calibrator_id(&self) -> Option<String> {
         get_device_manager()
-            .rig_device(
-                crate::device_manager::roles::RigRole::RunCoverCalibrator,
-                None,
-            )
+            .rig_device(crate::roles::RigRole::RunCoverCalibrator, None)
             .await
     }
 

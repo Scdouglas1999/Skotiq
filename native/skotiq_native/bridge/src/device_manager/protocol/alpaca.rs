@@ -1,8 +1,4 @@
-//! Alpaca (HTTP) driver dispatch helpers.
-//!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! provide Alpaca-only logic for `connect_*` and `perform_*_health_check`.
-//! They are invoked from the dispatcher methods in `crate::device_manager`.
+//! The Alpaca (HTTP) connect path.
 
 use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::handle::DeviceHandle;

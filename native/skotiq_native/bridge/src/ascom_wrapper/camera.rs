@@ -33,7 +33,7 @@
 //! caller as an error; only the optional properties above take a baseline.
 use crate::ascom_wrapper::com::{CameraCom, Com};
 use crate::ascom_wrapper::sta_device::StaDevice;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use skotiq_device::ascom::camera::{
     cooler_setpoint_to_write, exposes_to_light, readout_mode_name, CameraControl, CameraControls,

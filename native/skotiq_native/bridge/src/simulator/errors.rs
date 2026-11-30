@@ -3,7 +3,7 @@ use std::time::Instant;
 /// Why a simulated device refused an operation.
 ///
 /// A category rather than a formatted string for the same reason
-/// [`crate::dispatch::DeviceOpError`] is an enum: the ops layer has to pick
+/// [`crate::device_manager::error::DeviceOpError`] is an enum: the ops layer has to pick
 /// `not_connected` vs `invalid_parameter` vs `driver`, and doing that by
 /// matching on message text is how the wrong error class ships.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,9 +38,9 @@ impl std::fmt::Display for SimDeviceError {
 /// the caller's argument is not going to get better on its own. The device id
 /// is left `None` to match the other simulator arms (`ops/filter_wheel.rs`),
 /// whose messages already name the simulated device type rather than an id.
-impl From<SimDeviceError> for crate::dispatch::DeviceOpError {
+impl From<SimDeviceError> for crate::device_manager::error::DeviceOpError {
     fn from(err: SimDeviceError) -> Self {
-        use crate::dispatch::error::DeviceOpError;
+        use crate::device_manager::error::DeviceOpError;
         match err {
             SimDeviceError::NotConnected(m) => DeviceOpError::not_connected(None, m),
             SimDeviceError::InvalidParameter(m) => DeviceOpError::invalid_parameter(m),
@@ -51,7 +51,7 @@ impl From<SimDeviceError> for crate::dispatch::DeviceOpError {
 
 /// Consult the fault registry, mapping a fired fault onto [`SimDeviceError`].
 pub(crate) async fn sim_fault(key: &str) -> Result<(), SimDeviceError> {
-    use crate::dispatch::error::DeviceOpError;
+    use crate::device_manager::error::DeviceOpError;
     crate::simulator::faults::check(key)
         .await
         .map_err(|error| match error {

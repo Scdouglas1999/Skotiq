@@ -9,9 +9,9 @@
 //! length of a home. Each wrapper call is one command on the STA worker.
 
 use crate::ascom_wrapper::mount::AscomMountWrapper;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_to_ole};
 use crate::device_manager::rig::Exclusive;
-use crate::dispatch::error::DeviceOpError;
 use async_trait::async_trait;
 use skotiq_device::ascom::telescope;
 use skotiq_device::ascom::telescope::StatusCapabilities;

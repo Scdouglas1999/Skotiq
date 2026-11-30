@@ -84,49 +84,54 @@ async fn stop_heartbeat_on_registered_but_inactive_device_emits_no_event() {
     }
 }
 
-// `disconnect_device` must route PHD2 device ids through the
-// PHD2-specific disconnect helper (mirroring the built-in-guider check),
-// otherwise the PHD2 client is leaked on disconnect.
-//
-// We can't run the real PHD2 dispatch in a unit test (no server), but we
-// can at least lock down the contract that:
-//   - the helper name we depend on exists and has the expected signature
-//     (this is a compile-time check: a typo would break the build)
-//   - `guider::phd2::is_device_id` recognizes the canonical PHD2 ids the
-//     `disconnect_device` arm dispatches on.
+/// A connected guider is a handle like every other device: its heartbeat
+/// reads the guider's own session and `disconnect_device` releases it.
 #[tokio::test]
-async fn disconnect_phd2_via_generic_route_calls_phd2_disconnect() {
-    // Compile-time check: ensure both helpers referenced by
-    // `disconnect_device` exist with the expected signatures. If either
-    // changes name or shape, this test stops compiling — which is the
-    // signal we want, because the dispatch arm in connection.rs depends
-    // on them. The `let _ = ...` pattern with explicit return-type
-    // bindings forces the compiler to resolve the symbols without
-    // actually invoking them.
-    let _is_id_fn: fn(&str) -> bool = crate::guider::phd2::is_device_id;
-    // `guider::phd2::disconnect` is async; binding the call (not the await)
-    // produces a future we discard. This both proves the symbol exists
-    // AND that its return type unifies with `Result<(), _>` shape.
-    let _disconnect_fut = async {
-        let _: Result<(), crate::error::SkotiqError> = crate::guider::phd2::disconnect().await;
+async fn a_guider_is_probed_and_released_through_its_handle() {
+    use crate::device_manager::handle::DeviceHandle;
+    use crate::guider::Guider;
+
+    let _guard = simulator_singleton_test_lock().lock().await;
+    let manager = build_device_manager();
+    let id = crate::builtin_guider::control::device_id();
+    let info = DeviceInfo {
+        id: id.to_string(),
+        name: "Built-in Multi-Star Guider".to_string(),
+        device_type: DeviceKind::Guider,
+        driver_type: DriverType::Native,
+        description: String::new(),
+        driver_version: String::new(),
+        serial_number: None,
+        unique_id: None,
+        display_name: "Built-in Multi-Star Guider".to_string(),
     };
+    manager
+        .register_connected_guider(info, Guider::Builtin)
+        .await;
+    assert!(matches!(
+        manager.handles.get(id),
+        Some(DeviceHandle::Guider(Guider::Builtin))
+    ));
 
-    // Behavioral check: the id-recognition helper must accept every form
-    // a PHD2 device id can take, so the dispatch arm fires for all of
-    // them. If a new id format is added, both this list and
-    // `guider::phd2::is_device_id` need to be updated together.
-    for id in ["phd2", "phd2_guider", "phd2:localhost:4400", "phd2://host"] {
-        assert!(
-            crate::guider::phd2::is_device_id(id),
-            "guider::phd2::is_device_id must recognize {} so disconnect_device dispatches \
-                 PHD2-specific cleanup",
-            id
-        );
-    }
+    // The built-in guider was never started in this process: its session
+    // is down, and the heartbeat says so instead of failing.
+    let answer = manager
+        .perform_health_check_once(id, &DeviceKind::Guider, &DriverType::Native)
+        .await
+        .expect("the guider answers its heartbeat");
+    assert!(!answer);
 
-    // And a non-PHD2 id must NOT trigger the dispatch arm.
-    assert!(!crate::guider::phd2::is_device_id("alpaca:test-guider"));
-    assert!(!crate::guider::phd2::is_device_id("phd2x-not-really-phd2"));
+    assert!(
+        manager.handle(id).await.is_err(),
+        "a guider has no capabilities to read"
+    );
+
+    manager
+        .disconnect_device(id)
+        .await
+        .expect("the built-in guider is released");
+    assert!(manager.handles.get(id).is_none());
+    assert!(!manager.is_connected(id).await);
 }
 
 // a manual `disconnect_device` arriving while a reconnect attempt

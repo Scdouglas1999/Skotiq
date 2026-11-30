@@ -1,8 +1,4 @@
-//! ASCOM (Windows COM) driver dispatch helpers.
-//!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! provide ASCOM-only logic for `connect_*` and `perform_*_health_check`. They are invoked from the dispatcher methods in
-//! `crate::device_manager`.
+//! The ASCOM (Windows COM) connect path.
 
 use crate::device::DeviceInfo;
 use crate::device_manager::DeviceManager;

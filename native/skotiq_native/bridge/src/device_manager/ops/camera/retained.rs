@@ -8,8 +8,8 @@
 //! asks for it. The record lives with the device manager, not the driver, so
 //! a file on the camera's card can still be retrieved after a reconnect.
 
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::{rig, DeviceManager};
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use std::path::PathBuf;
 

@@ -22,7 +22,7 @@ pub mod sta_worker;
 pub mod switch;
 pub mod weather;
 
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use std::time::Duration;
 use tokio::sync::oneshot;
 

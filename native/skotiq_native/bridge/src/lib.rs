@@ -57,6 +57,8 @@ mod host;
 mod hotplug;
 mod last_frame;
 mod logging;
+mod mount_recovery;
+mod roles;
 mod sequence_run;
 mod simulator;
 mod solver;

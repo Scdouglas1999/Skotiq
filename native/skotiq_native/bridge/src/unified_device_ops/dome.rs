@@ -9,7 +9,7 @@ impl DomeOps for UnifiedDeviceOps {
     /// `DomeOps::active_dome_id`), so answer with whatever is connected.
     async fn active_dome_id(&self) -> Option<String> {
         get_device_manager()
-            .rig_device(crate::device_manager::roles::RigRole::RunDome, None)
+            .rig_device(crate::roles::RigRole::RunDome, None)
             .await
     }
 
