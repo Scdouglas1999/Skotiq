@@ -231,7 +231,7 @@ void main() {
 
     test('channel fits and the drafts stage report through the same log', () {
       final b = _twoLanes()
-        ..at(30, NativePassKinds.channelAligned, {
+        ..at(30, PassKinds.channelAligned, {
           'filter': 'R',
           'error':
               'could not establish a consistent geometry: only 0 '
@@ -244,7 +244,7 @@ void main() {
           'total': 2,
         })
         ..at(35, PassKinds.stage, {'stage': 'draft', 'state': 'step'})
-        ..at(36, NativePassKinds.combineDone, {'previewPath': '/p/color.png'});
+        ..at(36, PassKinds.combineDone, {'previewPath': '/p/color.png'});
       final tl = PassTimeline.fromLog(b.log);
       expect(tl.channelFits.single.failure, contains('0 correspondences'));
       final s = tl.at(_s(35.5));
@@ -313,9 +313,6 @@ void main() {
         NativePassKinds.integrated,
         NativePassKinds.written,
         NativePassKinds.runEnded,
-        NativePassKinds.channelAligned,
-        NativePassKinds.combineStarted,
-        NativePassKinds.combineDone,
       ],
       [
         'run_started',
@@ -330,9 +327,6 @@ void main() {
         'integrated',
         'written',
         'run_ended',
-        'channel_aligned',
-        'combine_started',
-        'combine_done',
       ],
     );
   });

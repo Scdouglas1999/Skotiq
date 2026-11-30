@@ -90,8 +90,8 @@ class PassLog {
   }
 }
 
-/// The report kinds the Dart services make; [NativePassKinds] are the
-/// native integration's.
+/// The report kinds the Dart services make and the pass view reads;
+/// [NativePassKinds] are the native integration's.
 abstract final class PassKinds {
   /// `{target, sessionId, lanes: [{lane, subs, exposure}], finishing, color,
   /// drafts}`: what the pass is about to do.
@@ -111,6 +111,12 @@ abstract final class PassKinds {
   /// failed, name, error}`: a stage after the lanes. A `step` is one channel
   /// aligned or one master drafted.
   static const stage = 'stage';
+
+  /// A color stage's reports, which the pass view reads. No stage makes
+  /// them yet: alignment and combination report through [stage].
+  static const channelAligned = 'channel_aligned';
+  static const combineStarted = 'combine_started';
+  static const combineDone = 'combine_done';
 }
 
 /// Where Dart services send the reports they make about a pass.

@@ -490,7 +490,7 @@ class PassTimeline {
             s.failed = true;
             lane.failure ??= '${x['error'] ?? 'the master could not be saved'}';
           }
-        case NativePassKinds.channelAligned:
+        case PassKinds.channelAligned:
           final s = color(PassStage.align);
           s.start ??= at - Duration(milliseconds: i(x['ms']) ?? 0);
           s.ticks.add(at);
@@ -514,10 +514,10 @@ class PassTimeline {
           );
           final want = s.total ?? math.max(0, tl.lanes.length - 1);
           if (want > 0 && s.ticks.length >= want) s.end ??= at;
-        case NativePassKinds.combineStarted:
+        case PassKinds.combineStarted:
           color(PassStage.align).end ??= at;
           color(PassStage.combine).start = at;
-        case NativePassKinds.combineDone:
+        case PassKinds.combineDone:
           final s = color(PassStage.combine);
           s.start ??= at;
           s.end = at;

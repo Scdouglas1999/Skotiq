@@ -38,8 +38,6 @@ pub(crate) struct TelemetryArgs {
 }
 
 /// What a pass report is about, in the order an integration reports them.
-/// `ChannelAligned`, `CombineStarted` and `CombineDone` are the stages after
-/// the lanes (channel alignment, color combination).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PassKind {
     RunStarted,
@@ -58,30 +56,9 @@ pub(crate) enum PassKind {
     Integrated,
     Written,
     RunEnded,
-    ChannelAligned,
-    CombineStarted,
-    CombineDone,
 }
 
 impl PassKind {
-    pub(crate) const ALL: [PassKind; 15] = [
-        PassKind::RunStarted,
-        PassKind::Calibrated,
-        PassKind::ReferenceChoosing,
-        PassKind::ReferenceChosen,
-        PassKind::Registered,
-        PassKind::Weighted,
-        PassKind::Normalized,
-        PassKind::RunningPreview,
-        PassKind::Integrating,
-        PassKind::Integrated,
-        PassKind::Written,
-        PassKind::RunEnded,
-        PassKind::ChannelAligned,
-        PassKind::CombineStarted,
-        PassKind::CombineDone,
-    ];
-
     /// The word a report carries as its `kind`, stored in the pass log.
     pub(crate) fn word(self) -> &'static str {
         match self {
@@ -97,9 +74,6 @@ impl PassKind {
             PassKind::Integrated => "integrated",
             PassKind::Written => "written",
             PassKind::RunEnded => "run_ended",
-            PassKind::ChannelAligned => "channel_aligned",
-            PassKind::CombineStarted => "combine_started",
-            PassKind::CombineDone => "combine_done",
         }
     }
 }
@@ -376,8 +350,22 @@ mod tests {
     /// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_processing pass_kinds_fixture`.
     #[test]
     fn pass_kinds_fixture() {
+        let kinds = [
+            PassKind::RunStarted,
+            PassKind::Calibrated,
+            PassKind::ReferenceChoosing,
+            PassKind::ReferenceChosen,
+            PassKind::Registered,
+            PassKind::Weighted,
+            PassKind::Normalized,
+            PassKind::RunningPreview,
+            PassKind::Integrating,
+            PassKind::Integrated,
+            PassKind::Written,
+            PassKind::RunEnded,
+        ];
         skotiq_wire_fixtures::assert_lists_every_variant!(
-            PassKind::ALL,
+            kinds,
             [
                 PassKind::RunStarted,
                 PassKind::Calibrated,
@@ -391,12 +379,9 @@ mod tests {
                 PassKind::Integrated,
                 PassKind::Written,
                 PassKind::RunEnded,
-                PassKind::ChannelAligned,
-                PassKind::CombineStarted,
-                PassKind::CombineDone,
             ]
         );
-        let words: Vec<&str> = PassKind::ALL.iter().map(|kind| kind.word()).collect();
+        let words: Vec<&str> = kinds.iter().map(|kind| kind.word()).collect();
         skotiq_wire_fixtures::pin_json(
             "wire_words/pass_kinds.json",
             &serde_json::json!(words),

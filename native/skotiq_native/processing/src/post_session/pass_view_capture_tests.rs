@@ -21,8 +21,7 @@
 use crate::post_session::args::AlignArgs;
 use crate::post_session::entrypoints::integrate_session;
 use crate::post_session::helpers::build_registration_config;
-use crate::post_session::report::PassReport;
-use crate::post_session::telemetry::{emit_pass_telemetry, PassKind};
+use crate::post_session::report::{report, PassReport};
 use skotiq_imaging::registration::solve_registration;
 use skotiq_imaging::{read_frame, read_frame_header, ImageData};
 use std::path::Path;
@@ -246,10 +245,14 @@ fn passviz_capture_real_pass() {
             Err(e) => serde_json::json!({ "filter": filter, "error": e.to_string() }),
         };
         eprintln!("[passviz] align {filter}: {entry}");
-        // Reported through the pass helper the way the color stage will.
+        // Reported the way the Dart pass view reads a color stage's alignment.
         report_to_current_test(hear);
         take_heard();
-        emit_pass_telemetry("passviz", PassKind::ChannelAligned, entry.clone());
+        report(PassReport::Telemetry {
+            run_id: "passviz".to_string(),
+            kind: "channel_aligned".to_string(),
+            detail_json: entry.to_string(),
+        });
         if let Some((at, _)) = take_heard().first() {
             pass_log.push(serde_json::json!({
                 "t": at,

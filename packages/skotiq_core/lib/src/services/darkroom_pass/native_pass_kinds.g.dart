@@ -19,7 +19,4 @@ abstract final class NativePassKinds {
   static const integrated = 'integrated';
   static const written = 'written';
   static const runEnded = 'run_ended';
-  static const channelAligned = 'channel_aligned';
-  static const combineStarted = 'combine_started';
-  static const combineDone = 'combine_done';
 }
