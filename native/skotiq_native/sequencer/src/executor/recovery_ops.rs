@@ -7,8 +7,6 @@ use super::*;
 /// The guide error, in guide-camera pixels, inside which guiding counts as
 /// settled after a reacquire. See [`crate::GuiderSettle::REACQUIRE`].
 pub(crate) const REACQUIRE_SETTLE_PIXELS: f64 = crate::GuiderSettle::REACQUIRE.pixels;
-const REACQUIRE_SETTLE_TIME_SECS: f64 = crate::GuiderSettle::REACQUIRE.time_secs;
-const REACQUIRE_SETTLE_TIMEOUT_SECS: f64 = crate::GuiderSettle::REACQUIRE.timeout_secs;
 const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Whether a guide status counts as GUIDING for recovery purposes: locked AND
@@ -212,9 +210,12 @@ async fn reacquire_guide_star(
         }
     }
 
-    let reference = match trigger_state {
-        Some(state) => state.read().await.target.guide_star_reference,
-        None => None,
+    let (reference, settle) = match trigger_state {
+        Some(state) => {
+            let state = state.read().await;
+            (state.target.guide_star_reference, state.restart_settle())
+        }
+        None => (None, crate::GuiderSettle::REACQUIRE),
     };
     let floor = crate::GuideStarFloor::for_recovery(reference);
 
@@ -222,15 +223,7 @@ async fn reacquire_guide_star(
     // guide RPC keeps the lock position it had, which after a move is empty
     // sky. The start can return Ok before the lock is truly settled, so we
     // verify below.
-    if let Err(e) = crate::instructions::start_guiding_on_fresh_star_above(
-        device_ops,
-        Some(floor),
-        REACQUIRE_SETTLE_PIXELS,
-        REACQUIRE_SETTLE_TIME_SECS,
-        REACQUIRE_SETTLE_TIMEOUT_SECS,
-    )
-    .await
-    {
+    if let Err(e) = crate::instructions::restart_guiding(device_ops, Some(floor), settle).await {
         return AttemptOutcome::Failed {
             message: match e {
                 crate::instructions::GuidingStartError::NoStar(e) => {
@@ -243,8 +236,8 @@ async fn reacquire_guide_star(
         };
     }
 
-    let deadline = tokio::time::Instant::now()
-        + std::time::Duration::from_secs_f64(REACQUIRE_SETTLE_TIMEOUT_SECS);
+    let deadline =
+        tokio::time::Instant::now() + std::time::Duration::from_secs_f64(settle.timeout_secs);
     while tokio::time::Instant::now() < deadline {
         if let Some(arcmin) =
             recovery_displacement_arcmin(device_ops, mount_id, trigger_state).await
@@ -299,7 +292,7 @@ async fn reacquire_guide_star(
     AttemptOutcome::Failed {
         message: format!(
             "Guiding did not settle within {:.1} px in the {:.0}s after re-acquisition",
-            REACQUIRE_SETTLE_PIXELS, REACQUIRE_SETTLE_TIMEOUT_SECS
+            REACQUIRE_SETTLE_PIXELS, settle.timeout_secs
         ),
     }
 }

@@ -495,8 +495,10 @@ pub(crate) async fn resume_guiding_after_motion(
             return None;
         }
     }
-    let reference = trigger_state.read().await.target.guide_star_reference;
-    let defaults = StartGuidingConfig::default();
+    let (reference, settle) = {
+        let state = trigger_state.read().await;
+        (state.target.guide_star_reference, state.restart_settle())
+    };
     tracing::info!(
         "[GUIDING] {} guiding on a fresh star",
         match restart {
@@ -506,12 +508,10 @@ pub(crate) async fn resume_guiding_after_motion(
     );
     let started = cancelable(
         ctx,
-        start_guiding_on_fresh_star_above(
+        restart_guiding(
             &ctx.run.device_ops,
             crate::GuideStarFloor::relative_to(reference),
-            defaults.settle_pixels,
-            defaults.settle_time,
-            defaults.settle_timeout,
+            settle,
         ),
     )
     .await;
@@ -525,7 +525,13 @@ pub(crate) async fn resume_guiding_after_motion(
             return ctx.check_cancelled();
         }
         Some(Err(error)) => error.message().to_string(),
-        Some(Ok(_)) => {
+        Some(Ok(started)) => {
+            if let GuidingStarted::HeldWithoutSettling { note } = started {
+                if let Some(event_tx) = &ctx.run.event_tx {
+                    let _ =
+                        event_tx.send(crate::executor::ExecutorEvent::Warning { message: note });
+                }
+            }
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;
             loop {
                 if let Ok(status) = ctx.run.device_ops.guider_get_status().await {

@@ -162,6 +162,8 @@ pub(crate) struct ScriptedDeviceOps {
     /// (models PHD2 re-acquiring a star). 0 = never auto-relock.
     relock_after_starts: Arc<AtomicU32>,
     guider_start_count: Arc<AtomicU32>,
+    /// The settle bar of every `guider_start`: pixels, time, timeout.
+    guider_start_settles: Arc<Mutex<Vec<(f64, f64, f64)>>>,
     /// When true, `mount_park` fails (models a stuck mount). Used by the
     /// exhaustion / unsafe-park scenarios.
     park_fails: Arc<AtomicBool>,
@@ -250,6 +252,7 @@ impl ScriptedDeviceOps {
             guider_stop_reason: Arc::new(Mutex::new(None)),
             relock_after_starts: Arc::new(AtomicU32::new(0)),
             guider_start_count: Arc::new(AtomicU32::new(0)),
+            guider_start_settles: Arc::new(Mutex::new(Vec::new())),
             park_fails: Arc::new(AtomicBool::new(false)),
             close_fails: Arc::new(AtomicBool::new(false)),
             shutter_state: Arc::new(Mutex::new("Open".to_string())),
@@ -543,9 +546,10 @@ impl GuiderOps for ScriptedDeviceOps {
             // sees `is_guiding == true`.
             self.guiding.store(true, Ordering::SeqCst);
         }
-        // No real settle wait; keep the inner call for signature parity but it
-        // is a no-op against NullDeviceOps under tokio::time::pause.
-        let _ = (sp, st, sto);
+        self.guider_start_settles
+            .lock()
+            .unwrap()
+            .push((sp, st, sto));
         Ok(crate::GuiderStart::Settled)
     }
 
@@ -1422,6 +1426,39 @@ async fn trigger_state_of(manager: &Arc<RwLock<TriggerManager>>) -> crate::trigg
     let lock = guard.state();
     let state = lock.read().await.clone();
     state
+}
+
+/// A guide-star recovery restarts guiding at the run's restart bar, the one
+/// every other restart of guiding uses.
+#[tokio::test(start_paused = true)]
+async fn scenario5g_a_recovery_restarts_guiding_at_the_runs_restart_bar() {
+    let ops_concrete = Arc::new(ScriptedDeviceOps::new());
+    let ops: SharedDeviceOps = ops_concrete.clone();
+    ops_concrete.guiding.store(false, Ordering::SeqCst);
+    ops_concrete.relock_after_starts.store(1, Ordering::SeqCst);
+    let manager = trigger_manager_with_site().await;
+    let bar = {
+        let guard = manager.read().await;
+        let lock = guard.state();
+        let mut state = lock.write().await;
+        state.settings.dither_settle = crate::GuiderSettle {
+            pixels: 1.2,
+            time_secs: 7.0,
+            timeout_secs: 80.0,
+        };
+        state.restart_settle()
+    };
+
+    let outcome = super::recover_guide_star(&ops, None, Some(&manager)).await;
+
+    assert!(
+        matches!(outcome, crate::recovery::AttemptOutcome::Succeeded),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        *ops_concrete.guider_start_settles.lock().unwrap(),
+        vec![(bar.pixels, bar.time_secs, bar.timeout_secs)]
+    );
 }
 
 /// N3: a guide star cannot be held on a mount that is not tracking. The

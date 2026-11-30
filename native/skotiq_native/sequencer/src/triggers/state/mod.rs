@@ -228,7 +228,7 @@ impl TriggerState {
         self.tracking.restore_snapshot(&persisted.tracking);
     }
 
-    /// The bar autofocus and a flip restart guiding at; see
+    /// The bar every restart of guiding settles at; see
     /// [`crate::GuiderSettle::restart_bar`].
     pub fn restart_settle(&self) -> crate::GuiderSettle {
         crate::GuiderSettle::restart_bar(self.settings.dither_settle, self.settings.guiding_settle)

@@ -615,6 +615,36 @@ async fn guiding_is_not_restarted_on_a_mount_that_is_not_tracking() {
     assert!(state.guiding.is_enabled());
 }
 
+/// Guiding a move stopped is started again at the run's restart bar, the
+/// same one autofocus and a flip restart it at.
+#[tokio::test(start_paused = true)]
+async fn guiding_after_a_move_restarts_at_the_runs_restart_bar() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    let (ctx, trigger_state, _events) = restart_ctx(ops.clone()).await;
+    let bar = {
+        let mut state = trigger_state.write().await;
+        state.settings.dither_settle = crate::GuiderSettle {
+            pixels: 2.5,
+            time_secs: 8.0,
+            timeout_secs: 90.0,
+        };
+        state.settings.guiding_settle = Some(crate::GuiderSettle {
+            pixels: 1.0,
+            time_secs: 6.0,
+            timeout_secs: 45.0,
+        });
+        state.guiding.set_resume_pending(true);
+        state.restart_settle()
+    };
+
+    assert!(resume_guiding_after_motion(&ctx).await.is_none());
+
+    assert_eq!(
+        *ops.guider_start_settles.lock().unwrap(),
+        vec![(bar.pixels, bar.time_secs, bar.timeout_secs)]
+    );
+}
+
 /// A night whose guiding was lost does not stay unguided: before a light
 /// frame the run tries again every ten minutes, and says so when guiding is
 /// back: as a recovery, never as a problem or a warning.
