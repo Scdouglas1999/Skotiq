@@ -854,15 +854,8 @@ async fn start_guiding(
                 result
             } else {
                 match ctx.run.device_ops.guider_stop().await {
-                    Ok(()) => {
-                        cleanup_guard.disarm();
-                        if let Some(trigger_state) = &ctx.run.trigger_state {
-                            trigger_state.write().await.set_guiding_enabled(false);
-                        }
-                        result
-                    }
                     // Nothing is left guiding on a rig whose guider is gone.
-                    Err(crate::device_ops::DeviceError::NO_GUIDER) => {
+                    Ok(()) | Err(crate::device_ops::DeviceError::NO_GUIDER) => {
                         cleanup_guard.disarm();
                         if let Some(trigger_state) = &ctx.run.trigger_state {
                             trigger_state.write().await.set_guiding_enabled(false);
@@ -959,16 +952,8 @@ pub async fn execute_stop_guiding(
         .await
     {
         Ok(_) => {
-            // Disarm the GuideStarLost trigger on an intentional stop, so the
-            // subsequent is_guiding==false does not get misread as a lost star
-            // (which would request recovery for a deliberately-stopped guider).
-            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-                let mut tstate = trigger_state_lock.write().await;
-                tstate.set_guiding_enabled(false);
-                tstate.set_guide_star_lost(false);
-                tstate.guiding.set_resume_pending(false);
-                // The run no longer wants guiding, so nothing retries it.
-                tstate.guiding.set_unguided(false);
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.guiding.guiding_ended();
             }
             if let Some(cb) = progress_callback {
                 cb(100.0, "Guiding stopped".to_string());

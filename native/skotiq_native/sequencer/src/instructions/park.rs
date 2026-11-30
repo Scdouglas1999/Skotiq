@@ -38,11 +38,7 @@ async fn stop_the_guider_for_park(ctx: &InstructionContext) {
     )
     .await;
     if let Some(trigger_state) = &ctx.run.trigger_state {
-        let mut state = trigger_state.write().await;
-        state.set_guiding_enabled(false);
-        state.set_guide_star_lost(false);
-        state.guiding.set_resume_pending(false);
-        state.guiding.set_unguided(false);
+        trigger_state.write().await.guiding.guiding_ended();
     }
 }
 

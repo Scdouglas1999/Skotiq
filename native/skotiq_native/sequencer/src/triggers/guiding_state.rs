@@ -98,6 +98,16 @@ impl GuidingState {
         }
     }
 
+    /// The run no longer wants guiding (its Stop Guiding step, a park):
+    /// nothing is armed, no star counts as lost, and no restart or retry is
+    /// due.
+    pub fn guiding_ended(&mut self) {
+        self.set_enabled(false);
+        self.set_star_lost(false);
+        self.resume_pending = false;
+        self.set_unguided(false);
+    }
+
     /// The guide-star recovery gave up: carry on unguided with nothing armed.
     pub fn give_up_guiding(&mut self) {
         self.set_unguided(true);
