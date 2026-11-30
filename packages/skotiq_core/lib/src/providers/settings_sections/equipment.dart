@@ -36,13 +36,9 @@ extension EquipmentSettingsSection on AppSettingsNotifier {
   /// the warning-window minutes — in ONE batched transaction so the mount
   /// configuration dialog can never leave the two knobs out of sync.
   ///
-  /// The prior dialog issued two sequential `setEnableMeridianFlip` /
-  /// `setMeridianFlipMinutes` writes; a failure between them (or a malformed
-  /// minutes value swallowed by `int.tryParse(...) ?? old`) could persist the
-  /// toggle while dropping the minutes and still report success. Batching both
-  /// keys through [_saveSettings] makes persistence atomic, and the in-memory
-  /// [_patchState] runs only after the write resolves, so a failed write leaves
-  /// state unchanged and the dialog retryable.
+  /// Both rows are saved in one write, and the state changes only after it
+  /// resolves, so a failed write leaves state unchanged and the dialog
+  /// retryable.
   ///
   /// `meridian_flip_minutes` is the sequencer-owned timing key (see
   /// `sequencer.dart`); it is co-written here because the mount configuration
