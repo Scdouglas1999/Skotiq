@@ -334,7 +334,6 @@ native/skotiq_native/bridge/src/depthlock_service/engine.rs	process	rust_let_und
 native/skotiq_native/bridge/src/depthlock_service/engine.rs	process	rust_let_underscore	1	V0783	let _ = reply.send(self.replay_now(&goal_id));
 native/skotiq_native/bridge/src/depthlock_service/store.rs	open	unwrap_or_default	1	V0752	.unwrap_or_default() // Why: a non-UTF-8 file stem yields "", which valid_goal_id below rejects
 native/skotiq_native/bridge/src/depthlock_service/tests.rs	drop	rust_let_underscore	1	V0753	let _ = std::fs::remove_dir_all(&self.dir);
-native/skotiq_native/bridge/src/device_capabilities/mod.rs	-	unwrap_or_literal	1	V0663	//! and ≥ 1 physically; `unwrap_or(0)` on the optional probe maps a
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1	V0672	let device_index = device_id_str.parse::<i32>().ok();
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1	V0670	let device_index = idx_str.parse::<i32>().ok();
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1	V0671	let device_index = payload.parse::<i32>().ok();
@@ -357,6 +356,7 @@ native/skotiq_native/bridge/src/device_manager/connection.rs	trip_reconnect_canc
 native/skotiq_native/bridge/src/device_manager/device_reopen.rs	reopen_in_background	rust_let_underscore	1	O10-07	let _ = sender.send((manager, device_id, error));
 native/skotiq_native/bridge/src/device_manager/device_reopen.rs	hold_camera_state	unwrap_or_default	1	O10-06	dev.held_camera_state.unwrap_or_default()
 native/skotiq_native/bridge/src/device_manager/device_reopen.rs	restore_camera_state	unwrap_or_default	1	O10-06	dev.held_camera_state.unwrap_or_default(),
+native/skotiq_native/bridge/src/device_manager/error.rs	from	unwrap_or_default	1	G96-02	device_id: e.device_id.unwrap_or_default(),
 native/skotiq_native/bridge/src/device_manager/handle.rs	capabilities	rust_drop_result	1	O10-01	let status = d.status().await.ok();
 native/skotiq_native/bridge/src/device_manager/heartbeat.rs	get_device_health	unwrap_or_literal	1	V0050	let last_comm = device.last_successful_comm.unwrap_or(0);
 native/skotiq_native/bridge/src/device_manager/identity.rs	DeviceIdentity	comment_best_effort	1	V0704	/// placeholders standing in until the device is open; this replaces them
@@ -365,8 +365,6 @@ native/skotiq_native/bridge/src/device_manager/mod.rs	is_device_connected	unwrap
 native/skotiq_native/bridge/src/device_manager/mod.rs	is_operation_active	unwrap_or_literal	1	V0050	.unwrap_or(false)
 native/skotiq_native/bridge/src/device_manager/motion_guard/detector.rs	slewing_rule	unwrap_or_literal	1	V0909	rate_deg_per_sec: self.latest_rate().unwrap_or(0.0),
 native/skotiq_native/bridge/src/device_manager/motion_guard/mod.rs	check_sync	unwrap_or_literal	1	V0910	.unwrap_or(false)
-native/skotiq_native/bridge/src/device_manager/motion_guard/response.rs	a_mount_fault_hold_puts_one_paused_on_the_wire	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
-native/skotiq_native/bridge/src/device_manager/motion_guard/tests.rs	the_simulated_runaway_is_caught_and_recovered_end_to_end	rust_drop_result	2	V0911	mgr.mount_get_status(device_id).await.ok();
 native/skotiq_native/bridge/src/device_manager/ops/backstop.rs	publish_backstop	unwrap_or_default	1	V0907	.unwrap_or_default();
 native/skotiq_native/bridge/src/device_manager/ops/backstop_tests.rs	a_wheel_moved_outside_skotiq_publishes_filter_changed_with_its_name	unwrap_or_default	1	V0908	.unwrap_or_default();
 native/skotiq_native/bridge/src/device_manager/ops/camera/download.rs	partially_readable_offsets_leave_the_pattern_unknown	unimplemented_behavior	1	V0779	offset_y: Err("BayerOffsetY not implemented".to_string()),
@@ -387,7 +385,8 @@ native/skotiq_native/bridge/src/device_manager/ops/filter_wheel.rs	filter_wheel_
 native/skotiq_native/bridge/src/device_manager/ops/filter_wheel.rs	poll_filter_wheel_position	unwrap_or_literal	2	V0623	state.last_position.unwrap_or(-1),
 native/skotiq_native/bridge/src/device_manager/ops/mount/mod.rs	-	unwrap_or_literal	1	V0669	//! * `mount.can_set_tracking().await.unwrap_or(false)` — ASCOM optional
 native/skotiq_native/bridge/src/device_manager/ops/weather.rs	connect_fake_weather	rust_let_underscore	1	V0121	let _ = socket
-native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	capabilities	rust_drop_result	1	R9-021	let position = self.members.position().await.ok();
+native/skotiq_native/bridge/src/device_manager/protocol/native.rs	hold_native	rust_let_underscore	1	U2-23	let _ = old.disconnect().await;
+native/skotiq_native/bridge/src/device_manager/protocol/native.rs	hold_native	rust_let_underscore	2	O10-07	let _ = old.disconnect().await;
 native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	focus_offsets	unimplemented_behavior	1	R9-021	"FocusOffsets is not implemented",
 native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	position	unimplemented_behavior	1	R9-021	Err(DeviceOpError::unsupported("Position is not implemented"))
 native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	step_size	unimplemented_behavior	1	R9-021	Err(DeviceOpError::unsupported("StepSize is not implemented"))
@@ -396,13 +395,7 @@ native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	capabilities	unwrap_
 native/skotiq_native/bridge/src/device_manager/rig/ascom.rs	travel	unwrap_or_literal	1	R9-021	Ok((self.max_step, self.step_size.unwrap_or(0.0)))
 native/skotiq_native/bridge/src/device_manager/rig/camera/mod.rs	next	rust_let_underscore	1	R9-023	let _ = seen.changed().await;
 native/skotiq_native/bridge/src/device_manager/rig/camera/mod.rs	retrieve_capture	rust_let_underscore	1	O7-03	let _ = location;
-native/skotiq_native/bridge/src/device_manager/rig/filter_wheel.rs	capabilities	unwrap_or_default	1	R9-024	filter_names: wheel.get_filter_names().await.unwrap_or_default(),
-native/skotiq_native/bridge/src/device_manager/rig/focuser.rs	capabilities	unwrap_or_literal	1	R9-025	temp_comp: temp_comp.unwrap_or(false),
-native/skotiq_native/bridge/src/device_manager/rig/mount/driver.rs	capabilities	rust_drop_result	1	V0620	let tracking = mount.get_tracking().await.ok();
 native/skotiq_native/bridge/src/device_manager/rig/mount/driver.rs	status	unwrap_or_literal	1	R9-026	parked: read.parked.unwrap_or(false),
-native/skotiq_native/bridge/src/dispatch/error.rs	from	unwrap_or_default	1	G96-02	device_id: e.device_id.unwrap_or_default(),
-native/skotiq_native/bridge/src/dispatch/native.rs	hold_native	rust_let_underscore	1	U2-23	let _ = old.disconnect().await;
-native/skotiq_native/bridge/src/dispatch/native.rs	hold_native	rust_let_underscore	2	O10-07	let _ = old.disconnect().await;
 native/skotiq_native/bridge/src/error.rs	fmt	unwrap_or_default	1	G96-02	let id = self.device_id.as_deref().unwrap_or_default();
 native/skotiq_native/bridge/src/event/bus.rs	publish	rust_let_underscore	1	R9-027	let _ = self.sender.send(event);
 native/skotiq_native/bridge/src/event/sequencer.rs	SequencerEvent	nonconvergence_best_guess	1	V0705	/// consulted or could not pick a single best guess. Dart maps
@@ -424,7 +417,8 @@ native/skotiq_native/bridge/src/hotplug.rs	current_time_ms	unwrap_or_default	1	V
 native/skotiq_native/bridge/src/lib.rs	ensure_runtime	rust_let_underscore	1	V0052	let _ = RUNTIME_ERROR_MSG.set(error_msg);
 native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_DIR.set(log_dir.to_path_buf()).ok();
 native/skotiq_native/bridge/src/logging.rs	start	rust_drop_result	1	V0052	LOG_GUARD.set(guard).ok();
-native/skotiq_native/bridge/src/simulator/camera.rs	sim_imaging_camera_traits	unwrap_or_default	1	R9-029	SimCameraTraits::parse(&std::env::var(SIM_CAMERA_TRAITS_ENV).unwrap_or_default())
+native/skotiq_native/bridge/src/mount_recovery/flow_tests.rs	the_simulated_runaway_is_caught_and_recovered_end_to_end	rust_drop_result	2	V0911	mgr.mount_get_status(device_id).await.ok();
+native/skotiq_native/bridge/src/mount_recovery/mod.rs	a_mount_fault_hold_puts_one_paused_on_the_wire	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/simulator/capture.rs	guard_tests	simulated_runtime_path	1	V0627	/// `NullDeviceOps` fabricates HFR and star positions, but it is a test
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	gain: crate::simulator::camera::sim_render_gain(device_id, sim.gain.unwrap_or(0)),
 native/skotiq_native/bridge/src/simulator/driver/camera.rs	read_frame	unwrap_or_literal	1	O7-04	offset: sim.offset.unwrap_or(0),
@@ -471,7 +465,7 @@ native/skotiq_native/device/src/ascom/camera.rs	sensor_info	unwrap_or_literal	1	
 native/skotiq_native/device/src/ascom/cover_calibrator.rs	state	unwrap_or_literal	1	R9-034	optional(device.brightness().await)?.unwrap_or(0),
 native/skotiq_native/device/src/ascom/cover_calibrator.rs	state	unwrap_or_literal	1	R9-034	optional(device.max_brightness().await)?.unwrap_or(0),
 native/skotiq_native/device/src/ascom/dome.rs	-	unimplemented_behavior	1	R9-035	//! is not implemented reads as absent and any other failure fails the read.
-native/skotiq_native/device/src/ascom/dome.rs	report	unwrap_or_literal	1	R9-035	Ok(optional(read)?.unwrap_or(false))
+native/skotiq_native/device/src/ascom/dome.rs	abilities	unwrap_or_literal	1	R9-035	Ok(optional(read)?.unwrap_or(false))
 native/skotiq_native/device/src/ascom/dome.rs	report	unwrap_or_literal	1	R9-035	at_home: optional(dome.at_home().await)?.unwrap_or(false),
 native/skotiq_native/device/src/ascom/dome.rs	report	unwrap_or_literal	1	R9-035	at_park: optional(dome.at_park().await)?.unwrap_or(false),
 native/skotiq_native/device/src/ascom/dome.rs	report	unwrap_or_literal	1	R9-035	azimuth: azimuth.unwrap_or(0.0),
@@ -2138,101 +2132,95 @@ packages/skotiq_core/lib/src/models/autofocus_progress.dart	tryParse	empty_catch
 packages/skotiq_core/lib/src/models/backend/autofocus_result.dart	AutofocusResult.fromJson	literal_null_coalesce	1	V0016	backlashApplied: json['backlashApplied'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/backend/autofocus_result.dart	FocusDataPoint.fromJson	literal_null_coalesce	1	V0016	starCount: json['starCount'] as int? ?? 0,
 packages/skotiq_core/lib/src/models/backend/builtin_guider_config.dart	BuiltinGuiderConfig.fromJson	guessed_numeric_fallback	1	V0016	exposureSecs: (json['exposureSecs'] as num?)?.toDouble() ?? 1.0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbortExposure: json['canAbortExposure'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canAsymmetricBin: json['canAsymmetricBin'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canBin: json['canBin'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetCoolerPower: json['canGetCoolerPower'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetCcdTemperature: json['canSetCcdTemperature'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetCooler: json['canSetCooler'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetGain: json['canSetGain'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetOffset: json['canSetOffset'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canStopExposure: json['canStopExposure'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSubframe: json['canSubframe'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	hasFastReadout: json['hasFastReadout'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	hasShutter: json['hasShutter'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	isColor: json['isColor'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	maxHeight: json['maxHeight'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	maxWidth: json['maxWidth'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbort: json['canAbort'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canFindHome: json['canFindHome'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetAzimuth: json['canSetAzimuth'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetShutter: json['canSetShutter'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlave: json['canSlave'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSyncAzimuth: json['canSyncAzimuth'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetFilterNames: json['canSetFilterNames'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetFocusOffsets: json['canSetFocusOffsets'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	isMoving: json['isMoving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	positionCount: json['positionCount'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	absolute: json['absolute'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	canHalt: json['canHalt'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	isMoving: json['isMoving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	maxIncrement: json['maxIncrement'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	maxPosition: json['maxPosition'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	tempComp: json['tempComp'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	tempCompAvailable: json['tempCompAvailable'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbortSlew: json['canAbortSlew'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canFindHome: json['canFindHome'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetPointingState: json['canGetPointingState'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetSideOfPier: json['canGetSideOfPier'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canMoveAxis: json['canMoveAxis'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canPulseGuide: json['canPulseGuide'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetPark: json['canSetPark'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetSideOfPier: json['canSetSideOfPier'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetTracking: json['canSetTracking'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetTrackingRate: json['canSetTrackingRate'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlew: json['canSlew'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlewAsync: json['canSlewAsync'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canUnpark: json['canUnpark'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	isEquatorial: json['isEquatorial'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	supportsAltAz: json['supportsAltAz'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canHalt: json['canHalt'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canMoveAbsolute: json['canMoveAbsolute'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	isMoving: json['isMoving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_capabilities.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	reverse: json['reverse'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbortExposure: json['canAbortExposure'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canAsymmetricBin: json['canAsymmetricBin'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canBin: json['canBin'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetCoolerPower: json['canGetCoolerPower'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetCcdTemperature: json['canSetCcdTemperature'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetCooler: json['canSetCooler'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetGain: json['canSetGain'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetOffset: json['canSetOffset'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canStopExposure: json['canStopExposure'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	canSubframe: json['canSubframe'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	hasFastReadout: json['hasFastReadout'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	hasShutter: json['hasShutter'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	isColor: json['isColor'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	maxHeight: json['maxHeight'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	CameraCapabilities.fromJson	literal_null_coalesce	1	V0016	maxWidth: json['maxWidth'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbort: json['canAbort'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canFindHome: json['canFindHome'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetAzimuth: json['canSetAzimuth'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetShutter: json['canSetShutter'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlave: json['canSlave'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	DomeCapabilities.fromJson	literal_null_coalesce	1	V0016	canSyncAzimuth: json['canSyncAzimuth'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetFilterNames: json['canSetFilterNames'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetFocusOffsets: json['canSetFocusOffsets'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FilterWheelCapabilities.fromJson	literal_null_coalesce	1	V0016	positionCount: json['positionCount'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	absolute: json['absolute'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	canHalt: json['canHalt'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	maxIncrement: json['maxIncrement'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	maxPosition: json['maxPosition'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	FocuserCapabilities.fromJson	literal_null_coalesce	1	V0016	tempCompAvailable: json['tempCompAvailable'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canAbortSlew: json['canAbortSlew'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canFindHome: json['canFindHome'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetPointingState: json['canGetPointingState'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canGetSideOfPier: json['canGetSideOfPier'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canMoveAxis: json['canMoveAxis'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canPulseGuide: json['canPulseGuide'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetPark: json['canSetPark'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetSideOfPier: json['canSetSideOfPier'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetTracking: json['canSetTracking'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSetTrackingRate: json['canSetTrackingRate'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlew: json['canSlew'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSlewAsync: json['canSlewAsync'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	canUnpark: json['canUnpark'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	isEquatorial: json['isEquatorial'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	MountCapabilities.fromJson	literal_null_coalesce	1	V0016	supportsAltAz: json['supportsAltAz'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canHalt: json['canHalt'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canMoveAbsolute: json['canMoveAbsolute'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_capabilities.g.dart	RotatorCapabilities.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/backend/device_info.dart	DeviceInfo.fromJson	literal_null_coalesce	1	V0016	description: json['description'] as String? ?? '',
 packages/skotiq_core/lib/src/models/backend/device_info.dart	DeviceInfo.fromJson	literal_null_coalesce	1	V0016	driverVersion: json['driverVersion'] as String? ?? '',
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canCool: json['canCool'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canSetGain: json['canSetGain'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canSetOffset: json['canSetOffset'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	pixelSizeX: json['pixelSizeX']?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	pixelSizeY: json['pixelSizeY']?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	sensorHeight: json['sensorHeight'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	sensorWidth: json['sensorWidth'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	filterCount: json['filterCount'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	isAbsolute: json['isAbsolute'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus	literal_null_coalesce	1	V0016	/// non-nullable doubles that the FFI mapper filled with `?? 0.0`, so a
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	// No `?? 0.0`: a missing horizon-frame field means the mount could not
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	atHome: json['atHome'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canPulseGuide: json['canPulseGuide'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSetTrackingRate: json['canSetTrackingRate'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSlew: json['canSlew'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	declination: json['declination']?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	parked: json['parked'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	rightAscension: json['rightAscension']?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	slewing: json['slewing'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	tracking: json['tracking'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	final position = json['position']?.toDouble() ?? 0.0;
-packages/skotiq_core/lib/src/models/backend/device_status.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	isMoving: json['isMoving'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status_bridge.dart	mountStatusFromBridge	literal_null_coalesce	1	V0121	atHome: s.atHome ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canCool: json['canCool'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canSetGain: json['canSetGain'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	canSetOffset: json['canSetOffset'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	pixelSizeX: (json['pixelSizeX'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	pixelSizeY: (json['pixelSizeY'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	sensorHeight: json['sensorHeight'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	CameraStatus.fromJson	literal_null_coalesce	1	V0016	sensorWidth: json['sensorWidth'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	filterCount: json['filterCount'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	isAbsolute: json['isAbsolute'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	atHome: json['atHome'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canPark: json['canPark'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canPulseGuide: json['canPulseGuide'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSetTrackingRate: json['canSetTrackingRate'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSlew: json['canSlew'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	canSync: json['canSync'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	declination: (json['declination'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	parked: json['parked'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	rightAscension: (json['rightAscension'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	slewing: json['slewing'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	tracking: json['tracking'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	canReverse: json['canReverse'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	isMoving: json['isMoving'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	mechanicalPosition: (json['mechanicalPosition'] as num?)?.toDouble() ?? (json['position'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
+packages/skotiq_core/lib/src/models/backend/device_status.g.dart	RotatorStatus.fromJson	literal_null_coalesce	1	V0016	position: (json['position'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/models/backend/device_status_bridge.g.dart	mountStatusFromBridge	literal_null_coalesce	1	V0121	atHome: b.atHome ?? false,
 packages/skotiq_core/lib/src/models/backend/event_types.dart	SkotiqEvent	comment_best_effort	1	V0093	/// best-effort matched against this event. Null on events that have no
 packages/skotiq_core/lib/src/models/backend/image_result.dart	CapturedImageResult.fromJson	literal_null_coalesce	1	V0016	isColor: json['isColor'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/backend/phd2_status.dart	decodeTrackedStars	empty_catch	1	V0016	} catch (_) {
