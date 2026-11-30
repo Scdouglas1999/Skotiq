@@ -112,33 +112,41 @@ SkotiqEvent _seq(
 sk.SequencerEvent _recovery(String kind) {
   const started = '2026-11-26T02:00:00Z';
   return switch (kind) {
-    'started' => const sk.SequencerEvent.recoveryStarted(
-        startedAtIso: started,
-        causeKind: 'guiding_lost',
-        attemptCount: 1,
-        maxAttempts: 3,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 600,
-        phase: 'Recovering',
+    'started' => const sk.SequencerEvent.recovery(
+        stage: sk.RecoveryStage.started(),
+        snapshot: sk.RecoverySnapshot(
+          startedAtIso: started,
+          causeKind: 'guiding_lost',
+          attemptCount: 1,
+          maxAttempts: 3,
+          retryIntervalSecs: 30,
+          maxDurationSecs: 600,
+          phase: 'Recovering',
+        ),
       ),
-    'completed' => const sk.SequencerEvent.recoveryCompleted(
-        startedAtIso: started,
-        causeKind: 'guiding_lost',
-        attemptCount: 1,
-        maxAttempts: 3,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 600,
-        phase: 'Recovered',
+    'completed' => const sk.SequencerEvent.recovery(
+        stage: sk.RecoveryStage.completed(),
+        snapshot: sk.RecoverySnapshot(
+          startedAtIso: started,
+          causeKind: 'guiding_lost',
+          attemptCount: 1,
+          maxAttempts: 3,
+          retryIntervalSecs: 30,
+          maxDurationSecs: 600,
+          phase: 'Recovered',
+        ),
       ),
-    _ => const sk.SequencerEvent.recoveryGaveUp(
-        startedAtIso: started,
-        causeKind: 'guiding_lost',
-        attemptCount: 3,
-        maxAttempts: 3,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 600,
-        phase: 'GaveUp',
-        abortedByUser: false,
+    _ => const sk.SequencerEvent.recovery(
+        stage: sk.RecoveryStage.gaveUp(abortedByUser: false),
+        snapshot: sk.RecoverySnapshot(
+          startedAtIso: started,
+          causeKind: 'guiding_lost',
+          attemptCount: 3,
+          maxAttempts: 3,
+          retryIntervalSecs: 30,
+          maxDurationSecs: 600,
+          phase: 'GaveUp',
+        ),
       ),
   };
 }

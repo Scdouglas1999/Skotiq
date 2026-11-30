@@ -1,4 +1,6 @@
-use crate::event::sequencer::SequencerEvent;
+use crate::event::sequencer::{
+    InstructionProgressDetail, RecoverySnapshot, RecoveryStage, SequencerEvent,
+};
 
 /// The typed event of a step report that is a fact of its own (a frame
 /// verdict, a scheduler decision, an integration budget, an adapted exposure,
@@ -244,8 +246,134 @@ pub(crate) fn typed_sequencer_event_from_progress_detail(
     }
 }
 
+impl From<&skotiq_sequencer::ProgressDetail> for InstructionProgressDetail {
+    fn from(detail: &skotiq_sequencer::ProgressDetail) -> Self {
+        use skotiq_sequencer::ProgressDetail as PD;
+        match detail {
+            PD::Generic(_) => Self::Generic,
+            PD::Exposure {
+                frame,
+                total,
+                duration_secs,
+            } => Self::Exposure {
+                frame: *frame,
+                total: *total,
+                duration_secs: *duration_secs,
+            },
+            PD::Filter { name, position } => Self::Filter {
+                name: name.clone(),
+                position: *position,
+            },
+            PD::TargetWaiting {
+                target,
+                condition,
+                altitude_deg,
+                floor_deg,
+            } => Self::TargetWaiting {
+                target: target.clone(),
+                condition: condition.clone(),
+                altitude_deg: *altitude_deg,
+                floor_deg: *floor_deg,
+            },
+            PD::FlipHold {
+                exposure_secs,
+                fires_in_secs,
+                hour_angle_hours,
+                threshold_min,
+            } => Self::FlipHold {
+                exposure_secs: *exposure_secs,
+                fires_in_secs: *fires_in_secs,
+                hour_angle_hours: *hour_angle_hours,
+                threshold_min: *threshold_min,
+            },
+            PD::Center {
+                attempt,
+                max_attempts,
+                last_separation_arcsec,
+                solved_ra_hours,
+                solved_dec_degrees,
+            } => Self::Center {
+                attempt: *attempt,
+                max_attempts: *max_attempts,
+                last_separation_arcsec: *last_separation_arcsec,
+                solved_ra_hours: *solved_ra_hours,
+                solved_dec_degrees: *solved_dec_degrees,
+            },
+            PD::Autofocus {
+                step,
+                total_steps,
+                current_hfr,
+                star_count,
+            } => Self::Autofocus {
+                step: *step,
+                total_steps: *total_steps,
+                current_hfr: *current_hfr,
+                star_count: *star_count,
+            },
+            PD::Thermal {
+                current_temp_c,
+                target_temp_c,
+                cooler_power_percent,
+            } => Self::Thermal {
+                current_temp_c: *current_temp_c,
+                target_temp_c: *target_temp_c,
+                cooler_power_percent: *cooler_power_percent,
+            },
+            PD::MeridianFlipRetry {
+                failed_attempt,
+                max_attempts,
+                retry_in_secs,
+            } => Self::MeridianFlipRetry {
+                failed_attempt: *failed_attempt,
+                max_attempts: *max_attempts,
+                retry_in_secs: *retry_in_secs,
+            },
+            PD::SmartExposure {
+                current_filter,
+                plan_index,
+                total_plans,
+                frame_in_plan,
+                total_frames,
+            } => Self::SmartExposure {
+                current_filter: current_filter.clone(),
+                plan_index: saturating_u32(*plan_index),
+                total_plans: saturating_u32(*total_plans),
+                frame_in_plan: *frame_in_plan,
+                total_frames: *total_frames,
+            },
+            PD::ExposureAdjusted {
+                adapted_secs,
+                nominal_secs,
+                sky_brightness_mag,
+                filter,
+                reason,
+                unchanged,
+            } => Self::ExposureAdjusted {
+                adapted_secs: *adapted_secs,
+                nominal_secs: *nominal_secs,
+                sky_brightness_mag: *sky_brightness_mag,
+                filter: filter.clone(),
+                reason: reason.as_wire().to_string(),
+                unchanged: *unchanged,
+            },
+            PD::FrameAccepted { .. } => Self::FrameAccepted,
+            PD::FrameRejected { .. } => Self::FrameRejected,
+            PD::Scheduler { .. } => Self::Scheduler,
+            PD::IntegrationBudget { .. } => Self::IntegrationBudget,
+            PD::PluginNode { .. } => Self::PluginNode,
+            PD::PhotometryFrame { .. } => Self::PhotometryFrame,
+            PD::PhotometryCadenceBroken { .. } => Self::PhotometryCadenceBroken,
+            PD::PhotometrySummary { .. } => Self::PhotometrySummary,
+        }
+    }
+}
+
+fn saturating_u32(count: usize) -> u32 {
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
 /// A step's progress as the one event every step report is published as:
-/// its words, and its report by kind with the kind's fields as JSON.
+/// its words and its report.
 #[flutter_rust_bridge::frb(ignore)]
 pub(crate) fn instruction_progress_event(
     node_id: &str,
@@ -253,129 +381,44 @@ pub(crate) fn instruction_progress_event(
     progress_percent: f64,
     detail: &skotiq_sequencer::ProgressDetail,
 ) -> SequencerEvent {
-    let (detail_kind, detail_json) = match serde_json::to_value(detail) {
-        Ok(serde_json::Value::Object(tagged)) if tagged.len() == 1 => tagged
-            .into_iter()
-            .next()
-            .map(|(kind, payload)| (kind, payload.to_string()))
-            .unwrap_or_default(),
-        Ok(other) => ("Unknown".to_string(), other.to_string()),
-        Err(e) => (
-            "Unknown".to_string(),
-            serde_json::json!({ "raw": e.to_string() }).to_string(),
-        ),
-    };
     SequencerEvent::InstructionProgress {
         node_id: node_id.to_string(),
         instruction: instruction.to_string(),
         progress_percent,
         detail: detail.detail_text(),
-        detail_kind,
-        detail_json,
+        report: detail.into(),
     }
 }
 
-// typed recovery event builders
-//
-// These helpers flatten the chrono-bearing `RecoveryContext` Rust struct into
-// the FRB-friendly primitive payload exposed via `SequencerEvent::Recovery{
-// Started, Progress, Completed, GaveUp}`. Centralised here so any future
-// recovery-event channel uses the same wire shape.
-
-/// Split a `RecoveryCause` into the `cause_kind` discriminant string + the
-/// optional custom payload. The discriminant matches the Rust enum variant
-/// name verbatim so the Dart side's `RecoveryCause.fromJson` factory maps
-/// without a translation table.
-#[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_cause_fields(
-    cause: &skotiq_sequencer::recovery::RecoveryCause,
-) -> (String, Option<String>) {
-    let custom_label = match cause {
-        skotiq_sequencer::recovery::RecoveryCause::Custom(label) => Some(label.clone()),
-        _ => None,
-    };
-    (cause.policy().kind.to_string(), custom_label)
-}
-
-#[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_phase_str(phase: skotiq_sequencer::recovery::RecoveryPhase) -> String {
-    phase.as_wire().to_string()
-}
-
-#[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_event_started(
-    ctx: &skotiq_sequencer::recovery::RecoveryContext,
-) -> SequencerEvent {
-    let (cause_kind, cause_custom_label) = recovery_cause_fields(&ctx.cause);
-    SequencerEvent::RecoveryStarted {
-        started_at_iso: ctx.started_at.to_rfc3339(),
-        cause_kind,
-        cause_custom_label,
-        last_attempt_at_iso: ctx.last_attempt_at.map(|t| t.to_rfc3339()),
-        attempt_count: ctx.attempt_count,
-        max_attempts: ctx.max_attempts,
-        retry_interval_secs: ctx.retry_interval_secs,
-        max_duration_secs: ctx.max_duration_secs,
-        phase: recovery_phase_str(ctx.phase),
-        last_error: ctx.last_error.clone(),
+impl From<&skotiq_sequencer::recovery::RecoveryContext> for RecoverySnapshot {
+    fn from(ctx: &skotiq_sequencer::recovery::RecoveryContext) -> Self {
+        let cause_custom_label = match &ctx.cause {
+            skotiq_sequencer::recovery::RecoveryCause::Custom(label) => Some(label.clone()),
+            _ => None,
+        };
+        Self {
+            started_at_iso: ctx.started_at.to_rfc3339(),
+            cause_kind: ctx.cause.policy().kind.to_string(),
+            cause_custom_label,
+            last_attempt_at_iso: ctx.last_attempt_at.map(|t| t.to_rfc3339()),
+            attempt_count: ctx.attempt_count,
+            max_attempts: ctx.max_attempts,
+            retry_interval_secs: ctx.retry_interval_secs,
+            max_duration_secs: ctx.max_duration_secs,
+            phase: ctx.phase.as_wire().to_string(),
+            last_error: ctx.last_error.clone(),
+        }
     }
 }
 
+/// A recovery ladder at `stage`, as the event the app reads.
 #[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_event_progress(
+pub(crate) fn recovery_event(
+    stage: RecoveryStage,
     ctx: &skotiq_sequencer::recovery::RecoveryContext,
 ) -> SequencerEvent {
-    let (cause_kind, cause_custom_label) = recovery_cause_fields(&ctx.cause);
-    SequencerEvent::RecoveryProgress {
-        started_at_iso: ctx.started_at.to_rfc3339(),
-        cause_kind,
-        cause_custom_label,
-        last_attempt_at_iso: ctx.last_attempt_at.map(|t| t.to_rfc3339()),
-        attempt_count: ctx.attempt_count,
-        max_attempts: ctx.max_attempts,
-        retry_interval_secs: ctx.retry_interval_secs,
-        max_duration_secs: ctx.max_duration_secs,
-        phase: recovery_phase_str(ctx.phase),
-        last_error: ctx.last_error.clone(),
-    }
-}
-
-#[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_event_completed(
-    ctx: &skotiq_sequencer::recovery::RecoveryContext,
-) -> SequencerEvent {
-    let (cause_kind, cause_custom_label) = recovery_cause_fields(&ctx.cause);
-    SequencerEvent::RecoveryCompleted {
-        started_at_iso: ctx.started_at.to_rfc3339(),
-        cause_kind,
-        cause_custom_label,
-        last_attempt_at_iso: ctx.last_attempt_at.map(|t| t.to_rfc3339()),
-        attempt_count: ctx.attempt_count,
-        max_attempts: ctx.max_attempts,
-        retry_interval_secs: ctx.retry_interval_secs,
-        max_duration_secs: ctx.max_duration_secs,
-        phase: recovery_phase_str(ctx.phase),
-        last_error: ctx.last_error.clone(),
-    }
-}
-
-#[flutter_rust_bridge::frb(ignore)]
-pub(crate) fn recovery_event_gave_up(
-    ctx: &skotiq_sequencer::recovery::RecoveryContext,
-    aborted_by_user: bool,
-) -> SequencerEvent {
-    let (cause_kind, cause_custom_label) = recovery_cause_fields(&ctx.cause);
-    SequencerEvent::RecoveryGaveUp {
-        started_at_iso: ctx.started_at.to_rfc3339(),
-        cause_kind,
-        cause_custom_label,
-        last_attempt_at_iso: ctx.last_attempt_at.map(|t| t.to_rfc3339()),
-        attempt_count: ctx.attempt_count,
-        max_attempts: ctx.max_attempts,
-        retry_interval_secs: ctx.retry_interval_secs,
-        max_duration_secs: ctx.max_duration_secs,
-        phase: recovery_phase_str(ctx.phase),
-        last_error: ctx.last_error.clone(),
-        aborted_by_user,
+    SequencerEvent::Recovery {
+        stage,
+        snapshot: ctx.into(),
     }
 }

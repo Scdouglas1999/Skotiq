@@ -125,11 +125,227 @@ class FrameCaptureMetadata {
           targetId == other.targetId;
 }
 
-/// flat scheduler score row exposed across FRB. Mirrors
-/// `skotiq_sequencer::node::logic::target_scheduler::SchedulerScoreSummary`
-/// but lives in the bridge crate so we don't have to expose the sequencer
-/// type to FRB. The Dart side consumes this directly in the run-dashboard
-/// scheduler panel.
+@freezed
+sealed class InstructionProgressDetail with _$InstructionProgressDetail {
+  const InstructionProgressDetail._();
+
+  /// Only the step's words, which the event's `detail` carries.
+  const factory InstructionProgressDetail.generic() =
+      InstructionProgressDetail_Generic;
+
+  /// Exposure burst progress. `frame` is 1-based.
+  const factory InstructionProgressDetail.exposure({
+    required int frame,
+    required int total,
+    required double durationSecs,
+  }) = InstructionProgressDetail_Exposure;
+
+  /// The filter the wheel is on, once a step has put it there.
+  const factory InstructionProgressDetail.filter({
+    required String name,
+    int? position,
+  }) = InstructionProgressDetail_Filter;
+
+  /// A target waits to start: for its start condition, or, when
+  /// `altitude_deg` and `floor_deg` are set, to clear the site's altitude
+  /// floor in its direction.
+  const factory InstructionProgressDetail.targetWaiting({
+    required String target,
+    required String condition,
+    double? altitudeDeg,
+    double? floorDeg,
+  }) = InstructionProgressDetail_TargetWaiting;
+
+  /// The next exposure is held for a meridian flip that would cut it short.
+  /// `fires_in_secs` is negative for a flip that is already due.
+  const factory InstructionProgressDetail.flipHold({
+    required double exposureSecs,
+    required double firesInSecs,
+    required double hourAngleHours,
+    required double thresholdMin,
+  }) = InstructionProgressDetail_FlipHold;
+
+  /// A Center step. `attempt` is 0 on the step's opening and closing
+  /// reports; the solved position is set on the report of a solve.
+  const factory InstructionProgressDetail.center({
+    required int attempt,
+    required int maxAttempts,
+    double? lastSeparationArcsec,
+    double? solvedRaHours,
+    double? solvedDecDegrees,
+  }) = InstructionProgressDetail_Center;
+
+  /// An autofocus sweep at its latest measured point. `step` is 1-based.
+  const factory InstructionProgressDetail.autofocus({
+    required int step,
+    required int totalSteps,
+    double? currentHfr,
+    int? starCount,
+  }) = InstructionProgressDetail_Autofocus;
+
+  /// A cool or warm step. A field is `None` on a report that did not read it.
+  const factory InstructionProgressDetail.thermal({
+    double? currentTempC,
+    double? targetTempC,
+    double? coolerPowerPercent,
+  }) = InstructionProgressDetail_Thermal;
+
+  /// A flip attempt failed and the next one is scheduled.
+  const factory InstructionProgressDetail.meridianFlipRetry({
+    required int failedAttempt,
+    required int maxAttempts,
+    required double retryInSecs,
+  }) = InstructionProgressDetail_MeridianFlipRetry;
+
+  /// A Smart Exposure step. `plan_index` counts from 0; `frame_in_plan` is
+  /// the frames done of `total_frames` for `current_filter`.
+  const factory InstructionProgressDetail.smartExposure({
+    required String currentFilter,
+    required int planIndex,
+    required int totalPlans,
+    required int frameInPlan,
+    required int totalFrames,
+  }) = InstructionProgressDetail_SmartExposure;
+
+  /// The adaptive exposure decision a burst starts with; also sent as
+  /// [`SequencerEvent::ExposureAdjusted`].
+  const factory InstructionProgressDetail.exposureAdjusted({
+    required double adaptedSecs,
+    required double nominalSecs,
+    double? skyBrightnessMag,
+    String? filter,
+
+    /// The reason's wire word, as
+    /// `test_fixtures/wire_words/adaptive_exposure_reasons.json` lists them.
+    required String reason,
+    required bool unchanged,
+  }) = InstructionProgressDetail_ExposureAdjusted;
+
+  /// A step of a running meridian flip: the flip executor's
+  /// `MeridianFlipEvent` as JSON, externally tagged, as
+  /// `test_fixtures/meridian_flip_events.json` pins it.
+  const factory InstructionProgressDetail.meridianFlip({
+    required String eventJson,
+  }) = InstructionProgressDetail_MeridianFlip;
+
+  /// See [`SequencerEvent::FrameAccepted`].
+  const factory InstructionProgressDetail.frameAccepted() =
+      InstructionProgressDetail_FrameAccepted;
+
+  /// See [`SequencerEvent::FrameRejected`].
+  const factory InstructionProgressDetail.frameRejected() =
+      InstructionProgressDetail_FrameRejected;
+
+  /// See [`SequencerEvent::SchedulerDecision`].
+  const factory InstructionProgressDetail.scheduler() =
+      InstructionProgressDetail_Scheduler;
+
+  /// See [`SequencerEvent::IntegrationBudget`].
+  const factory InstructionProgressDetail.integrationBudget() =
+      InstructionProgressDetail_IntegrationBudget;
+
+  /// See [`SequencerEvent::PluginNodeProgress`].
+  const factory InstructionProgressDetail.pluginNode() =
+      InstructionProgressDetail_PluginNode;
+
+  /// See [`SequencerEvent::PhotometryFrame`].
+  const factory InstructionProgressDetail.photometryFrame() =
+      InstructionProgressDetail_PhotometryFrame;
+
+  /// See [`SequencerEvent::PhotometryCadenceBroken`].
+  const factory InstructionProgressDetail.photometryCadenceBroken() =
+      InstructionProgressDetail_PhotometryCadenceBroken;
+
+  /// See [`SequencerEvent::PhotometrySummary`].
+  const factory InstructionProgressDetail.photometrySummary() =
+      InstructionProgressDetail_PhotometrySummary;
+}
+
+/// A recovery ladder as it stands: the sequencer's `RecoveryContext` with its
+/// times as RFC 3339 text.
+class RecoverySnapshot {
+  final String startedAtIso;
+
+  /// The `RecoveryCause` variant name (`GuideStarLost`, `SlewFailed`, ...).
+  final String causeKind;
+
+  /// The label of a `Custom` cause; `None` for every other cause.
+  final String? causeCustomLabel;
+  final String? lastAttemptAtIso;
+
+  /// 1-based; 0 before the first attempt.
+  final int attemptCount;
+  final int maxAttempts;
+  final double retryIntervalSecs;
+  final double maxDurationSecs;
+
+  /// The `RecoveryPhase` wire word (`Waiting`, `Attempting`, `Recovered`,
+  /// `GaveUp`).
+  final String phase;
+  final String? lastError;
+
+  const RecoverySnapshot({
+    required this.startedAtIso,
+    required this.causeKind,
+    this.causeCustomLabel,
+    this.lastAttemptAtIso,
+    required this.attemptCount,
+    required this.maxAttempts,
+    required this.retryIntervalSecs,
+    required this.maxDurationSecs,
+    required this.phase,
+    this.lastError,
+  });
+
+  @override
+  int get hashCode =>
+      startedAtIso.hashCode ^
+      causeKind.hashCode ^
+      causeCustomLabel.hashCode ^
+      lastAttemptAtIso.hashCode ^
+      attemptCount.hashCode ^
+      maxAttempts.hashCode ^
+      retryIntervalSecs.hashCode ^
+      maxDurationSecs.hashCode ^
+      phase.hashCode ^
+      lastError.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecoverySnapshot &&
+          runtimeType == other.runtimeType &&
+          startedAtIso == other.startedAtIso &&
+          causeKind == other.causeKind &&
+          causeCustomLabel == other.causeCustomLabel &&
+          lastAttemptAtIso == other.lastAttemptAtIso &&
+          attemptCount == other.attemptCount &&
+          maxAttempts == other.maxAttempts &&
+          retryIntervalSecs == other.retryIntervalSecs &&
+          maxDurationSecs == other.maxDurationSecs &&
+          phase == other.phase &&
+          lastError == other.lastError;
+}
+
+@freezed
+sealed class RecoveryStage with _$RecoveryStage {
+  const RecoveryStage._();
+
+  /// The run just turned `Recovering`.
+  const factory RecoveryStage.started() = RecoveryStage_Started;
+
+  /// An attempt started or ended, or the phase changed, inside the ladder.
+  const factory RecoveryStage.progress() = RecoveryStage_Progress;
+
+  /// The ladder recovered the run, or handed the mount to the meridian
+  /// flip (the snapshot's phase is then `Waiting`).
+  const factory RecoveryStage.completed() = RecoveryStage_Completed;
+
+  /// The ladder ran out of attempts or time, or the operator aborted it.
+  const factory RecoveryStage.gaveUp({required bool abortedByUser}) =
+      RecoveryStage_GaveUp;
+}
+
 class SchedulerScoreEntry {
   final String targetId;
   final String targetName;
@@ -363,11 +579,8 @@ sealed class SequencerEvent with _$SequencerEvent {
     /// The step's words, as the run's line and the node row show them.
     required String detail,
 
-    /// `ProgressDetail` variant name (e.g. `Exposure`, `Autofocus`)
-    required String detailKind,
-
-    /// JSON-stringified inner payload for the variant.
-    required String detailJson,
+    /// What the step reports, by kind.
+    required InstructionProgressDetail report,
   }) = SequencerEvent_InstructionProgress;
 
   /// One dither the run performed: by a node, or by the Dither Interval
@@ -558,9 +771,8 @@ sealed class SequencerEvent with _$SequencerEvent {
 
   /// Science: per-frame photometry payload from the
   /// `SciencePhotometryInstruction`. Mirrors
-  /// `ProgressDetail::PhotometryFrame`. The Dart science pipeline writes a row
-  /// to `photometry_measurements` and updates the live light-curve chart on
-  /// the Run Dashboard.
+  /// `ProgressDetail::PhotometryFrame`. The event log shows it; the science
+  /// service measures the saved frames itself.
   const factory SequencerEvent.photometryFrame({
     /// Node ID for mapping progress to the correct tree node.
     required String nodeId,
@@ -613,8 +825,8 @@ sealed class SequencerEvent with _$SequencerEvent {
 
   /// Science: cadence-violation event emitted whenever the inter-frame
   /// start-to-start gap exceeds the configured ceiling. Mirrors
-  /// `ProgressDetail::PhotometryCadenceBroken`. Surfaced by the dashboard
-  /// photometry panel; does NOT abort the burst.
+  /// `ProgressDetail::PhotometryCadenceBroken`. The event log shows it; it
+  /// does not end the burst.
   const factory SequencerEvent.photometryCadenceBroken({
     /// Node ID for mapping progress to the correct tree node.
     required String nodeId,
@@ -652,78 +864,14 @@ sealed class SequencerEvent with _$SequencerEvent {
     String? lastRejectReason,
   }) = SequencerEvent_PhotometrySummary;
 
-  /// Recovery Mode: the executor just entered the `Recovering`
-  /// state. Subscribers (dashboard banner, audible alert player,
-  /// push-notification service) render the cause / attempt counter
-  /// / countdown without reaching back into the executor.
-  const factory SequencerEvent.recoveryStarted({
-    required String startedAtIso,
-    required String causeKind,
-    String? causeCustomLabel,
-    String? lastAttemptAtIso,
-    required int attemptCount,
-    required int maxAttempts,
-    required double retryIntervalSecs,
-    required double maxDurationSecs,
-    required String phase,
-    String? lastError,
-  }) = SequencerEvent_RecoveryStarted;
-
-  /// Recovery Mode: periodic update of the live recovery context
-  /// (attempt counter incremented, phase changed, last_error updated).
-  /// Subscribers refresh the dashboard banner from this; the
-  /// `RecoveryStarted` / `RecoveryCompleted` / `RecoveryGaveUp` events
-  /// bookend the loop while this carries deltas inside the loop.
-  const factory SequencerEvent.recoveryProgress({
-    required String startedAtIso,
-    required String causeKind,
-    String? causeCustomLabel,
-    String? lastAttemptAtIso,
-    required int attemptCount,
-    required int maxAttempts,
-    required double retryIntervalSecs,
-    required double maxDurationSecs,
-    required String phase,
-    String? lastError,
-  }) = SequencerEvent_RecoveryProgress;
-
-  /// Recovery Mode: recovery succeeded. The executor will
-  /// transition back to `Running`; subscribers clear the dashboard
-  /// banner and append to the history list.
-  const factory SequencerEvent.recoveryCompleted({
-    required String startedAtIso,
-    required String causeKind,
-    String? causeCustomLabel,
-    String? lastAttemptAtIso,
-    required int attemptCount,
-    required int maxAttempts,
-    required double retryIntervalSecs,
-    required double maxDurationSecs,
-    required String phase,
-    String? lastError,
-  }) = SequencerEvent_RecoveryCompleted;
-
-  /// Recovery Mode: recovery exhausted attempts / time / was
-  /// aborted by the user. The executor will transition to `Failed` (or
-  /// run the configured ParkAndAbort policy). Subscribers append the
-  /// history entry and emit a critical-severity event.
-  const factory SequencerEvent.recoveryGaveUp({
-    required String startedAtIso,
-    required String causeKind,
-    String? causeCustomLabel,
-    String? lastAttemptAtIso,
-    required int attemptCount,
-    required int maxAttempts,
-    required double retryIntervalSecs,
-    required double maxDurationSecs,
-    required String phase,
-    String? lastError,
-
-    /// True when the loop exited because the user pressed Abort.
-    /// Distinct from exhaustion so the UI can render different copy
-    /// ("Aborted by operator" vs "Exhausted retries").
-    required bool abortedByUser,
-  }) = SequencerEvent_RecoveryGaveUp;
+  /// A recovery ladder started, moved on, ended recovered (or handed the
+  /// mount to the meridian flip), or gave up. Its wire types are
+  /// `RecoveryStarted`, `RecoveryProgress`, `RecoveryCompleted` and
+  /// `RecoveryGaveUp`, one per stage.
+  const factory SequencerEvent.recovery({
+    required RecoveryStage stage,
+    required RecoverySnapshot snapshot,
+  }) = SequencerEvent_Recovery;
 
   /// the executor is waiting for the Dart side to
   /// dispatch a plugin node and reply with the verdict.

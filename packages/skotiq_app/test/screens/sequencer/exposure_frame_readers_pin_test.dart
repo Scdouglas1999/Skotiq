@@ -14,6 +14,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail, InstructionProgressDetail_Exposure;
 
 class _Row {
   const _Row(
@@ -47,8 +49,8 @@ class _Row {
   final String activity;
 }
 
-ExposureInstructionProgressDetail _typed(int frame, int total) =>
-    ExposureInstructionProgressDetail(
+InstructionProgressDetail_Exposure _typed(int frame, int total) =>
+    InstructionProgressDetail_Exposure(
       frame: frame,
       total: total,
       durationSecs: 60,

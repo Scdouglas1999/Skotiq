@@ -2,8 +2,6 @@
 // app sees only as the step's progress events. Tonight's Solve tab listed the
 // operator's own solves and centerings and none of the run's.
 
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/services/night_session/night_recent_solves.dart';
@@ -35,14 +33,14 @@ SkotiqEvent _center(
         'node_id': nodeId,
         'instruction': 'Center',
         'progress_percent': 50.0,
-        'detail_kind': 'Center',
-        'detail_json': jsonEncode({
+        'report': {
+          'kind': 'Center',
           'attempt': attempt,
           'max_attempts': 3,
           'last_separation_arcsec': separation,
           'solved_ra_hours': solvedAt?.$1,
-          'solved_dec_degrees': solvedAt?.$2,
-        }),
+          'solved_dec_degrees': solvedAt?.$2
+        },
       },
     );
 

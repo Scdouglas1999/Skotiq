@@ -1,11 +1,13 @@
 use crate::api::sequencer::event_translation::{
-    instruction_progress_event, recovery_event_completed, recovery_event_gave_up,
-    recovery_event_progress, recovery_event_started, typed_sequencer_event_from_progress_detail,
+    instruction_progress_event, recovery_event, typed_sequencer_event_from_progress_detail,
 };
 use crate::error::SkotiqError;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
-use crate::event::sequencer::{SequencerErrorKind, SequencerEvent, SequencerPauseCause};
+use crate::event::sequencer::{
+    InstructionProgressDetail, RecoveryStage, SequencerErrorKind, SequencerEvent,
+    SequencerPauseCause,
+};
 use crate::state::{get_state, SharedAppState};
 use skotiq_sequencer::{ExecutorEvent, ExecutorState, NodeStatus};
 
@@ -158,6 +160,9 @@ pub(crate) async fn run_sequencer_event_loop(
     rx: &mut tokio::sync::broadcast::Receiver<ExecutorEvent>,
     state: &SharedAppState,
 ) {
+    // A pause not yet followed by the run going on. A recovery the pause
+    // waits behind keeps it; the run turning Running after it is the resume.
+    let mut pause_outstanding = false;
     loop {
         let event = match rx.recv().await {
             Ok(ev) => ev,
@@ -186,7 +191,13 @@ pub(crate) async fn run_sequencer_event_loop(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(match s {
+                        ExecutorState::Recovering => continue,
+                        ExecutorState::Running if pause_outstanding => {
+                            pause_outstanding = false;
+                            SequencerEvent::Resumed
+                        }
                         ExecutorState::Paused => {
+                            pause_outstanding = true;
                             let cause = skotiq_sequencer::executor_handle().pause_cause();
                             let (pause_cause, pause_detail) =
                                 cause.as_ref().map(SequencerPauseCause::of).unzip();
@@ -195,11 +206,17 @@ pub(crate) async fn run_sequencer_event_loop(
                                 pause_detail: pause_detail.flatten(),
                             }
                         }
-                        ExecutorState::Cancelled => SequencerEvent::Stopped {
-                            sequence_run_id: skotiq_sequencer::executor_handle()
-                                .active_sequence_run_id(),
-                        },
-                        _ => continue,
+                        ExecutorState::Cancelled => {
+                            pause_outstanding = false;
+                            SequencerEvent::Stopped {
+                                sequence_run_id: skotiq_sequencer::executor_handle()
+                                    .active_sequence_run_id(),
+                            }
+                        }
+                        _ => {
+                            pause_outstanding = false;
+                            continue;
+                        }
                     }),
                 )),
                 ExecutorEvent::ActionHoldChanged { held } => Some(SkotiqEvent::new(
@@ -438,8 +455,9 @@ pub(crate) async fn run_sequencer_event_loop(
                                 .to_string(),
                         progress_percent: 0.0,
                         detail: "Meridian flip".to_string(),
-                        detail_kind: "MeridianFlip".to_string(),
-                        detail_json: detail_json.clone(),
+                        report: InstructionProgressDetail::MeridianFlip {
+                            event_json: detail_json.clone(),
+                        },
                     }),
                 )),
                 ExecutorEvent::MeridianFlipOutcome {
@@ -538,27 +556,22 @@ pub(crate) async fn run_sequencer_event_loop(
                     tracing::info!("[EVENT_SUB] Runtime config updated: {}", what);
                     None
                 }
-                // Recovery Mode — dispatch to first-class typed SequencerEvent
-                // variants (see `SequencerEvent::Recovery{Started,Progress,
-                // Completed,GaveUp}` in `crate::event`) rather than tunnelling
-                // through `InstructionProgress` for Dart to string-match.
-                // Severity is Critical on entry / GaveUp so the existing
-                // critical-event escalation paths (audible alert, push
-                // notification) fire without extra wiring.
+                // A ladder's start and its giving up are Critical, so the
+                // audible alert and the push notification fire for them.
                 ExecutorEvent::RecoveryStarted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_started(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Started, context)),
                 )),
                 ExecutorEvent::RecoveryProgress { context } => Some(SkotiqEvent::new(
                     EventSeverity::Warning,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_progress(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Progress, context)),
                 )),
                 ExecutorEvent::RecoveryCompleted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_completed(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Completed, context)),
                 )),
                 ExecutorEvent::RecoveryGaveUp {
                     context,
@@ -566,9 +579,11 @@ pub(crate) async fn run_sequencer_event_loop(
                 } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_gave_up(
-                        context.as_ref(),
-                        *aborted_by_user,
+                    EventPayload::Sequencer(recovery_event(
+                        RecoveryStage::GaveUp {
+                            aborted_by_user: *aborted_by_user,
+                        },
+                        context,
                     )),
                 )),
                 // A run's autofocus reaches the focus panel exactly as one
@@ -673,7 +688,7 @@ fn run_error_event(
 #[cfg(test)]
 mod instruction_progress_tests {
     use crate::api::sequencer::event_translation::instruction_progress_event;
-    use crate::event::sequencer::SequencerEvent;
+    use crate::event::sequencer::{InstructionProgressDetail, SequencerEvent};
     use skotiq_sequencer::ProgressDetail;
 
     /// A step's progress is one event carrying its words and its report.
@@ -691,8 +706,7 @@ mod instruction_progress_tests {
             instruction,
             progress_percent,
             detail: words,
-            detail_kind,
-            detail_json,
+            report,
         } = instruction_progress_event("center-1", "Center", 66.0, &detail)
         else {
             panic!("a step report is an InstructionProgress");
@@ -703,29 +717,33 @@ mod instruction_progress_tests {
         );
         assert_eq!(progress_percent, 66.0);
         assert_eq!(words, detail.detail_text());
-        assert_eq!(detail_kind, "Center");
-        let fields: serde_json::Value = serde_json::from_str(&detail_json).expect("JSON");
-        assert_eq!(fields["attempt"], 2);
-        assert_eq!(fields["solved_dec_degrees"], -5.25);
+        assert_eq!(
+            report,
+            InstructionProgressDetail::Center {
+                attempt: 2,
+                max_attempts: 3,
+                last_separation_arcsec: Some(41.5),
+                solved_ra_hours: Some(5.5),
+                solved_dec_degrees: Some(-5.25),
+            }
+        );
     }
 
-    /// A step that reports only in words is the `Generic` kind with its words
-    /// as the payload.
+    /// A step that reports only in words is the `Generic` kind; the words are
+    /// the event's detail.
     #[test]
     fn words_alone_are_the_generic_kind() {
         let detail = ProgressDetail::Generic("Waiting for dark".to_string());
         let SequencerEvent::InstructionProgress {
             detail: words,
-            detail_kind,
-            detail_json,
+            report,
             ..
         } = instruction_progress_event("wait", "Wait", 0.0, &detail)
         else {
             panic!("a step report is an InstructionProgress");
         };
         assert_eq!(words, "Waiting for dark");
-        assert_eq!(detail_kind, "Generic");
-        assert_eq!(detail_json, "\"Waiting for dark\"");
+        assert_eq!(report, InstructionProgressDetail::Generic);
     }
 }
 
@@ -920,6 +938,7 @@ mod terminal_announcement_tests {
                 e @ (SequencerEvent::Completed
                 | SequencerEvent::Failed { .. }
                 | SequencerEvent::Paused { .. }
+                | SequencerEvent::Resumed
                 | SequencerEvent::Stopped { .. }
                 | SequencerEvent::RunEnding { .. }),
             ) = event.payload
@@ -991,10 +1010,315 @@ mod terminal_announcement_tests {
                 published.as_slice(),
                 [
                     SequencerEvent::Paused { .. },
+                    SequencerEvent::Resumed,
                     SequencerEvent::Stopped { .. }
                 ]
             ),
             "{published:?}"
         );
+    }
+
+    fn states(states: &[ExecutorState]) -> Vec<ExecutorEvent> {
+        states
+            .iter()
+            .copied()
+            .map(ExecutorEvent::StateChanged)
+            .collect()
+    }
+
+    /// A run that starts, or comes back from a recovery nobody paused, was
+    /// never paused and is not resumed.
+    #[tokio::test]
+    async fn running_without_a_pause_announces_no_resume() {
+        use ExecutorState::{Recovering, Running};
+        let published = published_for(states(&[Running, Recovering, Running])).await;
+        assert!(published.is_empty(), "{published:?}");
+    }
+
+    /// A resume while a recovery holds the run leaves it recovering: the run
+    /// resumes when the recovery ends, and is announced then.
+    #[tokio::test]
+    async fn a_resume_behind_a_recovery_is_announced_when_the_run_goes_on() {
+        use ExecutorState::{Paused, Recovering, Running};
+        let held = published_for(states(&[Paused, Recovering])).await;
+        assert!(
+            matches!(held.as_slice(), [SequencerEvent::Paused { .. }]),
+            "{held:?}"
+        );
+        let resumed = published_for(states(&[Paused, Recovering, Running])).await;
+        assert!(
+            matches!(
+                resumed.as_slice(),
+                [SequencerEvent::Paused { .. }, SequencerEvent::Resumed]
+            ),
+            "{resumed:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod reader_pin_tests {
+    use super::run_sequencer_event_loop;
+    use crate::event::bus::EventPayload;
+    use crate::event::sequencer::{RecoverySnapshot, RecoveryStage, SequencerEvent};
+    use crate::state::get_state;
+    use skotiq_sequencer::recovery::{RecoveryCause, RecoveryContext, RecoveryPhase};
+    use skotiq_sequencer::{ExecutorEvent, ProgressDetail};
+
+    fn step(detail: ProgressDetail) -> ExecutorEvent {
+        ExecutorEvent::NodeProgress {
+            node_id: "n1".to_string(),
+            instruction: "Step".to_string(),
+            progress_percent: 40.0,
+            detail: Box::new(detail),
+        }
+    }
+
+    fn context(phase: RecoveryPhase) -> Box<RecoveryContext> {
+        let mut ctx = RecoveryContext::new(RecoveryCause::Custom("Dew".to_string()), 30.0, 300.0);
+        ctx.started_at = "2026-11-27T03:00:00Z".parse().expect("time");
+        ctx.last_attempt_at = Some("2026-11-27T03:01:30Z".parse().expect("time"));
+        ctx.attempt_count = 2;
+        ctx.phase = phase;
+        ctx.last_error = Some("still lost".to_string());
+        Box::new(ctx)
+    }
+
+    /// The step report kinds the app reads by their fields; every other kind
+    /// it reads by name only.
+    const READ_BY_FIELD: [&str; 11] = [
+        "Exposure",
+        "Filter",
+        "TargetWaiting",
+        "FlipHold",
+        "Center",
+        "Autofocus",
+        "Thermal",
+        "MeridianFlipRetry",
+        "SmartExposure",
+        "ExposureAdjusted",
+        "MeridianFlip",
+    ];
+
+    /// What a reader takes from a published event: its kind, its severity
+    /// and the fields the app reads.
+    fn reading(severity: crate::event::equipment::EventSeverity, event: &SequencerEvent) -> String {
+        match event {
+            SequencerEvent::InstructionProgress {
+                node_id,
+                instruction,
+                progress_percent,
+                detail,
+                report,
+            } => {
+                let tagged = serde_json::to_value(report).expect("a report serializes");
+                let (kind, fields) = match tagged {
+                    serde_json::Value::String(kind) => (kind, String::new()),
+                    serde_json::Value::Object(tagged) => {
+                        let (kind, fields) = tagged.into_iter().next().expect("one kind");
+                        let fields = match (kind.as_str(), fields) {
+                            ("MeridianFlip", serde_json::Value::Object(flip)) => {
+                                let json = flip["event_json"].as_str().expect("flip JSON");
+                                serde_json::from_str::<serde_json::Value>(json)
+                                    .expect("flip JSON")
+                                    .to_string()
+                            }
+                            (_, fields) => fields.to_string(),
+                        };
+                        (kind, fields)
+                    }
+                    other => panic!("unexpected report {other}"),
+                };
+                let fields = if READ_BY_FIELD.contains(&kind.as_str()) {
+                    fields
+                } else {
+                    String::new()
+                };
+                format!(
+                    "{severity:?} InstructionProgress {node_id} {instruction} {progress_percent} \
+                     [{detail}] {kind} {fields}"
+                )
+            }
+            SequencerEvent::Recovery { stage, snapshot } => {
+                let RecoverySnapshot {
+                    started_at_iso,
+                    cause_kind,
+                    cause_custom_label,
+                    last_attempt_at_iso,
+                    attempt_count,
+                    max_attempts,
+                    retry_interval_secs,
+                    max_duration_secs,
+                    phase,
+                    last_error,
+                } = snapshot;
+                let (name, aborted) = match stage {
+                    RecoveryStage::Started => ("RecoveryStarted", String::new()),
+                    RecoveryStage::Progress => ("RecoveryProgress", String::new()),
+                    RecoveryStage::Completed => ("RecoveryCompleted", String::new()),
+                    RecoveryStage::GaveUp { aborted_by_user } => {
+                        ("RecoveryGaveUp", format!(" aborted={aborted_by_user}"))
+                    }
+                };
+                format!(
+                    "{severity:?} {name} {started_at_iso} {cause_kind} {cause_custom_label:?} \
+                     {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
+                     {max_duration_secs} {phase} {last_error:?}{aborted}"
+                )
+            }
+            other => {
+                let debug = format!("{other:?}");
+                let name = debug
+                    .split([' ', '{', '('])
+                    .next()
+                    .expect("a split has a first piece");
+                format!("{severity:?} {name}")
+            }
+        }
+    }
+
+    /// Every sequencer event the bridge publishes for `sent`, in order, as
+    /// its reading.
+    async fn readings_for(sent: Vec<ExecutorEvent>) -> Vec<String> {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let mut published = get_state().event_bus.subscribe();
+        let (tx, mut rx) = tokio::sync::broadcast::channel(64);
+        for event in sent {
+            tx.send(event).expect("the bridge loop holds a receiver");
+        }
+        drop(tx);
+        run_sequencer_event_loop(&mut rx, get_state()).await;
+
+        let mut out = Vec::new();
+        while let Ok(event) = published.try_recv() {
+            if let EventPayload::Sequencer(e) = &event.payload {
+                out.push(reading(event.severity, e));
+            }
+        }
+        out
+    }
+
+    /// The step reports and recovery events the app reads arrive with the
+    /// kinds, fields and severities it reads them by.
+    #[tokio::test]
+    async fn step_reports_and_recovery_reach_the_app_as_it_reads_them() {
+        let readings = readings_for(vec![
+            step(ProgressDetail::Generic("Waiting for dark".to_string())),
+            step(ProgressDetail::Exposure {
+                frame: 3,
+                total: 12,
+                duration_secs: 180.0,
+            }),
+            step(ProgressDetail::Filter {
+                name: "Ha".to_string(),
+                position: Some(4),
+            }),
+            step(ProgressDetail::TargetWaiting {
+                target: "M31".to_string(),
+                condition: "altitude".to_string(),
+                altitude_deg: Some(12.0),
+                floor_deg: None,
+            }),
+            step(ProgressDetail::FlipHold {
+                exposure_secs: 300.0,
+                fires_in_secs: -20.0,
+                hour_angle_hours: 0.05,
+                threshold_min: 5.0,
+            }),
+            step(ProgressDetail::Center {
+                attempt: 2,
+                max_attempts: 3,
+                last_separation_arcsec: Some(41.5),
+                solved_ra_hours: None,
+                solved_dec_degrees: None,
+            }),
+            step(ProgressDetail::Autofocus {
+                step: 5,
+                total_steps: 9,
+                current_hfr: Some(2.75),
+                star_count: None,
+            }),
+            step(ProgressDetail::Thermal {
+                current_temp_c: Some(-4.5),
+                target_temp_c: Some(-10.0),
+                cooler_power_percent: None,
+            }),
+            step(ProgressDetail::MeridianFlipRetry {
+                failed_attempt: 2,
+                max_attempts: 4,
+                retry_in_secs: 60.0,
+            }),
+            step(ProgressDetail::SmartExposure {
+                current_filter: "OIII".to_string(),
+                plan_index: 1,
+                total_plans: 3,
+                frame_in_plan: 7,
+                total_frames: 20,
+            }),
+            step(ProgressDetail::ExposureAdjusted {
+                adapted_secs: 240.0,
+                nominal_secs: 300.0,
+                sky_brightness_mag: Some(19.2),
+                filter: Some("L".to_string()),
+                reason: skotiq_sequencer::scheduling::AdaptiveExposureReason::Adapted,
+                unchanged: false,
+            }),
+            step(ProgressDetail::IntegrationBudget {
+                target_id: "t1".to_string(),
+                filter: "L".to_string(),
+                completed_secs: 600.0,
+                budget_secs: 3600.0,
+                fraction: 0.25,
+                budget_met: false,
+            }),
+            step(ProgressDetail::PhotometrySummary {
+                target_designation: "SN 2026abc".to_string(),
+                filter: "V".to_string(),
+                frames_captured: 30,
+                cadence_breaks: 1,
+                last_reject_reason: None,
+            }),
+            ExecutorEvent::MeridianFlipProgress {
+                detail_json: r#"{"Progress":{"percent":40}}"#.to_string(),
+            },
+            ExecutorEvent::RecoveryStarted {
+                context: context(RecoveryPhase::Waiting),
+            },
+            ExecutorEvent::RecoveryProgress {
+                context: context(RecoveryPhase::Attempting),
+            },
+            ExecutorEvent::RecoveryCompleted {
+                context: context(RecoveryPhase::Recovered),
+            },
+            ExecutorEvent::RecoveryGaveUp {
+                context: context(RecoveryPhase::GaveUp),
+                aborted_by_user: true,
+            },
+        ])
+        .await;
+        let expected = [
+            "Info InstructionProgress n1 Step 40 [Waiting for dark] Generic ",
+            "Info InstructionProgress n1 Step 40 [Frame 3/12 (180.0s)] Exposure {\"duration_secs\":180.0,\"frame\":3,\"total\":12}",
+            "Info InstructionProgress n1 Step 40 [Ha (pos 4)] Filter {\"name\":\"Ha\",\"position\":4}",
+            "Info InstructionProgress n1 Step 40 [Waiting for M31: altitude] TargetWaiting {\"altitude_deg\":12.0,\"condition\":\"altitude\",\"floor_deg\":null,\"target\":\"M31\"}",
+            "Info InstructionProgress n1 Step 40 [Waiting for the meridian flip before the next 300s exposure: the flip became due 20s ago (hour angle +0.05h, threshold 5 min past meridian) and would interrupt the frame] FlipHold {\"exposure_secs\":300.0,\"fires_in_secs\":-20.0,\"hour_angle_hours\":0.05,\"threshold_min\":5.0}",
+            "Info InstructionProgress n1 Step 40 [attempt 2/3 sep 41.5\"] Center {\"attempt\":2,\"last_separation_arcsec\":41.5,\"max_attempts\":3,\"solved_dec_degrees\":null,\"solved_ra_hours\":null}",
+            "Info InstructionProgress n1 Step 40 [step 5/9 HFR 2.75] Autofocus {\"current_hfr\":2.75,\"star_count\":null,\"step\":5,\"total_steps\":9}",
+            "Info InstructionProgress n1 Step 40 [-4.5°C → -10.0°C] Thermal {\"cooler_power_percent\":null,\"current_temp_c\":-4.5,\"target_temp_c\":-10.0}",
+            "Info InstructionProgress n1 Step 40 [attempt 2/4 failed, retrying in 60s] MeridianFlipRetry {\"failed_attempt\":2,\"max_attempts\":4,\"retry_in_secs\":60.0}",
+            "Info InstructionProgress n1 Step 40 [OIII 7/20 (plan 2/3)] SmartExposure {\"current_filter\":\"OIII\",\"frame_in_plan\":7,\"plan_index\":1,\"total_frames\":20,\"total_plans\":3}",
+            "Info ExposureAdjusted",
+            "Info InstructionProgress n1 Step 40 [240 s exposures, adjusted from 300 s for the sky (19.2 mag/arcsec²)] ExposureAdjusted {\"adapted_secs\":240.0,\"filter\":\"L\",\"nominal_secs\":300.0,\"reason\":\"adapted\",\"sky_brightness_mag\":19.2,\"unchanged\":false}",
+            "Info IntegrationBudget",
+            "Info InstructionProgress n1 Step 40 [L 600s / 3600s] IntegrationBudget ",
+            "Info PhotometrySummary",
+            "Info InstructionProgress n1 Step 40 [SN 2026abc V burst complete: 30 frames, 1 cadence breaks] PhotometrySummary ",
+            "Info InstructionProgress __meridian_flip__ MeridianFlip 0 [Meridian flip] MeridianFlip {\"Progress\":{\"percent\":40}}",
+            "Critical RecoveryStarted 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Waiting Some(\"still lost\")",
+            "Warning RecoveryProgress 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Attempting Some(\"still lost\")",
+            "Info RecoveryCompleted 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Recovered Some(\"still lost\")",
+            "Critical RecoveryGaveUp 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 GaveUp Some(\"still lost\") aborted=true",
+        ];
+        assert_eq!(readings, expected, "{readings:#?}");
     }
 }

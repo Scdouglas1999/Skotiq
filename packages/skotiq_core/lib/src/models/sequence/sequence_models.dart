@@ -31,7 +31,7 @@ export '../meridian_flip_settings.dart'
     show MeridianTriggerMethod, FlipFailureAction;
 import '../site/horizon_profile.dart' show HorizonProfile, HorizonSample;
 import '_json_converters.dart';
-import 'instruction_progress_detail.dart';
+import 'package:skotiq_bridge/events.dart' show InstructionProgressDetail;
 import 'sequence_tree_index.dart';
 import '../backend/backend_types.dart';
 export 'sequence_tree_index.dart' show SequenceTreeIndex;

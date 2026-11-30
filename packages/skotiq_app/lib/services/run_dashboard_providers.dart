@@ -831,9 +831,11 @@ String? _faultKey(sk_events.SkotiqEvent event) {
   if (payload is! sk_events.EventPayload_Sequencer) return null;
   return switch (payload.field0) {
     sk_events.SequencerEvent_MeridianFlipOutcome() => _meridianFlipFaultKey,
-    sk_events.SequencerEvent_RecoveryStarted() ||
-    sk_events.SequencerEvent_RecoveryProgress() ||
-    sk_events.SequencerEvent_RecoveryGaveUp() =>
+    sk_events.SequencerEvent_Recovery(
+      stage: sk_events.RecoveryStage_Started() ||
+          sk_events.RecoveryStage_Progress() ||
+          sk_events.RecoveryStage_GaveUp(),
+    ) =>
       _recoveryFaultKey,
     _ => null,
   };
@@ -843,7 +845,9 @@ String? _faultKey(sk_events.SkotiqEvent event) {
 bool _isRecoveryEnd(sk_events.SkotiqEvent event) {
   final payload = event.payload;
   return payload is sk_events.EventPayload_Sequencer &&
-      payload.field0 is sk_events.SequencerEvent_RecoveryCompleted;
+      payload.field0 is sk_events.SequencerEvent_Recovery &&
+      (payload.field0 as sk_events.SequencerEvent_Recovery).stage
+          is sk_events.RecoveryStage_Completed;
 }
 
 /// True for an event that says a frame came off the camera: the camera
@@ -1154,7 +1158,9 @@ NotificationCategory? _routerCategoryOf(sk_events.SkotiqEvent event) =>
             NotificationCategory.sequenceFailed,
           sk_events.SequencerEvent_Stopped() =>
             NotificationCategory.sequenceStopped,
-          sk_events.SequencerEvent_RecoveryGaveUp() =>
+          sk_events.SequencerEvent_Recovery(
+            stage: sk_events.RecoveryStage_GaveUp(),
+          ) =>
             NotificationCategory.recoveryGaveUp,
           _ => null,
         },

@@ -5,17 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart'
     show FlipOutcome, SequencerEvent;
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure, InstructionProgressDetail_FlipHold;
 
 void main() {
-  const flipHold = FlipHoldProgressDetail(
+  const flipHold = InstructionProgressDetail_FlipHold(
     exposureSecs: 120,
     firesInSecs: 70,
     hourAngleHours: 0.06,
     thresholdMin: 5,
   );
-  const reading = ExposureInstructionProgressDetail(
+  const reading = InstructionProgressDetail_Exposure(
     frame: 3,
     total: 10,
     durationSecs: 120,
@@ -45,7 +46,7 @@ void main() {
       final progress = container.read(sequenceProgressProvider);
       expect(
         progress.nodeLatestReport['m74-l'],
-        isNot(isA<FlipHoldProgressDetail>()),
+        isNot(isA<InstructionProgressDetail_FlipHold>()),
       );
       expect(progress.nodeLatestReport['m74-ha'], isNull);
       expect(

@@ -29,6 +29,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'exposure_node_thumbnail_strip.dart';
 import 'node_progress_panels.dart';
+import 'package:skotiq_core/bridge_events.dart'
+    show InstructionProgressDetail, InstructionProgressDetail_Exposure;
 
 /// What the subtree under a container node plans vs. has captured.
 ///
@@ -447,8 +449,8 @@ class _ExposureActivitySectionState
     final node = widget.node;
     final tally = widget.tally;
     final exposureDetail =
-        widget.structuredDetail is ExposureInstructionProgressDetail
-            ? widget.structuredDetail as ExposureInstructionProgressDetail
+        widget.structuredDetail is InstructionProgressDetail_Exposure
+            ? widget.structuredDetail as InstructionProgressDetail_Exposure
             : null;
     final frames = exposureNodeFrames(
           tally: tally,

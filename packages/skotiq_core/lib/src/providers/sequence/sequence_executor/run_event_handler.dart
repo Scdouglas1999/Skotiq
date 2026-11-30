@@ -10,7 +10,6 @@ import '../../../backend/sequencer_run_events.dart';
 import '../../../models/sequence/run_frame_assessment.dart';
 import '../../../backend/skotiq_backend.dart';
 import '../../../models/replay_decision.dart' show DecisionCategory;
-import '../../../models/sequence/instruction_progress_detail.dart';
 import '../../../models/sequence/sequence_models.dart';
 import '../../../models/sequence/sequence_run_status.dart';
 import '../../../utils/logging_service.dart';
@@ -308,7 +307,7 @@ class RunEventHandler {
   /// the Imaging screen and the runtime mirror already publish.
   void _publishCenterProgress(
     String nodeId,
-    CenterInstructionProgressDetail report,
+    InstructionProgressDetail_Center report,
   ) {
     final current = _ref.read(sequenceProgressProvider).currentNodeId;
     if (current != null && current != nodeId) return;
@@ -439,11 +438,11 @@ class RunEventHandler {
       :instruction,
       :progressPercent,
       :detail,
-      :detailKind,
+      :report,
     ) = event;
     _logger.debug(
       'InstructionProgress: nodeId=$nodeId, instruction=$instruction, '
-      'progress=$progressPercent%, kind=$detailKind, detail=$detail',
+      'progress=$progressPercent%, report=$report, detail=$detail',
       source: 'SequenceExecutor',
     );
     // A Change Filter instruction is the only place the running filter is
@@ -455,12 +454,11 @@ class RunEventHandler {
     progressNotifier.updateNodeStructuredProgress(
       nodeId,
       progressPercent,
-      event.report,
+      report,
     );
     progressNotifier.updateNodeProgress(nodeId, progressPercent, detail);
     progressNotifier.updateProgress(message: '$instruction: $detail');
-    final report = event.report;
-    if (report is CenterInstructionProgressDetail) {
+    if (report is InstructionProgressDetail_Center) {
       _publishCenterProgress(nodeId, report);
     }
   }
@@ -808,7 +806,7 @@ class RunEventHandler {
     final detail = _ref
         .read(sequenceProgressProvider)
         .nodeProgressStructuredDetail[nodeId];
-    return detail is AutofocusInstructionProgressDetail;
+    return detail is InstructionProgressDetail_Autofocus;
   }
 
   /// Put a mid-run fault on the run record and offer backlash calibration

@@ -7,14 +7,17 @@ SkotiqEvent _progress(int attemptCount, int maxAttempts) => SkotiqEvent(
   severity: EventSeverity.warning,
   category: EventCategory.sequencer,
   payload: EventPayload.sequencer(
-    SequencerEvent.recoveryProgress(
-      startedAtIso: '2026-11-27T03:00:00Z',
-      causeKind: 'SlewFailed',
-      attemptCount: attemptCount,
-      maxAttempts: maxAttempts,
-      retryIntervalSecs: 30,
-      maxDurationSecs: 300,
-      phase: 'Attempting',
+    SequencerEvent.recovery(
+      stage: const RecoveryStage.progress(),
+      snapshot: RecoverySnapshot(
+        startedAtIso: '2026-11-27T03:00:00Z',
+        causeKind: 'SlewFailed',
+        attemptCount: attemptCount,
+        maxAttempts: maxAttempts,
+        retryIntervalSecs: 30,
+        maxDurationSecs: 300,
+        phase: 'Attempting',
+      ),
     ),
   ),
 );

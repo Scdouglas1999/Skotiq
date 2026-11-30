@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../backend/bridge_events.dart' show SequencerEvent_InstructionProgress;
+import '../backend/bridge_events.dart'
+    show
+        InstructionProgressDetail_MeridianFlip,
+        SequencerEvent_InstructionProgress;
 import '../backend/remote_host.dart';
-import '../backend/sequencer_run_events.dart' show StepReport, sequencerEventOf;
+import '../backend/sequencer_run_events.dart' show sequencerEventOf;
 import '../models/meridian_flip_event.dart';
 import '../models/sequence/instruction_progress_detail.dart'
-    show MeridianFlipStepProgressDetail;
+    show MeridianFlipStepReport;
 import '../models/sequence/sequence_models.dart';
 import 'backend_provider.dart';
 import 'meridian_flip_provider.dart';
@@ -25,8 +28,8 @@ final meridianFlipTelemetryProvider = Provider<void>((ref) {
     (event) {
       if (sequencerEventOf(event)
           case final SequencerEvent_InstructionProgress progress) {
-        if (progress.report case MeridianFlipStepProgressDetail(
-          event: final step,
+        if (progress.report case InstructionProgressDetail_MeridianFlip(
+          flipEvent: final step?,
         )) {
           endedAtRunEnd = _applyFlipStep(
             ref,

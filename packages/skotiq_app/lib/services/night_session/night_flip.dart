@@ -10,11 +10,12 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/backend.dart'
-    show StepReport, kMeridianFlipProgressNodeId;
+import 'package:skotiq_core/backend.dart' show kMeridianFlipProgressNodeId;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
+import 'package:skotiq_core/bridge_events.dart'
+    show InstructionProgressDetail_MeridianFlipRetry;
 
 /// Where the run's meridian flip stands.
 @immutable
@@ -187,7 +188,7 @@ class NightFlipTracker extends Notifier<NightFlipState> {
           when step.nodeId == kMeridianFlipProgressNodeId:
         if (!state.inProgress) _start(at);
         final retry = step.report;
-        if (retry is! MeridianFlipRetryProgressDetail) return;
+        if (retry is! InstructionProgressDetail_MeridianFlipRetry) return;
         state = state.copyWith(
           failedAttempts: () => retry.failedAttempt,
           maxAttempts: () => retry.maxAttempts,

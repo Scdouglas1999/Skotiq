@@ -231,3 +231,38 @@ ImagingEvent? decodeImagingEventIntegrationTelemetry(
   kind: wireString(d, 'kind'),
   detailJson: jsonEncode(wireMap(d['detail'])),
 );
+
+WireEvent encodeSequencerEventRecovery(SequencerEvent_Recovery event) => (
+  switch (event.stage) {
+    RecoveryStage_Started() => 'RecoveryStarted',
+    RecoveryStage_Progress() => 'RecoveryProgress',
+    RecoveryStage_Completed() => 'RecoveryCompleted',
+    RecoveryStage_GaveUp() => 'RecoveryGaveUp',
+  },
+  {
+    ...encodeRecoverySnapshot(event.snapshot),
+    if (event.stage case RecoveryStage_GaveUp(:final abortedByUser))
+      'aborted_by_user': abortedByUser,
+  },
+);
+
+SequencerEvent? decodeSequencerEventRecovery(
+  String type,
+  Map<String, Object?> d,
+  EventSeverity severity,
+) {
+  final stage = switch (type) {
+    'RecoveryStarted' => const RecoveryStage.started(),
+    'RecoveryProgress' => const RecoveryStage.progress(),
+    'RecoveryCompleted' => const RecoveryStage.completed(),
+    'RecoveryGaveUp' => RecoveryStage.gaveUp(
+      abortedByUser: wireBool(d, 'aborted_by_user'),
+    ),
+    _ => null,
+  };
+  if (stage == null) return null;
+  return SequencerEvent.recovery(
+    stage: stage,
+    snapshot: decodeRecoverySnapshot(d),
+  );
+}

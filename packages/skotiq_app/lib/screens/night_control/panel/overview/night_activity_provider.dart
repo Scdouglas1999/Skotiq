@@ -12,6 +12,14 @@ import '../../data/plan/plan_steps_provider.dart';
 import '../../data/session/session_format.dart';
 import '../guide/guide_metrics.dart';
 import '../../night_control_contracts.dart';
+import 'package:skotiq_core/bridge_events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_MeridianFlip,
+        InstructionProgressDetail_SmartExposure;
 
 enum NightActivityKind {
   ready,
@@ -98,7 +106,7 @@ NightActivityKind resolveNightActivity({
   };
   if (centeringActive ||
       activity == NodeActivity.center ||
-      detail is CenterInstructionProgressDetail ||
+      detail is InstructionProgressDetail_Center ||
       manualAction == ManualActionId.center ||
       manualAction == ManualActionId.solve ||
       manualAction == ManualActionId.solveSync) {
@@ -107,13 +115,13 @@ NightActivityKind resolveNightActivity({
   if (execution == SequenceExecutionState.recovering) {
     return NightActivityKind.recovery;
   }
-  if (detail is AutofocusInstructionProgressDetail ||
+  if (detail is InstructionProgressDetail_Autofocus ||
       activity == NodeActivity.focus) {
     return NightActivityKind.focus;
   }
   if (activity == NodeActivity.slew) return NightActivityKind.slew;
   if (activity == NodeActivity.flip ||
-      detail is MeridianFlipStepProgressDetail ||
+      detail is InstructionProgressDetail_MeridianFlip ||
       manualAction == ManualActionId.flip) {
     return NightActivityKind.flip;
   }
@@ -124,8 +132,8 @@ NightActivityKind resolveNightActivity({
     return NightActivityKind.guide;
   }
   if (activity == NodeActivity.capture ||
-      detail is ExposureInstructionProgressDetail ||
-      detail is SmartExposureInstructionProgressDetail) {
+      detail is InstructionProgressDetail_Exposure ||
+      detail is InstructionProgressDetail_SmartExposure) {
     return NightActivityKind.capture;
   }
   return NightActivityKind.waiting;
@@ -181,7 +189,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
     _ => false,
   };
   final centerReport =
-      structured is CenterInstructionProgressDetail ? structured : null;
+      structured is InstructionProgressDetail_Center ? structured : null;
   MetricVm metric(String label, String? value) =>
       MetricVm(label: NightText(label), value: value);
   String? fixed(double? v, [String unit = '']) =>
@@ -216,7 +224,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
       metric(
           'nightScopeSolveExposure',
           fixed(
-              structured is ExposureInstructionProgressDetail
+              structured is InstructionProgressDetail_Exposure
                   ? structured.durationSecs
                   : node is ExposureNode
                       ? node.durationSecs
@@ -368,7 +376,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
 /// The sub-exposure length of the filter plan [node] is taking: the plan the
 /// run reports when it does, else the plan for the filter in the wheel.
 double? _smartPlanSecs(SmartExposureNode node, Object? structured) {
-  if (structured is SmartExposureInstructionProgressDetail &&
+  if (structured is InstructionProgressDetail_SmartExposure &&
       structured.planIndex >= 0 &&
       structured.planIndex < node.plans.length) {
     return node.plans[structured.planIndex].durationSecs;

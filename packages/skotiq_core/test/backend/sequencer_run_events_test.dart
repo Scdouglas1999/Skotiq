@@ -113,8 +113,7 @@ void main() {
           instruction: 'Change Filter',
           progressPercent: 100.0,
           detail: 'Ha (pos 3)',
-          detailKind: 'Filter',
-          detailJson: '{"name":"Ha","position":3}',
+          report: InstructionProgressDetail.filter(name: 'Ha', position: 3),
         ),
       )) {
         final step = e as bridge.SequencerEvent_InstructionProgress;

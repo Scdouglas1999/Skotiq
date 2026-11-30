@@ -121,6 +121,15 @@ const Map<String, VariantSpec> variantSpecs = {
   'SequencerEvent_Failed': VariantSpec(type: 'SequenceFailed'),
   'SequencerEvent_Error': VariantSpec(customTypes: ['Error']),
   'SequencerEvent_DecisionLogged': VariantSpec(customTypes: ['DecisionLogged']),
+  // One type per recovery stage, with the snapshot's fields as the data.
+  'SequencerEvent_Recovery': VariantSpec(
+    customTypes: [
+      'RecoveryStarted',
+      'RecoveryProgress',
+      'RecoveryCompleted',
+      'RecoveryGaveUp',
+    ],
+  ),
   'SequencerEvent_FrameAccepted': VariantSpec(flatten: {'capture'}),
   'SequencerEvent_FrameRejected': VariantSpec(flatten: {'capture'}),
 };

@@ -61,15 +61,17 @@ final Map<NotificationCategory, SkotiqEvent? Function()> _happenings = {
     sk.EventSeverity.error,
   ),
   NotificationCategory.recoveryGaveUp: () => _seq(
-    const sk.SequencerEvent.recoveryGaveUp(
-      startedAtIso: '2026-11-26T02:00:00Z',
-      causeKind: 'guiding_lost',
-      attemptCount: 3,
-      maxAttempts: 3,
-      retryIntervalSecs: 30,
-      maxDurationSecs: 600,
-      phase: 'GaveUp',
-      abortedByUser: false,
+    const sk.SequencerEvent.recovery(
+      stage: sk.RecoveryStage.gaveUp(abortedByUser: false),
+      snapshot: sk.RecoverySnapshot(
+        startedAtIso: '2026-11-26T02:00:00Z',
+        causeKind: 'guiding_lost',
+        attemptCount: 3,
+        maxAttempts: 3,
+        retryIntervalSecs: 30,
+        maxDurationSecs: 600,
+        phase: 'GaveUp',
+      ),
     ),
     sk.EventSeverity.critical,
   ),

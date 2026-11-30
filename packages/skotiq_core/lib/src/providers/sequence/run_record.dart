@@ -15,6 +15,8 @@ import 'node_exposure_tally.dart' show NodeExposureTally;
 import '../../models/sequence/run_stop_classification.dart'
     show SequenceStopDecision;
 import 'sequence_selection.dart' show currentSequenceProvider;
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail, InstructionProgressDetail_FlipHold;
 
 const Object _keep = Object();
 
@@ -410,12 +412,13 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
   /// The meridian flip is over: no step waits for it any more.
   void endFlipHolds() {
     final reports = state.progress.nodeLatestReport;
-    if (!reports.values.any((r) => r is FlipHoldProgressDetail)) return;
+    if (!reports.values.any((r) => r is InstructionProgressDetail_FlipHold))
+      return;
     _setProgress(
       state.progress.copyWith(
         nodeLatestReport: {
           for (final e in reports.entries)
-            if (e.value is! FlipHoldProgressDetail) e.key: e.value,
+            if (e.value is! InstructionProgressDetail_FlipHold) e.key: e.value,
         },
       ),
     );

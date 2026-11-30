@@ -1,15 +1,8 @@
 //! Structured progress reporting for sequencer nodes.
 //!
-//! Hand-formatted strings like `"Filter: foo (50%)"`, parsed back into
-//! `(instruction, percent, detail)` triples via `split_once` and
-//! `rfind('(')`, are brittle (a parenthesis in a target name corrupts
-//! parsing), lossy (no way to surface RA/Dec mid-slew or HFR mid-AF), and
-//! tightly coupled to message shape.
-//!
-//! The contract here: every instruction populates a `ProgressUpdate` with a
-//! typed `ProgressDetail`. The executor's progress callback consumes the
-//! structured payload directly — no parsing — and the step's words are
-//! [`ProgressDetail::detail_text`].
+//! Every instruction reports a `ProgressUpdate` with a typed
+//! `ProgressDetail`; the step's words are [`ProgressDetail::detail_text`].
+//! The bridge sends each kind to the app as its own FRB type.
 
 use crate::NodeId;
 use crate::NodeStatus;
@@ -155,20 +148,13 @@ pub enum ProgressDetail {
         star_count: Option<u32>,
         accepted_total: u32,
         rejected_total: u32,
-        /// path the accepted frame was saved to on disk.
-        /// `None` for back-compat with legacy emit sites that did not yet
-        /// thread the save path through; new sites in `expose.rs` always
-        /// populate this. The thumbnail strip uses it to render
-        /// inline previews of accepted frames the same way it already
-        /// does for `FrameRejected.reject_path`.
+        /// Path the accepted frame was saved to on disk; `None` from a step
+        /// that saves no file. The thumbnail strip previews it.
         #[serde(default)]
         save_path: Option<String>,
-        /// The capture truth for this exact frame, projected out of the very
-        /// `FrameContext` the FITS writer stamped the header from. This is
-        /// what makes the `captured_images` row and the file on disk agree:
-        /// before it, the row was assembled from a second, thinner source and
-        /// landed with NULL gain / offset / temperature / pointing while the
-        /// header written microseconds earlier had all of them.
+        /// The capture truth for this exact frame, from the `FrameContext`
+        /// the FITS writer stamped the header from, so the `captured_images`
+        /// row and the file on disk agree.
         #[serde(default)]
         capture: crate::device_ops::FrameCaptureMetadata,
     },
@@ -268,11 +254,8 @@ pub enum ProgressDetail {
         #[serde(default)]
         detail: serde_json::Value,
     },
-    /// Science — per-frame photometry payload from the
-    /// `SciencePhotometryInstruction`. The Dart science pipeline
-    /// subscribes to this event, writes a row to
-    /// `photometry_measurements`, and updates the live light-curve
-    /// chart on the Run Dashboard.
+    /// Science: per-frame photometry payload from the
+    /// `SciencePhotometryInstruction`, shown in the event log.
     PhotometryFrame {
         target_designation: String,
         reference_stars: Vec<String>,
@@ -292,10 +275,8 @@ pub enum ProgressDetail {
         reduce_live: bool,
         apply_differential: bool,
     },
-    /// Science — cadence violation event emitted whenever the
-    /// inter-frame start-to-start gap exceeds the configured ceiling.
-    /// Surfaced by the dashboard photometry panel; does NOT abort
-    /// the burst.
+    /// Science: the start-to-start gap between two frames exceeded the
+    /// configured ceiling. Shown in the event log; the burst goes on.
     PhotometryCadenceBroken {
         frame: u32,
         total: u32,
@@ -304,7 +285,7 @@ pub enum ProgressDetail {
         /// Cumulative cadence breaks for the current node run.
         cadence_breaks: u32,
     },
-    /// Science — end-of-burst summary for the photometry node.
+    /// Science: end-of-burst summary for the photometry node.
     PhotometrySummary {
         target_designation: String,
         filter: String,
@@ -824,85 +805,6 @@ mod tests {
         let upd =
             ProgressUpdate::lifecycle("node1".to_string(), NodeStatus::Running, "Loop iteration 3");
         assert_eq!(upd.legacy_message().as_deref(), Some("Loop iteration 3"));
-    }
-
-    /// The app reads these kinds by name and field. The file is the one its
-    /// `instruction_progress_detail_test.dart` decodes.
-    #[test]
-    fn progress_detail_kinds_match_the_app() {
-        let expected: serde_json::Value =
-            skotiq_wire_fixtures::fixture_json("wire_words/progress_detail_kinds.json");
-        let sent = [
-            ProgressDetail::Exposure {
-                frame: 3,
-                total: 12,
-                duration_secs: 180.0,
-            },
-            ProgressDetail::Center {
-                attempt: 2,
-                max_attempts: 3,
-                last_separation_arcsec: Some(41.5),
-                solved_ra_hours: Some(5.5),
-                solved_dec_degrees: Some(-5.25),
-            },
-            ProgressDetail::Autofocus {
-                step: 5,
-                total_steps: 9,
-                current_hfr: Some(2.75),
-                star_count: Some(41),
-            },
-            ProgressDetail::Thermal {
-                current_temp_c: Some(-4.5),
-                target_temp_c: Some(-10.0),
-                cooler_power_percent: Some(62.0),
-            },
-            ProgressDetail::MeridianFlipRetry {
-                failed_attempt: 2,
-                max_attempts: 4,
-                retry_in_secs: 60.0,
-            },
-            ProgressDetail::Filter {
-                name: "Ha".to_string(),
-                position: Some(4),
-            },
-            ProgressDetail::SmartExposure {
-                current_filter: "OIII".to_string(),
-                plan_index: 1,
-                total_plans: 3,
-                frame_in_plan: 7,
-                total_frames: 20,
-            },
-            ProgressDetail::TargetWaiting {
-                target: "M31".to_string(),
-                condition: "altitude ≥ 30.0°".to_string(),
-                altitude_deg: Some(12.0),
-                floor_deg: Some(25.0),
-            },
-            ProgressDetail::FlipHold {
-                exposure_secs: 300.0,
-                fires_in_secs: 120.0,
-                hour_angle_hours: -0.05,
-                threshold_min: 5.0,
-            },
-            ProgressDetail::ExposureAdjusted {
-                adapted_secs: 302.0,
-                nominal_secs: 300.0,
-                sky_brightness_mag: Some(19.2),
-                filter: Some("L".to_string()),
-                reason: crate::scheduling::AdaptiveExposureReason::Adapted,
-                unchanged: false,
-            },
-        ];
-        let mut kinds = serde_json::Map::new();
-        for detail in &sent {
-            let serde_json::Value::Object(tagged) =
-                serde_json::to_value(detail).expect("serialize")
-            else {
-                panic!("a detail serializes as its kind and fields");
-            };
-            kinds.extend(tagged);
-        }
-        assert_eq!(serde_json::Value::Object(kinds), expected);
     }
 
     #[test]

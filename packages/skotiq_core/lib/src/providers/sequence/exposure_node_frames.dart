@@ -1,7 +1,8 @@
 import '../../models/sequence/exposure_progress_vocabulary.dart';
-import '../../models/sequence/instruction_progress_detail.dart';
 import '../../models/sequence/sequence_models.dart' show NodeStatus;
 import 'node_exposure_tally.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail, InstructionProgressDetail_Exposure;
 
 /// An exposure step's frames, as every surface that counts them reads them.
 class ExposureNodeFrames {
@@ -86,7 +87,7 @@ ExposureNodeFrames? exposureNodeFrames({
     );
   }
 
-  if (typed is ExposureInstructionProgressDetail && typed.total > 0) {
+  if (typed is InstructionProgressDetail_Exposure && typed.total > 0) {
     final total = typed.total;
     if (rules.successMeansAll && status == NodeStatus.success) {
       return ExposureNodeFrames(captured: total, planned: total);

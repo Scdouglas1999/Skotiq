@@ -1044,6 +1044,98 @@ typedef struct wire_cst_imaging_event {
   union ImagingEventKind kind;
 } wire_cst_imaging_event;
 
+typedef struct wire_cst_InstructionProgressDetail_Exposure {
+  uint32_t frame;
+  uint32_t total;
+  double duration_secs;
+} wire_cst_InstructionProgressDetail_Exposure;
+
+typedef struct wire_cst_InstructionProgressDetail_Filter {
+  struct wire_cst_list_prim_u_8_strict *name;
+  int32_t *position;
+} wire_cst_InstructionProgressDetail_Filter;
+
+typedef struct wire_cst_InstructionProgressDetail_TargetWaiting {
+  struct wire_cst_list_prim_u_8_strict *target;
+  struct wire_cst_list_prim_u_8_strict *condition;
+  double *altitude_deg;
+  double *floor_deg;
+} wire_cst_InstructionProgressDetail_TargetWaiting;
+
+typedef struct wire_cst_InstructionProgressDetail_FlipHold {
+  double exposure_secs;
+  double fires_in_secs;
+  double hour_angle_hours;
+  double threshold_min;
+} wire_cst_InstructionProgressDetail_FlipHold;
+
+typedef struct wire_cst_InstructionProgressDetail_Center {
+  uint32_t attempt;
+  uint32_t max_attempts;
+  double *last_separation_arcsec;
+  double *solved_ra_hours;
+  double *solved_dec_degrees;
+} wire_cst_InstructionProgressDetail_Center;
+
+typedef struct wire_cst_InstructionProgressDetail_Autofocus {
+  uint32_t step;
+  uint32_t total_steps;
+  double *current_hfr;
+  uint32_t *star_count;
+} wire_cst_InstructionProgressDetail_Autofocus;
+
+typedef struct wire_cst_InstructionProgressDetail_Thermal {
+  double *current_temp_c;
+  double *target_temp_c;
+  double *cooler_power_percent;
+} wire_cst_InstructionProgressDetail_Thermal;
+
+typedef struct wire_cst_InstructionProgressDetail_MeridianFlipRetry {
+  uint32_t failed_attempt;
+  uint32_t max_attempts;
+  double retry_in_secs;
+} wire_cst_InstructionProgressDetail_MeridianFlipRetry;
+
+typedef struct wire_cst_InstructionProgressDetail_SmartExposure {
+  struct wire_cst_list_prim_u_8_strict *current_filter;
+  uint32_t plan_index;
+  uint32_t total_plans;
+  uint32_t frame_in_plan;
+  uint32_t total_frames;
+} wire_cst_InstructionProgressDetail_SmartExposure;
+
+typedef struct wire_cst_InstructionProgressDetail_ExposureAdjusted {
+  double adapted_secs;
+  double nominal_secs;
+  double *sky_brightness_mag;
+  struct wire_cst_list_prim_u_8_strict *filter;
+  struct wire_cst_list_prim_u_8_strict *reason;
+  bool unchanged;
+} wire_cst_InstructionProgressDetail_ExposureAdjusted;
+
+typedef struct wire_cst_InstructionProgressDetail_MeridianFlip {
+  struct wire_cst_list_prim_u_8_strict *event_json;
+} wire_cst_InstructionProgressDetail_MeridianFlip;
+
+typedef union InstructionProgressDetailKind {
+  struct wire_cst_InstructionProgressDetail_Exposure Exposure;
+  struct wire_cst_InstructionProgressDetail_Filter Filter;
+  struct wire_cst_InstructionProgressDetail_TargetWaiting TargetWaiting;
+  struct wire_cst_InstructionProgressDetail_FlipHold FlipHold;
+  struct wire_cst_InstructionProgressDetail_Center Center;
+  struct wire_cst_InstructionProgressDetail_Autofocus Autofocus;
+  struct wire_cst_InstructionProgressDetail_Thermal Thermal;
+  struct wire_cst_InstructionProgressDetail_MeridianFlipRetry MeridianFlipRetry;
+  struct wire_cst_InstructionProgressDetail_SmartExposure SmartExposure;
+  struct wire_cst_InstructionProgressDetail_ExposureAdjusted ExposureAdjusted;
+  struct wire_cst_InstructionProgressDetail_MeridianFlip MeridianFlip;
+} InstructionProgressDetailKind;
+
+typedef struct wire_cst_instruction_progress_detail {
+  int32_t tag;
+  union InstructionProgressDetailKind kind;
+} wire_cst_instruction_progress_detail;
+
 typedef struct wire_cst_live_stacking_broadcast_snapshot {
   struct wire_cst_list_prim_u_8_strict *node_id;
   struct wire_cst_list_prim_u_8_strict *mode;
@@ -1132,6 +1224,32 @@ typedef struct wire_cst_polar_alignment_status {
   struct wire_cst_list_prim_u_8_strict *phase;
   int32_t point;
 } wire_cst_polar_alignment_status;
+
+typedef struct wire_cst_recovery_snapshot {
+  struct wire_cst_list_prim_u_8_strict *started_at_iso;
+  struct wire_cst_list_prim_u_8_strict *cause_kind;
+  struct wire_cst_list_prim_u_8_strict *cause_custom_label;
+  struct wire_cst_list_prim_u_8_strict *last_attempt_at_iso;
+  uint32_t attempt_count;
+  uint32_t max_attempts;
+  double retry_interval_secs;
+  double max_duration_secs;
+  struct wire_cst_list_prim_u_8_strict *phase;
+  struct wire_cst_list_prim_u_8_strict *last_error;
+} wire_cst_recovery_snapshot;
+
+typedef struct wire_cst_RecoveryStage_GaveUp {
+  bool aborted_by_user;
+} wire_cst_RecoveryStage_GaveUp;
+
+typedef union RecoveryStageKind {
+  struct wire_cst_RecoveryStage_GaveUp GaveUp;
+} RecoveryStageKind;
+
+typedef struct wire_cst_recovery_stage {
+  int32_t tag;
+  union RecoveryStageKind kind;
+} wire_cst_recovery_stage;
 
 typedef struct wire_cst_rotator_capabilities {
   bool can_reverse;
@@ -1300,8 +1418,7 @@ typedef struct wire_cst_SequencerEvent_InstructionProgress {
   struct wire_cst_list_prim_u_8_strict *instruction;
   double progress_percent;
   struct wire_cst_list_prim_u_8_strict *detail;
-  struct wire_cst_list_prim_u_8_strict *detail_kind;
-  struct wire_cst_list_prim_u_8_strict *detail_json;
+  struct wire_cst_instruction_progress_detail *report;
 } wire_cst_SequencerEvent_InstructionProgress;
 
 typedef struct wire_cst_SequencerEvent_DitherPerformed {
@@ -1437,58 +1554,10 @@ typedef struct wire_cst_SequencerEvent_PhotometrySummary {
   struct wire_cst_list_prim_u_8_strict *last_reject_reason;
 } wire_cst_SequencerEvent_PhotometrySummary;
 
-typedef struct wire_cst_SequencerEvent_RecoveryStarted {
-  struct wire_cst_list_prim_u_8_strict *started_at_iso;
-  struct wire_cst_list_prim_u_8_strict *cause_kind;
-  struct wire_cst_list_prim_u_8_strict *cause_custom_label;
-  struct wire_cst_list_prim_u_8_strict *last_attempt_at_iso;
-  uint32_t attempt_count;
-  uint32_t max_attempts;
-  double retry_interval_secs;
-  double max_duration_secs;
-  struct wire_cst_list_prim_u_8_strict *phase;
-  struct wire_cst_list_prim_u_8_strict *last_error;
-} wire_cst_SequencerEvent_RecoveryStarted;
-
-typedef struct wire_cst_SequencerEvent_RecoveryProgress {
-  struct wire_cst_list_prim_u_8_strict *started_at_iso;
-  struct wire_cst_list_prim_u_8_strict *cause_kind;
-  struct wire_cst_list_prim_u_8_strict *cause_custom_label;
-  struct wire_cst_list_prim_u_8_strict *last_attempt_at_iso;
-  uint32_t attempt_count;
-  uint32_t max_attempts;
-  double retry_interval_secs;
-  double max_duration_secs;
-  struct wire_cst_list_prim_u_8_strict *phase;
-  struct wire_cst_list_prim_u_8_strict *last_error;
-} wire_cst_SequencerEvent_RecoveryProgress;
-
-typedef struct wire_cst_SequencerEvent_RecoveryCompleted {
-  struct wire_cst_list_prim_u_8_strict *started_at_iso;
-  struct wire_cst_list_prim_u_8_strict *cause_kind;
-  struct wire_cst_list_prim_u_8_strict *cause_custom_label;
-  struct wire_cst_list_prim_u_8_strict *last_attempt_at_iso;
-  uint32_t attempt_count;
-  uint32_t max_attempts;
-  double retry_interval_secs;
-  double max_duration_secs;
-  struct wire_cst_list_prim_u_8_strict *phase;
-  struct wire_cst_list_prim_u_8_strict *last_error;
-} wire_cst_SequencerEvent_RecoveryCompleted;
-
-typedef struct wire_cst_SequencerEvent_RecoveryGaveUp {
-  struct wire_cst_list_prim_u_8_strict *started_at_iso;
-  struct wire_cst_list_prim_u_8_strict *cause_kind;
-  struct wire_cst_list_prim_u_8_strict *cause_custom_label;
-  struct wire_cst_list_prim_u_8_strict *last_attempt_at_iso;
-  uint32_t attempt_count;
-  uint32_t max_attempts;
-  double retry_interval_secs;
-  double max_duration_secs;
-  struct wire_cst_list_prim_u_8_strict *phase;
-  struct wire_cst_list_prim_u_8_strict *last_error;
-  bool aborted_by_user;
-} wire_cst_SequencerEvent_RecoveryGaveUp;
+typedef struct wire_cst_SequencerEvent_Recovery {
+  struct wire_cst_recovery_stage *stage;
+  struct wire_cst_recovery_snapshot *snapshot;
+} wire_cst_SequencerEvent_Recovery;
 
 typedef struct wire_cst_SequencerEvent_PluginNodeRequested {
   struct wire_cst_list_prim_u_8_strict *node_id;
@@ -1566,10 +1635,7 @@ typedef union SequencerEventKind {
   struct wire_cst_SequencerEvent_PhotometryFrame PhotometryFrame;
   struct wire_cst_SequencerEvent_PhotometryCadenceBroken PhotometryCadenceBroken;
   struct wire_cst_SequencerEvent_PhotometrySummary PhotometrySummary;
-  struct wire_cst_SequencerEvent_RecoveryStarted RecoveryStarted;
-  struct wire_cst_SequencerEvent_RecoveryProgress RecoveryProgress;
-  struct wire_cst_SequencerEvent_RecoveryCompleted RecoveryCompleted;
-  struct wire_cst_SequencerEvent_RecoveryGaveUp RecoveryGaveUp;
+  struct wire_cst_SequencerEvent_Recovery Recovery;
   struct wire_cst_SequencerEvent_PluginNodeRequested PluginNodeRequested;
   struct wire_cst_SequencerEvent_PluginNodeProgress PluginNodeProgress;
   struct wire_cst_SequencerEvent_DecisionLogged DecisionLogged;
@@ -3651,6 +3717,8 @@ int64_t *frbgen_skotiq_bridge_cst_new_box_autoadd_i_64(int64_t value);
 
 struct wire_cst_imaging_event *frbgen_skotiq_bridge_cst_new_box_autoadd_imaging_event(void);
 
+struct wire_cst_instruction_progress_detail *frbgen_skotiq_bridge_cst_new_box_autoadd_instruction_progress_detail(void);
+
 struct wire_cst_live_stacking_broadcast_snapshot *frbgen_skotiq_bridge_cst_new_box_autoadd_live_stacking_broadcast_snapshot(void);
 
 struct wire_cst_mount_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_mount_capabilities(void);
@@ -3672,6 +3740,10 @@ struct wire_cst_polar_alignment_event *frbgen_skotiq_bridge_cst_new_box_autoadd_
 struct wire_cst_polar_alignment_image_event *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_image_event(void);
 
 struct wire_cst_polar_alignment_status *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_status(void);
+
+struct wire_cst_recovery_snapshot *frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_snapshot(void);
+
+struct wire_cst_recovery_stage *frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_stage(void);
 
 struct wire_cst_rotator_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_rotator_capabilities(void);
 
@@ -3815,6 +3887,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_i_32);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_i_64);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_imaging_event);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_instruction_progress_detail);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_live_stacking_broadcast_snapshot);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_mount_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_mount_guard_settings);
@@ -3826,6 +3899,8 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_image_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_status);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_snapshot);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_stage);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_rotator_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_safety_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_secondary_rig_config_api);

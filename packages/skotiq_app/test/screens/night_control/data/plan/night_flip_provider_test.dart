@@ -66,9 +66,12 @@ sk_events.SkotiqEvent _attemptFailed(DateTime at, int n, int delay) =>
       'node_id': 'trigger:meridian_flip',
       'instruction': 'MeridianFlip',
       'progress_percent': 25.0 * n,
-      'detail_kind': 'MeridianFlipRetry',
-      'detail_json':
-          '{"failed_attempt":$n,"max_attempts":4,"retry_in_secs":$delay.0}',
+      'report': {
+        'kind': 'MeridianFlipRetry',
+        'failed_attempt': n,
+        'max_attempts': 4,
+        'retry_in_secs': delay.toDouble(),
+      },
     });
 
 sk_events.SkotiqEvent _outcome(DateTime at, String outcome) => _wire(

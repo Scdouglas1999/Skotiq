@@ -13,6 +13,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import 'night_history_sync.dart';
+import 'package:skotiq_core/bridge_events.dart'
+    show InstructionProgressDetail_Center;
 
 enum NightSolveKind { solve, center }
 
@@ -179,7 +181,7 @@ class _RunCentering {
     switch (event) {
       case SequencerEvent_InstructionProgress(
           :final nodeId,
-          report: CenterInstructionProgressDetail(
+          report: InstructionProgressDetail_Center(
             :final attempt,
             lastSeparationArcsec: final separation,
             solvedRaHours: final raHours,

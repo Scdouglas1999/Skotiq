@@ -452,10 +452,8 @@ pub enum SequencerEvent {
         progress_percent: f64,
         /// The step's words, as the run's line and the node row show them.
         detail: String,
-        /// `ProgressDetail` variant name (e.g. `Exposure`, `Autofocus`)
-        detail_kind: String,
-        /// JSON-stringified inner payload for the variant.
-        detail_json: String,
+        /// What the step reports, by kind.
+        report: InstructionProgressDetail,
     },
     /// One dither the run performed: by a node, or by the Dither Interval
     /// trigger when `node_id` is `None`.
@@ -614,18 +612,10 @@ pub enum SequencerEvent {
         unchanged: bool,
     },
 
-    // Typed Science / photometry progress payloads.
-    //
-    // These mirror the field shapes of the `ProgressDetail` photometry variants
-    // (`PhotometryFrame`, `PhotometryCadenceBroken`, `PhotometrySummary` — see
-    // `skotiq_sequencer::node::progress`) so the Dart light-curve panel binds
-    // to explicit floats (SNR / FWHM / airmass) instead of recovering them from a
-    // formatted `detail` string.
     /// Science: per-frame photometry payload from the
     /// `SciencePhotometryInstruction`. Mirrors
-    /// `ProgressDetail::PhotometryFrame`. The Dart science pipeline writes a row
-    /// to `photometry_measurements` and updates the live light-curve chart on
-    /// the Run Dashboard.
+    /// `ProgressDetail::PhotometryFrame`. The event log shows it; the science
+    /// service measures the saved frames itself.
     PhotometryFrame {
         /// Node ID for mapping progress to the correct tree node.
         node_id: String,
@@ -665,8 +655,8 @@ pub enum SequencerEvent {
     },
     /// Science: cadence-violation event emitted whenever the inter-frame
     /// start-to-start gap exceeds the configured ceiling. Mirrors
-    /// `ProgressDetail::PhotometryCadenceBroken`. Surfaced by the dashboard
-    /// photometry panel; does NOT abort the burst.
+    /// `ProgressDetail::PhotometryCadenceBroken`. The event log shows it; it
+    /// does not end the burst.
     PhotometryCadenceBroken {
         /// Node ID for mapping progress to the correct tree node.
         node_id: String,
@@ -696,89 +686,13 @@ pub enum SequencerEvent {
         last_reject_reason: Option<String>,
     },
 
-    // Recovery Mode — typed entry / progress / exit events
-    //
-    // All `context_*` fields are denormalised flat
-    // primitives so FRB doesn't need to bridge the chrono-dependent
-    // `RecoveryContext` struct. The Dart side rebuilds a `RecoveryStatus`
-    // from these flat fields in `_recoveryStatusFromTypedEvent`.
-    //
-    // `cause_kind` is the Rust enum variant name (`GuideStarLost`,
-    // `SlewFailed`, etc.) so the Dart side can map directly to
-    // `RecoveryCause.<factory>`. `cause_custom_label` carries the inner
-    // string for the `Custom(String)` variant — non-empty only when
-    // `cause_kind == "Custom"`.
-    //
-    // `phase` mirrors `RecoveryPhase` (`Waiting`, `Attempting`,
-    // `Recovered`, `GaveUp`) so the dashboard banner knows which row
-    // to render.
-    /// Recovery Mode: the executor just entered the `Recovering`
-    /// state. Subscribers (dashboard banner, audible alert player,
-    /// push-notification service) render the cause / attempt counter
-    /// / countdown without reaching back into the executor.
-    RecoveryStarted {
-        started_at_iso: String,
-        cause_kind: String,
-        cause_custom_label: Option<String>,
-        last_attempt_at_iso: Option<String>,
-        attempt_count: u32,
-        max_attempts: u32,
-        retry_interval_secs: f64,
-        max_duration_secs: f64,
-        phase: String,
-        last_error: Option<String>,
-    },
-    /// Recovery Mode: periodic update of the live recovery context
-    /// (attempt counter incremented, phase changed, last_error updated).
-    /// Subscribers refresh the dashboard banner from this; the
-    /// `RecoveryStarted` / `RecoveryCompleted` / `RecoveryGaveUp` events
-    /// bookend the loop while this carries deltas inside the loop.
-    RecoveryProgress {
-        started_at_iso: String,
-        cause_kind: String,
-        cause_custom_label: Option<String>,
-        last_attempt_at_iso: Option<String>,
-        attempt_count: u32,
-        max_attempts: u32,
-        retry_interval_secs: f64,
-        max_duration_secs: f64,
-        phase: String,
-        last_error: Option<String>,
-    },
-    /// Recovery Mode: recovery succeeded. The executor will
-    /// transition back to `Running`; subscribers clear the dashboard
-    /// banner and append to the history list.
-    RecoveryCompleted {
-        started_at_iso: String,
-        cause_kind: String,
-        cause_custom_label: Option<String>,
-        last_attempt_at_iso: Option<String>,
-        attempt_count: u32,
-        max_attempts: u32,
-        retry_interval_secs: f64,
-        max_duration_secs: f64,
-        phase: String,
-        last_error: Option<String>,
-    },
-    /// Recovery Mode: recovery exhausted attempts / time / was
-    /// aborted by the user. The executor will transition to `Failed` (or
-    /// run the configured ParkAndAbort policy). Subscribers append the
-    /// history entry and emit a critical-severity event.
-    RecoveryGaveUp {
-        started_at_iso: String,
-        cause_kind: String,
-        cause_custom_label: Option<String>,
-        last_attempt_at_iso: Option<String>,
-        attempt_count: u32,
-        max_attempts: u32,
-        retry_interval_secs: f64,
-        max_duration_secs: f64,
-        phase: String,
-        last_error: Option<String>,
-        /// True when the loop exited because the user pressed Abort.
-        /// Distinct from exhaustion so the UI can render different copy
-        /// ("Aborted by operator" vs "Exhausted retries").
-        aborted_by_user: bool,
+    /// A recovery ladder started, moved on, ended recovered (or handed the
+    /// mount to the meridian flip), or gave up. Its wire types are
+    /// `RecoveryStarted`, `RecoveryProgress`, `RecoveryCompleted` and
+    /// `RecoveryGaveUp`, one per stage.
+    Recovery {
+        stage: RecoveryStage,
+        snapshot: RecoverySnapshot,
     },
 
     // plugin sequence nodes (Rust dispatch)
@@ -870,6 +784,147 @@ pub enum SequencerEvent {
 /// but lives in the bridge crate so we don't have to expose the sequencer
 /// type to FRB. The Dart side consumes this directly in the run-dashboard
 /// scheduler panel.
+/// What a running step reports: one kind per `skotiq_sequencer::ProgressDetail`
+/// kind. A kind whose fields are a fact of their own carries none here; they
+/// travel as that fact's own [`SequencerEvent`].
+#[frb]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum InstructionProgressDetail {
+    /// Only the step's words, which the event's `detail` carries.
+    Generic,
+    /// Exposure burst progress. `frame` is 1-based.
+    Exposure {
+        frame: u32,
+        total: u32,
+        duration_secs: f64,
+    },
+    /// The filter the wheel is on, once a step has put it there.
+    Filter { name: String, position: Option<i32> },
+    /// A target waits to start: for its start condition, or, when
+    /// `altitude_deg` and `floor_deg` are set, to clear the site's altitude
+    /// floor in its direction.
+    TargetWaiting {
+        target: String,
+        condition: String,
+        altitude_deg: Option<f64>,
+        floor_deg: Option<f64>,
+    },
+    /// The next exposure is held for a meridian flip that would cut it short.
+    /// `fires_in_secs` is negative for a flip that is already due.
+    FlipHold {
+        exposure_secs: f64,
+        fires_in_secs: f64,
+        hour_angle_hours: f64,
+        threshold_min: f64,
+    },
+    /// A Center step. `attempt` is 0 on the step's opening and closing
+    /// reports; the solved position is set on the report of a solve.
+    Center {
+        attempt: u32,
+        max_attempts: u32,
+        last_separation_arcsec: Option<f64>,
+        solved_ra_hours: Option<f64>,
+        solved_dec_degrees: Option<f64>,
+    },
+    /// An autofocus sweep at its latest measured point. `step` is 1-based.
+    Autofocus {
+        step: u32,
+        total_steps: u32,
+        current_hfr: Option<f64>,
+        star_count: Option<u32>,
+    },
+    /// A cool or warm step. A field is `None` on a report that did not read it.
+    Thermal {
+        current_temp_c: Option<f64>,
+        target_temp_c: Option<f64>,
+        cooler_power_percent: Option<f64>,
+    },
+    /// A flip attempt failed and the next one is scheduled.
+    MeridianFlipRetry {
+        failed_attempt: u32,
+        max_attempts: u32,
+        retry_in_secs: f64,
+    },
+    /// A Smart Exposure step. `plan_index` counts from 0; `frame_in_plan` is
+    /// the frames done of `total_frames` for `current_filter`.
+    SmartExposure {
+        current_filter: String,
+        plan_index: u32,
+        total_plans: u32,
+        frame_in_plan: u32,
+        total_frames: u32,
+    },
+    /// The adaptive exposure decision a burst starts with; also sent as
+    /// [`SequencerEvent::ExposureAdjusted`].
+    ExposureAdjusted {
+        adapted_secs: f64,
+        nominal_secs: f64,
+        sky_brightness_mag: Option<f64>,
+        filter: Option<String>,
+        /// The reason's wire word, as
+        /// `test_fixtures/wire_words/adaptive_exposure_reasons.json` lists them.
+        reason: String,
+        unchanged: bool,
+    },
+    /// A step of a running meridian flip: the flip executor's
+    /// `MeridianFlipEvent` as JSON, externally tagged, as
+    /// `test_fixtures/meridian_flip_events.json` pins it.
+    MeridianFlip { event_json: String },
+    /// See [`SequencerEvent::FrameAccepted`].
+    FrameAccepted,
+    /// See [`SequencerEvent::FrameRejected`].
+    FrameRejected,
+    /// See [`SequencerEvent::SchedulerDecision`].
+    Scheduler,
+    /// See [`SequencerEvent::IntegrationBudget`].
+    IntegrationBudget,
+    /// See [`SequencerEvent::PluginNodeProgress`].
+    PluginNode,
+    /// See [`SequencerEvent::PhotometryFrame`].
+    PhotometryFrame,
+    /// See [`SequencerEvent::PhotometryCadenceBroken`].
+    PhotometryCadenceBroken,
+    /// See [`SequencerEvent::PhotometrySummary`].
+    PhotometrySummary,
+}
+
+/// Where a recovery ladder is.
+#[frb]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum RecoveryStage {
+    /// The run just turned `Recovering`.
+    Started,
+    /// An attempt started or ended, or the phase changed, inside the ladder.
+    Progress,
+    /// The ladder recovered the run, or handed the mount to the meridian
+    /// flip (the snapshot's phase is then `Waiting`).
+    Completed,
+    /// The ladder ran out of attempts or time, or the operator aborted it.
+    GaveUp { aborted_by_user: bool },
+}
+
+/// A recovery ladder as it stands: the sequencer's `RecoveryContext` with its
+/// times as RFC 3339 text.
+#[frb]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecoverySnapshot {
+    pub started_at_iso: String,
+    /// The `RecoveryCause` variant name (`GuideStarLost`, `SlewFailed`, ...).
+    pub cause_kind: String,
+    /// The label of a `Custom` cause; `None` for every other cause.
+    pub cause_custom_label: Option<String>,
+    pub last_attempt_at_iso: Option<String>,
+    /// 1-based; 0 before the first attempt.
+    pub attempt_count: u32,
+    pub max_attempts: u32,
+    pub retry_interval_secs: f64,
+    pub max_duration_secs: f64,
+    /// The `RecoveryPhase` wire word (`Waiting`, `Attempting`, `Recovered`,
+    /// `GaveUp`).
+    pub phase: String,
+    pub last_error: Option<String>,
+}
+
 #[frb]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SchedulerScoreEntry {

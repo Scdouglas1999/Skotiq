@@ -5,7 +5,7 @@ class _SlewProgressPanel extends StatelessWidget {
   final double progressPercent;
 
   /// The Center step's latest report; null for a slew.
-  final CenterInstructionProgressDetail? centering;
+  final InstructionProgressDetail_Center? centering;
   final bool isCentering;
 
   const _SlewProgressPanel({

@@ -198,6 +198,11 @@ class Generator {
   /// The enums an event field carries; only these get a codec.
   final Set<String> usedEnums = {};
 
+  /// The unions an event field carries (not the event unions themselves);
+  /// each is written as its variant's name under `kind` beside the
+  /// variant's fields.
+  final Set<String> usedUnions = {};
+
   String wireType(Variant v) =>
       variantSpecs[v.className]?.type ??
       '${unionTypePrefix[v.union] ?? ''}${v.pascal}';
@@ -215,7 +220,8 @@ class Generator {
           ? '$access == null ? null : encode$base($access!)'
           : 'encode$base($access)';
     }
-    if (model.classes.containsKey(base)) {
+    if (model.classes.containsKey(base) || _isFieldUnion(base)) {
+      if (_isFieldUnion(base)) usedUnions.add(base);
       return f.nullable
           ? '$access == null ? null : encode$base($access!)'
           : 'encode$base($access)';
@@ -268,6 +274,12 @@ class Generator {
           ? '$map[$k] == null ? null : decode$base(wireMap($map[$k]))'
           : 'decode$base(wireMap($map[$k]))';
     }
+    if (_isFieldUnion(base)) {
+      usedUnions.add(base);
+      return opt
+          ? '$map[$k] == null ? null : decode$base(wireMap($map[$k]))'
+          : 'decode$base(wireMap($map[$k]))';
+    }
     final list = RegExp(r'^List<(\w+)>$').firstMatch(base);
     if (list != null && model.classes.containsKey(list[1])) {
       return 'wireMapList($map, $k).map(decode${list[1]}).toList()';
@@ -302,6 +314,11 @@ class Generator {
     }
     out.write(')');
   }
+
+  bool _isFieldUnion(String name) =>
+      model.unions.containsKey(name) &&
+      name != 'EventPayload' &&
+      !_payloadFactory.containsKey(name);
 
   String generate() {
     out.writeln('''
@@ -378,6 +395,12 @@ EventPayload? decodeEventPayload(
     for (final entry in model.classes.entries) {
       if (entry.key == 'SkotiqEvent') continue;
       _class(entry.key, entry.value);
+    }
+    final written = <String>{};
+    while (usedUnions.difference(written).isNotEmpty) {
+      final union = (usedUnions.difference(written).toList()..sort()).first;
+      written.add(union);
+      _fieldUnion(union);
     }
     for (final name in {...usedEnums, ...customCodecEnums}.toList()..sort()) {
       _enum(name, model.enums[name]!);
@@ -469,6 +492,39 @@ const Map<EventCategory, List<String>> eventWireTypes = {''');
       }
     }
     out.writeln('}\nreturn null;\n}\n');
+  }
+
+  void _fieldUnion(String union) {
+    final variants = model.unions[union]!;
+    out.writeln(
+      'Map<String, Object?> encode$union($union value) => switch (value) {',
+    );
+    for (final v in variants) {
+      if (v.fields.isEmpty) {
+        out.writeln("${v.className}() => const {'kind': '${v.pascal}'},");
+        continue;
+      }
+      out.write("${v.className}() => {'kind': '${v.pascal}', ...");
+      mapLiteral(v.className, v.fields, 'value');
+      out.writeln('},');
+    }
+    out.writeln('};\n');
+    out.writeln('$union decode$union(Map<String, Object?> d) {');
+    out.writeln("switch (d['kind']) {");
+    for (final v in variants) {
+      out.writeln("case '${v.pascal}':");
+      out.write('return ');
+      if (v.fields.isEmpty) {
+        out.write('const $union.${v.factory}()');
+      } else {
+        constructorCall(v.className, '$union.${v.factory}', v.fields);
+      }
+      out.writeln(';');
+    }
+    out.writeln('}');
+    out.writeln(
+      "throw FormatException('No $union of kind \${d['kind']}');\n}\n",
+    );
   }
 
   void _class(String name, List<Field> fields) {

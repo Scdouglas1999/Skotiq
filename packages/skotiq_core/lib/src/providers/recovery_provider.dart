@@ -1,9 +1,8 @@
 /// Recovery Mode — Riverpod providers for the recovery state machine.
 ///
 /// Reads:
-///   * the typed bridge event stream — `SequencerEvent_Recovery{Started,
-///     Progress,Completed,GaveUp}` carry the full recovery context as flat
-///     primitive fields.
+///   * the typed bridge event stream: `SequencerEvent_Recovery` carries the
+///     ladder's stage and its snapshot.
 ///   * `sequenceProgressProvider` — used to derive the `isRecovering`
 ///     boolean even when the live recovery context hasn't arrived yet.
 ///
@@ -150,10 +149,9 @@ final recoveryControlProvider = Provider<RecoveryControl>(
   (ref) => RecoveryControl(ref),
 );
 
-/// Bridge-event envelope built from a typed `SequencerEvent_Recovery*`
-/// variant. Carries the rebuilt [RecoveryStatus] plus the discriminating
-/// kind + abort flag. The JSON-through-detail string parser is
-/// gone; this comes straight from the FRB-typed payload.
+/// A `SequencerEvent_Recovery` as the providers take it: its stage, the
+/// rebuilt [RecoveryStatus] and, for a ladder that gave up, whether the
+/// operator aborted it.
 enum RecoveryEventKind { started, progress, completed, gaveUp }
 
 class RecoveryEventEnvelope {
@@ -225,116 +223,38 @@ RecoveryEventEnvelope? _recoveryEnvelopeFromBridge(
   final payload = event.payload;
   if (payload is! bridge_event.EventPayload_Sequencer) return null;
   final inner = payload.field0;
-
-  if (inner is bridge_event.SequencerEvent_RecoveryStarted) {
-    return RecoveryEventEnvelope(
-      kind: RecoveryEventKind.started,
-      context: _recoveryStatusFromTypedStarted(inner),
-      abortedByUser: null,
-    );
-  }
-  if (inner is bridge_event.SequencerEvent_RecoveryProgress) {
-    return RecoveryEventEnvelope(
-      kind: RecoveryEventKind.progress,
-      context: _recoveryStatusFromTypedProgress(inner),
-      abortedByUser: null,
-    );
-  }
-  if (inner is bridge_event.SequencerEvent_RecoveryCompleted) {
-    return RecoveryEventEnvelope(
-      kind: RecoveryEventKind.completed,
-      context: _recoveryStatusFromTypedCompleted(inner),
-      abortedByUser: null,
-    );
-  }
-  if (inner is bridge_event.SequencerEvent_RecoveryGaveUp) {
-    return RecoveryEventEnvelope(
-      kind: RecoveryEventKind.gaveUp,
-      context: _recoveryStatusFromTypedGaveUp(inner),
-      abortedByUser: inner.abortedByUser,
-    );
-  }
-  return null;
-}
-
-// Typed → RecoveryStatus reconstruction helpers
-//
-// The four FRB variants carry identical-shaped payloads (flat primitives
-// only — see `bridge/src/event.rs > SequencerEvent::Recovery*`). The Rust
-// side denormalised the chrono-bearing `RecoveryContext` into ISO-8601
-// strings + flat integers so we can rebuild a `RecoveryStatus` on the
-// Dart side without bridging the Rust struct.
-
-RecoveryStatus _recoveryStatusFromTypedStarted(
-  bridge_event.SequencerEvent_RecoveryStarted ev,
-) {
-  return _rebuildRecoveryStatus(
-    startedAtIso: ev.startedAtIso,
-    causeKind: ev.causeKind,
-    causeCustomLabel: ev.causeCustomLabel,
-    lastAttemptAtIso: ev.lastAttemptAtIso,
-    attemptCount: ev.attemptCount,
-    maxAttempts: ev.maxAttempts,
-    retryIntervalSecs: ev.retryIntervalSecs,
-    maxDurationSecs: ev.maxDurationSecs,
-    phase: ev.phase,
-    lastError: ev.lastError,
+  if (inner is! bridge_event.SequencerEvent_Recovery) return null;
+  final (kind, abortedByUser) = switch (inner.stage) {
+    bridge_event.RecoveryStage_Started() => (RecoveryEventKind.started, null),
+    bridge_event.RecoveryStage_Progress() => (RecoveryEventKind.progress, null),
+    bridge_event.RecoveryStage_Completed() => (
+      RecoveryEventKind.completed,
+      null,
+    ),
+    bridge_event.RecoveryStage_GaveUp(:final abortedByUser) => (
+      RecoveryEventKind.gaveUp,
+      abortedByUser,
+    ),
+  };
+  final snapshot = inner.snapshot;
+  return RecoveryEventEnvelope(
+    kind: kind,
+    context: _rebuildRecoveryStatus(
+      startedAtIso: snapshot.startedAtIso,
+      causeKind: snapshot.causeKind,
+      causeCustomLabel: snapshot.causeCustomLabel,
+      lastAttemptAtIso: snapshot.lastAttemptAtIso,
+      attemptCount: snapshot.attemptCount,
+      maxAttempts: snapshot.maxAttempts,
+      retryIntervalSecs: snapshot.retryIntervalSecs,
+      maxDurationSecs: snapshot.maxDurationSecs,
+      phase: snapshot.phase,
+      lastError: snapshot.lastError,
+    ),
+    abortedByUser: abortedByUser,
   );
 }
 
-RecoveryStatus _recoveryStatusFromTypedProgress(
-  bridge_event.SequencerEvent_RecoveryProgress ev,
-) {
-  return _rebuildRecoveryStatus(
-    startedAtIso: ev.startedAtIso,
-    causeKind: ev.causeKind,
-    causeCustomLabel: ev.causeCustomLabel,
-    lastAttemptAtIso: ev.lastAttemptAtIso,
-    attemptCount: ev.attemptCount,
-    maxAttempts: ev.maxAttempts,
-    retryIntervalSecs: ev.retryIntervalSecs,
-    maxDurationSecs: ev.maxDurationSecs,
-    phase: ev.phase,
-    lastError: ev.lastError,
-  );
-}
-
-RecoveryStatus _recoveryStatusFromTypedCompleted(
-  bridge_event.SequencerEvent_RecoveryCompleted ev,
-) {
-  return _rebuildRecoveryStatus(
-    startedAtIso: ev.startedAtIso,
-    causeKind: ev.causeKind,
-    causeCustomLabel: ev.causeCustomLabel,
-    lastAttemptAtIso: ev.lastAttemptAtIso,
-    attemptCount: ev.attemptCount,
-    maxAttempts: ev.maxAttempts,
-    retryIntervalSecs: ev.retryIntervalSecs,
-    maxDurationSecs: ev.maxDurationSecs,
-    phase: ev.phase,
-    lastError: ev.lastError,
-  );
-}
-
-RecoveryStatus _recoveryStatusFromTypedGaveUp(
-  bridge_event.SequencerEvent_RecoveryGaveUp ev,
-) {
-  return _rebuildRecoveryStatus(
-    startedAtIso: ev.startedAtIso,
-    causeKind: ev.causeKind,
-    causeCustomLabel: ev.causeCustomLabel,
-    lastAttemptAtIso: ev.lastAttemptAtIso,
-    attemptCount: ev.attemptCount,
-    maxAttempts: ev.maxAttempts,
-    retryIntervalSecs: ev.retryIntervalSecs,
-    maxDurationSecs: ev.maxDurationSecs,
-    phase: ev.phase,
-    lastError: ev.lastError,
-  );
-}
-
-/// Shared rebuilder — keeps the typed → status mapping in one place so a
-/// schema bump touches a single function.
 RecoveryStatus _rebuildRecoveryStatus({
   required String startedAtIso,
   required String causeKind,

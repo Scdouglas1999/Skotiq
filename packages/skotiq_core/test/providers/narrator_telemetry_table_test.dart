@@ -73,8 +73,7 @@ final Map<String, bridge.EventPayload> _rows = {
       instruction: 'TakeExposure',
       progressPercent: 10,
       detail: '',
-      detailKind: '',
-      detailJson: '',
+      report: bridge.InstructionProgressDetail.generic(),
     ),
   ),
   'sequencer progress': const bridge.EventPayload.sequencer(

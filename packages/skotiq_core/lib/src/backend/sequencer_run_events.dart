@@ -8,7 +8,6 @@ library;
 import 'dart:convert';
 
 import '../models/backend/event_types.dart' as wire;
-import '../models/sequence/instruction_progress_detail.dart';
 import '../models/sequence/run_frame_assessment.dart';
 import '../models/sequence/sequence_models.dart' show NodeStatus;
 import 'bridge_event_codec.dart';
@@ -66,10 +65,9 @@ extension NodeVerdict on SequencerEvent_NodeCompleted {
   };
 }
 
-/// Decode a `detail_json` payload. The native side sends the step's
-/// `ProgressDetail` as a JSON string; an empty string is an empty payload,
-/// and one that does not parse is kept as `{'raw': ...}` so a display can
-/// still show it and a numeric reader reads no numbers from it.
+/// Decode a report's JSON text. An empty string is an empty payload, and one
+/// that does not parse is kept as `{'raw': ...}` so a display can still show
+/// it and a numeric reader reads no numbers from it.
 Object? decodeStructuredProgressJson(String raw) {
   if (raw.trim().isEmpty) return const <String, Object?>{};
   try {
@@ -80,20 +78,10 @@ Object? decodeStructuredProgressJson(String raw) {
 }
 
 extension StepReport on SequencerEvent_InstructionProgress {
-  /// The decoded `detail_json`.
-  Object? get detailValue => decodeStructuredProgressJson(detailJson);
-
-  /// What the step reports, read by its kind.
-  InstructionProgressDetail get report =>
-      InstructionProgressDetail.fromStructuredData(
-        detailKind: detailKind,
-        detailJson: detailValue,
-      );
-
   /// The running filter's name, which only a Change Filter instruction puts
   /// on the wire; null for every other report.
   String? get changedFilterName => switch (report) {
-    FilterInstructionProgressDetail(:final name) when name.isNotEmpty => name,
+    InstructionProgressDetail_Filter(:final name) when name.isNotEmpty => name,
     _ => null,
   };
 }

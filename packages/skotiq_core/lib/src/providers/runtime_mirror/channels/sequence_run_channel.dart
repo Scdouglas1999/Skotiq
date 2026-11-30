@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../models/sequence/instruction_progress_detail.dart';
 import '../../../models/imaging/imaging_models.dart' show FrameType;
 import '../../../models/sequence/sequence_models.dart';
 import '../../sequence/node_exposure_tally.dart';
@@ -9,6 +8,12 @@ import '../../sequence/sequence_progress.dart';
 import '../../session_provider.dart';
 import '../runtime_mirror_channel.dart';
 import '../runtime_mirror_codec.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        decodeInstructionProgressDetail,
+        encodeInstructionProgressDetail;
+import 'package:skotiq_remote_protocol/codec.dart' show wireMap;
 
 typedef SequenceRunSnapshot = ({
   SequenceProgress progress,
@@ -268,20 +273,21 @@ Map<String, Object?> _reportsJson(
 ) => {
   for (final e in reports.entries)
     if (running.contains(e.key))
-      e.key: {
-        'kind': e.value.wire.detailKind,
-        'fields': e.value.wire.detailJson,
-      },
+      e.key: encodeInstructionProgressDetail(e.value),
 };
 
-Map<String, InstructionProgressDetail> _reportsFromJson(Object? reports) => {
-  if (reports is Map)
-    for (final e in reports.entries)
-      if (e.key is String &&
-          e.value is Map &&
-          (e.value as Map)['kind'] is String)
-        e.key as String: InstructionProgressDetail.fromStructuredData(
-          detailKind: (e.value as Map)['kind'] as String,
-          detailJson: (e.value as Map)['fields'],
-        ),
-};
+/// The reports a host's snapshot carries; one this build cannot read is left
+/// out.
+Map<String, InstructionProgressDetail> _reportsFromJson(Object? reports) {
+  if (reports is! Map) return const {};
+  final out = <String, InstructionProgressDetail>{};
+  for (final MapEntry(:key, :value) in reports.entries) {
+    if (key is! String || value is! Map) continue;
+    try {
+      out[key] = decodeInstructionProgressDetail(wireMap(value));
+    } on FormatException {
+      continue;
+    }
+  }
+  return out;
+}

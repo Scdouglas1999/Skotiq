@@ -11,6 +11,12 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import 'plan_test_support.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_FlipHold,
+        InstructionProgressDetail_TargetWaiting;
 
 void main() {
   final evening = bostonTime(2026, 10, 19, 20, 10);
@@ -30,7 +36,7 @@ void main() {
     return container.read(nightHeaderProvider).waitingFor;
   }
 
-  const flipHold = FlipHoldProgressDetail(
+  const flipHold = InstructionProgressDetail_FlipHold(
     exposureSecs: 120,
     firesInSecs: 70,
     hourAngleHours: 0.06,
@@ -60,7 +66,7 @@ void main() {
         nodeStatuses: {'m74': NodeStatus.running},
         nodeProgressDetail: {'m74': words},
         nodeLatestReport: {
-          'm74': TargetWaitingProgressDetail(
+          'm74': InstructionProgressDetail_TargetWaiting(
             target: 'M74',
             condition: 'above the site\'s altitude floor',
             altitudeDeg: 12,
@@ -82,10 +88,7 @@ void main() {
           'm74-l': 'Waiting for the meridian flip before the next frame',
         },
         nodeLatestReport: {
-          'm74-l': UnknownInstructionProgressDetail(
-            kind: kGenericProgressDetailKind,
-            rawJson: {},
-          ),
+          'm74-l': InstructionProgressDetail.generic(),
         },
       )),
       isNull,
@@ -100,7 +103,7 @@ void main() {
         nodeStatuses: {'m74-l': NodeStatus.running},
         nodeProgressDetail: {'m74-l': 'Frame 4/30 (120.0s)'},
         nodeLatestReport: {
-          'm74-l': ExposureInstructionProgressDetail(
+          'm74-l': InstructionProgressDetail_Exposure(
             frame: 4,
             total: 30,
             durationSecs: 120,

@@ -9,6 +9,12 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_mobile/services/foreground_service.dart';
 import 'package:skotiq_mobile/services/mobile_sequence_hooks.dart'
     show ongoingPausedForProvider;
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_ExposureAdjusted,
+        InstructionProgressDetail_SmartExposure;
 
 void main() {
   SequenceProgress at(
@@ -43,7 +49,7 @@ void main() {
         running,
         at(
           'M74',
-          reading: const CenterInstructionProgressDetail(
+          reading: const InstructionProgressDetail_Center(
             attempt: 1,
             maxAttempts: 5,
           ),
@@ -62,7 +68,7 @@ void main() {
           'Smart Exposure',
           filter: 'L',
           done: 12,
-          reading: const SmartExposureInstructionProgressDetail(
+          reading: const InstructionProgressDetail_SmartExposure(
             currentFilter: 'L',
             planIndex: 0,
             totalPlans: 1,
@@ -105,10 +111,10 @@ void main() {
           filter: 'SII',
           done: 8,
           total: 0,
-          reading: const ExposureAdjustedProgressDetail(
+          reading: const InstructionProgressDetail_ExposureAdjusted(
             adaptedSecs: 20,
             nominalSecs: 20,
-            reasonWire: 'disabled',
+            reason: 'disabled',
             unchanged: true,
           ),
         ),

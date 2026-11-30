@@ -10,7 +10,6 @@ import '../models/backend/event_types.dart';
 import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
 import '../models/imaging/imaging_models.dart';
 import '../models/polar_alignment_config.dart' show PolarAlignPhase;
-import '../models/sequence/instruction_progress_detail.dart';
 import '../services/capture_preview_loader.dart';
 import '../services/imaging_service.dart' show currentImageProvider;
 import 'autofocus_progress_provider.dart';
@@ -95,7 +94,7 @@ class AutofocusPreviewFeeder {
           _flipping = instruction == kMeridianFlipInstruction;
           // Attempt 0 is the step starting or finishing, not a frame.
           _centering = switch (run.report) {
-            CenterInstructionProgressDetail(:final attempt, :final maxAttempts)
+            InstructionProgressDetail_Center(:final attempt, :final maxAttempts)
                 when attempt > 0 =>
               (attempt: attempt, maxAttempts: maxAttempts),
             _ => null,

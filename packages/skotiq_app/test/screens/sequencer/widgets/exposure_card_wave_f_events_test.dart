@@ -22,8 +22,6 @@
 // progress: any counter that attributes a frame to "the run's current node"
 // credits node 2 with node 1's frames. That ordering is encoded below.
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,12 +48,7 @@ SkotiqEvent _nodeStarted(String nodeId) =>
 
 /// `SequencerEvent::InstructionProgress`, what the bridge publishes for every
 /// `ExecutorEvent::NodeProgress`.
-///
-/// `detail_json` is **jsonEncode**d because that is the wire: the native side
-/// does `payload.to_string()` (api/sequencer/event_translation.rs) into
-/// `detail_json: String`, and `event_mapping.dart` copies that String onto
-/// `event.data`. Feeding a ready-made Map here would let this test pass while
-/// the tally reads nothing on a real host.
+/// The report is its kind beside its fields, as the wire carries it.
 SkotiqEvent _structured(
   String nodeId,
   String instruction,
@@ -67,8 +60,7 @@ SkotiqEvent _structured(
       'node_id': nodeId,
       'instruction': instruction,
       'progress_percent': percent,
-      'detail_kind': detailKind,
-      'detail_json': jsonEncode(detailJson),
+      'report': {'kind': detailKind, ...detailJson},
     });
 
 SkotiqEvent _exposureProgress(String nodeId, int frame, int total) =>

@@ -8,6 +8,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import 'plan_test_support.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 
 /// [TwoTargetPlan] plus the two autofocus triggers the boards show:
 /// every 6 frames, or a 1 °C change.
@@ -140,7 +142,7 @@ void main() {
         currentTarget: 'M74',
         nodeStatuses: {'m74': NodeStatus.running, 'm74-l': NodeStatus.running},
         nodeProgressStructuredDetail: {
-          'm74-l': ExposureInstructionProgressDetail(
+          'm74-l': InstructionProgressDetail_Exposure(
             frame: 0,
             total: 3,
             durationSecs: 60,
@@ -193,7 +195,7 @@ void main() {
         currentTarget: 'M74',
         nodeStatuses: {'m74': NodeStatus.running, 'm74-l': NodeStatus.running},
         nodeProgressStructuredDetail: {
-          'm74-l': ExposureInstructionProgressDetail(
+          'm74-l': InstructionProgressDetail_Exposure(
             frame: 0,
             total: 3,
             durationSecs: 60,
@@ -227,7 +229,7 @@ void main() {
         currentNodeId: 'ngc891-ha',
         currentTarget: 'NGC 891',
         nodeProgressStructuredDetail: {
-          'ngc891-ha': ExposureInstructionProgressDetail(
+          'ngc891-ha': InstructionProgressDetail_Exposure(
             frame: 1,
             total: 2,
             durationSecs: 120,

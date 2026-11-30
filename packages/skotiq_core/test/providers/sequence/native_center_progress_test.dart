@@ -1,7 +1,6 @@
 // A native Center step publishes the solve the Imaging screen and the
 // runtime mirror already read. RA on the wire is hours.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,14 +63,14 @@ void main() {
         'instruction': 'Center',
         'progress_percent': 40,
         'detail': 'attempt 2',
-        'detail_kind': 'Center',
-        'detail_json': jsonEncode({
+        'report': {
+          'kind': 'Center',
           'attempt': 2,
           'max_attempts': 5,
           'last_separation_arcsec': 12.5,
           'solved_ra_hours': 5.5,
           'solved_dec_degrees': 24.1,
-        }),
+        },
       }),
     );
 
@@ -131,13 +130,13 @@ void main() {
         'instruction': 'Center',
         'progress_percent': 40,
         'detail': 'attempt 1',
-        'detail_kind': 'Center',
-        'detail_json': jsonEncode({
+        'report': {
+          'kind': 'Center',
           'attempt': 1,
           'max_attempts': 5,
           'solved_ra_hours': 5.5,
           'solved_dec_degrees': 24.1,
-        }),
+        },
       }),
     );
     executor.handleSequencerEventForTest(

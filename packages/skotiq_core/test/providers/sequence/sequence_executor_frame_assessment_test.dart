@@ -63,8 +63,7 @@ bridge_event.SkotiqEvent _autofocus(String nodeId) =>
       'node_id': nodeId,
       'instruction': 'Autofocus',
       'progress_percent': 100.0,
-      'detail_kind': 'Autofocus',
-      'detail_json': jsonEncode({'step': 9, 'total_steps': 9}),
+      'report': {'kind': 'Autofocus', 'step': 9, 'total_steps': 9},
     });
 
 /// Run 37's frames per filter: (count, rejected, exposure seconds).

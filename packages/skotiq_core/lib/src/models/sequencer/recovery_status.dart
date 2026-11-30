@@ -2,10 +2,9 @@
 ///
 /// Deserialised from JSON delivered over the bridge's
 /// `api_sequencer_get_current_recovery_json` API for cold-start snapshots
-/// (history dialog open after restart). Live recovery state arrives via
-/// the typed `SequencerEvent.RecoveryStarted/Progress/Completed/GaveUp`
-/// events — see `recovery_provider.dart` for the
-/// bridge that turns those into [RecoveryStatus] instances.
+/// (history dialog open after restart). Live recovery state arrives as
+/// `SequencerEvent.recovery`, which `recovery_provider.dart` turns into
+/// [RecoveryStatus] instances.
 library;
 
 import 'package:equatable/equatable.dart';

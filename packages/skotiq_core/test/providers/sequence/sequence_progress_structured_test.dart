@@ -1,6 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Exposure;
 
 void main() {
   test('structured node progress does not clear legacy detail', () {
@@ -10,7 +15,7 @@ void main() {
     notifier.updateNodeStructuredProgress(
       'exposure-1',
       40,
-      const ExposureInstructionProgressDetail(
+      const InstructionProgressDetail_Exposure(
         frame: 3,
         total: 10,
         durationSecs: 180,
@@ -24,7 +29,7 @@ void main() {
     );
     expect(
       notifier.state.progress.nodeProgressStructuredDetail['exposure-1'],
-      isA<ExposureInstructionProgressDetail>(),
+      isA<InstructionProgressDetail_Exposure>(),
     );
   });
 
@@ -32,7 +37,7 @@ void main() {
   // it measures; the panel reads the point, HFR and stars from the store.
   test('a step keeps its last reading across its free-text lines', () {
     final notifier = RunRecordNotifier();
-    const measured = AutofocusInstructionProgressDetail(
+    const measured = InstructionProgressDetail_Autofocus(
       step: 3,
       totalSteps: 9,
       currentHfr: 3.1,
@@ -43,10 +48,7 @@ void main() {
     notifier.updateNodeStructuredProgress(
       'af',
       35,
-      const UnknownInstructionProgressDetail(
-        kind: kGenericProgressDetailKind,
-        rawJson: {},
-      ),
+      const InstructionProgressDetail.generic(),
     );
 
     final progress = notifier.state.progress;

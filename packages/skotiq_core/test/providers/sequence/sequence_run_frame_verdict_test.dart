@@ -195,8 +195,7 @@ void main() {
       executor.handleSequencerEventForTest(
         sequencerEvent('InstructionProgress', {
           'node_id': 'expo1',
-          'detail_kind': 'Filter',
-          'detail_json': '{"name":"Ha"}',
+          'report': {'kind': 'Filter', 'name': 'Ha'},
         }),
       );
       executor.handleSequencerEventForTest(

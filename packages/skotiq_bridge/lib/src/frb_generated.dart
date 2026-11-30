@@ -11379,6 +11379,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InstructionProgressDetail dco_decode_box_autoadd_instruction_progress_detail(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_instruction_progress_detail(raw);
+  }
+
+  @protected
   LiveStackingBroadcastSnapshot
   dco_decode_box_autoadd_live_stacking_broadcast_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11455,6 +11463,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_polar_alignment_status(raw);
+  }
+
+  @protected
+  RecoverySnapshot dco_decode_box_autoadd_recovery_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_recovery_snapshot(raw);
+  }
+
+  @protected
+  RecoveryStage dco_decode_box_autoadd_recovery_stage(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_recovery_stage(raw);
   }
 
   @protected
@@ -12801,6 +12821,108 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InstructionProgressDetail dco_decode_instruction_progress_detail(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return InstructionProgressDetail_Generic();
+      case 1:
+        return InstructionProgressDetail_Exposure(
+          frame: dco_decode_u_32(raw[1]),
+          total: dco_decode_u_32(raw[2]),
+          durationSecs: dco_decode_f_64(raw[3]),
+        );
+      case 2:
+        return InstructionProgressDetail_Filter(
+          name: dco_decode_String(raw[1]),
+          position: dco_decode_opt_box_autoadd_i_32(raw[2]),
+        );
+      case 3:
+        return InstructionProgressDetail_TargetWaiting(
+          target: dco_decode_String(raw[1]),
+          condition: dco_decode_String(raw[2]),
+          altitudeDeg: dco_decode_opt_box_autoadd_f_64(raw[3]),
+          floorDeg: dco_decode_opt_box_autoadd_f_64(raw[4]),
+        );
+      case 4:
+        return InstructionProgressDetail_FlipHold(
+          exposureSecs: dco_decode_f_64(raw[1]),
+          firesInSecs: dco_decode_f_64(raw[2]),
+          hourAngleHours: dco_decode_f_64(raw[3]),
+          thresholdMin: dco_decode_f_64(raw[4]),
+        );
+      case 5:
+        return InstructionProgressDetail_Center(
+          attempt: dco_decode_u_32(raw[1]),
+          maxAttempts: dco_decode_u_32(raw[2]),
+          lastSeparationArcsec: dco_decode_opt_box_autoadd_f_64(raw[3]),
+          solvedRaHours: dco_decode_opt_box_autoadd_f_64(raw[4]),
+          solvedDecDegrees: dco_decode_opt_box_autoadd_f_64(raw[5]),
+        );
+      case 6:
+        return InstructionProgressDetail_Autofocus(
+          step: dco_decode_u_32(raw[1]),
+          totalSteps: dco_decode_u_32(raw[2]),
+          currentHfr: dco_decode_opt_box_autoadd_f_64(raw[3]),
+          starCount: dco_decode_opt_box_autoadd_u_32(raw[4]),
+        );
+      case 7:
+        return InstructionProgressDetail_Thermal(
+          currentTempC: dco_decode_opt_box_autoadd_f_64(raw[1]),
+          targetTempC: dco_decode_opt_box_autoadd_f_64(raw[2]),
+          coolerPowerPercent: dco_decode_opt_box_autoadd_f_64(raw[3]),
+        );
+      case 8:
+        return InstructionProgressDetail_MeridianFlipRetry(
+          failedAttempt: dco_decode_u_32(raw[1]),
+          maxAttempts: dco_decode_u_32(raw[2]),
+          retryInSecs: dco_decode_f_64(raw[3]),
+        );
+      case 9:
+        return InstructionProgressDetail_SmartExposure(
+          currentFilter: dco_decode_String(raw[1]),
+          planIndex: dco_decode_u_32(raw[2]),
+          totalPlans: dco_decode_u_32(raw[3]),
+          frameInPlan: dco_decode_u_32(raw[4]),
+          totalFrames: dco_decode_u_32(raw[5]),
+        );
+      case 10:
+        return InstructionProgressDetail_ExposureAdjusted(
+          adaptedSecs: dco_decode_f_64(raw[1]),
+          nominalSecs: dco_decode_f_64(raw[2]),
+          skyBrightnessMag: dco_decode_opt_box_autoadd_f_64(raw[3]),
+          filter: dco_decode_opt_String(raw[4]),
+          reason: dco_decode_String(raw[5]),
+          unchanged: dco_decode_bool(raw[6]),
+        );
+      case 11:
+        return InstructionProgressDetail_MeridianFlip(
+          eventJson: dco_decode_String(raw[1]),
+        );
+      case 12:
+        return InstructionProgressDetail_FrameAccepted();
+      case 13:
+        return InstructionProgressDetail_FrameRejected();
+      case 14:
+        return InstructionProgressDetail_Scheduler();
+      case 15:
+        return InstructionProgressDetail_IntegrationBudget();
+      case 16:
+        return InstructionProgressDetail_PluginNode();
+      case 17:
+        return InstructionProgressDetail_PhotometryFrame();
+      case 18:
+        return InstructionProgressDetail_PhotometryCadenceBroken();
+      case 19:
+        return InstructionProgressDetail_PhotometrySummary();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
@@ -13778,6 +13900,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RecoverySnapshot dco_decode_recovery_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return RecoverySnapshot(
+      startedAtIso: dco_decode_String(arr[0]),
+      causeKind: dco_decode_String(arr[1]),
+      causeCustomLabel: dco_decode_opt_String(arr[2]),
+      lastAttemptAtIso: dco_decode_opt_String(arr[3]),
+      attemptCount: dco_decode_u_32(arr[4]),
+      maxAttempts: dco_decode_u_32(arr[5]),
+      retryIntervalSecs: dco_decode_f_64(arr[6]),
+      maxDurationSecs: dco_decode_f_64(arr[7]),
+      phase: dco_decode_String(arr[8]),
+      lastError: dco_decode_opt_String(arr[9]),
+    );
+  }
+
+  @protected
+  RecoveryStage dco_decode_recovery_stage(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RecoveryStage_Started();
+      case 1:
+        return RecoveryStage_Progress();
+      case 2:
+        return RecoveryStage_Completed();
+      case 3:
+        return RecoveryStage_GaveUp(abortedByUser: dco_decode_bool(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   RetainedCaptureInfo dco_decode_retained_capture_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -14056,8 +14215,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           instruction: dco_decode_String(raw[2]),
           progressPercent: dco_decode_f_64(raw[3]),
           detail: dco_decode_String(raw[4]),
-          detailKind: dco_decode_String(raw[5]),
-          detailJson: dco_decode_String(raw[6]),
+          report: dco_decode_box_autoadd_instruction_progress_detail(raw[5]),
         );
       case 19:
         return SequencerEvent_DitherPerformed(
@@ -14180,59 +14338,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           lastRejectReason: dco_decode_opt_String(raw[6]),
         );
       case 30:
-        return SequencerEvent_RecoveryStarted(
-          startedAtIso: dco_decode_String(raw[1]),
-          causeKind: dco_decode_String(raw[2]),
-          causeCustomLabel: dco_decode_opt_String(raw[3]),
-          lastAttemptAtIso: dco_decode_opt_String(raw[4]),
-          attemptCount: dco_decode_u_32(raw[5]),
-          maxAttempts: dco_decode_u_32(raw[6]),
-          retryIntervalSecs: dco_decode_f_64(raw[7]),
-          maxDurationSecs: dco_decode_f_64(raw[8]),
-          phase: dco_decode_String(raw[9]),
-          lastError: dco_decode_opt_String(raw[10]),
+        return SequencerEvent_Recovery(
+          stage: dco_decode_box_autoadd_recovery_stage(raw[1]),
+          snapshot: dco_decode_box_autoadd_recovery_snapshot(raw[2]),
         );
       case 31:
-        return SequencerEvent_RecoveryProgress(
-          startedAtIso: dco_decode_String(raw[1]),
-          causeKind: dco_decode_String(raw[2]),
-          causeCustomLabel: dco_decode_opt_String(raw[3]),
-          lastAttemptAtIso: dco_decode_opt_String(raw[4]),
-          attemptCount: dco_decode_u_32(raw[5]),
-          maxAttempts: dco_decode_u_32(raw[6]),
-          retryIntervalSecs: dco_decode_f_64(raw[7]),
-          maxDurationSecs: dco_decode_f_64(raw[8]),
-          phase: dco_decode_String(raw[9]),
-          lastError: dco_decode_opt_String(raw[10]),
-        );
-      case 32:
-        return SequencerEvent_RecoveryCompleted(
-          startedAtIso: dco_decode_String(raw[1]),
-          causeKind: dco_decode_String(raw[2]),
-          causeCustomLabel: dco_decode_opt_String(raw[3]),
-          lastAttemptAtIso: dco_decode_opt_String(raw[4]),
-          attemptCount: dco_decode_u_32(raw[5]),
-          maxAttempts: dco_decode_u_32(raw[6]),
-          retryIntervalSecs: dco_decode_f_64(raw[7]),
-          maxDurationSecs: dco_decode_f_64(raw[8]),
-          phase: dco_decode_String(raw[9]),
-          lastError: dco_decode_opt_String(raw[10]),
-        );
-      case 33:
-        return SequencerEvent_RecoveryGaveUp(
-          startedAtIso: dco_decode_String(raw[1]),
-          causeKind: dco_decode_String(raw[2]),
-          causeCustomLabel: dco_decode_opt_String(raw[3]),
-          lastAttemptAtIso: dco_decode_opt_String(raw[4]),
-          attemptCount: dco_decode_u_32(raw[5]),
-          maxAttempts: dco_decode_u_32(raw[6]),
-          retryIntervalSecs: dco_decode_f_64(raw[7]),
-          maxDurationSecs: dco_decode_f_64(raw[8]),
-          phase: dco_decode_String(raw[9]),
-          lastError: dco_decode_opt_String(raw[10]),
-          abortedByUser: dco_decode_bool(raw[11]),
-        );
-      case 34:
         return SequencerEvent_PluginNodeRequested(
           nodeId: dco_decode_String(raw[1]),
           pluginId: dco_decode_String(raw[2]),
@@ -14241,14 +14351,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           displayName: dco_decode_opt_String(raw[5]),
           timeoutSecs: dco_decode_u_32(raw[6]),
         );
-      case 35:
+      case 32:
         return SequencerEvent_PluginNodeProgress(
           nodeId: dco_decode_String(raw[1]),
           pluginId: dco_decode_String(raw[2]),
           nodeTypeId: dco_decode_String(raw[3]),
           detailJson: dco_decode_String(raw[4]),
         );
-      case 36:
+      case 33:
         return SequencerEvent_DecisionLogged(
           timestampIso: dco_decode_String(raw[1]),
           category: dco_decode_String(raw[2]),
@@ -15820,6 +15930,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InstructionProgressDetail sse_decode_box_autoadd_instruction_progress_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_instruction_progress_detail(deserializer));
+  }
+
+  @protected
   LiveStackingBroadcastSnapshot
   sse_decode_box_autoadd_live_stacking_broadcast_snapshot(
     SseDeserializer deserializer,
@@ -15904,6 +16022,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_polar_alignment_status(deserializer));
+  }
+
+  @protected
+  RecoverySnapshot sse_decode_box_autoadd_recovery_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_recovery_snapshot(deserializer));
+  }
+
+  @protected
+  RecoveryStage sse_decode_box_autoadd_recovery_stage(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_recovery_stage(deserializer));
   }
 
   @protected
@@ -17658,6 +17792,156 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  InstructionProgressDetail sse_decode_instruction_progress_detail(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return InstructionProgressDetail_Generic();
+      case 1:
+        var var_frame = sse_decode_u_32(deserializer);
+        var var_total = sse_decode_u_32(deserializer);
+        var var_durationSecs = sse_decode_f_64(deserializer);
+        return InstructionProgressDetail_Exposure(
+          frame: var_frame,
+          total: var_total,
+          durationSecs: var_durationSecs,
+        );
+      case 2:
+        var var_name = sse_decode_String(deserializer);
+        var var_position = sse_decode_opt_box_autoadd_i_32(deserializer);
+        return InstructionProgressDetail_Filter(
+          name: var_name,
+          position: var_position,
+        );
+      case 3:
+        var var_target = sse_decode_String(deserializer);
+        var var_condition = sse_decode_String(deserializer);
+        var var_altitudeDeg = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_floorDeg = sse_decode_opt_box_autoadd_f_64(deserializer);
+        return InstructionProgressDetail_TargetWaiting(
+          target: var_target,
+          condition: var_condition,
+          altitudeDeg: var_altitudeDeg,
+          floorDeg: var_floorDeg,
+        );
+      case 4:
+        var var_exposureSecs = sse_decode_f_64(deserializer);
+        var var_firesInSecs = sse_decode_f_64(deserializer);
+        var var_hourAngleHours = sse_decode_f_64(deserializer);
+        var var_thresholdMin = sse_decode_f_64(deserializer);
+        return InstructionProgressDetail_FlipHold(
+          exposureSecs: var_exposureSecs,
+          firesInSecs: var_firesInSecs,
+          hourAngleHours: var_hourAngleHours,
+          thresholdMin: var_thresholdMin,
+        );
+      case 5:
+        var var_attempt = sse_decode_u_32(deserializer);
+        var var_maxAttempts = sse_decode_u_32(deserializer);
+        var var_lastSeparationArcsec = sse_decode_opt_box_autoadd_f_64(
+          deserializer,
+        );
+        var var_solvedRaHours = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_solvedDecDegrees = sse_decode_opt_box_autoadd_f_64(
+          deserializer,
+        );
+        return InstructionProgressDetail_Center(
+          attempt: var_attempt,
+          maxAttempts: var_maxAttempts,
+          lastSeparationArcsec: var_lastSeparationArcsec,
+          solvedRaHours: var_solvedRaHours,
+          solvedDecDegrees: var_solvedDecDegrees,
+        );
+      case 6:
+        var var_step = sse_decode_u_32(deserializer);
+        var var_totalSteps = sse_decode_u_32(deserializer);
+        var var_currentHfr = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_starCount = sse_decode_opt_box_autoadd_u_32(deserializer);
+        return InstructionProgressDetail_Autofocus(
+          step: var_step,
+          totalSteps: var_totalSteps,
+          currentHfr: var_currentHfr,
+          starCount: var_starCount,
+        );
+      case 7:
+        var var_currentTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_targetTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
+        var var_coolerPowerPercent = sse_decode_opt_box_autoadd_f_64(
+          deserializer,
+        );
+        return InstructionProgressDetail_Thermal(
+          currentTempC: var_currentTempC,
+          targetTempC: var_targetTempC,
+          coolerPowerPercent: var_coolerPowerPercent,
+        );
+      case 8:
+        var var_failedAttempt = sse_decode_u_32(deserializer);
+        var var_maxAttempts = sse_decode_u_32(deserializer);
+        var var_retryInSecs = sse_decode_f_64(deserializer);
+        return InstructionProgressDetail_MeridianFlipRetry(
+          failedAttempt: var_failedAttempt,
+          maxAttempts: var_maxAttempts,
+          retryInSecs: var_retryInSecs,
+        );
+      case 9:
+        var var_currentFilter = sse_decode_String(deserializer);
+        var var_planIndex = sse_decode_u_32(deserializer);
+        var var_totalPlans = sse_decode_u_32(deserializer);
+        var var_frameInPlan = sse_decode_u_32(deserializer);
+        var var_totalFrames = sse_decode_u_32(deserializer);
+        return InstructionProgressDetail_SmartExposure(
+          currentFilter: var_currentFilter,
+          planIndex: var_planIndex,
+          totalPlans: var_totalPlans,
+          frameInPlan: var_frameInPlan,
+          totalFrames: var_totalFrames,
+        );
+      case 10:
+        var var_adaptedSecs = sse_decode_f_64(deserializer);
+        var var_nominalSecs = sse_decode_f_64(deserializer);
+        var var_skyBrightnessMag = sse_decode_opt_box_autoadd_f_64(
+          deserializer,
+        );
+        var var_filter = sse_decode_opt_String(deserializer);
+        var var_reason = sse_decode_String(deserializer);
+        var var_unchanged = sse_decode_bool(deserializer);
+        return InstructionProgressDetail_ExposureAdjusted(
+          adaptedSecs: var_adaptedSecs,
+          nominalSecs: var_nominalSecs,
+          skyBrightnessMag: var_skyBrightnessMag,
+          filter: var_filter,
+          reason: var_reason,
+          unchanged: var_unchanged,
+        );
+      case 11:
+        var var_eventJson = sse_decode_String(deserializer);
+        return InstructionProgressDetail_MeridianFlip(eventJson: var_eventJson);
+      case 12:
+        return InstructionProgressDetail_FrameAccepted();
+      case 13:
+        return InstructionProgressDetail_FrameRejected();
+      case 14:
+        return InstructionProgressDetail_Scheduler();
+      case 15:
+        return InstructionProgressDetail_IntegrationBudget();
+      case 16:
+        return InstructionProgressDetail_PluginNode();
+      case 17:
+        return InstructionProgressDetail_PhotometryFrame();
+      case 18:
+        return InstructionProgressDetail_PhotometryCadenceBroken();
+      case 19:
+        return InstructionProgressDetail_PhotometrySummary();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -19118,6 +19402,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RecoverySnapshot sse_decode_recovery_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_startedAtIso = sse_decode_String(deserializer);
+    var var_causeKind = sse_decode_String(deserializer);
+    var var_causeCustomLabel = sse_decode_opt_String(deserializer);
+    var var_lastAttemptAtIso = sse_decode_opt_String(deserializer);
+    var var_attemptCount = sse_decode_u_32(deserializer);
+    var var_maxAttempts = sse_decode_u_32(deserializer);
+    var var_retryIntervalSecs = sse_decode_f_64(deserializer);
+    var var_maxDurationSecs = sse_decode_f_64(deserializer);
+    var var_phase = sse_decode_String(deserializer);
+    var var_lastError = sse_decode_opt_String(deserializer);
+    return RecoverySnapshot(
+      startedAtIso: var_startedAtIso,
+      causeKind: var_causeKind,
+      causeCustomLabel: var_causeCustomLabel,
+      lastAttemptAtIso: var_lastAttemptAtIso,
+      attemptCount: var_attemptCount,
+      maxAttempts: var_maxAttempts,
+      retryIntervalSecs: var_retryIntervalSecs,
+      maxDurationSecs: var_maxDurationSecs,
+      phase: var_phase,
+      lastError: var_lastError,
+    );
+  }
+
+  @protected
+  RecoveryStage sse_decode_recovery_stage(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return RecoveryStage_Started();
+      case 1:
+        return RecoveryStage_Progress();
+      case 2:
+        return RecoveryStage_Completed();
+      case 3:
+        var var_abortedByUser = sse_decode_bool(deserializer);
+        return RecoveryStage_GaveUp(abortedByUser: var_abortedByUser);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   RetainedCaptureInfo sse_decode_retained_capture_info(
     SseDeserializer deserializer,
   ) {
@@ -19506,15 +19837,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_instruction = sse_decode_String(deserializer);
         var var_progressPercent = sse_decode_f_64(deserializer);
         var var_detail = sse_decode_String(deserializer);
-        var var_detailKind = sse_decode_String(deserializer);
-        var var_detailJson = sse_decode_String(deserializer);
+        var var_report = sse_decode_box_autoadd_instruction_progress_detail(
+          deserializer,
+        );
         return SequencerEvent_InstructionProgress(
           nodeId: var_nodeId,
           instruction: var_instruction,
           progressPercent: var_progressPercent,
           detail: var_detail,
-          detailKind: var_detailKind,
-          detailJson: var_detailJson,
+          report: var_report,
         );
       case 19:
         var var_nodeId = sse_decode_opt_String(deserializer);
@@ -19736,100 +20067,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           lastRejectReason: var_lastRejectReason,
         );
       case 30:
-        var var_startedAtIso = sse_decode_String(deserializer);
-        var var_causeKind = sse_decode_String(deserializer);
-        var var_causeCustomLabel = sse_decode_opt_String(deserializer);
-        var var_lastAttemptAtIso = sse_decode_opt_String(deserializer);
-        var var_attemptCount = sse_decode_u_32(deserializer);
-        var var_maxAttempts = sse_decode_u_32(deserializer);
-        var var_retryIntervalSecs = sse_decode_f_64(deserializer);
-        var var_maxDurationSecs = sse_decode_f_64(deserializer);
-        var var_phase = sse_decode_String(deserializer);
-        var var_lastError = sse_decode_opt_String(deserializer);
-        return SequencerEvent_RecoveryStarted(
-          startedAtIso: var_startedAtIso,
-          causeKind: var_causeKind,
-          causeCustomLabel: var_causeCustomLabel,
-          lastAttemptAtIso: var_lastAttemptAtIso,
-          attemptCount: var_attemptCount,
-          maxAttempts: var_maxAttempts,
-          retryIntervalSecs: var_retryIntervalSecs,
-          maxDurationSecs: var_maxDurationSecs,
-          phase: var_phase,
-          lastError: var_lastError,
+        var var_stage = sse_decode_box_autoadd_recovery_stage(deserializer);
+        var var_snapshot = sse_decode_box_autoadd_recovery_snapshot(
+          deserializer,
+        );
+        return SequencerEvent_Recovery(
+          stage: var_stage,
+          snapshot: var_snapshot,
         );
       case 31:
-        var var_startedAtIso = sse_decode_String(deserializer);
-        var var_causeKind = sse_decode_String(deserializer);
-        var var_causeCustomLabel = sse_decode_opt_String(deserializer);
-        var var_lastAttemptAtIso = sse_decode_opt_String(deserializer);
-        var var_attemptCount = sse_decode_u_32(deserializer);
-        var var_maxAttempts = sse_decode_u_32(deserializer);
-        var var_retryIntervalSecs = sse_decode_f_64(deserializer);
-        var var_maxDurationSecs = sse_decode_f_64(deserializer);
-        var var_phase = sse_decode_String(deserializer);
-        var var_lastError = sse_decode_opt_String(deserializer);
-        return SequencerEvent_RecoveryProgress(
-          startedAtIso: var_startedAtIso,
-          causeKind: var_causeKind,
-          causeCustomLabel: var_causeCustomLabel,
-          lastAttemptAtIso: var_lastAttemptAtIso,
-          attemptCount: var_attemptCount,
-          maxAttempts: var_maxAttempts,
-          retryIntervalSecs: var_retryIntervalSecs,
-          maxDurationSecs: var_maxDurationSecs,
-          phase: var_phase,
-          lastError: var_lastError,
-        );
-      case 32:
-        var var_startedAtIso = sse_decode_String(deserializer);
-        var var_causeKind = sse_decode_String(deserializer);
-        var var_causeCustomLabel = sse_decode_opt_String(deserializer);
-        var var_lastAttemptAtIso = sse_decode_opt_String(deserializer);
-        var var_attemptCount = sse_decode_u_32(deserializer);
-        var var_maxAttempts = sse_decode_u_32(deserializer);
-        var var_retryIntervalSecs = sse_decode_f_64(deserializer);
-        var var_maxDurationSecs = sse_decode_f_64(deserializer);
-        var var_phase = sse_decode_String(deserializer);
-        var var_lastError = sse_decode_opt_String(deserializer);
-        return SequencerEvent_RecoveryCompleted(
-          startedAtIso: var_startedAtIso,
-          causeKind: var_causeKind,
-          causeCustomLabel: var_causeCustomLabel,
-          lastAttemptAtIso: var_lastAttemptAtIso,
-          attemptCount: var_attemptCount,
-          maxAttempts: var_maxAttempts,
-          retryIntervalSecs: var_retryIntervalSecs,
-          maxDurationSecs: var_maxDurationSecs,
-          phase: var_phase,
-          lastError: var_lastError,
-        );
-      case 33:
-        var var_startedAtIso = sse_decode_String(deserializer);
-        var var_causeKind = sse_decode_String(deserializer);
-        var var_causeCustomLabel = sse_decode_opt_String(deserializer);
-        var var_lastAttemptAtIso = sse_decode_opt_String(deserializer);
-        var var_attemptCount = sse_decode_u_32(deserializer);
-        var var_maxAttempts = sse_decode_u_32(deserializer);
-        var var_retryIntervalSecs = sse_decode_f_64(deserializer);
-        var var_maxDurationSecs = sse_decode_f_64(deserializer);
-        var var_phase = sse_decode_String(deserializer);
-        var var_lastError = sse_decode_opt_String(deserializer);
-        var var_abortedByUser = sse_decode_bool(deserializer);
-        return SequencerEvent_RecoveryGaveUp(
-          startedAtIso: var_startedAtIso,
-          causeKind: var_causeKind,
-          causeCustomLabel: var_causeCustomLabel,
-          lastAttemptAtIso: var_lastAttemptAtIso,
-          attemptCount: var_attemptCount,
-          maxAttempts: var_maxAttempts,
-          retryIntervalSecs: var_retryIntervalSecs,
-          maxDurationSecs: var_maxDurationSecs,
-          phase: var_phase,
-          lastError: var_lastError,
-          abortedByUser: var_abortedByUser,
-        );
-      case 34:
         var var_nodeId = sse_decode_String(deserializer);
         var var_pluginId = sse_decode_String(deserializer);
         var var_nodeTypeId = sse_decode_String(deserializer);
@@ -19844,7 +20090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           displayName: var_displayName,
           timeoutSecs: var_timeoutSecs,
         );
-      case 35:
+      case 32:
         var var_nodeId = sse_decode_String(deserializer);
         var var_pluginId = sse_decode_String(deserializer);
         var var_nodeTypeId = sse_decode_String(deserializer);
@@ -19855,7 +20101,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           nodeTypeId: var_nodeTypeId,
           detailJson: var_detailJson,
         );
-      case 36:
+      case 33:
         var var_timestampIso = sse_decode_String(deserializer);
         var var_category = sse_decode_String(deserializer);
         var var_summary = sse_decode_String(deserializer);
@@ -21483,6 +21729,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_instruction_progress_detail(
+    InstructionProgressDetail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_instruction_progress_detail(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_live_stacking_broadcast_snapshot(
     LiveStackingBroadcastSnapshot self,
     SseSerializer serializer,
@@ -21579,6 +21834,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_polar_alignment_status(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_recovery_snapshot(
+    RecoverySnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_recovery_snapshot(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_recovery_stage(
+    RecoveryStage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_recovery_stage(self, serializer);
   }
 
   @protected
@@ -22996,6 +23269,145 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_instruction_progress_detail(
+    InstructionProgressDetail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case InstructionProgressDetail_Generic():
+        sse_encode_i_32(0, serializer);
+      case InstructionProgressDetail_Exposure(
+        frame: final frame,
+        total: final total,
+        durationSecs: final durationSecs,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_u_32(frame, serializer);
+        sse_encode_u_32(total, serializer);
+        sse_encode_f_64(durationSecs, serializer);
+      case InstructionProgressDetail_Filter(
+        name: final name,
+        position: final position,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(name, serializer);
+        sse_encode_opt_box_autoadd_i_32(position, serializer);
+      case InstructionProgressDetail_TargetWaiting(
+        target: final target,
+        condition: final condition,
+        altitudeDeg: final altitudeDeg,
+        floorDeg: final floorDeg,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(target, serializer);
+        sse_encode_String(condition, serializer);
+        sse_encode_opt_box_autoadd_f_64(altitudeDeg, serializer);
+        sse_encode_opt_box_autoadd_f_64(floorDeg, serializer);
+      case InstructionProgressDetail_FlipHold(
+        exposureSecs: final exposureSecs,
+        firesInSecs: final firesInSecs,
+        hourAngleHours: final hourAngleHours,
+        thresholdMin: final thresholdMin,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_f_64(exposureSecs, serializer);
+        sse_encode_f_64(firesInSecs, serializer);
+        sse_encode_f_64(hourAngleHours, serializer);
+        sse_encode_f_64(thresholdMin, serializer);
+      case InstructionProgressDetail_Center(
+        attempt: final attempt,
+        maxAttempts: final maxAttempts,
+        lastSeparationArcsec: final lastSeparationArcsec,
+        solvedRaHours: final solvedRaHours,
+        solvedDecDegrees: final solvedDecDegrees,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_u_32(attempt, serializer);
+        sse_encode_u_32(maxAttempts, serializer);
+        sse_encode_opt_box_autoadd_f_64(lastSeparationArcsec, serializer);
+        sse_encode_opt_box_autoadd_f_64(solvedRaHours, serializer);
+        sse_encode_opt_box_autoadd_f_64(solvedDecDegrees, serializer);
+      case InstructionProgressDetail_Autofocus(
+        step: final step,
+        totalSteps: final totalSteps,
+        currentHfr: final currentHfr,
+        starCount: final starCount,
+      ):
+        sse_encode_i_32(6, serializer);
+        sse_encode_u_32(step, serializer);
+        sse_encode_u_32(totalSteps, serializer);
+        sse_encode_opt_box_autoadd_f_64(currentHfr, serializer);
+        sse_encode_opt_box_autoadd_u_32(starCount, serializer);
+      case InstructionProgressDetail_Thermal(
+        currentTempC: final currentTempC,
+        targetTempC: final targetTempC,
+        coolerPowerPercent: final coolerPowerPercent,
+      ):
+        sse_encode_i_32(7, serializer);
+        sse_encode_opt_box_autoadd_f_64(currentTempC, serializer);
+        sse_encode_opt_box_autoadd_f_64(targetTempC, serializer);
+        sse_encode_opt_box_autoadd_f_64(coolerPowerPercent, serializer);
+      case InstructionProgressDetail_MeridianFlipRetry(
+        failedAttempt: final failedAttempt,
+        maxAttempts: final maxAttempts,
+        retryInSecs: final retryInSecs,
+      ):
+        sse_encode_i_32(8, serializer);
+        sse_encode_u_32(failedAttempt, serializer);
+        sse_encode_u_32(maxAttempts, serializer);
+        sse_encode_f_64(retryInSecs, serializer);
+      case InstructionProgressDetail_SmartExposure(
+        currentFilter: final currentFilter,
+        planIndex: final planIndex,
+        totalPlans: final totalPlans,
+        frameInPlan: final frameInPlan,
+        totalFrames: final totalFrames,
+      ):
+        sse_encode_i_32(9, serializer);
+        sse_encode_String(currentFilter, serializer);
+        sse_encode_u_32(planIndex, serializer);
+        sse_encode_u_32(totalPlans, serializer);
+        sse_encode_u_32(frameInPlan, serializer);
+        sse_encode_u_32(totalFrames, serializer);
+      case InstructionProgressDetail_ExposureAdjusted(
+        adaptedSecs: final adaptedSecs,
+        nominalSecs: final nominalSecs,
+        skyBrightnessMag: final skyBrightnessMag,
+        filter: final filter,
+        reason: final reason,
+        unchanged: final unchanged,
+      ):
+        sse_encode_i_32(10, serializer);
+        sse_encode_f_64(adaptedSecs, serializer);
+        sse_encode_f_64(nominalSecs, serializer);
+        sse_encode_opt_box_autoadd_f_64(skyBrightnessMag, serializer);
+        sse_encode_opt_String(filter, serializer);
+        sse_encode_String(reason, serializer);
+        sse_encode_bool(unchanged, serializer);
+      case InstructionProgressDetail_MeridianFlip(eventJson: final eventJson):
+        sse_encode_i_32(11, serializer);
+        sse_encode_String(eventJson, serializer);
+      case InstructionProgressDetail_FrameAccepted():
+        sse_encode_i_32(12, serializer);
+      case InstructionProgressDetail_FrameRejected():
+        sse_encode_i_32(13, serializer);
+      case InstructionProgressDetail_Scheduler():
+        sse_encode_i_32(14, serializer);
+      case InstructionProgressDetail_IntegrationBudget():
+        sse_encode_i_32(15, serializer);
+      case InstructionProgressDetail_PluginNode():
+        sse_encode_i_32(16, serializer);
+      case InstructionProgressDetail_PhotometryFrame():
+        sse_encode_i_32(17, serializer);
+      case InstructionProgressDetail_PhotometryCadenceBroken():
+        sse_encode_i_32(18, serializer);
+      case InstructionProgressDetail_PhotometrySummary():
+        sse_encode_i_32(19, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -24249,6 +24661,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_recovery_snapshot(
+    RecoverySnapshot self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.startedAtIso, serializer);
+    sse_encode_String(self.causeKind, serializer);
+    sse_encode_opt_String(self.causeCustomLabel, serializer);
+    sse_encode_opt_String(self.lastAttemptAtIso, serializer);
+    sse_encode_u_32(self.attemptCount, serializer);
+    sse_encode_u_32(self.maxAttempts, serializer);
+    sse_encode_f_64(self.retryIntervalSecs, serializer);
+    sse_encode_f_64(self.maxDurationSecs, serializer);
+    sse_encode_String(self.phase, serializer);
+    sse_encode_opt_String(self.lastError, serializer);
+  }
+
+  @protected
+  void sse_encode_recovery_stage(RecoveryStage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RecoveryStage_Started():
+        sse_encode_i_32(0, serializer);
+      case RecoveryStage_Progress():
+        sse_encode_i_32(1, serializer);
+      case RecoveryStage_Completed():
+        sse_encode_i_32(2, serializer);
+      case RecoveryStage_GaveUp(abortedByUser: final abortedByUser):
+        sse_encode_i_32(3, serializer);
+        sse_encode_bool(abortedByUser, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_retained_capture_info(
     RetainedCaptureInfo self,
     SseSerializer serializer,
@@ -24558,16 +25004,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         instruction: final instruction,
         progressPercent: final progressPercent,
         detail: final detail,
-        detailKind: final detailKind,
-        detailJson: final detailJson,
+        report: final report,
       ):
         sse_encode_i_32(18, serializer);
         sse_encode_String(nodeId, serializer);
         sse_encode_String(instruction, serializer);
         sse_encode_f_64(progressPercent, serializer);
         sse_encode_String(detail, serializer);
-        sse_encode_String(detailKind, serializer);
-        sse_encode_String(detailJson, serializer);
+        sse_encode_box_autoadd_instruction_progress_detail(report, serializer);
       case SequencerEvent_DitherPerformed(nodeId: final nodeId):
         sse_encode_i_32(19, serializer);
         sse_encode_opt_String(nodeId, serializer);
@@ -24773,100 +25217,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_u_32(framesCaptured, serializer);
         sse_encode_u_32(cadenceBreaks, serializer);
         sse_encode_opt_String(lastRejectReason, serializer);
-      case SequencerEvent_RecoveryStarted(
-        startedAtIso: final startedAtIso,
-        causeKind: final causeKind,
-        causeCustomLabel: final causeCustomLabel,
-        lastAttemptAtIso: final lastAttemptAtIso,
-        attemptCount: final attemptCount,
-        maxAttempts: final maxAttempts,
-        retryIntervalSecs: final retryIntervalSecs,
-        maxDurationSecs: final maxDurationSecs,
-        phase: final phase,
-        lastError: final lastError,
+      case SequencerEvent_Recovery(
+        stage: final stage,
+        snapshot: final snapshot,
       ):
         sse_encode_i_32(30, serializer);
-        sse_encode_String(startedAtIso, serializer);
-        sse_encode_String(causeKind, serializer);
-        sse_encode_opt_String(causeCustomLabel, serializer);
-        sse_encode_opt_String(lastAttemptAtIso, serializer);
-        sse_encode_u_32(attemptCount, serializer);
-        sse_encode_u_32(maxAttempts, serializer);
-        sse_encode_f_64(retryIntervalSecs, serializer);
-        sse_encode_f_64(maxDurationSecs, serializer);
-        sse_encode_String(phase, serializer);
-        sse_encode_opt_String(lastError, serializer);
-      case SequencerEvent_RecoveryProgress(
-        startedAtIso: final startedAtIso,
-        causeKind: final causeKind,
-        causeCustomLabel: final causeCustomLabel,
-        lastAttemptAtIso: final lastAttemptAtIso,
-        attemptCount: final attemptCount,
-        maxAttempts: final maxAttempts,
-        retryIntervalSecs: final retryIntervalSecs,
-        maxDurationSecs: final maxDurationSecs,
-        phase: final phase,
-        lastError: final lastError,
-      ):
-        sse_encode_i_32(31, serializer);
-        sse_encode_String(startedAtIso, serializer);
-        sse_encode_String(causeKind, serializer);
-        sse_encode_opt_String(causeCustomLabel, serializer);
-        sse_encode_opt_String(lastAttemptAtIso, serializer);
-        sse_encode_u_32(attemptCount, serializer);
-        sse_encode_u_32(maxAttempts, serializer);
-        sse_encode_f_64(retryIntervalSecs, serializer);
-        sse_encode_f_64(maxDurationSecs, serializer);
-        sse_encode_String(phase, serializer);
-        sse_encode_opt_String(lastError, serializer);
-      case SequencerEvent_RecoveryCompleted(
-        startedAtIso: final startedAtIso,
-        causeKind: final causeKind,
-        causeCustomLabel: final causeCustomLabel,
-        lastAttemptAtIso: final lastAttemptAtIso,
-        attemptCount: final attemptCount,
-        maxAttempts: final maxAttempts,
-        retryIntervalSecs: final retryIntervalSecs,
-        maxDurationSecs: final maxDurationSecs,
-        phase: final phase,
-        lastError: final lastError,
-      ):
-        sse_encode_i_32(32, serializer);
-        sse_encode_String(startedAtIso, serializer);
-        sse_encode_String(causeKind, serializer);
-        sse_encode_opt_String(causeCustomLabel, serializer);
-        sse_encode_opt_String(lastAttemptAtIso, serializer);
-        sse_encode_u_32(attemptCount, serializer);
-        sse_encode_u_32(maxAttempts, serializer);
-        sse_encode_f_64(retryIntervalSecs, serializer);
-        sse_encode_f_64(maxDurationSecs, serializer);
-        sse_encode_String(phase, serializer);
-        sse_encode_opt_String(lastError, serializer);
-      case SequencerEvent_RecoveryGaveUp(
-        startedAtIso: final startedAtIso,
-        causeKind: final causeKind,
-        causeCustomLabel: final causeCustomLabel,
-        lastAttemptAtIso: final lastAttemptAtIso,
-        attemptCount: final attemptCount,
-        maxAttempts: final maxAttempts,
-        retryIntervalSecs: final retryIntervalSecs,
-        maxDurationSecs: final maxDurationSecs,
-        phase: final phase,
-        lastError: final lastError,
-        abortedByUser: final abortedByUser,
-      ):
-        sse_encode_i_32(33, serializer);
-        sse_encode_String(startedAtIso, serializer);
-        sse_encode_String(causeKind, serializer);
-        sse_encode_opt_String(causeCustomLabel, serializer);
-        sse_encode_opt_String(lastAttemptAtIso, serializer);
-        sse_encode_u_32(attemptCount, serializer);
-        sse_encode_u_32(maxAttempts, serializer);
-        sse_encode_f_64(retryIntervalSecs, serializer);
-        sse_encode_f_64(maxDurationSecs, serializer);
-        sse_encode_String(phase, serializer);
-        sse_encode_opt_String(lastError, serializer);
-        sse_encode_bool(abortedByUser, serializer);
+        sse_encode_box_autoadd_recovery_stage(stage, serializer);
+        sse_encode_box_autoadd_recovery_snapshot(snapshot, serializer);
       case SequencerEvent_PluginNodeRequested(
         nodeId: final nodeId,
         pluginId: final pluginId,
@@ -24875,7 +25232,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         displayName: final displayName,
         timeoutSecs: final timeoutSecs,
       ):
-        sse_encode_i_32(34, serializer);
+        sse_encode_i_32(31, serializer);
         sse_encode_String(nodeId, serializer);
         sse_encode_String(pluginId, serializer);
         sse_encode_String(nodeTypeId, serializer);
@@ -24888,7 +25245,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         nodeTypeId: final nodeTypeId,
         detailJson: final detailJson,
       ):
-        sse_encode_i_32(35, serializer);
+        sse_encode_i_32(32, serializer);
         sse_encode_String(nodeId, serializer);
         sse_encode_String(pluginId, serializer);
         sse_encode_String(nodeTypeId, serializer);
@@ -24903,7 +25260,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         notice: final notice,
         stop: final stop,
       ):
-        sse_encode_i_32(36, serializer);
+        sse_encode_i_32(33, serializer);
         sse_encode_String(timestampIso, serializer);
         sse_encode_String(category, serializer);
         sse_encode_String(summary, serializer);

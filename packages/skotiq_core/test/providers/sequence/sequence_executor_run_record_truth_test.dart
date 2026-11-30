@@ -101,12 +101,12 @@ void main() {
     'node_id': nodeId,
     'instruction': 'Autofocus',
     'progress_percent': step / totalSteps * 100.0,
-    'detail_kind': 'Autofocus',
-    'detail_json': jsonEncode({
+    'report': {
+      'kind': 'Autofocus',
       'step': step,
       'total_steps': totalSteps,
       'current_hfr': 3.4,
-    }),
+    },
   });
 
   backend_events.SkotiqEvent nodeCompleted(String nodeId, String status) =>
@@ -176,11 +176,7 @@ void main() {
           'node_id': 'slew-node',
           'instruction': 'Slew to Target',
           'progress_percent': 100.0,
-          'detail_kind': 'Slew',
-          'detail_json': jsonEncode({
-            'target_ra_hours': 0.712,
-            'target_dec_degrees': 41.269,
-          }),
+          'report': {'kind': 'Generic'},
         }),
       );
       executor.handleSequencerEventForTest(
@@ -270,8 +266,7 @@ void main() {
             'node_id': 'filter-node',
             'instruction': 'Change Filter',
             'progress_percent': 100.0,
-            'detail_kind': 'Filter',
-            'detail_json': jsonEncode({'name': 'Ha'}),
+            'report': {'kind': 'Filter', 'name': 'Ha'},
           }),
         );
         executor.handleSequencerEventForTest(exposureCompleted());
@@ -306,8 +301,7 @@ void main() {
           'node_id': 'filter-node',
           'instruction': 'Change Filter',
           'progress_percent': 100.0,
-          'detail_kind': 'Filter',
-          'detail_json': jsonEncode({'name': 'L', 'position': 0}),
+          'report': {'kind': 'Filter', 'name': 'L', 'position': 0},
         }),
       );
       // Exactly the payload `ExposeInstruction` now emits once per burst —
@@ -317,8 +311,7 @@ void main() {
           'node_id': 'expose-node',
           'instruction': 'Exposure',
           'progress_percent': 0.0,
-          'detail_kind': 'Filter',
-          'detail_json': jsonEncode({'name': 'R', 'position': 1}),
+          'report': {'kind': 'Filter', 'name': 'R', 'position': 1},
         }),
       );
       // The per-frame ExposureStarted that follows carries the NODE's own

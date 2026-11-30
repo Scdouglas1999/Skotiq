@@ -263,5 +263,7 @@ SkotiqEvent _progress(String detailJson) => SkotiqEvent(
   severity: EventSeverity.info,
   category: EventCategory.sequencer,
   eventType: 'InstructionProgress',
-  data: {'detail_kind': 'MeridianFlip', 'detail_json': detailJson},
+  data: {
+    'report': {'kind': 'MeridianFlip', 'event_json': detailJson},
+  },
 );

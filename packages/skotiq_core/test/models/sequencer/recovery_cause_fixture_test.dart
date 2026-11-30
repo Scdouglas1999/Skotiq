@@ -49,14 +49,17 @@ void main() {
         severity: bridge.EventSeverity.critical,
         category: bridge.EventCategory.sequencer,
         payload: const bridge.EventPayload.sequencer(
-          bridge.SequencerEvent.recoveryStarted(
-            startedAtIso: '2026-11-22T03:14:15.000Z',
-            causeKind: 'DomeShutterStuck',
-            attemptCount: 1,
-            maxAttempts: 5,
-            retryIntervalSecs: 60,
-            maxDurationSecs: 1800,
-            phase: 'Waiting',
+          bridge.SequencerEvent.recovery(
+            stage: bridge.RecoveryStage.started(),
+            snapshot: bridge.RecoverySnapshot(
+              startedAtIso: '2026-11-22T03:14:15.000Z',
+              causeKind: 'DomeShutterStuck',
+              attemptCount: 1,
+              maxAttempts: 5,
+              retryIntervalSecs: 60,
+              maxDurationSecs: 1800,
+              phase: 'Waiting',
+            ),
           ),
         ),
       ),
