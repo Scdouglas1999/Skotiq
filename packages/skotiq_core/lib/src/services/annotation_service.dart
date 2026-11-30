@@ -15,6 +15,7 @@ import '../providers/imaging_provider.dart';
 import 'catalog_lookup/exoplanet_provider.dart';
 import 'catalog_lookup/gaia_provider.dart';
 import 'catalog_lookup/simbad_provider.dart';
+import 'catalog_lookup/tap_client.dart';
 import 'imaging_service.dart';
 import '../utils/logging_service.dart';
 import 'plate_solve_service.dart';

@@ -5,6 +5,9 @@ import '../../utils/logging_service.dart';
 import 'tap_client.dart';
 
 class SimbadProvider {
+  static const _tapEndpoint =
+      'https://simbad.cds.unistra.fr/simbad/sim-tap/sync';
+
   final TapClient _coordinateTap;
   final TapClient _nameTap;
   final SesameNameResolver _sesame;
@@ -12,23 +15,26 @@ class SimbadProvider {
   SimbadProvider({http.Client? client, SesameNameResolver? sesame})
     : _coordinateTap = TapClient(
         service: 'SIMBAD',
-        endpoint: 'http://simbad.u-strasbg.fr/simbad/sim-tap/sync',
+        endpoint: _tapEndpoint,
         client: client,
       ),
       _nameTap = TapClient(
         service: 'SIMBAD',
-        endpoint: 'https://simbad.cds.unistra.fr/simbad/sim-tap/sync',
+        endpoint: _tapEndpoint,
         timeout: const Duration(seconds: 15),
         client: client,
       ),
       _sesame = sesame ?? SesameNameResolver(client: client);
 
+  /// The SIMBAD object nearest ([ra], [dec]) within [radiusArcmin], or null
+  /// when SIMBAD has none there.
+  ///
+  /// Throws [CatalogLookupUnavailable] when SIMBAD could not be asked.
   Future<ObjectData?> queryByCoordinates(
     double ra,
     double dec, {
     double radiusArcmin = 1.0,
   }) async {
-    // ADQL Query
     final adql =
         '''
       SELECT TOP 1
@@ -57,6 +63,8 @@ class SimbadProvider {
           lastUpdated: DateTime.now(),
         );
       }
+    } on CatalogLookupUnavailable {
+      rethrow;
     } catch (e) {
       Log.warning('[SIMBAD] Error: $e', source: 'SimbadProvider', error: e);
     }

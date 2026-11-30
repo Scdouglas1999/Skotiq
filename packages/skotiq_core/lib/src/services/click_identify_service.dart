@@ -23,9 +23,9 @@ extension ClickIdentifyService on AnnotationService {
         )).clickSearchRadiusArcsec;
     final effectiveRadiusArcsec = configuredRadius.clamp(1.0, 600.0);
 
-    final ObjectData? details;
+    final ObjectLookup lookup;
     try {
-      details = await getObjectDetails(
+      lookup = await getObjectDetails(
         ra: coords.ra,
         dec: coords.dec,
         radiusArcmin: effectiveRadiusArcsec / 60.0,
@@ -55,7 +55,30 @@ extension ClickIdentifyService on AnnotationService {
       );
     }
 
-    if (details == null) return null;
+    final details = lookup.details;
+    if (details == null) {
+      if (lookup.unavailable.isEmpty) return null;
+      // Nothing in the installed catalogs, and the online ones could not be
+      // asked: that is not "nothing here".
+      final services = lookup.unavailable.map((u) => u.service).join(' and ');
+      final why = lookup.unavailable.map((u) => u.message).join(' ');
+      return CelestialObjectAnnotation(
+        id: 'unavailable_${DateTime.now().millisecondsSinceEpoch}',
+        name: 'Catalog unavailable',
+        type: ObjectType.unknown,
+        ra: coords.ra,
+        dec: coords.dec,
+        x: x,
+        y: y,
+        detailedData: ObjectData(
+          description:
+              'Nothing is listed here in the installed catalogs, and $services '
+              'could not be asked. $why',
+          dataSource: 'unavailable',
+          lastUpdated: DateTime.now(),
+        ),
+      );
+    }
 
     final objectType = _inferObjectType(details.objectClass);
     final name =
@@ -82,12 +105,15 @@ extension ClickIdentifyService on AnnotationService {
     );
   }
 
-  Future<ObjectData?> getObjectDetails({
+  /// What the installed and online catalogs know at ([ra], [dec]), with the
+  /// online catalogs that could not be asked.
+  Future<ObjectLookup> getObjectDetails({
     required double ra,
     required double dec,
     double radiusArcmin = 1.0,
   }) async {
     ObjectData? result;
+    final unavailable = <CatalogLookupUnavailable>[];
 
     // 1. Check local DSO catalog first (fast)
     final radiusDeg = radiusArcmin / 60.0;
@@ -205,6 +231,9 @@ extension ClickIdentifyService on AnnotationService {
       if (simbadData != null) {
         result = _mergeObjectData(result, simbadData);
       }
+    } on CatalogLookupUnavailable catch (e) {
+      _logger.warning('SIMBAD query failed: $e', source: 'Annotation');
+      unavailable.add(e);
     } catch (e) {
       _logger.warning('SIMBAD query failed: $e', source: 'Annotation');
     }
@@ -217,6 +246,9 @@ extension ClickIdentifyService on AnnotationService {
         if (gaiaData != null) {
           result = _mergeObjectData(result, gaiaData);
         }
+      } on CatalogLookupUnavailable catch (e) {
+        _logger.warning('Gaia query failed: $e', source: 'Annotation');
+        unavailable.add(e);
       } catch (e) {
         _logger.warning('Gaia query failed: $e', source: 'Annotation');
       }
@@ -243,6 +275,13 @@ extension ClickIdentifyService on AnnotationService {
       }
     }
 
-    return result;
+    return (details: result, unavailable: unavailable);
   }
 }
+
+/// What the catalogs know at a position, and the online catalogs that could
+/// not be asked.
+typedef ObjectLookup = ({
+  ObjectData? details,
+  List<CatalogLookupUnavailable> unavailable,
+});

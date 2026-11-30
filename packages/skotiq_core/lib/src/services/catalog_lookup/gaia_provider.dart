@@ -13,6 +13,10 @@ class GaiaProvider {
         client: client,
       );
 
+  /// The Gaia DR3 source nearest ([ra], [dec]) within [radiusArcsec], or
+  /// null when Gaia has none there.
+  ///
+  /// Throws [CatalogLookupUnavailable] when Gaia could not be asked.
   Future<ObjectData?> queryByCoordinates(
     double ra,
     double dec, {
@@ -42,6 +46,8 @@ class GaiaProvider {
           lastUpdated: DateTime.now(),
         );
       }
+    } on CatalogLookupUnavailable {
+      rethrow;
     } catch (e) {
       Log.warning('[GAIA] Error: $e', source: 'GaiaProvider', error: e);
     }
