@@ -50,6 +50,10 @@ pub(crate) mod testkit;
 #[path = "determinism_tests.rs"]
 mod determinism_tests;
 
+#[cfg(test)]
+#[path = "compat_tests.rs"]
+mod compat_tests;
+
 pub use cache::{CacheKey, RenderCache, DEFAULT_CACHE_CAPACITY_BYTES};
 pub use model::{
     canonical_json, fingerprint_hex, wcs_from_header, CatalogError, CatalogStar, DarkroomOp,
