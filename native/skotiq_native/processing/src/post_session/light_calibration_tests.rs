@@ -245,3 +245,29 @@ fn a_dark_of_another_exposure_without_a_bias_is_refused() {
         .apply(&light(), &FitsHeader::new(), Some(300.0))
         .is_ok());
 }
+
+/// A dark and a light that state their exposure as `EXPOSURE` (no `EXPTIME`)
+/// are scaled by that exposure, as one stating `EXPTIME` is.
+#[test]
+fn exposures_stated_as_exposure_scale_the_dark() {
+    let d = dir("exposure-card");
+    let mut header = FitsHeader::new();
+    header.set_float("EXPOSURE", 300.0);
+    let path = d.0.join("dark.fits");
+    let dark300 =
+        u16_frame(DARK.map(|v| f64::from(BIAS) + 10.0 * (f64::from(v) - f64::from(BIAS))));
+    write_fits(&path, &dark300, &header).expect("dark written");
+    let dark = Some(path.to_string_lossy().into_owned());
+    let bias = write(&d.0, "bias.fits", &u16_frame([f64::from(BIAS); 4]), &[]);
+    let calibration = LightCalibration::load(&dark, &None, &bias).expect("masters read");
+    let mut light_header = FitsHeader::new();
+    light_header.set_float("EXPOSURE", 30.0);
+    let calibrated = calibration
+        .apply(&light(), &light_header, None)
+        .expect("calibrated");
+    assert!(
+        (calibrated.dark_scale - 0.1).abs() < 1e-9,
+        "dark scale {}",
+        calibrated.dark_scale
+    );
+}

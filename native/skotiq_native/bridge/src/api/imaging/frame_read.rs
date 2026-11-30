@@ -63,7 +63,7 @@ fn read_fits_file_blocking(file_path: &str) -> Result<FitsReadResult, SkotiqErro
         .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let object_name = header.get_string("OBJECT").map(|s| s.to_string());
-    let exposure_time = header.get_float("EXPTIME");
+    let exposure_time = skotiq_imaging::acquisition(&header).exposure_s;
     let filter = header.get_string("FILTER").map(|s| s.to_string());
     let ra = header.get_float("RA");
     let dec = header.get_float("DEC");
@@ -137,7 +137,7 @@ pub async fn api_read_fits_linear_data(
         .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let object_name = header.get_string("OBJECT").map(|s| s.to_string());
-    let exposure_time = header.get_float("EXPTIME");
+    let exposure_time = skotiq_imaging::acquisition(&header).exposure_s;
     let filter = header.get_string("FILTER").map(|s| s.to_string());
     let ra = header.get_float("RA");
     let dec = header.get_float("DEC");
