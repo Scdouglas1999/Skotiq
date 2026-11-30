@@ -922,11 +922,10 @@ pub(crate) async fn resume_guiding_after_autofocus(
     };
     // The run's restart bar, the same a flip restarts guiding at.
     let settle = ctx.restart_settle_or(crate::GuiderSettle::default()).await;
-    match start_guiding_holding_on_settle_timeout(
+    match restart_guiding(
         &ctx.run.device_ops,
         crate::GuideStarFloor::relative_to(reference),
         settle,
-        crate::executor::REACQUIRE_SETTLE_PIXELS,
     )
     .await
     {

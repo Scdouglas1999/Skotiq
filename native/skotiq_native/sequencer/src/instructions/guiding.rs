@@ -112,58 +112,49 @@ pub(crate) fn is_settle_timeout(error: &DeviceError) -> bool {
     matches!(error, DeviceError::Timeout(_))
 }
 
-/// How a start of guiding on a fresh star ended when it did not fail.
+/// How a restart of guiding on a fresh star ended when it did not fail.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum GuidingStarted {
     Settled,
-    /// The settle ran out of time while the guider kept the star locked with
-    /// its RMS under the run's post-settle limit: guiding goes on, and the
-    /// note says so.
+    /// The settle ran out while the guider kept guiding on the star: guiding
+    /// goes on, and the note says so.
     HeldWithoutSettling {
         note: String,
     },
 }
 
-/// [`start_guiding_on_fresh_star_above`] at the run's settle bar, taking a
-/// settle that ran out as a soft result when the guider still guides with
-/// the star locked and its RMS (guide-camera pixels) at or under
-/// `max_rms_pixels`.
-pub(crate) async fn start_guiding_holding_on_settle_timeout(
+/// Restart guiding on a fresh star at `settle`, judging the guider's answer:
+/// a guider that held its star without settling inside the bar carries on,
+/// with a note for the operator.
+pub(crate) async fn restart_guiding(
     device_ops: &SharedDeviceOps,
     floor: Option<crate::GuideStarFloor>,
     settle: crate::GuiderSettle,
-    max_rms_pixels: f64,
 ) -> Result<GuidingStarted, GuidingStartError> {
-    match start_guiding_on_fresh_star_above(
+    let started = start_guiding_on_fresh_star_above(
         device_ops,
         floor,
         settle.pixels,
         settle.time_secs,
         settle.timeout_secs,
     )
-    .await
-    {
-        Ok(_) => Ok(GuidingStarted::Settled),
-        Err(GuidingStartError::Start(error)) if is_settle_timeout(&error) => {
-            match device_ops.guider_get_status().await {
-                Ok(status)
-                    if status.is_guiding
-                        && status.rms_total > 0.0
-                        && status.rms_total <= max_rms_pixels =>
-                {
-                    let note = format!(
-                        "Guiding did not settle to {:.1} px within {:.0} s, but the guider holds \
-                         the star at RMS {:.2} px (limit {:.1} px), so guiding carries on.",
-                        settle.pixels, settle.timeout_secs, status.rms_total, max_rms_pixels
-                    );
-                    tracing::warn!("[GUIDING] {note}");
-                    Ok(GuidingStarted::HeldWithoutSettling { note })
-                }
-                _ => Err(GuidingStartError::Start(error)),
-            }
+    .await?;
+    Ok(match started {
+        crate::GuiderStart::Settled => GuidingStarted::Settled,
+        crate::GuiderStart::HeldWithoutSettling { rms_pixels } => {
+            let held = match rms_pixels {
+                Some(rms) => format!("the guider holds the star at RMS {rms:.2} px"),
+                None => "the guider holds the star".to_string(),
+            };
+            let note = format!(
+                "Guiding did not settle to {:.1} px within {:.0} s, but {held}, so guiding \
+                 carries on.",
+                settle.pixels, settle.timeout_secs
+            );
+            tracing::warn!("[GUIDING] {note}");
+            GuidingStarted::HeldWithoutSettling { note }
         }
-        Err(error) => Err(error),
-    }
+    })
 }
 
 /// Report a missed settle against a currently usable guide lock. An instant
