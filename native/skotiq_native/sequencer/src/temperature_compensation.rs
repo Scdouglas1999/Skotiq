@@ -125,8 +125,7 @@ pub async fn execute_temperature_compensation(
         ));
     }
 
-    // Calculate focus position change
-    // Why: `temp_delta` is single-digit °C in practice
+    // `temp_delta` is single-digit °C in practice
     // (months between sessions would be outliers), `thermal_coefficient` is
     // configured in [-100, 100] steps/°C for any real focuser; the product
     // is well inside i32 range. Rust 1.45+ saturating f64 → i32 catches
@@ -157,7 +156,6 @@ pub async fn execute_temperature_compensation(
     let existing_baseline_position = trigger_state.focus.baseline_focuser_position;
     drop(trigger_state);
 
-    // Get current focuser position without holding the trigger-state write lock.
     let current_position = match ctx.run.device_ops.focuser_get_position(&focuser_id).await {
         Ok(pos) => pos,
         Err(e) => {
