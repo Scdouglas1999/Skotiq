@@ -89,9 +89,6 @@ pub async fn start_guiding(
 
     begin_loop(
         |guard| {
-            guard.guiding = true;
-            guard.looping = false;
-            guard.calibrating = true;
             guard.last_status.state = GuiderActivity::Calibrating;
             guard.last_status.connected = true;
         },
@@ -131,9 +128,6 @@ pub async fn loop_exposures() -> Result<(), SkotiqError> {
 
     begin_loop(
         |guard| {
-            guard.guiding = false;
-            guard.looping = true;
-            guard.calibrating = false;
             guard.last_status.state = GuiderActivity::Looping;
             guard.last_status.connected = true;
         },
@@ -204,9 +198,7 @@ pub(crate) async fn start_synthetic_loop(live_loops: Arc<std::sync::atomic::Atom
     let _ = stop_locked().await;
     begin_loop(
         |guard| {
-            guard.guiding = true;
-            guard.looping = false;
-            guard.calibrating = true;
+            guard.last_status.state = GuiderActivity::Calibrating;
         },
         GuidingEvent::Calibrating,
         move |_controller, stop_flag_for_task| async move {
@@ -250,9 +242,6 @@ pub(crate) async fn stop_locked() -> Result<(), SkotiqError> {
 
     {
         let mut guard = state().write().await;
-        guard.guiding = false;
-        guard.looping = false;
-        guard.calibrating = false;
         guard.paused = false;
         guard.reference_stars.clear();
         guard.desired_offset = Vec2::default();
@@ -441,7 +430,7 @@ pub async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
     ensure_connected().await?;
     {
         let mut guard = state().write().await;
-        if !guard.guiding {
+        if !guard.guiding() {
             return Err(SkotiqError::invalid_state(
                 "The built-in guider is not guiding, so there is nothing to pause or resume."
                     .to_string(),
@@ -451,7 +440,7 @@ pub async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
             return Ok(());
         }
         guard.paused = paused;
-        if !guard.calibrating {
+        if !guard.calibrating() {
             guard.last_status.state = if paused {
                 GuiderActivity::Paused
             } else {
@@ -512,9 +501,6 @@ pub(crate) async fn finish_failed_guiding(
     reason: &str,
 ) {
     let mut guard = controller.write().await;
-    guard.guiding = false;
-    guard.looping = false;
-    guard.calibrating = false;
     guard.settling = false;
     guard.last_status.state = GuiderActivity::Stopped;
     guard.last_status.connected = guard.connected;

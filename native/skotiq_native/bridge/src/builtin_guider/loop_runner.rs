@@ -247,7 +247,7 @@ pub(crate) async fn ensure_frame_available() -> Result<GuideFrame, SkotiqError> 
         let guard = state().read().await;
         if let Some(frame) = guard.last_frame.clone() {
             Decision::Stored(frame)
-        } else if guard.guiding || guard.looping || guard.calibrating {
+        } else if guard.guiding() || guard.looping() {
             Decision::Busy
         } else {
             Decision::Capture
@@ -288,7 +288,7 @@ pub(crate) async fn capture_and_store_loop_frame(
     }
     update_snapshot_from_frame(&mut guard, &frame, SNAPSHOT_CROP_PX);
     guard.last_status.connected = true;
-    guard.last_status.state = if guard.looping {
+    guard.last_status.state = if guard.looping() {
         GuiderActivity::Looping
     } else {
         GuiderActivity::Connected
@@ -423,7 +423,6 @@ pub(crate) async fn run_guiding_loop(
     {
         let mut guard = controller.write().await;
         guard.calibration = Some(calibration);
-        guard.calibrating = false;
         guard.last_status.state = GuiderActivity::Guiding;
         // Arm the settle timeout for the initial settle after calibration, and
         // publish the spec this episode is judged by so `apply_settle_state`

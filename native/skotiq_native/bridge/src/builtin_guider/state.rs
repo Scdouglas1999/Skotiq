@@ -251,9 +251,6 @@ impl Default for SettleSpec {
 
 pub(crate) struct BuiltinGuiderState {
     pub(crate) connected: bool,
-    pub(crate) guiding: bool,
-    pub(crate) looping: bool,
-    pub(crate) calibrating: bool,
     /// Guiding holds its corrections while the loop keeps measuring.
     pub(crate) paused: bool,
     pub(crate) camera_id: Option<String>,
@@ -318,9 +315,6 @@ impl Default for BuiltinGuiderState {
     fn default() -> Self {
         Self {
             connected: false,
-            guiding: false,
-            looping: false,
-            calibrating: false,
             paused: false,
             camera_id: None,
             mount_id: None,
@@ -349,6 +343,25 @@ impl Default for BuiltinGuiderState {
             task: None,
             config: GuiderConfig::default(),
         }
+    }
+}
+
+impl BuiltinGuiderState {
+    /// A guide session runs: calibrating, guiding, or guiding with its
+    /// corrections held.
+    pub(crate) fn guiding(&self) -> bool {
+        matches!(
+            self.last_status.state,
+            GuiderActivity::Calibrating | GuiderActivity::Guiding | GuiderActivity::Paused
+        )
+    }
+
+    pub(crate) fn looping(&self) -> bool {
+        self.last_status.state == GuiderActivity::Looping
+    }
+
+    pub(crate) fn calibrating(&self) -> bool {
+        self.last_status.state == GuiderActivity::Calibrating
     }
 }
 
