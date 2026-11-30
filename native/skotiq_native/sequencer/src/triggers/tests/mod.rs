@@ -1364,6 +1364,41 @@ async fn a_rotating_filter_plan_in_focus_does_not_fire_the_hfr_trigger() {
     }
 }
 
+/// A window flip never waits past a tracking limit the mount reports: with
+/// the limit 14 min past the meridian, short of a 20-minute window, the flip is due 2 min short of the limit.
+#[tokio::test]
+async fn a_window_flip_runs_short_of_the_mounts_reported_limit() {
+    let config = crate::MeridianFlipConfig {
+        minutes_past_meridian: 20.0,
+        ..Default::default()
+    };
+    let mut trigger = Trigger::new(
+        "meridian_flip",
+        "Meridian Flip",
+        TriggerType::MeridianFlip {
+            config: config.clone(),
+        },
+        RecoveryAction::MeridianFlip(config.clone()),
+    );
+    let mut state = TriggerState::new();
+    state.set_target(270.0, 60.0);
+    state.telemetry.pier_side = Some(PierSide::West);
+    state.telemetry.mount_is_tracking = Some(true);
+    state.telemetry.mount_parked = Some(false);
+    state.target.current_hour_angle = Some(10.0 / 60.0);
+    assert!(!trigger.check(&state).await);
+
+    // The mount stops tracking in 4 min: at about 14 min past the meridian.
+    state.telemetry.mount_tracking_limit_time = Some(state.clock().now_timestamp() + 240);
+    let due = crate::triggers::flip_due(&config, crate::triggers::known_limit_hour_angle(&state))
+        .unwrap();
+    assert!((due.hour_angle_hours * 60.0 - 12.0).abs() < 0.1, "{due:?}");
+    assert!(!trigger.check(&state).await);
+    state.target.current_hour_angle = Some(12.1 / 60.0);
+    state.telemetry.mount_tracking_limit_time = Some(state.clock().now_timestamp() + 113);
+    assert!(trigger.check(&state).await);
+}
+
 #[tokio::test]
 async fn test_on_tracking_limit_hit_uses_limit_time_without_hour_angle() {
     let config = crate::MeridianFlipConfig {

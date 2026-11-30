@@ -5,7 +5,10 @@
 //! at once; otherwise the hold waits for the configured flip window.
 
 use super::{dispatch::Dispatcher, *};
-use crate::triggers::{tracking_limit_flip_threshold, tracking_limit_recovery_candidate, RunHold};
+use crate::triggers::{
+    tracking_limit_flip_threshold, tracking_limit_flip_window, tracking_limit_recovery_candidate,
+    RunHold,
+};
 use std::time::Duration;
 
 /// How long a hold may outlast the moment its flip was due before it gives up
@@ -25,10 +28,14 @@ pub(super) struct TrackingLimitHold {
 }
 
 /// Seconds until a waiting hold's flip comes due at `hour_angle`.
-fn secs_until_window(config: &crate::MeridianFlipConfig, hour_angle: f64) -> f64 {
-    crate::meridian::solar_secs_for_hour_angle(
-        (tracking_limit_flip_threshold(config) - hour_angle).max(0.0),
-    )
+fn secs_until_window(
+    config: &crate::MeridianFlipConfig,
+    hour_angle: f64,
+    limit_hour_angle: Option<f64>,
+    early_flip_refused: bool,
+) -> f64 {
+    let window = tracking_limit_flip_window(config, limit_hour_angle, early_flip_refused);
+    crate::meridian::solar_secs_for_hour_angle((window.hour_angle_hours - hour_angle).max(0.0))
 }
 
 impl Dispatcher {
@@ -57,7 +64,12 @@ impl Dispatcher {
                 hold.refusal_seen = true;
                 if let (Some(config), Some(ha)) = (&config, state.target.current_hour_angle) {
                     hold.deadline = tokio::time::Instant::now()
-                        + Duration::from_secs_f64(secs_until_window(config, ha))
+                        + Duration::from_secs_f64(secs_until_window(
+                            config,
+                            ha,
+                            state.run.limit_stop_hour_angle(),
+                            true,
+                        ))
                         + HOLD_OVERRUN;
                 }
             }
@@ -137,10 +149,12 @@ impl Dispatcher {
             } else {
                 0.0
             };
+        // The mount stopped where the target is now: that is its limit.
+        let window = tracking_limit_flip_window(&config, Some(hour_angle), false);
         let wait_secs = if flip_early {
             limit_wait_secs
         } else {
-            secs_until_window(&config, hour_angle).max(limit_wait_secs)
+            secs_until_window(&config, hour_angle, Some(hour_angle), false).max(limit_wait_secs)
         };
         if !wait_secs.is_finite() {
             return;
@@ -155,12 +169,11 @@ impl Dispatcher {
             refusal_seen: false,
         });
         self.run.hold_node_tree();
-        self.rig
-            .trigger_state
-            .write()
-            .await
-            .run
-            .begin_hold(RunHold::TrackingLimit);
+        {
+            let mut state = self.rig.trigger_state.write().await;
+            state.run.begin_hold(RunHold::TrackingLimit);
+            state.run.note_limit_stop(hour_angle);
+        }
         // Stop corrections against the limit. The flip's normal guider resume
         // restores the run's guiding after its slew and recenter.
         if state.guiding.is_enabled() {
@@ -187,6 +200,12 @@ impl Dispatcher {
         }
         let next = if flip_early {
             "Exposures and guiding are held and the mount flips to the east side now.".to_string()
+        } else if window.limited_by.is_some() {
+            format!(
+                "Exposures and guiding are held and the mount flips now, before the flip window \
+                 ({:.0} min past the meridian): a flip never waits past the mount's limit.",
+                tracking_limit_flip_threshold(&config) * 60.0,
+            )
         } else {
             format!(
                 "Exposures and guiding are held until the flip window ({:.0} min past the \
@@ -488,6 +507,39 @@ mod tests {
             "{calls:?}"
         );
         assert!(h.recovery.try_recv().is_err());
+    }
+
+    /// A mount that stops past the meridian, short of a flip window it was
+    /// set to wait for, is at its limit: the flip runs there and then, and the
+    /// operator is told why.
+    #[tokio::test(start_paused = true)]
+    async fn a_stop_past_the_meridian_short_of_the_window_flips_at_the_stop() {
+        let mut h = Harness::new().await;
+        {
+            let mut s = h.dispatcher.rig.trigger_state.write().await;
+            s.target.current_hour_angle = Some(0.1);
+        }
+        let mut events = h.dispatcher.run.state.subscribe();
+        h.tick().await;
+        h.tick().await;
+        assert!(
+            h.dispatcher
+                .rig
+                .trigger_state
+                .read()
+                .await
+                .meridian
+                .has_flipped(),
+            "{:?}",
+            h.ops.calls()
+        );
+        let warnings = drain_warnings(&mut events);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("a flip never waits past the mount's limit")),
+            "{warnings:?}"
+        );
     }
 
     #[tokio::test(start_paused = true)]

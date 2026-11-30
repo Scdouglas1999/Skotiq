@@ -259,8 +259,7 @@ impl TriggerManager {
     pub async fn sync_state_from_config(&self) {
         let mut retention: Option<u64> = None;
         let mut meridian_method: Option<crate::MeridianTriggerMethod> = None;
-        let mut meridian_minutes: Option<f64> = None;
-        let mut meridian_pause_before: Option<f64> = None;
+        let mut meridian_config: Option<&crate::MeridianFlipConfig> = None;
         for trigger in &self.triggers {
             if !trigger.enabled {
                 continue;
@@ -279,11 +278,7 @@ impl TriggerManager {
             if let TriggerType::MeridianFlip { config } = &trigger.trigger_type {
                 if meridian_method.is_none() {
                     meridian_method = Some(config.trigger_method);
-                    if let Some(due) = super::flip_due(config) {
-                        meridian_minutes = Some(due.minutes_past_meridian);
-                        meridian_pause_before = Some(config.pause_before_meridian_minutes)
-                            .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
-                    }
+                    meridian_config = Some(config);
                 }
             }
         }
@@ -295,6 +290,13 @@ impl TriggerManager {
         };
         {
             let mut state = self.state.write().await;
+            let due = meridian_config
+                .and_then(|config| super::flip_due(config, super::known_limit_hour_angle(&state)));
+            let meridian_minutes = due.map(|due| due.minutes_past_meridian);
+            let meridian_pause_before = meridian_config
+                .filter(|_| due.is_some())
+                .map(|config| config.pause_before_meridian_minutes)
+                .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
             if retention_changed {
                 if let Some(secs) = retention {
                     state.set_guiding_rms_retention_secs(secs);

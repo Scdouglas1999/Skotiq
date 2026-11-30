@@ -72,12 +72,16 @@ pub async fn execute_meridian_flip_with_autofocus(
 
     let hour_angle =
         crate::meridian::target_hour_angle(target_ra, target_dec, lon, ctx.run.clock.now_utc());
+    let limit_hour_angle = match &ctx.run.trigger_state {
+        Some(state) => crate::triggers::known_limit_hour_angle(&*state.read().await),
+        None => None,
+    };
+    let due = crate::triggers::flip_due(config, limit_hour_angle);
     // The limit-based methods have no hour angle of their own; a step set to
     // one flips at its minutes past the meridian.
-    let due_hour_angle = crate::triggers::flip_due(config)
-        .map_or(config.minutes_past_meridian / 60.0, |due| {
-            due.hour_angle_hours
-        });
+    let due_hour_angle = due.map_or(config.minutes_past_meridian / 60.0, |due| {
+        due.hour_angle_hours
+    });
     if !crate::triggers::flip_window_open(hour_angle, None, due_hour_angle) {
         tracing::info!(
             "Meridian flip not yet required (HA={:.4}h, due at {:.4}h)",
@@ -98,6 +102,13 @@ pub async fn execute_meridian_flip_with_autofocus(
         return InstructionResult::success_with_message(format!(
             "Meridian flip not needed: {reason}"
         ));
+    }
+
+    if let Some(note) = due.and_then(|due| due.limit_note()) {
+        tracing::warn!("[MERIDIAN] {note}");
+        if let Some(cb) = progress_callback {
+            cb(0.0, note);
+        }
     }
 
     let Some(flip_ctx) =
