@@ -17,6 +17,12 @@ class ManifestListing {
   final Map<String, dynamic> manifest;
 
   String get version => manifest['version'] as String;
+
+  /// The manifest's build number, when it carries one.
+  int? get buildNumber {
+    final value = manifest['buildNumber'];
+    return value is int ? value : null;
+  }
 }
 
 /// The channel a release version belongs to.
@@ -58,24 +64,23 @@ class VersionIndex {
   final String minSupportedVersion;
   final String serverVersion;
 
-  /// The index over [listings], in the order the folder listed them.
+  /// The index over [listings]: each channel offers its highest version,
+  /// a higher build of the same version first, as the updater orders them.
+  /// A listing whose version is not a semantic version is left out.
   factory VersionIndex.of(List<ManifestListing> listings) {
     final offered = <String, ManifestListing>{};
     for (final listing in listings) {
-      offered[channelOf(listing.version)] = listing;
+      if (!isSemanticVersion(listing.version)) continue;
+      final channel = channelOf(listing.version);
+      final current = offered[channel];
+      if (current == null || _newer(listing, current)) {
+        offered[channel] = listing;
+      }
     }
     final stable = offered['stable'];
-    int? buildNumber;
-    if (stable != null) {
-      final named = listings
-          .where((l) => l.fileName == '${stable.version}.json')
-          .firstOrNull;
-      final raw = named?.manifest['buildNumber'];
-      if (raw is int) buildNumber = raw;
-    }
     return VersionIndex(
       latestVersion: stable?.version ?? '0.0.0',
-      latestBuildNumber: buildNumber ?? 0,
+      latestBuildNumber: stable?.buildNumber ?? 0,
       channels: {
         for (final entry in offered.entries)
           entry.key: ChannelEntry(
@@ -84,6 +89,12 @@ class VersionIndex {
           ),
       },
     );
+  }
+
+  static bool _newer(ManifestListing a, ManifestListing b) {
+    final order = compareVersions(a.version, b.version);
+    if (order != 0) return order > 0;
+    return (a.buildNumber ?? 0) > (b.buildNumber ?? 0);
   }
 
   Map<String, dynamic> toJson() => {
@@ -95,4 +106,60 @@ class VersionIndex {
         'minSupportedVersion': minSupportedVersion,
         'serverVersion': serverVersion,
       };
+}
+
+final RegExp _versionPattern = RegExp(
+  r'^[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$',
+);
+
+/// Whether [version] is a semantic version the updater can compare.
+bool isSemanticVersion(String version) => _versionPattern.hasMatch(version);
+
+/// The updater's version order (`UpdateManifest` in skotiq_updater): numeric
+/// core parts first, shorter lists zero-padded; on equal cores a release
+/// outranks a prerelease, and prereleases compare part by part (numbers
+/// numerically and below words, words lexically), a longer list winning a
+/// tie. Positive when [a] is newer.
+int compareVersions(String a, String b) {
+  final aCore = _core(a);
+  final bCore = _core(b);
+  for (var i = 0; i < aCore.length || i < bCore.length; i++) {
+    final x = i < aCore.length ? aCore[i] : 0;
+    final y = i < bCore.length ? bCore[i] : 0;
+    if (x != y) return x > y ? 1 : -1;
+  }
+  final aPre = _prerelease(a);
+  final bPre = _prerelease(b);
+  if (aPre.isEmpty && bPre.isEmpty) return 0;
+  if (aPre.isEmpty) return 1;
+  if (bPre.isEmpty) return -1;
+  for (var i = 0; i < aPre.length && i < bPre.length; i++) {
+    final order = _comparePart(aPre[i], bPre[i]);
+    if (order != 0) return order;
+  }
+  return aPre.length.compareTo(bPre.length);
+}
+
+int _comparePart(String a, String b) {
+  final x = int.tryParse(a);
+  final y = int.tryParse(b);
+  if (x != null && y != null) return x.compareTo(y);
+  if (x != null) return -1;
+  if (y != null) return 1;
+  return a.compareTo(b);
+}
+
+List<int> _core(String version) => version
+    .split('+')
+    .first
+    .split('-')
+    .first
+    .split('.')
+    .map(int.parse)
+    .toList();
+
+List<String> _prerelease(String version) {
+  final withoutBuild = version.split('+').first;
+  final dash = withoutBuild.indexOf('-');
+  return dash < 0 ? const [] : withoutBuild.substring(dash + 1).split('.');
 }

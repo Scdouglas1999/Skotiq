@@ -40,6 +40,62 @@ void main() {
     expect(channelOf('9.6.0-alpha.2'), 'alpha');
   });
 
+  test('a channel offers its highest version whatever the listing order', () {
+    for (final order in [_listings, _listings.reversed.toList()]) {
+      final index = VersionIndex.of([
+        ...order,
+        _listing('9.10.0-beta.1', 9101),
+        _listing('9.6.0-beta.2', 962),
+      ]);
+      expect(index.latestVersion, '9.5.0');
+      expect(index.latestBuildNumber, 950);
+      expect(index.channels['stable']!.manifestUrl, '/manifests/9.5.0.json');
+      expect(index.channels['beta']!.version, '9.10.0-beta.1');
+    }
+  });
+
+  test('a rebuild of the same version wins by build number', () {
+    final index = VersionIndex.of([
+      _listing('9.5.0', 951, fileName: '9.5.0-rebuild.json'),
+      _listing('9.5.0', 950),
+    ]);
+    expect(index.latestBuildNumber, 951);
+    expect(
+      index.channels['stable']!.manifestUrl,
+      '/manifests/9.5.0-rebuild.json',
+    );
+  });
+
+  test('the build number is the offered manifest\'s own', () {
+    final index = VersionIndex.of([
+      _listing('9.5.0', 950, fileName: 'skotiq-9.5.0.json'),
+    ]);
+    expect(index.latestVersion, '9.5.0');
+    expect(index.latestBuildNumber, 950);
+    expect(
+      index.channels['stable']!.manifestUrl,
+      '/manifests/skotiq-9.5.0.json',
+    );
+  });
+
+  test('a manifest whose version is not a version is not offered', () {
+    final index = VersionIndex.of([
+      _listing('9.5.0', 950),
+      _listing('latest', 999),
+    ]);
+    expect(index.latestVersion, '9.5.0');
+    expect(index.channels.keys, ['stable']);
+  });
+
+  test('versions order as the updater orders them', () {
+    expect(compareVersions('9.5.0', '9.5.0-rc.1'), greaterThan(0));
+    expect(compareVersions('2.0', '2.0.5'), lessThan(0));
+    expect(compareVersions('1.0.0-alpha.1', '1.0.0-alpha.beta'), lessThan(0));
+    expect(compareVersions('1.0.0-beta.11', '1.0.0-beta.2'), greaterThan(0));
+    expect(compareVersions('1.0.0-rc.1', '1.0.0-rc.1.1'), lessThan(0));
+    expect(compareVersions('1.0.0+7', '1.0.0+3'), 0);
+  });
+
   test('no manifests offer nothing', () {
     expect(VersionIndex.of(const []).toJson(), {
       'latestVersion': '0.0.0',
