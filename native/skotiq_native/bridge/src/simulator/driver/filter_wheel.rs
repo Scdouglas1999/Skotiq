@@ -80,18 +80,14 @@ impl FilterWheel for SimFilterWheel {
         Ok(())
     }
 
-    /// The slots and names the simulated wheel turns between; where it is
-    /// now is left to the live readings, as the capability cache refreshes
-    /// them.
+    /// The slots the simulated wheel turns between.
     async fn capabilities(&self, _device_id: &str) -> Result<FilterWheelCapabilities, SkotiqError> {
         let sim = get_sim_filterwheel().read().await.status.clone();
         Ok(FilterWheelCapabilities {
             position_count: sim.filter_count,
-            filter_names: sim.filter_names,
             focus_offsets: vec![0, 10, 20, 30, 100, 120, 140],
             can_set_filter_names: true,
             can_set_focus_offsets: true,
-            ..Default::default()
         })
     }
 }

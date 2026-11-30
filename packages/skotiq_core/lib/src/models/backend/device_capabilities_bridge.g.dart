@@ -39,10 +39,6 @@ CameraCapabilities cameraCapabilitiesFromBridge(bridge.CameraCapabilities b) =>
       readoutModes: b.readoutModes,
       exposureMin: b.exposureMin,
       exposureMax: b.exposureMax,
-      ccdTemperature: b.ccdTemperature,
-      setCcdTemperature: b.setCcdTemperature,
-      coolerPower: b.coolerPower,
-      coolerOn: b.coolerOn,
       coolerMinTempC: b.coolerMinTempC,
       coolerMaxTempC: b.coolerMaxTempC,
     );
@@ -65,8 +61,6 @@ MountCapabilities mountCapabilitiesFromBridge(bridge.MountCapabilities b) =>
       supportsAltAz: b.supportsAltAz,
       canGetPointingState: b.canGetPointingState,
       canFindHome: b.canFindHome,
-      tracking: b.tracking,
-      trackingRate: b.trackingRate == null ? null : trackingRateFromBridge(b.trackingRate!),
       canAbortSlew: b.canAbortSlew,
       maxSlewRate: b.maxSlewRate,
       canMoveAxis: b.canMoveAxis,
@@ -82,22 +76,14 @@ FocuserCapabilities focuserCapabilitiesFromBridge(bridge.FocuserCapabilities b) 
       stepSize: b.stepSize,
       absolute: b.absolute,
       tempCompAvailable: b.tempCompAvailable,
-      tempComp: b.tempComp,
-      temperature: b.temperature,
-      isMoving: b.isMoving,
-      position: b.position,
       canHalt: b.canHalt,
       canReverse: b.canReverse,
-      reverse: b.reverse,
     );
 
 FilterWheelCapabilities filterWheelCapabilitiesFromBridge(bridge.FilterWheelCapabilities b) =>
     FilterWheelCapabilities(
       positionCount: b.positionCount,
-      currentPosition: b.currentPosition,
-      filterNames: b.filterNames,
       focusOffsets: b.focusOffsets,
-      isMoving: b.isMoving,
       canSetFilterNames: b.canSetFilterNames,
       canSetFocusOffsets: b.canSetFocusOffsets,
     );
@@ -105,11 +91,7 @@ FilterWheelCapabilities filterWheelCapabilitiesFromBridge(bridge.FilterWheelCapa
 RotatorCapabilities rotatorCapabilitiesFromBridge(bridge.RotatorCapabilities b) =>
     RotatorCapabilities(
       canReverse: b.canReverse,
-      reverse: b.reverse,
       stepSize: b.stepSize,
-      isMoving: b.isMoving,
-      mechanicalPosition: b.mechanicalPosition,
-      position: b.position,
       canMoveAbsolute: b.canMoveAbsolute,
       canHalt: b.canHalt,
       canSync: b.canSync,
@@ -124,12 +106,6 @@ DomeCapabilities domeCapabilitiesFromBridge(bridge.DomeCapabilities b) =>
       canFindHome: b.canFindHome,
       canSetShutter: b.canSetShutter,
       canSyncAzimuth: b.canSyncAzimuth,
-      azimuth: b.azimuth,
-      slewing: b.slewing,
-      atHome: b.atHome,
-      atPark: b.atPark,
-      shutterStatus: shutterStatusFromBridge(b.shutterStatus),
       canSlave: b.canSlave,
-      slaved: b.slaved,
       canAbort: b.canAbort,
     );

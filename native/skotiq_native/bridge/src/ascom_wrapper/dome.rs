@@ -3,7 +3,7 @@
 
 use crate::ascom_wrapper::sta_device::{driver_error, sta_accessory, StaDevice};
 use crate::device_capabilities::types::DomeCapabilities;
-use crate::device_manager::accessory::{dome_capabilities, Dome};
+use crate::device_manager::accessory::{ascom_dome_capabilities, Dome};
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::device_error;
 use crate::error::SkotiqError;
@@ -166,9 +166,8 @@ impl DomeDriver for AscomDomeWrapper {
 #[async_trait]
 impl Dome for AscomDomeWrapper {
     async fn capabilities(&self, device_id: &str) -> Result<DomeCapabilities, SkotiqError> {
-        let report = dome::report(self)
+        ascom_dome_capabilities(self)
             .await
-            .map_err(|e| SkotiqError::from(device_error(device_id, e)))?;
-        Ok(dome_capabilities(report))
+            .map_err(|e| SkotiqError::from(device_error(device_id, e)))
     }
 }

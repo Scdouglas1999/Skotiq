@@ -37,6 +37,7 @@ import '../../models/backend/device_capabilities_bridge.dart'
     show domeCapabilitiesFromBridge;
 import '../../models/equipment/equipment_models.dart';
 import '../backend_provider.dart';
+import '../logging_service_provider.dart';
 import 'camera_state_provider.dart';
 import 'cover_calibrator_state_provider.dart';
 import 'dome_state_provider.dart';
@@ -283,18 +284,35 @@ typedef CoverCalibratorCapabilityFetcher =
 
 final coverCalibratorCapabilityFetcherProvider =
     hostRoleProvider<CoverCalibratorCapabilityFetcher>(
-      here: (_) => (deviceId) async {
+      here: (ref) => (deviceId) async {
         final caps = await bridge_diag.apiGetCoverCalibratorCapabilities(
           deviceId: deviceId,
         );
+        // An unreadable status leaves the states and brightness unknown; the
+        // presence flags and the range still describe the device.
+        bridge_diag.CoverCalibratorStatus? status;
+        try {
+          status = await bridge_diag.apiCoverCalibratorGetStatus(
+            deviceId: deviceId,
+          );
+        } catch (error) {
+          logSafely(
+            ref,
+            (logger) => logger.warning(
+              'Cover calibrator status read failed for $deviceId: $error',
+              source: 'CoverCalibratorCapabilities',
+            ),
+          );
+          status = null;
+        }
         return CoverCalibratorCapabilitySnapshot(
           coverPresent: caps.coverPresent,
           calibratorPresent: caps.calibratorPresent,
-          coverStatus: _coverStatusFromWire(caps.coverState?.name),
+          coverStatus: _coverStatusFromWire(status?.coverState.name),
           calibratorStatus: _calibratorStatusFromWire(
-            caps.calibratorState?.name,
+            status?.calibratorState.name,
           ),
-          brightness: caps.brightness,
+          brightness: status?.brightness,
           maxBrightness: caps.maxBrightness,
         );
       },

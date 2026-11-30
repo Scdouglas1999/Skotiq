@@ -316,6 +316,36 @@ impl IndiDome {
     }
 }
 
+/// Which dome operations the driver offers: each is the presence of the
+/// standard property that drives it. Home and park both go through
+/// `DOME_GOTO` (`DOME_HOME` / `DOME_PARK`); a driver may also park through
+/// `DOME_PARK`. INDI has no standard sync-azimuth property.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct IndiDomeAbilities {
+    pub can_set_azimuth: bool,
+    pub can_park: bool,
+    pub can_find_home: bool,
+    pub can_set_shutter: bool,
+    pub can_slave: bool,
+    pub can_abort: bool,
+}
+
+impl IndiDome {
+    pub async fn abilities(&self) -> IndiDomeAbilities {
+        let client = self.client.read().await;
+        let has = |property| client.has_property(&self.device_name, property);
+        let has_goto = has(DOME_GOTO).await;
+        IndiDomeAbilities {
+            can_set_azimuth: has(ABS_DOME_POSITION).await,
+            can_park: has_goto || has(DOME_PARK).await,
+            can_find_home: has_goto,
+            can_set_shutter: has(DOME_SHUTTER).await,
+            can_slave: has(DOME_AUTOSYNC).await,
+            can_abort: has(DOME_ABORT_MOTION).await,
+        }
+    }
+}
+
 indi_accessory!(IndiDome);
 
 /// What a dome's standard INDI properties say, read in one pass: the

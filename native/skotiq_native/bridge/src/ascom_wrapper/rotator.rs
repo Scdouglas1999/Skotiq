@@ -56,7 +56,6 @@ impl AscomRotatorWrapper {
         /// Degrees the mechanism is at, before any sync offset.
         mechanical_position: f64 = mechanical_position;
         can_reverse: bool = can_reverse;
-        reverse: bool = reverse;
         /// Degrees per step.
         step_size: f64 = step_size;
     }

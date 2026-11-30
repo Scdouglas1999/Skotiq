@@ -36,8 +36,7 @@ pub(crate) trait FilterWheel: RigDriver {
     /// Stores `names` in the wheel, slot 0 first.
     async fn set_names(&self, names: Vec<String>) -> Result<(), DeviceOpError>;
 
-    /// The slots, their names and offsets, whether they can be renamed, and
-    /// where the wheel is now.
+    /// The slots and their focus offsets, and whether they can be renamed.
     async fn capabilities(&self, device_id: &str) -> Result<FilterWheelCapabilities, SkotiqError>;
 }
 
@@ -275,19 +274,10 @@ impl FilterWheel for DriverFilterWheel {
                 format!("{} filter wheel not connected", self.protocol),
             )
         })?;
-        let capabilities = FilterWheelCapabilities {
+        Ok(FilterWheelCapabilities {
             position_count: wheel.get_filter_count().await,
-            current_position: wheel.get_position().await.ok(),
-            // A wheel that keeps no labels (the ZWO EFW) refuses the read
-            // on first connect; the app then labels the slots by number.
-            filter_names: wheel.get_filter_names().await.unwrap_or_default(),
-            is_moving: wheel.is_moving().await.map_err(DeviceOpError::from)?,
             can_set_filter_names: self.labels.is_some() || wheel.can_set_filter_names().await,
             ..Default::default()
-        };
-        Ok(FilterWheelCapabilities {
-            filter_names: self.labeled(capabilities.filter_names),
-            ..capabilities
         })
     }
 }
@@ -479,7 +469,7 @@ mod tests {
         assert_eq!(count, 3);
         assert_eq!(names, ["L", "Ha", "Filter 3"]);
         let capabilities = wheel.capabilities("native:test:1").await.unwrap();
-        assert_eq!(capabilities.filter_names, ["L", "Ha", "Filter 3"]);
+        assert_eq!(capabilities.position_count, 3);
         assert!(capabilities.can_set_filter_names);
     }
 
@@ -492,7 +482,7 @@ mod tests {
                 motion_read_fails: true,
             }),
         );
-        let error = wheel.capabilities("native:test:0").await.unwrap_err();
+        let error = wheel.is_moving().await.unwrap_err();
         assert!(error.to_string().contains("motion read failed"), "{error}");
     }
 }

@@ -7,7 +7,7 @@
 
 part of 'device_capabilities.dart';
 
-/// What a camera can do, and the state its driver reported with it.
+/// What a camera can do.
 class CameraCapabilities with _CameraSensitivity {
   /// Maximum horizontal resolution in pixels
   final int maxWidth;
@@ -105,18 +105,6 @@ class CameraCapabilities with _CameraSensitivity {
   /// Maximum exposure time in seconds
   final double? exposureMax;
 
-  /// Current sensor temperature if available
-  final double? ccdTemperature;
-
-  /// Current cooler setpoint if available
-  final double? setCcdTemperature;
-
-  /// Current cooler power percentage if available
-  final double? coolerPower;
-
-  /// Whether cooler is currently on
-  final bool? coolerOn;
-
   /// Minimum achievable cooler setpoint in Celsius, if the driver publishes
   /// the regulated-cooling range. `None` means the achievable range is
   /// unknown (ASCOM/Alpaca ICameraV3 has no SetCCDTemperature min/max; only
@@ -160,10 +148,6 @@ class CameraCapabilities with _CameraSensitivity {
     this.readoutModes = const [],
     this.exposureMin,
     this.exposureMax,
-    this.ccdTemperature,
-    this.setCcdTemperature,
-    this.coolerPower,
-    this.coolerOn,
     this.coolerMinTempC,
     this.coolerMaxTempC,
   });
@@ -199,10 +183,6 @@ class CameraCapabilities with _CameraSensitivity {
     readoutModes: (json['readoutModes'] as List? ?? []).cast<String>(),
     exposureMin: (json['exposureMin'] as num?)?.toDouble(),
     exposureMax: (json['exposureMax'] as num?)?.toDouble(),
-    ccdTemperature: (json['ccdTemperature'] as num?)?.toDouble(),
-    setCcdTemperature: (json['setCcdTemperature'] as num?)?.toDouble(),
-    coolerPower: (json['coolerPower'] as num?)?.toDouble(),
-    coolerOn: json['coolerOn'] as bool?,
     coolerMinTempC: (json['coolerMinTempC'] as num?)?.toDouble(),
     coolerMaxTempC: (json['coolerMaxTempC'] as num?)?.toDouble(),
   );
@@ -238,16 +218,12 @@ class CameraCapabilities with _CameraSensitivity {
     'readoutModes': readoutModes,
     'exposureMin': exposureMin,
     'exposureMax': exposureMax,
-    'ccdTemperature': ccdTemperature,
-    'setCcdTemperature': setCcdTemperature,
-    'coolerPower': coolerPower,
-    'coolerOn': coolerOn,
     'coolerMinTempC': coolerMinTempC,
     'coolerMaxTempC': coolerMaxTempC,
   };
 }
 
-/// What a mount can do, and the state its driver reported with it.
+/// What a mount can do.
 class MountCapabilities {
   /// Whether the mount can perform slew operations
   final bool canSlew;
@@ -297,12 +273,6 @@ class MountCapabilities {
   /// Whether the mount has a home position
   final bool canFindHome;
 
-  /// Whether the mount is currently tracking
-  final bool? tracking;
-
-  /// Current tracking rate if known
-  final TrackingRate? trackingRate;
-
   /// Whether the mount can abort slews
   final bool canAbortSlew;
 
@@ -343,8 +313,6 @@ class MountCapabilities {
     this.supportsAltAz = false,
     this.canGetPointingState = false,
     this.canFindHome = false,
-    this.tracking,
-    this.trackingRate,
     this.canAbortSlew = false,
     this.maxSlewRate,
     this.canMoveAxis = false,
@@ -370,8 +338,6 @@ class MountCapabilities {
     supportsAltAz: json['supportsAltAz'] as bool? ?? false,
     canGetPointingState: json['canGetPointingState'] as bool? ?? false,
     canFindHome: json['canFindHome'] as bool? ?? false,
-    tracking: json['tracking'] as bool?,
-    trackingRate: _parseTrackingRate(json['trackingRate']),
     canAbortSlew: json['canAbortSlew'] as bool? ?? false,
     maxSlewRate: (json['maxSlewRate'] as num?)?.toDouble(),
     canMoveAxis: json['canMoveAxis'] as bool? ?? false,
@@ -397,8 +363,6 @@ class MountCapabilities {
     'supportsAltAz': supportsAltAz,
     'canGetPointingState': canGetPointingState,
     'canFindHome': canFindHome,
-    'tracking': tracking,
-    'trackingRate': trackingRate?.name,
     'canAbortSlew': canAbortSlew,
     'maxSlewRate': maxSlewRate,
     'canMoveAxis': canMoveAxis,
@@ -408,7 +372,7 @@ class MountCapabilities {
   };
 }
 
-/// What a focuser can do, and the state its driver reported with it.
+/// What a focuser can do.
 class FocuserCapabilities {
   /// Maximum position in steps
   final int maxPosition;
@@ -425,26 +389,11 @@ class FocuserCapabilities {
   /// Whether the focuser supports temperature compensation
   final bool tempCompAvailable;
 
-  /// Whether temperature compensation is currently enabled
-  final bool tempComp;
-
-  /// Current temperature at focuser (if sensor available)
-  final double? temperature;
-
-  /// Whether the focuser is currently moving
-  final bool isMoving;
-
-  /// Current position in steps
-  final int? position;
-
   /// Whether the focuser can halt movement
   final bool canHalt;
 
   /// Whether the focuser can reverse direction
   final bool canReverse;
-
-  /// Current reverse setting
-  final bool? reverse;
 
   const FocuserCapabilities({
     required this.maxPosition,
@@ -452,13 +401,8 @@ class FocuserCapabilities {
     this.stepSize,
     this.absolute = false,
     this.tempCompAvailable = false,
-    this.tempComp = false,
-    this.temperature,
-    this.isMoving = false,
-    this.position,
     this.canHalt = false,
     this.canReverse = false,
-    this.reverse,
   });
 
   factory FocuserCapabilities.fromJson(Map<String, dynamic> json) => FocuserCapabilities(
@@ -467,13 +411,8 @@ class FocuserCapabilities {
     stepSize: (json['stepSize'] as num?)?.toDouble(),
     absolute: json['absolute'] as bool? ?? false,
     tempCompAvailable: json['tempCompAvailable'] as bool? ?? false,
-    tempComp: json['tempComp'] as bool? ?? false,
-    temperature: (json['temperature'] as num?)?.toDouble(),
-    isMoving: json['isMoving'] as bool? ?? false,
-    position: json['position'] as int?,
     canHalt: json['canHalt'] as bool? ?? false,
     canReverse: json['canReverse'] as bool? ?? false,
-    reverse: json['reverse'] as bool?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -482,32 +421,18 @@ class FocuserCapabilities {
     'stepSize': stepSize,
     'absolute': absolute,
     'tempCompAvailable': tempCompAvailable,
-    'tempComp': tempComp,
-    'temperature': temperature,
-    'isMoving': isMoving,
-    'position': position,
     'canHalt': canHalt,
     'canReverse': canReverse,
-    'reverse': reverse,
   };
 }
 
-/// What a filter wheel can do, and the state its driver reported with it.
+/// What a filter wheel can do.
 class FilterWheelCapabilities {
   /// Number of filter positions
   final int positionCount;
 
-  /// Current filter position (0-indexed)
-  final int? currentPosition;
-
-  /// Filter names for each position
-  final List<String> filterNames;
-
   /// Focus offsets for each filter (in focuser steps)
   final List<int> focusOffsets;
-
-  /// Whether the wheel is currently moving
-  final bool isMoving;
 
   /// Whether filter names can be set
   final bool canSetFilterNames;
@@ -517,54 +442,33 @@ class FilterWheelCapabilities {
 
   const FilterWheelCapabilities({
     required this.positionCount,
-    this.currentPosition,
-    this.filterNames = const [],
     this.focusOffsets = const [],
-    this.isMoving = false,
     this.canSetFilterNames = false,
     this.canSetFocusOffsets = false,
   });
 
   factory FilterWheelCapabilities.fromJson(Map<String, dynamic> json) => FilterWheelCapabilities(
     positionCount: json['positionCount'] as int? ?? 0,
-    currentPosition: json['currentPosition'] as int?,
-    filterNames: (json['filterNames'] as List? ?? []).cast<String>(),
     focusOffsets: (json['focusOffsets'] as List? ?? []).cast<int>(),
-    isMoving: json['isMoving'] as bool? ?? false,
     canSetFilterNames: json['canSetFilterNames'] as bool? ?? false,
     canSetFocusOffsets: json['canSetFocusOffsets'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
     'positionCount': positionCount,
-    'currentPosition': currentPosition,
-    'filterNames': filterNames,
     'focusOffsets': focusOffsets,
-    'isMoving': isMoving,
     'canSetFilterNames': canSetFilterNames,
     'canSetFocusOffsets': canSetFocusOffsets,
   };
 }
 
-/// What a rotator can do, and the state its driver reported with it.
+/// What a rotator can do.
 class RotatorCapabilities {
   /// Whether the rotator can reverse direction
   final bool canReverse;
 
-  /// Current reverse setting
-  final bool reverse;
-
   /// Step size in degrees
   final double? stepSize;
-
-  /// Whether the rotator is currently moving
-  final bool isMoving;
-
-  /// Current mechanical position in degrees
-  final double? mechanicalPosition;
-
-  /// Current position in degrees (may differ from mechanical due to sync)
-  final double? position;
 
   /// Whether the rotator can move to absolute positions
   final bool canMoveAbsolute;
@@ -587,11 +491,7 @@ class RotatorCapabilities {
 
   const RotatorCapabilities({
     this.canReverse = false,
-    this.reverse = false,
     this.stepSize,
-    this.isMoving = false,
-    this.mechanicalPosition,
-    this.position,
     this.canMoveAbsolute = false,
     this.canHalt = false,
     this.canSync = false,
@@ -601,11 +501,7 @@ class RotatorCapabilities {
 
   factory RotatorCapabilities.fromJson(Map<String, dynamic> json) => RotatorCapabilities(
     canReverse: json['canReverse'] as bool? ?? false,
-    reverse: json['reverse'] as bool? ?? false,
     stepSize: (json['stepSize'] as num?)?.toDouble(),
-    isMoving: json['isMoving'] as bool? ?? false,
-    mechanicalPosition: (json['mechanicalPosition'] as num?)?.toDouble(),
-    position: (json['position'] as num?)?.toDouble(),
     canMoveAbsolute: json['canMoveAbsolute'] as bool? ?? false,
     canHalt: json['canHalt'] as bool? ?? false,
     canSync: json['canSync'] as bool? ?? false,
@@ -615,11 +511,7 @@ class RotatorCapabilities {
 
   Map<String, dynamic> toJson() => {
     'canReverse': canReverse,
-    'reverse': reverse,
     'stepSize': stepSize,
-    'isMoving': isMoving,
-    'mechanicalPosition': mechanicalPosition,
-    'position': position,
     'canMoveAbsolute': canMoveAbsolute,
     'canHalt': canHalt,
     'canSync': canSync,
@@ -628,10 +520,9 @@ class RotatorCapabilities {
   };
 }
 
-/// What a dome can do, and the state its driver reported with it. [toJson] is
-/// the body of `GET /api/dome/capabilities` (after its `deviceId`) and
-/// [fromJson] reads it back; the dome card shows live status from
-/// `domeStateProvider`.
+/// What a dome can do. [toJson] is the body of `GET /api/dome/capabilities`
+/// (after its `deviceId`) and [fromJson] reads it back; the dome card shows
+/// live status from `domeStateProvider`.
 class DomeCapabilities {
   /// Whether the dome can slew to a specific azimuth
   final bool canSetAzimuth;
@@ -648,26 +539,8 @@ class DomeCapabilities {
   /// Whether the dome can sync its position
   final bool canSyncAzimuth;
 
-  /// Current azimuth in degrees (if known)
-  final double? azimuth;
-
-  /// Whether the dome is currently slewing
-  final bool slewing;
-
-  /// Whether the dome is at home
-  final bool atHome;
-
-  /// Whether the dome is at park
-  final bool atPark;
-
-  /// [ShutterStatus.unknown] when the driver did not report one.
-  final ShutterStatus shutterStatus;
-
   /// Whether slave mode is available
   final bool canSlave;
-
-  /// Whether slave mode is currently enabled
-  final bool slaved;
 
   /// Whether the dome can abort movement
   final bool canAbort;
@@ -678,13 +551,7 @@ class DomeCapabilities {
     this.canFindHome = false,
     this.canSetShutter = false,
     this.canSyncAzimuth = false,
-    this.azimuth,
-    this.slewing = false,
-    this.atHome = false,
-    this.atPark = false,
-    this.shutterStatus = ShutterStatus.unknown,
     this.canSlave = false,
-    this.slaved = false,
     this.canAbort = false,
   });
 
@@ -694,13 +561,7 @@ class DomeCapabilities {
     canFindHome: json['canFindHome'] as bool? ?? false,
     canSetShutter: json['canSetShutter'] as bool? ?? false,
     canSyncAzimuth: json['canSyncAzimuth'] as bool? ?? false,
-    azimuth: (json['azimuth'] as num?)?.toDouble(),
-    slewing: json['slewing'] == true,
-    atHome: json['atHome'] == true,
-    atPark: json['atPark'] == true,
-    shutterStatus: _parseShutterStatus(json['shutterStatus']),
     canSlave: json['canSlave'] as bool? ?? false,
-    slaved: json['slaved'] == true,
     canAbort: json['canAbort'] as bool? ?? false,
   );
 
@@ -712,11 +573,5 @@ class DomeCapabilities {
     'canSyncAzimuth': canSyncAzimuth,
     'canSlave': canSlave,
     'canAbort': canAbort,
-    'slewing': slewing,
-    'atHome': atHome,
-    'atPark': atPark,
-    'slaved': slaved,
-    'azimuth': azimuth,
-    'shutterStatus': shutterStatus.name,
   };
 }

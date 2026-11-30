@@ -63,6 +63,9 @@ class _BridgeRecorder {
   /// native bridge in the test process.
   bridge_api.SwitchCapabilities? capabilities;
 
+  /// Per-channel live values returned by the fake `apiSwitchGetValue`.
+  Map<int, double> values = const {};
+
   /// Number of channels the fake driver reports.
   int channelCount = 4;
 
@@ -107,6 +110,13 @@ class _BridgeRecorder {
         throw UnsupportedError('legacy boolean test fixture');
       }
       return result;
+    };
+    SwitchChannelService.switchBridgeGetValue = (deviceId, switchId) async {
+      final value = values[switchId];
+      if (value == null) {
+        throw StateError('no value for channel $switchId');
+      }
+      return value;
     };
     SwitchChannelService.switchBridgeSetValue =
         (deviceId, switchId, value) async {
@@ -469,7 +479,6 @@ void main() {
               maxValue: 1,
               step: 1,
               canWrite: true,
-              value: 1,
             ),
             bridge_api.SwitchInfo(
               index: 1,
@@ -480,10 +489,10 @@ void main() {
               maxValue: 100,
               step: 5,
               canWrite: false,
-              value: 35,
             ),
           ],
         );
+        bridge.values = {0: 1, 1: 35};
 
         await container.read(deviceServiceProvider).refreshSwitchChannels();
 
@@ -506,6 +515,50 @@ void main() {
           isEmpty,
           reason: 'A complete capability snapshot needs no legacy polling.',
         );
+      },
+    );
+
+    test(
+      'an unreadable channel value reads the on/off states, never off',
+      () async {
+        const deviceId = TestFixtures.switchId;
+        final notifier = container.read(switchStateProvider.notifier);
+        notifier.setConnecting(deviceId, 'Test');
+        notifier.setConnected();
+        bridge.capabilities = const bridge_api.SwitchCapabilities(
+          switchCount: 2,
+          switches: [
+            bridge_api.SwitchInfo(
+              index: 0,
+              name: 'Mount Power',
+              description: '',
+              isBoolean: true,
+              minValue: 0,
+              maxValue: 1,
+              step: 1,
+              canWrite: true,
+            ),
+            bridge_api.SwitchInfo(
+              index: 1,
+              name: 'Dew Heater',
+              description: '',
+              isBoolean: true,
+              minValue: 0,
+              maxValue: 1,
+              step: 1,
+              canWrite: true,
+            ),
+          ],
+        );
+        bridge.values = {0: 1};
+        bridge.channelCount = 2;
+        bridge.states = [true, true];
+
+        await container.read(deviceServiceProvider).refreshSwitchChannels();
+
+        final state = container.read(switchStateProvider);
+        expect(state.channelStates, [true, true]);
+        expect(bridge.getStateCalls, hasLength(2));
       },
     );
 

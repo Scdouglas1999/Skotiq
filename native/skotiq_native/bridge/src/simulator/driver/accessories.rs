@@ -5,15 +5,13 @@
 //! and handed back unchanged by the ops layer.
 //!
 //! A simulator's capabilities take what the simulator models (a rotator's
-//! reverse support, a dome's shutter) from its state; the live readings that
-//! share the capability structs are fixed values the capability cache
-//! replaces with live ones on its next read.
+//! reverse support, a dome's shutter) from its state.
 
 use crate::device::{DomeStatus, ShutterState};
 use crate::device_capabilities::types::{
-    DomeCapabilities, RotatorCapabilities, SafetyMonitorCapabilities, WeatherCapabilities,
+    DomeCapabilities, RotatorCapabilities, WeatherCapabilities,
 };
-use crate::device_manager::accessory::{Dome, Rotator, SafetyMonitor, Weather};
+use crate::device_manager::accessory::{Dome, Rotator, Weather};
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::simulator as sim;
@@ -184,13 +182,7 @@ impl Dome for SimDome {
             can_find_home: true,
             can_set_shutter: s.can_set_shutter,
             can_sync_azimuth: true,
-            azimuth: Some(0.0),
-            slewing: false,
-            at_home: true,
-            at_park: false,
-            shutter_status: Some(crate::device_capabilities::types::ShutterStatus::Closed),
             can_slave: s.can_slave,
-            slaved: false,
             can_abort: true,
         })
     }
@@ -298,11 +290,7 @@ impl Rotator for SimRotator {
         let can_reverse = get_sim_rotator().read().await.status.can_reverse;
         Ok(RotatorCapabilities {
             can_reverse,
-            reverse: false,
             step_size: Some(0.1),
-            is_moving: false,
-            mechanical_position: Some(0.0),
-            position: Some(0.0),
             can_move_absolute: true,
             can_halt: true,
             can_sync: true,
@@ -531,36 +519,6 @@ const SAFETY_FAULT_KEY: &str = "safetymonitor.status";
 /// `unsafe` fault has latched it unsafe.
 fn sim_reads_safe(state_is_safe: bool) -> bool {
     state_is_safe && !crate::simulator::faults::is_unsafe(SAFETY_FAULT_KEY)
-}
-
-/// Read from the simulator's state, not through `is_safe`, so a capability
-/// read does not use up an injected `safetymonitor.status` fault. A monitor
-/// that has dropped reads unsafe.
-#[async_trait]
-impl SafetyMonitor for SimSafetyMonitor {
-    async fn capabilities(
-        &self,
-        _device_id: &str,
-    ) -> Result<SafetyMonitorCapabilities, SkotiqError> {
-        let monitor = get_sim_safety_monitor().read().await;
-        let safe = sim_reads_safe(monitor.status.is_safe);
-        let (is_safe, description) = if monitor.status.connected {
-            (
-                safe,
-                if safe {
-                    "Simulated conditions are safe"
-                } else {
-                    "Simulated conditions are unsafe"
-                },
-            )
-        } else {
-            (false, "Simulated safety monitor is not connected")
-        };
-        Ok(SafetyMonitorCapabilities {
-            is_safe,
-            safety_description: Some(description.to_string()),
-        })
-    }
 }
 
 pub(crate) struct SimCoverCalibrator;

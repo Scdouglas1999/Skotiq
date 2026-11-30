@@ -32,9 +32,12 @@ typedef SwitchBridgeGetStateFn =
 typedef SwitchBridgeSetStateFn =
     Future<void> Function(String deviceId, int switchId, bool state);
 
-/// Type aliases for the complete channel-capability read and analog write.
+/// Type aliases for the complete channel-capability read, the live value
+/// read and the analog write.
 typedef SwitchBridgeGetCapabilitiesFn =
     Future<bridge_api.SwitchCapabilities> Function(String deviceId);
+typedef SwitchBridgeGetValueFn =
+    Future<double> Function(String deviceId, int switchId);
 typedef SwitchBridgeSetValueFn =
     Future<void> Function(String deviceId, int switchId, double value);
 
@@ -126,6 +129,9 @@ class SwitchChannelService {
   static SwitchBridgeGetCapabilitiesFn switchBridgeGetCapabilities =
       (deviceId) => bridge_api.apiGetSwitchCapabilities(deviceId: deviceId);
   @visibleForTesting
+  static SwitchBridgeGetValueFn switchBridgeGetValue = (deviceId, switchId) =>
+      bridge_api.apiSwitchGetValue(deviceId: deviceId, switchId: switchId);
+  @visibleForTesting
   static SwitchBridgeSetValueFn switchBridgeSetValue =
       (deviceId, switchId, value) => bridge_api.apiSwitchSetValue(
         deviceId: deviceId,
@@ -160,6 +166,8 @@ class SwitchChannelService {
         );
     switchBridgeGetCapabilities = (deviceId) =>
         bridge_api.apiGetSwitchCapabilities(deviceId: deviceId);
+    switchBridgeGetValue = (deviceId, switchId) =>
+        bridge_api.apiSwitchGetValue(deviceId: deviceId, switchId: switchId);
     switchBridgeSetValue = (deviceId, switchId, value) =>
         bridge_api.apiSwitchSetValue(
           deviceId: deviceId,
@@ -224,20 +232,25 @@ class SwitchChannelService {
         final capabilities = await switchBridgeGetCapabilities(deviceId);
         if (!_stillOwnsRefresh(generation, deviceId)) return;
         final channels = capabilities.switches;
+        final values = <double>[];
+        for (final channel in channels) {
+          values.add(await switchBridgeGetValue(deviceId, channel.index));
+          if (!_stillOwnsRefresh(generation, deviceId)) return;
+        }
         notifier.setChannels(
           count: channels.length,
           names: [for (final channel in channels) channel.name],
           states: [
-            for (final channel in channels)
+            for (final (i, channel) in channels.indexed)
               channel.isBoolean
-                  ? channel.value > 0.5
-                  : channel.value >
+                  ? values[i] > 0.5
+                  : values[i] >
                         channel.minValue +
                             ((channel.maxValue - channel.minValue) / 2),
           ],
           descriptions: [for (final channel in channels) channel.description],
           isBoolean: [for (final channel in channels) channel.isBoolean],
-          values: [for (final channel in channels) channel.value],
+          values: values,
           minValues: [for (final channel in channels) channel.minValue],
           maxValues: [for (final channel in channels) channel.maxValue],
           steps: [for (final channel in channels) channel.step],
@@ -253,7 +266,7 @@ class SwitchChannelService {
         logSafely(
           _ref,
           (logger) => logger.warning(
-            'Switch capability read failed for $deviceId; falling back to '
+            'Switch channel read failed for $deviceId; falling back to '
             'boolean channels: $error',
             source: 'SwitchChannelService',
           ),
