@@ -38,6 +38,17 @@ fn secs_until_window(
     crate::meridian::solar_secs_for_hour_angle((window.hour_angle_hours - hour_angle).max(0.0))
 }
 
+/// The target's hour angle when the mount stopped: `hour_angle` now, taken
+/// back by the time since the loss was first seen. The hold can be adopted
+/// long after the stop (after a pause, a resume, or an abandoned hold), and
+/// the stop, not the adoption, is where the mount's limit is. `None` when the
+/// stop time is unknown.
+fn stop_hour_angle(state: &crate::triggers::TriggerState, hour_angle: f64) -> Option<f64> {
+    let detected_at = state.tracking.limit_detected_at()?;
+    let since_secs = (state.clock().now_timestamp() - detected_at).max(0) as f64;
+    Some(hour_angle - since_secs * crate::meridian::SIDEREAL_PER_SOLAR / 3600.0)
+}
+
 impl Dispatcher {
     pub(super) async fn update_tracking_limit_hold(&mut self, calibration_run: bool) {
         if self.run.is_cancelled() {
@@ -149,12 +160,12 @@ impl Dispatcher {
             } else {
                 0.0
             };
-        // The mount stopped where the target is now: that is its limit.
-        let window = tracking_limit_flip_window(&config, Some(hour_angle), false);
+        let stop_hour_angle = stop_hour_angle(&state, hour_angle);
+        let window = tracking_limit_flip_window(&config, stop_hour_angle, false);
         let wait_secs = if flip_early {
             limit_wait_secs
         } else {
-            secs_until_window(&config, hour_angle, Some(hour_angle), false).max(limit_wait_secs)
+            secs_until_window(&config, hour_angle, stop_hour_angle, false).max(limit_wait_secs)
         };
         if !wait_secs.is_finite() {
             return;
@@ -172,7 +183,9 @@ impl Dispatcher {
         {
             let mut state = self.rig.trigger_state.write().await;
             state.run.begin_hold(RunHold::TrackingLimit);
-            state.run.note_limit_stop(hour_angle);
+            if let Some(stop) = stop_hour_angle {
+                state.run.note_limit_stop(stop);
+            }
         }
         // Stop corrections against the limit. The flip's normal guider resume
         // restores the run's guiding after its slew and recenter.
@@ -539,6 +552,30 @@ mod tests {
                 .iter()
                 .any(|w| w.contains("a flip never waits past the mount's limit")),
             "{warnings:?}"
+        );
+    }
+
+    /// A stop adopted long after it happened is placed where the mount
+    /// stopped: a NYX that stopped 33 min before the meridian and is adopted
+    /// past it still waits for the window.
+    #[tokio::test(start_paused = true)]
+    async fn a_stop_adopted_late_is_placed_where_the_mount_stopped() {
+        let mut h = Harness::new().await;
+        {
+            let mut s = h.dispatcher.rig.trigger_state.write().await;
+            s.target.current_hour_angle = Some(0.1);
+            s.tracking
+                .set_limit_detected_at(Some(chrono::Utc::now().timestamp() - 40 * 60));
+        }
+        h.tick().await;
+        h.tick().await;
+        assert!(
+            h.dispatcher.rig.trigger_state.read().await.run.hold() == Some(RunHold::TrackingLimit)
+        );
+        assert!(
+            !h.ops.calls().iter().any(|c| c.starts_with("mount_slew:")),
+            "{:?}",
+            h.ops.calls()
         );
     }
 
