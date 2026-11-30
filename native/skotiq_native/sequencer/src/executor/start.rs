@@ -177,28 +177,13 @@ impl SequenceExecutor {
             is_cancelled: self.is_cancelled.clone(),
             is_paused: Arc::new(AtomicBool::new(false)),
         };
-        let AssignedDevices {
-            camera_id,
-            mount_id,
-            focuser_id,
-            filterwheel_id,
-            rotator_id,
-            dome_id,
-            cover_calibrator_id,
-        } = self.devices();
         let rig = RunRig {
-            camera_id,
-            mount_id,
-            focuser_id,
-            filterwheel_id,
-            rotator_id,
-            dome_id,
-            cover_calibrator_id,
             save_path: self.save_path.clone(),
             latitude,
             longitude,
             filter_focus_offsets: config.filter_focus_offsets,
             filter_focus_reference: config.filter_focus_reference,
+            ..RunRig::with_devices(self.devices())
         };
 
         let budget_registry = crate::scheduling::integration_budget::BudgetRegistry::new();

@@ -69,13 +69,7 @@ impl CheckpointWriter {
         checkpoint.node_statuses = node_statuses;
 
         let rig = &sources.rig;
-        checkpoint.set_devices(
-            rig.camera_id.clone(),
-            rig.mount_id.clone(),
-            rig.focuser_id.clone(),
-            rig.filterwheel_id.clone(),
-            rig.rotator_id.clone(),
-        );
+        checkpoint.set_devices(&rig.devices());
         checkpoint.set_save_path(rig.save_path.clone());
         let config = sources.settings.snapshot();
         checkpoint.altitude_floor = config.altitude_floor;

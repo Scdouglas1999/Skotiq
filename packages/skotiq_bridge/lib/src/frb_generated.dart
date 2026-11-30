@@ -1063,11 +1063,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiSequencerRuntimeConfigApiSequencerSetDevices({
-    String? cameraId,
-    String? mountId,
-    String? focuserId,
-    String? filterwheelId,
-    String? rotatorId,
+    required AssignedDevices devices,
     List<String>? filterNames,
   });
 
@@ -8386,31 +8382,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiSequencerRuntimeConfigApiSequencerSetDevices({
-    String? cameraId,
-    String? mountId,
-    String? focuserId,
-    String? filterwheelId,
-    String? rotatorId,
+    required AssignedDevices devices,
     List<String>? filterNames,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(cameraId);
-          var arg1 = cst_encode_opt_String(mountId);
-          var arg2 = cst_encode_opt_String(focuserId);
-          var arg3 = cst_encode_opt_String(filterwheelId);
-          var arg4 = cst_encode_opt_String(rotatorId);
-          var arg5 = cst_encode_opt_list_String(filterNames);
+          var arg0 = cst_encode_box_autoadd_assigned_devices(devices);
+          var arg1 = cst_encode_opt_list_String(filterNames);
           return wire
               .wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices(
                 port_,
                 arg0,
                 arg1,
-                arg2,
-                arg3,
-                arg4,
-                arg5,
               );
         },
         codec: DcoCodec(
@@ -8419,14 +8403,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta:
             kCrateApiSequencerRuntimeConfigApiSequencerSetDevicesConstMeta,
-        argValues: [
-          cameraId,
-          mountId,
-          focuserId,
-          filterwheelId,
-          rotatorId,
-          filterNames,
-        ],
+        argValues: [devices, filterNames],
         apiImpl: this,
       ),
     );
@@ -8436,14 +8413,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get kCrateApiSequencerRuntimeConfigApiSequencerSetDevicesConstMeta =>
       const TaskConstMeta(
         debugName: "api_sequencer_set_devices",
-        argNames: [
-          "cameraId",
-          "mountId",
-          "focuserId",
-          "filterwheelId",
-          "rotatorId",
-          "filterNames",
-        ],
+        argNames: ["devices", "filterNames"],
       );
 
   @override
@@ -11253,6 +11223,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AssignedDevices dco_decode_assigned_devices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AssignedDevices(
+      cameraId: dco_decode_opt_String(arr[0]),
+      mountId: dco_decode_opt_String(arr[1]),
+      focuserId: dco_decode_opt_String(arr[2]),
+      filterwheelId: dco_decode_opt_String(arr[3]),
+      rotatorId: dco_decode_opt_String(arr[4]),
+      domeId: dco_decode_opt_String(arr[5]),
+      coverCalibratorId: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
   AutofocusConfigApi dco_decode_autofocus_config_api(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -11395,6 +11382,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiScoringWeights dco_decode_box_autoadd_api_scoring_weights(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_api_scoring_weights(raw);
+  }
+
+  @protected
+  AssignedDevices dco_decode_box_autoadd_assigned_devices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_assigned_devices(raw);
   }
 
   @protected
@@ -15725,6 +15718,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AssignedDevices sse_decode_assigned_devices(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_cameraId = sse_decode_opt_String(deserializer);
+    var var_mountId = sse_decode_opt_String(deserializer);
+    var var_focuserId = sse_decode_opt_String(deserializer);
+    var var_filterwheelId = sse_decode_opt_String(deserializer);
+    var var_rotatorId = sse_decode_opt_String(deserializer);
+    var var_domeId = sse_decode_opt_String(deserializer);
+    var var_coverCalibratorId = sse_decode_opt_String(deserializer);
+    return AssignedDevices(
+      cameraId: var_cameraId,
+      mountId: var_mountId,
+      focuserId: var_focuserId,
+      filterwheelId: var_filterwheelId,
+      rotatorId: var_rotatorId,
+      domeId: var_domeId,
+      coverCalibratorId: var_coverCalibratorId,
+    );
+  }
+
+  @protected
   AutofocusConfigApi sse_decode_autofocus_config_api(
     SseDeserializer deserializer,
   ) {
@@ -15903,6 +15917,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_api_scoring_weights(deserializer));
+  }
+
+  @protected
+  AssignedDevices sse_decode_box_autoadd_assigned_devices(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_assigned_devices(deserializer));
   }
 
   @protected
@@ -21496,6 +21518,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_assigned_devices(
+    AssignedDevices self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.cameraId, serializer);
+    sse_encode_opt_String(self.mountId, serializer);
+    sse_encode_opt_String(self.focuserId, serializer);
+    sse_encode_opt_String(self.filterwheelId, serializer);
+    sse_encode_opt_String(self.rotatorId, serializer);
+    sse_encode_opt_String(self.domeId, serializer);
+    sse_encode_opt_String(self.coverCalibratorId, serializer);
+  }
+
+  @protected
   void sse_encode_autofocus_config_api(
     AutofocusConfigApi self,
     SseSerializer serializer,
@@ -21659,6 +21696,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_api_scoring_weights(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_assigned_devices(
+    AssignedDevices self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_assigned_devices(self, serializer);
   }
 
   @protected

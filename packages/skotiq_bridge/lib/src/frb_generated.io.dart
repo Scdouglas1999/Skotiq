@@ -219,6 +219,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiTargetScoreNow dco_decode_api_target_score_now(dynamic raw);
 
   @protected
+  AssignedDevices dco_decode_assigned_devices(dynamic raw);
+
+  @protected
   AutofocusConfigApi dco_decode_autofocus_config_api(dynamic raw);
 
   @protected
@@ -275,6 +278,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiScoringWeights dco_decode_box_autoadd_api_scoring_weights(dynamic raw);
+
+  @protected
+  AssignedDevices dco_decode_box_autoadd_assigned_devices(dynamic raw);
 
   @protected
   AutofocusConfigApi dco_decode_box_autoadd_autofocus_config_api(dynamic raw);
@@ -1251,6 +1257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  AssignedDevices sse_decode_assigned_devices(SseDeserializer deserializer);
+
+  @protected
   AutofocusConfigApi sse_decode_autofocus_config_api(
     SseDeserializer deserializer,
   );
@@ -1323,6 +1332,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiScoringWeights sse_decode_box_autoadd_api_scoring_weights(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AssignedDevices sse_decode_box_autoadd_assigned_devices(
     SseDeserializer deserializer,
   );
 
@@ -2522,6 +2536,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ptr = wire.cst_new_box_autoadd_api_scoring_weights();
     cst_api_fill_to_wire_api_scoring_weights(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_assigned_devices>
+  cst_encode_box_autoadd_assigned_devices(AssignedDevices raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_assigned_devices();
+    cst_api_fill_to_wire_assigned_devices(raw, ptr.ref);
     return ptr;
   }
 
@@ -4261,6 +4284,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_assigned_devices(
+    AssignedDevices apiObj,
+    wire_cst_assigned_devices wireObj,
+  ) {
+    wireObj.camera_id = cst_encode_opt_String(apiObj.cameraId);
+    wireObj.mount_id = cst_encode_opt_String(apiObj.mountId);
+    wireObj.focuser_id = cst_encode_opt_String(apiObj.focuserId);
+    wireObj.filterwheel_id = cst_encode_opt_String(apiObj.filterwheelId);
+    wireObj.rotator_id = cst_encode_opt_String(apiObj.rotatorId);
+    wireObj.dome_id = cst_encode_opt_String(apiObj.domeId);
+    wireObj.cover_calibrator_id = cst_encode_opt_String(
+      apiObj.coverCalibratorId,
+    );
+  }
+
+  @protected
   void cst_api_fill_to_wire_autofocus_config_api(
     AutofocusConfigApi apiObj,
     wire_cst_autofocus_config_api wireObj,
@@ -4403,6 +4442,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ffi.Pointer<wire_cst_api_scoring_weights> wireObj,
   ) {
     cst_api_fill_to_wire_api_scoring_weights(apiObj, wireObj.ref);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_box_autoadd_assigned_devices(
+    AssignedDevices apiObj,
+    ffi.Pointer<wire_cst_assigned_devices> wireObj,
+  ) {
+    cst_api_fill_to_wire_assigned_devices(apiObj, wireObj.ref);
   }
 
   @protected
@@ -8147,6 +8194,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_assigned_devices(
+    AssignedDevices self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_autofocus_config_api(
     AutofocusConfigApi self,
     SseSerializer serializer,
@@ -8236,6 +8289,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_api_scoring_weights(
     ApiScoringWeights self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_assigned_devices(
+    AssignedDevices self,
     SseSerializer serializer,
   );
 
@@ -15362,20 +15421,12 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices(
     int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filterwheel_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id,
+    ffi.Pointer<wire_cst_assigned_devices> devices,
     ffi.Pointer<wire_cst_list_String> filter_names,
   ) {
     return _wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices(
       port_,
-      camera_id,
-      mount_id,
-      focuser_id,
-      filterwheel_id,
-      rotator_id,
+      devices,
       filter_names,
     );
   }
@@ -15385,11 +15436,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_assigned_devices>,
             ffi.Pointer<wire_cst_list_String>,
           )
         >
@@ -15401,11 +15448,7 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_assigned_devices>,
               ffi.Pointer<wire_cst_list_String>,
             )
           >();
@@ -17476,6 +17519,19 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_api_scoring_weightsPtr
           .asFunction<ffi.Pointer<wire_cst_api_scoring_weights> Function()>();
 
+  ffi.Pointer<wire_cst_assigned_devices>
+  cst_new_box_autoadd_assigned_devices() {
+    return _cst_new_box_autoadd_assigned_devices();
+  }
+
+  late final _cst_new_box_autoadd_assigned_devicesPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Pointer<wire_cst_assigned_devices> Function()>
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices');
+  late final _cst_new_box_autoadd_assigned_devices =
+      _cst_new_box_autoadd_assigned_devicesPtr
+          .asFunction<ffi.Pointer<wire_cst_assigned_devices> Function()>();
+
   ffi.Pointer<wire_cst_autofocus_config_api>
   cst_new_box_autoadd_autofocus_config_api() {
     return _cst_new_box_autoadd_autofocus_config_api();
@@ -19292,6 +19348,22 @@ final class wire_cst_secondary_rig_config_api extends ffi.Struct {
   external ffi.Pointer<ffi.Double> site_longitude_deg;
 
   external ffi.Pointer<ffi.Double> site_elevation_m;
+}
+
+final class wire_cst_assigned_devices extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filterwheel_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
 }
 
 final class wire_cst_record_string_f_64 extends ffi.Struct {

@@ -54,7 +54,10 @@ fn executor_for(dir: &std::path::Path) -> SequenceExecutor {
     executor.set_checkpoint_dir(dir.join("checkpoint"));
     executor.set_device_ops(Arc::new(NullDeviceOps));
     executor.set_save_path(Some(dir.to_path_buf()));
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
     executor
 }
 
@@ -227,13 +230,11 @@ async fn an_inner_loop_counts_each_outer_pass_from_zero() {
 async fn smart_exposure_frames_count_toward_the_loop() {
     let dir = scratch("smart");
     let mut executor = executor_for(&dir);
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        None,
-        None,
-        Some("wheel-1".to_string()),
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        filterwheel_id: Some("wheel-1".to_string()),
+        ..Default::default()
+    });
     executor
         .load_sequence(plan(vec![
             group(

@@ -272,13 +272,12 @@ impl Run {
         executor.set_device_ops(rig.clone());
         // Frames are handed to the rig's save_fits, which writes nothing.
         executor.set_save_path(Some(std::env::temp_dir().join("trigger-autofocus-hold")));
-        executor.set_devices(
-            Some("cam-1".to_string()),
-            Some("mount-1".to_string()),
-            Some("focuser-1".to_string()),
-            None,
-            None,
-        );
+        executor.set_devices(skotiq_sequencer::AssignedDevices {
+            camera_id: Some("cam-1".to_string()),
+            mount_id: Some("mount-1".to_string()),
+            focuser_id: Some("focuser-1".to_string()),
+            ..Default::default()
+        });
         // Library defaults except what keeps the test short. Guiding is
         // stopped for the sweep (the owner's setting); the failure action and
         // the HFR tolerance stay at their shipped defaults.

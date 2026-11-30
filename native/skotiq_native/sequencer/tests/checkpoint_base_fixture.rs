@@ -7,8 +7,8 @@
 //! unchanged across any restructuring of the trigger state.
 
 use skotiq_sequencer::{
-    CheckpointManager, ExecutorState, NodeStatus, SafetyFailMode, SessionCheckpoint, TriggerState,
-    TriggerStateSnapshot,
+    AssignedDevices, CheckpointManager, ExecutorState, NodeStatus, SafetyFailMode,
+    SessionCheckpoint, TriggerState, TriggerStateSnapshot,
 };
 
 const FIXTURE: &str = include_str!("fixtures/checkpoint_base_c04d55c8d.json");
@@ -201,5 +201,43 @@ fn every_trigger_state_field_of_a_base_checkpoint_is_restored() {
         expected.len() + FIELDS_ADDED_SINCE.len(),
         "fields: {:?}",
         again.keys()
+    );
+}
+
+/// A resumed base checkpoint drives the five imaging devices it recorded;
+/// dome and cover, which a checkpoint does not keep, stay as assigned.
+#[tokio::test]
+async fn a_base_checkpoint_resumes_with_its_devices() {
+    let dir = std::env::temp_dir().join(format!(
+        "skotiq_checkpoint_base_fixture_devices_{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("skotiq_session.checkpoint"), FIXTURE).unwrap();
+    let mut executor = skotiq_sequencer::SequenceExecutor::new();
+    executor.set_checkpoint_dir(&dir);
+    executor.set_devices(AssignedDevices {
+        camera_id: Some("other:camera".to_string()),
+        dome_id: Some("sim:dome".to_string()),
+        cover_calibrator_id: Some("sim:panel".to_string()),
+        ..AssignedDevices::default()
+    });
+
+    let loaded = executor.load_checkpoint().await;
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(matches!(loaded, Ok(Some(_))));
+    assert_eq!(
+        executor.devices(),
+        AssignedDevices {
+            camera_id: Some("sim:camera".to_string()),
+            mount_id: Some("sim:mount".to_string()),
+            focuser_id: Some("sim:focuser".to_string()),
+            filterwheel_id: Some("sim:wheel".to_string()),
+            rotator_id: Some("sim:rotator".to_string()),
+            dome_id: Some("sim:dome".to_string()),
+            cover_calibrator_id: Some("sim:panel".to_string()),
+        }
     );
 }

@@ -397,13 +397,12 @@ async fn replay(
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(rig.clone());
     executor.set_save_path(Some(std::env::temp_dir().join("rig-night-2026-09-14")));
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        Some("mount-1".to_string()),
-        Some("focuser-1".to_string()),
-        None,
-        None,
-    );
+    executor.set_devices(skotiq_sequencer::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        focuser_id: Some("focuser-1".to_string()),
+        ..Default::default()
+    });
     executor
         .handle()
         .update_run_config(|config| {

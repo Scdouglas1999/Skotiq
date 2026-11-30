@@ -474,13 +474,11 @@ async fn a_run_that_never_reaches_part_of_its_tree_does_not_report_completed() {
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
-    executor.set_devices(
-        Some("camera-1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("camera-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.set_save_path(Some(dir.clone()));
     executor
         .load_sequence(nested_leaf_chain_sequence())
@@ -848,7 +846,10 @@ async fn start_accepts_a_capture_sequence_with_a_writable_save_path() {
     executor.set_save_path(Some(dir.clone()));
     // A camera is now equally mandatory for a capture run; assign one so
     // this test still isolates the SAVE-PATH gate.
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
 
     let result = executor.start().await;
     executor.stop().await.ok();
@@ -912,13 +913,10 @@ async fn start_accepts_a_capture_sequence_once_a_camera_is_assigned() {
         .load_sequence(single_exposure_sequence(None))
         .expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some("ascom:ASCOM.ASICamera2.Camera".to_string()),
-        None,
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("ascom:ASCOM.ASICamera2.Camera".to_string()),
+        ..Default::default()
+    });
 
     let result = executor.start().await;
     executor.stop().await.ok();
@@ -1110,7 +1108,10 @@ async fn start_refuses_an_exposure_that_requests_a_filter_with_no_filter_wheel()
     // A camera IS assigned — this isolates the wheel, and is the live-rig
     // case: "an exposure on filter position 0, wheel not visible to the
     // executor" started and failed mid-run.
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
 
     let error = executor
         .start()
@@ -1154,7 +1155,10 @@ async fn start_refuses_a_smart_exposure_whose_plan_names_no_filter() {
         ))
         .expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
 
     let error = executor
         .start()
@@ -1185,13 +1189,11 @@ async fn start_refuses_autofocus_pinned_to_a_filter_with_no_filter_wheel() {
         ))
         .expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        None,
-        Some("focuser-1".to_string()),
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        focuser_id: Some("focuser-1".to_string()),
+        ..Default::default()
+    });
 
     let error = executor
         .start()
@@ -1222,13 +1224,11 @@ async fn start_allows_autofocus_without_a_filter_when_there_is_no_wheel() {
         ))
         .expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        None,
-        Some("focuser-1".to_string()),
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        focuser_id: Some("focuser-1".to_string()),
+        ..Default::default()
+    });
 
     let result = executor.start().await;
     executor.stop().await.ok();
@@ -1361,13 +1361,14 @@ async fn start_accepts_those_same_sequences_once_the_devices_are_assigned() {
             .load_sequence(single_instruction_sequence(name, node_type))
             .expect("sequence loads");
         executor.set_save_path(Some(dir.clone()));
-        executor.set_devices(
-            Some("cam-1".to_string()),
-            Some("mount-1".to_string()),
-            Some("focuser-1".to_string()),
-            Some("wheel-1".to_string()),
-            Some("rotator-1".to_string()),
-        );
+        executor.set_devices(crate::executor::AssignedDevices {
+            camera_id: Some("cam-1".to_string()),
+            mount_id: Some("mount-1".to_string()),
+            focuser_id: Some("focuser-1".to_string()),
+            filterwheel_id: Some("wheel-1".to_string()),
+            rotator_id: Some("rotator-1".to_string()),
+            ..Default::default()
+        });
 
         let result = executor.start().await;
         executor.stop().await.ok();
@@ -1431,7 +1432,10 @@ async fn start_does_not_demand_a_filter_wheel_for_a_flat_wizard() {
         ))
         .expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
 
     let result = executor.start().await;
     executor.stop().await.ok();
@@ -1891,17 +1895,15 @@ async fn the_handle_reads_the_assigned_devices_while_the_executor_is_taken() {
     let executor = SequenceExecutor::new();
     let handle = executor.handle();
     let executor = Arc::new(RwLock::new(executor));
-    executor.write().await.set_devices(
-        Some("camera-1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
     executor
         .write()
         .await
-        .set_cover_calibrator(Some("panel-1".to_string()));
+        .set_devices(crate::executor::AssignedDevices {
+            camera_id: Some("camera-1".to_string()),
+            mount_id: Some("mount-1".to_string()),
+            cover_calibrator_id: Some("panel-1".to_string()),
+            ..Default::default()
+        });
 
     let _taken = executor.write().await;
     let devices = handle.devices();

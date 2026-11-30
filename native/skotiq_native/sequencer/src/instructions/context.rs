@@ -277,6 +277,21 @@ impl InstructionResult {
     }
 }
 
+/// The devices the host assigned to the executor's runs, by role: the
+/// canonical `driver:vendor:id` strings device dispatch uses. The executor and
+/// its handle share them, so a reader outside a run (the motion guard's
+/// recovery frame) never waits for the executor.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AssignedDevices {
+    pub camera_id: Option<String>,
+    pub mount_id: Option<String>,
+    pub focuser_id: Option<String>,
+    pub filterwheel_id: Option<String>,
+    pub rotator_id: Option<String>,
+    pub dome_id: Option<String>,
+    pub cover_calibrator_id: Option<String>,
+}
+
 /// The devices a run drives by role, where its frames go, the observing site,
 /// and the focus offset of each filter (steps, positive is outward).
 #[derive(Debug, Clone, Default)]
@@ -299,19 +314,61 @@ pub struct RunRig {
 }
 
 impl RunRig {
+    /// A rig of `devices` and nothing else.
+    pub fn with_devices(devices: AssignedDevices) -> Self {
+        let AssignedDevices {
+            camera_id,
+            mount_id,
+            focuser_id,
+            filterwheel_id,
+            rotator_id,
+            dome_id,
+            cover_calibrator_id,
+        } = devices;
+        Self {
+            camera_id,
+            mount_id,
+            focuser_id,
+            filterwheel_id,
+            rotator_id,
+            dome_id,
+            cover_calibrator_id,
+            ..Self::default()
+        }
+    }
+
+    /// The devices this rig drives, by role.
+    pub fn devices(&self) -> AssignedDevices {
+        AssignedDevices {
+            camera_id: self.camera_id.clone(),
+            mount_id: self.mount_id.clone(),
+            focuser_id: self.focuser_id.clone(),
+            filterwheel_id: self.filterwheel_id.clone(),
+            rotator_id: self.rotator_id.clone(),
+            dome_id: self.dome_id.clone(),
+            cover_calibrator_id: self.cover_calibrator_id.clone(),
+        }
+    }
+
     pub fn connected_device_ids(&self) -> Vec<String> {
+        self.devices().ids()
+    }
+}
+
+impl AssignedDevices {
+    /// The ids of every assigned role.
+    pub fn ids(self) -> Vec<String> {
         [
-            self.camera_id.as_ref(),
-            self.mount_id.as_ref(),
-            self.focuser_id.as_ref(),
-            self.filterwheel_id.as_ref(),
-            self.rotator_id.as_ref(),
-            self.dome_id.as_ref(),
-            self.cover_calibrator_id.as_ref(),
+            self.camera_id,
+            self.mount_id,
+            self.focuser_id,
+            self.filterwheel_id,
+            self.rotator_id,
+            self.dome_id,
+            self.cover_calibrator_id,
         ]
         .into_iter()
         .flatten()
-        .cloned()
         .collect()
     }
 }

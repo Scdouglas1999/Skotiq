@@ -949,7 +949,10 @@ async fn a_hung_device_poll_is_reported_as_a_failure_instead_of_parking_the_moni
     executor.set_device_ops(Arc::new(
         ReacquireGuiderOps::new(false, false).with_hanging_tracking_poll(),
     ));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.load_sequence(sequence).expect("sequence loads");
     executor.start().await.expect("run starts");
 
@@ -1585,13 +1588,11 @@ async fn a_trigger_fired_autofocus_names_itself_on_the_wire() {
     executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
     // The autofocus arm only runs for a rig that has both devices; without
     // them the trigger takes the skip branch and there is no interlude at all.
-    executor.set_devices(
-        Some("sim_camera_1".to_string()),
-        None,
-        Some("sim_focuser_1".to_string()),
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("sim_camera_1".to_string()),
+        focuser_id: Some("sim_focuser_1".to_string()),
+        ..Default::default()
+    });
     {
         let mut manager = executor.shared.trigger_manager.write().await;
         // Leave exactly one trigger armed so nothing else steers the run, and
@@ -1694,7 +1695,10 @@ async fn weather_turning_unsafe_during_a_pause_still_fires_the_weather_trigger()
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ReacquireGuiderOps::new(false, false)));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     executor.load_sequence(sequence).expect("sequence loads");
     executor.start().await.expect("run starts");
@@ -1765,7 +1769,10 @@ async fn a_trigger_dropped_under_a_pause_fires_on_the_first_tick_after_resume() 
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ReacquireGuiderOps::new(false, false)));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.shared.trigger_manager.write().await.add_trigger(
         crate::triggers::Trigger::new(
             "held_transparency",
@@ -1923,7 +1930,10 @@ async fn a_guider_already_guiding_at_start_does_not_arm_the_guiding_triggers() {
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ops));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     executor
         .load_sequence(guided_delay_sequence(false))
@@ -1963,7 +1973,10 @@ async fn a_stopped_guided_run_does_not_leave_the_next_run_armed() {
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ops));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor
         .load_sequence(guided_delay_sequence(true))
         .expect("run 1 loads");
@@ -2019,7 +2032,10 @@ async fn guiding_this_run_started_arms_star_lost_and_a_later_drop_fires_it() {
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ops));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
@@ -2133,7 +2149,10 @@ async fn a_notify_only_lost_star_logs_the_notice_it_sends() {
 
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(Arc::new(ops));
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     executor
         .load_sequence(guided_delay_sequence(true))
@@ -2208,15 +2227,14 @@ async fn failed_trigger_autofocus(persisted: serde_json::Value) -> FailedTrigger
     let ops = Arc::new(crate::executor::scenario_sim_tests::ScriptedDeviceOps::new());
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
-    executor.set_devices(
-        Some("sim_camera_1".to_string()),
-        Some("mount-1".to_string()),
-        Some("sim_focuser_1".to_string()),
-        None,
-        None,
-    );
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("sim_camera_1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        focuser_id: Some("sim_focuser_1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     let mut config = serde_json::json!({
         "number_of_attempts": 1,
         "steps_out": 1,
@@ -2520,15 +2538,14 @@ async fn run_a_failing_autofocus_node(decision_logging: bool) -> FailedAutofocus
     let ops = Arc::new(crate::executor::scenario_sim_tests::ScriptedDeviceOps::new());
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
-    executor.set_devices(
-        Some("sim_camera_1".to_string()),
-        Some("mount-1".to_string()),
-        Some("sim_focuser_1".to_string()),
-        None,
-        None,
-    );
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("sim_camera_1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        focuser_id: Some("sim_focuser_1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     {
         let mut manager = executor.shared.trigger_manager.write().await;
         for id in [
@@ -3321,13 +3338,11 @@ async fn drift_recenter_syncs(plan: Option<bool>) -> usize {
     ops.solve_dec_offsets_deg.lock().unwrap().push_back(0.1);
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
-    executor.set_devices(
-        Some("sim_camera_1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("sim_camera_1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     {
         let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();
@@ -3401,13 +3416,11 @@ async fn drift_recenter_on_cloud(stop_on_quality_problems: bool) -> FailedRecent
     ops.plate_solve_fails.store(true, Ordering::SeqCst);
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops);
-    executor.set_devices(
-        Some("sim_camera_1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("sim_camera_1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     {
         let mut manager = executor.shared.trigger_manager.write().await;
         let ids: Vec<String> = manager.triggers().iter().map(|t| t.id.clone()).collect();

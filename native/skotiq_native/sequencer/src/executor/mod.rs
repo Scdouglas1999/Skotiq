@@ -99,6 +99,7 @@ pub use start::StartError;
 mod trigger_context;
 mod types;
 
+pub use crate::instructions::AssignedDevices;
 use crate::instructions::RunRig;
 use checkpoint_writer::{CheckpointSources, CheckpointWriter};
 pub use lifecycle::{HoldEnd, RunCommandError, RunStopping, StopOrigin};
@@ -346,21 +347,6 @@ impl ExecutorShared {
     fn clock(&self) -> crate::scheduling::RunClock {
         self.clock.read().clone()
     }
-}
-
-/// The devices the host assigned to the executor's runs, by role: the
-/// canonical `driver:vendor:id` strings device dispatch uses. The executor and
-/// its handle share them, so a reader outside a run (the motion guard's
-/// recovery frame) never waits for the executor.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct AssignedDevices {
-    pub camera_id: Option<String>,
-    pub mount_id: Option<String>,
-    pub focuser_id: Option<String>,
-    pub filterwheel_id: Option<String>,
-    pub rotator_id: Option<String>,
-    pub dome_id: Option<String>,
-    pub cover_calibrator_id: Option<String>,
 }
 
 /// The command channel of the run in progress, `None` between runs. The

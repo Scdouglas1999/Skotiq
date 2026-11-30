@@ -63,39 +63,11 @@ impl SequenceExecutor {
         self.depth_goal_ops = ops;
     }
 
-    /// Wire the five core imaging device ids (camera, mount, focuser,
-    /// filter wheel, rotator) into the executor.
-    ///
-    /// Each id is the canonical `driver:vendor:id` string the bridge
-    /// uses for device dispatch; the executor doesn't parse them
-    /// further (that's the device_ops handler's job).
-    pub fn set_devices(
-        &mut self,
-        camera: Option<String>,
-        mount: Option<String>,
-        focuser: Option<String>,
-        filterwheel: Option<String>,
-        rotator: Option<String>,
-    ) {
-        let mut devices = self.shared.devices.write();
-        devices.camera_id = camera;
-        devices.mount_id = mount;
-        devices.focuser_id = focuser;
-        devices.filterwheel_id = filterwheel;
-        devices.rotator_id = rotator;
-    }
-
-    /// Set the dome device id. Separate from [`Self::set_devices`]
-    /// because dome integration was added after the core five and
-    /// keeping the signatures stable matters more than tidying up.
-    pub fn set_dome(&mut self, dome_id: Option<String>) {
-        self.shared.devices.write().dome_id = dome_id;
-    }
-
-    /// Set the cover-calibrator (flat panel) device id. Separate setter
-    /// for the same reason as [`Self::set_dome`].
-    pub fn set_cover_calibrator(&mut self, cover_calibrator_id: Option<String>) {
-        self.shared.devices.write().cover_calibrator_id = cover_calibrator_id;
+    /// The devices the executor's runs drive, by role: each id is the
+    /// canonical `driver:vendor:id` string device dispatch uses. Replaces
+    /// every role; the next run starts with them.
+    pub fn set_devices(&mut self, devices: super::AssignedDevices) {
+        *self.shared.devices.write() = devices;
     }
 
     /// Set the base save path for captured images. The exposure

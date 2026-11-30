@@ -222,13 +222,11 @@ async fn run_center(keep: &[&str]) -> CenterRun {
     let ops = Arc::new(CenterContentionOps::new());
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     {
         // Only the triggers under test, so nothing else steers the run.
         let mut manager = executor.shared.trigger_manager.write().await;

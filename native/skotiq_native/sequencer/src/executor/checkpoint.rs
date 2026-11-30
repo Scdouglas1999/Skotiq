@@ -93,13 +93,8 @@ impl SequenceExecutor {
         if let Some(ref cp) = checkpoint {
             self.current_checkpoint = Some(cp.clone());
 
-            self.set_devices(
-                cp.camera_id.clone(),
-                cp.mount_id.clone(),
-                cp.focuser_id.clone(),
-                cp.filterwheel_id.clone(),
-                cp.rotator_id.clone(),
-            );
+            let devices = cp.resumed_devices(self.devices());
+            self.set_devices(devices);
 
             self.handle()
                 .update_run_config(|config| {
@@ -163,13 +158,8 @@ impl SequenceExecutor {
                 execution_order: self.build_execution_order(sequence),
                 sequence: sequence.clone(),
                 rig: RunRig {
-                    camera_id: devices.camera_id,
-                    mount_id: devices.mount_id,
-                    focuser_id: devices.focuser_id,
-                    filterwheel_id: devices.filterwheel_id,
-                    rotator_id: devices.rotator_id,
                     save_path: self.save_path.clone(),
-                    ..RunRig::default()
+                    ..RunRig::with_devices(devices)
                 },
                 settings: self.shared.settings.clone(),
                 trigger_manager: self.shared.trigger_manager.clone(),

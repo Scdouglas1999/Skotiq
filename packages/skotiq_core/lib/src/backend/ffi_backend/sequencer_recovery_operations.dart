@@ -125,11 +125,13 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
     await _native(
       'sequencerSetDevices',
       () => bridge.apiSequencerSetDevices(
-        cameraId: cameraId,
-        mountId: mountId,
-        focuserId: focuserId,
-        filterwheelId: filterwheelId,
-        rotatorId: rotatorId,
+        devices: bridge.AssignedDevices(
+          cameraId: cameraId,
+          mountId: mountId,
+          focuserId: focuserId,
+          filterwheelId: filterwheelId,
+          rotatorId: rotatorId,
+        ),
         filterNames: filterNames,
       ),
     );

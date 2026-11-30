@@ -86,7 +86,10 @@ async fn resume_with_choice(checkpoint_secs: f64, choice: Option<HashMap<String,
         .await
         .expect("resume prepares");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
     if let Some(per_filter) = choice {
         executor.update_pending_integration_carry_over(HashMap::from([(
             "target".to_string(),
