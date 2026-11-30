@@ -279,6 +279,31 @@ async fn stop_guiding_without_a_guider_is_a_no_op() {
     assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
 }
 
+/// Stop Guiding ends the run's guiding the same way whether or not a guider
+/// is connected: no star counts as lost afterwards.
+#[tokio::test(start_paused = true)]
+async fn stop_guiding_without_a_guider_ends_the_runs_guiding() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guider_absent());
+    let mut ec = crate::node::context::ExecutionContext::new_for_test("stop".to_string());
+    ec.run.device_ops = ops;
+    let mut state = crate::triggers::TriggerState::new();
+    state.set_guiding_enabled(true);
+    state.set_guide_star_lost(true);
+    state.guiding.set_resume_pending(true);
+    state.guiding.set_unguided(true);
+    let trigger_state = Arc::new(tokio::sync::RwLock::new(state));
+    ec.run.trigger_state = Some(trigger_state.clone());
+    let ctx = ec.to_instruction_context("stop").await;
+
+    let result = execute_stop_guiding(&ctx, None).await;
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    let state = trigger_state.read().await;
+    assert!(!state.guiding.is_enabled());
+    assert!(!state.guiding.star_lost(), "a star still counted as lost");
+    assert!(!state.guiding.resume_pending());
+    assert!(!state.guiding.is_unguided());
+}
+
 /// A guider that will not stop is told to the operator and the steps after
 /// Stop Guiding still run.
 #[tokio::test(start_paused = true)]

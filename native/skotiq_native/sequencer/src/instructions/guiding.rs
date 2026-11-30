@@ -961,11 +961,8 @@ pub async fn execute_stop_guiding(
             InstructionResult::success_with_message("Guiding stopped")
         }
         Err(crate::device_ops::DeviceError::NO_GUIDER) => {
-            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-                let mut tstate = trigger_state_lock.write().await;
-                tstate.set_guiding_enabled(false);
-                tstate.guiding.set_resume_pending(false);
-                tstate.guiding.set_unguided(false);
+            if let Some(trigger_state) = &ctx.run.trigger_state {
+                trigger_state.write().await.guiding.guiding_ended();
             }
             InstructionResult::success_with_message("No guider is connected; nothing to stop")
         }
