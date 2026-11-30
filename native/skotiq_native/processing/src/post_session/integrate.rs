@@ -10,12 +10,13 @@ use crate::post_session::cancel::{check_stage, RUNS};
 use crate::post_session::helpers::{
     build_integration_config, build_master_header, build_normalization_config,
     build_registration_config, build_weight_formula, choose_reference, collect_master_provenance,
-    exposures_per_light, header_string, pedestal_free_quality,
+    exposures_per_light, header_string, is_auto_reference, reference_score, ReferenceCandidate,
 };
-use crate::post_session::light_calibration::{sixteen_bit_copy, LightCalibration};
+use crate::post_session::light_calibration::{CalibratedLight, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::multi_night::{
-    integrate_spool, spool_dir_for, NormalizationReference, OnGrid, DEFAULT_MEMORY_BUDGET,
+    integrate_spool, place, spool_dir_for, Grid, NormalizationReference, OnGrid, Weighting,
+    DEFAULT_MEMORY_BUDGET,
 };
 use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
@@ -25,34 +26,43 @@ use crate::post_session::telemetry::{
 use skotiq_imaging::frame_weighting::{
     weight_frames, CullPolicy, FrameQuality, FrameQualityConfig,
 };
-use skotiq_imaging::registration::{solve_registration_against, ReferenceStars, TransformModel};
+use skotiq_imaging::registration::{ReferenceStars, TransformModel};
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
 use std::path::Path;
 
-/// A light frame loaded, calibrated, and ready to register: kept around so the
-/// reference can be picked after every sub's quality is known.
-pub(crate) struct LoadedLight {
-    pub(crate) path: String,
-    /// The calibrated `F32` frame, zero-based.
-    pub(crate) image: ImageData,
+/// What the measuring pass keeps of a light: everything but its pixels, which
+/// are read again when it is placed on the grid.
+struct MeasuredLight {
+    path: String,
+    exposure_sec: f64,
+    /// The sub's own FITS keywords, from which the master inherits
+    /// FILTER/OBJECT/INSTRUME/DATE-OBS.
+    header: FitsHeader,
     /// The output pedestal in ADU: the calibration's, or the one an already
-    /// calibrated sub states. It lifts [`LoadedLight::detection`] only.
-    pub(crate) pedestal: f32,
-    pub(crate) exposure_sec: f64,
-    /// The sub's own FITS keywords, kept from the single read so the master can
-    /// inherit FILTER/OBJECT/INSTRUME/DATE-OBS without re-opening every file.
-    pub(crate) header: FitsHeader,
+    /// calibrated sub states.
+    pedestal: f32,
 }
 
-impl LoadedLight {
-    /// The 16-bit copy, lifted by the pedestal, that star detection and the
-    /// quality measurement read.
-    pub(crate) fn detection(&self) -> ImageData {
-        sixteen_bit_copy(&self.image, self.pedestal)
-    }
+/// One sub after registration, without its pixels (those are in the spool).
+struct Registered {
+    path: String,
+    rms_residual_px: Option<f64>,
+    exposure_sec: f64,
+    /// Measured on the sub as placed on the grid.
+    quality: Option<FrameQuality>,
+    accepted: bool,
+    reason: Option<String>,
+    /// Source→reference transform (identity for the reference); `None` only
+    /// when registration failed. Dart drizzles each sub's own pixels with it.
+    transform: Option<TransformModel>,
 }
 
+/// The single night is one group of the master builder's stages, run in three
+/// passes so that every sub is measured before the reference is chosen and
+/// weighted as a batch before it is normalized: calibrate and measure, then
+/// place on the reference's grid into the spool, then normalize in the spool,
+/// then the banded integration.
 pub(crate) fn run_integration(
     args: IntegrateSessionArgs,
 ) -> Result<IntegrateSessionResult, String> {
@@ -71,6 +81,14 @@ pub(crate) fn run_integration(
     let run_id = args.run_id.clone();
 
     let masters = LightCalibration::for_lights(&args.calibration)?;
+    let calibrate = |path: &str, exposure: f64| -> Result<(CalibratedLight, FitsHeader), String> {
+        let read =
+            read_image(Path::new(path)).map_err(|e| format!("failed to read '{path}': {e}"))?;
+        let calibrated = masters
+            .apply(&read.image, &read.header, Some(exposure))
+            .map_err(|e| format!("'{path}': {e}"))?;
+        Ok((calibrated, read.header))
+    };
 
     // What the masters above actually are, measured against the group's anchor
     // sub — the same first-sub anchor the Dart matcher selects on.
@@ -93,6 +111,9 @@ pub(crate) fn run_integration(
         }),
     );
 
+    let reg_cfg = build_registration_config(&args.settings.align)?;
+    let q_cfg = FrameQualityConfig::default();
+    let auto_reference = is_auto_reference(&args.reference);
     let total_lights = args.light_paths.len() as u32;
     emit_integration_progress(
         "calibrating",
@@ -100,26 +121,29 @@ pub(crate) fn run_integration(
         Some(0),
         Some(total_lights),
     );
-    let mut loaded: Vec<LoadedLight> = Vec::with_capacity(args.light_paths.len());
+    let mut measured: Vec<MeasuredLight> = Vec::with_capacity(args.light_paths.len());
+    let mut candidates: Vec<ReferenceCandidate> = Vec::with_capacity(args.light_paths.len());
     let mut dark_scales: Vec<f64> = Vec::new();
     for (i, path) in args.light_paths.iter().enumerate() {
         check_stage(&cancel, "calibrating", Some(i as u32), Some(total_lights))?;
-        let read =
-            read_image(Path::new(path)).map_err(|e| format!("failed to read '{path}': {e}"))?;
-        let source_header = read.header;
-        let calibrated = masters
-            .apply(&read.image, &source_header, Some(exposures[i]))
-            .map_err(|e| format!("'{path}': {e}"))?;
+        let (calibrated, header) = calibrate(path, exposures[i])?;
         let k = calibrated.dark_scale;
         if (k - 1.0).abs() > 1e-9 && !dark_scales.iter().any(|s| (s - k).abs() < 1e-9) {
             dark_scales.push(k);
         }
-        loaded.push(LoadedLight {
+        candidates.push(ReferenceCandidate {
             path: path.clone(),
-            image: calibrated.image,
-            pedestal: calibrated.pedestal,
+            score: if auto_reference {
+                reference_score(&calibrated.sixteen_bit, &q_cfg)
+            } else {
+                f64::NEG_INFINITY
+            },
+        });
+        measured.push(MeasuredLight {
+            path: path.clone(),
             exposure_sec: exposures[i],
-            header: source_header,
+            header,
+            pedestal: calibrated.pedestal,
         });
         // Calibrate phase spans 0.0..0.20 across all lights.
         let done = (i + 1) as u32;
@@ -134,25 +158,29 @@ pub(crate) fn run_integration(
             PassKind::Calibrated,
             serde_json::json!({
                 "index": done,
-                "dateObs": header_string(&loaded[i].header, "DATE-OBS"),
+                "dateObs": header_string(&measured[i].header, "DATE-OBS"),
             }),
         );
     }
 
     // Reference choice consults the star detector the registration uses.
     check_stage(&cancel, "reference", None, None)?;
-    let reg_cfg = build_registration_config(&args.settings.align)?;
-    let q_cfg = FrameQualityConfig::default();
     emit_pass_telemetry(&run_id, PassKind::ReferenceChoosing, serde_json::json!({}));
     let reference_started = std::time::Instant::now();
-    let ref_index = choose_reference(&args.reference, &loaded, &q_cfg, &reg_cfg)?;
-    let reference = loaded[ref_index].detection();
+    let ref_index = choose_reference(
+        &args.reference,
+        &candidates,
+        |i| calibrate(&measured[i].path, measured[i].exposure_sec).map(|(c, _)| c.sixteen_bit),
+        &reg_cfg,
+    )?;
+    let reference = calibrate(&measured[ref_index].path, measured[ref_index].exposure_sec)?
+        .0
+        .sixteen_bit;
     let reference_stars = ReferenceStars::detect(&reference, &reg_cfg)
-        .map_err(|e| format!("reference '{}': {e}", loaded[ref_index].path))?;
+        .map_err(|e| format!("reference '{}': {e}", measured[ref_index].path))?;
     let width = reference.width;
     let height = reference.height;
     let channels = reference.channels;
-    let locations = (width as usize) * (height as usize);
     let chan = channels as usize;
     let mut preview = RunningPreview::new(&args.telemetry, width as usize, height as usize);
     emit_pass_telemetry(
@@ -164,23 +192,7 @@ pub(crate) fn run_integration(
             "path": preview.write_reference(&reference),
         }),
     );
-
-    struct Registered {
-        path: String,
-        // The sub on the reference grid, NaN where it does not cover it.
-        on_grid: OnGrid,
-        rms_residual_px: Option<f64>,
-        exposure_sec: f64,
-        // Quality measured on the *aligned* luminance plane.
-        quality: Option<FrameQuality>,
-        accepted: bool,
-        reason: Option<String>,
-        // Source→reference homogeneous transform fitted during registration
-        // (identity for the reference). `None` only when registration failed.
-        // Surfaced to Dart so the drizzle flow can deposit each sub's raw,
-        // un-resampled pixels onto the finer output grid using this transform.
-        transform: Option<TransformModel>,
-    }
+    drop(reference);
 
     // One `registered` report per sub, from the record just pushed.
     let emit_registered = |run_id: &str,
@@ -215,21 +227,29 @@ pub(crate) fn run_integration(
         );
     };
 
+    // Registered subs wait in the spool, in registration order, for the batch
+    // weighting and normalization.
+    let mut spool = FrameSpool::new(
+        width as usize,
+        height as usize,
+        chan,
+        measured.len(),
+        DEFAULT_MEMORY_BUDGET,
+        &spool_dir_for(None, &args.output.master_fits_path),
+    )?;
     emit_integration_progress(
         "registering",
         FRACTION_REGISTER,
         Some(0),
         Some(total_lights),
     );
-    let mut registered: Vec<Registered> = Vec::with_capacity(loaded.len());
-    for (i, light) in loaded.iter_mut().enumerate() {
+    let mut registered: Vec<Registered> = Vec::with_capacity(measured.len());
+    for (i, light) in measured.iter().enumerate() {
         // Registering one full-sensor frame is the pipeline's longest
         // uninterruptible step, so the flag is read before each one rather than
         // only at the phase boundary.
         check_stage(&cancel, "registering", Some(i as u32), Some(total_lights))?;
-        // Register phase spans 0.20..0.60; emit per frame (cheap), never per
-        // pixel. Emitted at the top so both the reference (`continue`) and the
-        // matched branches report uniform per-frame progress.
+        // Register phase spans 0.20..0.60.
         let done = (i + 1) as u32;
         let frac = if total_lights > 0 {
             FRACTION_REGISTER
@@ -239,71 +259,44 @@ pub(crate) fn run_integration(
         };
         emit_integration_progress("registering", frac, Some(done), Some(total_lights));
         let registering_started = std::time::Instant::now();
+        let (calibrated, _) = calibrate(&light.path, light.exposure_sec)?;
+        let grid = Grid {
+            stars: &reference_stars,
+            size: (width, height, channels),
+            registration: &reg_cfg,
+            defined_by: (i == ref_index).then_some(light.path.as_str()),
+            same_size_only: false,
+            min_overlap: 0.0,
+            max_eccentricity: None,
+        };
         let mut matched: Option<usize> = None;
         let mut inliers: Option<usize> = None;
-
-        let pedestal = f64::from(light.pedestal);
-        // Only the record of the sub is read past this point; its pixels live
-        // on in `registered`.
-        let image = std::mem::take(&mut light.image);
-        if i == ref_index {
-            registered.push(Registered {
-                path: light.path.clone(),
-                on_grid: OnGrid {
-                    pixels: image.samples_f64(),
-                    covered: vec![true; locations],
-                },
-                rms_residual_px: Some(0.0),
-                exposure_sec: light.exposure_sec,
-                quality: pedestal_free_quality(&reference, pedestal, &q_cfg),
-                accepted: true,
-                reason: None,
-                transform: Some(TransformModel::identity()),
-            });
-            emit_registered(
-                &run_id,
-                i,
-                registered.last(),
-                None,
-                None,
-                registering_started,
-            );
-            continue;
-        }
-
-        let detection = sixteen_bit_copy(&image, light.pedestal);
-        match solve_registration_against(&reference_stars, &detection, &reg_cfg) {
-            Ok((transform, stats)) => {
-                matched = Some(stats.correspondence_count);
-                inliers = Some(stats.inlier_count);
-                let on_grid =
-                    OnGrid::new(&image, (width, height), &transform, reg_cfg.interpolator);
-                let quality = pedestal_free_quality(
-                    &on_grid.detection(width, height, channels, light.pedestal),
-                    pedestal,
-                    &q_cfg,
-                );
+        match place(&light.path, &calibrated, &grid, &Weighting::None) {
+            Ok(placed) => {
+                if let Some(stats) = &placed.registration {
+                    matched = Some(stats.correspondence_count);
+                    inliers = Some(stats.inlier_count);
+                }
+                if placed.quality.is_some() {
+                    let samples: Vec<f32> =
+                        placed.on_grid.pixels.iter().map(|&v| v as f32).collect();
+                    spool.push(&samples)?;
+                }
                 registered.push(Registered {
                     path: light.path.clone(),
-                    on_grid,
-                    rms_residual_px: Some(stats.rms_residual_px),
+                    rms_residual_px: Some(placed.rms_px()),
                     exposure_sec: light.exposure_sec,
-                    quality,
+                    quality: placed.quality,
                     accepted: true,
                     reason: None,
-                    transform: Some(transform),
+                    transform: Some(placed.transform),
                 });
             }
-            Err(e) => {
+            Err((_, e)) => {
                 // A sub that cannot be registered is dropped (not fatal): the
-                // rest of the night still integrates. Recorded honestly so the
-                // UI can show why.
+                // rest of the night still integrates, and the record says why.
                 registered.push(Registered {
                     path: light.path.clone(),
-                    on_grid: OnGrid {
-                        pixels: Vec::new(),
-                        covered: Vec::new(),
-                    },
                     rms_residual_px: None,
                     exposure_sec: light.exposure_sec,
                     quality: None,
@@ -364,15 +357,23 @@ pub(crate) fn run_integration(
         return Err("reference frame was dropped during registration".to_string());
     }
 
-    // Normalize each accepted sub to the reference, per channel, and hand it
-    // to the banded batch integration the multi-night build runs. The subs are
-    // already in memory for the reference choice, so the spool stays there.
+    // Normalize each spooled sub to the reference, per channel, in place.
     let sub_count = accepted_idx.len();
     let int_cfg = build_integration_config(&args.settings.integration, sub_count)?;
+    let spooled = |spool: &FrameSpool, pos: usize| -> Result<OnGrid, String> {
+        let mut pixels = Vec::new();
+        spool.read_rows(pos, 0, height as usize, &mut pixels)?;
+        let covered = pixels.chunks(chan).map(|p| p[0].is_finite()).collect();
+        Ok(OnGrid { pixels, covered })
+    };
+    let ref_pos = accepted_idx
+        .iter()
+        .position(|&i| i == ref_index)
+        .expect("the reference was accepted");
     let normalization = if args.settings.normalization.enabled {
         Some(NormalizationReference::new(
             build_normalization_config(&args.settings.normalization)?,
-            &registered[ref_index].on_grid,
+            &spooled(&spool, ref_pos)?,
             width,
             height,
             channels,
@@ -380,14 +381,6 @@ pub(crate) fn run_integration(
     } else {
         None
     };
-    let mut spool = FrameSpool::new(
-        width as usize,
-        height as usize,
-        chan,
-        sub_count,
-        usize::MAX,
-        &spool_dir_for(None, &args.output.master_fits_path),
-    )?;
     let norm_total = sub_count as u32;
     emit_integration_progress("normalizing", FRACTION_NORMALIZE, Some(0), Some(norm_total));
     for (pos, &i) in accepted_idx.iter().enumerate() {
@@ -398,32 +391,29 @@ pub(crate) fn run_integration(
         let frac = FRACTION_NORMALIZE
             + (FRACTION_INTEGRATE - FRACTION_NORMALIZE) * (done as f32 / norm_total as f32);
         emit_integration_progress("normalizing", frac, Some(done), Some(norm_total));
+        if normalization.is_none() && !preview.enabled() {
+            continue;
+        }
+        let mut on_grid = spooled(&spool, pos)?;
         if let Some(normalization) = &normalization {
             if i != ref_index {
-                normalization
-                    .normalize(&mut registered[i].on_grid)
-                    .map_err(|e| {
-                        format!("normalization of '{}' failed: {e}", registered[i].path)
-                    })?;
+                normalization.normalize(&mut on_grid).map_err(|e| {
+                    format!("normalization of '{}' failed: {e}", registered[i].path)
+                })?;
+                let samples: Vec<f32> = on_grid.pixels.iter().map(|&v| v as f32).collect();
+                spool.replace(pos, &samples)?;
             }
         }
-        if normalization.is_some() || preview.enabled() {
-            report_normalized(
-                &run_id,
-                &mut preview,
-                i,
-                &registered[i].on_grid.pixels,
-                width,
-                height,
-                chan,
-                done == norm_total,
-            );
-        }
-        let samples: Vec<f32> = std::mem::take(&mut registered[i].on_grid.pixels)
-            .into_iter()
-            .map(|v| v as f32)
-            .collect();
-        spool.push(&samples)?;
+        report_normalized(
+            &run_id,
+            &mut preview,
+            i,
+            &on_grid.pixels,
+            width,
+            height,
+            chan,
+            done == norm_total,
+        );
     }
 
     check_stage(&cancel, "integrating", None, None)?;
@@ -487,17 +477,17 @@ pub(crate) fn run_integration(
     // The master takes its WCS and optics cards from the registration
     // reference as written on disk; a reference with no WCS leaves the master
     // without one, and the mosaic stitch leaves such a panel out.
-    let reference = fits_header_of(&loaded[ref_index].path);
+    let reference = fits_header_of(&measured[ref_index].path);
     // Provenance comes from the ACCEPTED subs only: a frame that was rejected
     // contributed no signal and must not name the master's filter or pull
     // DATE-OBS earlier than the data actually integrated.
     let accepted_headers: Vec<_> = accepted_idx
         .iter()
-        .map(|&i| loaded[i].header.clone())
+        .map(|&i| measured[i].header.clone())
         .collect();
     let accepted_exposures: Vec<f64> = accepted_idx
         .iter()
-        .map(|&i| loaded[i].exposure_sec)
+        .map(|&i| measured[i].exposure_sec)
         .collect();
     let provenance = collect_master_provenance(&accepted_headers, &accepted_exposures);
     let mut header = build_master_header(
@@ -511,7 +501,7 @@ pub(crate) fn run_integration(
     for k in &dark_scales {
         header.add_history(&format!("Dark scaled by the exposure ratio {k:.4}"));
     }
-    if accepted_idx.iter().any(|&i| loaded[i].pedestal != 0.0) {
+    if accepted_idx.iter().any(|&i| measured[i].pedestal != 0.0) {
         header.add_history(skotiq_imaging::calibration::PEDESTAL_REMOVED_HISTORY);
     }
     write_fits(master_path, &master, &header)

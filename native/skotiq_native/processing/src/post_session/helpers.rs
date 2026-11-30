@@ -2,7 +2,6 @@ use crate::post_session::args::{
     AlignArgs, DetectionArgs, IntegrationArgs, NormalizationArgs, WeightingArgs,
 };
 use crate::post_session::calibration_report::{calibration_history_lines, CalibrationReport};
-use crate::post_session::integrate::LoadedLight;
 use crate::post_session::master_cards::celestial_wcs;
 use skotiq_imaging::frame_weighting::{
     analyze_frame_quality, FrameQuality, FrameQualityConfig, WeightFormula,
@@ -85,75 +84,82 @@ pub(crate) fn exposures_per_light(
     Ok(exposures_sec.to_vec())
 }
 
-/// Pick the reference frame index: an explicit path among the loaded lights, or
-/// (for `"auto"`/empty) the highest-quality sub by an SNR·sharpness·roundness
-/// composite measured on the *un-aligned* light.
-///
-/// The quality composite alone is not sufficient. Every other sub is registered
-/// AGAINST this frame, so a candidate the registration star detector cannot see
-/// fails the whole night rather than just itself — and the two measures
-/// disagree in practice: a frame carrying one near-saturated star scores highest
-/// on SNR while yielding zero detected centroids. Candidates are therefore taken
-/// in quality order and the first that is actually registrable wins.
+/// A light the registration reference may be chosen from.
+pub(crate) struct ReferenceCandidate {
+    pub(crate) path: String,
+    /// [`reference_score`] of the light; only an automatic choice reads it.
+    pub(crate) score: f64,
+}
+
+/// How good a registration reference the 16-bit `detection` copy of a light
+/// would be: signal-to-noise times sharpness times roundness. A light that
+/// cannot be measured, or whose product is not a number, scores lowest.
+pub(crate) fn reference_score(detection: &ImageData, q_cfg: &FrameQualityConfig) -> f64 {
+    let score = match aligned_quality(detection, q_cfg) {
+        Some(q) => {
+            let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
+            let sharp = if q.fwhm > 0.0 { 1.0 / q.fwhm } else { 0.0 };
+            q.snr.max(0.0) * sharp * round
+        }
+        None => f64::NEG_INFINITY,
+    };
+    // A starless frame yields fwhm 0 and, on a frame whose noise estimate
+    // collapses to zero, snr ∞, so the product is NaN; `total_cmp` would
+    // rank it above every real score.
+    if score.is_nan() {
+        f64::NEG_INFINITY
+    } else {
+        score
+    }
+}
+
+/// Whether `reference` asks for the automatic choice.
+pub(crate) fn is_auto_reference(reference: &Option<String>) -> bool {
+    reference
+        .as_deref()
+        .map(str::trim)
+        .is_none_or(|r| r.is_empty() || r.eq_ignore_ascii_case("auto"))
+}
+
+/// The registration reference among `candidates`: the light `reference`
+/// names, or, automatically, the best-scoring light with enough stars to
+/// register against. `detection(i)` gives the 16-bit copy of candidate `i`.
 pub(crate) fn choose_reference(
     reference: &Option<String>,
-    loaded: &[LoadedLight],
-    q_cfg: &FrameQualityConfig,
+    candidates: &[ReferenceCandidate],
+    mut detection: impl FnMut(usize) -> Result<ImageData, String>,
     reg_cfg: &RegistrationConfig,
 ) -> Result<usize, String> {
     let min_stars = min_registration_stars(reg_cfg.transform_kind);
 
-    if let Some(r) = reference {
-        let r = r.trim();
-        if !r.is_empty() && !r.eq_ignore_ascii_case("auto") {
-            let idx = loaded
-                .iter()
-                .position(|l| l.path == r)
-                .ok_or_else(|| format!("reference '{r}' is not among the supplied lights"))?;
-            // An explicitly chosen reference is honoured, but not silently: if
-            // it cannot be registered against, say so instead of failing every
-            // other sub one by one with a confusing per-frame reason.
-            let stars = registrable_star_count(&loaded[idx].detection(), reg_cfg);
-            if stars < min_stars {
-                return Err(format!(
-                    "reference '{r}' has only {stars} detectable stars (need >= {min_stars}); \
-                     every other sub would fail to register against it"
-                ));
-            }
-            return Ok(idx);
+    if !is_auto_reference(reference) {
+        let r = reference.as_deref().unwrap_or_default().trim();
+        let idx = candidates
+            .iter()
+            .position(|l| l.path == r)
+            .ok_or_else(|| format!("reference '{r}' is not among the supplied lights"))?;
+        // An explicit reference that cannot be registered against is refused
+        // here rather than failing every other sub one by one.
+        let stars = registrable_star_count(&detection(idx)?, reg_cfg);
+        if stars < min_stars {
+            return Err(format!(
+                "reference '{r}' has only {stars} detectable stars (need >= {min_stars}); \
+                 every other sub would fail to register against it"
+            ));
         }
+        return Ok(idx);
     }
 
-    // Auto: candidates in descending composite quality, first registrable wins.
-    let mut candidates: Vec<(usize, f64)> = loaded
+    let mut ranked: Vec<(usize, f64)> = candidates
         .iter()
         .enumerate()
-        .map(|(i, l)| {
-            let score = match aligned_quality(&l.detection(), q_cfg) {
-                Some(q) => {
-                    let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
-                    let sharp = if q.fwhm > 0.0 { 1.0 / q.fwhm } else { 0.0 };
-                    q.snr.max(0.0) * sharp * round
-                }
-                None => f64::NEG_INFINITY,
-            };
-            // A starless frame yields fwhm 0 and, on a frame whose noise
-            // estimate collapses to zero, snr ∞ — so the product is NaN.
-            // `total_cmp` orders a positive NaN ABOVE +∞, which would hand the
-            // reference to the worst possible candidate; rank it last instead.
-            let score = if score.is_nan() {
-                f64::NEG_INFINITY
-            } else {
-                score
-            };
-            (i, score)
-        })
+        .map(|(i, c)| (i, c.score))
         .collect();
-    candidates.sort_by(|a, b| b.1.total_cmp(&a.1));
+    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
 
     let mut best_star_count = 0usize;
-    for (i, _) in &candidates {
-        let stars = registrable_star_count(&loaded[*i].detection(), reg_cfg);
+    for (i, _) in &ranked {
+        let stars = registrable_star_count(&detection(*i)?, reg_cfg);
         if stars >= min_stars {
             return Ok(*i);
         }
@@ -163,7 +169,7 @@ pub(crate) fn choose_reference(
     Err(format!(
         "could not find a usable reference frame: no sub yielded at least {min_stars} \
          detectable stars (best was {best_star_count} across {} subs)",
-        loaded.len()
+        candidates.len()
     ))
 }
 

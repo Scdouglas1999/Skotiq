@@ -33,7 +33,9 @@ use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use skotiq_imaging::drizzle::{drizzle_frame_rows, DrizzleConfig, DrizzleFrame, DrizzleKernel};
-use skotiq_imaging::frame_weighting::{accumulation_weights, FrameQualityConfig, WeightFormula};
+use skotiq_imaging::frame_weighting::{
+    accumulation_weights, FrameQuality, FrameQualityConfig, WeightFormula,
+};
 use skotiq_imaging::integration::{
     integrate_frames_with_spatial_weights, Combine, IntegrationConfig, IntegrationFrame, Reject,
     RejectBounds, RejectChoice,
@@ -42,7 +44,10 @@ use skotiq_imaging::normalization::{
     apply_normalization, estimate_normalization, CoverageMask, NormalizationCoeffs,
     NormalizationConfig,
 };
-use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
+use skotiq_imaging::registration::{
+    min_registration_stars, Interpolator, ReferenceStars, RegistrationConfig, RegistrationStats,
+    TransformModel,
+};
 use skotiq_imaging::robust_stats::median_and_sigma_upper;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
 use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
@@ -372,7 +377,7 @@ impl ReferenceSignal {
 pub(crate) const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
 
 /// Read a light and apply its night's calibration.
-fn calibrated_light(
+pub(crate) fn calibrated_light(
     path: &str,
     exposure: Option<f64>,
     calibration: &LightCalibration,
@@ -567,11 +572,141 @@ pub(crate) fn build_rejection(token: Option<&str>, frames: usize) -> Result<Reje
 pub(crate) const NOISE_FORMULA: &str = "noiseEvaluation";
 
 /// How each sub is weighted in the build.
-enum Weighting {
+pub(crate) enum Weighting {
     None,
     StarSignal(ReferenceSignal),
     Noise,
     Quality(WeightFormula),
+}
+
+/// The pixel grid every sub of a master is placed on, and the limits a placed
+/// sub must meet.
+pub(crate) struct Grid<'a> {
+    pub(crate) stars: &'a ReferenceStars,
+    pub(crate) size: (u32, u32, u32),
+    pub(crate) registration: &'a RegistrationConfig,
+    /// The sub that defines the grid, placed as it is rather than registered
+    /// onto its own stars. `None` registers every sub.
+    pub(crate) defined_by: Option<&'a str>,
+    /// Skip a sub of another size instead of resampling it onto the grid.
+    pub(crate) same_size_only: bool,
+    pub(crate) min_overlap: f64,
+    pub(crate) max_eccentricity: Option<f64>,
+}
+
+/// A calibrated sub on the grid.
+pub(crate) struct Placement {
+    pub(crate) on_grid: OnGrid,
+    pub(crate) transform: TransformModel,
+    /// `None` for the sub that defines the grid.
+    pub(crate) registration: Option<RegistrationStats>,
+    /// Measured on the sub as placed; `None` when it cannot be measured.
+    pub(crate) quality: Option<FrameQuality>,
+    pub(crate) signal: Option<SignalWeight>,
+    pub(crate) noise: Option<f64>,
+}
+
+impl Placement {
+    pub(crate) fn rms_px(&self) -> f64 {
+        self.registration
+            .as_ref()
+            .map_or(0.0, |r| r.rms_residual_px)
+    }
+}
+
+/// Place one calibrated sub on the grid: register it onto the grid's stars,
+/// resample it, and measure it there. A sub that fails a check is refused
+/// with the stage and the reason.
+pub(crate) fn place(
+    path: &str,
+    calibrated: &CalibratedLight,
+    grid: &Grid<'_>,
+    weighting: &Weighting,
+) -> Result<Placement, (&'static str, String)> {
+    let (gw, gh, gc) = grid.size;
+    let image = &calibrated.image;
+    if grid.same_size_only && (image.width != gw || image.height != gh || image.channels != gc) {
+        return Err((
+            "geometry",
+            format!(
+                "is {}×{}×{}, the grid is {gw}×{gh}×{gc}",
+                image.width, image.height, image.channels
+            ),
+        ));
+    }
+    let (transform, registration) = if grid.defined_by == Some(path) {
+        (TransformModel::identity(), None)
+    } else {
+        let (transform, stats) = skotiq_imaging::registration::solve_registration_against(
+            grid.stars,
+            &calibrated.sixteen_bit,
+            grid.registration,
+        )
+        .map_err(|e| ("registration", e.to_string()))?;
+        (transform, Some(stats))
+    };
+    let signal = match weighting {
+        Weighting::StarSignal(reference) => Some(
+            reference
+                .weigh(&calibrated.sixteen_bit, &transform)
+                .ok_or_else(|| {
+                    (
+                        "quality",
+                        format!(
+                            "fewer than {MIN_SIGNAL_PAIRS} of its stars match the reference's, so its signal cannot be measured"
+                        ),
+                    )
+                })?,
+        ),
+        _ => None,
+    };
+    let noise = match weighting {
+        Weighting::Noise => noise_of(&calibrated.sixteen_bit),
+        _ => None,
+    };
+    let on_grid = if registration.is_none() {
+        OnGrid {
+            pixels: image.samples_f64(),
+            covered: vec![true; (gw as usize) * (gh as usize)],
+        }
+    } else {
+        OnGrid::new(image, (gw, gh), &transform, grid.registration.interpolator)
+    };
+    let overlap = on_grid.overlap();
+    if overlap < grid.min_overlap {
+        return Err((
+            "framing",
+            format!(
+                "{:.1}% field overlap; need at least {:.1}%",
+                overlap * 100.0,
+                grid.min_overlap * 100.0
+            ),
+        ));
+    }
+    let quality = pedestal_free_quality(
+        &on_grid.detection(gw, gh, gc, calibrated.pedestal),
+        f64::from(calibrated.pedestal),
+        &FrameQualityConfig::default(),
+    );
+    if let (Some(limit), Some(q)) = (grid.max_eccentricity, quality) {
+        if q.eccentricity.is_none_or(|e| e > limit) {
+            return Err((
+                "quality",
+                format!(
+                    "star eccentricity {:?} exceeds {limit:.2} or could not be measured",
+                    q.eccentricity
+                ),
+            ));
+        }
+    }
+    Ok(Placement {
+        on_grid,
+        transform,
+        registration,
+        quality,
+        signal,
+        noise,
+    })
 }
 
 /// Why the normalization reference the caller asked for was not used.
@@ -842,7 +977,15 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
         None
     };
 
-    let q_cfg = FrameQualityConfig::default();
+    let grid_placement = Grid {
+        stars: &grid_stars,
+        size: (gw, gh, gc),
+        registration: &reg_cfg,
+        defined_by: None,
+        same_size_only: true,
+        min_overlap: args.min_overlap,
+        max_eccentricity: args.max_eccentricity,
+    };
     let mut accepted: Vec<Accepted> = Vec::new();
     let mut weights = Vec::new();
     let mut skipped = Vec::new();
@@ -898,82 +1041,25 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
             if (calibrated.dark_scale - 1.0).abs() > 1e-9 {
                 summary.dark_scale = Some(calibrated.dark_scale);
             }
-            let image = &calibrated.image;
-            if image.width != gw || image.height != gh || image.channels != gc {
-                skip(
-                    "geometry",
-                    format!(
-                        "is {}×{}×{}, the grid is {gw}×{gh}×{gc}",
-                        image.width, image.height, image.channels
-                    ),
-                );
-                continue;
-            }
-            let (transform, stats) = match skotiq_imaging::registration::solve_registration_against(
-                &grid_stars,
-                &calibrated.sixteen_bit,
-                &reg_cfg,
-            ) {
-                Ok(r) => r,
-                Err(e) => {
-                    skip("registration", e.to_string());
+            let Placement {
+                mut on_grid,
+                transform,
+                registration,
+                quality,
+                signal,
+                noise,
+            } = match place(&light.path, &calibrated, &grid_placement, &weighting) {
+                Ok(placed) => placed,
+                Err((stage, reason)) => {
+                    skip(stage, reason);
                     continue;
                 }
             };
-            let signal = match &weighting {
-                Weighting::StarSignal(reference) => {
-                    match reference.weigh(&calibrated.sixteen_bit, &transform) {
-                        Some(s) => Some(s),
-                        None => {
-                            skip(
-                                "quality",
-                                format!(
-                                    "fewer than {MIN_SIGNAL_PAIRS} of its stars match the reference's, so its signal cannot be measured"
-                                ),
-                            );
-                            continue;
-                        }
-                    }
-                }
-                _ => None,
-            };
-            let noise = match weighting {
-                Weighting::Noise => noise_of(&calibrated.sixteen_bit),
-                _ => None,
-            };
-            let mut on_grid = OnGrid::new(image, (gw, gh), &transform, interp);
-            let overlap = on_grid.overlap();
-            if overlap < args.min_overlap {
-                skip(
-                    "framing",
-                    format!(
-                        "{:.1}% field overlap; need at least {:.1}%",
-                        overlap * 100.0,
-                        args.min_overlap * 100.0
-                    ),
-                );
-                continue;
-            }
-            let Some(quality) = pedestal_free_quality(
-                &on_grid.detection(gw, gh, gc, calibrated.pedestal),
-                f64::from(calibrated.pedestal),
-                &q_cfg,
-            ) else {
+            let stats = registration.expect("every sub of a build is registered");
+            let Some(quality) = quality else {
                 skip("quality", "its quality could not be measured".to_string());
                 continue;
             };
-            if let Some(limit) = args.max_eccentricity {
-                if quality.eccentricity.is_none_or(|e| e > limit) {
-                    skip(
-                        "quality",
-                        format!(
-                            "star eccentricity {:?} exceeds {limit:.2} or could not be measured",
-                            quality.eccentricity
-                        ),
-                    );
-                    continue;
-                }
-            }
             let Normalized {
                 scale,
                 coefficients,
