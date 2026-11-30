@@ -288,6 +288,11 @@ List<Override> seededReviewOverrides({
   return [
     databaseProvider.overrideWithValue(db),
     postSessionSeamProvider.overrideWithValue(FakeReviewSeam()),
+    rejectionResolverProvider.overrideWithValue(
+      (reject, subCount) => reject == RejectAlgorithm.auto
+          ? RejectAlgorithm.generalizedEsd
+          : reject,
+    ),
     sessionReviewControllerProvider(scope).overrideWith(
       (ref) => SeededReviewController(ref, scope, previewPath: previewPath),
     ),

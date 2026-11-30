@@ -172,66 +172,28 @@ enum CombineMode {
   }
 }
 
-/// Pixel rejection algorithm. Mirrors native `integration::Reject` plus the
-/// JSON-contract `"auto"` sentinel (the native side resolves `"auto"` by sub
-/// count: `<8 → percentile`, `8–24 → winsorizedSigma`, `≥25 → linearFit`).
+/// Pixel rejection algorithm, by its native request token. [auto] lets the
+/// engine choose by sub count; `apiResolvedRejection` names its choice.
 enum RejectAlgorithm {
-  /// Let the engine pick by sub count (the smart default).
   auto,
   none,
   sigmaClip,
   winsorizedSigma,
   linearFit,
   percentile,
-  minMax;
+  minMax,
 
-  String get wire {
-    switch (this) {
-      case RejectAlgorithm.auto:
-        return 'auto';
-      case RejectAlgorithm.none:
-        return 'none';
-      case RejectAlgorithm.sigmaClip:
-        return 'sigmaClip';
-      case RejectAlgorithm.winsorizedSigma:
-        return 'winsorizedSigma';
-      case RejectAlgorithm.linearFit:
-        return 'linearFit';
-      case RejectAlgorithm.percentile:
-        return 'percentile';
-      case RejectAlgorithm.minMax:
-        return 'minMax';
-    }
-  }
+  /// The generalized extreme Studentized deviate test, PixInsight's
+  /// recommended rejector for large sets.
+  generalizedEsd;
+
+  String get wire => name;
 
   static RejectAlgorithm fromWire(String value) {
-    switch (value) {
-      case 'auto':
-        return RejectAlgorithm.auto;
-      case 'none':
-        return RejectAlgorithm.none;
-      case 'sigmaClip':
-        return RejectAlgorithm.sigmaClip;
-      case 'winsorizedSigma':
-        return RejectAlgorithm.winsorizedSigma;
-      case 'linearFit':
-        return RejectAlgorithm.linearFit;
-      case 'percentile':
-        return RejectAlgorithm.percentile;
-      case 'minMax':
-        return RejectAlgorithm.minMax;
-      default:
-        throw ArgumentError.value(value, 'value', 'unknown RejectAlgorithm');
+    for (final algorithm in values) {
+      if (algorithm.wire == value) return algorithm;
     }
-  }
-
-  /// The algorithm the native `"auto"` rule would resolve to for [subCount].
-  /// Pure mirror of the documented native rule, exposed so the settings UI can
-  /// show the operator *which* algorithm a given night will actually use.
-  static RejectAlgorithm resolveAuto(int subCount) {
-    if (subCount < 8) return RejectAlgorithm.percentile;
-    if (subCount < 25) return RejectAlgorithm.winsorizedSigma;
-    return RejectAlgorithm.linearFit;
+    throw ArgumentError.value(value, 'value', 'unknown RejectAlgorithm');
   }
 }
 

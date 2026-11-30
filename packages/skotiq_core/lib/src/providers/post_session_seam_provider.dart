@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+
+import '../models/imaging/integration_settings.dart';
 import 'backend_provider.dart';
 import 'linked_host.dart';
 import '../services/post_session_seam.dart';
@@ -19,4 +22,17 @@ final postSessionSeamProvider = Provider<PostSessionSeam>((ref) {
 /// `/api/post-session/*` routes run.
 final postSessionPipelineProvider = Provider<PostSessionPipeline>(
   (ref) => const PostSessionPipeline(),
+);
+
+/// The rejector the engine runs for [subCount] subs when the settings name
+/// [reject].
+typedef RejectionResolver =
+    RejectAlgorithm Function(RejectAlgorithm reject, int subCount);
+
+/// The engine's own rejection rule, so a readout names what will run.
+final rejectionResolverProvider = Provider<RejectionResolver>(
+  (ref) =>
+      (reject, subCount) => RejectAlgorithm.fromWire(
+        bridge.apiResolvedRejection(reject: reject.wire, subCount: subCount),
+      ),
 );

@@ -26,6 +26,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults,
         subCount: 30,
+        resolvedReject: RejectAlgorithm.generalizedEsd,
         onChanged: (_) {},
       ),
     ));
@@ -35,9 +36,9 @@ void main() {
     for (final preset in IntegrationPreset.values) {
       expect(find.text(preset.label), findsOneWidget);
     }
-    // 30 subs resolves the auto rule to linear-fit and shows it in the readout.
+    // The readout names the rejector the engine runs for 30 subs.
     expect(find.textContaining('30 accepted subs'), findsOneWidget);
-    expect(find.textContaining('Linear fit'), findsOneWidget);
+    expect(find.textContaining('Generalized ESD'), findsOneWidget);
   });
 
   testWidgets('tapping a preset reports the materialised settings',
@@ -47,6 +48,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults,
         subCount: 5,
+        resolvedReject: RejectAlgorithm.percentile,
         onChanged: (s) => reported = s,
       ),
     ));
@@ -66,6 +68,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults,
         subCount: 5,
+        resolvedReject: RejectAlgorithm.percentile,
         onChanged: (_) {},
       ),
     ));
@@ -80,6 +83,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults,
         subCount: 12,
+        resolvedReject: RejectAlgorithm.winsorizedSigma,
         onChanged: (_) {},
       ),
     ));
@@ -104,6 +108,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults,
         subCount: 12,
+        resolvedReject: RejectAlgorithm.winsorizedSigma,
         onChanged: (s) => reported = s,
       ),
     ));
@@ -148,6 +153,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.defaults.copyWith(drizzle: true),
         subCount: 12,
+        resolvedReject: RejectAlgorithm.winsorizedSigma,
         onChanged: (_) {},
       ),
     ));
@@ -206,6 +212,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.preset(IntegrationPreset.maximumQuality),
         subCount: 12,
+        resolvedReject: RejectAlgorithm.winsorizedSigma,
         onChanged: (_) {},
       ),
     ));
@@ -220,6 +227,7 @@ void main() {
       child: IntegrationSettingsPanel(
         settings: IntegrationSettings.preset(IntegrationPreset.balanced),
         subCount: 12,
+        resolvedReject: RejectAlgorithm.winsorizedSigma,
         onChanged: (_) {},
       ),
     ));

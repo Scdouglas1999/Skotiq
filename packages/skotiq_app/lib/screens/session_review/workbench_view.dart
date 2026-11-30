@@ -330,6 +330,10 @@ class _RightColumn extends ConsumerWidget {
           child: IntegrationSettingsPanel(
             settings: state.settings,
             subCount: state.acceptedCount,
+            resolvedReject: ref.watch(rejectionResolverProvider)(
+              state.settings.reject,
+              state.acceptedCount,
+            ),
             onChanged: controller.updateSettings,
           ),
         ),

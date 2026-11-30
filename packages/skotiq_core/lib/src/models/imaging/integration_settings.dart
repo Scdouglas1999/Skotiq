@@ -287,8 +287,7 @@ class IntegrationSettings {
   /// and adapts the few knobs that genuinely depend on the data:
   ///
   /// - **Rejection** is left as [RejectAlgorithm.auto] (the native side then
-  ///   resolves it by [subCount]); the resolved algorithm is surfaced via
-  ///   [resolvedReject].
+  ///   resolves it by [subCount]).
   /// - **Percentile thresholds** are substituted when `subCount < 8` so the
   ///   in-(0,1) fractions are used instead of σ.
   /// - **Normalization** switches to [NormalizationMode.local] when
@@ -326,15 +325,6 @@ class IntegrationSettings {
       // linear integration the user imports to start from scratch.
       clearSourcePreset: true,
     );
-  }
-
-  /// The concrete rejection algorithm this configuration will use for a stack of
-  /// [subCount] subs (resolving [RejectAlgorithm.auto] via the native rule).
-  RejectAlgorithm resolvedReject(int subCount) {
-    if (reject == RejectAlgorithm.auto) {
-      return RejectAlgorithm.resolveAuto(subCount);
-    }
-    return reject;
   }
 
   IntegrationSettings copyWith({
