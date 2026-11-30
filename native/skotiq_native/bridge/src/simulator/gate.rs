@@ -255,21 +255,6 @@ pub(crate) async fn read_focuser_status() -> Result<FocuserStatus, DeviceOpError
     Ok(status)
 }
 
-/// Write-side gate for focuser ops.
-///
-/// Kept as part of the symmetric surface even when current callers all
-/// take the singleton's write lock themselves (and therefore use
-/// `not_connected_focuser` instead) — symmetry makes "did the simulator
-/// arm forget the gate?" reviewable at a glance.
-#[allow(dead_code)]
-pub(crate) async fn require_focuser_connected() -> Result<(), DeviceOpError> {
-    faults("focuser.command").await?;
-    if !get_sim_focuser().read().await.status.connected {
-        return Err(not_connected("focuser"));
-    }
-    Ok(())
-}
-
 /// Read-side helper for filter wheel ops.
 pub(crate) async fn read_filterwheel_status() -> Result<FilterWheelStatus, DeviceOpError> {
     faults("filterwheel.status").await?;
