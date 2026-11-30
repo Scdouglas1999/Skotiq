@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/alerts/transient_alert.dart';
+import '../utils/coordinate_parser.dart';
 import '../utils/logging_service.dart';
 
 /// An enabled transient-alert source could not provide a trustworthy result.
@@ -111,81 +112,6 @@ class TransientAlertService {
     if (raw == null) return null;
     final value = double.tryParse(raw.trim());
     return value != null && value.isFinite ? value : null;
-  }
-
-  /// Parses RA string in HMS format (e.g., "18:23:54.67") to hours.
-  double? _parseRaString(String raStr) {
-    try {
-      final parts = raStr.trim().split(':');
-      if (parts.length < 2) {
-        // Try parsing as decimal hours
-        final value = double.tryParse(raStr.trim());
-        return value != null && value.isFinite && value >= 0 && value < 24
-            ? value
-            : null;
-      }
-      if (parts.length > 3) return null;
-
-      final hours = double.parse(parts[0]);
-      final minutes = double.parse(parts[1]);
-      final seconds = parts.length > 2 ? double.parse(parts[2]) : 0.0;
-
-      if (!hours.isFinite ||
-          !minutes.isFinite ||
-          !seconds.isFinite ||
-          hours < 0 ||
-          hours >= 24 ||
-          minutes < 0 ||
-          minutes >= 60 ||
-          seconds < 0 ||
-          seconds >= 60) {
-        return null;
-      }
-
-      return hours + minutes / 60.0 + seconds / 3600.0;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /// Parses Dec string in DMS format (e.g., "+23:45:12.3") to degrees.
-  double? _parseDecString(String decStr) {
-    try {
-      final trimmed = decStr.trim();
-      final isNegative = trimmed.startsWith('-');
-      final cleanStr = trimmed.replaceFirst('+', '').replaceFirst('-', '');
-
-      final parts = cleanStr.split(':');
-      if (parts.length < 2) {
-        // Try parsing as decimal degrees
-        final value = double.tryParse(trimmed);
-        return value != null && value.isFinite && value >= -90 && value <= 90
-            ? value
-            : null;
-      }
-      if (parts.length > 3) return null;
-
-      final degrees = double.parse(parts[0]).abs();
-      final arcminutes = double.parse(parts[1]);
-      final arcseconds = parts.length > 2 ? double.parse(parts[2]) : 0.0;
-
-      if (!degrees.isFinite ||
-          !arcminutes.isFinite ||
-          !arcseconds.isFinite ||
-          degrees > 90 ||
-          arcminutes < 0 ||
-          arcminutes >= 60 ||
-          arcseconds < 0 ||
-          arcseconds >= 60 ||
-          (degrees == 90 && (arcminutes != 0 || arcseconds != 0))) {
-        return null;
-      }
-
-      final result = degrees + arcminutes / 60.0 + arcseconds / 3600.0;
-      return isNegative ? -result : result;
-    } catch (e) {
-      return null;
-    }
   }
 
   /// Calculates alert priority (1-10, 1=highest) based on type and magnitude.
@@ -483,8 +409,12 @@ class TransientAlertService {
   }
 
   TransientAlert? _parseTnsObject(Map<String, dynamic> obj) {
-    final raHours = _parseRaString(obj['ra']?.toString() ?? '');
-    final decDegrees = _parseDecString(obj['dec']?.toString() ?? '');
+    final raHours = CoordinateParser.parseCatalogRa(
+      obj['ra']?.toString() ?? '',
+    );
+    final decDegrees = CoordinateParser.parseCatalogDec(
+      obj['dec']?.toString() ?? '',
+    );
     if (raHours == null || decDegrees == null) return null;
 
     final objectType = obj['object_type'];
