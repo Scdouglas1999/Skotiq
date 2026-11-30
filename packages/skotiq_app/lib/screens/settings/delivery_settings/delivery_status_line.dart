@@ -203,12 +203,14 @@ class DeliveryStatusLine {
           case WatchedFolderState.notProbed:
             return null;
         }
-      case SftpConfig(:final host, :final remoteDir):
-        if (host.trim().isEmpty) {
-          return 'No host set: nothing can be sent.';
-        }
-        if (remoteDir.trim().isEmpty) {
-          return 'No remote directory set. Nothing can be sent.';
+      case final SftpConfig config:
+        switch (config.missingFields().firstOrNull) {
+          case DeliveryConfigKey.host:
+            return 'No host set: nothing can be sent.';
+          case DeliveryConfigKey.user:
+            return 'No user set: nothing can be sent.';
+          case DeliveryConfigKey.remoteDir:
+            return 'No remote directory set. Nothing can be sent.';
         }
         switch (view.secret) {
           case StoredSecretState.absent:
