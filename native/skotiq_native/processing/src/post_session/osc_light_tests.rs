@@ -49,7 +49,7 @@ fn channel(color: BayerColor) -> usize {
 }
 
 fn hot(x: usize, y: usize) -> bool {
-    (x * 7 + y * 13) % 997 == 0
+    (x * 7 + y * 13).is_multiple_of(997)
 }
 
 fn write_u16(path: &Path, samples: &[f64], kind: &str, bayerpat: Option<&str>) {
