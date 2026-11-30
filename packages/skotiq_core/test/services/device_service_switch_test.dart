@@ -519,6 +519,50 @@ void main() {
     );
 
     test(
+      'an unreadable channel value reads the on/off states, never off',
+      () async {
+        const deviceId = TestFixtures.switchId;
+        final notifier = container.read(switchStateProvider.notifier);
+        notifier.setConnecting(deviceId, 'Test');
+        notifier.setConnected();
+        bridge.capabilities = const bridge_api.SwitchCapabilities(
+          switchCount: 2,
+          switches: [
+            bridge_api.SwitchInfo(
+              index: 0,
+              name: 'Mount Power',
+              description: '',
+              isBoolean: true,
+              minValue: 0,
+              maxValue: 1,
+              step: 1,
+              canWrite: true,
+            ),
+            bridge_api.SwitchInfo(
+              index: 1,
+              name: 'Dew Heater',
+              description: '',
+              isBoolean: true,
+              minValue: 0,
+              maxValue: 1,
+              step: 1,
+              canWrite: true,
+            ),
+          ],
+        );
+        bridge.values = {0: 1};
+        bridge.channelCount = 2;
+        bridge.states = [true, true];
+
+        await container.read(deviceServiceProvider).refreshSwitchChannels();
+
+        final state = container.read(switchStateProvider);
+        expect(state.channelStates, [true, true]);
+        expect(bridge.getStateCalls, hasLength(2));
+      },
+    );
+
+    test(
       'falls back to "" label when a per-channel name fetch fails',
       () async {
         // The provider+UI fall-back to "Channel N" labels for empty
