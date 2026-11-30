@@ -2452,29 +2452,57 @@ mod tests {
         assert_eq!(restored, tile);
     }
 
-    /// The stored payload bytes of a folded tile, raw and compressed. Tiles on
-    /// disk are read back by these layouts, so a change here needs a new magic.
+    /// The stored payload layouts: raw is each array in turn, little-endian
+    /// (sums f64, counts u32); compressed deflates the same arrays with each
+    /// array's bytes grouped by position within the element. Tiles on disk
+    /// are read back by these layouts, so a change here needs a new magic.
     #[test]
-    fn tile_payload_bytes_stay_as_stored() {
-        use sha2::{Digest, Sha256};
-        let order = ATLAS_HEALPIX_ORDER;
-        let tid = radec_to_tile(150.0, 5.0, order);
-        let mut tile = SkyTileAccumulator::create(tid, order, 3, AccumulationMode::default());
-        let (frame, wcs) = frame_on_tile(tid, order, 700.0, 3);
-        tile.fold_frame(&frame, &wcs, 1.5, 120.0, Interpolator::Bilinear, "n", "me")
-            .unwrap();
-        let payload = |bytes: &[u8]| {
-            let header_len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
-            format!("{:x}", Sha256::digest(&bytes[12 + header_len..]))
+    fn tile_payload_layout_stays_as_stored() {
+        use std::io::Read;
+        let state = PerPixelAccumulator {
+            sum_w: vec![1.5, -2.25],
+            sum_w2: vec![3.0, 4.0e10],
+            sum_wx: vec![5.0e-3, 6.0],
+            sum_wx2: vec![7.0, 8.125],
+            coverage: vec![9, 0x0102_0304],
+            rejected: vec![11, 12],
         };
-        assert_eq!(
-            payload(&tile.serialize()),
-            "0732bb9203b1f985269663a5c77ae9b59b2c736e3d1f3a3c83c6b43e8bb4e5c6"
-        );
-        assert_eq!(
-            payload(&tile.serialize_compressed()),
-            "0f86d8e22fe53a4f35fecde5990ab2b7de023fc70e5a695ba4909e7cb29ec821"
-        );
+        let f64s = [[1.5f64, -2.25], [3.0, 4.0e10], [5.0e-3, 6.0], [7.0, 8.125]];
+        let u32s = [[9u32, 0x0102_0304], [11, 12]];
+
+        let mut raw = Vec::new();
+        for v in f64s {
+            raw.extend_from_slice(&v[0].to_le_bytes());
+            raw.extend_from_slice(&v[1].to_le_bytes());
+        }
+        for v in u32s {
+            raw.extend_from_slice(&v[0].to_le_bytes());
+            raw.extend_from_slice(&v[1].to_le_bytes());
+        }
+        let mut written = Vec::new();
+        state.write_le(&mut written);
+        assert_eq!(written, raw);
+
+        let mut grouped = Vec::new();
+        for v in f64s {
+            for b in 0..8 {
+                grouped.push(v[0].to_le_bytes()[b]);
+                grouped.push(v[1].to_le_bytes()[b]);
+            }
+        }
+        for v in u32s {
+            for b in 0..4 {
+                grouped.push(v[0].to_le_bytes()[b]);
+                grouped.push(v[1].to_le_bytes()[b]);
+            }
+        }
+        let compressed = compress_payload(&state);
+        let mut inflated = Vec::new();
+        flate2::read::DeflateDecoder::new(compressed.as_slice())
+            .read_to_end(&mut inflated)
+            .unwrap();
+        assert_eq!(inflated, grouped);
+        assert_eq!(decompress_payload(&compressed, 2, raw.len()).unwrap(), raw);
     }
 
     #[test]
