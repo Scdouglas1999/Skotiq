@@ -241,6 +241,8 @@ impl SequenceExecutor {
                 depth_goal_ops: self.depth_goal_ops.clone(),
                 defect_map_apply: self.shared.defect_map_apply.clone(),
                 adaptive_swap_state: self.shared.shared_adaptive_swap_state.clone(),
+                broadcast: self.shared.broadcast.clone(),
+                dither_barrier: self.shared.dither_barrier.clone(),
             },
             device_ops,
             triggers: self.shared.trigger_manager.clone(),

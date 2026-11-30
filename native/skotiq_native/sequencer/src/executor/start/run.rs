@@ -306,6 +306,8 @@ pub(crate) struct ExecutorShared {
     pub depth_goal_ops: Option<crate::depth_goal::SharedDepthGoalOps>,
     pub defect_map_apply: Arc<RwLock<Option<DefectMapApplyState>>>,
     pub adaptive_swap_state: Arc<RwLock<AdaptiveSwapRuntimeState>>,
+    pub broadcast: crate::broadcast::BroadcastSlot,
+    pub dither_barrier: crate::dual_rig::DitherBarrierSlot,
 }
 
 pub(crate) struct Run {
@@ -371,9 +373,10 @@ impl Run {
         shared.conditions.cloud_motion = self.sky.cloud_motion.clone();
         shared.defect_map_apply = self.shared.defect_map_apply.clone();
         shared.device_retry = slots.device_retry.clone();
+        shared.broadcast = self.shared.broadcast.clone();
         // A secondary capture loop armed before this start shares its dither
         // barrier with the run.
-        shared.dither_barrier = crate::dual_rig::active_barrier();
+        shared.dither_barrier = self.shared.dither_barrier.get();
         shared
     }
 
@@ -985,6 +988,8 @@ impl Run {
                 depth_goal_ops: None,
                 defect_map_apply: Arc::default(),
                 adaptive_swap_state: Arc::default(),
+                broadcast: Default::default(),
+                dither_barrier: Default::default(),
             },
             device_ops,
             triggers: Arc::new(RwLock::new(TriggerManager::new())),

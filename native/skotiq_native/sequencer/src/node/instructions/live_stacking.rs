@@ -23,14 +23,12 @@
 //!     `LiveStacking` node above an `Exposure` burst doesn't accidentally
 //!     block the executor for the duration of the burst.
 //!
-//! The session is deactivated automatically when the next sequence
-//! starts (the bridge resets the static slot on `api_sequencer_start`)
-//! and explicitly by `api_broadcast_deactivate` when the user stops the
-//! sequence.
+//! The session lives in the executor's broadcast slot; the bridge clears it
+//! when the user stops the sequence or turns the broadcast off.
 
 pub(crate) mod wire;
 
-use crate::broadcast::{self, BroadcastSession};
+use crate::broadcast::BroadcastSession;
 use crate::instructions::InstructionResult;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::ProgressUpdate;
@@ -48,12 +46,9 @@ pub(crate) async fn execute(
 ) -> InstructionResult {
     let session = BroadcastSession::from_config(node_id, config);
 
-    // Activate the session. The function returns the previous
-    // session (if any) so we can warn the operator about overlap;
-    // two LiveStacking nodes in the same sequence is a configuration
-    // smell rather than an outright error (the second one simply
-    // wins).
-    let previous = broadcast::activate(session.clone());
+    // Two LiveStacking nodes in one plan is a warning, not an error: the
+    // second one wins.
+    let previous = context.run.broadcast.replace(session);
     if let Some(prev) = previous {
         tracing::warn!(
             "LiveStacking '{}' replaced active broadcast session from node '{}'",
@@ -69,8 +64,6 @@ pub(crate) async fn execute(
         );
     }
 
-    // A lifecycle message with `Success`: the instruction itself has
-    // completed; the background broadcast carries on independently.
     let message = match config.mode {
         crate::LiveStackingMode::BroadcastOnly => "Live stack broadcast armed",
         crate::LiveStackingMode::RecordAndBroadcast => {
@@ -88,13 +81,6 @@ pub(crate) async fn execute(
 }
 
 #[cfg(test)]
-// The broadcast service is process-global state; `broadcast::test_lock()`
-// returns a std MutexGuard that each test deliberately holds across its
-// awaits to serialise the whole test body against other broadcast tests.
-// That is exactly what await_holding_lock warns about in production code,
-// but here the hold IS the synchronisation strategy (single-threaded test
-// runtime, no lock-ordering hazard).
-#[allow(clippy::await_holding_lock)]
 mod tests {
     use super::*;
     use crate::NodeType;
@@ -102,10 +88,6 @@ mod tests {
 
     #[tokio::test]
     async fn live_stacking_arms_broadcast_session_and_returns_success() {
-        // Sanity: a default-configured LiveStacking node arms the
-        // broadcast service and returns Success without doing any I/O.
-        let _broadcast_guard = crate::broadcast::test_lock();
-        crate::broadcast::deactivate();
         let mut ctx = ExecutionContext::new_for_test("ls-1".to_string());
         let cfg = LiveStackingConfig {
             mode: LiveStackingMode::BroadcastOnly,
@@ -118,18 +100,13 @@ mod tests {
         let status = crate::node::runtime::run_instruction("ls-1", &node_type, &mut ctx).await;
         assert_eq!(status, NodeStatus::Success);
 
-        let active = crate::broadcast::current().expect("expected active session");
+        let active = ctx.run.broadcast.get().expect("expected active session");
         assert_eq!(active.node_id, "ls-1");
         assert_eq!(active.config.stack_method, StackMethod::Sigma);
-
-        crate::broadcast::deactivate();
     }
 
     #[tokio::test]
     async fn live_stacking_replaces_previous_active_session() {
-        // Two LiveStacking nodes in one sequence: the second wins.
-        let _broadcast_guard = crate::broadcast::test_lock();
-        crate::broadcast::deactivate();
         let mut ctx = ExecutionContext::new_for_test("ls-1".to_string());
 
         let cfg1 = LiveStackingConfig {
@@ -148,9 +125,8 @@ mod tests {
             crate::node::runtime::run_instruction("ls-2", &NodeType::LiveStacking(cfg2), &mut ctx)
                 .await;
 
-        let active = crate::broadcast::current().expect("expected active session");
+        let active = ctx.run.broadcast.get().expect("expected active session");
         assert_eq!(active.node_id, "ls-2");
         assert_eq!(active.config.max_frames_to_stack, 20);
-        crate::broadcast::deactivate();
     }
 }

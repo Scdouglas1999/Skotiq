@@ -190,12 +190,13 @@ pub async fn api_sequencer_stop(origin: Option<String>) -> Result<(), SkotiqErro
         .await
         .map_err(|e| SkotiqError::operation_failed(format!("Failed to stop sequence: {}", e)))?;
 
-    // tear down any active LiveStacking broadcast so a
-    // stopped sequence does not leave a stale `/broadcast` page
-    // advertising itself as live. Same lifecycle the rest of the
-    // sequencer-singleton state (TriggerState, BudgetRegistry, …)
-    // already follows on stop.
-    if skotiq_sequencer::broadcast::deactivate().is_some() {
+    // A stopped sequence does not leave a stale `/broadcast` page
+    // advertising itself as live.
+    if skotiq_sequencer::executor_handle()
+        .broadcast()
+        .take()
+        .is_some()
+    {
         tracing::info!("LiveStacking broadcast deactivated on sequence stop");
     }
 

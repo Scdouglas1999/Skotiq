@@ -32,7 +32,7 @@
 //!     recovery / meridian-flip / safety logic beyond pausing during a dither.
 //!     A mount slew (meridian flip, recenter) is not gated by this barrier in
 //!     v1; the operator is expected to keep secondary exposures short relative
-//!     to flip cadence. (Documented gap — see report.)
+//!     to flip cadence.
 
 use crate::device_ops::SharedDeviceOps;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -309,38 +309,10 @@ impl DitherBarrier {
     }
 }
 
-// Process-wide active-barrier slot.
-//
-// The bridge's secondary-rig manager installs a barrier here when a secondary
-// rig is armed; the executor's `start()` reads it when building the
-// `ExecutionContext` so the primary's dither call sites coordinate with the
-// secondary loop. Mirrors the `crate::broadcast` single-slot pattern: only one
-// secondary rig can be active at a time (one mount, one barrier). `None` =
-// single-rig (the common case) and every dither is a plain pass-through.
-
-fn barrier_slot() -> &'static parking_lot::Mutex<Option<Arc<DitherBarrier>>> {
-    static SLOT: std::sync::OnceLock<parking_lot::Mutex<Option<Arc<DitherBarrier>>>> =
-        std::sync::OnceLock::new();
-    SLOT.get_or_init(|| parking_lot::Mutex::new(None))
-}
-
-/// Install (or replace) the process-wide active dither barrier. Returns the
-/// previously-active barrier, if any.
-pub fn install_active_barrier(barrier: Arc<DitherBarrier>) -> Option<Arc<DitherBarrier>> {
-    let mut g = barrier_slot().lock();
-    g.replace(barrier)
-}
-
-/// Snapshot the currently-active dither barrier, or `None` (single-rig).
-pub fn active_barrier() -> Option<Arc<DitherBarrier>> {
-    barrier_slot().lock().clone()
-}
-
-/// Tear down the active barrier (called when the secondary rig stops or the
-/// sequence ends). Returns the removed barrier, if any.
-pub fn clear_active_barrier() -> Option<Arc<DitherBarrier>> {
-    barrier_slot().lock().take()
-}
+/// Where the executor keeps the dither barrier of the armed secondary rig.
+/// Empty for a single rig, where every dither is a plain pass-through. One
+/// secondary rig at a time: one mount, one barrier.
+pub type DitherBarrierSlot = crate::shared_slot::SharedSlot<Arc<DitherBarrier>>;
 
 /// Configuration for the secondary capture loop.
 #[derive(Debug, Clone)]

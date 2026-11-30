@@ -425,6 +425,8 @@ pub struct RunShared {
     /// Present while a secondary camera piggybacks: every dither waits for
     /// it to finish its exposure (see [`crate::dual_rig::DitherBarrier`]).
     pub dither_barrier: Option<Arc<crate::dual_rig::DitherBarrier>>,
+    /// Where a LiveStacking step arms the run's broadcast.
+    pub broadcast: crate::broadcast::BroadcastSlot,
     /// How often a failed camera exposure or filter-wheel move is retried.
     pub device_retry: super::DeviceRetryHandle,
     /// What a frame from a camera that delivers its own file is saved as.
@@ -555,6 +557,7 @@ impl RunShared {
             last_plate_solve: Arc::default(),
             defect_map_apply: Arc::default(),
             dither_barrier: None,
+            broadcast: crate::broadcast::BroadcastSlot::default(),
             device_retry: super::DeviceRetryHandle::single_attempt(),
             camera_file_saving: crate::CameraFileSaving::default(),
             settings: None,

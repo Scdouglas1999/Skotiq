@@ -47,7 +47,9 @@ impl From<&skotiq_sequencer::broadcast::BroadcastSession> for LiveStackingBroadc
 /// sequence run.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
-    skotiq_sequencer::broadcast::current()
+    skotiq_sequencer::executor_handle()
+        .broadcast()
+        .get()
         .as_ref()
         .map(LiveStackingBroadcastSnapshot::from)
 }
@@ -56,7 +58,7 @@ pub fn api_broadcast_get_active() -> Option<LiveStackingBroadcastSnapshot> {
 /// active.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_broadcast_deactivate() {
-    if let Some(prev) = skotiq_sequencer::broadcast::deactivate() {
+    if let Some(prev) = skotiq_sequencer::executor_handle().broadcast().take() {
         tracing::info!(
             "LiveStacking broadcast force-deactivated (was node '{}')",
             prev.node_id
