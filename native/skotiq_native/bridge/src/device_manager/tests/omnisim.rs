@@ -239,7 +239,7 @@ async fn an_absolute_focuser_moves_to_positions_and_reports_its_properties() {
         caps.temp_comp_available,
         alpaca_get(&base, "focuser", "tempcompavailable").await
     );
-    assert_eq!(caps.position, Some(stopped));
+    assert_eq!(manager.focuser_get_position(&id).await.unwrap(), stopped);
 
     manager.disconnect_device(&id).await.expect("disconnect");
 }
@@ -309,7 +309,10 @@ async fn a_relative_focuser_is_moved_by_steps_and_has_a_counted_position() {
         .await
         .unwrap();
     assert!(!caps.absolute);
-    assert_eq!(caps.position, Some(start + 250));
+    assert_eq!(
+        manager.focuser_get_position(&id).await.unwrap(),
+        start + 250
+    );
 
     manager.disconnect_device(&id).await.expect("disconnect");
     simulate(&base, "focuser", "absolute", "Absolute=true").await;
@@ -355,7 +358,8 @@ async fn a_filter_change_ends_when_the_wheel_is_at_the_slot() {
         started.elapsed()
     );
     assert_eq!(alpaca_get(&base, "filterwheel", "position").await, to);
-    assert!(!manager.filter_wheel_is_moving(&id).await.unwrap());
+    let wheel = manager.filter_wheel(&id).await.unwrap();
+    assert!(!wheel.is_moving().await.unwrap());
 
     let error = manager
         .filter_wheel_set_position(&id, count + 2)
@@ -374,7 +378,7 @@ async fn a_filter_change_ends_when_the_wheel_is_at_the_slot() {
         .await
         .unwrap();
     assert_eq!(caps.position_count, count);
-    assert_eq!(caps.current_position, Some(to));
+    assert_eq!(manager.filter_wheel_get_position(&id).await.unwrap(), to);
     assert_eq!(
         serde_json::Value::from(caps.focus_offsets),
         alpaca_get(&base, "filterwheel", "focusoffsets").await
@@ -441,8 +445,6 @@ async fn a_rotator_move_ends_at_the_angle_and_a_sync_moves_only_the_sky_angle() 
         .await
         .expect("Reverse");
     assert_eq!(alpaca_get(&base, "rotator", "reverse").await, true);
-    let caps = rotator.capabilities(&id).await.unwrap();
-    assert!(caps.reverse);
     manager
         .rotator_set_reverse(&id, false)
         .await

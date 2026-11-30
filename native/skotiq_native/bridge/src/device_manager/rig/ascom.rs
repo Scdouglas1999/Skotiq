@@ -58,7 +58,6 @@ pub(crate) trait FocuserMembers: DeviceMembers {
     /// Microns.
     async fn step_size(&self) -> Result<f64, DeviceOpError>;
     async fn temp_comp_available(&self) -> Result<bool, DeviceOpError>;
-    async fn temp_comp(&self) -> Result<bool, DeviceOpError>;
     /// Degrees Celsius.
     async fn temperature(&self) -> Result<f64, DeviceOpError>;
     /// `Move`: a position on an absolute focuser, a step count on a relative
@@ -353,8 +352,8 @@ impl<M: FocuserMembers> super::focuser::Focuser for AscomFocuser<M> {
         Ok((self.max_step, self.step_size.unwrap_or(0.0)))
     }
 
-    /// Unsupported optional members are absent; failed live reads stay errors.
-    /// `Halt` is a required method, so halt is offered.
+    /// Unsupported optional members are absent. `Halt` is a required method,
+    /// so halt is offered.
     async fn capabilities(&self, _device_id: &str) -> Result<FocuserCapabilities, SkotiqError> {
         let members = &self.members;
         let temp_comp_available = optional(members.temp_comp_available().await)?.unwrap_or(false);
@@ -364,10 +363,6 @@ impl<M: FocuserMembers> super::focuser::Focuser for AscomFocuser<M> {
             step_size: self.step_size,
             absolute: self.absolute,
             temp_comp_available,
-            temp_comp: temp_comp_available && members.temp_comp().await?,
-            temperature: members.temperature().await.ok(),
-            is_moving: members.is_moving().await?,
-            position: super::focuser::Focuser::position(self).await.ok(),
             can_halt: true,
             ..Default::default()
         })
@@ -476,12 +471,8 @@ impl<M: FilterWheelMembers> super::filter_wheel::FilterWheel for AscomFilterWhee
                 Vec::new()
             }
         };
-        let position = self.members.position().await.ok();
         Ok(FilterWheelCapabilities {
             position_count: slot_count(&filter_names),
-            current_position: position.filter(|&slot| slot >= 0),
-            is_moving: position == Some(-1),
-            filter_names,
             focus_offsets,
             ..Default::default()
         })
@@ -530,9 +521,6 @@ impl FocuserMembers for skotiq_alpaca::AlpacaFocuser {
     }
     async fn temp_comp_available(&self) -> Result<bool, DeviceOpError> {
         Ok(skotiq_alpaca::AlpacaFocuser::temp_comp_available(self).await?)
-    }
-    async fn temp_comp(&self) -> Result<bool, DeviceOpError> {
-        Ok(skotiq_alpaca::AlpacaFocuser::temp_comp(self).await?)
     }
     async fn temperature(&self) -> Result<f64, DeviceOpError> {
         Ok(skotiq_alpaca::AlpacaFocuser::temperature(self).await?)
@@ -622,9 +610,6 @@ mod com {
         }
         async fn temp_comp_available(&self) -> Result<bool, DeviceOpError> {
             self.read().await.temp_comp_available().await
-        }
-        async fn temp_comp(&self) -> Result<bool, DeviceOpError> {
-            self.read().await.temp_comp().await
         }
         async fn temperature(&self) -> Result<f64, DeviceOpError> {
             self.read().await.temperature().await
@@ -735,13 +720,6 @@ mod tests {
                     "TempCompAvailable read failed",
                 ))
             } else {
-                Ok(self.fail_on == Some("TempComp"))
-            }
-        }
-        async fn temp_comp(&self) -> Result<bool, DeviceOpError> {
-            if self.fail_on == Some("TempComp") {
-                Err(DeviceOpError::hardware(None, "TempComp read failed"))
-            } else {
                 Ok(false)
             }
         }
@@ -790,7 +768,6 @@ mod tests {
 
         let caps = focuser.capabilities("bench").await.unwrap();
         assert!(!caps.absolute);
-        assert_eq!(caps.position, Some(5_350));
         assert_eq!(caps.step_size, None);
         assert_eq!(focuser.travel().await.unwrap(), (10_000, 0.0));
     }
@@ -848,19 +825,25 @@ mod tests {
 
     #[tokio::test]
     async fn unreadable_focuser_motion_and_temperature_compensation_are_errors() {
-        for member in ["IsMoving", "TempCompAvailable", "TempComp"] {
-            let focuser = AscomFocuser::open(
+        let open = |member| {
+            AscomFocuser::open(
                 "bench",
                 BenchFocuser {
                     fail_on: Some(member),
                     ..Default::default()
                 },
             )
+        };
+        let error = open("IsMoving")
             .await
-            .unwrap();
-            let error = focuser.capabilities("bench").await.unwrap_err();
-            assert!(error.to_string().contains(member), "{member}: {error}");
-        }
+            .unwrap()
+            .is_moving()
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("IsMoving"), "{error}");
+        let focuser = open("TempCompAvailable").await.unwrap();
+        let error = focuser.capabilities("bench").await.unwrap_err();
+        assert!(error.to_string().contains("TempCompAvailable"), "{error}");
     }
 
     /// A wheel that reads -1 for `turns` reads after a move, then the slot.
@@ -940,10 +923,9 @@ mod tests {
         );
 
         *wheel.members.turning.lock().unwrap() = 1;
+        assert!(wheel.is_moving().await.unwrap());
         let caps = wheel.capabilities("bench").await.unwrap();
         assert_eq!(caps.position_count, 4);
-        assert_eq!(caps.current_position, None);
-        assert!(caps.is_moving);
         assert!(caps.focus_offsets.is_empty());
     }
 }

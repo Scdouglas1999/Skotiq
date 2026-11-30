@@ -38,8 +38,8 @@ pub(crate) trait Focuser: RigDriver {
     /// The largest position and the size of one step in microns.
     async fn travel(&self) -> Result<(i32, f64), DeviceOpError>;
 
-    /// What the focuser supports, with its position, motion and temperature
-    /// now. A property the driver does not answer is reported absent.
+    /// What the focuser supports. A property the driver does not answer is
+    /// reported absent.
     async fn capabilities(&self, device_id: &str) -> Result<FocuserCapabilities, SkotiqError>;
 }
 
@@ -202,7 +202,6 @@ impl Focuser for DriverFocuser {
         ))
     }
 
-    /// Optional readings stay absent; movement-read failures remain errors.
     async fn capabilities(&self, device_id: &str) -> Result<FocuserCapabilities, SkotiqError> {
         let focuser = self.driver.read().await.ok_or_else(|| {
             SkotiqError::hardware_error(
@@ -212,18 +211,14 @@ impl Focuser for DriverFocuser {
         })?;
         let max_position = focuser.get_max_position().await;
         let step_size = focuser.get_step_size().await;
-        let temp_comp = focuser.temp_comp().await;
+        let temp_comp_available = focuser.temp_comp().await.is_some();
         Ok(FocuserCapabilities {
             max_position,
             max_increment: max_position,
             // 0.0 is a step size the driver does not know.
             step_size: (step_size > 0.0).then_some(step_size),
             absolute: focuser.is_absolute().await,
-            temp_comp_available: temp_comp.is_some(),
-            temp_comp: temp_comp.unwrap_or(false),
-            position: focuser.get_position().await.ok(),
-            temperature: focuser.get_temperature().await.ok().flatten(),
-            is_moving: focuser.is_moving().await.map_err(DeviceOpError::from)?,
+            temp_comp_available,
             can_halt: focuser.can_halt().await,
             ..Default::default()
         })
@@ -389,10 +384,7 @@ mod tests {
                 motion_read_fails: true,
             }),
         );
-        let error = focuser
-            .capabilities("native:test_lens:0")
-            .await
-            .unwrap_err();
+        let error = focuser.is_moving().await.unwrap_err();
         assert!(error.to_string().contains("motion read failed"), "{error}");
     }
 }

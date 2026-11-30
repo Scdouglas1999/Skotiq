@@ -55,7 +55,7 @@ extension DeviceCapabilitiesPatterns on DeviceCapabilities {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DeviceCapabilities_Mount value)?  mount,TResult Function( DeviceCapabilities_Camera value)?  camera,TResult Function( DeviceCapabilities_Focuser value)?  focuser,TResult Function( DeviceCapabilities_FilterWheel value)?  filterWheel,TResult Function( DeviceCapabilities_Rotator value)?  rotator,TResult Function( DeviceCapabilities_Dome value)?  dome,TResult Function( DeviceCapabilities_CoverCalibrator value)?  coverCalibrator,TResult Function( DeviceCapabilities_Weather value)?  weather,TResult Function( DeviceCapabilities_SafetyMonitor value)?  safetyMonitor,TResult Function( DeviceCapabilities_Switch value)?  switch_,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DeviceCapabilities_Mount value)?  mount,TResult Function( DeviceCapabilities_Camera value)?  camera,TResult Function( DeviceCapabilities_Focuser value)?  focuser,TResult Function( DeviceCapabilities_FilterWheel value)?  filterWheel,TResult Function( DeviceCapabilities_Rotator value)?  rotator,TResult Function( DeviceCapabilities_Dome value)?  dome,TResult Function( DeviceCapabilities_CoverCalibrator value)?  coverCalibrator,TResult Function( DeviceCapabilities_Weather value)?  weather,TResult Function( DeviceCapabilities_Switch value)?  switch_,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount() when mount != null:
@@ -66,8 +66,7 @@ return filterWheel(_that);case DeviceCapabilities_Rotator() when rotator != null
 return rotator(_that);case DeviceCapabilities_Dome() when dome != null:
 return dome(_that);case DeviceCapabilities_CoverCalibrator() when coverCalibrator != null:
 return coverCalibrator(_that);case DeviceCapabilities_Weather() when weather != null:
-return weather(_that);case DeviceCapabilities_SafetyMonitor() when safetyMonitor != null:
-return safetyMonitor(_that);case DeviceCapabilities_Switch() when switch_ != null:
+return weather(_that);case DeviceCapabilities_Switch() when switch_ != null:
 return switch_(_that);case _:
   return orElse();
 
@@ -86,7 +85,7 @@ return switch_(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DeviceCapabilities_Mount value)  mount,required TResult Function( DeviceCapabilities_Camera value)  camera,required TResult Function( DeviceCapabilities_Focuser value)  focuser,required TResult Function( DeviceCapabilities_FilterWheel value)  filterWheel,required TResult Function( DeviceCapabilities_Rotator value)  rotator,required TResult Function( DeviceCapabilities_Dome value)  dome,required TResult Function( DeviceCapabilities_CoverCalibrator value)  coverCalibrator,required TResult Function( DeviceCapabilities_Weather value)  weather,required TResult Function( DeviceCapabilities_SafetyMonitor value)  safetyMonitor,required TResult Function( DeviceCapabilities_Switch value)  switch_,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DeviceCapabilities_Mount value)  mount,required TResult Function( DeviceCapabilities_Camera value)  camera,required TResult Function( DeviceCapabilities_Focuser value)  focuser,required TResult Function( DeviceCapabilities_FilterWheel value)  filterWheel,required TResult Function( DeviceCapabilities_Rotator value)  rotator,required TResult Function( DeviceCapabilities_Dome value)  dome,required TResult Function( DeviceCapabilities_CoverCalibrator value)  coverCalibrator,required TResult Function( DeviceCapabilities_Weather value)  weather,required TResult Function( DeviceCapabilities_Switch value)  switch_,}){
 final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount():
@@ -97,8 +96,7 @@ return filterWheel(_that);case DeviceCapabilities_Rotator():
 return rotator(_that);case DeviceCapabilities_Dome():
 return dome(_that);case DeviceCapabilities_CoverCalibrator():
 return coverCalibrator(_that);case DeviceCapabilities_Weather():
-return weather(_that);case DeviceCapabilities_SafetyMonitor():
-return safetyMonitor(_that);case DeviceCapabilities_Switch():
+return weather(_that);case DeviceCapabilities_Switch():
 return switch_(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -113,7 +111,7 @@ return switch_(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DeviceCapabilities_Mount value)?  mount,TResult? Function( DeviceCapabilities_Camera value)?  camera,TResult? Function( DeviceCapabilities_Focuser value)?  focuser,TResult? Function( DeviceCapabilities_FilterWheel value)?  filterWheel,TResult? Function( DeviceCapabilities_Rotator value)?  rotator,TResult? Function( DeviceCapabilities_Dome value)?  dome,TResult? Function( DeviceCapabilities_CoverCalibrator value)?  coverCalibrator,TResult? Function( DeviceCapabilities_Weather value)?  weather,TResult? Function( DeviceCapabilities_SafetyMonitor value)?  safetyMonitor,TResult? Function( DeviceCapabilities_Switch value)?  switch_,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DeviceCapabilities_Mount value)?  mount,TResult? Function( DeviceCapabilities_Camera value)?  camera,TResult? Function( DeviceCapabilities_Focuser value)?  focuser,TResult? Function( DeviceCapabilities_FilterWheel value)?  filterWheel,TResult? Function( DeviceCapabilities_Rotator value)?  rotator,TResult? Function( DeviceCapabilities_Dome value)?  dome,TResult? Function( DeviceCapabilities_CoverCalibrator value)?  coverCalibrator,TResult? Function( DeviceCapabilities_Weather value)?  weather,TResult? Function( DeviceCapabilities_Switch value)?  switch_,}){
 final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount() when mount != null:
@@ -124,8 +122,7 @@ return filterWheel(_that);case DeviceCapabilities_Rotator() when rotator != null
 return rotator(_that);case DeviceCapabilities_Dome() when dome != null:
 return dome(_that);case DeviceCapabilities_CoverCalibrator() when coverCalibrator != null:
 return coverCalibrator(_that);case DeviceCapabilities_Weather() when weather != null:
-return weather(_that);case DeviceCapabilities_SafetyMonitor() when safetyMonitor != null:
-return safetyMonitor(_that);case DeviceCapabilities_Switch() when switch_ != null:
+return weather(_that);case DeviceCapabilities_Switch() when switch_ != null:
 return switch_(_that);case _:
   return null;
 
@@ -143,7 +140,7 @@ return switch_(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( MountCapabilities field0)?  mount,TResult Function( CameraCapabilities field0)?  camera,TResult Function( FocuserCapabilities field0)?  focuser,TResult Function( FilterWheelCapabilities field0)?  filterWheel,TResult Function( RotatorCapabilities field0)?  rotator,TResult Function( DomeCapabilities field0)?  dome,TResult Function( CoverCalibratorCapabilities field0)?  coverCalibrator,TResult Function( WeatherCapabilities field0)?  weather,TResult Function( SafetyMonitorCapabilities field0)?  safetyMonitor,TResult Function( SwitchCapabilities field0)?  switch_,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( MountCapabilities field0)?  mount,TResult Function( CameraCapabilities field0)?  camera,TResult Function( FocuserCapabilities field0)?  focuser,TResult Function( FilterWheelCapabilities field0)?  filterWheel,TResult Function( RotatorCapabilities field0)?  rotator,TResult Function( DomeCapabilities field0)?  dome,TResult Function( CoverCalibratorCapabilities field0)?  coverCalibrator,TResult Function( WeatherCapabilities field0)?  weather,TResult Function( SwitchCapabilities field0)?  switch_,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount() when mount != null:
 return mount(_that.field0);case DeviceCapabilities_Camera() when camera != null:
@@ -153,8 +150,7 @@ return filterWheel(_that.field0);case DeviceCapabilities_Rotator() when rotator 
 return rotator(_that.field0);case DeviceCapabilities_Dome() when dome != null:
 return dome(_that.field0);case DeviceCapabilities_CoverCalibrator() when coverCalibrator != null:
 return coverCalibrator(_that.field0);case DeviceCapabilities_Weather() when weather != null:
-return weather(_that.field0);case DeviceCapabilities_SafetyMonitor() when safetyMonitor != null:
-return safetyMonitor(_that.field0);case DeviceCapabilities_Switch() when switch_ != null:
+return weather(_that.field0);case DeviceCapabilities_Switch() when switch_ != null:
 return switch_(_that.field0);case _:
   return orElse();
 
@@ -173,7 +169,7 @@ return switch_(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( MountCapabilities field0)  mount,required TResult Function( CameraCapabilities field0)  camera,required TResult Function( FocuserCapabilities field0)  focuser,required TResult Function( FilterWheelCapabilities field0)  filterWheel,required TResult Function( RotatorCapabilities field0)  rotator,required TResult Function( DomeCapabilities field0)  dome,required TResult Function( CoverCalibratorCapabilities field0)  coverCalibrator,required TResult Function( WeatherCapabilities field0)  weather,required TResult Function( SafetyMonitorCapabilities field0)  safetyMonitor,required TResult Function( SwitchCapabilities field0)  switch_,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( MountCapabilities field0)  mount,required TResult Function( CameraCapabilities field0)  camera,required TResult Function( FocuserCapabilities field0)  focuser,required TResult Function( FilterWheelCapabilities field0)  filterWheel,required TResult Function( RotatorCapabilities field0)  rotator,required TResult Function( DomeCapabilities field0)  dome,required TResult Function( CoverCalibratorCapabilities field0)  coverCalibrator,required TResult Function( WeatherCapabilities field0)  weather,required TResult Function( SwitchCapabilities field0)  switch_,}) {final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount():
 return mount(_that.field0);case DeviceCapabilities_Camera():
@@ -183,8 +179,7 @@ return filterWheel(_that.field0);case DeviceCapabilities_Rotator():
 return rotator(_that.field0);case DeviceCapabilities_Dome():
 return dome(_that.field0);case DeviceCapabilities_CoverCalibrator():
 return coverCalibrator(_that.field0);case DeviceCapabilities_Weather():
-return weather(_that.field0);case DeviceCapabilities_SafetyMonitor():
-return safetyMonitor(_that.field0);case DeviceCapabilities_Switch():
+return weather(_that.field0);case DeviceCapabilities_Switch():
 return switch_(_that.field0);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -199,7 +194,7 @@ return switch_(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( MountCapabilities field0)?  mount,TResult? Function( CameraCapabilities field0)?  camera,TResult? Function( FocuserCapabilities field0)?  focuser,TResult? Function( FilterWheelCapabilities field0)?  filterWheel,TResult? Function( RotatorCapabilities field0)?  rotator,TResult? Function( DomeCapabilities field0)?  dome,TResult? Function( CoverCalibratorCapabilities field0)?  coverCalibrator,TResult? Function( WeatherCapabilities field0)?  weather,TResult? Function( SafetyMonitorCapabilities field0)?  safetyMonitor,TResult? Function( SwitchCapabilities field0)?  switch_,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( MountCapabilities field0)?  mount,TResult? Function( CameraCapabilities field0)?  camera,TResult? Function( FocuserCapabilities field0)?  focuser,TResult? Function( FilterWheelCapabilities field0)?  filterWheel,TResult? Function( RotatorCapabilities field0)?  rotator,TResult? Function( DomeCapabilities field0)?  dome,TResult? Function( CoverCalibratorCapabilities field0)?  coverCalibrator,TResult? Function( WeatherCapabilities field0)?  weather,TResult? Function( SwitchCapabilities field0)?  switch_,}) {final _that = this;
 switch (_that) {
 case DeviceCapabilities_Mount() when mount != null:
 return mount(_that.field0);case DeviceCapabilities_Camera() when camera != null:
@@ -209,8 +204,7 @@ return filterWheel(_that.field0);case DeviceCapabilities_Rotator() when rotator 
 return rotator(_that.field0);case DeviceCapabilities_Dome() when dome != null:
 return dome(_that.field0);case DeviceCapabilities_CoverCalibrator() when coverCalibrator != null:
 return coverCalibrator(_that.field0);case DeviceCapabilities_Weather() when weather != null:
-return weather(_that.field0);case DeviceCapabilities_SafetyMonitor() when safetyMonitor != null:
-return safetyMonitor(_that.field0);case DeviceCapabilities_Switch() when switch_ != null:
+return weather(_that.field0);case DeviceCapabilities_Switch() when switch_ != null:
 return switch_(_that.field0);case _:
   return null;
 
@@ -741,72 +735,6 @@ class _$DeviceCapabilities_WeatherCopyWithImpl<$Res>
   return _then(DeviceCapabilities_Weather(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as WeatherCapabilities,
-  ));
-}
-
-
-}
-
-/// @nodoc
-
-
-class DeviceCapabilities_SafetyMonitor extends DeviceCapabilities {
-  const DeviceCapabilities_SafetyMonitor(this.field0): super._();
-  
-
-@override final  SafetyMonitorCapabilities field0;
-
-/// Create a copy of DeviceCapabilities
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$DeviceCapabilities_SafetyMonitorCopyWith<DeviceCapabilities_SafetyMonitor> get copyWith => _$DeviceCapabilities_SafetyMonitorCopyWithImpl<DeviceCapabilities_SafetyMonitor>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceCapabilities_SafetyMonitor&&(identical(other.field0, field0) || other.field0 == field0));
-}
-
-
-@override
-int get hashCode => Object.hash(runtimeType,field0);
-
-@override
-String toString() {
-  return 'DeviceCapabilities.safetyMonitor(field0: $field0)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $DeviceCapabilities_SafetyMonitorCopyWith<$Res> implements $DeviceCapabilitiesCopyWith<$Res> {
-  factory $DeviceCapabilities_SafetyMonitorCopyWith(DeviceCapabilities_SafetyMonitor value, $Res Function(DeviceCapabilities_SafetyMonitor) _then) = _$DeviceCapabilities_SafetyMonitorCopyWithImpl;
-@useResult
-$Res call({
- SafetyMonitorCapabilities field0
-});
-
-
-
-
-}
-/// @nodoc
-class _$DeviceCapabilities_SafetyMonitorCopyWithImpl<$Res>
-    implements $DeviceCapabilities_SafetyMonitorCopyWith<$Res> {
-  _$DeviceCapabilities_SafetyMonitorCopyWithImpl(this._self, this._then);
-
-  final DeviceCapabilities_SafetyMonitor _self;
-  final $Res Function(DeviceCapabilities_SafetyMonitor) _then;
-
-/// Create a copy of DeviceCapabilities
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
-  return _then(DeviceCapabilities_SafetyMonitor(
-null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
-as SafetyMonitorCapabilities,
   ));
 }
 

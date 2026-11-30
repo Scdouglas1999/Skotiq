@@ -83,9 +83,6 @@ impl AscomRotatorMembers for AscomRotatorWrapper {
     async fn can_reverse(&self) -> Result<bool, DriverError> {
         AscomRotatorWrapper::can_reverse(self).await.map_err(com)
     }
-    async fn reverse(&self) -> Result<bool, DriverError> {
-        AscomRotatorWrapper::reverse(self).await.map_err(com)
-    }
     async fn step_size(&self) -> Result<f64, DriverError> {
         AscomRotatorWrapper::step_size(self).await.map_err(com)
     }

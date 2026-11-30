@@ -120,9 +120,7 @@ impl Focuser for SimFocuser {
         }
     }
 
-    /// The travel and step the simulated focuser moves within; the position,
-    /// motion and temperature are left to the live readings, as the
-    /// capability cache refreshes them.
+    /// The travel and step the simulated focuser moves within.
     async fn capabilities(&self, _device_id: &str) -> Result<FocuserCapabilities, SkotiqError> {
         let sim = get_sim_focuser().read().await.status.clone();
         Ok(FocuserCapabilities {
@@ -135,7 +133,6 @@ impl Focuser for SimFocuser {
             temp_comp_available: true,
             can_halt: true,
             can_reverse: true,
-            ..Default::default()
         })
     }
 }

@@ -155,10 +155,6 @@ class DemoCamera {
     sensorType: 'Monochrome',
     exposureMin: 0.001,
     exposureMax: 3600,
-    ccdTemperature: sensorTempAt(t),
-    setCcdTemperature: canCool ? targetTempC : null,
-    coolerPower: canCool ? coolerPowerAt(t) : null,
-    coolerOn: canCool ? coolerOn : null,
     coolerMinTempC: canCool ? coolestC : null,
     coolerMaxTempC: canCool ? demoRigAmbientC : null,
   );
@@ -254,9 +250,6 @@ class DemoFocuser {
     maxIncrement: maxPosition,
     stepSize: 4.0,
     absolute: true,
-    temperature: temperatureAt(t),
-    isMoving: movingAt(t),
-    position: positionAt(t),
     canHalt: true,
   );
 }
@@ -321,9 +314,6 @@ class DemoFilterWheel {
 
   FilterWheelCapabilities capabilitiesAt(DateTime t) => FilterWheelCapabilities(
     positionCount: slotCount,
-    currentPosition: positionAt(t),
-    filterNames: List.unmodifiable(names),
-    isMoving: movingAt(t),
     canSetFilterNames: true,
   );
 }
@@ -386,11 +376,7 @@ class DemoRotator {
 
   RotatorCapabilities capabilitiesAt(DateTime t) => RotatorCapabilities(
     canReverse: true,
-    reverse: reverse,
     stepSize: 0.1,
-    isMoving: movingAt(t),
-    mechanicalPosition: mechanicalAt(t),
-    position: positionAt(t),
     canMoveAbsolute: true,
     canHalt: true,
     canSync: true,

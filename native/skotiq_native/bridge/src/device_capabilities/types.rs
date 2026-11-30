@@ -1,4 +1,4 @@
-use crate::device::{CalibratorStatus, CoverStatus, TrackingRate};
+use crate::device::TrackingRate;
 use serde::{Deserialize, Serialize};
 
 /// Capabilities of a mount/telescope device
@@ -36,10 +36,6 @@ pub struct MountCapabilities {
     pub can_get_pointing_state: bool,
     /// Whether the mount has a home position
     pub can_find_home: bool,
-    /// Whether the mount is currently tracking
-    pub tracking: Option<bool>,
-    /// Current tracking rate if known
-    pub tracking_rate: Option<TrackingRate>,
     /// Whether the mount can abort slews
     pub can_abort_slew: bool,
     /// Maximum slew rate in degrees/second, if known
@@ -58,8 +54,6 @@ pub struct MountCapabilities {
     /// upper bound.
     pub max_pulse_guide_ms: Option<f64>,
 }
-
-// TrackingRate is imported from crate::device
 
 /// Capabilities of a camera device
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -127,14 +121,6 @@ pub struct CameraCapabilities {
     pub exposure_min: Option<f64>,
     /// Maximum exposure time in seconds
     pub exposure_max: Option<f64>,
-    /// Current sensor temperature if available
-    pub ccd_temperature: Option<f64>,
-    /// Current cooler setpoint if available
-    pub set_ccd_temperature: Option<f64>,
-    /// Current cooler power percentage if available
-    pub cooler_power: Option<f64>,
-    /// Whether cooler is currently on
-    pub cooler_on: Option<bool>,
     /// Minimum achievable cooler setpoint in Celsius, if the driver publishes
     /// the regulated-cooling range. `None` means the achievable range is
     /// unknown (ASCOM/Alpaca ICameraV3 has no SetCCDTemperature min/max; only
@@ -210,20 +196,10 @@ pub struct FocuserCapabilities {
     pub absolute: bool,
     /// Whether the focuser supports temperature compensation
     pub temp_comp_available: bool,
-    /// Whether temperature compensation is currently enabled
-    pub temp_comp: bool,
-    /// Current temperature at focuser (if sensor available)
-    pub temperature: Option<f64>,
-    /// Whether the focuser is currently moving
-    pub is_moving: bool,
-    /// Current position in steps
-    pub position: Option<i32>,
     /// Whether the focuser can halt movement
     pub can_halt: bool,
     /// Whether the focuser can reverse direction
     pub can_reverse: bool,
-    /// Current reverse setting
-    pub reverse: Option<bool>,
 }
 
 /// Capabilities of a filter wheel device
@@ -231,14 +207,8 @@ pub struct FocuserCapabilities {
 pub struct FilterWheelCapabilities {
     /// Number of filter positions
     pub position_count: i32,
-    /// Current filter position (0-indexed)
-    pub current_position: Option<i32>,
-    /// Filter names for each position
-    pub filter_names: Vec<String>,
     /// Focus offsets for each filter (in focuser steps)
     pub focus_offsets: Vec<i32>,
-    /// Whether the wheel is currently moving
-    pub is_moving: bool,
     /// Whether filter names can be set
     pub can_set_filter_names: bool,
     /// Whether focus offsets can be set
@@ -250,16 +220,8 @@ pub struct FilterWheelCapabilities {
 pub struct RotatorCapabilities {
     /// Whether the rotator can reverse direction
     pub can_reverse: bool,
-    /// Current reverse setting
-    pub reverse: bool,
     /// Step size in degrees
     pub step_size: Option<f64>,
-    /// Whether the rotator is currently moving
-    pub is_moving: bool,
-    /// Current mechanical position in degrees
-    pub mechanical_position: Option<f64>,
-    /// Current position in degrees (may differ from mechanical due to sync)
-    pub position: Option<f64>,
     /// Whether the rotator can move to absolute positions
     pub can_move_absolute: bool,
     /// Whether the rotator can halt movement
@@ -289,43 +251,10 @@ pub struct DomeCapabilities {
     pub can_set_shutter: bool,
     /// Whether the dome can sync its position
     pub can_sync_azimuth: bool,
-    /// Current azimuth in degrees (if known)
-    pub azimuth: Option<f64>,
-    /// Whether the dome is currently slewing
-    pub slewing: bool,
-    /// Whether the dome is at home
-    pub at_home: bool,
-    /// Whether the dome is at park
-    pub at_park: bool,
-    /// Current shutter status
-    pub shutter_status: Option<ShutterStatus>,
     /// Whether slave mode is available
     pub can_slave: bool,
-    /// Whether slave mode is currently enabled
-    pub slaved: bool,
     /// Whether the dome can abort movement
     pub can_abort: bool,
-}
-
-/// Dome shutter status
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ShutterStatus {
-    /// Shutter is fully open
-    Open,
-    /// Shutter is fully closed
-    Closed,
-    /// Shutter is currently opening
-    Opening,
-    /// Shutter is currently closing
-    Closing,
-    /// Shutter status is unknown or error state
-    Unknown,
-}
-
-impl Default for ShutterStatus {
-    fn default() -> Self {
-        ShutterStatus::Unknown
-    }
 }
 
 /// Capabilities of a cover calibrator device
@@ -337,17 +266,7 @@ pub struct CoverCalibratorCapabilities {
     pub cover_present: bool,
     /// Whether the device has a calibrator light
     pub calibrator_present: bool,
-    /// Current cover state
-    pub cover_state: Option<CoverStatus>,
-    /// Current calibrator state
-    pub calibrator_state: Option<CalibratorStatus>,
-    /// Current brightness level
-    pub brightness: Option<i32>,
 }
-
-// CoverStatus is imported from crate::device
-
-// CalibratorStatus is imported from crate::device
 
 /// Capabilities of a weather/observing conditions device
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -382,17 +301,6 @@ pub struct WeatherCapabilities {
     pub average_period: Option<f64>,
 }
 
-// Safety monitor capabilities
-
-/// Capabilities of a safety monitor device
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct SafetyMonitorCapabilities {
-    /// Current safe status
-    pub is_safe: bool,
-    /// Description of current safety state
-    pub safety_description: Option<String>,
-}
-
 /// Capabilities of a switch device
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SwitchCapabilities {
@@ -421,8 +329,6 @@ pub struct SwitchInfo {
     pub step: f64,
     /// Whether the switch can be written
     pub can_write: bool,
-    /// Current value
-    pub value: f64,
 }
 
 // One value per capability query, mirrored to Dart by value; boxing the
@@ -438,6 +344,5 @@ pub enum DeviceCapabilities {
     Dome(DomeCapabilities),
     CoverCalibrator(CoverCalibratorCapabilities),
     Weather(WeatherCapabilities),
-    SafetyMonitor(SafetyMonitorCapabilities),
     Switch(SwitchCapabilities),
 }

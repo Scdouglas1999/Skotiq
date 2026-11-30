@@ -7500,19 +7500,6 @@ impl CstDecode<crate::device::ShutterState> for i32 {
         }
     }
 }
-impl CstDecode<crate::device_capabilities::types::ShutterStatus> for i32 {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    fn cst_decode(self) -> crate::device_capabilities::types::ShutterStatus {
-        match self {
-            0 => crate::device_capabilities::types::ShutterStatus::Open,
-            1 => crate::device_capabilities::types::ShutterStatus::Closed,
-            2 => crate::device_capabilities::types::ShutterStatus::Opening,
-            3 => crate::device_capabilities::types::ShutterStatus::Closing,
-            4 => crate::device_capabilities::types::ShutterStatus::Unknown,
-            _ => unreachable!("Invalid variant for ShutterStatus: {}", self),
-        }
-    }
-}
 impl CstDecode<crate::device::TrackingRate> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::device::TrackingRate {
@@ -8589,10 +8576,6 @@ impl SseDecode for crate::device_capabilities::types::CameraCapabilities {
         let mut var_readoutModes = <Vec<String>>::sse_decode(deserializer);
         let mut var_exposureMin = <Option<f64>>::sse_decode(deserializer);
         let mut var_exposureMax = <Option<f64>>::sse_decode(deserializer);
-        let mut var_ccdTemperature = <Option<f64>>::sse_decode(deserializer);
-        let mut var_setCcdTemperature = <Option<f64>>::sse_decode(deserializer);
-        let mut var_coolerPower = <Option<f64>>::sse_decode(deserializer);
-        let mut var_coolerOn = <Option<bool>>::sse_decode(deserializer);
         let mut var_coolerMinTempC = <Option<f64>>::sse_decode(deserializer);
         let mut var_coolerMaxTempC = <Option<f64>>::sse_decode(deserializer);
         return crate::device_capabilities::types::CameraCapabilities {
@@ -8626,10 +8609,6 @@ impl SseDecode for crate::device_capabilities::types::CameraCapabilities {
             readout_modes: var_readoutModes,
             exposure_min: var_exposureMin,
             exposure_max: var_exposureMax,
-            ccd_temperature: var_ccdTemperature,
-            set_ccd_temperature: var_setCcdTemperature,
-            cooler_power: var_coolerPower,
-            cooler_on: var_coolerOn,
             cooler_min_temp_c: var_coolerMinTempC,
             cooler_max_temp_c: var_coolerMaxTempC,
         };
@@ -8777,17 +8756,10 @@ impl SseDecode for crate::device_capabilities::types::CoverCalibratorCapabilitie
         let mut var_maxBrightness = <i32>::sse_decode(deserializer);
         let mut var_coverPresent = <bool>::sse_decode(deserializer);
         let mut var_calibratorPresent = <bool>::sse_decode(deserializer);
-        let mut var_coverState = <Option<crate::device::CoverStatus>>::sse_decode(deserializer);
-        let mut var_calibratorState =
-            <Option<crate::device::CalibratorStatus>>::sse_decode(deserializer);
-        let mut var_brightness = <Option<i32>>::sse_decode(deserializer);
         return crate::device_capabilities::types::CoverCalibratorCapabilities {
             max_brightness: var_maxBrightness,
             cover_present: var_coverPresent,
             calibrator_present: var_calibratorPresent,
-            cover_state: var_coverState,
-            calibrator_state: var_calibratorState,
-            brightness: var_brightness,
         };
     }
 }
@@ -9026,15 +8998,6 @@ impl SseDecode for crate::device_capabilities::types::DeviceCapabilities {
             }
             8 => {
                 let mut var_field0 =
-                    <crate::device_capabilities::types::SafetyMonitorCapabilities>::sse_decode(
-                        deserializer,
-                    );
-                return crate::device_capabilities::types::DeviceCapabilities::SafetyMonitor(
-                    var_field0,
-                );
-            }
-            9 => {
-                let mut var_field0 =
                     <crate::device_capabilities::types::SwitchCapabilities>::sse_decode(
                         deserializer,
                     );
@@ -9102,14 +9065,7 @@ impl SseDecode for crate::device_capabilities::types::DomeCapabilities {
         let mut var_canFindHome = <bool>::sse_decode(deserializer);
         let mut var_canSetShutter = <bool>::sse_decode(deserializer);
         let mut var_canSyncAzimuth = <bool>::sse_decode(deserializer);
-        let mut var_azimuth = <Option<f64>>::sse_decode(deserializer);
-        let mut var_slewing = <bool>::sse_decode(deserializer);
-        let mut var_atHome = <bool>::sse_decode(deserializer);
-        let mut var_atPark = <bool>::sse_decode(deserializer);
-        let mut var_shutterStatus =
-            <Option<crate::device_capabilities::types::ShutterStatus>>::sse_decode(deserializer);
         let mut var_canSlave = <bool>::sse_decode(deserializer);
-        let mut var_slaved = <bool>::sse_decode(deserializer);
         let mut var_canAbort = <bool>::sse_decode(deserializer);
         return crate::device_capabilities::types::DomeCapabilities {
             can_set_azimuth: var_canSetAzimuth,
@@ -9117,13 +9073,7 @@ impl SseDecode for crate::device_capabilities::types::DomeCapabilities {
             can_find_home: var_canFindHome,
             can_set_shutter: var_canSetShutter,
             can_sync_azimuth: var_canSyncAzimuth,
-            azimuth: var_azimuth,
-            slewing: var_slewing,
-            at_home: var_atHome,
-            at_park: var_atPark,
-            shutter_status: var_shutterStatus,
             can_slave: var_canSlave,
-            slaved: var_slaved,
             can_abort: var_canAbort,
         };
     }
@@ -9705,18 +9655,12 @@ impl SseDecode for crate::device_capabilities::types::FilterWheelCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_positionCount = <i32>::sse_decode(deserializer);
-        let mut var_currentPosition = <Option<i32>>::sse_decode(deserializer);
-        let mut var_filterNames = <Vec<String>>::sse_decode(deserializer);
         let mut var_focusOffsets = <Vec<i32>>::sse_decode(deserializer);
-        let mut var_isMoving = <bool>::sse_decode(deserializer);
         let mut var_canSetFilterNames = <bool>::sse_decode(deserializer);
         let mut var_canSetFocusOffsets = <bool>::sse_decode(deserializer);
         return crate::device_capabilities::types::FilterWheelCapabilities {
             position_count: var_positionCount,
-            current_position: var_currentPosition,
-            filter_names: var_filterNames,
             focus_offsets: var_focusOffsets,
-            is_moving: var_isMoving,
             can_set_filter_names: var_canSetFilterNames,
             can_set_focus_offsets: var_canSetFocusOffsets,
         };
@@ -9892,26 +9836,16 @@ impl SseDecode for crate::device_capabilities::types::FocuserCapabilities {
         let mut var_stepSize = <Option<f64>>::sse_decode(deserializer);
         let mut var_absolute = <bool>::sse_decode(deserializer);
         let mut var_tempCompAvailable = <bool>::sse_decode(deserializer);
-        let mut var_tempComp = <bool>::sse_decode(deserializer);
-        let mut var_temperature = <Option<f64>>::sse_decode(deserializer);
-        let mut var_isMoving = <bool>::sse_decode(deserializer);
-        let mut var_position = <Option<i32>>::sse_decode(deserializer);
         let mut var_canHalt = <bool>::sse_decode(deserializer);
         let mut var_canReverse = <bool>::sse_decode(deserializer);
-        let mut var_reverse = <Option<bool>>::sse_decode(deserializer);
         return crate::device_capabilities::types::FocuserCapabilities {
             max_position: var_maxPosition,
             max_increment: var_maxIncrement,
             step_size: var_stepSize,
             absolute: var_absolute,
             temp_comp_available: var_tempCompAvailable,
-            temp_comp: var_tempComp,
-            temperature: var_temperature,
-            is_moving: var_isMoving,
-            position: var_position,
             can_halt: var_canHalt,
             can_reverse: var_canReverse,
-            reverse: var_reverse,
         };
     }
 }
@@ -10985,8 +10919,6 @@ impl SseDecode for crate::device_capabilities::types::MountCapabilities {
         let mut var_supportsAltAz = <bool>::sse_decode(deserializer);
         let mut var_canGetPointingState = <bool>::sse_decode(deserializer);
         let mut var_canFindHome = <bool>::sse_decode(deserializer);
-        let mut var_tracking = <Option<bool>>::sse_decode(deserializer);
-        let mut var_trackingRate = <Option<crate::device::TrackingRate>>::sse_decode(deserializer);
         let mut var_canAbortSlew = <bool>::sse_decode(deserializer);
         let mut var_maxSlewRate = <Option<f64>>::sse_decode(deserializer);
         let mut var_canMoveAxis = <bool>::sse_decode(deserializer);
@@ -11010,8 +10942,6 @@ impl SseDecode for crate::device_capabilities::types::MountCapabilities {
             supports_alt_az: var_supportsAltAz,
             can_get_pointing_state: var_canGetPointingState,
             can_find_home: var_canFindHome,
-            tracking: var_tracking,
-            tracking_rate: var_trackingRate,
             can_abort_slew: var_canAbortSlew,
             max_slew_rate: var_maxSlewRate,
             can_move_axis: var_canMoveAxis,
@@ -11351,17 +11281,6 @@ impl SseDecode for Option<bool> {
     }
 }
 
-impl SseDecode for Option<crate::device::CalibratorStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::device::CalibratorStatus>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
 impl SseDecode for Option<crate::api::sequencer::lifecycle::CheckpointInfoApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11369,17 +11288,6 @@ impl SseDecode for Option<crate::api::sequencer::lifecycle::CheckpointInfoApi> {
             return Some(
                 <crate::api::sequencer::lifecycle::CheckpointInfoApi>::sse_decode(deserializer),
             );
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<crate::device::CoverStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::device::CoverStatus>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -11561,19 +11469,6 @@ impl SseDecode for Option<crate::event::sequencer::SequencerStop> {
             return Some(<crate::event::sequencer::SequencerStop>::sse_decode(
                 deserializer,
             ));
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<crate::device_capabilities::types::ShutterStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(
-                <crate::device_capabilities::types::ShutterStatus>::sse_decode(deserializer),
-            );
         } else {
             return None;
         }
@@ -12008,11 +11903,7 @@ impl SseDecode for crate::device_capabilities::types::RotatorCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_canReverse = <bool>::sse_decode(deserializer);
-        let mut var_reverse = <bool>::sse_decode(deserializer);
         let mut var_stepSize = <Option<f64>>::sse_decode(deserializer);
-        let mut var_isMoving = <bool>::sse_decode(deserializer);
-        let mut var_mechanicalPosition = <Option<f64>>::sse_decode(deserializer);
-        let mut var_position = <Option<f64>>::sse_decode(deserializer);
         let mut var_canMoveAbsolute = <bool>::sse_decode(deserializer);
         let mut var_canHalt = <bool>::sse_decode(deserializer);
         let mut var_canSync = <bool>::sse_decode(deserializer);
@@ -12020,11 +11911,7 @@ impl SseDecode for crate::device_capabilities::types::RotatorCapabilities {
         let mut var_maxAngleDeg = <Option<f64>>::sse_decode(deserializer);
         return crate::device_capabilities::types::RotatorCapabilities {
             can_reverse: var_canReverse,
-            reverse: var_reverse,
             step_size: var_stepSize,
-            is_moving: var_isMoving,
-            mechanical_position: var_mechanicalPosition,
-            position: var_position,
             can_move_absolute: var_canMoveAbsolute,
             can_halt: var_canHalt,
             can_sync: var_canSync,
@@ -12109,18 +11996,6 @@ impl SseDecode for crate::event::system::SafetyEvent {
                 unimplemented!("");
             }
         }
-    }
-}
-
-impl SseDecode for crate::device_capabilities::types::SafetyMonitorCapabilities {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_isSafe = <bool>::sse_decode(deserializer);
-        let mut var_safetyDescription = <Option<String>>::sse_decode(deserializer);
-        return crate::device_capabilities::types::SafetyMonitorCapabilities {
-            is_safe: var_isSafe,
-            safety_description: var_safetyDescription,
-        };
     }
 }
 
@@ -12999,21 +12874,6 @@ impl SseDecode for crate::device::ShutterState {
     }
 }
 
-impl SseDecode for crate::device_capabilities::types::ShutterStatus {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::device_capabilities::types::ShutterStatus::Open,
-            1 => crate::device_capabilities::types::ShutterStatus::Closed,
-            2 => crate::device_capabilities::types::ShutterStatus::Opening,
-            3 => crate::device_capabilities::types::ShutterStatus::Closing,
-            4 => crate::device_capabilities::types::ShutterStatus::Unknown,
-            _ => unreachable!("Invalid variant for ShutterStatus: {}", inner),
-        };
-    }
-}
-
 impl SseDecode for crate::error::SkotiqError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13157,7 +13017,6 @@ impl SseDecode for crate::device_capabilities::types::SwitchInfo {
         let mut var_maxValue = <f64>::sse_decode(deserializer);
         let mut var_step = <f64>::sse_decode(deserializer);
         let mut var_canWrite = <bool>::sse_decode(deserializer);
-        let mut var_value = <f64>::sse_decode(deserializer);
         return crate::device_capabilities::types::SwitchInfo {
             index: var_index,
             name: var_name,
@@ -13167,7 +13026,6 @@ impl SseDecode for crate::device_capabilities::types::SwitchInfo {
             max_value: var_maxValue,
             step: var_step,
             can_write: var_canWrite,
-            value: var_value,
         };
     }
 }
@@ -14434,10 +14292,6 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Camera
             self.readout_modes.into_into_dart().into_dart(),
             self.exposure_min.into_into_dart().into_dart(),
             self.exposure_max.into_into_dart().into_dart(),
-            self.ccd_temperature.into_into_dart().into_dart(),
-            self.set_ccd_temperature.into_into_dart().into_dart(),
-            self.cooler_power.into_into_dart().into_dart(),
-            self.cooler_on.into_into_dart().into_dart(),
             self.cooler_min_temp_c.into_into_dart().into_dart(),
             self.cooler_max_temp_c.into_into_dart().into_dart(),
         ]
@@ -14607,9 +14461,6 @@ impl flutter_rust_bridge::IntoDart
             self.max_brightness.into_into_dart().into_dart(),
             self.cover_present.into_into_dart().into_dart(),
             self.calibrator_present.into_into_dart().into_dart(),
-            self.cover_state.into_into_dart().into_dart(),
-            self.calibrator_state.into_into_dart().into_dart(),
-            self.brightness.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14868,11 +14719,8 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Device
             crate::device_capabilities::types::DeviceCapabilities::Weather(field0) => {
                 [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::device_capabilities::types::DeviceCapabilities::SafetyMonitor(field0) => {
-                [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
             crate::device_capabilities::types::DeviceCapabilities::Switch(field0) => {
-                [9.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+                [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -14953,13 +14801,7 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::DomeCa
             self.can_find_home.into_into_dart().into_dart(),
             self.can_set_shutter.into_into_dart().into_dart(),
             self.can_sync_azimuth.into_into_dart().into_dart(),
-            self.azimuth.into_into_dart().into_dart(),
-            self.slewing.into_into_dart().into_dart(),
-            self.at_home.into_into_dart().into_dart(),
-            self.at_park.into_into_dart().into_dart(),
-            self.shutter_status.into_into_dart().into_dart(),
             self.can_slave.into_into_dart().into_dart(),
-            self.slaved.into_into_dart().into_dart(),
             self.can_abort.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -15550,10 +15392,7 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Filter
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.position_count.into_into_dart().into_dart(),
-            self.current_position.into_into_dart().into_dart(),
-            self.filter_names.into_into_dart().into_dart(),
             self.focus_offsets.into_into_dart().into_dart(),
-            self.is_moving.into_into_dart().into_dart(),
             self.can_set_filter_names.into_into_dart().into_dart(),
             self.can_set_focus_offsets.into_into_dart().into_dart(),
         ]
@@ -15751,13 +15590,8 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Focuse
             self.step_size.into_into_dart().into_dart(),
             self.absolute.into_into_dart().into_dart(),
             self.temp_comp_available.into_into_dart().into_dart(),
-            self.temp_comp.into_into_dart().into_dart(),
-            self.temperature.into_into_dart().into_dart(),
-            self.is_moving.into_into_dart().into_dart(),
-            self.position.into_into_dart().into_dart(),
             self.can_halt.into_into_dart().into_dart(),
             self.can_reverse.into_into_dart().into_dart(),
-            self.reverse.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -16393,8 +16227,6 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::MountC
             self.supports_alt_az.into_into_dart().into_dart(),
             self.can_get_pointing_state.into_into_dart().into_dart(),
             self.can_find_home.into_into_dart().into_dart(),
-            self.tracking.into_into_dart().into_dart(),
-            self.tracking_rate.into_into_dart().into_dart(),
             self.can_abort_slew.into_into_dart().into_dart(),
             self.max_slew_rate.into_into_dart().into_dart(),
             self.can_move_axis.into_into_dart().into_dart(),
@@ -17041,11 +16873,7 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Rotato
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.can_reverse.into_into_dart().into_dart(),
-            self.reverse.into_into_dart().into_dart(),
             self.step_size.into_into_dart().into_dart(),
-            self.is_moving.into_into_dart().into_dart(),
-            self.mechanical_position.into_into_dart().into_dart(),
-            self.position.into_into_dart().into_dart(),
             self.can_move_absolute.into_into_dart().into_dart(),
             self.can_halt.into_into_dart().into_dart(),
             self.can_sync.into_into_dart().into_dart(),
@@ -17145,29 +16973,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::event::system::SafetyEvent>
     for crate::event::system::SafetyEvent
 {
     fn into_into_dart(self) -> crate::event::system::SafetyEvent {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
-    for crate::device_capabilities::types::SafetyMonitorCapabilities
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.is_safe.into_into_dart().into_dart(),
-            self.safety_description.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::device_capabilities::types::SafetyMonitorCapabilities
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::device_capabilities::types::SafetyMonitorCapabilities>
-    for crate::device_capabilities::types::SafetyMonitorCapabilities
-{
-    fn into_into_dart(self) -> crate::device_capabilities::types::SafetyMonitorCapabilities {
         self
     }
 }
@@ -18101,30 +17906,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::ShutterState>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::ShutterStatus {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Open => 0.into_dart(),
-            Self::Closed => 1.into_dart(),
-            Self::Opening => 2.into_dart(),
-            Self::Closing => 3.into_dart(),
-            Self::Unknown => 4.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::device_capabilities::types::ShutterStatus
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::device_capabilities::types::ShutterStatus>
-    for crate::device_capabilities::types::ShutterStatus
-{
-    fn into_into_dart(self) -> crate::device_capabilities::types::ShutterStatus {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::error::SkotiqError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -18301,7 +18082,6 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::Switch
             self.max_value.into_into_dart().into_dart(),
             self.step.into_into_dart().into_dart(),
             self.can_write.into_into_dart().into_dart(),
-            self.value.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -19174,10 +18954,6 @@ impl SseEncode for crate::device_capabilities::types::CameraCapabilities {
         <Vec<String>>::sse_encode(self.readout_modes, serializer);
         <Option<f64>>::sse_encode(self.exposure_min, serializer);
         <Option<f64>>::sse_encode(self.exposure_max, serializer);
-        <Option<f64>>::sse_encode(self.ccd_temperature, serializer);
-        <Option<f64>>::sse_encode(self.set_ccd_temperature, serializer);
-        <Option<f64>>::sse_encode(self.cooler_power, serializer);
-        <Option<bool>>::sse_encode(self.cooler_on, serializer);
         <Option<f64>>::sse_encode(self.cooler_min_temp_c, serializer);
         <Option<f64>>::sse_encode(self.cooler_max_temp_c, serializer);
     }
@@ -19277,9 +19053,6 @@ impl SseEncode for crate::device_capabilities::types::CoverCalibratorCapabilitie
         <i32>::sse_encode(self.max_brightness, serializer);
         <bool>::sse_encode(self.cover_present, serializer);
         <bool>::sse_encode(self.calibrator_present, serializer);
-        <Option<crate::device::CoverStatus>>::sse_encode(self.cover_state, serializer);
-        <Option<crate::device::CalibratorStatus>>::sse_encode(self.calibrator_state, serializer);
-        <Option<i32>>::sse_encode(self.brightness, serializer);
     }
 }
 
@@ -19485,14 +19258,8 @@ impl SseEncode for crate::device_capabilities::types::DeviceCapabilities {
                     field0, serializer,
                 );
             }
-            crate::device_capabilities::types::DeviceCapabilities::SafetyMonitor(field0) => {
-                <i32>::sse_encode(8, serializer);
-                <crate::device_capabilities::types::SafetyMonitorCapabilities>::sse_encode(
-                    field0, serializer,
-                );
-            }
             crate::device_capabilities::types::DeviceCapabilities::Switch(field0) => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(8, serializer);
                 <crate::device_capabilities::types::SwitchCapabilities>::sse_encode(
                     field0, serializer,
                 );
@@ -19552,16 +19319,7 @@ impl SseEncode for crate::device_capabilities::types::DomeCapabilities {
         <bool>::sse_encode(self.can_find_home, serializer);
         <bool>::sse_encode(self.can_set_shutter, serializer);
         <bool>::sse_encode(self.can_sync_azimuth, serializer);
-        <Option<f64>>::sse_encode(self.azimuth, serializer);
-        <bool>::sse_encode(self.slewing, serializer);
-        <bool>::sse_encode(self.at_home, serializer);
-        <bool>::sse_encode(self.at_park, serializer);
-        <Option<crate::device_capabilities::types::ShutterStatus>>::sse_encode(
-            self.shutter_status,
-            serializer,
-        );
         <bool>::sse_encode(self.can_slave, serializer);
-        <bool>::sse_encode(self.slaved, serializer);
         <bool>::sse_encode(self.can_abort, serializer);
     }
 }
@@ -20089,10 +19847,7 @@ impl SseEncode for crate::device_capabilities::types::FilterWheelCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.position_count, serializer);
-        <Option<i32>>::sse_encode(self.current_position, serializer);
-        <Vec<String>>::sse_encode(self.filter_names, serializer);
         <Vec<i32>>::sse_encode(self.focus_offsets, serializer);
-        <bool>::sse_encode(self.is_moving, serializer);
         <bool>::sse_encode(self.can_set_filter_names, serializer);
         <bool>::sse_encode(self.can_set_focus_offsets, serializer);
     }
@@ -20207,13 +19962,8 @@ impl SseEncode for crate::device_capabilities::types::FocuserCapabilities {
         <Option<f64>>::sse_encode(self.step_size, serializer);
         <bool>::sse_encode(self.absolute, serializer);
         <bool>::sse_encode(self.temp_comp_available, serializer);
-        <bool>::sse_encode(self.temp_comp, serializer);
-        <Option<f64>>::sse_encode(self.temperature, serializer);
-        <bool>::sse_encode(self.is_moving, serializer);
-        <Option<i32>>::sse_encode(self.position, serializer);
         <bool>::sse_encode(self.can_halt, serializer);
         <bool>::sse_encode(self.can_reverse, serializer);
-        <Option<bool>>::sse_encode(self.reverse, serializer);
     }
 }
 
@@ -21056,8 +20806,6 @@ impl SseEncode for crate::device_capabilities::types::MountCapabilities {
         <bool>::sse_encode(self.supports_alt_az, serializer);
         <bool>::sse_encode(self.can_get_pointing_state, serializer);
         <bool>::sse_encode(self.can_find_home, serializer);
-        <Option<bool>>::sse_encode(self.tracking, serializer);
-        <Option<crate::device::TrackingRate>>::sse_encode(self.tracking_rate, serializer);
         <bool>::sse_encode(self.can_abort_slew, serializer);
         <Option<f64>>::sse_encode(self.max_slew_rate, serializer);
         <bool>::sse_encode(self.can_move_axis, serializer);
@@ -21296,32 +21044,12 @@ impl SseEncode for Option<bool> {
     }
 }
 
-impl SseEncode for Option<crate::device::CalibratorStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::device::CalibratorStatus>::sse_encode(value, serializer);
-        }
-    }
-}
-
 impl SseEncode for Option<crate::api::sequencer::lifecycle::CheckpointInfoApi> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::sequencer::lifecycle::CheckpointInfoApi>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::device::CoverStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::device::CoverStatus>::sse_encode(value, serializer);
         }
     }
 }
@@ -21474,16 +21202,6 @@ impl SseEncode for Option<crate::event::sequencer::SequencerStop> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::event::sequencer::SequencerStop>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::device_capabilities::types::ShutterStatus> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::device_capabilities::types::ShutterStatus>::sse_encode(value, serializer);
         }
     }
 }
@@ -21792,11 +21510,7 @@ impl SseEncode for crate::device_capabilities::types::RotatorCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.can_reverse, serializer);
-        <bool>::sse_encode(self.reverse, serializer);
         <Option<f64>>::sse_encode(self.step_size, serializer);
-        <bool>::sse_encode(self.is_moving, serializer);
-        <Option<f64>>::sse_encode(self.mechanical_position, serializer);
-        <Option<f64>>::sse_encode(self.position, serializer);
         <bool>::sse_encode(self.can_move_absolute, serializer);
         <bool>::sse_encode(self.can_halt, serializer);
         <bool>::sse_encode(self.can_sync, serializer);
@@ -21868,14 +21582,6 @@ impl SseEncode for crate::event::system::SafetyEvent {
                 unimplemented!("");
             }
         }
-    }
-}
-
-impl SseEncode for crate::device_capabilities::types::SafetyMonitorCapabilities {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_safe, serializer);
-        <Option<String>>::sse_encode(self.safety_description, serializer);
     }
 }
 
@@ -22683,25 +22389,6 @@ impl SseEncode for crate::device::ShutterState {
     }
 }
 
-impl SseEncode for crate::device_capabilities::types::ShutterStatus {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::device_capabilities::types::ShutterStatus::Open => 0,
-                crate::device_capabilities::types::ShutterStatus::Closed => 1,
-                crate::device_capabilities::types::ShutterStatus::Opening => 2,
-                crate::device_capabilities::types::ShutterStatus::Closing => 3,
-                crate::device_capabilities::types::ShutterStatus::Unknown => 4,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
 impl SseEncode for crate::error::SkotiqError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22792,7 +22479,6 @@ impl SseEncode for crate::device_capabilities::types::SwitchInfo {
         <f64>::sse_encode(self.max_value, serializer);
         <f64>::sse_encode(self.step, serializer);
         <bool>::sse_encode(self.can_write, serializer);
-        <f64>::sse_encode(self.value, serializer);
     }
 }
 
@@ -23730,13 +23416,6 @@ mod io {
             unsafe { *flutter_rust_bridge::for_generated::box_from_leak_ptr(self) }
         }
     }
-    impl CstDecode<crate::device::CalibratorStatus> for *mut i32 {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device::CalibratorStatus {
-            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device::CalibratorStatus>::cst_decode(*wrap).into()
-        }
-    }
     impl CstDecode<crate::device_capabilities::types::CameraCapabilities>
         for *mut wire_cst_camera_capabilities
     {
@@ -23767,13 +23446,6 @@ mod io {
                 *wrap,
             )
             .into()
-        }
-    }
-    impl CstDecode<crate::device::CoverStatus> for *mut i32 {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device::CoverStatus {
-            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device::CoverStatus>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::event::depthlock_events::DepthLockEvent> for *mut wire_cst_depth_lock_event {
@@ -24008,18 +23680,6 @@ mod io {
             CstDecode::<crate::event::system::SafetyEvent>::cst_decode(*wrap).into()
         }
     }
-    impl CstDecode<crate::device_capabilities::types::SafetyMonitorCapabilities>
-        for *mut wire_cst_safety_monitor_capabilities
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device_capabilities::types::SafetyMonitorCapabilities {
-            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device_capabilities::types::SafetyMonitorCapabilities>::cst_decode(
-                *wrap,
-            )
-            .into()
-        }
-    }
     impl CstDecode<crate::api::secondary_rig::SecondaryRigConfigApi>
         for *mut wire_cst_secondary_rig_config_api
     {
@@ -24062,13 +23722,6 @@ mod io {
         fn cst_decode(self) -> crate::event::sequencer::SequencerStop {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::event::sequencer::SequencerStop>::cst_decode(*wrap).into()
-        }
-    }
-    impl CstDecode<crate::device_capabilities::types::ShutterStatus> for *mut i32 {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device_capabilities::types::ShutterStatus {
-            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device_capabilities::types::ShutterStatus>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::api::imaging::stars::StarDetectionConfigApi>
@@ -24193,10 +23846,6 @@ mod io {
                 readout_modes: self.readout_modes.cst_decode(),
                 exposure_min: self.exposure_min.cst_decode(),
                 exposure_max: self.exposure_max.cst_decode(),
-                ccd_temperature: self.ccd_temperature.cst_decode(),
-                set_ccd_temperature: self.set_ccd_temperature.cst_decode(),
-                cooler_power: self.cooler_power.cst_decode(),
-                cooler_on: self.cooler_on.cst_decode(),
                 cooler_min_temp_c: self.cooler_min_temp_c.cst_decode(),
                 cooler_max_temp_c: self.cooler_max_temp_c.cst_decode(),
             }
@@ -24286,9 +23935,6 @@ mod io {
                 max_brightness: self.max_brightness.cst_decode(),
                 cover_present: self.cover_present.cst_decode(),
                 calibrator_present: self.calibrator_present.cst_decode(),
-                cover_state: self.cover_state.cst_decode(),
-                calibrator_state: self.calibrator_state.cst_decode(),
-                brightness: self.brightness.cst_decode(),
             }
         }
     }
@@ -24440,12 +24086,6 @@ mod io {
                     )
                 }
                 8 => {
-                    let ans = unsafe { self.kind.SafetyMonitor };
-                    crate::device_capabilities::types::DeviceCapabilities::SafetyMonitor(
-                        ans.field0.cst_decode(),
-                    )
-                }
-                9 => {
                     let ans = unsafe { self.kind.Switch };
                     crate::device_capabilities::types::DeviceCapabilities::Switch(
                         ans.field0.cst_decode(),
@@ -24480,13 +24120,7 @@ mod io {
                 can_find_home: self.can_find_home.cst_decode(),
                 can_set_shutter: self.can_set_shutter.cst_decode(),
                 can_sync_azimuth: self.can_sync_azimuth.cst_decode(),
-                azimuth: self.azimuth.cst_decode(),
-                slewing: self.slewing.cst_decode(),
-                at_home: self.at_home.cst_decode(),
-                at_park: self.at_park.cst_decode(),
-                shutter_status: self.shutter_status.cst_decode(),
                 can_slave: self.can_slave.cst_decode(),
-                slaved: self.slaved.cst_decode(),
                 can_abort: self.can_abort.cst_decode(),
             }
         }
@@ -24855,10 +24489,7 @@ mod io {
         fn cst_decode(self) -> crate::device_capabilities::types::FilterWheelCapabilities {
             crate::device_capabilities::types::FilterWheelCapabilities {
                 position_count: self.position_count.cst_decode(),
-                current_position: self.current_position.cst_decode(),
-                filter_names: self.filter_names.cst_decode(),
                 focus_offsets: self.focus_offsets.cst_decode(),
-                is_moving: self.is_moving.cst_decode(),
                 can_set_filter_names: self.can_set_filter_names.cst_decode(),
                 can_set_focus_offsets: self.can_set_focus_offsets.cst_decode(),
             }
@@ -24965,13 +24596,8 @@ mod io {
                 step_size: self.step_size.cst_decode(),
                 absolute: self.absolute.cst_decode(),
                 temp_comp_available: self.temp_comp_available.cst_decode(),
-                temp_comp: self.temp_comp.cst_decode(),
-                temperature: self.temperature.cst_decode(),
-                is_moving: self.is_moving.cst_decode(),
-                position: self.position.cst_decode(),
                 can_halt: self.can_halt.cst_decode(),
                 can_reverse: self.can_reverse.cst_decode(),
-                reverse: self.reverse.cst_decode(),
             }
         }
     }
@@ -25777,8 +25403,6 @@ mod io {
                 supports_alt_az: self.supports_alt_az.cst_decode(),
                 can_get_pointing_state: self.can_get_pointing_state.cst_decode(),
                 can_find_home: self.can_find_home.cst_decode(),
-                tracking: self.tracking.cst_decode(),
-                tracking_rate: self.tracking_rate.cst_decode(),
                 can_abort_slew: self.can_abort_slew.cst_decode(),
                 max_slew_rate: self.max_slew_rate.cst_decode(),
                 can_move_axis: self.can_move_axis.cst_decode(),
@@ -26185,11 +25809,7 @@ mod io {
         fn cst_decode(self) -> crate::device_capabilities::types::RotatorCapabilities {
             crate::device_capabilities::types::RotatorCapabilities {
                 can_reverse: self.can_reverse.cst_decode(),
-                reverse: self.reverse.cst_decode(),
                 step_size: self.step_size.cst_decode(),
-                is_moving: self.is_moving.cst_decode(),
-                mechanical_position: self.mechanical_position.cst_decode(),
-                position: self.position.cst_decode(),
                 can_move_absolute: self.can_move_absolute.cst_decode(),
                 can_halt: self.can_halt.cst_decode(),
                 can_sync: self.can_sync.cst_decode(),
@@ -26259,17 +25879,6 @@ mod io {
                     }
                 }
                 _ => unreachable!(),
-            }
-        }
-    }
-    impl CstDecode<crate::device_capabilities::types::SafetyMonitorCapabilities>
-        for wire_cst_safety_monitor_capabilities
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device_capabilities::types::SafetyMonitorCapabilities {
-            crate::device_capabilities::types::SafetyMonitorCapabilities {
-                is_safe: self.is_safe.cst_decode(),
-                safety_description: self.safety_description.cst_decode(),
             }
         }
     }
@@ -26900,7 +26509,6 @@ mod io {
                 max_value: self.max_value.cst_decode(),
                 step: self.step.cst_decode(),
                 can_write: self.can_write.cst_decode(),
-                value: self.value.cst_decode(),
             }
         }
     }
@@ -27688,10 +27296,6 @@ mod io {
                 readout_modes: core::ptr::null_mut(),
                 exposure_min: core::ptr::null_mut(),
                 exposure_max: core::ptr::null_mut(),
-                ccd_temperature: core::ptr::null_mut(),
-                set_ccd_temperature: core::ptr::null_mut(),
-                cooler_power: core::ptr::null_mut(),
-                cooler_on: core::ptr::null_mut(),
                 cooler_min_temp_c: core::ptr::null_mut(),
                 cooler_max_temp_c: core::ptr::null_mut(),
             }
@@ -27793,9 +27397,6 @@ mod io {
                 max_brightness: Default::default(),
                 cover_present: Default::default(),
                 calibrator_present: Default::default(),
-                cover_state: core::ptr::null_mut(),
-                calibrator_state: core::ptr::null_mut(),
-                brightness: core::ptr::null_mut(),
             }
         }
     }
@@ -27911,13 +27512,7 @@ mod io {
                 can_find_home: Default::default(),
                 can_set_shutter: Default::default(),
                 can_sync_azimuth: Default::default(),
-                azimuth: core::ptr::null_mut(),
-                slewing: Default::default(),
-                at_home: Default::default(),
-                at_park: Default::default(),
-                shutter_status: core::ptr::null_mut(),
                 can_slave: Default::default(),
-                slaved: Default::default(),
                 can_abort: Default::default(),
             }
         }
@@ -28020,10 +27615,7 @@ mod io {
         fn new_with_null_ptr() -> Self {
             Self {
                 position_count: Default::default(),
-                current_position: core::ptr::null_mut(),
-                filter_names: core::ptr::null_mut(),
                 focus_offsets: core::ptr::null_mut(),
-                is_moving: Default::default(),
                 can_set_filter_names: Default::default(),
                 can_set_focus_offsets: Default::default(),
             }
@@ -28150,13 +27742,8 @@ mod io {
                 step_size: core::ptr::null_mut(),
                 absolute: Default::default(),
                 temp_comp_available: Default::default(),
-                temp_comp: Default::default(),
-                temperature: core::ptr::null_mut(),
-                is_moving: Default::default(),
-                position: core::ptr::null_mut(),
                 can_halt: Default::default(),
                 can_reverse: Default::default(),
-                reverse: core::ptr::null_mut(),
             }
         }
     }
@@ -28451,8 +28038,6 @@ mod io {
                 supports_alt_az: Default::default(),
                 can_get_pointing_state: Default::default(),
                 can_find_home: Default::default(),
-                tracking: core::ptr::null_mut(),
-                tracking_rate: core::ptr::null_mut(),
                 can_abort_slew: Default::default(),
                 max_slew_rate: core::ptr::null_mut(),
                 can_move_axis: Default::default(),
@@ -28973,11 +28558,7 @@ mod io {
         fn new_with_null_ptr() -> Self {
             Self {
                 can_reverse: Default::default(),
-                reverse: Default::default(),
                 step_size: core::ptr::null_mut(),
-                is_moving: Default::default(),
-                mechanical_position: core::ptr::null_mut(),
-                position: core::ptr::null_mut(),
                 can_move_absolute: Default::default(),
                 can_halt: Default::default(),
                 can_sync: Default::default(),
@@ -29017,19 +28598,6 @@ mod io {
         }
     }
     impl Default for wire_cst_safety_event {
-        fn default() -> Self {
-            Self::new_with_null_ptr()
-        }
-    }
-    impl NewWithNullPtr for wire_cst_safety_monitor_capabilities {
-        fn new_with_null_ptr() -> Self {
-            Self {
-                is_safe: Default::default(),
-                safety_description: core::ptr::null_mut(),
-            }
-        }
-    }
-    impl Default for wire_cst_safety_monitor_capabilities {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -29310,7 +28878,6 @@ mod io {
                 max_value: Default::default(),
                 step: Default::default(),
                 can_write: Default::default(),
-                value: Default::default(),
             }
         }
     }
@@ -32232,13 +31799,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status(
-        value: i32,
-    ) -> *mut i32 {
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities(
     ) -> *mut wire_cst_camera_capabilities {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
@@ -32260,13 +31820,6 @@ mod io {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_cover_calibrator_capabilities::new_with_null_ptr(),
         )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status(
-        value: i32,
-    ) -> *mut i32 {
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
     }
 
     #[unsafe(no_mangle)]
@@ -32485,14 +32038,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_safety_monitor_capabilities(
-    ) -> *mut wire_cst_safety_monitor_capabilities {
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(
-            wire_cst_safety_monitor_capabilities::new_with_null_ptr(),
-        )
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_secondary_rig_config_api(
     ) -> *mut wire_cst_secondary_rig_config_api {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
@@ -32536,13 +32081,6 @@ mod io {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_sequencer_stop::new_with_null_ptr(),
         )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status(
-        value: i32,
-    ) -> *mut i32 {
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
     }
 
     #[unsafe(no_mangle)]
@@ -33582,10 +33120,6 @@ mod io {
         readout_modes: *mut wire_cst_list_String,
         exposure_min: *mut f64,
         exposure_max: *mut f64,
-        ccd_temperature: *mut f64,
-        set_ccd_temperature: *mut f64,
-        cooler_power: *mut f64,
-        cooler_on: *mut bool,
         cooler_min_temp_c: *mut f64,
         cooler_max_temp_c: *mut f64,
     }
@@ -33652,9 +33186,6 @@ mod io {
         max_brightness: i32,
         cover_present: bool,
         calibrator_present: bool,
-        cover_state: *mut i32,
-        calibrator_state: *mut i32,
-        brightness: *mut i32,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -33760,7 +33291,6 @@ mod io {
         Dome: wire_cst_DeviceCapabilities_Dome,
         CoverCalibrator: wire_cst_DeviceCapabilities_CoverCalibrator,
         Weather: wire_cst_DeviceCapabilities_Weather,
-        SafetyMonitor: wire_cst_DeviceCapabilities_SafetyMonitor,
         Switch: wire_cst_DeviceCapabilities_Switch,
         nil__: (),
     }
@@ -33806,11 +33336,6 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
-    pub struct wire_cst_DeviceCapabilities_SafetyMonitor {
-        field0: *mut wire_cst_safety_monitor_capabilities,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
     pub struct wire_cst_DeviceCapabilities_Switch {
         field0: *mut wire_cst_switch_capabilities,
     }
@@ -33835,13 +33360,7 @@ mod io {
         can_find_home: bool,
         can_set_shutter: bool,
         can_sync_azimuth: bool,
-        azimuth: *mut f64,
-        slewing: bool,
-        at_home: bool,
-        at_park: bool,
-        shutter_status: *mut i32,
         can_slave: bool,
-        slaved: bool,
         can_abort: bool,
     }
     #[repr(C)]
@@ -34228,10 +33747,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_filter_wheel_capabilities {
         position_count: i32,
-        current_position: *mut i32,
-        filter_names: *mut wire_cst_list_String,
         focus_offsets: *mut wire_cst_list_prim_i_32_strict,
-        is_moving: bool,
         can_set_filter_names: bool,
         can_set_focus_offsets: bool,
     }
@@ -34316,13 +33832,8 @@ mod io {
         step_size: *mut f64,
         absolute: bool,
         temp_comp_available: bool,
-        temp_comp: bool,
-        temperature: *mut f64,
-        is_moving: bool,
-        position: *mut i32,
         can_halt: bool,
         can_reverse: bool,
-        reverse: *mut bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -34896,8 +34407,6 @@ mod io {
         supports_alt_az: bool,
         can_get_pointing_state: bool,
         can_find_home: bool,
-        tracking: *mut bool,
-        tracking_rate: *mut i32,
         can_abort_slew: bool,
         max_slew_rate: *mut f64,
         can_move_axis: bool,
@@ -35211,11 +34720,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_rotator_capabilities {
         can_reverse: bool,
-        reverse: bool,
         step_size: *mut f64,
-        is_moving: bool,
-        mechanical_position: *mut f64,
-        position: *mut f64,
         can_move_absolute: bool,
         can_halt: bool,
         can_sync: bool,
@@ -35283,12 +34788,6 @@ mod io {
     pub struct wire_cst_SafetyEvent_MountGuardCleared {
         device_id: *mut wire_cst_list_prim_u_8_strict,
         message: *mut wire_cst_list_prim_u_8_strict,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_safety_monitor_capabilities {
-        is_safe: bool,
-        safety_description: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -35872,7 +35371,6 @@ mod io {
         max_value: f64,
         step: f64,
         can_write: bool,
-        value: f64,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
