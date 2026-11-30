@@ -404,12 +404,6 @@ async fn test_reader_status() {
     assert_eq!(status, ReaderStatus::Stopped);
 }
 
-
-
-
-
-
-
 #[tokio::test]
 async fn test_can_reconnect_initial_state() {
     let client = IndiClient::new("localhost", Some(7624));
@@ -454,10 +448,6 @@ async fn test_reader_status_enum_values() {
     assert_ne!(stopped, restarting);
     assert_ne!(crashed, restarting);
 }
-
-
-
-
 
 #[tokio::test]
 async fn test_keepalive_in_progress_flag_initial_state() {
@@ -793,12 +783,7 @@ async fn drive_parser_blobs(xml: &str) -> BlobMap {
 async fn drive_parser_full(
     xml: &str,
 ) -> (PropertyValueMap, PropertyUpdateMap, BlobMap, Vec<IndiEvent>) {
-    let devices = Arc::new(RwLock::new(HashMap::new()));
-    let properties = Arc::new(RwLock::new(HashMap::new()));
-    let property_values = Arc::new(RwLock::new(HashMap::new()));
-    let property_updated_ms = Arc::new(RwLock::new(HashMap::new()));
-    let number_limits = Arc::new(RwLock::new(HashMap::new()));
-    let latest_blobs = Arc::new(RwLock::new(HashMap::new()));
+    let store = SharedStore::default();
     let connected = Arc::new(AtomicBool::new(true));
     let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(1024);
     let server_version = Arc::new(RwLock::new(None));
@@ -809,19 +794,9 @@ async fn drive_parser_full(
     let cursor = std::io::Cursor::new(xml.as_bytes().to_vec());
     let reader = tokio::io::BufReader::new(cursor);
 
-    // Put a separate clone of property_values into the parser so the test
-    // can read the final state without contention.
-    let pv_clone = property_values.clone();
-    let updated_clone = property_updated_ms.clone();
-    let blobs = latest_blobs.clone();
     IndiClient::reader_task_with_timeout(
         reader,
-        devices,
-        properties,
-        pv_clone,
-        updated_clone,
-        number_limits,
-        latest_blobs,
+        store.clone(),
         connected,
         event_tx,
         server_version,
@@ -834,10 +809,13 @@ async fn drive_parser_full(
     while let Ok(ev) = event_rx.try_recv() {
         events.push(ev);
     }
-    let pv_snapshot = property_values.read().await.clone();
-    let updated_snapshot = property_updated_ms.read().await.clone();
-    let blob_snapshot = blobs.read().await.clone();
-    (pv_snapshot, updated_snapshot, blob_snapshot, events)
+    let store = store.read().await;
+    (
+        store.values.clone(),
+        store.updated_ms.clone(),
+        store.blobs.clone(),
+        events,
+    )
 }
 
 async fn drive_parser(xml: &str) -> (PropertyValueMap, Vec<IndiEvent>) {
@@ -1065,18 +1043,16 @@ async fn test_parser_caches_decoded_blob_for_late_subscribers() {
 #[tokio::test]
 async fn test_disconnect_clears_cached_blobs_and_update_timestamps() {
     // A decoded frame (tens to hundreds of MB) must not survive
-    // `disconnect()`, and stale `property_updated_ms` entries must not make
+    // `disconnect()`, and stale update times must not make
     // staleness checks read pre-disconnect values as fresh after reconnect.
     let mut client = IndiClient::new("localhost", None);
-    client.latest_blobs.write().await.insert(
-        ("CCD".to_string(), "CCD1".to_string(), "Image".to_string()),
-        vec![1u8, 2, 3],
-    );
-    client
-        .property_updated_ms
-        .write()
-        .await
-        .insert(("CCD".to_string(), "CCD1".to_string()), 1234);
+    {
+        let mut store = client.store.write().await;
+        store.keep_blob("CCD", "CCD1", "Image", vec![1u8, 2, 3]);
+        store
+            .updated_ms
+            .insert(("CCD".to_string(), "CCD1".to_string()), 1234);
+    }
 
     client.disconnect().await.expect("disconnect failed");
 
@@ -1203,12 +1179,7 @@ async fn supervised_reader_superseded_epoch_does_not_clobber_new_connection() {
     let connection_epoch = Arc::new(AtomicU64::new(2));
     IndiClient::supervised_reader_task(
         IdleReader,
-        Arc::new(RwLock::new(HashMap::new())),
-        Arc::new(RwLock::new(HashMap::new())),
-        Arc::new(RwLock::new(PropertyValueMap::new())),
-        Arc::new(RwLock::new(PropertyUpdateMap::new())),
-        Arc::new(RwLock::new(NumberLimitsMap::new())),
-        Arc::new(RwLock::new(BlobMap::new())),
+        SharedStore::default(),
         connected.clone(),
         event_tx,
         reader_status.clone(),
@@ -1281,14 +1252,13 @@ async fn a_failed_reconnect_with_backoff_does_not_forbid_the_next_recovery() {
     );
 }
 
-
 #[tokio::test]
 async fn a_focuser_compensation_property_without_a_value_stays_unknown() {
     use skotiq_device::FocuserDriver;
     let client = Arc::new(RwLock::new(IndiClient::new("localhost", Some(7624))));
     let focuser = crate::IndiFocuser::new(client.clone(), "Focuser");
     assert_eq!(focuser.temp_comp().await, None);
-    client.read().await.properties.write().await.insert(
+    client.read().await.store.write().await.properties.insert(
         ("Focuser".into(), FOCUS_TEMPERATURE_COMP.into()),
         IndiProperty {
             device: "Focuser".into(),
@@ -1305,7 +1275,7 @@ async fn a_focuser_compensation_property_without_a_value_stays_unknown() {
     );
     assert_eq!(focuser.temp_comp().await, None);
     for (value, expected) in [("On", true), ("Off", false)] {
-        client.read().await.property_values.write().await.insert(
+        client.read().await.store.write().await.values.insert(
             (
                 "Focuser".into(),
                 FOCUS_TEMPERATURE_COMP.into(),
@@ -1315,7 +1285,7 @@ async fn a_focuser_compensation_property_without_a_value_stays_unknown() {
         );
         assert_eq!(focuser.temp_comp().await, Some(expected));
     }
-    client.read().await.property_values.write().await.clear();
+    client.read().await.store.write().await.values.clear();
     assert_eq!(focuser.temp_comp().await, None);
 }
 
@@ -1341,7 +1311,7 @@ async fn a_value_lost_with_its_device_reads_as_disconnected_and_one_never_offere
     assert_eq!(kind(vanished), FailureKind::Disconnected);
 
     // Linked, the focuser is there, and it has no temperature property.
-    client.read().await.properties.write().await.insert(
+    client.read().await.store.write().await.properties.insert(
         ("Focuser".into(), FOCUS_TEMPERATURE_COMP.into()),
         IndiProperty {
             device: "Focuser".into(),

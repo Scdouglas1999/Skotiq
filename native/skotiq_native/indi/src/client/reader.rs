@@ -44,12 +44,7 @@ impl IndiClient {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn supervised_reader_task<R: AsyncRead + Unpin>(
         reader: R,
-        devices: Arc<RwLock<HashMap<String, IndiDevice>>>,
-        properties: Arc<RwLock<HashMap<(String, String), IndiProperty>>>,
-        property_values: Arc<RwLock<PropertyValueMap>>,
-        property_updated_ms: Arc<RwLock<PropertyUpdateMap>>,
-        number_limits: Arc<RwLock<NumberLimitsMap>>,
-        latest_blobs: Arc<RwLock<BlobMap>>,
+        store: SharedStore,
         connected: Arc<AtomicBool>,
         event_tx: broadcast::Sender<IndiEvent>,
         reader_status: Arc<RwLock<ReaderStatus>>,
@@ -63,12 +58,7 @@ impl IndiClient {
         tokio::select! {
             () = Self::reader_task_with_timeout(
                 reader,
-                devices,
-                properties,
-                property_values,
-                property_updated_ms,
-                number_limits,
-                latest_blobs,
+                store,
                 connected.clone(),
                 event_tx,
                 server_version,
@@ -94,12 +84,7 @@ impl IndiClient {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn reader_task_with_timeout<R: AsyncRead + Unpin>(
         reader: R,
-        devices: Arc<RwLock<HashMap<String, IndiDevice>>>,
-        properties: Arc<RwLock<HashMap<(String, String), IndiProperty>>>,
-        property_values: Arc<RwLock<PropertyValueMap>>,
-        property_updated_ms: Arc<RwLock<PropertyUpdateMap>>,
-        number_limits: Arc<RwLock<NumberLimitsMap>>,
-        latest_blobs: Arc<RwLock<BlobMap>>,
+        store: SharedStore,
         connected: Arc<AtomicBool>,
         event_tx: broadcast::Sender<IndiEvent>,
         server_version: Arc<RwLock<Option<String>>>,
@@ -250,38 +235,24 @@ impl IndiClient {
                                     None
                                 };
 
-                                devices
-                                    .write()
-                                    .await
-                                    .entry(current_device.clone())
-                                    .or_insert_with(|| IndiDevice {
-                                        name: current_device.clone(),
-                                    });
-
-                                {
-                                    let mut props = properties.write().await;
-                                    props.insert(
-                                        (current_device.clone(), current_property.clone()),
-                                        IndiProperty {
-                                            device: current_device.clone(),
-                                            name: current_property.clone(),
-                                            // Why: per INDI 1.7 `label` is
-                                            // optional; the convention when omitted is to display
-                                            // the property NAME as the label. `group` is also
-                                            // optional — empty string means "ungrouped" and the
-                                            // UI groups by name in that case.
-                                            label: get_attribute(e, "label")
-                                                .unwrap_or_else(|| current_property.clone()),
-                                            group: get_attribute(e, "group").unwrap_or_default(),
-                                            property_type: prop_type,
-                                            state,
-                                            perm,
-                                            elements: Vec::new(),
-                                            element_labels: Vec::new(),
-                                            switch_rule,
-                                        },
-                                    );
-                                }
+                                let property = IndiProperty {
+                                    device: current_device.clone(),
+                                    name: current_property.clone(),
+                                    // INDI 1.7: `label` is optional and shown
+                                    // as the property name when omitted;
+                                    // `group` is optional, empty meaning
+                                    // ungrouped.
+                                    label: get_attribute(e, "label")
+                                        .unwrap_or_else(|| current_property.clone()),
+                                    group: get_attribute(e, "group").unwrap_or_default(),
+                                    property_type: prop_type,
+                                    state,
+                                    perm,
+                                    elements: Vec::new(),
+                                    element_labels: Vec::new(),
+                                    switch_rule,
+                                };
+                                store.write().await.define(property);
                             }
                         }
                     }
@@ -291,17 +262,15 @@ impl IndiClient {
                             if let Some(elem_name) = get_attribute(e, "name") {
                                 current_element = elem_name.clone();
 
-                                let mut props = properties.write().await;
-                                if let Some(prop) =
-                                    map_get_mut_2(&mut props, &current_device, &current_property)
-                                {
-                                    prop.elements.push(elem_name.clone());
-                                    prop.element_labels.push(
-                                        get_attribute(e, "label")
-                                            .filter(|label| !label.is_empty())
-                                            .unwrap_or_else(|| elem_name.clone()),
-                                    );
-                                }
+                                let label = get_attribute(e, "label")
+                                    .filter(|label| !label.is_empty())
+                                    .unwrap_or_else(|| elem_name.clone());
+                                store.write().await.define_element(
+                                    &current_device,
+                                    &current_property,
+                                    &elem_name,
+                                    label,
+                                );
 
                                 if name_bytes == b"defNumber" {
                                     let limits = NumberLimits {
@@ -335,13 +304,10 @@ impl IndiClient {
                                         format: get_attribute(e, "format"),
                                     };
 
-                                    let mut limits_map = number_limits.write().await;
-                                    limits_map.insert(
-                                        (
-                                            current_device.clone(),
-                                            current_property.clone(),
-                                            elem_name,
-                                        ),
+                                    store.write().await.set_limits(
+                                        &current_device,
+                                        &current_property,
+                                        &elem_name,
                                         limits,
                                     );
                                 }
@@ -359,27 +325,19 @@ impl IndiClient {
 
                                 // Update state (and switch rule when present on set*Vector)
                                 if let Some(state_str) = get_attribute(e, "state") {
-                                    let state = parse_state(&state_str);
-                                    let mut props = properties.write().await;
-                                    if let Some(p) = map_get_mut_2(
-                                        &mut props,
+                                    store.write().await.set_state(
                                         &current_device,
                                         &current_property,
-                                    ) {
-                                        p.state = state;
-                                    }
+                                        parse_state(&state_str),
+                                    );
                                 }
                                 if name_bytes == b"setSwitchVector" {
                                     if let Some(rule_str) = get_attribute(e, "rule") {
-                                        let rule = parse_switch_rule(&rule_str);
-                                        let mut props = properties.write().await;
-                                        if let Some(p) = map_get_mut_2(
-                                            &mut props,
+                                        store.write().await.set_switch_rule(
                                             &current_device,
                                             &current_property,
-                                        ) {
-                                            p.switch_rule = Some(rule);
-                                        }
+                                            parse_switch_rule(&rule_str),
+                                        );
                                     }
                                 }
                             }
@@ -451,22 +409,14 @@ impl IndiClient {
                             let (min, max, step) =
                                 (attribute("min"), attribute("max"), attribute("step"));
                             if min.is_some() || max.is_some() || step.is_some() {
-                                let mut limits_map = number_limits.write().await;
-                                let limits = limits_map
-                                    .entry((
-                                        current_device.clone(),
-                                        current_property.clone(),
-                                        current_element.clone(),
-                                    ))
-                                    .or_insert(NumberLimits {
-                                        min: None,
-                                        max: None,
-                                        step: None,
-                                        format: None,
-                                    });
-                                limits.min = min.or(limits.min);
-                                limits.max = max.or(limits.max);
-                                limits.step = step.or(limits.step);
+                                store.write().await.update_limits(
+                                    &current_device,
+                                    &current_property,
+                                    &current_element,
+                                    min,
+                                    max,
+                                    step,
+                                );
                             }
                         }
                     }
@@ -530,10 +480,7 @@ impl IndiClient {
                             if let (Some(dev), Some(prop)) =
                                 (frame_device_for_event, frame_property_for_event)
                             {
-                                {
-                                    let mut updated = property_updated_ms.write().await;
-                                    updated.insert((dev.clone(), prop.clone()), current_time_ms());
-                                }
+                                store.write().await.touch(&dev, &prop);
                                 send_indi_event(
                                     &event_tx,
                                     IndiEvent::PropertyUpdated(dev, prop),
@@ -558,17 +505,14 @@ impl IndiClient {
                         && !current_property.is_empty()
                         && !current_element.is_empty()
                     {
-                        {
-                            let mut updated = property_updated_ms.write().await;
-                            updated.insert(
-                                (current_device.clone(), current_property.clone()),
-                                current_time_ms(),
-                            );
-                        }
+                        store
+                            .write()
+                            .await
+                            .touch(&current_device, &current_property);
 
                         if current_blob_active {
                             // The base64 body of a frame is never a readable property
-                            // value — `property_values` is only cleared on disconnect,
+                            // value — the store's values are only cleared on disconnect,
                             // so storing it here would pin ~1.33x the frame size for the
                             // rest of the session on top of the decoded copy below.
                             //
@@ -598,13 +542,12 @@ impl IndiClient {
                                     let validated_format =
                                         resolve_blob_format(current_blob_format.as_deref(), &data);
 
-                                    latest_blobs.write().await.insert(
-                                        (
-                                            current_device.clone(),
-                                            current_property.clone(),
-                                            current_element.clone(),
-                                        ),
-                                        data.clone(),
+                                    let kept = data.clone();
+                                    store.write().await.keep_blob(
+                                        &current_device,
+                                        &current_property,
+                                        &current_element,
+                                        kept,
                                     );
 
                                     send_indi_event(
@@ -644,12 +587,10 @@ impl IndiClient {
                             current_blob_size = 0;
                             blob_start_time = None;
                         } else {
-                            property_values.write().await.insert(
-                                (
-                                    current_device.clone(),
-                                    current_property.clone(),
-                                    current_element.clone(),
-                                ),
+                            store.write().await.set_value(
+                                &current_device,
+                                &current_property,
+                                &current_element,
                                 text,
                             );
                         }
@@ -698,11 +639,7 @@ impl IndiClient {
                                 // frame so we always use the device/property that THIS frame
                                 // established, not whatever sibling frames may have set.
                                 if let (Some(dev), Some(prop)) = (popped.device, popped.property) {
-                                    {
-                                        let mut updated = property_updated_ms.write().await;
-                                        updated
-                                            .insert((dev.clone(), prop.clone()), current_time_ms());
-                                    }
+                                    store.write().await.touch(&dev, &prop);
                                     send_indi_event(
                                         &event_tx,
                                         IndiEvent::PropertyUpdated(dev, prop),

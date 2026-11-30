@@ -25,6 +25,7 @@ mod health;
 mod jitter;
 mod properties;
 mod reader;
+mod store;
 #[cfg(test)]
 mod tests;
 mod xml;
@@ -32,6 +33,8 @@ mod xml;
 pub use config::*;
 pub use event::*;
 use jitter::*;
+pub use store::NumberLimits;
+use store::*;
 pub(crate) use xml::*;
 
 pub const DEFAULT_PROTOCOL_VERSION: &str = "1.7";
@@ -58,24 +61,6 @@ const DEVICE_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long a driver gets to read a device back as disconnected.
 const DEVICE_DISCONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Number element limits (min, max, step)
-#[derive(Debug, Clone, Default)]
-pub struct NumberLimits {
-    pub min: Option<f64>,
-    pub max: Option<f64>,
-    pub step: Option<f64>,
-    pub format: Option<String>,
-}
-
-type PropertyValueMap = HashMap<(String, String, String), String>;
-
-type NumberLimitsMap = HashMap<(String, String, String), NumberLimits>;
-
-type BlobMap = HashMap<(String, String, String), Vec<u8>>;
-
-/// Milliseconds since UNIX epoch when a property last received a `set*Vector` update.
-type PropertyUpdateMap = HashMap<(String, String), u64>;
-
 pub struct IndiClient {
     host: String,
     port: u16,
@@ -83,13 +68,7 @@ pub struct IndiClient {
     /// Monotonically incremented on every connect/disconnect so orphaned reader
     /// or writer tasks from a previous connection cannot clobber a newer one.
     connection_epoch: Arc<AtomicU64>,
-    devices: Arc<RwLock<HashMap<String, IndiDevice>>>,
-    properties: Arc<RwLock<HashMap<(String, String), IndiProperty>>>,
-    property_values: Arc<RwLock<PropertyValueMap>>,
-    /// Per-property last server update time.
-    property_updated_ms: Arc<RwLock<PropertyUpdateMap>>,
-    number_limits: Arc<RwLock<NumberLimitsMap>>,
-    latest_blobs: Arc<RwLock<BlobMap>>,
+    store: SharedStore,
     tx: Option<mpsc::Sender<String>>,
     event_tx: broadcast::Sender<IndiEvent>,
     timeout_config: IndiTimeoutConfig,
@@ -147,12 +126,7 @@ impl IndiClient {
             port: resolved_port,
             connected: Arc::new(AtomicBool::new(false)),
             connection_epoch: Arc::new(AtomicU64::new(0)),
-            devices: Arc::new(RwLock::new(HashMap::new())),
-            properties: Arc::new(RwLock::new(HashMap::new())),
-            property_values: Arc::new(RwLock::new(HashMap::new())),
-            property_updated_ms: Arc::new(RwLock::new(HashMap::new())),
-            number_limits: Arc::new(RwLock::new(HashMap::new())),
-            latest_blobs: Arc::new(RwLock::new(HashMap::new())),
+            store: SharedStore::default(),
             tx: None,
             event_tx,
             timeout_config,
@@ -217,19 +191,17 @@ impl IndiClient {
     }
 
     pub async fn clear_blob(&self, device: &str, property: &str, element: &str) {
-        self.latest_blobs.write().await.remove(&(
-            device.to_string(),
-            property.to_string(),
-            element.to_string(),
-        ));
+        self.store
+            .write()
+            .await
+            .take_blob(device, property, element);
     }
 
     pub async fn take_blob(&self, device: &str, property: &str, element: &str) -> Option<Vec<u8>> {
-        self.latest_blobs.write().await.remove(&(
-            device.to_string(),
-            property.to_string(),
-            element.to_string(),
-        ))
+        self.store
+            .write()
+            .await
+            .take_blob(device, property, element)
     }
 
     pub async fn connect(&mut self) -> IndiResult<()> {
@@ -282,12 +254,7 @@ impl IndiClient {
         self.last_keepalive_response_ms.store(now, Ordering::SeqCst);
         self.keepalive_in_progress.store(false, Ordering::SeqCst);
 
-        let devices = self.devices.clone();
-        let properties = self.properties.clone();
-        let property_values = self.property_values.clone();
-        let property_updated_ms = self.property_updated_ms.clone();
-        let number_limits = self.number_limits.clone();
-        let latest_blobs = self.latest_blobs.clone();
+        let store = self.store.clone();
         let connected = self.connected.clone();
         let event_tx = self.event_tx.clone();
         let reader_status = self.reader_status.clone();
@@ -300,12 +267,7 @@ impl IndiClient {
         tokio::spawn(async move {
             Self::supervised_reader_task(
                 read_half,
-                devices,
-                properties,
-                property_values,
-                property_updated_ms,
-                number_limits,
-                latest_blobs,
+                store,
                 connected,
                 event_tx,
                 reader_status,
@@ -347,15 +309,9 @@ impl IndiClient {
         self.tx = None; // Drop sender, which will close the writer task
         self.connected.store(false, Ordering::SeqCst);
 
-        // Clear cached state. `latest_blobs` holds a whole decoded frame and
-        // `property_updated_ms` feeds staleness checks that would otherwise read
-        // pre-disconnect timestamps as fresh after a reconnect.
-        self.devices.write().await.clear();
-        self.properties.write().await.clear();
-        self.property_values.write().await.clear();
-        self.property_updated_ms.write().await.clear();
-        self.number_limits.write().await.clear();
-        self.latest_blobs.write().await.clear();
+        // The kept frames are whole decoded images, and the update times would
+        // otherwise read pre-disconnect values as fresh after a reconnect.
+        self.store.write().await.clear();
 
         // Reset keepalive state to clean up any in-flight keepalive checks
         self.keepalive_in_progress.store(false, Ordering::SeqCst);
