@@ -40,66 +40,31 @@ impl IndiCoverCalibrator {
         }
     }
 
-    /// Open the cover (unpark dust cap)
     pub async fn open_cover(&self) -> IndiResult<()> {
-        let mut client = self.client.write().await;
-
-        // Try CAP_PARK first (common INDI standard)
-        if set_switch_when_defined(&mut client, &self.device_name, CAP_PARK, UNPARK).await? {
-            return Ok(());
-        }
-
-        // Try DUST_CAP variants used by some flat panels
-        for element in [CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN] {
-            if set_switch_when_defined(&mut client, &self.device_name, DUST_CAP, element).await? {
-                return Ok(());
-            }
-        }
-
-        // Try DUSTCAP_CONTROL alternative
-        if set_switch_when_defined(&mut client, &self.device_name, DUSTCAP_CONTROL, OPEN).await? {
-            return Ok(());
-        }
-
-        // Try LIGHTBOX_CONTROL alternative (Pegasus FlatMaster and similar
-        // integrated lightbox-with-shutter devices expose a single switch
-        // vector with OPEN / CLOSE elements).
-        if set_switch_when_defined(&mut client, &self.device_name, LIGHTBOX_CONTROL, OPEN).await? {
-            return Ok(());
-        }
-
-        Err(IndiError::Unavailable(
-            "No compatible cover control property found".to_string(),
-        ))
+        self.move_cover(|row| row.write.map(|(open, _)| open)).await
     }
 
-    /// Close the cover (park dust cap)
     pub async fn close_cover(&self) -> IndiResult<()> {
+        self.move_cover(|row| row.write.map(|(_, close)| close))
+            .await
+    }
+
+    /// Turns on `element(row)` of the first cover row the driver defines.
+    async fn move_cover(
+        &self,
+        element: impl Fn(&CoverRow) -> Option<&'static str>,
+    ) -> IndiResult<()> {
         let mut client = self.client.write().await;
-
-        // Try CAP_PARK first (common INDI standard)
-        if set_switch_when_defined(&mut client, &self.device_name, CAP_PARK, PARK).await? {
-            return Ok(());
-        }
-
-        // Try DUST_CAP variants used by some flat panels
-        for element in [CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSE] {
-            if set_switch_when_defined(&mut client, &self.device_name, DUST_CAP, element).await? {
+        for row in COVER_ROWS {
+            let Some(element) = element(row) else {
+                continue;
+            };
+            if set_switch_when_defined(&mut client, &self.device_name, row.property, element)
+                .await?
+            {
                 return Ok(());
             }
         }
-
-        // Try DUSTCAP_CONTROL alternative
-        if set_switch_when_defined(&mut client, &self.device_name, DUSTCAP_CONTROL, CLOSE).await? {
-            return Ok(());
-        }
-
-        // Try LIGHTBOX_CONTROL alternative — see open_cover() for the
-        // Pegasus FlatMaster rationale.
-        if set_switch_when_defined(&mut client, &self.device_name, LIGHTBOX_CONTROL, CLOSE).await? {
-            return Ok(());
-        }
-
         Err(IndiError::Unavailable(
             "No compatible cover control property found".to_string(),
         ))
@@ -130,173 +95,16 @@ impl IndiCoverCalibrator {
 
     pub async fn get_cover_state(&self) -> CoverStatus {
         let client = self.client.read().await;
-
-        let is_parked = client
-            .get_switch(&self.device_name, CAP_PARK, PARK)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let is_unparked = client
-            .get_switch(&self.device_name, CAP_PARK, UNPARK)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client.is_property_busy(&self.device_name, CAP_PARK).await {
-            return CoverStatus::Moving;
-        }
-
-        if is_parked && !is_unparked {
-            return CoverStatus::Closed;
-        }
-        if is_unparked && !is_parked {
-            return CoverStatus::Open;
-        }
-
-        // Try DUST_CAP alternative
-        for property in [DUST_CAP, DUSTCAP_CONTROL] {
-            if client.is_property_busy(&self.device_name, property).await {
-                return CoverStatus::Moving;
+        let mut has_cover = false;
+        for row in COVER_ROWS {
+            if !client.has_property(&self.device_name, row.property).await {
+                continue;
             }
-
-            if switch_any_on(
-                &client,
-                &self.device_name,
-                property,
-                &[CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSED],
-            )
-            .await
-            .unwrap_or(false)
-            {
-                return CoverStatus::Closed;
-            }
-            if switch_any_on(
-                &client,
-                &self.device_name,
-                property,
-                &[CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN],
-            )
-            .await
-            .unwrap_or(false)
-            {
-                return CoverStatus::Open;
+            has_cover = true;
+            if let Some(status) = row.read(&client, &self.device_name).await {
+                return status;
             }
         }
-
-        if client
-            .is_property_busy(&self.device_name, FLAT_COVER_STATE)
-            .await
-        {
-            return CoverStatus::Moving;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_CLOSED, COVER_CLOSED, CLOSED, PARKED],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return CoverStatus::Closed;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_OPEN, COVER_OPEN, OPEN, UNPARKED],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return CoverStatus::Open;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return CoverStatus::Moving;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return CoverStatus::Error;
-        }
-
-        // Try DUSTCAP_CONTROL alternative
-        let is_closed = client
-            .get_switch(&self.device_name, DUSTCAP_CONTROL, CLOSE)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let is_open = client
-            .get_switch(&self.device_name, DUSTCAP_CONTROL, OPEN)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client
-            .is_property_busy(&self.device_name, DUSTCAP_CONTROL)
-            .await
-        {
-            return CoverStatus::Moving;
-        }
-
-        if is_closed && !is_open {
-            return CoverStatus::Closed;
-        }
-        if is_open && !is_closed {
-            return CoverStatus::Open;
-        }
-
-        // Try LIGHTBOX_CONTROL alternative (Pegasus FlatMaster and similar
-        // integrated lightbox-with-shutter devices). Single switch vector
-        // with OPEN / CLOSE elements.
-        let lb_closed = client
-            .get_switch(&self.device_name, LIGHTBOX_CONTROL, CLOSE)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let lb_open = client
-            .get_switch(&self.device_name, LIGHTBOX_CONTROL, OPEN)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client
-            .is_property_busy(&self.device_name, LIGHTBOX_CONTROL)
-            .await
-        {
-            return CoverStatus::Moving;
-        }
-
-        if lb_closed && !lb_open {
-            return CoverStatus::Closed;
-        }
-        if lb_open && !lb_closed {
-            return CoverStatus::Open;
-        }
-
-        let properties = client.get_properties(&self.device_name).await;
-        let has_cover = properties.iter().any(|p| {
-            p.name == CAP_PARK
-                || p.name == DUST_CAP
-                || p.name == DUSTCAP_CONTROL
-                || p.name == FLAT_COVER_STATE
-                || p.name == LIGHTBOX_CONTROL
-        });
-
         if has_cover {
             CoverStatus::Unknown
         } else {
@@ -577,6 +385,101 @@ impl IndiCoverCalibrator {
         Err(IndiError::Unavailable(
             "Brightness property limits not available".to_string(),
         ))
+    }
+}
+
+/// One switch vector a driver may report its cover through, with the
+/// elements that say closed, open, moving or in error, and the elements open
+/// and close write when it is written at all.
+struct CoverRow {
+    property: &'static str,
+    closed: &'static [&'static str],
+    open: &'static [&'static str],
+    moving: &'static [&'static str],
+    error: &'static [&'static str],
+    /// Closed and open count only when the other is off.
+    exclusive: bool,
+    write: Option<(&'static str, &'static str)>,
+}
+
+const DUST_CAP_CLOSED_ELEMENTS: &[&str] = &[CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSED];
+const DUST_CAP_OPEN_ELEMENTS: &[&str] = &[CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN];
+
+/// The cover rows in the order they are tried.
+const COVER_ROWS: &[CoverRow] = &[
+    CoverRow {
+        property: CAP_PARK,
+        closed: &[PARK],
+        open: &[UNPARK],
+        moving: &[],
+        error: &[],
+        exclusive: true,
+        write: Some((UNPARK, PARK)),
+    },
+    CoverRow {
+        property: DUST_CAP,
+        closed: DUST_CAP_CLOSED_ELEMENTS,
+        open: DUST_CAP_OPEN_ELEMENTS,
+        moving: &[],
+        error: &[],
+        exclusive: false,
+        write: Some((CAP_UNPARK, CAP_PARK)),
+    },
+    CoverRow {
+        property: DUSTCAP_CONTROL,
+        closed: DUST_CAP_CLOSED_ELEMENTS,
+        open: DUST_CAP_OPEN_ELEMENTS,
+        moving: &[],
+        error: &[],
+        exclusive: false,
+        write: Some((OPEN, CLOSE)),
+    },
+    CoverRow {
+        property: FLAT_COVER_STATE,
+        closed: &[FLAT_COVER_CLOSED, COVER_CLOSED, CLOSED, PARKED],
+        open: &[FLAT_COVER_OPEN, COVER_OPEN, OPEN, UNPARKED],
+        moving: &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
+        error: &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
+        exclusive: false,
+        write: None,
+    },
+    CoverRow {
+        property: LIGHTBOX_CONTROL,
+        closed: &[CLOSE],
+        open: &[OPEN],
+        moving: &[],
+        error: &[],
+        exclusive: true,
+        write: Some((OPEN, CLOSE)),
+    },
+];
+
+impl CoverRow {
+    /// What this row says about the cover; `None` when it does not say.
+    async fn read(&self, client: &IndiClient, device: &str) -> Option<CoverStatus> {
+        if client.is_property_busy(device, self.property).await {
+            return Some(CoverStatus::Moving);
+        }
+        let on = |elements| async move {
+            switch_any_on(client, device, self.property, elements)
+                .await
+                .unwrap_or(false)
+        };
+        let closed = on(self.closed).await;
+        let open = on(self.open).await;
+        if closed && !(self.exclusive && open) {
+            return Some(CoverStatus::Closed);
+        }
+        if open && !(self.exclusive && closed) {
+            return Some(CoverStatus::Open);
+        }
+        if on(self.moving).await {
+            return Some(CoverStatus::Moving);
+        }
+        if on(self.error).await {
+            return Some(CoverStatus::Error);
+        }
+        None
     }
 }
 
