@@ -18,12 +18,11 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     required Duration timeout,
   });
 
-  // Cache for device discovery to prevent redundant API calls
-  List<Map<String, dynamic>>? _cachedDevices;
+  List<DeviceInfo>? _cachedDevices;
   Map<DeviceType, List<DeviceInfo>>? _cachedDevicesByType;
   DateTime? _cacheTimestamp;
   static const _cacheDuration = Duration(seconds: 30);
-  Future<List<Map<String, dynamic>>>? _ongoingDiscovery;
+  Future<List<DeviceInfo>>? _ongoingDiscovery;
 
   @override
   Future<List<DeviceInfo>> discoverDevices(DeviceType deviceType) async {
@@ -73,178 +72,46 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }
 
   Map<DeviceType, List<DeviceInfo>> _indexCachedDevicesByType(
-    List<Map<String, dynamic>> devices,
-  ) {
-    final byType = <DeviceType, List<DeviceInfo>>{
-      for (final type in DeviceType.values) type: <DeviceInfo>[],
-    };
+    List<DeviceInfo> devices,
+  ) => {
+    for (final type in DeviceType.values)
+      type: [
+        for (final device in devices)
+          if (device.deviceType == type) device,
+      ],
+  };
 
-    for (var index = 0; index < devices.length; index++) {
-      final device = devices[index];
-      final typeValue = device['deviceType'] ?? device['type'];
-      if (typeValue is! String) {
-        throw FormatException(
-          'POST /api/devices/discover returned device row $index without a valid '
-          '`deviceType`',
-        );
-      }
-      final deviceType = _tryParseCachedDeviceType(typeValue);
-      if (deviceType == null) {
-        continue;
-      }
-      final id = device['id'];
-      final name = device['name'];
-      final driverType = device['driverType'];
-      if (id is! String || id.trim().isEmpty) {
-        throw FormatException(
-          'POST /api/devices/discover returned device row $index without a valid `id`',
-        );
-      }
-      if (name is! String || name.trim().isEmpty) {
-        throw FormatException(
-          'POST /api/devices/discover returned device $id without a valid `name`',
-        );
-      }
-      if (driverType is! String || driverType.trim().isEmpty) {
-        throw FormatException(
-          'POST /api/devices/discover returned device $id without a valid `driverType`',
-        );
-      }
-      byType[deviceType]!.add(
-        DeviceInfo(
-          id: id,
-          name: name,
-          deviceType: deviceType,
-          driverType: _parseDriverType(driverType),
-          description: device['description'] as String? ?? '',
-          driverVersion: device['driverVersion'] as String? ?? '',
-        ),
-      );
-    }
-
-    return byType;
-  }
-
-  DeviceType? _tryParseCachedDeviceType(String value) {
-    final normalized = _normalizeDeviceType(value);
-    for (final type in DeviceType.values) {
-      if (_normalizeDeviceType(type.name) == normalized) {
-        return type;
-      }
-    }
-    return null;
-  }
-
-  String _normalizeDeviceType(String value) {
-    return value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-  }
-
-  Future<List<Map<String, dynamic>>> _fetchDevicesFromServer() async {
+  Future<List<DeviceInfo>> _fetchDevicesFromServer() async {
     // A discovery is a scan of the host's hardware, run once per ask.
     final response = await _post(
       DeviceDiscoveryApi.discoverDevices,
       maxAttempts: 1,
     );
-    return _rowsFromJson<Map<String, dynamic>>(
-      response['devices'],
-      (row) => row,
-    );
+    return _rowsFromJson(response['devices'], DeviceInfo.fromJson);
   }
 
   @override
   Future<List<DeviceInfo>> discoverIndiAtAddress(String host, int port) =>
-      _discoverAtAddress(
-        endpoint: DeviceDiscoveryApi.discoverIndiAtAddress,
-        host: host,
-        port: port,
-        fallbackDriverType: DriverType.indi,
-      );
+      _discoverAtAddress(DeviceDiscoveryApi.discoverIndiAtAddress, host, port);
 
   @override
   Future<List<DeviceInfo>> discoverAlpacaAtAddress(String host, int port) =>
       _discoverAtAddress(
-        endpoint: DeviceDiscoveryApi.discoverAlpacaAtAddress,
-        host: host,
-        port: port,
-        fallbackDriverType: DriverType.alpaca,
+        DeviceDiscoveryApi.discoverAlpacaAtAddress,
+        host,
+        port,
       );
 
-  /// Shared INDI / Alpaca discovery body: hits the headless API endpoint at
-  /// [endpoint] with `host` + `port` query params and decodes each entry in
-  /// the `devices` array into a [DeviceInfo]. [fallbackDriverType] is used
-  /// only when the server omits or misspells the `driverType` field
-  /// (defensive default — the server is supposed to always send it).
-  Future<List<DeviceInfo>> _discoverAtAddress({
-    required ApiEndpoint endpoint,
-    required String host,
-    required int port,
-    required DriverType fallbackDriverType,
-  }) async {
+  Future<List<DeviceInfo>> _discoverAtAddress(
+    ApiEndpoint endpoint,
+    String host,
+    int port,
+  ) async {
     final response = await _get(
       endpoint,
       query: {'host': host, 'port': port.toString()},
     );
-
-    final devices = _rowsFromJson<Map<String, dynamic>>(
-      response['devices'],
-      (row) => row,
-    );
-    final results = <DeviceInfo>[];
-    for (final d in devices) {
-      final id = d['id'];
-      final name = d['name'];
-      if (id is! String || id.trim().isEmpty) {
-        throw FormatException(
-          'GET /api/$endpoint returned a device without a valid `id`',
-        );
-      }
-      if (name is! String || name.trim().isEmpty) {
-        throw FormatException(
-          'GET /api/$endpoint returned device $id without a valid `name`',
-        );
-      }
-      final deviceTypeName = d['deviceType'] as String?;
-      // Server-side schema drift would otherwise silently turn an unknown
-      // device class into a Camera and the equipment screen would claim a
-      // focuser is one. Unknown classes are skipped and logged instead.
-      final deviceType = DeviceType.values
-          .where((t) => t.name == deviceTypeName)
-          .firstOrNull;
-      if (deviceType == null) {
-        Log.warning(
-          'discoverAtAddress: dropping device id="$id" name="$name" '
-          'with unknown deviceType="$deviceTypeName" from $endpoint',
-          source: 'NetworkBackend',
-        );
-        continue;
-      }
-      final driverTypeName = d['driverType'] as String?;
-      // An address scan names its protocol, so an unnamed driver type is
-      // that protocol's.
-      final driverType =
-          DriverType.values
-              .where((t) => t.name == driverTypeName)
-              .firstOrNull ??
-          fallbackDriverType;
-      if (driverTypeName != null && driverTypeName != driverType.name) {
-        Log.warning(
-          'discoverAtAddress: device id="$id" reported unknown driverType='
-          '"$driverTypeName"; using fallback ${fallbackDriverType.name}',
-          source: 'NetworkBackend',
-        );
-      }
-      results.add(
-        DeviceInfo(
-          id: id,
-          name: name,
-          deviceType: deviceType,
-          driverType: driverType,
-          description: d['description'] as String? ?? '',
-          driverVersion: d['driverVersion'] as String? ?? '',
-        ),
-      );
-    }
-    return results;
+    return _rowsFromJson(response['devices'], DeviceInfo.fromJson);
   }
 
   @override

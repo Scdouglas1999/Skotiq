@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show skotiqRelease;
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/models/backend/device_info.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/backend/event_types.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
@@ -214,31 +215,20 @@ void main() {
       }
     });
 
-    test('discovers devices using headless deviceType field', () async {
+    test('discovers the device rows the host writes, by type', () async {
       final server = await _startServer(
         (socket) {
           socket.listen((_) {});
         },
         devicesBody: {
           'devices': [
-            {
-              'id': 'camera-1',
-              'name': 'Simulator Camera',
-              'deviceType': 'camera',
-              'driverType': 'simulator',
-            },
-            {
-              'id': 'filter-1',
-              'name': 'Simulator Filter Wheel',
-              'deviceType': 'Filter Wheel',
-              'driverType': 'simulator',
-            },
-            {
-              'id': 'legacy-mount-1',
-              'name': 'Legacy Mount',
-              'type': 'mount',
-              'driverType': 'simulator',
-            },
+            _deviceRow('camera-1', 'Simulator Camera', DeviceType.camera),
+            _deviceRow(
+              'filter-1',
+              'Simulator Filter Wheel',
+              DeviceType.filterWheel,
+            ),
+            _deviceRow('mount-1', 'Simulator Mount', DeviceType.mount),
           ],
         },
       );
@@ -264,7 +254,7 @@ void main() {
 
         expect(cameras.map((device) => device.id), ['camera-1']);
         expect(filterWheels.map((device) => device.id), ['filter-1']);
-        expect(mounts.map((device) => device.id), ['legacy-mount-1']);
+        expect(mounts.map((device) => device.id), ['mount-1']);
       } finally {
         backend.dispose();
         await server.close(force: true);
@@ -298,26 +288,14 @@ void main() {
             }
           });
         },
-        devicesBodies: const [
+        devicesBodies: [
           {
             'devices': [
-              {
-                'id': 'camera-before',
-                'name': 'Before',
-                'deviceType': 'camera',
-                'driverType': 'simulator',
-              },
+              _deviceRow('camera-before', 'Before', DeviceType.camera),
             ],
           },
           {
-            'devices': [
-              {
-                'id': 'camera-after',
-                'name': 'After',
-                'deviceType': 'camera',
-                'driverType': 'simulator',
-              },
-            ],
+            'devices': [_deviceRow('camera-after', 'After', DeviceType.camera)],
           },
         ],
       );
@@ -1143,3 +1121,13 @@ Future<void> _waitUntil(
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 }
+
+Map<String, dynamic> _deviceRow(String id, String name, DeviceType type) =>
+    DeviceInfo(
+      id: id,
+      name: name,
+      deviceType: type,
+      driverType: DriverType.simulator,
+      description: '',
+      driverVersion: '',
+    ).toJson();
