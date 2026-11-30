@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
+import 'package:skotiq_core/src/errors/skotiq_error.dart';
+import 'package:skotiq_core/src/errors/skotiq_error_kind.dart';
 import 'package:skotiq_core/src/models/annotation_data.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
@@ -323,6 +325,7 @@ void main() {
       expect(state.phase, FirstLightPhase.failed);
       expect(state.errorMessage, isNotNull);
       expect(state.errorMessage, contains('No camera connected'));
+      expect(state.failedStage, FirstLightStage.connect);
       // No capture happened, so nothing downstream advanced.
       expect(state.capturedImagePath, isNull);
       expect(state.stretched, isFalse);
@@ -492,7 +495,35 @@ void main() {
       expect(state.phase, FirstLightPhase.failed);
       // The raw underlying message is preserved (no swallowing / rewriting).
       expect(state.errorMessage, contains('camera read timeout: USB stall'));
+      expect(state.failedStage, FirstLightStage.capture);
+      expect(state.failureKind, SkotiqErrorKind.timeout);
       expect(state.solveResult, isNull);
+    });
+
+    test('a capture that lost the camera fails with the error kind', () async {
+      final container = _container(
+        cameraConnected: true,
+        imaging: (ref) => _FakeImagingService(
+          ref,
+          error: const SkotiqError(
+            category: BackendErrorCategory.connection,
+            message: 'sensor link dropped',
+          ),
+        ),
+        plateSolve: (ref) => _FakePlateSolveService(
+          ref,
+          detection: _readyDetection,
+          solveResult: _makeSolve(),
+        ),
+      );
+
+      await container
+          .read(firstLightControllerProvider.notifier)
+          .run(exposureSeconds: 5);
+
+      final state = container.read(firstLightControllerProvider);
+      expect(state.failedStage, FirstLightStage.capture);
+      expect(state.failureKind, SkotiqErrorKind.connection);
     });
 
     test(
@@ -516,6 +547,7 @@ void main() {
         final state = container.read(firstLightControllerProvider);
         expect(state.phase, FirstLightPhase.failed);
         expect(state.errorMessage, contains('ASTAP crashed: segfault'));
+        expect(state.failedStage, FirstLightStage.solve);
         expect(state.annotated, isFalse);
       },
     );
@@ -541,6 +573,8 @@ void main() {
         final state = container.read(firstLightControllerProvider);
         expect(state.phase, FirstLightPhase.failed);
         expect(state.errorMessage, contains('no stars matched'));
+        expect(state.failedStage, FirstLightStage.solve);
+        expect(state.failureKind, isNull);
         expect(state.annotated, isFalse);
       },
     );

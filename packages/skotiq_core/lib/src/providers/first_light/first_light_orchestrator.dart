@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
+import '../../errors/skotiq_error.dart';
+import '../../errors/skotiq_error_kind.dart';
 import '../../models/annotation_data.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
@@ -75,6 +77,19 @@ enum FirstLightPhase {
   failed,
 }
 
+/// The stage of the first-light flow a failure happened in.
+enum FirstLightStage {
+  /// Checking that a camera is connected.
+  connect,
+  capture,
+  stretch,
+
+  /// Finding out whether a plate solver is installed.
+  detectSolver,
+  solve,
+  annotate,
+}
+
 /// Immutable snapshot of the first-light flow.
 ///
 /// Every field reflects work that *actually completed* — `stretched`,
@@ -112,6 +127,12 @@ class FirstLightState {
   /// otherwise.
   final String? errorMessage;
 
+  /// The stage that failed when [phase] is [FirstLightPhase.failed].
+  final FirstLightStage? failedStage;
+
+  /// The kind of the error the failed stage raised, when it raised one.
+  final SkotiqErrorKind? failureKind;
+
   /// A positive, non-error explanatory message surfaced on a [success] end
   /// that skipped an optional stage — e.g. "plate solver not configured".
   /// `null` when the flow ran end-to-end with no caveats.
@@ -134,6 +155,8 @@ class FirstLightState {
     this.solveResult,
     this.annotated = false,
     this.errorMessage,
+    this.failedStage,
+    this.failureKind,
     this.note,
     this.cameraDriverType,
   });
@@ -158,6 +181,8 @@ class FirstLightState {
     PlateSolveResult? solveResult,
     bool? annotated,
     String? errorMessage,
+    FirstLightStage? failedStage,
+    SkotiqErrorKind? failureKind,
     String? note,
     DriverType? cameraDriverType,
   }) {
@@ -170,6 +195,8 @@ class FirstLightState {
       solveResult: solveResult ?? this.solveResult,
       annotated: annotated ?? this.annotated,
       errorMessage: errorMessage ?? this.errorMessage,
+      failedStage: failedStage ?? this.failedStage,
+      failureKind: failureKind ?? this.failureKind,
       note: note ?? this.note,
       cameraDriverType: cameraDriverType ?? this.cameraDriverType,
     );
@@ -183,18 +210,27 @@ class FirstLightState {
       'stretched: $stretched, '
       'solveSuccess: ${solveResult?.success}, '
       'annotated: $annotated, '
-      'errorMessage: $errorMessage, note: $note)';
+      'errorMessage: $errorMessage, failedStage: $failedStage, note: $note)';
 }
 
 /// Thrown internally when a stage fails. Carries the real, user-facing
 /// message; the controller maps it onto [FirstLightPhase.failed]. Never leaks
 /// out of [FirstLightOrchestrator.run].
 class _FirstLightStageError implements Exception {
+  final FirstLightStage stage;
   final String message;
-  const _FirstLightStageError(this.message);
+
+  /// The error the stage caught, when it caught one.
+  final Object? cause;
+
+  const _FirstLightStageError(this.stage, this.message, {this.cause});
   @override
   String toString() => message;
 }
+
+/// The kind of [error]: its own, or read from its text when it has none.
+SkotiqErrorKind _kindOf(Object error) =>
+    error is SkotiqError ? error.kind : SkotiqError.fromString('$error').kind;
 
 /// Thrown internally when [FirstLightOrchestrator.cancel] latches mid-run.
 ///
@@ -290,6 +326,7 @@ class FirstLightOrchestrator {
       cameraDriverType: _activeCameraDriverType(),
     );
     _emit(state);
+    var stage = FirstLightStage.connect;
 
     try {
       // STAGE 1 — verify the camera is connected.
@@ -297,6 +334,7 @@ class FirstLightOrchestrator {
 
       // STAGE 2 — expose (snapshot) via the same imaging service the imaging
       // screen's snapshot button uses.
+      stage = FirstLightStage.capture;
       final captured = await _expose(exposureSeconds);
       final imageId = _deriveImageId(captured);
       state = state.copyWith(
@@ -308,6 +346,7 @@ class FirstLightOrchestrator {
       // STAGE 3 — auto-stretch the frame for a punchy first look.
       state = state.copyWith(phase: FirstLightPhase.stretching);
       _emit(state);
+      stage = FirstLightStage.stretch;
       await _autoStretch(captured);
       _throwIfCancelled();
       state = state.copyWith(stretched: true);
@@ -319,6 +358,7 @@ class FirstLightOrchestrator {
       // use either engine; an explicit broken ASTAP selection must not be
       // masked by an unrelated astrometry.net install.
       final plateSolve = _ref.read(plateSolveServiceProvider);
+      stage = FirstLightStage.detectSolver;
       final detection = await _detect(plateSolve);
       _throwIfCancelled();
 
@@ -341,6 +381,7 @@ class FirstLightOrchestrator {
 
       state = state.copyWith(phase: FirstLightPhase.solving);
       _emit(state);
+      stage = FirstLightStage.solve;
       final solveResult = await _solve(
         plateSolve,
         imagePath: captured.filePath,
@@ -352,6 +393,7 @@ class FirstLightOrchestrator {
       // STAGE 5 — build annotations from the successful solve.
       state = state.copyWith(phase: FirstLightPhase.annotating);
       _emit(state);
+      stage = FirstLightStage.annotate;
       await _annotate(captured, solveResult);
       state = state.copyWith(phase: FirstLightPhase.success, annotated: true);
       _emit(state);
@@ -370,7 +412,15 @@ class FirstLightOrchestrator {
         source: 'FirstLight',
       );
       _emit(
-        state.copyWith(phase: FirstLightPhase.failed, errorMessage: e.message),
+        state.copyWith(
+          phase: FirstLightPhase.failed,
+          errorMessage: e.message,
+          failedStage: e.stage,
+          failureKind: switch (e.cause) {
+            final Object cause => _kindOf(cause),
+            null => null,
+          },
+        ),
       );
     } catch (e, st) {
       // Defensive: any unexpected exception from a stage still surfaces — it
@@ -383,6 +433,8 @@ class FirstLightOrchestrator {
         state.copyWith(
           phase: FirstLightPhase.failed,
           errorMessage: e.toString(),
+          failedStage: stage,
+          failureKind: _kindOf(e),
         ),
       );
     }
@@ -394,6 +446,7 @@ class FirstLightOrchestrator {
     final camera = _ref.read(cameraStateProvider);
     if (camera.connectionState != DeviceConnectionState.connected) {
       throw const _FirstLightStageError(
+        FirstLightStage.connect,
         'No camera connected. Connect a camera on the Equipment screen, '
         'then start first light again.',
       );
@@ -419,13 +472,18 @@ class FirstLightOrchestrator {
       // A cancel takes the capture down through this same path; report it as a
       // cancel, not as "Capture failed".
       _throwIfCancelled();
-      throw _FirstLightStageError('Capture failed: $e');
+      throw _FirstLightStageError(
+        FirstLightStage.capture,
+        'Capture failed: $e',
+        cause: e,
+      );
     }
 
     _throwIfCancelled();
 
     if (captured == null) {
       throw const _FirstLightStageError(
+        FirstLightStage.capture,
         'Capture failed: the camera returned no image. The exposure may have '
         'been canceled or the camera disconnected mid-frame.',
       );
@@ -445,7 +503,11 @@ class FirstLightOrchestrator {
       // Awaiting its future runs the stretch and surfaces any failure.
       await _ref.read(stretchedImageProvider.future);
     } catch (e) {
-      throw _FirstLightStageError('Auto-stretch failed: $e');
+      throw _FirstLightStageError(
+        FirstLightStage.stretch,
+        'Auto-stretch failed: $e',
+        cause: e,
+      );
     }
   }
 
@@ -458,7 +520,11 @@ class FirstLightOrchestrator {
         selectedSolverReady: detection.supports(preference.choice),
       );
     } catch (e) {
-      throw _FirstLightStageError('Plate-solver detection failed: $e');
+      throw _FirstLightStageError(
+        FirstLightStage.detectSolver,
+        'Plate-solver detection failed: $e',
+        cause: e,
+      );
     }
   }
 
@@ -480,6 +546,7 @@ class FirstLightOrchestrator {
   }) async {
     if (imagePath == null || imagePath.isEmpty) {
       throw const _FirstLightStageError(
+        FirstLightStage.solve,
         'Plate solve needs an image file on disk, but the capture produced '
         'an in-memory preview only. Enable saving frames to disk to plate '
         'solve first light.',
@@ -490,11 +557,16 @@ class FirstLightOrchestrator {
     try {
       result = await service.solveWithFallback(imagePath: imagePath);
     } catch (e) {
-      throw _FirstLightStageError('Plate solve failed: $e');
+      throw _FirstLightStageError(
+        FirstLightStage.solve,
+        'Plate solve failed: $e',
+        cause: e,
+      );
     }
 
     if (!result.success) {
       throw _FirstLightStageError(
+        FirstLightStage.solve,
         'Plate solve failed: ${result.error ?? 'no solution found'}',
       );
     }
@@ -511,6 +583,7 @@ class FirstLightOrchestrator {
       // requires a file path; this is a defensive guard against future
       // refactors decoupling those preconditions.
       throw const _FirstLightStageError(
+        FirstLightStage.annotate,
         'Cannot annotate: the captured frame has no file path on disk.',
       );
     }
@@ -535,7 +608,11 @@ class FirstLightOrchestrator {
         plateSolve: plateSolveData,
       );
     } catch (e) {
-      throw _FirstLightStageError('Annotation failed: $e');
+      throw _FirstLightStageError(
+        FirstLightStage.annotate,
+        'Annotation failed: $e',
+        cause: e,
+      );
     }
 
     // Publish the annotation so the preview overlay renders the labels, just
