@@ -311,11 +311,8 @@ pub(crate) struct OperationGuard {
 
 impl Drop for OperationGuard {
     fn drop(&mut self) {
-        // A poisoned lock means a previous holder panicked mid-mutation; the
-        // set is still structurally valid, so recover the guard via
-        // `into_inner` and clear our entry. Failing to clear would leave the
-        // device's heartbeat suppressed forever, which is worse than a
-        // momentary inconsistency.
+        // Clearing past a poisoned lock: an entry left behind would hold the
+        // device's heartbeat off forever.
         let mut set = match self.active.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
@@ -414,9 +411,7 @@ impl DeviceManager {
             manager.positions.keep_under_data_root();
         }
 
-        // Note: Must have runtime available - ensured by api_init_host() calling ensure_runtime()
         let manager_clone = Arc::clone(&manager);
-        // We use the crate-level runtime which must be initialized first
         if let Ok(runtime) = crate::ensure_runtime() {
             runtime.handle().spawn(async move {
                 manager_clone.reconnection_loop().await;
