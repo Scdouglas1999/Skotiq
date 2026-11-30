@@ -9,6 +9,8 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart'
+    show FocusTemperatureLine, TemperatureCompensation;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
@@ -1163,9 +1165,48 @@ class _SavePathRow extends ConsumerWidget {
   }
 }
 
-/// The temperature-compensation mark on the focuser row — a small "TC" whose
-/// dot says whether the model behind it is off, unreliable, or compensating.
-/// Only visible when the focuser is connected and reports temperature.
+/// What the TC mark says: the steps per degree that move the focuser, and
+/// beside them the line the filter's autofocus history traces.
+@visibleForTesting
+({InstrumentTone tone, String tooltip}) tempCompMarkStatus(
+  SkotiqLocalizations l10n, {
+  required TemperatureCompensation compensation,
+  required FocusTemperatureLine? learned,
+}) {
+  if (!compensation.enabled) {
+    return (
+      tone: InstrumentTone.idle,
+      tooltip: l10n.text('statusTempCompOff'),
+    );
+  }
+  final applied = compensation.stepsPerDegree == 0
+      ? l10n.text('statusTempCompHolding')
+      : l10n.text(
+          'statusTempCompMoving',
+          params: {'steps': compensation.stepsPerDegree.toStringAsFixed(1)},
+        );
+  final history = learned == null
+      ? l10n.text('statusTempCompNoHistory')
+      : l10n.text(
+          'statusTempCompLearned',
+          params: {
+            'slope': learned.slope.toStringAsFixed(1),
+            'r2': learned.rSquared.toStringAsFixed(2),
+            'points': '${learned.points}',
+          },
+        );
+  return (
+    tone: compensation.stepsPerDegree == 0
+        ? InstrumentTone.warning
+        : InstrumentTone.success,
+    tooltip: '$applied\n$history',
+  );
+}
+
+/// The temperature-compensation mark on the focuser row: a small "TC" whose
+/// dot says whether compensation is off, on without moving, or moving the
+/// focuser. Only visible when the focuser is connected and reports
+/// temperature.
 class _TempCompMark extends ConsumerWidget {
   const _TempCompMark();
 
@@ -1187,53 +1228,16 @@ class _TempCompMark extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final settingsAsync = ref.watch(appSettingsProvider);
-    final settings = settingsAsync.valueOrNull;
-    final tempCompEnabled = settings?.tempCompensation ?? false;
-
-    final activeProfile = ref.watch(activeEquipmentProfileProvider);
-    if (activeProfile == null) return const SizedBox.shrink();
-
-    final profileId = activeProfile.id.toString();
-    final focusService = ref.watch(focusModelServiceProvider);
-    final profileData = focusService.getProfileData(profileId);
-    final model = profileData?.temperatureModel;
-    final hasReliableModel = model != null && model.isReliable;
-
-    InstrumentTone indicatorTone;
-    String tooltip;
-
-    if (!tempCompEnabled) {
-      indicatorTone = InstrumentTone.idle;
-      tooltip = l10n.text('statusTempCompOff');
-    } else if (!hasReliableModel) {
-      indicatorTone = InstrumentTone.warning;
-      tooltip = model == null
-          ? l10n.text('statusTempCompNoModel')
-          : l10n.text(
-              'statusTempCompUnreliable',
-              params: {'r2': model.rSquared.toStringAsFixed(2)},
-            );
-    } else {
-      final prediction = focusService.predictFocusPosition(
-        profileId: profileId,
-        currentTemperature: focuserState.temperature!,
-      );
-      indicatorTone = InstrumentTone.success;
-      final slope = model.slope.toStringAsFixed(1);
-      tooltip = prediction != null
-          ? l10n.text(
-              'statusTempCompActive',
-              params: {
-                'slope': slope,
-                'position': prediction.position.toString(),
-              },
-            )
-          : l10n.text(
-              'statusTempCompActiveNoPrediction',
-              params: {'slope': slope},
-            );
-    }
+    final compensation = ref.watch(temperatureCompensationProvider);
+    if (compensation == null) return const SizedBox.shrink();
+    final learned = compensation.enabled
+        ? ref.watch(temperatureFocusModelProvider).valueOrNull?.learned
+        : null;
+    final (tone: indicatorTone, :tooltip) = tempCompMarkStatus(
+      l10n,
+      compensation: compensation,
+      learned: learned,
+    );
 
     final colors = SkotiqColors.of(context);
     return Tooltip(
