@@ -96,7 +96,7 @@ FilterWheelCapabilities filterWheelCapabilitiesFromBridge(bridge.FilterWheelCapa
       positionCount: b.positionCount,
       currentPosition: b.currentPosition,
       filterNames: b.filterNames,
-      focusOffsets: b.focusOffsets.toList(),
+      focusOffsets: b.focusOffsets,
       isMoving: b.isMoving,
       canSetFilterNames: b.canSetFilterNames,
       canSetFocusOffsets: b.canSetFocusOffsets,

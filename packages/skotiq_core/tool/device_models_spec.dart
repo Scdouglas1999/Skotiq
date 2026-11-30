@@ -157,7 +157,10 @@ const List<ModelSpec> kDeviceModels = [
     doc:
         'What a filter wheel can do, and the state its driver reported '
         'with it.',
-    fields: {'positionCount': FieldSpec(required: true)},
+    fields: {
+      'positionCount': FieldSpec(required: true),
+      'focusOffsets': FieldSpec(fromBridge: 'b.focusOffsets'),
+    },
   ),
   ModelSpec(
     name: 'RotatorCapabilities',
