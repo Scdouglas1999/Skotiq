@@ -600,11 +600,7 @@ impl DeviceManager {
 
         match &result {
             Ok(_) => {
-                // Before anything else reaches the camera, and before any
-                // wait: a reopened camera's sensor warms from the moment its
-                // cooler stopped.
-                let cooler_restored =
-                    info.device_type == DeviceKind::Camera && self.restore_camera_state(info).await;
+                let cooler_restored = self.before_announcing(info).await;
                 self.restore_commanded_state(info).await;
                 crate::device_capabilities::cache::invalidate_capability_cache_for_device(
                     device_id,
@@ -631,12 +627,7 @@ impl DeviceManager {
                     EventSeverity::Info,
                 );
 
-                // A client that links later learns the gain, offset and
-                // binning from this, not from a poll it may never run.
-                if info.device_type == DeviceKind::Camera {
-                    self.publish_camera_settings(device_id).await;
-                    self.publish_unknown_pixel_size_notice(device_id).await;
-                }
+                self.on_announced(info).await;
 
                 // A reconnected wheel or focuser is read, never set: where it
                 // is now is what it holds.
@@ -646,12 +637,6 @@ impl DeviceManager {
                 // by the backstop poll (`ops::backstop`).
                 if policy(info.device_type).backstop_polled {
                     self.ensure_backstop_poll();
-                }
-
-                // A mount that moves on its own or loses its position is
-                // caught by the motion guard (`motion_guard`).
-                if info.device_type == DeviceKind::Mount {
-                    crate::device_manager::motion_guard::ensure_sampler();
                 }
 
                 // Auto-start heartbeat monitoring for the connected device
@@ -665,16 +650,8 @@ impl DeviceManager {
                     tracing::info!("Auto-started heartbeat for device {}", device_id);
                 }
 
-                // A mount keeps the tracking it had at its last disconnect
-                // (`keep_state`); a camera restores what it held above.
-                if info.device_type == DeviceKind::Mount {
-                    self.keep_mount_tracking(info, held_tracking).await;
-                    self.check_mount_after_connect(info);
-                }
-                // A cooler this connect just switched back on has not settled.
-                if info.device_type == DeviceKind::Camera && !cooler_restored {
-                    self.check_cooler_at_connect(info).await;
-                }
+                self.on_monitored(info, held_tracking, cooler_restored)
+                    .await;
             }
             Err(e) => {
                 self.app_state.publish_equipment_event(
@@ -1010,7 +987,7 @@ impl DeviceManager {
     /// reopen (`device_reopen`) does not, since the device is not lost.
     pub(crate) async fn close_device(&self, device_id: &str, announce: bool) -> Result<(), String> {
         if announce {
-            self.keep_cooler_through_disconnect(device_id).await;
+            self.on_closing(device_id).await;
         }
         // Stop heartbeat monitoring first to prevent false disconnect events
         let _ = self.stop_heartbeat(device_id).await;
