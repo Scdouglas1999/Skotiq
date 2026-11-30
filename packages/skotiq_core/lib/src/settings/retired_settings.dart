@@ -3,8 +3,8 @@
 /// A retired key is worse than a missing one: nothing writes it, so it keeps
 /// its stale seed value forever, while every `.skbackup` holds the whole
 /// `app_settings` table and the settings snapshot serves it. A schema step
-/// drops each from every database when it retires, and a backup's settings
-/// are restored without them.
+/// drops each from every database when it retires, a backup's settings are
+/// restored without them, and a linked client's write of one is refused.
 const Set<String> retiredSettingKeys = {
   // Duplicated `autosave.sequence_enabled` with no UI, no reader, and the
   // opposite default.

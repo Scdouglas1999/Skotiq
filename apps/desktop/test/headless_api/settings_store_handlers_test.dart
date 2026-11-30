@@ -252,6 +252,34 @@ void main() {
     expect(stored, {'exposureTime': 2.0, 'gain': 5, 'offset': 50});
   });
 
+  test(
+    'refuses a write of a retired setting and lets one be removed',
+    () async {
+      for (final body in <Map<String, Object?>>[
+        {
+          'settings': {'af_failure_action': 'park'},
+        },
+        {
+          'merge': {
+            'cooling_behavior': {'mode': 'On Connect'},
+          },
+        },
+      ]) {
+        final response = await post(body);
+        expect(response.statusCode, HttpStatus.badRequest, reason: '$body');
+      }
+      expect(await db.settingsDao.getSetting('af_failure_action'), isNull);
+      expect(await db.settingsDao.getSetting('cooling_behavior'), isNull);
+
+      await db.settingsDao.setSetting('auto_save_sequences', 'true');
+      final removed = await post({
+        'remove': ['auto_save_sequences'],
+      });
+      expect(removed.statusCode, HttpStatus.ok);
+      expect(await db.settingsDao.getSetting('auto_save_sequences'), isNull);
+    },
+  );
+
   test('refuses a merge that is not an object of fields', () async {
     final response = await post({
       'merge': {'imaging_capture_settings_profile_1': 'gain=5'},
