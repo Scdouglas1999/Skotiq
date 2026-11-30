@@ -58,7 +58,9 @@ pub use master_accumulation::*;
 pub use mosaic_stitch::*;
 pub use normalization::*;
 pub use optimizer::*;
-pub use product_header::{acquisition, CalibrationMarks, MasterProvenance, ProductCards};
+pub use product_header::{
+    acquisition, copy_optics_cards, CalibrationMarks, MasterHeader, MasterProvenance, ProductCards,
+};
 pub use raster::{write_raster, RasterError, RasterFormat, DEFAULT_JPEG_QUALITY};
 pub use registration::*;
 pub use skotiq_frame::{

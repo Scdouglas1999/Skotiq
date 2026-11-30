@@ -2,8 +2,7 @@
 //! use it without re-entering the optics or re-solving the field.
 
 use skotiq_imaging::{
-    copy_header_cards, is_instrument_keyword, read_frame_header, replace_astrometry_headers,
-    FitsHeader, PlateSolveResult, SipWcs,
+    read_frame_header, replace_astrometry_headers, FitsHeader, PlateSolveResult, SipWcs,
 };
 use std::path::Path;
 
@@ -14,16 +13,6 @@ pub(crate) fn fits_header_of(path: &str) -> Option<FitsHeader> {
     skotiq_imaging::is_frame_path(p)
         .then(|| read_frame_header(p).ok())
         .flatten()
-}
-
-/// Copy onto `header` the cards of `source` that stay true of a master or
-/// composite made from it: the instrument and site, where the field is, and
-/// when its first frame was taken.
-pub(crate) fn copy_optics_cards(header: &mut FitsHeader, source: &FitsHeader) {
-    copy_header_cards(header, source, |key| {
-        is_instrument_keyword(key)
-            || matches!(key, "OBJCTRA" | "OBJCTDEC" | "RA" | "DEC" | "DATE-OBS")
-    });
 }
 
 /// Whether `header` holds a celestial WCS a master can use: `CTYPE1` names
@@ -150,7 +139,7 @@ mod tests {
         master.set_float("PC1_1", 1.0);
         master.set_float("A_2_0", 1e-6);
         master.set_float("EXPTIME", 7200.0);
-        copy_optics_cards(&mut master, &reference);
+        skotiq_imaging::copy_optics_cards(&mut master, &reference);
         replace_astrometry_headers(&mut master, &reference);
 
         for key in [

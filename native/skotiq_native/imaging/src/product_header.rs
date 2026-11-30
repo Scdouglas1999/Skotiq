@@ -6,7 +6,7 @@
 //! its own spelling or reading here so the differences are visible in one
 //! place.
 
-use crate::{FitsHeader, MasterFrameKind};
+use crate::{copy_header_cards, is_instrument_keyword, FitsHeader, MasterFrameKind};
 use skotiq_frame::{Acquisition, CardReading, FrameKind};
 
 /// The identification cards of a master or other product, written
@@ -97,6 +97,79 @@ impl<'a> ProductCards<'a> {
             header.set_int("NCOMBINE", combined);
         }
     }
+}
+
+/// The header of a Skotiq light master: its identification cards and what the
+/// frames behind it state that stays true of it. Every writer names every
+/// field, so what one master carries and another does not is visible here.
+/// A field left `None` is not written; the writer adds its own cards,
+/// comments, `HISTORY` and WCS afterward.
+#[derive(Debug, Clone, Copy)]
+pub struct MasterHeader<'a> {
+    pub cards: ProductCards<'a>,
+    /// A frame whose camera, telescope, site and field cards
+    /// ([`copy_optics_cards`]) describe the master. They are written first,
+    /// so a field below overrides the frame's own card.
+    pub optics: Option<&'a FitsHeader>,
+    /// `EXPTIME`, the summed integration seconds.
+    pub integration_s: Option<f64>,
+    /// `FILTER`.
+    pub filter: Option<&'a str>,
+    /// `OBJECT`.
+    pub object: Option<&'a str>,
+    /// `INSTRUME`.
+    pub instrument: Option<&'a str>,
+    /// `DATE-OBS`, when the first frame was taken.
+    pub date_obs: Option<&'a str>,
+    /// `SUBEXP`, the exposure of each frame when they all agree.
+    pub sub_exposure_s: Option<f64>,
+    /// `REJECTM`, the rejection that ran.
+    pub rejection: Option<&'a str>,
+    /// `CALWARN`, whether a calibration step was missing or fell back.
+    pub calibration_warns: Option<bool>,
+}
+
+impl MasterHeader<'_> {
+    pub fn header(&self) -> FitsHeader {
+        let mut header = FitsHeader::new();
+        if let Some(source) = self.optics {
+            copy_optics_cards(&mut header, source);
+        }
+        self.cards.write_to(&mut header);
+        if let Some(seconds) = self.integration_s {
+            header.set_float("EXPTIME", seconds);
+        }
+        for (key, value) in [
+            ("FILTER", self.filter),
+            ("OBJECT", self.object),
+            ("INSTRUME", self.instrument),
+            ("DATE-OBS", self.date_obs),
+        ] {
+            if let Some(value) = value {
+                header.set_string(key, value);
+            }
+        }
+        if let Some(seconds) = self.sub_exposure_s {
+            header.set_float("SUBEXP", seconds);
+        }
+        if let Some(rejection) = self.rejection {
+            header.set_string("REJECTM", rejection);
+        }
+        if let Some(warns) = self.calibration_warns {
+            header.set_bool("CALWARN", warns);
+        }
+        header
+    }
+}
+
+/// Copy onto `header` the cards of `source` that stay true of a master or
+/// composite made from it: the instrument and site, where the field is, and
+/// when its first frame was taken.
+pub fn copy_optics_cards(header: &mut FitsHeader, source: &FitsHeader) {
+    copy_header_cards(header, source, |key| {
+        is_instrument_keyword(key)
+            || matches!(key, "OBJCTRA" | "OBJCTDEC" | "RA" | "DEC" | "DATE-OBS")
+    });
 }
 
 /// What a header's master cards say, as read back from any writer.

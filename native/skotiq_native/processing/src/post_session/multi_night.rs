@@ -27,7 +27,7 @@ use crate::post_session::helpers::{
 use crate::post_session::light_calibration::{
     CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
 };
-use crate::post_session::master_cards::{attach_wcs, copy_optics_cards, fits_header_of};
+use crate::post_session::master_cards::{attach_wcs, fits_header_of};
 use crate::post_session::telemetry::file_name;
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
@@ -44,7 +44,7 @@ use skotiq_imaging::normalization::{
 use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
 use skotiq_imaging::robust_stats::median_and_sigma_upper;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
-use skotiq_imaging::{MasterFrameKind, ProductCards};
+use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
 use rayon::prelude::*;
@@ -1083,25 +1083,26 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
     let master_path = Path::new(&args.master_fits_path);
     ensure_parent_dir(master_path)?;
     let seconds: f64 = groups.iter().map(|g| g.integration_sec).sum();
-    let mut header = FitsHeader::new();
-    if let Some(source) = fits_header_of(&normalization_path) {
-        copy_optics_cards(&mut header, &source);
+    let optics = fits_header_of(&normalization_path);
+    let rejection = reject_label(&reject);
+    let mut header = MasterHeader {
+        cards: ProductCards::master(MasterFrameKind::Light)
+            .with_calstat("Skotiq multi-night master")
+            .with_frames(folded.len() as i64)
+            .with_combined(folded.len() as i64),
+        optics: optics.as_ref(),
+        integration_s: Some(seconds),
+        filter: args.filter.as_deref(),
+        object: args.target.as_deref(),
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: Some(&rejection),
+        calibration_warns: None,
     }
-    ProductCards::master(MasterFrameKind::Light)
-        .with_calstat("Skotiq multi-night master")
-        .write_to(&mut header);
+    .header();
     header.set_string("GRIDREF", &grid_id);
-    header.set_int("NFRAMES", folded.len() as i64);
-    header.set_int("NCOMBINE", folded.len() as i64);
-    header.set_float("EXPTIME", seconds);
     header.set_float("TOTALEXP", seconds);
-    if let Some(f) = &args.filter {
-        header.set_string("FILTER", f);
-    }
-    if let Some(t) = &args.target {
-        header.set_string("OBJECT", t);
-    }
-    header.set_string("REJECTM", &reject_label(&reject));
     header.set_int("DRIZSCAL", scale as i64);
     header.set_string("NORMMODE", &args.settings.normalization.mode);
     if let Some(d) = &drizzle {

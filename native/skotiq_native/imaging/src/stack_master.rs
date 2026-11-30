@@ -22,7 +22,7 @@ use std::path::Path;
 use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 
 use crate::fits::{write_fits, FitsError, FitsHeader};
-use crate::ImageData;
+use crate::{ImageData, MasterFrameKind, MasterHeader, ProductCards};
 
 /// The FITS `DATE-OBS` form Skotiq writes: UTC, milliseconds, no offset.
 const DATE_OBS_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%.3f";
@@ -195,21 +195,24 @@ impl StackProvenance {
     /// `EXPTIME` / `DATE-OBS` plus the master identification keywords the
     /// post-session masters use.
     pub fn to_fits_header(&self) -> FitsHeader {
-        let mut header = FitsHeader::new();
-        crate::ProductCards::master(crate::MasterFrameKind::Light)
-            .with_calstat("Skotiq live stack")
-            .with_frames(self.stacked_frames as i64)
-            .write_to(&mut header);
-        if let Some(ref filter) = self.filter {
-            header.set_string("FILTER", filter);
+        let (date_obs, date_obs_comment) = self.date_obs();
+        let mut header = MasterHeader {
+            cards: ProductCards::master(MasterFrameKind::Light)
+                .with_calstat("Skotiq live stack")
+                .with_frames(self.stacked_frames as i64),
+            optics: None,
+            integration_s: Some(self.total_integration_secs),
+            filter: self.filter.as_deref(),
+            object: None,
+            instrument: None,
+            date_obs: Some(&date_obs),
+            sub_exposure_s: None,
+            rejection: None,
+            calibration_warns: None,
         }
-
-        header.set_float("EXPTIME", self.total_integration_secs);
+        .header();
         header.set_comment("EXPTIME", &self.exptime_comment());
-
-        let (date_obs, comment) = self.date_obs();
-        header.set_string("DATE-OBS", &date_obs);
-        header.set_comment("DATE-OBS", comment);
+        header.set_comment("DATE-OBS", date_obs_comment);
 
         header.add_history(&format!(
             "Live stack of {} frames; EXPTIME summed from {} frame headers",

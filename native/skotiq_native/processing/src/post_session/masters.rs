@@ -28,7 +28,7 @@ use skotiq_imaging::{
     acquisition, read_frame_header, read_image, write_fits, AgreementPolicy, FitsHeader, ImageData,
     NumberMatch, PixelType, Setting,
 };
-use skotiq_imaging::{MasterFrameKind, ProductCards};
+use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
 /// Turn a sidecar deserialize failure into an operator-honest message.
@@ -698,33 +698,40 @@ pub(crate) fn master_finalize(args_json: &str) -> Result<MasterAccumulateResult,
     let image = master.finalize();
     let master_path = Path::new(&args.master_fits_path);
     ensure_parent_dir(master_path)?;
-    let mut header = FitsHeader::new();
-    ProductCards::master(MasterFrameKind::Light)
-        .with_calstat("Skotiq accumulating master")
-        .with_frames(master.metadata.total_frames as i64)
-        .with_combined(master.metadata.total_frames as i64)
-        .write_to(&mut header);
-    header.set_float("EXPTIME", master.metadata.total_integration_seconds);
-    if let Some(f) = &master.metadata.filter {
-        header.set_string("FILTER", f);
+    let record = match calibration_log.as_ref() {
+        Ok(Some(log)) => FoldCalibrationRecord::Present(log),
+        Ok(None) => FoldCalibrationRecord::Missing,
+        Err(reason) => FoldCalibrationRecord::Unreadable(reason),
+    };
+    let mut calibration_history = FitsHeader::new();
+    let calibration_warns = write_fold_calibration_history(
+        &mut calibration_history,
+        record,
+        master.metadata.folds.len(),
+    );
+    let mut header = MasterHeader {
+        cards: ProductCards::master(MasterFrameKind::Light)
+            .with_calstat("Skotiq accumulating master")
+            .with_frames(master.metadata.total_frames as i64)
+            .with_combined(master.metadata.total_frames as i64),
+        optics: None,
+        integration_s: Some(master.metadata.total_integration_seconds),
+        filter: master.metadata.filter.as_deref(),
+        object: master.metadata.target.as_deref(),
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: None,
+        calibration_warns: Some(calibration_warns),
     }
-    if let Some(t) = &master.metadata.target {
-        header.set_string("OBJECT", t);
-    }
+    .header();
     header.add_history(&format!(
         "Accumulated from {} frames across {} folds",
         master.metadata.total_frames,
         master.metadata.folds.len()
     ));
     header.add_history(FLOAT_CALIBRATION_HISTORY);
-    let record = match calibration_log.as_ref() {
-        Ok(Some(log)) => FoldCalibrationRecord::Present(log),
-        Ok(None) => FoldCalibrationRecord::Missing,
-        Err(reason) => FoldCalibrationRecord::Unreadable(reason),
-    };
-    let calibration_warns =
-        write_fold_calibration_history(&mut header, record, master.metadata.folds.len());
-    header.set_bool("CALWARN", calibration_warns);
+    header.history.extend(calibration_history.history);
     write_fits(master_path, &image, &header)
         .map_err(|e| format!("failed to write master: {e:?}"))?;
 
@@ -1161,22 +1168,22 @@ pub(crate) fn save_fits_master_impl(
 
     let out_path = Path::new(&args.output_path);
     ensure_parent_dir(out_path)?;
-    let mut header = FitsHeader::new();
-    ProductCards::master(MasterFrameKind::Light)
-        .with_calstat("Skotiq master (re-export)")
-        .write_to(&mut header);
-    if let Some(o) = &args.object {
-        header.set_string("OBJECT", o);
+    let header = MasterHeader {
+        cards: ProductCards {
+            frames: args.frame_count,
+            ..ProductCards::master(MasterFrameKind::Light).with_calstat("Skotiq master (re-export)")
+        },
+        optics: None,
+        integration_s: args.total_integration_sec,
+        filter: args.filter.as_deref(),
+        object: args.object.as_deref(),
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: None,
+        calibration_warns: None,
     }
-    if let Some(f) = &args.filter {
-        header.set_string("FILTER", f);
-    }
-    if let Some(n) = args.frame_count {
-        header.set_int("NFRAMES", n);
-    }
-    if let Some(s) = args.total_integration_sec {
-        header.set_float("EXPTIME", s);
-    }
+    .header();
     write_fits(out_path, &image, &header)
         .map_err(|e| format!("failed to write FITS master: {e:?}"))?;
 
