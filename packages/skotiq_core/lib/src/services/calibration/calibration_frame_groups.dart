@@ -35,7 +35,7 @@ class CalibrationFrameFacts {
   factory CalibrationFrameFacts.fromHeader(FrameHeader header) =>
       CalibrationFrameFacts(
         setPointC: header.setPointC,
-        readMode: header.string('READOUTM'),
+        readMode: header.readMode,
       );
 
   /// The cooler set-point the frame was taken at; null for a camera that was

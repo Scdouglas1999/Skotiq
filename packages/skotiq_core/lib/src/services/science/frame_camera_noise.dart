@@ -30,8 +30,8 @@ Future<({double? gain, double? readNoise})> frameCameraNoise(
   } on Exception {
     return (gain: null, readNoise: null);
   }
-  final camera = header.string('INSTRUME');
-  final gain = capturedGain ?? header.integer('GAIN');
+  final camera = header.instrument;
+  final gain = capturedGain ?? header.gain;
   if (camera == null || gain == null) return (gain: null, readNoise: null);
   final entry = CameraSensorDatabase.curated.lookup(camera);
   // The curated charts describe raw ADC counts. FITS BITPIX=16 denotes the

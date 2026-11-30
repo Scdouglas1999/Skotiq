@@ -1,0 +1,107 @@
+{
+  "about": "How a frame header's acquisition cards read: Rust skotiq_imaging::acquisition() and Dart FrameHeader's getters both read every case. Cards: a JSON string is a text card, an integer an integer card, a number with a fraction a float card. Reads: null where the header states nothing.",
+  "cases": [
+    {
+      "name": "every card under its first spelling",
+      "cards": {
+        "INSTRUME": "ZWO ASI2600MM Pro",
+        "FILTER": "L",
+        "EXPTIME": 120.0,
+        "SET-TEMP": -10.0,
+        "CCD-TEMP": -9.8,
+        "READOUTM": "Normal",
+        "GAIN": 100,
+        "OFFSET": 50,
+        "XBINNING": 1,
+        "YBINNING": 2
+      },
+      "reads": {
+        "instrument": "ZWO ASI2600MM Pro",
+        "filter": "L",
+        "exposureSeconds": 120.0,
+        "setPointC": -10.0,
+        "sensorTempC": -9.8,
+        "readMode": "Normal",
+        "gain": 100,
+        "offset": 50,
+        "binX": 1,
+        "binY": 2
+      }
+    },
+    {
+      "name": "the second spellings stand in",
+      "cards": {
+        "EXPOSURE": 300.0,
+        "SET_TEMP": -15.0,
+        "CCD_TEMP": -14.6
+      },
+      "reads": {
+        "exposureSeconds": 300.0,
+        "setPointC": -15.0,
+        "sensorTempC": -14.6
+      }
+    },
+    {
+      "name": "the first spelling wins",
+      "cards": {
+        "EXPTIME": 60.0,
+        "EXPOSURE": 30.0,
+        "SET-TEMP": -8.0,
+        "SET_TEMP": -10.0,
+        "CCD-TEMP": -9.6,
+        "CCD_TEMP": -9.0
+      },
+      "reads": {
+        "exposureSeconds": 60.0,
+        "setPointC": -8.0,
+        "sensorTempC": -9.6
+      }
+    },
+    {
+      "name": "numbers read from integer or float cards",
+      "cards": {
+        "EXPTIME": 90,
+        "SET-TEMP": -5,
+        "GAIN": 100.0,
+        "OFFSET": 15.0,
+        "XBINNING": 2.0,
+        "YBINNING": 2
+      },
+      "reads": {
+        "exposureSeconds": 90.0,
+        "setPointC": -5.0,
+        "gain": 100,
+        "offset": 15,
+        "binX": 2,
+        "binY": 2
+      }
+    },
+    {
+      "name": "text reads trimmed and a blank card states nothing",
+      "cards": {
+        "INSTRUME": " ZWO ASI294MM ",
+        "FILTER": "  ",
+        "READOUTM": " High Gain "
+      },
+      "reads": {
+        "instrument": "ZWO ASI294MM",
+        "readMode": "High Gain"
+      }
+    },
+    {
+      "name": "a number written as text states no number",
+      "cards": {
+        "EXPTIME": "120",
+        "GAIN": "100"
+      },
+      "reads": {}
+    },
+    {
+      "name": "a header with no acquisition cards states nothing",
+      "cards": {
+        "OBJECT": "M31"
+      },
+      "reads": {}
+    }
+  ]
+}

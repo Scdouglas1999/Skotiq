@@ -617,15 +617,17 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
       );
     }
 
-    final exposureRaw =
-        capturedImage?.exposureDuration ?? header?.number('EXPTIME');
+    final exposureRaw = ScienceProcessingService.frameExposureSeconds(
+      capturedImage,
+      header,
+    );
     if (exposureRaw == null || !exposureRaw.isFinite || exposureRaw <= 0.0) {
       throw StateError(
         'Exposure duration unavailable for $imagePath. Need captured image metadata or FITS exposure time.',
       );
     }
     final exposureSeconds = exposureRaw.clamp(0.001, 1e6).toDouble();
-    final filterName = capturedImage?.filter ?? header?.string('FILTER');
+    final filterName = capturedImage?.filter ?? header?.filter;
     final width = header?.imageSize?.width ?? 0;
     final height = header?.imageSize?.height ?? 0;
 

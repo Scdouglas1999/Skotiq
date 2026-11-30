@@ -59,6 +59,33 @@ class FrameHeader {
     return null;
   }
 
+  // The acquisition cards below read as Rust's `acquisition()` reads them;
+  // `test_fixtures/acquisition_cards/` holds the cases both read.
+
+  /// The camera that took the frame (`INSTRUME`).
+  String? get instrument => string('INSTRUME');
+
+  /// The filter the frame was taken through (`FILTER`).
+  String? get filter => string('FILTER');
+
+  /// The camera's read mode (`READOUTM`).
+  String? get readMode => string('READOUTM');
+
+  /// The exposure in seconds (`EXPTIME`, `EXPOSURE`).
+  double? get exposureSeconds => firstNumber(const ['EXPTIME', 'EXPOSURE']);
+
+  /// The camera gain (`GAIN`).
+  int? get gain => integer('GAIN');
+
+  /// The camera offset (`OFFSET`).
+  int? get offset => integer('OFFSET');
+
+  /// The horizontal binning (`XBINNING`).
+  int? get binX => integer('XBINNING');
+
+  /// The vertical binning (`YBINNING`).
+  int? get binY => integer('YBINNING');
+
   /// The cooler set-point the frame was taken at (`SET-TEMP`, `SET_TEMP`).
   double? get setPointC => firstNumber(const ['SET-TEMP', 'SET_TEMP']);
 
@@ -67,8 +94,8 @@ class FrameHeader {
   double? get sensorTempC => firstNumber(const ['CCD-TEMP', 'CCD_TEMP']);
 
   /// The temperature a library files the frame under: the sensor reading,
-  /// else the set-point (`SET-TEMP` only).
-  double? get libraryTempC => sensorTempC ?? number('SET-TEMP');
+  /// else the set-point.
+  double? get libraryTempC => sensorTempC ?? setPointC;
 
   /// Width and height in pixels; null when the header states no positive size.
   ({int width, int height})? get imageSize {

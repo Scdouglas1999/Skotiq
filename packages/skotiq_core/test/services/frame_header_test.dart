@@ -47,6 +47,14 @@ void main() {
     expect(header.firstNumber(const ['CCD_TEMP', 'CCD-TEMP']), -9.6);
   });
 
+  test('a library files a frame by its sensor reading, else its set-point '
+      'under either spelling', () {
+    expect(FrameHeader({'CCD_TEMP': -9.6, 'SET-TEMP': -10}).libraryTempC, -9.6);
+    expect(FrameHeader({'SET-TEMP': -10}).libraryTempC, -10);
+    expect(FrameHeader({'SET_TEMP': -15}).libraryTempC, -15);
+    expect(FrameHeader({}).libraryTempC, isNull);
+  });
+
   test('the image size is NAXIS1 by NAXIS2, with NAXIS3 planes', () {
     expect(FrameHeader({'NAXIS1': 4, 'NAXIS2': 3}).imageSize, (
       width: 4,
@@ -101,7 +109,7 @@ void main() {
     final cooled = FrameHeader({'SET_TEMP': -10});
     expect(cooled.setPointC, -10);
     expect(cooled.sensorTempC, isNull);
-    expect(cooled.libraryTempC, isNull, reason: 'only SET-TEMP stands in');
+    expect(cooled.libraryTempC, -10);
     expect(FrameHeader({'SET-TEMP': -10}).libraryTempC, -10);
   });
 }

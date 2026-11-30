@@ -159,6 +159,13 @@ class ScienceProcessingService {
     return magnitude.isFinite ? magnitude : null;
   }
 
+  /// A frame's exposure in seconds: its capture row's, else what its header
+  /// states.
+  static double? frameExposureSeconds(
+    db.DbCapturedImage? capturedImage,
+    FrameHeader? header,
+  ) => capturedImage?.exposureDuration ?? header?.exposureSeconds;
+
   /// 1-sigma magnitude error implied by a measured signal-to-noise ratio.
   ///
   /// `PhotometryMeasurements.uncertainty` is a magnitude everywhere it is

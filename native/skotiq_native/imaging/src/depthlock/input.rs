@@ -499,12 +499,12 @@ pub fn light_settings(header: &FitsHeader) -> Result<AcquisitionSettings, String
         );
     }
     let taken = crate::acquisition(header);
-    let name = |card: Option<String>| {
-        card.map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty())
-    };
-    let instrument = name(taken.instrument).ok_or("Light has no camera identity (INSTRUME)")?;
-    let filter = name(taken.filter).ok_or("Light has no filter identity (FILTER)")?;
+    let instrument = taken
+        .instrument
+        .ok_or("Light has no camera identity (INSTRUME)")?;
+    let filter = taken
+        .filter
+        .ok_or("Light has no filter identity (FILTER)")?;
     let exposure_secs = taken
         .exposure_s
         .filter(|v| v.is_finite())
@@ -529,7 +529,7 @@ pub fn light_settings(header: &FitsHeader) -> Result<AcquisitionSettings, String
         bin_y: whole(Setting::BinY, taken.bin_y)?.unwrap_or(UNSTATED_BINNING),
         ccd_temp_c: taken.sensor_temp_c.filter(|v| v.is_finite()),
         set_point_c: taken.set_point_c.filter(|v| v.is_finite()),
-        read_mode: name(taken.read_mode),
+        read_mode: taken.read_mode,
     })
 }
 
@@ -742,21 +742,7 @@ pub fn validate_master(
         ));
     }
     master_pixels(image)?;
-    let card_text = |key: &str| header.get_string(key).map(|v| v.trim().to_string());
-    let card_number = |key: &str| header.get_int(key).map(|v| v as f64);
-    let taken = crate::acquisition(header);
-    let master = Acquisition {
-        instrument: card_text("INSTRUME"),
-        filter: card_text("FILTER"),
-        exposure_s: header.get_float("EXPTIME"),
-        gain: card_number("GAIN"),
-        offset: card_number("OFFSET"),
-        bin_x: card_number("XBINNING"),
-        bin_y: card_number("YBINNING"),
-        set_point_c: taken.set_point_c,
-        read_mode: taken.read_mode.map(|mode| mode.trim().to_string()),
-        ..Acquisition::default()
-    };
+    let master = crate::acquisition(header);
     // A master dark is held to the goal's exposure, a master flat to its filter.
     let agreement = AgreementPolicy {
         filter: kind == MasterKind::Flat,

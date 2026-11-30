@@ -95,15 +95,15 @@ class FlatLibraryService {
 
     final id = await _dao.addEntry(
       filePath: result.outputPath,
-      filter: filter ?? header.string('FILTER'),
+      filter: filter ?? header.filter,
       equipmentProfileId: equipmentProfileId,
       opticalTrainId: opticalTrainId,
       temperature: temperature ?? header.libraryTempC,
       // A flat without the cards is from a camera with no such control.
-      gain: gain ?? header.integer('GAIN'),
-      offset: offset ?? header.integer('OFFSET'),
-      binX: binX ?? header.integer('XBINNING') ?? 1,
-      binY: binY ?? header.integer('YBINNING') ?? 1,
+      gain: gain ?? header.gain,
+      offset: offset ?? header.offset,
+      binX: binX ?? header.binX ?? 1,
+      binY: binY ?? header.binY ?? 1,
       width: result.width,
       height: result.height,
       flatKind: flatKind,
