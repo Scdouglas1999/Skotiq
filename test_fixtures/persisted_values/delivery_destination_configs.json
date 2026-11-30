@@ -1,0 +1,7 @@
+{
+  "sftp_pinned_resaved": "{\"host\":\"office.local\",\"port\":22,\"user\":\"astro\",\"remoteDir\":\"/srv/astro/incoming\",\"hostKeyFingerprint\":\"SHA256:fixtureFingerprint\",\"hostKey\":\"ssh-ed25519 AAAAfixturekey\",\"digestCommand\":\"sha256sum\",\"rigId\":\"shed-rig\",\"futureOption\":3}",
+  "sftp_moved_host": "{\"host\":\"new.local\",\"port\":22,\"user\":\"astro\",\"remoteDir\":\"/srv/astro/incoming\",\"digestCommand\":\"sha256sum\",\"rigId\":\"shed-rig\",\"futureOption\":3}",
+  "folder_edited": "{\"path\":\"/mnt/attic\",\"minFreeBytes\":1000,\"rigId\":\"\"}",
+  "sftp_added": "{\"host\":\"office.local\",\"port\":22,\"user\":\"sean\",\"remoteDir\":\"/srv/astro\"}",
+  "folder_added": "{\"path\":\"/mnt/usb\"}"
+}

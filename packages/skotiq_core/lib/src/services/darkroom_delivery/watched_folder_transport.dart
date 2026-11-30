@@ -30,6 +30,7 @@ import '../disk_space_service.dart';
 import 'artifact_transport.dart';
 import 'atomic_file_write.dart';
 import 'delivery_artifact.dart';
+import 'delivery_destination_config.dart';
 import 'delivery_failure.dart';
 import 'delivery_naming.dart';
 import '../../models/disk_space.dart';
@@ -85,10 +86,10 @@ class WatchedFolderTransport implements ArtifactTransport {
 
   @override
   Future<void> open(List<DeliveryFile> artifacts) async {
-    final config = _decodeConfig();
-    final naming = DeliveryNaming.of(config);
-    final path = config['path'];
-    if (path is! String || path.trim().isEmpty) {
+    final config = WatchedFolderConfig.read(destination);
+    final naming = config.naming;
+    final path = config.path;
+    if (path.trim().isEmpty) {
       throw const DeliveryFailure(
         DeliveryFailureKind.configurationInvalid,
         'This watched-folder destination names no path to write to',
@@ -215,11 +216,8 @@ class WatchedFolderTransport implements ArtifactTransport {
     _naming = null;
   }
 
-  Map<String, Object?> _decodeConfig() =>
-      decodeDeliveryConfig(destination, what: 'watched-folder destination');
-
-  int _headroomBytes(Map<String, Object?> config) {
-    final configured = config['minFreeBytes'];
+  int _headroomBytes(WatchedFolderConfig config) {
+    final configured = config.minFreeBytes;
     if (configured == null) return kDefaultWatchedFolderHeadroomBytes;
     if (configured is int && configured >= 0) return configured;
     throw DeliveryFailure(

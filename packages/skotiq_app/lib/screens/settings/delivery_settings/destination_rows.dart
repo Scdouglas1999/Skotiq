@@ -30,23 +30,19 @@ String deliveryKindLabel(ArtifactDestinationKind kind) {
 
 /// The endpoint a destination writes to, rendered from its non-secret config.
 String deliveryEndpointSummary(ArtifactDestination destination) {
-  final config = decodeDestinationConfig(destination.configJson);
-  switch (destination.kind) {
-    case ArtifactDestinationKind.watchedFolder:
-      final path = configString(config, 'path').trim();
-      return path.isEmpty ? 'No folder set' : path;
-    case ArtifactDestinationKind.sftp:
-      final host = configString(config, 'host').trim();
+  switch (DeliveryDestinationConfig.of(destination)) {
+    case WatchedFolderConfig(:final path):
+      return path.trim().isEmpty ? 'No folder set' : path.trim();
+    case SftpConfig(:final port) && final config:
+      final host = config.host.trim();
       if (host.isEmpty) return 'No host set';
-      final user = configString(config, 'user').trim();
-      final port = configInt(config, 'port');
-      final remoteDir = configString(config, 'remoteDir').trim();
+      final user = config.user.trim();
+      final remoteDir = config.remoteDir.trim();
       final authority = user.isEmpty ? host : '$user@$host';
       final withPort = port == null ? authority : '$authority:$port';
       return remoteDir.isEmpty ? withPort : '$withPort $remoteDir';
-    case ArtifactDestinationKind.peer:
-      final peerId = configString(config, 'peerId').trim();
-      return peerId.isEmpty ? 'No peer id set' : peerId;
+    case PeerConfig(:final peerId):
+      return peerId.trim().isEmpty ? 'No peer id set' : peerId.trim();
   }
 }
 
@@ -504,8 +500,8 @@ class _PeerPairingLine extends ConsumerWidget {
     final style = SkotiqTypography.captionSm.copyWith(
       color: colors.textMuted,
     );
-    final config = decodeDestinationConfig(destination.configJson);
-    final peerId = configString(config, 'peerId').trim();
+    final config = DeliveryDestinationConfig.of(destination);
+    final peerId = config is PeerConfig ? config.peerId.trim() : '';
     if (peerId.isEmpty) {
       return Text('Pairing: no peer id to match', style: style);
     }

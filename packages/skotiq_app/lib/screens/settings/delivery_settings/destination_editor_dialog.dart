@@ -68,7 +68,8 @@ class _DestinationEditorDialogState
 
   /// Every key the stored config carried, so an edit here cannot drop the
   /// pinned host key or a configured free-space floor.
-  Map<String, Object?> _config = <String, Object?>{};
+  late DeliveryDestinationConfig _config =
+      DeliveryDestinationConfig(widget.kind, const {});
 
   final Set<ArtifactContent> _content = <ArtifactContent>{};
   bool _enabled = true;
@@ -109,16 +110,20 @@ class _DestinationEditorDialogState
       return;
     }
     final destination = view.destination;
-    _config = decodeDestinationConfig(destination.configJson);
+    final config = DeliveryDestinationConfig.of(destination);
+    _config = config;
     _nameController.text = destination.name;
-    _pathController.text = configString(_config, 'path');
-    _hostController.text = configString(_config, 'host');
-    final port = configInt(_config, 'port');
-    _portController.text = port == null ? '22' : '$port';
-    _userController.text = configString(_config, 'user');
-    _remoteDirController.text = configString(_config, 'remoteDir');
-    _rigIdIsSet = _config.containsKey(kDeliveryRigIdKey);
-    _rigIdController.text = configString(_config, kDeliveryRigIdKey);
+    if (config case WatchedFolderConfig(:final path)) {
+      _pathController.text = path;
+    }
+    if (config case SftpConfig(:final host, :final port, :final user)) {
+      _hostController.text = host;
+      _portController.text = '${port ?? kDefaultSftpPort}';
+      _userController.text = user;
+      _remoteDirController.text = config.remoteDir;
+    }
+    _rigIdIsSet = config.namesRig;
+    _rigIdController.text = config.rigId;
     _content.addAll(destination.content);
     _enabled = destination.enabled;
   }
@@ -342,7 +347,8 @@ class _DestinationEditorDialogState
   }
 
   List<Widget> _sftpFields(SkotiqColors colors) {
-    final pinned = configString(_config, 'hostKeyFingerprint').trim();
+    final config = _config;
+    final pinned = config is SftpConfig ? config.hostKeyFingerprint.trim() : '';
     return [
       SkotiqTextField(
         label: 'Host',
@@ -432,7 +438,10 @@ class _DestinationEditorDialogState
     return [
       SkotiqTextField(
         label: 'Peer id',
-        initialValue: configString(_config, 'peerId'),
+        initialValue: switch (_config) {
+          PeerConfig(:final peerId) => peerId,
+          _ => '',
+        },
         enabled: false,
       ),
       const SizedBox(height: SkotiqTokens.spaceXs),
@@ -500,22 +509,20 @@ class _DestinationEditorDialogState
 
   /// The transport config to store, built on top of the keys the row already
   /// carried so nothing this dialog does not render is lost.
-  ({Map<String, Object?> config, String? error}) _buildConfig() {
-    final config = Map<String, Object?>.from(_config);
+  ({DeliveryDestinationConfig config, String? error}) _buildConfig() {
+    var config = _config;
     // Written only once the operator has touched the field. An untouched field
     // leaves the key absent, which is the instruction "name the files after
     // this computer" rather than the instruction "name them after nothing".
-    if (_rigIdIsSet) {
-      config[kDeliveryRigIdKey] = sanitizeRigId(_rigIdController.text);
-    }
-    switch (widget.kind) {
-      case ArtifactDestinationKind.watchedFolder:
+    if (_rigIdIsSet) config = config.withRigId(_rigIdController.text);
+    switch (config) {
+      case WatchedFolderConfig():
         final path = _pathController.text.trim();
         if (path.isEmpty) {
           return (config: config, error: 'A watched folder needs a path.');
         }
-        config['path'] = path;
-      case ArtifactDestinationKind.sftp:
+        config = config.withPath(path);
+      case SftpConfig():
         final host = _hostController.text.trim();
         final user = _userController.text.trim();
         final remoteDir = _remoteDirController.text.trim();
@@ -541,22 +548,13 @@ class _DestinationEditorDialogState
             error: 'The port must be a number between 1 and 65535.',
           );
         }
-        final movedHost = configString(_config, 'host').trim() != host ||
-            configInt(_config, 'port') != port;
-        if (movedHost) {
-          // The pin identifies one server. Carrying it to a different
-          // host/port would refuse the new server's key forever, or — worse —
-          // accept a different machine under the old machine's trust. Both
-          // halves go: the fingerprint the operator reads, and the key itself,
-          // which is what OpenSSH is handed to enforce the pin.
-          config.remove('hostKeyFingerprint');
-          config.remove('hostKey');
-        }
-        config['host'] = host;
-        config['port'] = port;
-        config['user'] = user;
-        config['remoteDir'] = remoteDir;
-      case ArtifactDestinationKind.peer:
+        config = config.withEndpoint(
+          host: host,
+          port: port,
+          user: user,
+          remoteDir: remoteDir,
+        );
+      case PeerConfig():
         // Pairing owns every transport field of a peer destination.
         break;
     }
@@ -601,7 +599,7 @@ class _DestinationEditorDialogState
         id = await store.createDestination(
           name: name,
           kind: widget.kind,
-          configJson: jsonEncode(built.config),
+          configJson: built.config.toJsonText(),
           content: _content,
           enabled: _enabled,
         );
@@ -610,7 +608,7 @@ class _DestinationEditorDialogState
         await store.updateDestination(
           id,
           name: name,
-          configJson: jsonEncode(built.config),
+          configJson: built.config.toJsonText(),
           content: _content,
           enabled: _enabled,
         );

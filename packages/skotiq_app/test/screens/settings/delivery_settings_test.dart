@@ -157,7 +157,8 @@ void main() {
         ArtifactContent.draftRender,
       });
       expect(
-        decodeDestinationConfig(created.single.configJson)['path'],
+        (DeliveryDestinationConfig.of(created.single) as WatchedFolderConfig)
+            .path,
         '/mnt/nas/skotiq',
       );
       expect(
@@ -188,7 +189,8 @@ void main() {
       final renamed = (await targets.readAll()).destinations;
       expect(renamed.single.name, 'office-nas');
       expect(
-        decodeDestinationConfig(renamed.single.configJson)['path'],
+        (DeliveryDestinationConfig.of(renamed.single) as WatchedFolderConfig)
+            .path,
         '/mnt/nas/skotiq',
         reason: 'A rename must not drop the transport config.',
       );
@@ -834,9 +836,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        decodeDestinationConfig(
-          (await targets.readAll()).destinations.single.configJson,
-        )['path'],
+        (DeliveryDestinationConfig.of(
+          (await targets.readAll()).destinations.single,
+        ) as WatchedFolderConfig)
+            .path,
         '/mnt/right',
       );
       final entry = (await journal.listForTarget(target)).single;
