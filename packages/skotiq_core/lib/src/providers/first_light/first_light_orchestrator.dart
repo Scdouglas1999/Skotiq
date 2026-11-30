@@ -291,16 +291,12 @@ class FirstLightOrchestrator {
   static const solverNotConfiguredNote =
       'Plate solver not configured. Set it up to label your image';
 
-  /// Abort an in-flight run AT THE CAMERA.
+  /// Abort an in-flight run at the camera.
   ///
-  /// Without this there was no way to stop a first-light exposure at all:
-  /// dismissing the flow left the sensor exposing with nothing holding a
-  /// handle on it, so the camera stayed busy until the process was restarted.
-  /// The abort is dispatched through the same [ImagingService] seam the
-  /// exposure was started through — `cancelExposure` resolves the pending
-  /// exposure completer AND sends the driver-level abort — and the latch
-  /// short-circuits the remaining stages so a cancel during
-  /// stretch/solve/annotate stops there too.
+  /// The abort goes through the same [ImagingService] seam the exposure was
+  /// started through (`cancelExposure` resolves the pending exposure and sends
+  /// the driver-level abort), and the latch stops the remaining stages, so a
+  /// cancel during stretch/solve/annotate stops there too.
   void cancel() {
     if (_cancelRequested) return;
     _cancelRequested = true;
