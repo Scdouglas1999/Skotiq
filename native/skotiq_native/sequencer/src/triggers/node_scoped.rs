@@ -29,7 +29,13 @@ impl NodeTriggerLatches {
     /// Whether the trigger `id` acts on this evaluation, where its condition
     /// `holds` or not. After it acts it stays quiet for its `debounce_secs`,
     /// whatever the condition does meanwhile.
-    fn acts(&mut self, id: &str, trigger: &ExposureTrigger, holds: bool, now: DateTime<Utc>) -> bool {
+    fn acts(
+        &mut self,
+        id: &str,
+        trigger: &ExposureTrigger,
+        holds: bool,
+        now: DateTime<Utc>,
+    ) -> bool {
         if !holds {
             self.holding.remove(id);
             return false;

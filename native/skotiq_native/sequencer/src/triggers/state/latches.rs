@@ -61,6 +61,8 @@ state_part! {
             /// edge, so a Filter Change trigger set to autofocus does not refocus
             /// before every frame.
             pub filter_rotation_owners: u32,
+            /// What the Take Exposures steps' own triggers latched.
+            pub node_triggers: crate::triggers::NodeTriggerLatches,
             pub guiding_rms_history: Option<Vec<(Instant, f64)>>,
             /// The guide-star recovery that is failing, until guiding settles again.
             pub guide_recovery: Option<super::super::GuideRecoveryStall>,

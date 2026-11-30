@@ -537,9 +537,6 @@ fn compute_hfr_median(values: &[f64]) -> Option<f64> {
 /// app's notification classifier reads the TriggerFired event beside it.
 pub const EXPOSURE_TRIGGER_NOTIFY_SUMMARY: &str = "Exposure trigger fired — the run continues";
 
-/// Tell the operator that an exposure trigger's condition now holds, and that
-/// nothing was stopped. Once per episode: the caller only gets here when the
-/// condition did not hold on the trigger's previous evaluation.
 /// An exposure trigger's condition in the operator's words. Its `Debug` form
 /// ("HfrAbove(3.5)") reached the run's status line.
 fn exposure_trigger_name(condition: &TriggerCondition) -> String {
@@ -580,6 +577,8 @@ const LAST_FRAME_GOES_ON: &str =
     "It fired on the step's last frame, so there is no frame of the step left to hold; the \
      run is not paused and goes on.";
 
+/// Tell the operator that an exposure trigger's condition now holds, and what
+/// the run does next (`goes_on`).
 fn notify_exposure_trigger(
     node_id: &str,
     trigger_id: &str,
@@ -654,87 +653,21 @@ pub(crate) async fn check_exposure_triggers(
     }
 
     let trigger_state_lock = context.run.trigger_state.clone()?;
-
-    let latest_guiding_rms = {
-        // Imaging unguided after the guide-star recovery ran out: there is no
-        // guiding to judge.
-        let trigger_state = trigger_state_lock.read().await;
-        trigger_state
-            .latches
-            .guiding_rms_history
-            .as_ref()
-            .filter(|_| !trigger_state.guiding.is_unguided())
-            .and_then(|history| history.last())
-            .map(|(_, rms)| *rms)
-        // Read lock released before the trigger loop — DriftAbove re-acquires
-        // it inside the match arm and tokio's RwLock is not re-entrant.
-    };
+    let latest_guiding_rms = trigger_state_lock.read().await.node_trigger_guiding_rms();
 
     for (index, trigger) in config.triggers.iter().enumerate() {
-        let should_fire = match &trigger.condition {
-            TriggerCondition::HfrAbove(threshold) => match current_hfr {
-                Some(hfr) => hfr > *threshold,
-                None => false,
-            },
-            TriggerCondition::GuidingRmsAbove(threshold) => match latest_guiding_rms {
-                Some(rms) => rms > *threshold,
-                None => false,
-            },
-            TriggerCondition::DriftAbove { ra_px, dec_px } => {
-                let trigger_state = trigger_state_lock.read().await;
-                match trigger_state.calculate_drift_pixels() {
-                    Some((drift_ra_px, drift_dec_px)) => {
-                        let drift_exceeds = drift_ra_px > *ra_px || drift_dec_px > *dec_px;
-                        if drift_exceeds {
-                            tracing::warn!(
-                                "Drift detected: RA={:.2}px (threshold={:.2}px), Dec={:.2}px (threshold={:.2}px)",
-                                drift_ra_px,
-                                ra_px,
-                                drift_dec_px,
-                                dec_px
-                            );
-                        }
-                        drift_exceeds
-                    }
-                    None => {
-                        tracing::debug!(
-                            "Drift trigger check skipped - insufficient plate solve data (thresholds: ra_px={}, dec_px={})",
-                            ra_px,
-                            dec_px
-                        );
-                        false
-                    }
-                }
-            }
-        };
-
-        let episode_key = format!("{node_id}#{index}");
-        if !should_fire {
-            context
-                .nodes
-                .exposure_triggers
-                .lock()
-                .holding
-                .remove(&episode_key);
+        let episode_key = crate::triggers::node_trigger_id(node_id, index);
+        let now = context.run.clock.now_utc();
+        let acts = trigger_state_lock.write().await.judge_node_trigger(
+            &episode_key,
+            trigger,
+            current_hfr,
+            latest_guiding_rms,
+            now,
+        );
+        if !acts {
             continue;
         }
-        let now = context.run.clock.now_utc();
-        {
-            let mut memory = context.nodes.exposure_triggers.lock();
-            let new_episode = memory.holding.insert(episode_key.clone());
-            // The trigger's debounce: after it acts, it stays quiet for
-            // `debounce_secs`, whatever the condition does meanwhile.
-            let quiet = trigger.debounce_secs > 0.0
-                && memory.last_acted.get(&episode_key).is_some_and(|at| {
-                    (now - *at).num_milliseconds() < (trigger.debounce_secs * 1000.0) as i64
-                });
-            let notify_again = !new_episode && matches!(trigger.action, TriggerAction::Notify);
-            if quiet || notify_again {
-                continue;
-            }
-            memory.last_acted.insert(episode_key.clone(), now);
-        }
-
         tracing::warn!(
             "Exposure trigger fired: {:?} - action: {:?}",
             trigger.condition,
