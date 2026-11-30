@@ -10,6 +10,7 @@ use crate::device::{ConnectionState, DeviceInfo, DeviceType, DriverType};
 use crate::device_manager::identity::{DeviceIdentity, IDENTITY_CONFLICT_MARKER};
 use crate::device_manager::policy::policy;
 use crate::device_manager::{DeviceManager, ManagedDevice};
+use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -340,19 +341,23 @@ impl DeviceManager {
     /// "reconnect canceled by manual disconnect". A
     /// disconnect that arrives while this connect runs still trips the fresh
     /// token and cancels it.
-    pub async fn connect_device(&self, device_id: &str) -> Result<(), String> {
+    pub async fn connect_device(&self, device_id: &str) -> Result<(), DeviceOpError> {
+        let failed = |detail: String| DeviceOpError::ConnectFailed {
+            device_id: device_id.to_string(),
+            detail,
+        };
         let device_info = {
             let devices = self.devices.read().await;
             devices
                 .get(device_id)
                 .map(|d| d.info.clone())
-                .ok_or_else(|| format!("Device not found: {}", device_id))?
+                .ok_or_else(|| failed(format!("Device not found: {device_id}")))?
         };
 
         let _cancel_rx = self.install_reconnect_cancel_token(device_id).await;
         self.connect_device_internal(&device_info)
             .await
-            .map_err(String::from)
+            .map_err(|e| failed(e.to_string()))
     }
 
     /// Whether the device answers a probe made now. The registry's
@@ -430,7 +435,10 @@ impl DeviceManager {
 
     /// Recovery restores a device that does not answer and leaves one that
     /// does alone: a connect replaces the driver's live handle.
-    pub(crate) async fn connect_device_automatically(&self, device_id: &str) -> Result<(), String> {
+    pub(crate) async fn connect_device_automatically(
+        &self,
+        device_id: &str,
+    ) -> Result<(), DeviceOpError> {
         if self.answers_now(device_id).await {
             return Ok(());
         }
@@ -452,7 +460,7 @@ impl DeviceManager {
         &self,
         device_id: &str,
         expected_model: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), DeviceOpError> {
         if let Some(model) = expected_model.map(str::trim).filter(|m| !m.is_empty()) {
             self.expected_models
                 .lock()

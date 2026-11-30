@@ -103,6 +103,16 @@ pub enum DeviceOpError {
         detail: String,
     },
 
+    /// A connect that did not open the device, in the connect path's words
+    /// (the driver's, a canceled attempt's, an identity conflict's).
+    #[error("{detail}")]
+    ConnectFailed {
+        /// Device id the connect was for.
+        device_id: String,
+        /// Why it did not connect.
+        detail: String,
+    },
+
     /// One-off message that does not fit a category. Used for sub-helper
     /// errors that arrive as a bare `String` (Alpaca trait results, INDI
     /// client errors, sim-gate gates) where re-classifying would risk
@@ -237,6 +247,10 @@ impl DeviceOpError {
                 device_id: device_id.or(own),
                 detail,
             },
+            DeviceOpError::ConnectFailed { device_id: own, .. } => DeviceOpError::ConnectFailed {
+                device_id: device_id.unwrap_or(own),
+                detail,
+            },
             DeviceOpError::Message(_) => DeviceOpError::Hardware { device_id, detail },
         }
     }
@@ -257,6 +271,7 @@ impl DeviceOpError {
             DeviceOpError::Busy { .. } => K::Busy,
             DeviceOpError::InvalidState { .. }
             | DeviceOpError::Hardware { .. }
+            | DeviceOpError::ConnectFailed { .. }
             | DeviceOpError::Message(_) => K::Fault,
         }
     }
@@ -325,6 +340,9 @@ impl From<DeviceOpError> for SkotiqError {
             }
             DeviceOpError::InvalidDeviceId { detail } => SkotiqError::invalid_device_id("", detail),
             DeviceOpError::Timeout { detail, .. } => SkotiqError::timeout(detail),
+            DeviceOpError::ConnectFailed { device_id, detail } => {
+                SkotiqError::connection_failed(device_id, detail)
+            }
             other => SkotiqError::operation_failed(other.to_string()),
         }
     }
@@ -380,6 +398,21 @@ impl From<DeviceOpError> for String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_connect_crosses_the_ffi_as_a_connection_failure_of_its_device() {
+        let failed = SkotiqError::from(DeviceOpError::ConnectFailed {
+            device_id: "native:zwo:1".into(),
+            detail: "camera in use".into(),
+        });
+        assert_eq!(failed.kind, crate::error::ErrorKind::ConnectionFailed);
+        assert_eq!(failed.device_id.as_deref(), Some("native:zwo:1"));
+        assert_eq!(failed.message, "camera in use");
+        assert_eq!(
+            failed.to_string(),
+            "Device connection failed: native:zwo:1 - camera in use"
+        );
+    }
 
     #[test]
     fn display_matches_legacy_strings() {

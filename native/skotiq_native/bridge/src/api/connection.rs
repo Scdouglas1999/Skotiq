@@ -220,7 +220,7 @@ async fn connect_device_expecting(
     device_manager
         .connect_device_expecting(&device_id, expected_model.as_deref())
         .await
-        .map_err(|e| SkotiqError::connection_failed(&device_id, e))
+        .map_err(SkotiqError::from)
 }
 
 /// Disconnect from a device

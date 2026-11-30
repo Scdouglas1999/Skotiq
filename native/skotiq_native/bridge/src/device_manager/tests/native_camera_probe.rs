@@ -221,7 +221,10 @@ async fn a_camera_that_answers_is_left_connected_by_the_probe_and_by_recovery() 
 
     assert!(manager.answers_now(device_id).await);
     assert_eq!(
-        manager.connect_device_automatically(device_id).await,
+        manager
+            .connect_device_automatically(device_id)
+            .await
+            .map_err(|e| e.to_string()),
         Ok(())
     );
     assert!(manager.is_connected(device_id).await);

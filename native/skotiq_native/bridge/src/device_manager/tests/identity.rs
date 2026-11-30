@@ -227,7 +227,8 @@ async fn expected_model_follows_a_camera_that_moved_ids() {
     let err = manager
         .connect_device(SIM_IMAGING_CAMERA_ID)
         .await
-        .expect_err("the guide camera must not connect as the main camera");
+        .expect_err("the guide camera must not connect as the main camera")
+        .to_string();
     assert!(
         err.contains(crate::device_manager::identity::IDENTITY_CONFLICT_MARKER),
         "{err}"
@@ -281,7 +282,8 @@ async fn a_moved_camera_is_still_refused_without_an_expectation() {
     let err = manager
         .connect_device(SIM_IMAGING_CAMERA_ID)
         .await
-        .expect_err("a different sensor at the id is refused");
+        .expect_err("a different sensor at the id is refused")
+        .to_string();
     assert!(
         err.contains(crate::device_manager::identity::IDENTITY_CONFLICT_MARKER),
         "{err}"
