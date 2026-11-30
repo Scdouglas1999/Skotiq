@@ -267,3 +267,24 @@ async fn an_indi_pulse_is_waited_out() {
     let gap = arrived[1] - arrived[0];
     assert!(gap >= Duration::from_millis(190), "{gap:?}");
 }
+
+/// A pulse of no length moves nothing, so nothing is sent: some protocols
+/// would read 0 ms as a pulse of their shortest length or as "keep moving".
+#[tokio::test]
+async fn a_pulse_of_no_length_sends_nothing() {
+    let manager = super::build_device_manager();
+    let id = "native:send_only:mount";
+    super::mount_home::register_mount(&manager, id, crate::device::DriverType::Native).await;
+    let sent: Sent = Default::default();
+    manager.hold_vendor_mount(
+        id,
+        Box::new(SendOnlyMount {
+            sent: Arc::clone(&sent),
+        }),
+    );
+    manager
+        .mount_pulse_guide(id, "north".to_string(), 0)
+        .await
+        .expect("a pulse of no length is done");
+    assert!(sent.lock().expect("lock sent").is_empty());
+}
