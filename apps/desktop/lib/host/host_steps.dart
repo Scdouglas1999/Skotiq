@@ -523,7 +523,7 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
   final logger = host.logger;
   final source = host.logSource;
   final controller = host.container.read(updateControllerProvider);
-  final receiver = LanPushReceiver(
+  final receiver = LanUpdateReceiver(
     currentVersion: host.appVersion.version,
     currentBuildNumber: host.appVersion.buildNumber,
     dataDirectory: resolveSkotiqDataDirectory,
@@ -531,15 +531,15 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
   );
   receiver.onUpdateReceived = (manifest, stagingPath) {
     logger.info(
-      'Update received via LAN push',
+      'Update received via LAN update push',
       source: source,
       fields: {'version': manifest.version},
     );
-    controller.lanPushReceived(manifest, stagingPath);
+    controller.lanUpdateReceived(manifest, stagingPath);
   };
   receiver.onProgress = (received, total, progress, message) {
     logger.debug(
-      'LAN push progress',
+      'LAN update push progress',
       source: source,
       fields: {
         'progress_pct': (progress * 100).toStringAsFixed(1),
@@ -550,22 +550,26 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
     );
   };
   receiver.onError = (error) {
-    logger.error('LAN push error', source: source, fields: {'error': error});
-    controller.lanPushFailed(error);
+    logger.error(
+      'LAN update push error',
+      source: source,
+      fields: {'error': error},
+    );
+    controller.lanUpdateFailed(error);
   };
   try {
     await receiver.startServer();
   } catch (e) {
-    if (e is LanPushKeyMissing) {
+    if (e is LanUpdateKeyMissing) {
       // Unsigned local/development builds deliberately disable LAN updates.
       // This is an expected capability state, not an operational failure.
       logger.info(
-        'LAN push receiver disabled for this unsigned build',
+        'LAN update receiver disabled for this unsigned build',
         source: source,
       );
     } else {
       logger.warning(
-        'LAN push receiver did not start. HTTPS pull updates remain '
+        'LAN update receiver did not start. HTTPS pull updates remain '
         'available.',
         source: source,
         fields: {'error': '$e'},
@@ -573,9 +577,9 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
     }
     return;
   }
-  host.onStop('LAN push receiver', receiver.stopServer);
+  host.onStop('LAN update receiver', receiver.stopServer);
   logger.info(
-    'LAN push receiver started on port ${LanPushReceiver.pushPort}',
+    'LAN update receiver started on port ${LanUpdateReceiver.pushPort}',
     source: source,
   );
   bool isReceiving() => receiver.versionInfo['isReceiving'] == true;

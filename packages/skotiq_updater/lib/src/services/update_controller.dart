@@ -1049,7 +1049,7 @@ class UpdateController {
   }
 
   /// A pushed update was received, verified and staged at [stagingPath].
-  void lanPushReceived(UpdateManifest manifest, String stagingPath) {
+  void lanUpdateReceived(UpdateManifest manifest, String stagingPath) {
     final stagedAt = _now();
     _staged = StagedUpdate(
       version: manifest.version,
@@ -1070,12 +1070,14 @@ class UpdateController {
 
   /// A pushed update was refused or broke off. What is on disk is unchanged,
   /// so the status is too; listeners hear about it as a failed event.
-  void lanPushFailed(String error) {
-    _eventsController.add(UpdateFailedEvent(phase: lanPushPhase, error: error));
+  void lanUpdateFailed(String error) {
+    _eventsController.add(
+      UpdateFailedEvent(phase: lanUpdatePhase, error: error),
+    );
   }
 
-  /// The [UpdateFailedEvent.phase] of a failed LAN push.
-  static const lanPushPhase = 'push';
+  /// The [UpdateFailedEvent.phase] of a failed LAN update push.
+  static const lanUpdatePhase = 'push';
 
   /// Abort an in-flight check / download. Throws [StateError] when there
   /// is nothing to abort.

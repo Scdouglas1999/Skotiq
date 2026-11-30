@@ -2,14 +2,14 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_updater/src/services/lan_push_frame_reader.dart';
+import 'package:skotiq_updater/src/services/lan_update_frame_reader.dart';
 
 void main() {
   testWidgets('authentication length and payload share one deadline', (
     tester,
   ) async {
     final chunks = StreamController<Uint8List>();
-    final reader = LanPushFrameReader(
+    final reader = LanUpdateFrameReader(
       chunks.stream,
       idleTimeout: const Duration(minutes: 1),
     );

@@ -48,7 +48,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
   String _bannerVersion = '';
   String? _errorMessage;
   int _bannerGeneration = 0;
-  StreamSubscription<String>? _lanPushFailures;
+  StreamSubscription<String>? _lanUpdateFailures;
   Timer? _stagedCheckTimer;
   Timer? _updateCheckTimer;
   Timer? _bannerDismissTimer;
@@ -70,8 +70,8 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
     // Check for updates on startup after a short delay
     _updateCheckTimer = Timer(const Duration(seconds: 3), _checkForUpdates);
 
-    _lanPushFailures =
-        ref.read(updateProvider.notifier).lanPushFailures.listen((error) {
+    _lanUpdateFailures =
+        ref.read(updateProvider.notifier).lanUpdateFailures.listen((error) {
       if (!mounted) return;
       Log.error(
         'LAN push error: $error',
@@ -354,7 +354,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
     _stagedCheckTimer?.cancel();
     _updateCheckTimer?.cancel();
     _bannerDismissTimer?.cancel();
-    _lanPushFailures?.cancel();
+    _lanUpdateFailures?.cancel();
     super.dispose();
   }
 

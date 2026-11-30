@@ -18,7 +18,7 @@ import 'update_verifier.dart';
 final _updateServiceLog = Logger('skotiq.UpdateService');
 
 /// Filename of the staged manifest persisted alongside `ready.json`.
-/// Both staging paths (HTTPS download + LAN push) write this so apply-time
+/// Both staging paths (HTTPS download + LAN update push) write this so apply-time
 /// can recover the exact verified manifest.
 const String _stagedManifestFile = 'manifest.json';
 
@@ -627,7 +627,7 @@ class UpdateService {
     // (SKOTIQ_UPDATE_PUBLIC_KEY) cannot authenticate ANY manifest, so
     // OTA auto-update is disabled by design. Refusing loudly beats falling
     // back to hash-only acceptance of a self-referential manifest, which
-    // is an RCE / supply-chain hole. The LAN push receiver takes the same
+    // is an RCE / supply-chain hole. The LAN update receiver takes the same
     // posture and refuses to start without a trusted key.
     if (!_verifier.hasTrustedPublicKey) {
       throw UpdateException(
@@ -1473,10 +1473,10 @@ class UpdateService {
 }
 
 /// Persist the verified manifest plus the staged_verified marker into a
-/// staging directory. Both download paths (HTTPS pull + LAN push) call
+/// staging directory. Both download paths (HTTPS pull + LAN update push) call
 /// this once verification has succeeded so apply-time has a single
 /// trusted handoff. Exposed at the library level so the
-/// LAN push receiver can reuse it without duplicating filenames.
+/// LAN update receiver can reuse it without duplicating filenames.
 Future<void> persistStagedManifest(
   Directory stagingDir,
   UpdateManifest manifest,

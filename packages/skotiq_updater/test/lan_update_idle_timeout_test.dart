@@ -9,7 +9,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:skotiq_updater/src/models/update_manifest.dart';
-import 'package:skotiq_updater/src/services/lan_push_receiver.dart';
+import 'package:skotiq_updater/src/services/lan_update_receiver.dart';
 import 'package:skotiq_updater/src/services/update_verifier.dart';
 
 void main() {
@@ -21,7 +21,7 @@ void main() {
     final received = Completer<void>();
     final error = Completer<String>();
     final receiver =
-        LanPushReceiver(
+        LanUpdateReceiver(
             currentVersion: '1.0.0',
             currentBuildNumber: 1,
             dataDirectory: () async => dataDir,
@@ -93,7 +93,7 @@ void main() {
     final failure = Completer<String>();
     var receivedBytes = 0;
     final receiver =
-        LanPushReceiver(
+        LanUpdateReceiver(
             currentVersion: '1.0.0',
             currentBuildNumber: 1,
             dataDirectory: () async => dataDir,

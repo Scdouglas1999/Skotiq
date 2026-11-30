@@ -8,13 +8,6 @@
 // multicast (239.255.42.99) — so a phone whose WebSocket has dropped
 // still wakes the OS notification system.
 //
-// Why a different file name from the OTA `LanPushReceiver`: the OTA
-// receiver in `skotiq_updater` is a TCP server on port 45680 that
-// accepts authenticated update packages. We're a UDP listener on a
-// different port (45681) with a different wire format. Keeping the
-// names distinct prevents anyone from confusing the two during a
-// future refactor.
-//
 // Lifecycle:
 //   - Construct with the paired server's fingerprint. The receiver
 //     derives the HMAC key from the fingerprint (matches the desktop

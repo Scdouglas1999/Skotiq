@@ -478,7 +478,7 @@ auth key. The scaffold in `ApnsRemotePushDelivery` throws
 The headless API exposes the full OTA update flow so a paired
 phone operator can drive updates without physical access to the host.
 The endpoints wrap the existing `UpdateService` (HTTPS-pull) and the LAN
-push receiver (`LanPushReceiver`, TCP port `45680`); the signing /
+update receiver (`LanUpdateReceiver`, TCP port `45680`); the signing /
 verification model is unchanged — manifests are Ed25519-signed and
 per-file hashes are checked before any byte hits the install directory.
 
@@ -540,13 +540,13 @@ paired phone gets a `type: 'push_notification'` envelope on the WS
 ("Skotiq 2.7.0 available — open Settings > Updates to install"). The
 other variants are operator-driven and don't escalate to push.
 
-### LAN push (port 45680)
+### LAN update push (port 45680)
 
-The headless daemon also starts a `LanPushReceiver` on TCP `45680` when
+The headless daemon also starts a `LanUpdateReceiver` on TCP `45680` when
 the build embeds a trusted public key (`--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=...`).
 This lets a dev machine push a signed update package directly to the rig
 without going through an update server. See
-`packages/skotiq_updater/lib/src/services/lan_push_receiver.dart` for
+`packages/skotiq_updater/lib/src/services/lan_update_receiver.dart` for
 the wire protocol (4-byte length prefix + JSON auth frame, then manifest +
 package bytes).
 
@@ -577,7 +577,7 @@ For LAN push notifications, also allow inbound UDP on `45681` on the phone's
 operating system if it has its own firewall (typical on rooted Android or
 managed enterprise iOS).
 
-For LAN push updates (dev-machine -> rig), allow inbound TCP on `45680`.
+For LAN update pushes (dev-machine -> rig), allow inbound TCP on `45680`.
 
 ## Catalog management (headless)
 

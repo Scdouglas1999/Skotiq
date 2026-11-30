@@ -15,7 +15,7 @@ import 'package:path/path.dart' as path;
 /// `sha256(manifest) == staged_verified.marker` is not enough on its own: an
 /// attacker who can write the staging dir recomputes that hash after swapping
 /// the manifest + extracted tree + marker. These tests stage trees on disk
-/// directly (the exact bytes the HTTPS download and LAN-push paths persist via
+/// directly (the exact bytes the HTTPS download and LAN update-push paths persist via
 /// [persistStagedManifest]) and drive [UpdateService.applyUpdate] to prove the
 /// signature is the authoritative apply-time gate.
 void main() {
@@ -107,7 +107,7 @@ void main() {
     applicationSupportDirectoryProvider: appSupportDir,
   );
 
-  /// Materialise a staging tree on disk exactly as the download / LAN-push
+  /// Materialise a staging tree on disk exactly as the download / LAN update-push
   /// paths do: extracted/<files>, manifest.json, staged_verified.marker
   /// (= sha256(manifest)), and ready.json. The marker is always written to
   /// match [markerManifest], modelling an attacker who recomputes it.
