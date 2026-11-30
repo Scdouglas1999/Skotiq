@@ -326,14 +326,14 @@ void main() {
       });
       final plugin = PushoverNotificationPlugin(
         clientBuilder: () => mockClient,
+        credentials: _HeldCredentials((
+          apiToken: 'token123',
+          userKey: 'user456',
+        )),
       );
       final host = PluginHost(contextFactory: _memoryContexts());
       addTearDown(host.dispose);
       await host.registerPlugin(plugin);
-      await plugin.configureCredentials(
-        apiToken: 'token123',
-        userKey: 'user456',
-      );
 
       final executor = PluginNodeExecutor(
         host: host,
@@ -364,11 +364,11 @@ void main() {
       );
       final plugin = PushoverNotificationPlugin(
         clientBuilder: () => mockClient,
+        credentials: _HeldCredentials((apiToken: 'bad', userKey: 'bad')),
       );
       final host = PluginHost(contextFactory: _memoryContexts());
       addTearDown(host.dispose);
       await host.registerPlugin(plugin);
-      await plugin.configureCredentials(apiToken: 'bad', userKey: 'bad');
 
       final executor = PluginNodeExecutor(
         host: host,
@@ -797,4 +797,20 @@ class _CountingNode implements PluginSequenceNode {
 
   @override
   String? validate() => null;
+}
+
+/// Credentials held in memory, as the app's Pushover settings hold them.
+final class _HeldCredentials implements PushoverCredentialStore {
+  _HeldCredentials([this.held]);
+
+  PushoverCredentials? held;
+
+  @override
+  Future<PushoverCredentials?> read() async => held;
+
+  @override
+  Future<bool> adopt(PushoverCredentials credentials) async {
+    held ??= credentials;
+    return true;
+  }
 }

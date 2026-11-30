@@ -45,14 +45,16 @@ void main() {
   testWidgets('a Pushover request to a stalled server fails the node', (
     tester,
   ) async {
-    final plugin = PushoverNotificationPlugin(clientBuilder: _stalledServer);
+    final plugin = PushoverNotificationPlugin(
+      clientBuilder: _stalledServer,
+      credentials: _HeldCredentials(),
+    );
     final result = await _runAgainstStall(
       tester,
       plugin,
       'pushover.notify',
       const {'title': 'Done', 'message': 'All targets imaged'},
-      configure: () =>
-          plugin.configureCredentials(apiToken: 'token', userKey: 'user'),
+      configure: () async {},
     );
     expect(result, isNotNull);
     expect(result!.success, isFalse);
@@ -127,4 +129,20 @@ void main() {
     expect(result, isNotNull);
     expect(result!.success, isFalse);
   });
+}
+
+/// Credentials held in memory, as the app's Pushover settings hold them.
+final class _HeldCredentials implements PushoverCredentialStore {
+  _HeldCredentials();
+
+  PushoverCredentials? held = (apiToken: 'token', userKey: 'user');
+
+  @override
+  Future<PushoverCredentials?> read() async => held;
+
+  @override
+  Future<bool> adopt(PushoverCredentials credentials) async {
+    held ??= credentials;
+    return true;
+  }
 }

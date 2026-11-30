@@ -385,20 +385,21 @@ void main() {
     expect(find.byIcon(LucideIcons.alertTriangle), findsWidgets);
   });
 
-  testWidgets('opening Configure for Pushover shows the expected fields',
-      (tester) async {
+  testWidgets(
+      'Configure on Pushover opens the notification settings, where its '
+      'credentials are', (tester) async {
     useDesktopSurface(tester);
     host = await _buildHost();
+    final navigated = <String>[];
 
     await tester.pumpWidget(_harness(
       host: host!,
       enabled: {discordId, pushoverId, haId},
       setCalls: [],
+      navigated: navigated,
     ));
     await _pumpUntil(tester, find.text('Pushover Notification'));
 
-    // Tap the Configure button on the Pushover row. There are three Configure
-    // buttons (one per configurable plugin); target Pushover via its row text.
     final pushoverConfigure = find.descendant(
       of: find.ancestor(
         of: find.text('Pushover Notification'),
@@ -407,54 +408,11 @@ void main() {
       matching: find.widgetWithText(SkotiqButton, 'Configure'),
     );
     expect(pushoverConfigure, findsOneWidget);
-
     await tester.tap(pushoverConfigure);
-    await _pumpUntil(
-        tester, find.widgetWithText(SkotiqTextField, 'Application token'));
-
-    expect(find.text('Configure Pushover'), findsOneWidget);
-    expect(find.widgetWithText(SkotiqTextField, 'Application token'),
-        findsOneWidget);
-    expect(find.widgetWithText(SkotiqTextField, 'User / group key'),
-        findsOneWidget);
-  });
-
-  testWidgets('saving Pushover writes both storage keys', (tester) async {
-    useDesktopSurface(tester);
-    host = await _buildHost();
-
-    await tester.pumpWidget(_harness(
-      host: host!,
-      enabled: {discordId, pushoverId, haId},
-      setCalls: [],
-    ));
-    await _pumpUntil(tester, find.text('Pushover Notification'));
-
-    final pushoverConfigure = find.descendant(
-      of: find.ancestor(
-        of: find.text('Pushover Notification'),
-        matching: find.byType(SettingRow),
-      ),
-      matching: find.widgetWithText(SkotiqButton, 'Configure'),
-    );
-    await tester.tap(pushoverConfigure);
-    await _pumpUntil(
-        tester, find.widgetWithText(SkotiqTextField, 'Application token'));
-
-    await tester.enterText(
-      find.widgetWithText(SkotiqTextField, 'Application token'),
-      'token-abc',
-    );
-    await tester.enterText(
-      find.widgetWithText(SkotiqTextField, 'User / group key'),
-      'user-xyz',
-    );
-    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await _pumpFrames(tester);
 
-    final storage = host!.contextFor(pushoverId)!.storage;
-    expect(await storage.getString('pushover.apiToken'), 'token-abc');
-    expect(await storage.getString('pushover.userKey'), 'user-xyz');
+    expect(navigated, ['notifications']);
+    expect(find.text('Configure Pushover'), findsNothing);
   });
 
   testWidgets('Discord test-send surfaces success on 204', (tester) async {

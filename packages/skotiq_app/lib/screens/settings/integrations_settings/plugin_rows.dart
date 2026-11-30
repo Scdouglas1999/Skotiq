@@ -193,6 +193,10 @@ class _PluginRowTrailing extends ConsumerWidget {
   }
 
   Future<void> _openConfigureDialog(BuildContext context, WidgetRef ref) async {
+    if (plugin.id == kPushoverPluginId) {
+      openSettings(context, SettingsSectionId.notifications);
+      return;
+    }
     final host = ref.read(pluginHostProvider);
     final instance = host.getPlugin(plugin.id);
     final pluginContext = host.contextFor(plugin.id);
@@ -210,14 +214,6 @@ class _PluginRowTrailing extends ConsumerWidget {
     }
 
     switch (plugin.id) {
-      case kPushoverPluginId:
-        await showDialog<void>(
-          context: context,
-          builder: (_) => _PushoverConfigDialog(
-            plugin: instance as PushoverNotificationPlugin,
-            storage: pluginContext.storage,
-          ),
-        );
       case kHomeAssistantPluginId:
         await showDialog<void>(
           context: context,

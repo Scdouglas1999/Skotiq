@@ -378,7 +378,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'XISF compression',
   ],
   'integrations': [
-    'Application token',
     'Base URL',
     'Could not read the plugins',
     'Default / test webhook URL',
@@ -398,7 +397,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'The imaging computer has no plugins built in.',
     'The plugins of the imaging computer show here',
     'Turning plugins on or off',
-    'User / group key',
     'Which events go where is set on the Notifications page.',
   ],
   'location': [

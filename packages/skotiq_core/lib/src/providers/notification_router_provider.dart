@@ -34,6 +34,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_plugins/skotiq_plugins.dart'
+    show PushoverCredentialStore, PushoverCredentials;
 
 import '../database/daos/settings_dao.dart';
 import '../models/notification/notification_categories.dart';
@@ -998,6 +1000,43 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
 
   return router;
 });
+
+/// The Pushover plugin's credentials: this computer's Pushover transport
+/// config, the one store of them. A linked client runs no sequence of its
+/// own (its host does), so it has none to give and takes none.
+final pushoverPluginCredentialStoreProvider = Provider<PushoverCredentialStore>(
+  _PushoverTransportCredentials.new,
+);
+
+final class _PushoverTransportCredentials implements PushoverCredentialStore {
+  _PushoverTransportCredentials(this._ref);
+
+  final Ref _ref;
+
+  @override
+  Future<PushoverCredentials?> read() async {
+    if (_ref.read(isRemoteModeProvider)) return null;
+    final config = await _ref.read(pushoverTransportConfigProvider.future);
+    if (config.apiToken.isEmpty || config.userKey.isEmpty) return null;
+    return (apiToken: config.apiToken, userKey: config.userKey);
+  }
+
+  @override
+  Future<bool> adopt(PushoverCredentials credentials) async {
+    if (_ref.read(isRemoteModeProvider)) return false;
+    final config = await _ref.read(pushoverTransportConfigProvider.future);
+    if (config.apiToken.isNotEmpty || config.userKey.isNotEmpty) return true;
+    await _ref
+        .read(pushoverTransportConfigProvider.notifier)
+        .save(
+          config.copyWith(
+            apiToken: credentials.apiToken,
+            userKey: credentials.userKey,
+          ),
+        );
+    return true;
+  }
+}
 
 /// Sends one test message through a transport built from credentials that
 /// are not the stored config (what a linked client has typed, before the host
