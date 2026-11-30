@@ -16,6 +16,7 @@ use crate::post_session::multi_night::{calibrate_for_fold, OnGrid};
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::calibration_masters::{build_master_flat, MasterFlatConfig};
+use skotiq_imaging::calibration_masters::{CombineMethod, MasterOutputType};
 use skotiq_imaging::frame_weighting::{accumulation_weights, FrameQuality, FrameQualityConfig};
 use skotiq_imaging::integration::IntegrationFrame;
 use skotiq_imaging::master_accumulation::{
@@ -23,7 +24,6 @@ use skotiq_imaging::master_accumulation::{
 };
 use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
 use skotiq_imaging::registration::RegistrationConfig;
-use skotiq_imaging::stacking::{CombineMethod, MasterOutputType};
 use skotiq_imaging::ProductCards;
 use skotiq_imaging::{
     acquisition, read_frame_header, read_image, write_fits, AgreementPolicy, FitsHeader, ImageData,
