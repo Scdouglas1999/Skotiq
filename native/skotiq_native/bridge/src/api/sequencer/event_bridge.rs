@@ -183,480 +183,605 @@ pub(crate) async fn run_sequencer_event_loop(
                 "[EVENT_SUB] Received event: {:?}",
                 std::mem::discriminant(&event)
             );
-            let skotiq_event = match &event {
-                // A finished run is announced by `SequenceCompleted` and a
-                // failed one by `SequenceFailed`, each sent just before the
-                // state turns, so those states announce nothing here.
-                ExecutorEvent::StateChanged(s) => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(match s {
-                        ExecutorState::Recovering => continue,
-                        ExecutorState::Running if pause_outstanding => {
-                            pause_outstanding = false;
-                            SequencerEvent::Resumed
-                        }
-                        ExecutorState::Paused => {
-                            pause_outstanding = true;
-                            let cause = skotiq_sequencer::executor_handle().pause_cause();
-                            let (pause_cause, pause_detail) =
-                                cause.as_ref().map(SequencerPauseCause::of).unzip();
-                            SequencerEvent::Paused {
-                                pause_cause,
-                                pause_detail: pause_detail.flatten(),
-                            }
-                        }
-                        ExecutorState::Cancelled => {
-                            pause_outstanding = false;
-                            SequencerEvent::Stopped {
-                                sequence_run_id: skotiq_sequencer::executor_handle()
-                                    .active_sequence_run_id(),
-                            }
-                        }
-                        _ => {
-                            pause_outstanding = false;
-                            continue;
-                        }
-                    }),
-                )),
-                ExecutorEvent::ActionHoldChanged { held } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::ActionHold { held: *held }),
-                )),
-                ExecutorEvent::DepthGoalCompleted {
-                    node_id,
-                    filter_name,
-                    completion,
-                } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::DepthGoalCompleted {
-                        node_id: node_id.clone(),
-                        filter_name: filter_name.clone(),
-                        goal_id: completion.goal_id.clone(),
-                        revision: completion.revision,
-                        evidence_frames: completion.evidence_frames,
-                        confirmation_frames: completion.confirmation_frames,
-                        score: completion.score,
-                        threshold: completion.threshold,
-                    }),
-                )),
-                ExecutorEvent::DitherPerformed { node_id } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::DitherPerformed {
-                        node_id: node_id.clone(),
-                    }),
-                )),
-                ExecutorEvent::FrameWatch(event) => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::FrameWatchReport {
-                        kind: event.kind().to_string(),
-                        payload_json: event.payload_json(),
-                    }),
-                )),
-                ExecutorEvent::NodeStarted {
-                    id,
-                    name,
-                    frame_type,
-                } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::NodeStarted {
-                        node_id: id.clone(),
-                        node_type: name.clone(),
-                        frame_type: frame_type.map(|frame_type| frame_type.as_str().to_string()),
-                    }),
-                )),
-                ExecutorEvent::NodeCompleted { id, status } => {
-                    // `Cancelled` is its own wire value, not a failure. Both
-                    // Dart consumers already fold "cancelled" onto
-                    // `NodeStatus.skipped`; reporting it as "failed" painted
-                    // a stopped run's nodes red and is the kind of untrue
-                    // statement this codebase treats as a defect.
-                    let status_str = match status {
-                        NodeStatus::Success => "success",
-                        NodeStatus::Failure => "failed",
-                        NodeStatus::Skipped => "skipped",
-                        NodeStatus::Cancelled => "cancelled",
-                        _ => "failed",
-                    };
-                    let severity = match status {
-                        NodeStatus::Failure => EventSeverity::Warning,
-                        _ => EventSeverity::Info,
-                    };
-                    Some(SkotiqEvent::new(
-                        severity,
-                        EventCategory::Sequencer,
-                        EventPayload::Sequencer(SequencerEvent::NodeCompleted {
-                            node_id: id.clone(),
-                            status: status_str.to_string(),
-                        }),
-                    ))
-                }
-                ExecutorEvent::ProgressUpdated(progress) => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::Progress {
-                        current: progress.completed_exposures,
-                        total: progress.total_exposures,
-                    }),
-                )),
-                ExecutorEvent::SequenceCompleted => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::Completed),
-                )),
-                // Must be the TERMINAL `Failed` payload, not the generic
-                // `Error` one: the Dart executor treats `Error` as a
-                // recoverable mid-run condition, so flattening onto it left
-                // the run un-finalized forever (status stuck at 'running',
-                // stale active session blocking the next start).
-                ExecutorEvent::SequenceFailed { error } => Some(SkotiqEvent::new(
-                    EventSeverity::Error,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::Failed {
-                        error: error.clone(),
-                    }),
-                )),
-                // Mid-run reason, so it takes the recoverable `Error` payload
-                // rather than the terminal `Failed` one. Without it the real
-                // cause of a failure (daylight gate, missing device, refused
-                // slew) never left the Rust log.
-                ExecutorEvent::InstructionFailed {
-                    node_name, message, ..
-                } => Some(run_error_event(
-                    SequencerErrorKind::StepFailed,
-                    format!("{}: {}", node_name, message),
-                    None,
-                )),
-                ExecutorEvent::ExposureStarted {
-                    frame,
-                    total,
-                    filter,
-                    duration_secs,
-                } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::ExposureStarted {
-                        frame: *frame,
-                        total: *total,
-                        filter: filter.clone(),
-                        duration_secs: *duration_secs,
-                    }),
-                )),
-                ExecutorEvent::ExposureCompleted {
-                    frame,
-                    total,
-                    duration_secs,
-                } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::ExposureCompleted {
-                        frame: *frame,
-                        total: *total,
-                        duration_secs: *duration_secs,
-                    }),
-                )),
-                ExecutorEvent::TargetStarted { name, ra, dec } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::TargetChanged {
-                        target_name: name.clone(),
-                        ra: Some(*ra),
-                        dec: Some(*dec),
-                    }),
-                )),
-                ExecutorEvent::TargetCompleted { name } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::TargetCompleted {
-                        target_name: name.clone(),
-                    }),
-                )),
-                ExecutorEvent::NodeProgress {
-                    node_id,
-                    instruction,
-                    progress_percent,
-                    detail,
-                } => {
-                    // DepthLock ingestion rides the same single executor
-                    // subscription: a cheap try_send per saved light, never a
-                    // second receiver on the broadcast.
-                    if let skotiq_sequencer::ProgressDetail::FrameAccepted {
-                        save_path: Some(path),
-                        capture,
-                        ..
-                    } = detail.as_ref()
-                    {
-                        crate::depthlock_service::notify_frame_saved(path, &capture.frame_type);
-                    }
-                    if let Some(fact) = typed_sequencer_event_from_progress_detail(node_id, detail)
-                    {
-                        state.publish_event(SkotiqEvent::new(
-                            EventSeverity::Info,
-                            EventCategory::Sequencer,
-                            EventPayload::Sequencer(fact),
-                        ));
-                    }
-                    Some(SkotiqEvent::new(
-                        EventSeverity::Info,
-                        EventCategory::Sequencer,
-                        EventPayload::Sequencer(instruction_progress_event(
-                            node_id,
-                            instruction,
-                            *progress_percent,
-                            detail,
-                        )),
-                    ))
-                }
-                ExecutorEvent::Error { message } => Some(run_error_event(
-                    SequencerErrorKind::StepFailed,
-                    message.clone(),
-                    None,
-                )),
-                ExecutorEvent::Cancelled => Some(run_error_event(
-                    SequencerErrorKind::Cancelled,
-                    "Sequence cancelled".to_string(),
-                    None,
-                )),
-                ExecutorEvent::Warning { message } => Some(run_error_event(
-                    SequencerErrorKind::Advisory,
-                    message.clone(),
-                    None,
-                )),
-                ExecutorEvent::NoticedWarning { notice, message } => Some(run_error_event(
-                    SequencerErrorKind::Advisory,
-                    message.clone(),
-                    Some(notice.clone().into()),
-                )),
-                ExecutorEvent::StepProblem { message } => Some(run_error_event(
-                    SequencerErrorKind::StepProblem,
-                    message.clone(),
-                    None,
-                )),
-                ExecutorEvent::RunEnding { note } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::RunEnding { note: note.clone() }),
-                )),
-                ExecutorEvent::RunHeld { message } => Some(run_error_event(
-                    SequencerErrorKind::RunHeld,
-                    message.clone(),
-                    None,
-                )),
-                ExecutorEvent::MeridianFlipProgress { detail_json } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(SequencerEvent::InstructionProgress {
-                        node_id: "__meridian_flip__".to_string(),
-                        instruction:
-                            skotiq_sequencer::meridian_flip_executor::MERIDIAN_FLIP_INSTRUCTION
-                                .to_string(),
-                        progress_percent: 0.0,
-                        detail: "Meridian flip".to_string(),
-                        report: InstructionProgressDetail::MeridianFlip {
-                            event_json: detail_json.clone(),
-                        },
-                    }),
-                )),
-                ExecutorEvent::MeridianFlipOutcome {
-                    outcome,
-                    target_name,
-                    new_pier_side,
-                    duration_secs,
-                    attempts,
-                    failed_steps,
-                    error,
-                    action_taken,
-                } => {
-                    // Severity drives the operator-facing escalation paths
-                    // (audible alert / push). A failed flip is Critical: the
-                    // mount may be on the wrong side of the pier and every
-                    // subsequent frame is suspect. A flip that only succeeded
-                    // after retries is a Warning — it worked, but the recenter
-                    // wobbled and the operator should look at the framing.
-                    // The pier-change notice comes before the verdict and
-                    // only says the mount reached its new side.
-                    use skotiq_sequencer::meridian_flip_executor::FlipOutcome;
-                    let severity = match outcome {
-                        FlipOutcome::PierChanged => EventSeverity::Info,
-                        FlipOutcome::Success if failed_steps.is_empty() => EventSeverity::Info,
-                        FlipOutcome::Success | FlipOutcome::Aborted => EventSeverity::Warning,
-                        FlipOutcome::Failed => EventSeverity::Critical,
-                    };
-                    tracing::info!(
-                        "[EVENT_SUB] Meridian flip outcome: {} for '{}' after {} attempt{} \
-                         ({} failed step{})",
-                        outcome,
-                        target_name,
-                        attempts,
-                        if *attempts == 1 { "" } else { "s" },
-                        failed_steps.len(),
-                        if failed_steps.len() == 1 { "" } else { "s" }
-                    );
-                    Some(SkotiqEvent::new(
-                        severity,
-                        EventCategory::Sequencer,
-                        EventPayload::Sequencer(SequencerEvent::MeridianFlipOutcome {
-                            outcome: (*outcome).into(),
-                            target_name: target_name.clone(),
-                            new_pier_side: new_pier_side.clone(),
-                            duration_secs: *duration_secs,
-                            attempts: *attempts,
-                            failed_steps: failed_steps.clone(),
-                            error: error.clone(),
-                            action_taken: action_taken.clone(),
-                        }),
-                    ))
-                }
-                ExecutorEvent::TriggerFired {
-                    trigger_id,
-                    trigger_name,
-                    action,
-                } => {
-                    if *action == skotiq_sequencer::TriggerFiredAction::Continue {
-                        tracing::debug!(
-                            "Trigger fired: {} ({}) - {:?}",
-                            trigger_name,
-                            trigger_id,
-                            action
-                        );
-                    } else {
-                        tracing::info!(
-                            "Trigger fired: {} ({}) - {:?}",
-                            trigger_name,
-                            trigger_id,
-                            action
-                        );
-                    }
-                    Some(SkotiqEvent::new(
-                        EventSeverity::Info,
-                        EventCategory::Sequencer,
-                        EventPayload::Sequencer(SequencerEvent::TriggerFired {
-                            night_end: crate::event::sequencer::SequencerNightEnd::of_trigger(
-                                trigger_id,
-                            ),
-                            trigger_id: trigger_id.clone(),
-                            trigger_name: trigger_name.clone(),
-                            action: (*action).into(),
-                        }),
-                    ))
-                }
-                ExecutorEvent::RuntimeConfigUpdated { what } => {
-                    // Internal housekeeping — logged, never surfaced to the
-                    // operator's event feed.
-                    //
-                    // It must not ride a `SequencerEvent::Error` payload: the
-                    // Dart display layer derives an event's title and criticality
-                    // from the PAYLOAD type, so an Error payload reads as an error
-                    // however benign its severity claims to be. Nothing in Dart
-                    // consumes this event and it fires roughly every 30 s, so on
-                    // the feed it would only evict the events that matter.
-                    tracing::info!("[EVENT_SUB] Runtime config updated: {}", what);
-                    None
-                }
-                // A ladder's start and its giving up are Critical, so the
-                // audible alert and the push notification fire for them.
-                ExecutorEvent::RecoveryStarted { context } => Some(SkotiqEvent::new(
-                    EventSeverity::Critical,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event(RecoveryStage::Started, context)),
-                )),
-                ExecutorEvent::RecoveryProgress { context } => Some(SkotiqEvent::new(
-                    EventSeverity::Warning,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event(RecoveryStage::Progress, context)),
-                )),
-                ExecutorEvent::RecoveryCompleted { context } => Some(SkotiqEvent::new(
-                    EventSeverity::Info,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event(RecoveryStage::Completed, context)),
-                )),
-                ExecutorEvent::RecoveryGaveUp {
-                    context,
-                    aborted_by_user,
-                } => Some(SkotiqEvent::new(
-                    EventSeverity::Critical,
-                    EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event(
-                        RecoveryStage::GaveUp {
-                            aborted_by_user: *aborted_by_user,
-                        },
-                        context,
-                    )),
-                )),
-                // A run's autofocus reaches the focus panel exactly as one
-                // started by hand: the same focuser property, the same
-                // payload. Its outcome rides a sibling property, since no
-                // call returns it to Dart.
-                ExecutorEvent::AutofocusProgress { focuser_id, detail } => {
-                    crate::util::executor_event_bridge::publish_autofocus_progress(
-                        state,
-                        focuser_id,
-                        detail.clone(),
-                    );
-                    None
-                }
-                ExecutorEvent::AutofocusFinished {
-                    focuser_id,
-                    status,
-                    message,
-                    result_json,
-                } => {
-                    crate::util::executor_event_bridge::publish_autofocus_finished(
-                        state,
-                        focuser_id,
-                        *status,
-                        message.as_deref(),
-                        result_json.as_deref(),
-                        true,
-                    );
-                    None
-                }
-                // translate the Rust executor's plugin-
-                // node request into the typed sequencer event Dart
-                // subscribes to. The Dart `SequenceExecutor` consumes
-                // this, dispatches to `PluginNodeExecutor.run`, and
-                // calls `api_sequencer_plugin_node_finished` to reply.
-                ExecutorEvent::PluginNodeRequested {
-                    node_id,
-                    request_id,
-                    plugin_id,
-                    node_type_id,
-                    config_json,
-                    display_name,
-                    timeout_secs,
-                } => {
-                    tracing::info!(
-                        "[EVENT_SUB] PluginNodeRequested received: node={} ({}/{})",
-                        node_id,
-                        plugin_id,
-                        node_type_id,
-                    );
-                    Some(SkotiqEvent::new(
-                        EventSeverity::Info,
-                        EventCategory::Sequencer,
-                        EventPayload::Sequencer(SequencerEvent::PluginNodeRequested {
-                            node_id: node_id.clone(),
-                            request_id: request_id.clone(),
-                            plugin_id: plugin_id.clone(),
-                            node_type_id: node_type_id.clone(),
-                            config_json: config_json.clone(),
-                            display_name: display_name.clone(),
-                            timeout_secs: *timeout_secs,
-                        }),
-                    ))
-                }
-            };
+            let skotiq_event =
+                translate_executor_event(&event, EventSource::Run, state, &mut pause_outstanding);
 
             if let Some(e) = skotiq_event {
                 state.publish_event(e);
             }
         }
     }
+}
+
+/// Where an executor event comes from: the run, or a one-shot operation the
+/// operator started outside it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EventSource {
+    Run,
+    OneShot,
+}
+
+/// What an executor event publishes on the app's event stream, decided once
+/// for both sources. `pause_outstanding` is the run's: a pause not yet
+/// followed by the run going on.
+pub(crate) fn translate_executor_event(
+    event: &ExecutorEvent,
+    source: EventSource,
+    state: &SharedAppState,
+    pause_outstanding: &mut bool,
+) -> Option<SkotiqEvent> {
+    match (event, source) {
+        // A finished run is announced by `SequenceCompleted` and a
+        // failed one by `SequenceFailed`, each sent just before the
+        // state turns, so those states announce nothing here.
+        (ExecutorEvent::StateChanged(s), EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(match s {
+                ExecutorState::Recovering => return None,
+                ExecutorState::Running if *pause_outstanding => {
+                    *pause_outstanding = false;
+                    SequencerEvent::Resumed
+                }
+                ExecutorState::Paused => {
+                    *pause_outstanding = true;
+                    let cause = skotiq_sequencer::executor_handle().pause_cause();
+                    let (pause_cause, pause_detail) =
+                        cause.as_ref().map(SequencerPauseCause::of).unzip();
+                    SequencerEvent::Paused {
+                        pause_cause,
+                        pause_detail: pause_detail.flatten(),
+                    }
+                }
+                ExecutorState::Cancelled => {
+                    *pause_outstanding = false;
+                    SequencerEvent::Stopped {
+                        sequence_run_id: skotiq_sequencer::executor_handle()
+                            .active_sequence_run_id(),
+                    }
+                }
+                _ => {
+                    *pause_outstanding = false;
+                    return None;
+                }
+            }),
+        )),
+        (ExecutorEvent::ActionHoldChanged { held }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::ActionHold { held: *held }),
+        )),
+        (
+            ExecutorEvent::DepthGoalCompleted {
+                node_id,
+                filter_name,
+                completion,
+            },
+            EventSource::Run,
+        ) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::DepthGoalCompleted {
+                node_id: node_id.clone(),
+                filter_name: filter_name.clone(),
+                goal_id: completion.goal_id.clone(),
+                revision: completion.revision,
+                evidence_frames: completion.evidence_frames,
+                confirmation_frames: completion.confirmation_frames,
+                score: completion.score,
+                threshold: completion.threshold,
+            }),
+        )),
+        (ExecutorEvent::DitherPerformed { node_id }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::DitherPerformed {
+                node_id: node_id.clone(),
+            }),
+        )),
+        (ExecutorEvent::FrameWatch(event), EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::FrameWatchReport {
+                kind: event.kind().to_string(),
+                payload_json: event.payload_json(),
+            }),
+        )),
+        (
+            ExecutorEvent::NodeStarted {
+                id,
+                name,
+                frame_type,
+            },
+            EventSource::Run,
+        ) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::NodeStarted {
+                node_id: id.clone(),
+                node_type: name.clone(),
+                frame_type: frame_type.map(|frame_type| frame_type.as_str().to_string()),
+            }),
+        )),
+        (ExecutorEvent::NodeCompleted { id, status }, EventSource::Run) => {
+            // `Cancelled` is its own wire value, not a failure. Both
+            // Dart consumers already fold "cancelled" onto
+            // `NodeStatus.skipped`; reporting it as "failed" painted
+            // a stopped run's nodes red and is the kind of untrue
+            // statement this codebase treats as a defect.
+            let status_str = match status {
+                NodeStatus::Success => "success",
+                NodeStatus::Failure => "failed",
+                NodeStatus::Skipped => "skipped",
+                NodeStatus::Cancelled => "cancelled",
+                _ => "failed",
+            };
+            let severity = match status {
+                NodeStatus::Failure => EventSeverity::Warning,
+                _ => EventSeverity::Info,
+            };
+            Some(SkotiqEvent::new(
+                severity,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::NodeCompleted {
+                    node_id: id.clone(),
+                    status: status_str.to_string(),
+                }),
+            ))
+        }
+        (ExecutorEvent::ProgressUpdated(progress), EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::Progress {
+                current: progress.completed_exposures,
+                total: progress.total_exposures,
+            }),
+        )),
+        (ExecutorEvent::SequenceCompleted, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::Completed),
+        )),
+        // Must be the TERMINAL `Failed` payload, not the generic
+        // `Error` one: the Dart executor treats `Error` as a
+        // recoverable mid-run condition, so flattening onto it left
+        // the run un-finalized forever (status stuck at 'running',
+        // stale active session blocking the next start).
+        (ExecutorEvent::SequenceFailed { error }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Error,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::Failed {
+                error: error.clone(),
+            }),
+        )),
+        // Mid-run reason, so it takes the recoverable `Error` payload
+        // rather than the terminal `Failed` one. Without it the real
+        // cause of a failure (daylight gate, missing device, refused
+        // slew) never left the Rust log.
+        (
+            ExecutorEvent::InstructionFailed {
+                node_name, message, ..
+            },
+            EventSource::Run,
+        ) => Some(run_error_event(
+            SequencerErrorKind::StepFailed,
+            format!("{}: {}", node_name, message),
+            None,
+        )),
+        (
+            ExecutorEvent::ExposureStarted {
+                frame,
+                total,
+                filter,
+                duration_secs,
+            },
+            EventSource::Run,
+        ) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::ExposureStarted {
+                frame: *frame,
+                total: *total,
+                filter: filter.clone(),
+                duration_secs: *duration_secs,
+            }),
+        )),
+        (
+            ExecutorEvent::ExposureCompleted {
+                frame,
+                total,
+                duration_secs,
+            },
+            EventSource::Run,
+        ) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::ExposureCompleted {
+                frame: *frame,
+                total: *total,
+                duration_secs: *duration_secs,
+            }),
+        )),
+        (ExecutorEvent::TargetStarted { name, ra, dec }, EventSource::Run) => {
+            Some(SkotiqEvent::new(
+                EventSeverity::Info,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::TargetChanged {
+                    target_name: name.clone(),
+                    ra: Some(*ra),
+                    dec: Some(*dec),
+                }),
+            ))
+        }
+        (ExecutorEvent::TargetCompleted { name }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::TargetCompleted {
+                target_name: name.clone(),
+            }),
+        )),
+        (
+            ExecutorEvent::NodeProgress {
+                node_id,
+                instruction,
+                progress_percent,
+                detail,
+            },
+            EventSource::Run,
+        ) => {
+            // DepthLock ingestion rides the same single executor
+            // subscription: a cheap try_send per saved light, never a
+            // second receiver on the broadcast.
+            if let skotiq_sequencer::ProgressDetail::FrameAccepted {
+                save_path: Some(path),
+                capture,
+                ..
+            } = detail.as_ref()
+            {
+                crate::depthlock_service::notify_frame_saved(path, &capture.frame_type);
+            }
+            if let Some(fact) = typed_sequencer_event_from_progress_detail(node_id, detail) {
+                state.publish_event(SkotiqEvent::new(
+                    EventSeverity::Info,
+                    EventCategory::Sequencer,
+                    EventPayload::Sequencer(fact),
+                ));
+            }
+            Some(SkotiqEvent::new(
+                EventSeverity::Info,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(instruction_progress_event(
+                    node_id,
+                    instruction,
+                    *progress_percent,
+                    detail,
+                )),
+            ))
+        }
+        (ExecutorEvent::Error { message }, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::StepFailed,
+            message.clone(),
+            None,
+        )),
+        (ExecutorEvent::Cancelled, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::Cancelled,
+            "Sequence cancelled".to_string(),
+            None,
+        )),
+        (ExecutorEvent::Warning { message }, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::Advisory,
+            message.clone(),
+            None,
+        )),
+        (ExecutorEvent::NoticedWarning { notice, message }, EventSource::Run) => {
+            Some(run_error_event(
+                SequencerErrorKind::Advisory,
+                message.clone(),
+                Some(notice.clone().into()),
+            ))
+        }
+        (ExecutorEvent::StepProblem { message }, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::StepProblem,
+            message.clone(),
+            None,
+        )),
+        (ExecutorEvent::RunEnding { note }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(SequencerEvent::RunEnding { note: note.clone() }),
+        )),
+        (ExecutorEvent::RunHeld { message }, EventSource::Run) => Some(run_error_event(
+            SequencerErrorKind::RunHeld,
+            message.clone(),
+            None,
+        )),
+        (ExecutorEvent::MeridianFlipProgress { detail_json }, EventSource::Run) => {
+            Some(SkotiqEvent::new(
+                EventSeverity::Info,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::InstructionProgress {
+                    node_id: "__meridian_flip__".to_string(),
+                    instruction:
+                        skotiq_sequencer::meridian_flip_executor::MERIDIAN_FLIP_INSTRUCTION
+                            .to_string(),
+                    progress_percent: 0.0,
+                    detail: "Meridian flip".to_string(),
+                    report: InstructionProgressDetail::MeridianFlip {
+                        event_json: detail_json.clone(),
+                    },
+                }),
+            ))
+        }
+        (
+            ExecutorEvent::MeridianFlipOutcome {
+                outcome,
+                target_name,
+                new_pier_side,
+                duration_secs,
+                attempts,
+                failed_steps,
+                error,
+                action_taken,
+            },
+            EventSource::Run,
+        ) => {
+            // Severity drives the operator-facing escalation paths
+            // (audible alert / push). A failed flip is Critical: the
+            // mount may be on the wrong side of the pier and every
+            // subsequent frame is suspect. A flip that only succeeded
+            // after retries is a Warning — it worked, but the recenter
+            // wobbled and the operator should look at the framing.
+            // The pier-change notice comes before the verdict and
+            // only says the mount reached its new side.
+            use skotiq_sequencer::meridian_flip_executor::FlipOutcome;
+            let severity = match outcome {
+                FlipOutcome::PierChanged => EventSeverity::Info,
+                FlipOutcome::Success if failed_steps.is_empty() => EventSeverity::Info,
+                FlipOutcome::Success | FlipOutcome::Aborted => EventSeverity::Warning,
+                FlipOutcome::Failed => EventSeverity::Critical,
+            };
+            tracing::info!(
+                "[EVENT_SUB] Meridian flip outcome: {} for '{}' after {} attempt{} \
+                 ({} failed step{})",
+                outcome,
+                target_name,
+                attempts,
+                if *attempts == 1 { "" } else { "s" },
+                failed_steps.len(),
+                if failed_steps.len() == 1 { "" } else { "s" }
+            );
+            Some(SkotiqEvent::new(
+                severity,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::MeridianFlipOutcome {
+                    outcome: (*outcome).into(),
+                    target_name: target_name.clone(),
+                    new_pier_side: new_pier_side.clone(),
+                    duration_secs: *duration_secs,
+                    attempts: *attempts,
+                    failed_steps: failed_steps.clone(),
+                    error: error.clone(),
+                    action_taken: action_taken.clone(),
+                }),
+            ))
+        }
+        (
+            ExecutorEvent::TriggerFired {
+                trigger_id,
+                trigger_name,
+                action,
+            },
+            EventSource::Run,
+        ) => {
+            if *action == skotiq_sequencer::TriggerFiredAction::Continue {
+                tracing::debug!(
+                    "Trigger fired: {} ({}) - {:?}",
+                    trigger_name,
+                    trigger_id,
+                    action
+                );
+            } else {
+                tracing::info!(
+                    "Trigger fired: {} ({}) - {:?}",
+                    trigger_name,
+                    trigger_id,
+                    action
+                );
+            }
+            Some(SkotiqEvent::new(
+                EventSeverity::Info,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::TriggerFired {
+                    night_end: crate::event::sequencer::SequencerNightEnd::of_trigger(trigger_id),
+                    trigger_id: trigger_id.clone(),
+                    trigger_name: trigger_name.clone(),
+                    action: (*action).into(),
+                }),
+            ))
+        }
+        (ExecutorEvent::RuntimeConfigUpdated { what }, EventSource::Run) => {
+            // Internal housekeeping — logged, never surfaced to the
+            // operator's event feed.
+            //
+            // It must not ride a `SequencerEvent::Error` payload: the
+            // Dart display layer derives an event's title and criticality
+            // from the PAYLOAD type, so an Error payload reads as an error
+            // however benign its severity claims to be. Nothing in Dart
+            // consumes this event and it fires roughly every 30 s, so on
+            // the feed it would only evict the events that matter.
+            tracing::info!("[EVENT_SUB] Runtime config updated: {}", what);
+            None
+        }
+        // A ladder's start and its giving up are Critical, so the
+        // audible alert and the push notification fire for them.
+        (ExecutorEvent::RecoveryStarted { context }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Critical,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(recovery_event(RecoveryStage::Started, context)),
+        )),
+        (ExecutorEvent::RecoveryProgress { context }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Warning,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(recovery_event(RecoveryStage::Progress, context)),
+        )),
+        (ExecutorEvent::RecoveryCompleted { context }, EventSource::Run) => Some(SkotiqEvent::new(
+            EventSeverity::Info,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(recovery_event(RecoveryStage::Completed, context)),
+        )),
+        (
+            ExecutorEvent::RecoveryGaveUp {
+                context,
+                aborted_by_user,
+            },
+            EventSource::Run,
+        ) => Some(SkotiqEvent::new(
+            EventSeverity::Critical,
+            EventCategory::Sequencer,
+            EventPayload::Sequencer(recovery_event(
+                RecoveryStage::GaveUp {
+                    aborted_by_user: *aborted_by_user,
+                },
+                context,
+            )),
+        )),
+        // A run's autofocus reaches the focus panel exactly as one
+        // started by hand: the same focuser property, the same
+        // payload. Its outcome rides a sibling property, since no
+        // call returns it to Dart; a one-shot's outcome goes out too, for
+        // every window other than the caller that drew the sweep.
+        (ExecutorEvent::AutofocusProgress { focuser_id, detail }, EventSource::Run) => {
+            crate::util::executor_event_bridge::publish_autofocus_progress(
+                state,
+                focuser_id,
+                detail.clone(),
+            );
+            None
+        }
+        (
+            ExecutorEvent::AutofocusFinished {
+                focuser_id,
+                status,
+                message,
+                result_json,
+            },
+            source,
+        ) => {
+            crate::util::executor_event_bridge::publish_autofocus_finished(
+                state,
+                focuser_id,
+                *status,
+                message.as_deref(),
+                result_json.as_deref(),
+                source == EventSource::Run,
+            );
+            None
+        }
+        // translate the Rust executor's plugin-
+        // node request into the typed sequencer event Dart
+        // subscribes to. The Dart `SequenceExecutor` consumes
+        // this, dispatches to `PluginNodeExecutor.run`, and
+        // calls `api_sequencer_plugin_node_finished` to reply.
+        (
+            ExecutorEvent::PluginNodeRequested {
+                node_id,
+                request_id,
+                plugin_id,
+                node_type_id,
+                config_json,
+                display_name,
+                timeout_secs,
+            },
+            EventSource::Run,
+        ) => {
+            tracing::info!(
+                "[EVENT_SUB] PluginNodeRequested received: node={} ({}/{})",
+                node_id,
+                plugin_id,
+                node_type_id,
+            );
+            Some(SkotiqEvent::new(
+                EventSeverity::Info,
+                EventCategory::Sequencer,
+                EventPayload::Sequencer(SequencerEvent::PluginNodeRequested {
+                    node_id: node_id.clone(),
+                    request_id: request_id.clone(),
+                    plugin_id: plugin_id.clone(),
+                    node_type_id: node_type_id.clone(),
+                    config_json: config_json.clone(),
+                    display_name: display_name.clone(),
+                    timeout_secs: *timeout_secs,
+                }),
+            ))
+        }
+        // A one-shot operation outside a run: only what a person can read
+        // goes out, as standalone errors and warnings, since there is no run
+        // for anything downstream to read it as failing or carrying on.
+        (
+            ExecutorEvent::Error { message } | ExecutorEvent::SequenceFailed { error: message },
+            EventSource::OneShot,
+        ) => Some(standalone_error_event(
+            EventSeverity::Error,
+            message.clone(),
+        )),
+        (
+            ExecutorEvent::Warning { message }
+            | ExecutorEvent::NoticedWarning { message, .. }
+            | ExecutorEvent::StepProblem { message }
+            | ExecutorEvent::RunHeld { message },
+            EventSource::OneShot,
+        ) => Some(standalone_error_event(
+            EventSeverity::Warning,
+            message.clone(),
+        )),
+        // A run's own events: a one-shot operation has no run to report them
+        // for, its sweep points are published by its caller, and its step's
+        // failure is the operation's result, which its caller reports.
+        (
+            ExecutorEvent::StateChanged { .. }
+            | ExecutorEvent::ActionHoldChanged { .. }
+            | ExecutorEvent::DepthGoalCompleted { .. }
+            | ExecutorEvent::DitherPerformed { .. }
+            | ExecutorEvent::FrameWatch { .. }
+            | ExecutorEvent::NodeStarted { .. }
+            | ExecutorEvent::NodeCompleted { .. }
+            | ExecutorEvent::ProgressUpdated { .. }
+            | ExecutorEvent::SequenceCompleted { .. }
+            | ExecutorEvent::InstructionFailed { .. }
+            | ExecutorEvent::ExposureStarted { .. }
+            | ExecutorEvent::ExposureCompleted { .. }
+            | ExecutorEvent::TargetStarted { .. }
+            | ExecutorEvent::TargetCompleted { .. }
+            | ExecutorEvent::NodeProgress { .. }
+            | ExecutorEvent::Cancelled { .. }
+            | ExecutorEvent::RunEnding { .. }
+            | ExecutorEvent::MeridianFlipProgress { .. }
+            | ExecutorEvent::MeridianFlipOutcome { .. }
+            | ExecutorEvent::TriggerFired { .. }
+            | ExecutorEvent::RuntimeConfigUpdated { .. }
+            | ExecutorEvent::RecoveryStarted { .. }
+            | ExecutorEvent::RecoveryProgress { .. }
+            | ExecutorEvent::RecoveryCompleted { .. }
+            | ExecutorEvent::RecoveryGaveUp { .. }
+            | ExecutorEvent::AutofocusProgress { .. }
+            | ExecutorEvent::PluginNodeRequested { .. },
+            EventSource::OneShot,
+        ) => None,
+    }
+}
+
+/// A one-shot operation's error or warning. No decision row goes out from a
+/// one-shot operation, so nothing here is announced elsewhere.
+fn standalone_error_event(severity: EventSeverity, message: String) -> SkotiqEvent {
+    SkotiqEvent::new(
+        severity,
+        EventCategory::Sequencer,
+        EventPayload::Sequencer(SequencerEvent::Error {
+            message,
+            kind: SequencerErrorKind::Standalone,
+            notice: None,
+        }),
+    )
 }
 
 /// Wait until nothing listens to the executor's events: a test that ended a
