@@ -70,7 +70,7 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     };
 
-    let now = chrono::Utc::now();
+    let now = ctx.run.clock.now_utc();
     // The target is J2000 and LST is of date: precess before asking about the
     // meridian, or a flip inside the ~1.3 min precession window (2026) slews
     // without changing pier side. The flip itself still gets the J2000 target

@@ -35,7 +35,7 @@ async fn wait_for_dark_at(now: chrono::DateTime<chrono::Utc>) -> (Duration, Inst
         .await;
     ctx.run.rig.latitude = Some(40.0);
     ctx.run.rig.longitude = Some(-75.0);
-    ctx.run.clock = crate::scheduling::MockClock::from_datetime(now);
+    ctx.run.clock = crate::scheduling::MockClock::from_datetime(now).into();
     let config = WaitTimeConfig {
         wait_for_twilight: Some(TwilightType::Astronomical),
         ..WaitTimeConfig::default()

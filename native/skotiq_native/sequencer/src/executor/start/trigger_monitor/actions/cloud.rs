@@ -34,7 +34,7 @@ pub(in super::super) async fn slew_to_gap(
     };
 
     let (ra_hours, dec_deg) =
-        crate::meridian::alt_az_to_ra_dec(alt_deg, az_deg, lat, lon, chrono::Utc::now());
+        crate::meridian::alt_az_to_ra_dec(alt_deg, az_deg, lat, lon, rig.shared.clock.now_utc());
     tracing::info!(
         "[CLOUD] SlewToGapAndContinue: clear sky at alt={:.1}°, az={:.1}° -> RA={:.4}h, Dec={:.4}°",
         alt_deg,

@@ -8,7 +8,7 @@ pub async fn execute_wait_time(
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
 ) -> InstructionResult {
     if let Some(until) = config.wait_until {
-        let now = chrono::Utc::now().timestamp();
+        let now = ctx.run.clock.now_timestamp();
         if now < until {
             // Why: `now < until` is checked above, so `until - now` is positive
             // i64 (no two-complement wrap risk). i64 -> u64 is then lossless for

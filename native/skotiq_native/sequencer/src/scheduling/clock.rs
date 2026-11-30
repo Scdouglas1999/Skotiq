@@ -1,50 +1,22 @@
-//! `Clock` abstraction for deterministic time injection.
-//!
-//! Until the scheduler / target-header / per-target altitude logic all
-//! reached for `chrono::Utc::now()` directly. That made any test whose
-//! outcome depended on time-of-day flaky (see 's report — the
-//! `no_runnable_target_returns_skipped` test had to be rewritten with a
-//! synthetic Antarctic target just to dodge the wall-clock).
-//!
-//! Production replaces every load-bearing `Utc::now()` call in the scheduling
-//! module / target header / target scheduler / per-target trigger evaluator
-//! with `ctx.run.clock.now_utc()`. The default constructor seeds [`WallClock`]
-//! so behaviour is unchanged outside tests; tests inject [`MockClock`] to
-//! pin the wall clock to a specific instant.
-//!
-//! ### Why parking_lot, not std::sync
-//!
-//! `MockClock::now` lives behind a `RwLock` so a test can `advance()` the
-//! clock mid-run from another task. `parking_lot::RwLock` is already a
-//! workspace dependency (see `node::context::skip_to_node`) and its lock
-//! operations are panic-safe — `chrono::DateTime<Utc>` is `Copy`, so the
-//! Clone cost is irrelevant either way.
+//! The clock a run reads. Production runs read the wall clock; tests pin a
+//! [`MockClock`] so time-of-day logic (dark, dawn, meridian, end times) is
+//! reproducible.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 
-/// Wall-clock abstraction shared across the scheduler / target-header /
-/// per-target altitude trigger evaluator. Implementations are object-safe
-/// (`dyn Clock`) so the executor can swap WallClock for MockClock at test
-/// boundaries without monomorphising the entire sequencer crate against a
-/// generic.
+/// A source of the current UTC instant.
 pub trait Clock: Send + Sync + std::fmt::Debug {
-    /// Current UTC instant. Returning `DateTime<Utc>` (not `i64` timestamps)
-    /// matches how the scheduling layer represents time everywhere else and
-    /// keeps tz-aware arithmetic on the call-site.
     fn now_utc(&self) -> DateTime<Utc>;
 
-    /// Convenience wrapper so call sites that only need a Unix timestamp
-    /// don't have to repeat `.timestamp()` everywhere.
     fn now_timestamp(&self) -> i64 {
         self.now_utc().timestamp()
     }
 }
 
-/// Production clock: just delegates to `chrono::Utc::now()`. Cheap to clone
-/// — it's a zero-sized type.
+/// The wall clock.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct WallClock;
 
@@ -54,22 +26,59 @@ impl Clock for WallClock {
     }
 }
 
-/// Construct a shared `Arc<dyn Clock>` pointing at the production wall clock.
-/// Used by `ExecutionContext::new` and other "default" entry points so the
-/// production path stays a one-liner.
 pub fn default_clock() -> Arc<dyn Clock> {
     Arc::new(WallClock)
 }
 
-/// Test clock — the wall clock is pinned to a single instant and only moves
-/// when the test explicitly calls [`MockClock::advance`] or
-/// [`MockClock::set`].
-///
-/// Constructed via [`MockClock::at`] / [`MockClock::epoch`] and wrapped in
-/// an `Arc` so it can be installed onto an `ExecutionContext::clock` slot
-/// without a `Box::leak` dance. Internally the time is behind a
-/// `parking_lot::RwLock<DateTime<Utc>>` so the test can advance time
-/// asynchronously from another task while the system-under-test reads it.
+/// The one clock a run reads: its steps, trigger monitor, recovery driver
+/// and trigger state share it. Defaults to the wall clock.
+#[derive(Clone, Debug)]
+pub struct RunClock(Arc<dyn Clock>);
+
+impl RunClock {
+    pub fn new(clock: Arc<dyn Clock>) -> Self {
+        Self(clock)
+    }
+
+    /// Unix time in milliseconds.
+    pub fn now_millis(&self) -> i64 {
+        self.0.now_utc().timestamp_millis()
+    }
+
+    /// Unix time in seconds, to the microsecond.
+    pub fn now_secs_f64(&self) -> f64 {
+        self.0.now_utc().timestamp_micros() as f64 / 1e6
+    }
+}
+
+impl Default for RunClock {
+    fn default() -> Self {
+        Self(default_clock())
+    }
+}
+
+impl std::ops::Deref for RunClock {
+    type Target = dyn Clock;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+impl From<Arc<dyn Clock>> for RunClock {
+    fn from(clock: Arc<dyn Clock>) -> Self {
+        Self(clock)
+    }
+}
+
+impl<C: Clock + 'static> From<Arc<C>> for RunClock {
+    fn from(clock: Arc<C>) -> Self {
+        Self(clock)
+    }
+}
+
+/// A clock pinned to one instant that moves only when a test calls
+/// [`MockClock::advance`] or [`MockClock::set`], from any task.
 #[derive(Debug)]
 pub struct MockClock {
     now: parking_lot::RwLock<DateTime<Utc>>,

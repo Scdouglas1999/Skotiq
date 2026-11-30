@@ -9,6 +9,10 @@ use crate::executor::scenario_sim_tests::ScriptedDeviceOps;
 const NEW_YORK: (f64, f64) = (40.71, -74.01);
 const SYDNEY: (f64, f64) = (-33.87, 151.21);
 
+/// 22:00 in New York and the next afternoon in Sydney: far from either
+/// site's dawn, so the dawn trigger never ends the run mid-test.
+const NIGHT: &str = "2026-11-30T03:00:00Z";
+
 /// A target at the celestial pole (its altitude is the site's latitude)
 /// with one long wait under it, so the 1 Hz monitor gets many ticks.
 fn pole_target() -> SequenceDefinition {
@@ -39,6 +43,7 @@ fn pole_target() -> SequenceDefinition {
 async fn executor_at(ops: Arc<ScriptedDeviceOps>) -> SequenceExecutor {
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops);
+    executor.set_clock(crate::scheduling::MockClock::at(NIGHT));
     // The poll phase is what these tests read; the action triggers would
     // steer the run mid-assertion.
     let mut manager = executor.shared.trigger_manager.write().await;

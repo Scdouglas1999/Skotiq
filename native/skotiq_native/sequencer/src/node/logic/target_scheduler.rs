@@ -109,7 +109,7 @@ pub async fn execute_target_scheduler(
     // wall-clock (used for staleness) and the monotonic clock (used for
     // hysteresis). The first iteration treats `last_swap_at = None` so the
     // first swap always fires unimpeded.
-    let mut last_swap_at: Option<std::time::Instant> = None;
+    let mut last_swap_at: Option<chrono::DateTime<chrono::Utc>> = None;
     let mut currently_running_id: Option<String> = None;
 
     loop {
@@ -600,7 +600,7 @@ async fn evaluate_adaptive_swap(
     inputs: &[(usize, TargetInput)],
     scored: &[TargetScore],
     currently_running: Option<&str>,
-    last_swap_at: Option<std::time::Instant>,
+    last_swap_at: Option<chrono::DateTime<chrono::Utc>>,
 ) -> Option<AdaptiveSwapDecision> {
     let threshold = config.swap_on_conditions_below?;
     let conditions = context.current_conditions_score.read().await.clone();
@@ -645,7 +645,7 @@ async fn evaluate_adaptive_swap(
         config.swap_hysteresis_secs,
         threshold,
         &prefs,
-        std::time::Instant::now(),
+        context.run.clock.now_utc(),
         config.max_conditions_score_age_secs,
     );
     Some(decision)
@@ -654,7 +654,7 @@ async fn evaluate_adaptive_swap(
 /// mirror the latest adaptive-swap decision into the shared
 /// `ExecutionContext::adaptive_swap_state` slot so the dashboard JSON
 /// getter can render the live status without re-running the decision
-/// engine. Also rotates the in-loop `last_swap_at` Instant when a swap
+/// engine. Also rotates the in-loop `last_swap_at` when a swap
 /// actually fires.
 async fn update_adaptive_swap_state(
     context: &ExecutionContext,
@@ -662,7 +662,7 @@ async fn update_adaptive_swap_state(
     decision: &AdaptiveSwapDecision,
     pick: Option<&TargetScore>,
     inputs: &[(usize, TargetInput)],
-    last_swap_at: &mut Option<std::time::Instant>,
+    last_swap_at: &mut Option<chrono::DateTime<chrono::Utc>>,
 ) {
     let mut state = context.adaptive_swap_state.write().await;
     let conditions = context.current_conditions_score.read().await.clone();
@@ -713,10 +713,11 @@ async fn update_adaptive_swap_state(
                 "{}: floor {:.1}, score {:.1}",
                 reason, tier_floor, conditions_score
             ));
-            state.last_swap_unix_secs = Some(chrono::Utc::now().timestamp());
+            let now = context.run.clock.now_utc();
+            state.last_swap_unix_secs = Some(now.timestamp());
             state.last_swap_from_target_id = from_target_id.clone();
             state.last_swap_to_target_id = Some(target_id.clone());
-            *last_swap_at = Some(std::time::Instant::now());
+            *last_swap_at = Some(now);
             tracing::warn!("[SCHEDULER] adaptive swap: {} ({})", target_name, reason);
         }
         AdaptiveSwapDecision::NoCandidateAcceptable {

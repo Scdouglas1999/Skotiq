@@ -362,7 +362,7 @@ impl Trigger {
                     if config.trigger_method == crate::MeridianTriggerMethod::OnTrackingLimitHit
                         && config.tracking_limit_wait_minutes > 0.0
                         && state.tracking.limit_detected_at().is_some_and(|at| {
-                            ((chrono::Utc::now().timestamp() - at) as f64)
+                            ((state.clock().now_timestamp() - at) as f64)
                                 < config.tracking_limit_wait_minutes * 60.0
                         })
                     {
@@ -401,7 +401,7 @@ impl Trigger {
                         // mode (HourAngleThreshold), and silently switching
                         // modes hides misconfiguration.
                         if let Some(limit_time) = state.telemetry.mount_tracking_limit_time {
-                            let now = chrono::Utc::now().timestamp();
+                            let now = state.clock().now_timestamp();
                             // Why: i64 timestamp difference -> f64; durations under
                             // ~285k years fit in f64 mantissa.
                             let minutes_to_limit = (limit_time - now) as f64 / 60.0;
@@ -432,7 +432,7 @@ impl Trigger {
                         // without forcing a flip; zero means "flip immediately".
                         if config.tracking_limit_wait_minutes > 0.0 {
                             if let Some(detected_at) = state.tracking.limit_detected_at() {
-                                let elapsed_secs = chrono::Utc::now().timestamp() - detected_at;
+                                let elapsed_secs = state.clock().now_timestamp() - detected_at;
                                 // Why: tracking_limit_wait_minutes is f64 user-config
                                 // (UI-bounded, typically 0..30). f64 -> i64 saturates
                                 // per Rust 1.45 spec; negatives clamp to 0 which is
@@ -620,7 +620,7 @@ impl Trigger {
                 // becomes available; absent it we cannot evaluate without
                 // forcing a recompute on every poll.
                 if let Some(dawn_time) = state.telemetry.dawn_time {
-                    let now = chrono::Utc::now().timestamp();
+                    let now = state.clock().now_timestamp();
                     let time_to_dawn = (dawn_time - now) as f64 / 60.0;
                     // Positive `time_to_dawn` excludes the case where dawn has
                     // already passed (negative value); without it the trigger

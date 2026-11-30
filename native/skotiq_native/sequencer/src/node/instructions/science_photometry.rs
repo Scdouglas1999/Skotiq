@@ -61,7 +61,6 @@ use crate::{
     ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryCheckpoint,
     PhotometryFrameVerdict, SciencePhotometryConfig,
 };
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(crate) async fn execute(
     node_id: &str,
@@ -175,7 +174,7 @@ async fn take_photometry_burst(
             return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
-        let frame_start_unix = now_unix_secs();
+        let frame_start_unix = context.run.clock.now_secs_f64();
 
         // Cadence check (after the FIRST frame so we have a
         // baseline). When the gap exceeds the configured ceiling,
@@ -419,13 +418,6 @@ async fn optics_pixel_scale(context: &ExecutionContext, binning: crate::Binning)
         crate::Binning::Four => 4.0,
     };
     (pixel_um > 0.0).then(|| 206.264_806 * pixel_um * bin / focal_mm)
-}
-
-fn now_unix_secs() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
 }
 
 /// Modified Julian Date from a unix timestamp. MJD = JD - 2400000.5

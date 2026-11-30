@@ -289,13 +289,13 @@ impl DevicePoller {
             state.settings.observer_latitude,
             state.settings.observer_longitude,
         ) {
-            let now = chrono::Utc::now().timestamp();
+            let now = self.site.clock().now_utc();
             let needs_refresh = match state.telemetry.dawn_time {
                 None => true,
-                Some(t) => t <= now,
+                Some(t) => t <= now.timestamp(),
             };
             if needs_refresh {
-                let new_dawn = crate::triggers::calculate_dawn_time(lat, lon);
+                let new_dawn = crate::triggers::calculate_dawn_time(lat, lon, &now);
                 state.telemetry.dawn_time = Some(new_dawn);
                 tracing::debug!(
                     "dawn_time computed for ({}, {}): {} (next astronomical twilight)",
@@ -313,7 +313,7 @@ impl DevicePoller {
             state.target.target_dec,
             state.settings.observer_latitude,
             state.settings.observer_longitude,
-            chrono::Utc::now(),
+            self.site.clock().now_utc(),
         ) {
             Some(sky) => {
                 state.target.current_altitude = Some(sky.altitude_degrees);
@@ -405,7 +405,10 @@ impl DevicePoller {
                     tracing::warn!("Mount tracking lost during sequence!");
                     // The tracking-limit wait runs from the first sighting
                     // of the loss, not from when the trigger evaluates it.
-                    if state.tracking.record_loss(chrono::Utc::now().timestamp()) {
+                    if state
+                        .tracking
+                        .record_loss(self.site.clock().now_timestamp())
+                    {
                         tracing::info!("Tracking limit detection timestamp recorded");
                     }
                 }

@@ -1089,7 +1089,7 @@ async fn wait_for_overdue_flip_to_start(
 /// are the same quantity, computed from the same target coordinates.
 pub(crate) fn current_target_hour_angle(ctx: &InstructionContext) -> Option<f64> {
     let longitude = ctx.run.rig.longitude?;
-    let now = chrono::Utc::now();
+    let now = ctx.run.clock.now_utc();
     // J2000 target, of-date LST: precess first, as the trigger monitor does.
     // Without a declination, fall back to the trigger monitor's published
     // value, which is computed that way.

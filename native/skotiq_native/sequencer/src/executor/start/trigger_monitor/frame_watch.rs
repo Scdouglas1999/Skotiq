@@ -661,7 +661,7 @@ impl FrameWatchStage {
             onset.azimuth_deg,
             lat,
             lon,
-            chrono::Utc::now(),
+            rig.shared.clock.now_utc(),
         );
         let message = format!(
             "Checking the sky higher up (alt {altitude:.1}°, az {:.1}°) to tell an obstruction \
@@ -777,7 +777,7 @@ impl FrameWatchStage {
                 floor.as_ref(),
                 lat,
                 lon,
-                chrono::Utc::now(),
+                dispatcher.rig.shared.clock.now_utc(),
             ),
             None => AfterObstruction::NextTarget(None),
         };

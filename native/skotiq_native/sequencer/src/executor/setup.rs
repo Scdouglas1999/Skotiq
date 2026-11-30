@@ -46,6 +46,12 @@ impl SequenceExecutor {
         self.device_ops = Some(ops);
     }
 
+    /// The clock this executor's runs read from their next start: the wall
+    /// clock unless a test pins one.
+    pub fn set_clock(&self, clock: impl Into<crate::scheduling::RunClock>) {
+        *self.shared.clock.write() = clock.into();
+    }
+
     pub fn has_device_ops(&self) -> bool {
         self.device_ops.is_some()
     }

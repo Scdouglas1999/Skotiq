@@ -10,7 +10,7 @@ use crate::device_ops::NullDeviceOps;
 use crate::device_ops::SharedDeviceOps;
 use crate::instructions::{InstructionContext, RunShared};
 use crate::node::progress::ProgressUpdate;
-use crate::scheduling::{BudgetRegistry, Clock};
+use crate::scheduling::BudgetRegistry;
 use crate::{NodeId, SafetyFailMode};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -520,11 +520,9 @@ impl ExecutionContext {
         self
     }
 
-    /// install a pluggable clock. Production callers don't need
-    /// this (the default `WallClock` is already wired); test code uses it
-    /// to inject a `MockClock`.
-    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
-        self.run.clock = clock;
+    /// Read `clock` instead of the wall clock.
+    pub fn with_clock(mut self, clock: impl Into<crate::scheduling::RunClock>) -> Self {
+        self.run.clock = clock.into();
         self
     }
 

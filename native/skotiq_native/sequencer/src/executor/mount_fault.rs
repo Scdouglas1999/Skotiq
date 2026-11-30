@@ -33,7 +33,7 @@ impl ExecutorHandle {
         let trigger_state = self.shared.trigger_manager.read().await.state();
         let run_guiding = {
             let mut ts = trigger_state.write().await;
-            ts.latches.mount_fault_at = Some(chrono::Utc::now().timestamp());
+            ts.latches.mount_fault_at = Some(ts.clock().now_timestamp());
             ts.latches.mount_fault_recenter_pending = true;
             ts.guiding.is_enabled()
         };

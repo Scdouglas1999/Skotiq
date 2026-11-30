@@ -19,7 +19,7 @@ impl SequenceExecutor {
     /// a run whose every target's end time has already passed tonight: it
     /// would image nothing and run its shutdown steps at dusk.
     fn settle_stale_end_times(&mut self) -> Result<(), String> {
-        let now = chrono::Utc::now().timestamp();
+        let now = self.shared.clock().now_timestamp();
         let Some(mut sequence) = self.sequence.clone() else {
             return Ok(());
         };

@@ -150,7 +150,7 @@ impl ExecutorHandle {
             predicted_opening_minutes,
             predicted_opening_duration_secs,
             predicted_clear_sky_direction: clear_sky,
-            last_update_unix_secs: Some(chrono::Utc::now().timestamp()),
+            last_update_unix_secs: Some(self.shared.clock().now_timestamp()),
         };
         self.announce_feed("cloud_motion");
     }

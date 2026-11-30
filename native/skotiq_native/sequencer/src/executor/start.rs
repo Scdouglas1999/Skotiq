@@ -91,15 +91,14 @@ impl SequenceExecutor {
         self.shared.run_state.transition(ExecutorState::Running);
 
         self.prepare_run_triggers().await;
-        let site = RunSite::new(device_ops.clone());
+        let site = RunSite::with_clock(device_ops.clone(), self.shared.clock());
         {
             let (latitude, longitude) = site.read().unzip();
             let manager = self.shared.trigger_manager.read().await;
-            manager
-                .state()
-                .write()
-                .await
-                .set_observer_location(latitude, longitude);
+            let state = manager.state();
+            let mut state = state.write().await;
+            state.set_observer_location(latitude, longitude);
+            state.set_clock(site.clock());
         }
         // A checkpoint's node states belong to the resume that
         // `resume_from_checkpoint` prepared, and to no later start.

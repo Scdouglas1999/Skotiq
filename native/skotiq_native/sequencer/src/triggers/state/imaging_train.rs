@@ -3,7 +3,6 @@
 
 use super::TriggerState;
 use crate::RecoveryAction;
-use chrono::Utc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -101,6 +100,8 @@ pub struct ImagingTrain {
     /// process, so a stale guard can never release a claim that has since
     /// been taken by someone else.
     next_token: u64,
+    /// The run's clock, which claims are timed on.
+    pub(super) clock: crate::scheduling::RunClock,
 }
 
 impl ImagingTrain {
@@ -129,7 +130,7 @@ impl ImagingTrain {
         } else {
             CAMERA_BUSY_DOWNLOAD_SLACK_SECS
         };
-        let now_ms = Utc::now().timestamp_millis();
+        let now_ms = self.clock.now_millis();
         let expected_finish_ms = now_ms + (expected * 1000.0) as i64;
         let token = self.next_token.wrapping_add(1);
         self.next_token = token;
@@ -165,7 +166,7 @@ impl ImagingTrain {
     /// through overruns and cleanup; its time estimate cannot release capture.
     pub fn hold(&self) -> Option<ImagingTrainHold> {
         let claim = self.claim.as_ref()?;
-        let now_ms = Utc::now().timestamp_millis();
+        let now_ms = self.clock.now_millis();
         let max_remaining_ms = claim.expires_at_ms - now_ms;
         let guarded = self
             .owner

@@ -1,6 +1,7 @@
-//! The observing site a run reads.
+//! The observing site and the clock a run reads.
 
 use crate::device_ops::SharedDeviceOps;
+use crate::scheduling::RunClock;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -9,19 +10,31 @@ use std::sync::Arc;
 /// so an edit applies from the next one. A read that finds no site (cleared,
 /// or the store busy) gives the last site this run had: flip and horizon math
 /// without a site would be unsafe. One per run, so a new run starts from the
-/// store alone.
+/// store alone. It also carries the run's clock: where the sky is computed
+/// from, and when.
 #[derive(Clone)]
 pub struct RunSite {
     device_ops: SharedDeviceOps,
     last: Arc<Mutex<Option<(f64, f64)>>>,
+    clock: RunClock,
 }
 
 impl RunSite {
+    /// A site on the wall clock.
     pub fn new(device_ops: SharedDeviceOps) -> Self {
+        Self::with_clock(device_ops, RunClock::default())
+    }
+
+    pub fn with_clock(device_ops: SharedDeviceOps, clock: RunClock) -> Self {
         Self {
             device_ops,
             last: Arc::default(),
+            clock,
         }
+    }
+
+    pub fn clock(&self) -> RunClock {
+        self.clock.clone()
     }
 
     /// The site as latitude and longitude in degrees, or `None` when this

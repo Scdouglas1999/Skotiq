@@ -180,6 +180,7 @@ impl SequenceExecutor {
                 )),
                 broadcast: crate::broadcast::BroadcastSlot::default(),
                 dither_barrier: crate::dual_rig::DitherBarrierSlot::default(),
+                clock: StdRwLock::default(),
             }),
             sequence: None,
             run_completion_rx: None,
@@ -337,6 +338,14 @@ struct ExecutorShared {
     /// The barrier every dither of a run waits at while a secondary rig is
     /// armed.
     dither_barrier: crate::dual_rig::DitherBarrierSlot,
+    /// The clock every run of this executor reads.
+    clock: StdRwLock<crate::scheduling::RunClock>,
+}
+
+impl ExecutorShared {
+    fn clock(&self) -> crate::scheduling::RunClock {
+        self.clock.read().clone()
+    }
 }
 
 /// The devices the host assigned to the executor's runs, by role: the
