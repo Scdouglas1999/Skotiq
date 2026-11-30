@@ -89,6 +89,17 @@ pub struct SavedFrame {
     pub last_of_burst: bool,
 }
 
+/// A frame a burst saved, as its result reports it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CapturedFrame {
+    /// When the camera started the exposure.
+    pub started_at: chrono::DateTime<chrono::Utc>,
+    /// The seconds the frame is recorded as ([`super::recorded_exposure_secs`]).
+    pub recorded_secs: f64,
+    pub hfr: Option<f64>,
+    pub snr: Option<f64>,
+}
+
 /// What a burst does after each frame it saved, before the next one starts:
 /// a run's exposure triggers. `Some` ends the burst there with that result.
 #[async_trait::async_trait]
@@ -270,6 +281,7 @@ async fn take_burst(
     // Say once per burst that its dithers are skipped.
     let mut dither_skip_noted = false;
     let mut hfr_values = Vec::new();
+    let mut frames = Vec::new();
 
     // All these are Arc<_> handles shared with ExecutionContext so the
     // dashboard sees consistent totals across instruction boundaries.
@@ -937,6 +949,12 @@ async fn take_burst(
             image_data.metadata.exposure_time,
         );
         progress_callback(frame, config.count, recorded_secs);
+        frames.push(CapturedFrame {
+            started_at: exposure_started_at,
+            recorded_secs,
+            hfr: measured_hfr,
+            snr: measurement.snr,
+        });
 
         if let Some(after_frame) = control.after_frame {
             let saved = SavedFrame {
@@ -982,6 +1000,7 @@ async fn take_burst(
             "total": config.count,
         })),
         hfr_values,
+        frames,
     }
 }
 

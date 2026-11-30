@@ -1888,6 +1888,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
             )),
             data: serde_json::to_value(&af_result).ok(),
             hfr_values: vec![reported_hfr],
+            frames: Vec::new(),
         }
     };
 

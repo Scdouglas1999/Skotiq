@@ -44,6 +44,8 @@ pub struct InstructionResult {
     pub data: Option<serde_json::Value>,
     /// HFR values from exposures (for trigger monitoring)
     pub hfr_values: Vec<f64>,
+    /// The frames an exposure burst saved, in order.
+    pub frames: Vec<crate::instructions::CapturedFrame>,
     /// Set by the instruction when it knows why it fell short; see
     /// [`Self::setback`].
     pub setback: Option<Setback>,
@@ -56,6 +58,7 @@ impl InstructionResult {
             message: None,
             data: None,
             hfr_values: Vec::new(),
+            frames: Vec::new(),
             setback: None,
         }
     }

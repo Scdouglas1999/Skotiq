@@ -5,7 +5,7 @@
 //! ([`execute_instruction`]) and the result is settled here, once.
 
 use crate::expressions::{interpolate, EvaluationFrame};
-use crate::instructions::{InstructionResult, Setback};
+use crate::instructions::{CapturedFrame, InstructionResult, Setback};
 use crate::node::context::ExecutionContext;
 use crate::node::logic;
 use crate::node::progress::ProgressUpdate;
@@ -96,6 +96,8 @@ struct Settled {
     /// The step failed because a device it needs is not connected; the run
     /// was asked to recover it.
     lost_a_device: bool,
+    /// The frames the step saved.
+    frames: Vec<CapturedFrame>,
 }
 
 /// Run the leaf `node_type` once and settle its result under the node's
@@ -107,7 +109,7 @@ async fn run_once(
     context: &mut ExecutionContext,
     report_failure: bool,
 ) -> Settled {
-    let Some(result) = Box::pin(execute_instruction(node_id, node_type, context)).await else {
+    let Some(mut result) = Box::pin(execute_instruction(node_id, node_type, context)).await else {
         tracing::error!(
             "{} is a container, not an instruction; sequence cannot proceed",
             node_type.wire_name()
@@ -115,9 +117,11 @@ async fn run_once(
         return Settled {
             status: NodeStatus::Failure,
             lost_a_device: false,
+            frames: Vec::new(),
         };
     };
     let lost_a_device = result.lost_a_device();
+    let frames = std::mem::take(&mut result.frames);
     let ctx = context.to_instruction_context(node_id).await;
     let status = result
         .settle_reporting(node_type.display_name(), &ctx, report_failure)
@@ -125,6 +129,7 @@ async fn run_once(
     Settled {
         status,
         lost_a_device,
+        frames,
     }
 }
 
@@ -141,8 +146,8 @@ pub(crate) async fn run_instruction(
 /// Run `node_type` as a step inside another node (a Smart Exposure's filter
 /// change, a photometry frame), settled and reported under its own name. The
 /// result is the settled one: it carries no message of its own to report
-/// again, and says whether the step lost a device, so the node around it is
-/// retried after the recovery.
+/// again, says whether the step lost a device, so the node around it is
+/// retried after the recovery, and keeps the frames the step saved.
 pub(crate) async fn run_sub_step(
     node_id: &str,
     node_type: &NodeType,
@@ -151,6 +156,7 @@ pub(crate) async fn run_sub_step(
     let settled = run_once(node_id, node_type, context, true).await;
     InstructionResult {
         setback: settled.lost_a_device.then_some(Setback::Disconnected),
+        frames: settled.frames,
         ..InstructionResult::status_only(settled.status)
     }
 }

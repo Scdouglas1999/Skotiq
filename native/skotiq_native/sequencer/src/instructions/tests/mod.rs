@@ -1267,6 +1267,7 @@ impl FrameStoreOps for ScriptedDomeRotatorOps {
                     elongation: None,
                 }),
                 trail: None,
+                snr: None,
             }),
             None => self.inner.measure_light_frame(d).await,
         }

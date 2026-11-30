@@ -198,6 +198,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                         "panel_location": format!("{:?}", self.config.panel_location),
                     })),
                     hfr_values: Vec::new(),
+                    frames: Vec::new(),
                 }
             }
             (WizardRunStatus::Cancelled, _) => {
