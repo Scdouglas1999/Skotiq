@@ -1,5 +1,5 @@
 use crate::api::polar_alignment::events::{emit_polar_error, emit_polar_status};
-use crate::api::polar_alignment::run_control::{polar_generation, try_admit_polar_run, POLAR_RUN};
+use crate::api::polar_alignment::run_control::{try_admit_polar_run, POLAR_RUN};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::event::bus::{EventPayload, SkotiqEvent};
@@ -8,8 +8,7 @@ use crate::event::imaging::PolarAlignmentImageEvent;
 use crate::roles::RigRole;
 use crate::state::get_state;
 use crate::util::one_shot::StopEnd;
-
-use std::sync::atomic::Ordering as PolarOrdering;
+use skotiq_sequencer::PolarAlignStep;
 
 /// Stop the polar alignment process, three-point or all-sky.
 ///
@@ -19,7 +18,7 @@ use std::sync::atomic::Ordering as PolarOrdering;
 /// run has ended.
 pub async fn api_stop_polar_alignment() -> Result<(), SkotiqError> {
     if POLAR_RUN.stop("Polar alignment").await? == StopEnd::Stopped {
-        emit_polar_status("Stopped", "idle", 0);
+        emit_polar_status(PolarAlignStep::Stopped, "Stopped", 0);
     }
     Ok(())
 }
@@ -67,10 +66,9 @@ pub async fn api_start_all_sky_polar_alignment(
     }
 
     let run = try_admit_polar_run().await?;
-    let generation = run.generation;
 
     tracing::info!(
-        "Starting all-sky polar alignment (gen {generation}): exposure={}s, threshold={}\", cadence={}s, north={}",
+        "Starting all-sky polar alignment: exposure={}s, threshold={}\", cadence={}s, north={}",
         exposure_time,
         acceptance_threshold_arcsec,
         iteration_cadence_secs,
@@ -118,7 +116,7 @@ pub async fn api_start_all_sky_polar_alignment(
 
     let align_handle = tokio::spawn(async move {
         let status_cb = |status: String, _progress: Option<f64>| {
-            emit_polar_status(&status, "adjusting", 0);
+            emit_polar_status(PolarAlignStep::Adjust, &status, 0);
         };
         let image_cb = |image_data: skotiq_sequencer::PolarAlignmentImageData| {
             get_state().publish_event(SkotiqEvent::new(
@@ -150,28 +148,28 @@ pub async fn api_start_all_sky_polar_alignment(
         let result =
             perform_all_sky_polar_alignment(&config, &ctx, status_cb, image_cb, error_cb).await;
 
-        // Only emit terminal status if we still own the run; a superseded /
-        // force-aborted task must stay silent so it can't stomp a newer run.
-        if polar_generation().load(PolarOrdering::Relaxed) == generation {
-            match result {
-                Ok(()) => {
-                    emit_polar_status("All-sky polar alignment complete", "complete", 0);
-                }
-                Err(PolarAlignError::Cancelled) => {
-                    emit_polar_status("Stopped", "idle", 0);
-                }
-                Err(PolarAlignError::SolverUnavailable) => {
-                    emit_polar_status(
-                        "Plate solver required — install ASTAP and re-run all-sky polar alignment",
-                        "error",
-                        0,
-                    );
-                    tracing::error!("All-sky polar alignment aborted: plate solver not available");
-                }
-                Err(e) => {
-                    emit_polar_status(&format!("Error: {}", e), "error", 0);
-                    tracing::error!("All-sky polar alignment failed: {}", e);
-                }
+        match result {
+            Ok(()) => {
+                emit_polar_status(
+                    PolarAlignStep::Complete,
+                    "All-sky polar alignment complete",
+                    0,
+                );
+            }
+            Err(PolarAlignError::Cancelled) => {
+                emit_polar_status(PolarAlignStep::Stopped, "Stopped", 0);
+            }
+            Err(PolarAlignError::SolverUnavailable) => {
+                emit_polar_status(
+                    PolarAlignStep::Failed,
+                    "Plate solver required — install ASTAP and re-run all-sky polar alignment",
+                    0,
+                );
+                tracing::error!("All-sky polar alignment aborted: plate solver not available");
+            }
+            Err(e) => {
+                emit_polar_status(PolarAlignStep::Failed, &format!("Error: {}", e), 0);
+                tracing::error!("All-sky polar alignment failed: {}", e);
             }
         }
 

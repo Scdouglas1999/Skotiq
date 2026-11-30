@@ -59,6 +59,21 @@ impl MountOps for UnifiedDeviceOps {
         Ok((status.right_ascension, status.declination))
     }
 
+    async fn mount_sidereal_time(&self, mount_id: &str) -> DeviceResult<Option<f64>> {
+        let status = get_device_manager()
+            .mount_get_status(mount_id)
+            .await
+            .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Mount))?;
+        Ok(status.sidereal_time)
+    }
+
+    async fn mount_is_simulated(&self, mount_id: &str) -> bool {
+        get_device_manager()
+            .get_device(mount_id)
+            .await
+            .is_some_and(|d| d.info.driver_type == crate::device::DriverType::Simulator)
+    }
+
     async fn mount_readback_frame(
         &self,
         mount_id: &str,

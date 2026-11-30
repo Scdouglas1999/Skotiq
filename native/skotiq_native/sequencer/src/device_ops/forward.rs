@@ -41,6 +41,12 @@ macro_rules! forward_device_ops {
                 async fn mount_readback_to_j2000(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64) -> $crate::device_ops::DeviceResult<(f64, f64)> {
                     self.$field.mount_readback_to_j2000(mount_id, ra_hours, dec_degrees).await
                 }
+                async fn mount_sidereal_time(&self, mount_id: &str) -> $crate::device_ops::DeviceResult<Option<f64>> {
+                    self.$field.mount_sidereal_time(mount_id).await
+                }
+                async fn mount_is_simulated(&self, mount_id: &str) -> bool {
+                    self.$field.mount_is_simulated(mount_id).await
+                }
                 async fn mount_sync(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64) -> $crate::device_ops::DeviceResult<()> {
                     self.$field.mount_sync(mount_id, ra_hours, dec_degrees).await
                 }
@@ -340,6 +346,9 @@ macro_rules! forward_device_ops {
                 }
                 async fn plate_solve(&self, image_data: &$crate::device_ops::ImageData, hint_ra: Option<f64>, hint_dec: Option<f64>, hint_scale: Option<f64>) -> $crate::device_ops::DeviceResult<$crate::device_ops::PlateSolveResult> {
                     self.$field.plate_solve(image_data, hint_ra, hint_dec, hint_scale).await
+                }
+                async fn plate_solve_frame(&self, request: $crate::device_ops::FrameSolve<'_>) -> $crate::device_ops::DeviceResult<$crate::device_ops::PlateSolveResult> {
+                    self.$field.plate_solve_frame(request).await
                 }
             }
         };

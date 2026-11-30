@@ -25,14 +25,30 @@
 //!   "Binning" dropdown default.
 
 mod math;
+mod motion;
 mod preview;
+mod run;
+#[cfg(test)]
+mod run_tests;
+mod solve;
 
 pub use math::{
     calculate_alignment_error_arcmin, fit_mount_axis, fit_rotation_axis,
     fit_rotation_axis_with_dec_moves, rotate_axis_by_attitude_change, up_position_angle_deg,
     AlignmentPoint, CameraAttitude, MountAxisFit, RotationAxisFit,
 };
+pub use motion::{
+    normalize_hour_angle, pole_region_target, rotate_for_next_point, rotation_step_target,
+    slew_to_pole_region, step_crosses_meridian, SlewOutcome, POLE_REGION_MERIDIAN_MARGIN_HOURS,
+    POLE_REGION_OFFSET_DEG, POLE_SLEW_SETTLE_SECS, POLE_SLEW_TIMEOUT_SECS,
+};
 pub(crate) use preview::FramePreview;
+pub use run::perform_polar_alignment;
+pub use solve::{
+    adjustment_binning, adjustment_solve_hint, polar_solve_downsample, polar_solve_hint_from_mount,
+    ADJUSTMENT_SOLVE_SEARCH_RADIUS_DEG, ASTAP_MAX_SEARCH_RADIUS_DEG,
+    DEFAULT_POLAR_SOLVE_TIMEOUT_SECS, POLAR_SOLVE_SEARCH_RADIUS_DEG,
+};
 
 /// The middle of an exposure of `exposure_secs` started at `started`: the
 /// instant a polar-alignment frame's solve describes.
@@ -64,6 +80,73 @@ pub struct PolarAlignmentImageData {
     pub point: i32,
     /// Phase: "measuring" or "adjusting".
     pub phase: String,
+}
+
+/// What a polar alignment run is doing, as its status names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PolarAlignStep {
+    /// Slewing to the pole region before the first point.
+    SlewToPole,
+    /// Exposing a measurement point.
+    Capture,
+    /// Plate solving a measurement point.
+    Solve,
+    /// The mount turning in RA from the status's point to the next one.
+    Rotate,
+    /// Waiting for the operator to turn the mount from the status's point to
+    /// the next one.
+    RotateByHand,
+    /// Fitting the axis from the three points.
+    Calculate,
+    /// The adjustment loop, or an all-sky alignment's measurements.
+    Adjust,
+    Complete,
+    Stopped,
+    Failed,
+}
+
+impl PolarAlignStep {
+    /// The phase the app shows for this step.
+    pub fn phase(self) -> &'static str {
+        match self {
+            Self::SlewToPole | Self::Capture | Self::Solve | Self::Rotate | Self::RotateByHand => {
+                "measuring"
+            }
+            Self::Calculate | Self::Adjust => "adjusting",
+            Self::Complete => "complete",
+            Self::Stopped => "idle",
+            Self::Failed => "error",
+        }
+    }
+}
+
+/// One status line of a polar alignment run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolarAlignStatus {
+    pub step: PolarAlignStep,
+    /// The measurement point the step is at (1-3), 0 before the first and in
+    /// the adjustment loop.
+    pub point: i32,
+    pub text: String,
+    /// The mount may still be moving after the run ended (a refused stop).
+    pub warning: bool,
+}
+
+impl PolarAlignStatus {
+    pub fn new(step: PolarAlignStep, point: i32, text: impl Into<String>) -> Self {
+        Self {
+            step,
+            point,
+            text: text.into(),
+            warning: false,
+        }
+    }
+}
+
+/// Where a polar alignment run sends its status lines and previews.
+pub trait PolarAlignReport: Send + Sync {
+    fn status(&self, status: PolarAlignStatus);
+    fn image(&self, image: PolarAlignmentImageData);
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -628,7 +711,7 @@ where
 }
 
 /// Execute three-point polar alignment.
-pub async fn perform_polar_alignment(
+pub async fn perform_node_polar_alignment(
     config: &PolarAlignConfig,
     ctx: &InstructionContext,
     status_callback: impl Fn(String, Option<f64>) + Send + Sync,

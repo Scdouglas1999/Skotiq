@@ -60,6 +60,18 @@ pub trait MountOps: Send + Sync {
         Ok((ra_hours, dec_degrees))
     }
 
+    /// The local sidereal time the mount itself reports, in hours. `Ok(None)`
+    /// when its driver does not say. Defaulted for the test doubles.
+    async fn mount_sidereal_time(&self, _mount_id: &str) -> DeviceResult<Option<f64>> {
+        Ok(None)
+    }
+
+    /// Whether this mount is the simulator, whose rendered sky has no
+    /// atmosphere and so no refraction. Defaulted to a real mount.
+    async fn mount_is_simulated(&self, _mount_id: &str) -> bool {
+        false
+    }
+
     /// Sync mount to coordinates
     async fn mount_sync(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64)
         -> DeviceResult<()>;
