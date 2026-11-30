@@ -23,7 +23,7 @@ async fn test_timeout_config_default() {
     assert_eq!(config.filter_change_timeout_secs, 60);
     assert_eq!(config.dome_slew_timeout_secs, 300);
     assert_eq!(config.rotator_move_timeout_secs, 120);
-    assert_eq!(config.camera_exposure_buffer_secs, 60);
+    assert_eq!(config.frame_wait_ms, 30_000);
     assert_eq!(config.property_poll_interval_ms, 500);
     assert_eq!(config.keepalive_interval_secs, 30);
 }
@@ -40,7 +40,7 @@ async fn test_client_creation_with_timeout_config() {
         filter_change_timeout_secs: 120,
         dome_slew_timeout_secs: 600,
         rotator_move_timeout_secs: 240,
-        camera_exposure_buffer_secs: 120,
+        frame_wait_ms: 60_000,
         property_poll_interval_ms: 1000,
         keepalive_interval_secs: 60,
     };

@@ -11,7 +11,7 @@
 
 use skotiq_indi::{
     IndiCamera, IndiClient, IndiCoverCalibrator, IndiDome, IndiFilterWheel, IndiFocuser, IndiMount,
-    IndiRotator, IndiSafetyMonitor, IndiTimeoutConfig,
+    IndiResult, IndiRotator, IndiSafetyMonitor, IndiTimeoutConfig,
 };
 use std::fmt::{Debug, Display, Write as _};
 use std::path::PathBuf;
@@ -45,6 +45,7 @@ fn config() -> IndiTimeoutConfig {
         property_timeout_secs: 2,
         property_poll_interval_ms: 20,
         filter_change_timeout_secs: 1,
+        frame_wait_ms: 200,
         ..Default::default()
     }
 }
@@ -1720,6 +1721,14 @@ fn camera_defs(device: &str, frame_perm: &str) -> String {
     .concat()
 }
 
+/// What a capture does: a frame kept from an earlier exposure is dropped, the
+/// exposure starts, and its frame is read.
+async fn expose_and_read(camera: &IndiCamera, duration_secs: f64) -> IndiResult<Vec<u8>> {
+    camera.forget_frame().await;
+    camera.start_exposure(duration_secs).await?;
+    camera.read_frame().await
+}
+
 #[tokio::test]
 async fn camera_results_and_sent_xml() {
     let definitions = [
@@ -1760,7 +1769,6 @@ async fn camera_results_and_sent_xml() {
     let rig = Rig::start(definitions, replies).await;
     let camera = |device: &str| IndiCamera::new(rig.client.clone(), device);
     let mut log = String::new();
-    let buffer = Some(Duration::from_millis(200));
 
     rig.record(
         &mut log,
@@ -1826,40 +1834,34 @@ async fn camera_results_and_sent_xml() {
 
     rig.record(
         &mut log,
-        "capture_image_with_timeout, image on CCD1",
-        camera("CBlob")
-            .capture_image_with_timeout(0.1, buffer)
-            .await,
+        "start_exposure then read_frame, image on CCD1",
+        expose_and_read(&camera("CBlob"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, image on CCD2",
-        camera("CBlob2")
-            .capture_image_with_timeout(0.1, buffer)
-            .await,
+        "start_exposure then read_frame, image on CCD2",
+        expose_and_read(&camera("CBlob2"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, no image arrives",
-        camera("CCD").capture_image_with_timeout(0.1, buffer).await,
+        "start_exposure then read_frame, no image arrives",
+        expose_and_read(&camera("CCD"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, exposure beyond the driver's limits",
-        camera("CCD")
-            .capture_image_with_timeout(4000.0, buffer)
-            .await,
+        "start_exposure then read_frame, exposure beyond the driver's limits",
+        expose_and_read(&camera("CCD"), 4000.0).await,
     )
     .await;
 
     let offline = IndiCamera::new(offline_client(), "CCD");
     record_offline(
         &mut log,
-        "capture_image_with_timeout, client not connected",
-        offline.capture_image_with_timeout(0.1, buffer).await,
+        "start_exposure then read_frame, client not connected",
+        expose_and_read(&offline, 0.1).await,
     );
     record_offline(
         &mut log,

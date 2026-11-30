@@ -4,9 +4,6 @@ use crate::protocol::names::{CCD1, CCD2};
 use crate::{IndiCamera, IndiError, IndiEvent, IndiResult};
 use std::time::Duration;
 
-/// How long a finished exposure's frame may take to arrive.
-const FRAME_WAIT: Duration = Duration::from_secs(30);
-
 /// A frame as 16-bit pixels, row by row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IndiFrame {
@@ -140,7 +137,10 @@ impl IndiCamera {
     /// mount sends one a second) would otherwise keep the wait from ever
     /// getting to it.
     pub async fn read_frame(&self) -> IndiResult<Vec<u8>> {
-        let mut events = self.client().read().await.subscribe();
+        let (mut events, frame_wait) = {
+            let client = self.client().read().await;
+            (client.subscribe(), client.timeout_config().frame_wait())
+        };
         // A refused enableBLOB means no image can arrive on this connection,
         // and the only other sign of it is the timeout below.
         if let Err(e) = self.enable_blob().await {
@@ -156,7 +156,7 @@ impl IndiCamera {
             if let Some(data) = self.take_kept_frame().await {
                 return Ok(data);
             }
-            if started.elapsed() > FRAME_WAIT {
+            if started.elapsed() > frame_wait {
                 return Err(IndiError::Incomplete(
                     "Timeout waiting for INDI image BLOB".to_string(),
                 ));
