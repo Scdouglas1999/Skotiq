@@ -369,14 +369,14 @@ impl TriggerState {
     /// the action is impossible: the HFR trigger force-fires on it every
     /// evaluation tick otherwise. The temperature baseline moves for the same
     /// reason as the cadence anchor: left behind, the Temperature Shift
-    /// trigger re-fires the failing sweep at every cooldown.
+    /// trigger re-fires the failing sweep at every cooldown. Focus
+    /// compensation keeps measuring from the last good focus, where the
+    /// failed sweep returned the focuser.
     pub fn mark_autofocus_attempted(&mut self) {
         self.latches.autofocus_hfr_seq = Some(self.latches.hfr_sample_seq);
         self.latches.last_autofocus_frame = self.latches.completed_exposures;
         self.clear_autofocus_invalidation();
         self.reset_baseline_temperature();
-        self.focus
-            .autofocus_attempted(self.latches.current_temperature);
     }
 
     /// Drop a pending "autofocus is stale" latch WITHOUT claiming an autofocus
