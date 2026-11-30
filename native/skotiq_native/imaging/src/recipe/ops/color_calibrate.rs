@@ -35,7 +35,7 @@
 //! A step with no `channelScale` measures a balance from the image it is handed.
 //! A step that carries one is in *pinned mode*: it applies exactly those scales
 //! and reads neither the catalogue nor the astrometry. [`solve`] measures,
-//! [`ColorSolve::to_params`] writes the answer into the step, and every later
+//! [`DarkroomOp::pinned`] writes the answer into the step, and every later
 //! render — full resolution or preview — replays the same numbers. That is what
 //! a preview needs: a downsampled level carries fewer measurable stars than the
 //! fit requires, so a step that re-measured at every level would fail on the
@@ -92,7 +92,8 @@ use crate::color_calibration::{
 };
 use crate::recipe::ops::star_detect;
 use crate::recipe::{
-    CatalogError, DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, Params,
+    CatalogError, Choice, DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec,
+    ParamValue, Params,
 };
 use crate::robust_stats::median_in_place;
 use crate::wcs_sip::SipWcs;
@@ -167,6 +168,83 @@ const SCALE_MAX: f64 = 1e6;
 const SOURCE_SOLVED: &str = "solved";
 /// Report token for scales the step carried, applied without a fit.
 const SOURCE_PINNED: &str = "pinned";
+
+const SUMMARY: &str = "Scales the channels of a three-channel master from a Johnson B-V colour-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.";
+
+const CHANNEL_SCALE: ParamSpec = ParamSpec::numbers(
+    "channelScale",
+    "Per-channel scales",
+    REQUIRED_CHANNELS as usize,
+    SCALE_MIN,
+    SCALE_MAX,
+)
+.example(ParamValue::Numbers(&[1.0, 1.0, 1.0]))
+.about("Explicit per-channel scales. Absent solves them from the catalogue instead.");
+const WHITE_REF_BV: ParamSpec = ParamSpec::number(
+    "whiteRefBv",
+    "Neutral colour (B-V)",
+    WHITE_REF_BV_MIN,
+    WHITE_REF_BV_MAX,
+)
+.or(ParamValue::Number(WHITE_REF_BV_DEFAULT))
+.about("B-V of the colour the calibration renders neutral.");
+const MAG_LIMIT: ParamSpec = ParamSpec::number(
+    "magLimit",
+    "Faintest catalogue magnitude (V)",
+    MAG_LIMIT_MIN,
+    MAG_LIMIT_MAX,
+)
+.or(ParamValue::Number(MAG_LIMIT_DEFAULT))
+.about("Faintest catalogue V magnitude used.");
+const MATCH_RADIUS_PX: ParamSpec = ParamSpec::number(
+    "matchRadiusPx",
+    "Match radius (render pixels)",
+    MATCH_RADIUS_MIN,
+    MATCH_RADIUS_MAX,
+)
+.or(ParamValue::Number(MATCH_RADIUS_DEFAULT))
+.about("How far a detected star may sit from its catalogue position.");
+const MIN_STARS: ParamSpec = ParamSpec::integer(
+    "minStars",
+    "Fewest matched stars",
+    MIN_STARS_MIN,
+    MIN_STARS_MAX,
+)
+.or(ParamValue::Integer(MIN_STARS_DEFAULT))
+.about("Fewest matched stars the fit accepts.");
+const WHITE_REFERENCE: ParamSpec = ParamSpec::choice(
+    "whiteReference",
+    "White reference",
+    &[
+        Choice::new("catalog", "Catalog star colors"),
+        Choice::new(SOURCE_AVERAGE_STAR, "Average star"),
+    ],
+)
+.or(ParamValue::Text("catalog"))
+.about("catalog fits the balance to catalog B-V colors through the plate solve; averageStar renders the median color of the field's own stars neutral, for a master with no plate solve.");
+const NEUTRALIZE_BACKGROUND: ParamSpec =
+    ParamSpec::flag("neutralizeBackground", "Neutralize the background")
+        .or(ParamValue::Bool(false))
+        .about("Offsets each channel after the scales so the sky has the same level in all three.");
+const CHANNEL_OFFSET: ParamSpec = ParamSpec::numbers(
+    "channelOffset",
+    "Per-channel offsets",
+    REQUIRED_CHANNELS as usize,
+    -OFFSET_BOUND,
+    OFFSET_BOUND,
+)
+.example(ParamValue::Numbers(&[0.0, 0.0, 0.0]))
+.about("Explicit per-channel offsets added after the scales. Absent measures them when neutralizeBackground is set.");
+const PARAMS: &[ParamSpec] = &[
+    CHANNEL_SCALE,
+    WHITE_REF_BV,
+    MAG_LIMIT,
+    MATCH_RADIUS_PX,
+    MIN_STARS,
+    WHITE_REFERENCE,
+    NEUTRALIZE_BACKGROUND,
+    CHANNEL_OFFSET,
+];
 
 /// Applies a per-channel white balance solved from catalogue colours.
 pub struct ColorCalibrateV1;
@@ -252,19 +330,6 @@ pub struct ColorSolve {
 }
 
 impl ColorSolve {
-    /// The step parameter object that replays this balance.
-    ///
-    /// It carries the scales themselves, so a step written from a solve renders
-    /// the same pixels at every level and on an install whose catalogue has
-    /// since changed.
-    pub fn to_params(&self) -> Value {
-        let mut out = json!({"channelScale": self.channel_scale});
-        if self.white_ref_bv.is_finite() {
-            out["whiteRefBv"] = json!(self.white_ref_bv);
-        }
-        out
-    }
-
     /// The render report's detail for a step that solved this balance: the
     /// scales it applied and the evidence behind them.
     ///
@@ -309,8 +374,34 @@ impl DarkroomOp for ColorCalibrateV1 {
         OpStage::Linear
     }
 
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
+    }
+
     fn three_channels_expected(&self) -> Option<&'static str> {
         Some(THREE_CHANNELS_EXPECTED)
+    }
+
+    fn balances_color(&self) -> bool {
+        true
+    }
+
+    /// The step's parameters with the scales it applied, and the offsets when
+    /// it applied any, written in. A step pinned this way replays the same
+    /// balance at every level and on an install whose catalogue has since
+    /// changed.
+    fn pinned(&self, params: &Value, measurement: &Value) -> Option<Value> {
+        let scales = measurement.get("channelScale")?;
+        let mut pinned = params.clone();
+        pinned["channelScale"] = scales.clone();
+        if let Some(offsets) = measurement.get("channelOffset") {
+            pinned["channelOffset"] = offsets.clone();
+        }
+        Some(pinned)
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -392,8 +483,8 @@ impl DarkroomOp for ColorCalibrateV1 {
 /// Measure the white balance for `image` without applying it.
 ///
 /// The editor reads the scales, the matched-star count and the fit residual to
-/// show what the calibration is doing, and writes [`ColorSolve::to_params`] back
-/// into the step so every later render replays the same numbers.
+/// show what the calibration is doing, and writes it back into the step through
+/// [`DarkroomOp::pinned`] so every later render replays the same numbers.
 ///
 /// This is the measurement path and it always measures: a `channelScale` already
 /// in the payload is the *result* slot and is never read here.
@@ -678,58 +769,22 @@ fn clipped_median(values: &mut Vec<f64>) -> f64 {
 /// [`solve`] share this, so none of them can disagree about a default.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&ColorCalibrateV1, params)?;
-    p.allow(&[
-        "channelScale",
-        "whiteRefBv",
-        "magLimit",
-        "matchRadiusPx",
-        "minStars",
-        "whiteReference",
-        "neutralizeBackground",
-        "channelOffset",
-    ])?;
-    let white_reference =
-        match p.enum_or("whiteReference", &["catalog", "averageStar"], "catalog")? {
-            "averageStar" => WhiteReference::AverageStar,
-            _ => WhiteReference::Catalog,
-        };
-    let channel_offset = if p.has("channelOffset") {
-        Some(p.f64_array_or(
-            "channelOffset",
-            REQUIRED_CHANNELS as usize,
-            -OFFSET_BOUND..=OFFSET_BOUND,
-            &[],
-        )?)
-    } else {
-        None
+    p.allow_only(PARAMS)?;
+    let white_reference = match p.choice(&WHITE_REFERENCE)? {
+        SOURCE_AVERAGE_STAR => WhiteReference::AverageStar,
+        _ => WhiteReference::Catalog,
     };
-    let channel_scale = if p.has("channelScale") {
-        Some(p.f64_array_or(
-            "channelScale",
-            REQUIRED_CHANNELS as usize,
-            SCALE_MIN..=SCALE_MAX,
-            &[],
-        )?)
-    } else {
-        None
-    };
+    let channel_offset = p.numbers(&CHANNEL_OFFSET)?;
+    let channel_scale = p.numbers(&CHANNEL_SCALE)?;
     Ok(Settings {
         channel_scale,
         white_reference,
-        neutralize_background: p.bool_or("neutralizeBackground", false)?,
+        neutralize_background: p.flag(&NEUTRALIZE_BACKGROUND)?,
         channel_offset,
-        white_ref_bv: p.f64_or(
-            "whiteRefBv",
-            WHITE_REF_BV_MIN..=WHITE_REF_BV_MAX,
-            WHITE_REF_BV_DEFAULT,
-        )?,
-        mag_limit: p.f64_or("magLimit", MAG_LIMIT_MIN..=MAG_LIMIT_MAX, MAG_LIMIT_DEFAULT)?,
-        match_radius_px: p.f64_or(
-            "matchRadiusPx",
-            MATCH_RADIUS_MIN..=MATCH_RADIUS_MAX,
-            MATCH_RADIUS_DEFAULT,
-        )?,
-        min_stars: p.u32_or("minStars", MIN_STARS_MIN..=MIN_STARS_MAX, MIN_STARS_DEFAULT)?,
+        white_ref_bv: p.number(&WHITE_REF_BV)?,
+        mag_limit: p.number(&MAG_LIMIT)?,
+        match_radius_px: p.number(&MATCH_RADIUS_PX)?,
+        min_stars: p.integer(&MIN_STARS)?,
     })
 }
 

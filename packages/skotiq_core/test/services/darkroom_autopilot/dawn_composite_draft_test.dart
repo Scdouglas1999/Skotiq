@@ -155,6 +155,14 @@ class _CompositeDarkroom implements DarkroomSeam {
                 'channelOffset': [266.1, -125.0, -141.1],
                 'matchedStars': 3056,
               },
+              // The engine states what to store; the draft keeps that, not
+              // its own reading of the measurement (rounded here so the two
+              // can be told apart).
+              'pinnedParams': {
+                'whiteReference': 'averageStar',
+                'channelScale': [0.75, 1.0, 0.5],
+                'channelOffset': [266.0, -125.0, -141.0],
+              },
             },
           ],
         },
@@ -228,8 +236,8 @@ void main() {
     final params = color['params'] as Map<String, dynamic>;
     expect(params['whiteReference'], 'averageStar');
     expect(params['neutralizeBackground'], true);
-    expect(params['channelScale'], [0.76, 1.0, 0.57]);
-    expect(params['channelOffset'], [266.1, -125.0, -141.1]);
+    expect(params['channelScale'], [0.75, 1.0, 0.5]);
+    expect(params['channelOffset'], [266.0, -125.0, -141.0]);
 
     final note = draft.notes.firstWhere((n) => n.opId == 'color_calibrate');
     expect(note.outcome, 'included');

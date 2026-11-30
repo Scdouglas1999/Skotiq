@@ -29,6 +29,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::params::ParamSpec;
 use crate::fits::FitsHeader;
 use crate::wcs_sip::SipWcs;
 use crate::{ImageData, PixelType};
@@ -111,6 +112,11 @@ impl RecipeStep {
     }
 
     /// The same step with the given parameters.
+    /// A step running `op` at its version, with empty parameters.
+    pub fn of(op: &dyn DarkroomOp) -> Self {
+        Self::new(op.id(), op.version())
+    }
+
     pub fn with_params(mut self, params: Value) -> Self {
         self.params = params;
         self
@@ -1104,6 +1110,37 @@ pub trait DarkroomOp: Send + Sync {
 
     /// The pixel domain this operation emits.
     fn stage(&self) -> OpStage;
+
+    /// What the operation does, in the words the editor shows.
+    fn summary(&self) -> &'static str;
+
+    /// Every parameter the operation reads, in the order the editor lists
+    /// them. [`Params`](super::Params) reads a payload against this table and
+    /// the operation catalogue publishes it.
+    fn params(&self) -> &'static [ParamSpec];
+
+    /// The parameters that replay what a step with `params` measured
+    /// (`measurement` is its [`OpApplied::measurement`]), so every later render,
+    /// at any pyramid level, applies the same answer instead of measuring
+    /// again. `None` when there is nothing to pin: the operation measures
+    /// nothing, or its parameters already carry everything it measured.
+    fn pinned(&self, _params: &Value, _measurement: &Value) -> Option<Value> {
+        None
+    }
+
+    /// Whether an applied step leaves the channels white balanced, so a
+    /// display transfer must keep one curve for all three instead of
+    /// stretching each channel on its own.
+    fn balances_color(&self) -> bool {
+        false
+    }
+
+    /// The full-resolution size of the image a step with `params` produces from
+    /// a `width`x`height` input, or `None` when the parameters do not describe
+    /// one (the per-step validation reports those).
+    fn output_size(&self, _params: &Value, width: u32, height: u32) -> Option<(u32, u32)> {
+        Some((width, height))
+    }
 
     /// For an operation that runs on three-channel images only, the
     /// `expected` clause of its [`OpError::UnsupportedChannels`] refusal, so

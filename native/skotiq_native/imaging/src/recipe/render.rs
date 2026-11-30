@@ -26,7 +26,9 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::cache::{CacheKey, RenderCache};
-use super::model::{OpApplied, OpContext, OpError, OpImage, OpStage, Recipe, RecipeError};
+use super::model::{
+    DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, Recipe, RecipeError,
+};
 use super::pyramid::ImagePyramid;
 use super::registry::OpRegistry;
 
@@ -102,6 +104,35 @@ impl RenderReport {
     /// Whether any step was recorded as explicitly skipped.
     pub fn has_skips(&self) -> bool {
         self.skipped().next().is_some()
+    }
+
+    /// The operations of the steps that applied, in order.
+    fn applied_ops<'a>(
+        &'a self,
+        registry: &'a OpRegistry,
+    ) -> impl Iterator<Item = &'a std::sync::Arc<dyn DarkroomOp>> {
+        self.steps
+            .iter()
+            .filter(|step| matches!(step.outcome, StepOutcome::Applied))
+            .filter_map(|step| registry.get(&step.op_id, step.op_version))
+    }
+
+    /// The pixel domain the render ended in: stretched once any applied step
+    /// emits display-domain data.
+    pub fn domain(&self, registry: &OpRegistry) -> OpStage {
+        if self
+            .applied_ops(registry)
+            .any(|op| op.stage() == OpStage::Stretched)
+        {
+            OpStage::Stretched
+        } else {
+            OpStage::Linear
+        }
+    }
+
+    /// Whether an applied step balanced the color channels.
+    pub fn color_balanced(&self, registry: &OpRegistry) -> bool {
+        self.applied_ops(registry).any(|op| op.balances_color())
     }
 }
 

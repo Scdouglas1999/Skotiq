@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
-use skotiq_imaging::{read_frame, write_fits, FitsHeader, ImageData};
+use skotiq_imaging::{read_fits, read_frame, write_fits, FitsHeader, ImageData};
 
 use crate::darkroom::entrypoints::{
     darkroom_registry, darkroom_render_export, darkroom_render_preview,
@@ -513,4 +513,28 @@ fn vignetting_earns_a_higher_background_degree_and_a_tilt_does_not() {
     let (params, note) = drafted_background(&tilted);
     assert!(params.get("modelOrder").is_none(), "{params} {note}");
     assert!(note.contains("stays at its default degree 2"), "{note}");
+}
+
+/// A master that states its exposure as `EXPOSURE` rather than `EXPTIME` (both
+/// are FITS conventions) counts that integration: the deepest RGB master is
+/// the one registration aligns the others onto.
+#[test]
+fn a_master_stating_its_exposure_as_exposure_counts_its_integration() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (_, mut paths) = lrgb_masters(dir.path());
+    paths.remove(0);
+    let blue = paths.last().expect("a blue master").clone();
+    let (image, mut header) = read_fits(&blue).expect("read master");
+    header.remove("EXPTIME");
+    header.set_float("EXPOSURE", 3600.0);
+    write_fits(&blue, &image, &header).expect("rewrite master");
+
+    let reply = draft_composite(&paths);
+    assert_eq!(reply["composite"]["combined"], true, "{reply}");
+    assert_eq!(
+        reply["composite"]["reference"]["filter"],
+        json!("Blue"),
+        "the hour of blue is the deepest master: {}",
+        reply["composite"]
+    );
 }

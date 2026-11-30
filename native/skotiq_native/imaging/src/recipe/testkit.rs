@@ -21,7 +21,7 @@ use super::model::{
     CatalogError, CatalogStar, DarkroomOp, OpContext, OpError, OpImage, OpStage, PhotometryCatalog,
     Recipe, RecipeError,
 };
-use super::params::Params;
+use super::params::{ParamSpec, Params};
 use super::registry::OpRegistry;
 use super::render::{render, RenderOptions, RenderOutput};
 
@@ -179,6 +179,14 @@ impl DarkroomOp for ScaleOp {
     fn stage(&self) -> OpStage {
         OpStage::Linear
     }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
+    }
 }
 
 /// A stretched-stage operation raising every sample to `gamma` after
@@ -221,6 +229,14 @@ impl DarkroomOp for StretchLikeOp {
     fn stage(&self) -> OpStage {
         OpStage::Stretched
     }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
+    }
 }
 
 /// A stretched-stage operation adding a constant. Stands in for `curves@1`.
@@ -251,6 +267,14 @@ impl DarkroomOp for CurvesLikeOp {
 
     fn stage(&self) -> OpStage {
         OpStage::Stretched
+    }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
     }
 }
 
@@ -285,6 +309,14 @@ impl DarkroomOp for FailingOp {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
     }
 }
 
@@ -329,6 +361,14 @@ impl DarkroomOp for CatalogDependentOp {
     fn stage(&self) -> OpStage {
         OpStage::Linear
     }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
+    }
 }
 
 /// A linear-stage operation that raises the cancel flag partway through its own
@@ -360,6 +400,14 @@ impl DarkroomOp for SelfCancellingOp {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
     }
 }
 
@@ -414,6 +462,14 @@ impl DarkroomOp for CropOp {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
     }
 }
 

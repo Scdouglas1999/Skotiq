@@ -73,7 +73,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::recipe::composite::align::{warp_window, Affine2, Rect};
@@ -86,7 +86,10 @@ use crate::recipe::composite::mix::{
     apply_luminance, background_and_noise, blend, psf_match_sigmas, robust_fit, weighted_mean,
     LinearFit,
 };
-use crate::recipe::{DarkroomOp, ImagePyramid, OpApplied, OpContext, OpError, OpImage, OpStage};
+use crate::recipe::{
+    Choice, DarkroomOp, ImagePyramid, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec,
+    ParamValue,
+};
 
 const OP_ID: &str = "channel_combine";
 const OP_VERSION: u32 = 1;
@@ -101,60 +104,167 @@ const HA_RED_WEIGHT_DEFAULT: f64 = 0.5;
 /// Default share of Ha in the luminance.
 const HA_LUMINANCE_WEIGHT_DEFAULT: f64 = 0.3;
 
+const SUMMARY: &str = "Combines a target's per-filter masters, registered onto the base master, into one color image: RGB, LRGB (luminance over RGB color), HaRGB, SHO, HOO, a custom mix of the narrowband masters, or one-shot color.";
+
+const PARAMS: &[ParamSpec] = &[
+    ParamSpec::choice(
+        "palette",
+        "Combination",
+        &[
+            Choice::palette(Palette::Lrgb),
+            Choice::palette(Palette::Rgb),
+            Choice::palette(Palette::HaRgb),
+            Choice::palette(Palette::HaLrgb),
+            Choice::palette(Palette::Sho),
+            Choice::palette(Palette::Hoo),
+            Choice::palette(Palette::Osc),
+            Choice::palette(Palette::Custom),
+        ],
+    )
+    .required(ParamValue::Text("rgb"))
+    .joint()
+    .about("Which filters go to which color channel."),
+    ParamSpec::channel_mix(
+        "mix",
+        "Channel mix",
+        ChannelMix::WEIGHT_RANGE.0,
+        ChannelMix::WEIGHT_RANGE.1,
+    )
+    .example(ParamValue::Json(
+        r#"{"red": {"sii": 1.0}, "green": {"hAlpha": 1.0}, "blue": {"oiii": 1.0}}"#,
+    ))
+    .joint()
+    .about("How much of each narrowband master goes into red, green and blue. The masters are matched on their stars first; a weight then scales that master's signal above the sky."),
+    ParamSpec::object("inputs", "Masters and registration")
+        .required(ParamValue::Json(
+            r#"[{"role": "red", "path": "r.fits", "width": 16, "height": 16, "reference": true}, {"role": "green", "path": "g.fits", "width": 16, "height": 16, "transform": [1, 0, 0, 0, 1, 0]}, {"role": "blue", "path": "b.fits", "width": 16, "height": 16, "transform": [1, 0, 0, 0, 1, 0]}]"#,
+        ))
+        .joint()
+        .about("Each master's filter role, path, size and its measured registration onto the base master."),
+    ParamSpec::object("crop", "Common area (master pixels)")
+        .required(ParamValue::Json(
+            r#"{"x": 0, "y": 0, "width": 16, "height": 16}"#,
+        ))
+        .joint()
+        .about("The rectangle every master covers, in base-master pixels."),
+    ParamSpec::object("fits", "Flux matching")
+        .example(ParamValue::Json(r#"{}"#))
+        .joint()
+        .about("Measured scale and offset matching one master onto another. Absent measures them from the image."),
+    ParamSpec::number(
+        "chromaSmoothing",
+        "Color smoothing (master pixels)",
+        0.0,
+        CHROMA_SMOOTHING_MAX,
+    )
+    .or(ParamValue::Number(CHROMA_SMOOTHING_DEFAULT))
+    .about("Blur applied to the color, not the luminance, when a luminance master is laid over RGB."),
+    ParamSpec::object("starSigma", "Star profile per channel (master pixels)")
+        .example(ParamValue::Json(
+            r#"{"red": 1.2, "green": 1.1, "blue": 1.1}"#,
+        ))
+        .joint()
+        .about("Measured Gaussian sigma of each color master's stars. With a luminance master, the color of the sharper channels is blurred to the widest profile so star cores and wings take one color."),
+    ParamSpec::number("haRedWeight", "Ha share of red", 0.0, 1.0)
+        .or(ParamValue::Number(HA_RED_WEIGHT_DEFAULT))
+        .about("How much of the red channel the matched Ha master replaces in HaRGB."),
+    ParamSpec::number("haLuminanceWeight", "Ha share of luminance", 0.0, 1.0)
+        .or(ParamValue::Number(HA_LUMINANCE_WEIGHT_DEFAULT))
+        .about("How much of the luminance the matched Ha master replaces in HaLRGB."),
+    ParamSpec::object("flatten", "Per-master flattening")
+        .example(ParamValue::Json(r#"{"chromaBox": 64}"#))
+        .joint()
+        .about("Flattens each master before the channels are combined: its throughput across the field, measured from the stars, and its sky gradient, each a measured polynomial surface, then the sky's color on a lattice of chromaBox-pixel boxes. Absent leaves the masters as registered; surfaces not given are measured."),
+];
+
 /// Combines registered per-filter masters into a color image.
 pub struct ChannelCombineV1;
 
-#[derive(Debug, Clone, Deserialize)]
+/// One master a combination reads, as the step stores it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct InputSpec {
-    role: String,
+pub struct ChannelInput {
+    /// The filter role's wire name (`red`, `hAlpha`, `luminance`).
+    pub role: String,
+    /// The master's own filter name, as its header carries it.
     #[serde(default)]
-    filter: Option<String>,
-    path: String,
-    width: u32,
-    height: u32,
-    #[serde(default)]
-    reference: bool,
-    #[serde(default)]
-    transform: Option<Vec<f64>>,
+    pub filter: Option<String>,
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+    /// Whether this is the base master every other master was registered onto.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reference: bool,
+    /// The six coefficients of the master-to-reference map; absent for the
+    /// reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Vec<f64>>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+/// The rectangle every master covers, in reference pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CropSpec {
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
+pub struct CombineCrop {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+/// A pinned flux match of one master onto another.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FitSpec {
-    scale: f64,
-    offset: f64,
+pub struct FitParams {
+    pub scale: f64,
+    pub offset: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// A `channel_combine@1` step's parameters, as recipes store them.
+///
+/// The key names are part of every saved composite recipe and never change.
+/// The draft builds this, the operation reads it, and the render loads the
+/// masters it names through [`ChannelCombineParams::sources`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct RawParams {
-    palette: String,
-    inputs: Vec<InputSpec>,
-    crop: CropSpec,
-    #[serde(default)]
-    fits: Option<std::collections::BTreeMap<String, FitSpec>>,
-    #[serde(default)]
-    chroma_smoothing: Option<f64>,
-    #[serde(default)]
-    star_sigma: Option<std::collections::BTreeMap<String, f64>>,
-    #[serde(default)]
-    ha_red_weight: Option<f64>,
-    #[serde(default)]
-    ha_luminance_weight: Option<f64>,
-    #[serde(default)]
-    mix: Option<BTreeMap<String, BTreeMap<String, f64>>>,
-    #[serde(default)]
-    flatten: Option<Value>,
+pub struct ChannelCombineParams {
+    /// The palette's wire token.
+    pub palette: String,
+    pub inputs: Vec<ChannelInput>,
+    pub crop: CombineCrop,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fits: Option<BTreeMap<String, FitParams>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chroma_smoothing: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub star_sigma: Option<BTreeMap<String, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ha_red_weight: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ha_luminance_weight: Option<f64>,
+    /// Narrowband weights per output channel, as written: rows `red`, `green`
+    /// and `blue`, each mapping a narrowband role to its weight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mix: Option<Value>,
+    /// What flattening is pinned; `{}` measures every surface.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flatten: Option<Value>,
+}
+
+impl ChannelCombineParams {
+    /// Read a step's parameters. Fails when they do not describe a combination.
+    pub fn from_params(params: &Value) -> Result<Self, serde_json::Error> {
+        Self::deserialize(params)
+    }
+
+    /// The parameters as the step stores them.
+    pub fn to_params(&self) -> Value {
+        serde_json::to_value(self).expect("combination parameters always encode")
+    }
+
+    /// The masters the step reads beyond its base, the reference.
+    pub fn sources(&self) -> impl Iterator<Item = &ChannelInput> {
+        self.inputs.iter().filter(|input| !input.reference)
+    }
 }
 
 /// One input, validated.
@@ -402,11 +512,18 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
             },
         });
     }
-    let raw: RawParams = serde_json::from_value(params.clone()).map_err(|e| {
+    let not_a_combination = |e: serde_json::Error| {
         invalid(format!(
             "the parameters do not describe a channel combination: {e}"
         ))
-    })?;
+    };
+    let raw = ChannelCombineParams::from_params(params).map_err(not_a_combination)?;
+    let raw_mix: Option<BTreeMap<String, BTreeMap<String, f64>>> = raw
+        .mix
+        .as_ref()
+        .map(BTreeMap::deserialize)
+        .transpose()
+        .map_err(not_a_combination)?;
     let palette = Palette::from_wire(&raw.palette).ok_or_else(|| OpError::ParamRange {
         op_id: OP_ID,
         op_version: OP_VERSION,
@@ -528,7 +645,7 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
     };
     let mix = settle_mix(
         palette,
-        raw.mix.as_ref().map(read_mix).transpose()?,
+        raw_mix.as_ref().map(read_mix).transpose()?,
         &inputs,
     )?;
     Ok(Settings {
@@ -571,14 +688,6 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
     })
 }
 
-/// The full-resolution size of the image a step with `params` produces, or
-/// `None` when the parameters do not describe a combination.
-pub fn output_size(params: &Value) -> Option<(u32, u32)> {
-    read_settings(params)
-        .ok()
-        .map(|settings| (settings.crop.width, settings.crop.height))
-}
-
 /// The fits a render used, measured or pinned, keyed as the parameters store
 /// them.
 struct Fits<'a> {
@@ -617,6 +726,47 @@ impl DarkroomOp for ChannelCombineV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
+    }
+
+    fn output_size(&self, params: &Value, _width: u32, _height: u32) -> Option<(u32, u32)> {
+        read_settings(params)
+            .ok()
+            .map(|settings| (settings.crop.width, settings.crop.height))
+    }
+
+    /// The measured flux fits, and with `flatten` every surface the
+    /// measurement fitted, written into the step. `None` when the fits were
+    /// not measured, when a requested flattening was not reported, or when
+    /// the step already carried both.
+    fn pinned(&self, params: &Value, measurement: &Value) -> Option<Value> {
+        let fits = measurement.get("fits")?;
+        let flatten = match params.get("flatten") {
+            None => None,
+            Some(_) => Some(measurement.get("flatten")?),
+        };
+        let pinned_already =
+            |report: &Value, key: &str| report.get(key).and_then(Value::as_bool) == Some(true);
+        let flatten_pinned = flatten.is_none_or(|measured| {
+            pinned_already(measured, "throughputPinned")
+                && pinned_already(measured, "backgroundPinned")
+        });
+        if pinned_already(measurement, "fitsPinned") && flatten_pinned {
+            return None;
+        }
+        let mut pinned = params.clone();
+        pinned["fits"] = fits.clone();
+        if let Some(measured) = flatten {
+            pinned["flatten"] = pinned_flatten(measured);
+        }
+        Some(pinned)
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -881,6 +1031,36 @@ impl DarkroomOp for ChannelCombineV1 {
         }
         Ok(OpApplied::measured(combined, measurement))
     }
+}
+
+/// The `flatten` parameter that replays a measured flattening: the chroma box
+/// and every surface's degree and coefficients. A plane the measurement could
+/// not fit is left out, which is how a pinned step applies no surface to it.
+fn pinned_flatten(measured: &Value) -> Value {
+    let surfaces = |name: &str| -> Value {
+        let mut out = Map::new();
+        if let Some(map) = measured.get(name).and_then(Value::as_object) {
+            for (key, fit) in map {
+                if let (Some(degree), Some(coefficients)) =
+                    (fit.get("degree"), fit.get("coefficients"))
+                {
+                    out.insert(
+                        key.clone(),
+                        json!({"degree": degree, "coefficients": coefficients}),
+                    );
+                }
+            }
+        }
+        Value::Object(out)
+    };
+    let mut pinned = json!({
+        "throughput": surfaces("throughput"),
+        "background": surfaces("background"),
+    });
+    if let Some(chroma_box) = measured.get("chromaBox") {
+        pinned["chromaBox"] = chroma_box.clone();
+    }
+    pinned
 }
 
 /// Red, green and blue as `mix` weighs the narrowband planes of `by_role`.

@@ -40,7 +40,9 @@
 use rayon::prelude::*;
 use serde_json::{json, Value};
 
-use crate::recipe::{DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 
 /// Largest coordinate or extent, in pixels. No sensor reaches it; it exists so a
 /// hand-edited recipe cannot ask for a rect that overflows the geometry maths.
@@ -55,6 +57,22 @@ const COORD_MAX: u32 = 1_000_000;
 /// is area the rect asked for and did not get, which is a fact about this master
 /// that the operator has to be told.
 const ROUNDING_SLACK: u32 = 1;
+
+const SUMMARY: &str = "Cuts a rectangle out of the frame and moves the reference pixel with it.";
+
+const X: ParamSpec = ParamSpec::integer("x", "Left edge (master pixels)", 0, COORD_MAX)
+    .or(ParamValue::Integer(0))
+    .about("Left edge in master pixels.");
+const Y: ParamSpec = ParamSpec::integer("y", "Top edge (master pixels)", 0, COORD_MAX)
+    .or(ParamValue::Integer(0))
+    .about("Top edge in master pixels.");
+const WIDTH: ParamSpec = ParamSpec::integer("width", "Width (master pixels)", 1, COORD_MAX)
+    .required(ParamValue::Integer(16))
+    .about("Rectangle width in master pixels.");
+const HEIGHT: ParamSpec = ParamSpec::integer("height", "Height (master pixels)", 1, COORD_MAX)
+    .required(ParamValue::Integer(16))
+    .about("Rectangle height in master pixels.");
+const PARAMS: &[ParamSpec] = &[X, Y, WIDTH, HEIGHT];
 
 /// Crops a rectangle out of linear data and moves the astrometry with it.
 pub struct CropV1;
@@ -80,6 +98,19 @@ impl DarkroomOp for CropV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
+    }
+
+    fn output_size(&self, params: &Value, width: u32, height: u32) -> Option<(u32, u32)> {
+        let fit = crop_fit(params, width, height).ok()?;
+        (!fit.origin_outside()).then_some((fit.applied.width, fit.applied.height))
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -189,12 +220,12 @@ impl CropV1 {
     /// freeze.
     fn read_settings(&self, params: &Value) -> Result<Settings, OpError> {
         let p = Params::new(self, params)?;
-        p.allow(&["x", "y", "width", "height"])?;
+        p.allow_only(PARAMS)?;
         Ok(Settings {
-            x: p.u32_or("x", 0..=COORD_MAX, 0)?,
-            y: p.u32_or("y", 0..=COORD_MAX, 0)?,
-            width: p.u32_required("width", 1..=COORD_MAX)?,
-            height: p.u32_required("height", 1..=COORD_MAX)?,
+            x: p.integer(&X)?,
+            y: p.integer(&Y)?,
+            width: p.integer(&WIDTH)?,
+            height: p.integer(&HEIGHT)?,
         })
     }
 }

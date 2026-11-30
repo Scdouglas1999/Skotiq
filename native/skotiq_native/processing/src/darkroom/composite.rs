@@ -6,6 +6,7 @@
 //! the overlap rectangle — is written into the step's parameters, so a render
 //! replays the stored geometry instead of solving it again.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Deserialize;
@@ -16,7 +17,10 @@ use skotiq_imaging::recipe::composite::{
     alignment_check, overlap_rect, plan_filter_set, register_onto, star_sigma, warp_window,
     Affine2, ChannelMix, FilterRole, FilterSetInput, Palette, PyramidSources, Rect,
 };
-use skotiq_imaging::recipe::{MasterSource, OpContext, OpImage, Recipe, RecipeStep};
+use skotiq_imaging::recipe::ops::channel_combine::{
+    ChannelCombineParams, ChannelCombineV1, ChannelInput, CombineCrop,
+};
+use skotiq_imaging::recipe::{DarkroomOp, MasterSource, OpContext, OpImage, Recipe, RecipeStep};
 
 use crate::darkroom::state::{base_pyramid, LoadedMaster};
 
@@ -30,7 +34,8 @@ pub(crate) struct CompositeInputArgs {
     pub(crate) path: String,
     /// The filter name; the FITS `FILTER` card is read when absent.
     pub(crate) filter: Option<String>,
-    /// Total integration seconds; the FITS `EXPTIME` card when absent.
+    /// Total integration seconds; the master's `EXPTIME` (else `EXPOSURE`)
+    /// card when absent.
     pub(crate) integration_seconds: Option<f64>,
 }
 
@@ -100,7 +105,7 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
             .or_else(|| header_filter(base));
         let seconds = input
             .integration_seconds
-            .or_else(|| base.header().get_float("EXPTIME"))
+            .or_else(|| skotiq_imaging::acquisition(base.header()).exposure_s)
             .unwrap_or(0.0);
         loaded.push(Loaded {
             path: input.path.trim().to_string(),
@@ -164,7 +169,7 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
     let (ref_w, ref_h) = (reference_image.width(), reference_image.height());
     let ctx = OpContext::new();
 
-    let mut inputs_json: Vec<Value> = Vec::new();
+    let mut inputs: Vec<ChannelInput> = Vec::new();
     let mut report_inputs: Vec<(usize, Value)> = Vec::new();
     let mut geometry: Vec<(usize, Affine2)> = Vec::new();
     for planned in &plan.used {
@@ -261,29 +266,28 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
             .expect("every used input has a geometry");
         let entry = &loaded[index];
         let base = entry.master.pyramid.base();
-        let mut spec = json!({
-            "role": planned.role.as_wire(),
-            "filter": entry.filter,
-            "path": entry.path,
-            "width": base.width(),
-            "height": base.height(),
-        });
-        if index == reference_index {
-            spec["reference"] = json!(true);
-        } else {
-            spec["transform"] = json!(transform.m.to_vec());
+        let reference = index == reference_index;
+        if !reference {
             sources.insert(
                 entry.path.clone(),
                 entry.master.identity.clone(),
                 Arc::clone(&entry.master.pyramid),
             );
         }
-        inputs_json.push(spec);
+        inputs.push(ChannelInput {
+            role: planned.role.as_wire().to_string(),
+            filter: entry.filter.clone(),
+            path: entry.path.clone(),
+            width: base.width(),
+            height: base.height(),
+            reference,
+            transform: (!reference).then(|| transform.m.to_vec()),
+        });
     }
 
     // Each color role's star profile, so the luminance layer can bring the
     // three channels' stars to one size before reading color from them.
-    let mut sigmas = serde_json::Map::new();
+    let mut sigmas = BTreeMap::new();
     let mut sigma_report = serde_json::Map::new();
     for planned in &plan.used {
         let role = planned.role.as_wire();
@@ -292,20 +296,12 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
         }
         let image = loaded[planned.index].master.pyramid.base();
         if let Some(sigma) = star_sigma(image, &ctx).map_err(|e| e.to_string())? {
-            sigmas.insert(role.to_string(), json!(sigma));
+            sigmas.insert(role.to_string(), sigma);
             sigma_report.insert(role.to_string(), json!(sigma * HFR_PER_SIGMA));
         }
     }
-    let mut params = json!({
-        "palette": palette.as_wire(),
-        "inputs": inputs_json,
-        "crop": {"x": crop.x, "y": crop.y, "width": crop.width, "height": crop.height},
-    });
-    if palette.uses_luminance() && !sigmas.is_empty() {
-        params["starSigma"] = Value::Object(sigmas);
-    }
-    if palette == Palette::Custom {
-        params["mix"] = match &args.mix {
+    let mix = if palette == Palette::Custom {
+        Some(match &args.mix {
             Some(mix) => mix.clone(),
             None => {
                 let roles: Vec<FilterRole> = plan.used.iter().map(|p| p.role.clone()).collect();
@@ -315,11 +311,29 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
                     })?
                     .to_json()
             }
-        };
-    }
-    // Every master is flattened before the channels meet: its surfaces are
-    // measured when the draft pins the step's fits.
-    params["flatten"] = json!({});
+        })
+    } else {
+        None
+    };
+    let params = ChannelCombineParams {
+        palette: palette.as_wire().to_string(),
+        inputs,
+        crop: CombineCrop {
+            x: crop.x,
+            y: crop.y,
+            width: crop.width,
+            height: crop.height,
+        },
+        fits: None,
+        chroma_smoothing: None,
+        star_sigma: (palette.uses_luminance() && !sigmas.is_empty()).then_some(sigmas),
+        ha_red_weight: None,
+        ha_luminance_weight: None,
+        mix,
+        // Every master is flattened before the channels meet: its surfaces are
+        // measured when the draft pins the step's fits.
+        flatten: Some(json!({})),
+    };
     let worst_check = checks
         .iter()
         .filter_map(|c| c["medianOffsetPx"].as_f64())
@@ -357,7 +371,8 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
         reference_path,
         reference: reference_master,
         sources: Arc::new(sources),
-        step: RecipeStep::new("channel_combine", 1).with_params(params),
+        step: RecipeStep::new(ChannelCombineV1.id(), ChannelCombineV1.version())
+            .with_params(params.to_params()),
         report,
     })))
 }
@@ -383,29 +398,20 @@ fn window_image(image: &OpImage, window: Rect) -> Result<OpImage, String> {
 pub(crate) fn sources_for(recipe: &Recipe) -> Result<Option<Arc<dyn MasterSource>>, String> {
     let mut sources = PyramidSources::new();
     for step in &recipe.steps {
-        if !step.enabled || step.op_id != "channel_combine" {
+        if !step.enabled || step.op_id != ChannelCombineV1.id() {
             continue;
         }
-        let Some(inputs) = step.params.get("inputs").and_then(Value::as_array) else {
+        let Ok(params) = ChannelCombineParams::from_params(&step.params) else {
             continue;
         };
-        for input in inputs {
-            if input.get("reference").and_then(Value::as_bool) == Some(true) {
-                continue;
-            }
-            let Some(path) = input.get("path").and_then(Value::as_str) else {
-                continue;
-            };
-            let master = base_pyramid(std::path::Path::new(path)).map_err(|e| {
-                let role = input
-                    .get("role")
-                    .and_then(Value::as_str)
-                    .and_then(FilterRole::from_wire)
+        for input in params.sources() {
+            let master = base_pyramid(std::path::Path::new(&input.path)).map_err(|e| {
+                let role = FilterRole::from_wire(&input.role)
                     .map(|r| r.short_name())
                     .unwrap_or_else(|| "a".to_string());
                 format!("the {role} master this composite combines cannot be read: {e}")
             })?;
-            sources.insert(path, master.identity, master.pyramid);
+            sources.insert(&input.path, master.identity, master.pyramid);
         }
     }
     Ok(if sources.is_empty() {

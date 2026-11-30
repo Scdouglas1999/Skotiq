@@ -1,0 +1,458 @@
+{
+  "color_average_star": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "color_average_star",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "color_calibrate",
+          "opVersion": 1,
+          "params": {
+            "neutralizeBackground": true,
+            "whiteReference": "averageStar"
+          }
+        }
+      ]
+    },
+    "scene": "color_wide"
+  },
+  "color_defaults": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "color_defaults",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "background_extract",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "color_calibrate",
+          "opVersion": 1,
+          "params": {
+            "channelScale": [
+              0.9,
+              1.0,
+              1.2
+            ]
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "chroma_denoise",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "scnr",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "denoise",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "stretch",
+          "opVersion": 1,
+          "params": {
+            "blackPoint": 700.0,
+            "whitePoint": 9000.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "saturation",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "curves",
+          "opVersion": 1,
+          "params": {}
+        }
+      ]
+    },
+    "scene": "color"
+  },
+  "color_explicit": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "color_explicit",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "color_calibrate",
+          "opVersion": 1,
+          "params": {
+            "channelOffset": [
+              12.0,
+              0.0,
+              -9.5
+            ],
+            "channelScale": [
+              0.8,
+              1.0,
+              1.25
+            ]
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "chroma_denoise",
+          "opVersion": 1,
+          "params": {
+            "amount": 0.5,
+            "protection": 4.0,
+            "smoothingPx": 3.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "scnr",
+          "opVersion": 1,
+          "params": {
+            "amount": 0.8,
+            "neutral": "maximum",
+            "preserveLightness": false
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "denoise",
+          "opVersion": 1,
+          "params": {
+            "chromaStrength": 0.25,
+            "scaleCount": 3
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "stretch",
+          "opVersion": 1,
+          "params": {
+            "blackPoint": 700.0,
+            "colorMode": "luminance",
+            "whitePoint": 9000.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "saturation",
+          "opVersion": 1,
+          "params": {
+            "amount": 0.4,
+            "protection": 0.3
+          }
+        }
+      ]
+    },
+    "scene": "color"
+  },
+  "combine_pinned": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "combine_pinned",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "channel_combine",
+          "opVersion": 1,
+          "params": {
+            "crop": {
+              "height": 208,
+              "width": 288,
+              "x": 24,
+              "y": 16
+            },
+            "fits": {
+              "luminanceToRgb": {
+                "offset": 900.5696048485802,
+                "scale": 0.36967965121473195
+              }
+            },
+            "flatten": {
+              "background": {
+                "blue": {
+                  "coefficients": [
+                    5.0,
+                    -1.0,
+                    2.5
+                  ],
+                  "degree": 1
+                },
+                "green": {
+                  "coefficients": [
+                    -4.0
+                  ],
+                  "degree": 0
+                },
+                "luminance": {
+                  "coefficients": [
+                    12.0
+                  ],
+                  "degree": 0
+                },
+                "red": {
+                  "coefficients": [
+                    8.0,
+                    3.0,
+                    -2.0
+                  ],
+                  "degree": 1
+                }
+              },
+              "chromaBox": 64.0,
+              "throughput": {
+                "blue": {
+                  "coefficients": [
+                    1.0,
+                    0.0,
+                    0.01,
+                    -0.02,
+                    0.0,
+                    0.005
+                  ],
+                  "degree": 2
+                },
+                "green": {
+                  "coefficients": [
+                    0.98
+                  ],
+                  "degree": 0
+                },
+                "red": {
+                  "coefficients": [
+                    1.02,
+                    0.01,
+                    -0.015
+                  ],
+                  "degree": 1
+                }
+              }
+            },
+            "inputs": [
+              {
+                "filter": "L",
+                "height": 240,
+                "path": "l.fits",
+                "reference": true,
+                "role": "luminance",
+                "width": 320
+              },
+              {
+                "filter": "R",
+                "height": 240,
+                "path": "r.fits",
+                "role": "red",
+                "transform": [
+                  0.9999451693655121,
+                  -0.010471784116245792,
+                  13.665386995467552,
+                  0.010471784116245792,
+                  0.9999451693655121,
+                  3.4310942175392167
+                ],
+                "width": 320
+              },
+              {
+                "filter": "G",
+                "height": 240,
+                "path": "g.fits",
+                "role": "green",
+                "transform": [
+                  0.9999862922474267,
+                  0.00523596383141958,
+                  1.5738775806413643,
+                  -0.00523596383141958,
+                  0.9999862922474267,
+                  5.1393991433359245
+                ],
+                "width": 320
+              },
+              {
+                "filter": "B",
+                "height": 240,
+                "path": "b.fits",
+                "role": "blue",
+                "transform": [
+                  0.9999939076577904,
+                  -0.003490651415223732,
+                  10.419852944580377,
+                  0.003490651415223732,
+                  0.9999939076577904,
+                  -6.957773145370647
+                ],
+                "width": 320
+              }
+            ],
+            "palette": "lrgb"
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "stretch",
+          "opVersion": 1,
+          "params": {
+            "blackPoint": 1000.0,
+            "colorMode": "luminance",
+            "whitePoint": 30000.0
+          }
+        }
+      ]
+    },
+    "scene": "lrgb"
+  },
+  "mono_defaults": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "mono_defaults",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "crop",
+          "opVersion": 1,
+          "params": {
+            "height": 230,
+            "width": 310,
+            "x": 4,
+            "y": 4
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "background_extract",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "denoise",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "star_reduce",
+          "opVersion": 1,
+          "params": {}
+        },
+        {
+          "enabled": true,
+          "opId": "stretch",
+          "opVersion": 1,
+          "params": {
+            "blackPoint": 700.0,
+            "whitePoint": 9000.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "curves",
+          "opVersion": 1,
+          "params": {}
+        }
+      ]
+    },
+    "scene": "mono"
+  },
+  "mono_explicit": {
+    "recipe": {
+      "baseMasterRef": "/fixture/master.fits",
+      "createdBy": "user",
+      "id": "mono_explicit",
+      "schemaVersion": 1,
+      "steps": [
+        {
+          "enabled": true,
+          "opId": "crop",
+          "opVersion": 1,
+          "params": {
+            "height": 220,
+            "width": 300
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "background_extract",
+          "opVersion": 1,
+          "params": {
+            "exclusionPercentile": 0.8,
+            "modelOrder": 3,
+            "sampleSpacing": 16.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "denoise",
+          "opVersion": 1,
+          "params": {
+            "chromaStrength": 0.0,
+            "scaleCount": 2,
+            "strength": 0.35,
+            "thresholdSigma": 2.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "star_reduce",
+          "opVersion": 1,
+          "params": {
+            "amount": 0.3,
+            "maskDilatePx": 1.5,
+            "maskThresholdSigma": 4.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "stretch",
+          "opVersion": 1,
+          "params": {
+            "b": 1.0,
+            "blackPoint": 650.0,
+            "d": 5.0,
+            "symmetryPoint": 0.05,
+            "whitePoint": 8000.0
+          }
+        },
+        {
+          "enabled": true,
+          "opId": "curves",
+          "opVersion": 1,
+          "params": {
+            "mode": "luminance",
+            "x": [
+              0.0,
+              0.4,
+              1.0
+            ],
+            "y": [
+              0.0,
+              0.5,
+              1.0
+            ]
+          }
+        }
+      ]
+    },
+    "scene": "mono"
+  }
+}

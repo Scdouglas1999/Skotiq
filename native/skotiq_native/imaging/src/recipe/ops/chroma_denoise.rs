@@ -28,7 +28,9 @@ use rayon::prelude::*;
 use serde_json::{json, Value};
 
 use crate::recipe::composite::mix::{background_and_noise, gaussian_blur};
-use crate::recipe::{DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 
 const OP_ID: &str = "chroma_denoise";
 const OP_VERSION: u32 = 1;
@@ -60,6 +62,31 @@ const AMOUNT_DEFAULT: f64 = 1.0;
 /// full-resolution pixels, so the mask does not follow pixel noise.
 const MASK_SMOOTHING_PX: f64 = 2.0;
 
+const SUMMARY: &str = "Smooths large-scale color noise in the background, leaving lightness, stars and the target's color untouched.";
+
+const SMOOTHING_PX: ParamSpec = ParamSpec::number(
+    "smoothingPx",
+    "Color smoothing (master pixels)",
+    SMOOTHING_MIN,
+    SMOOTHING_MAX,
+)
+.or(ParamValue::Number(SMOOTHING_DEFAULT))
+.about("Gaussian width the background's color is smoothed over.");
+const PROTECTION: ParamSpec = ParamSpec::number(
+    "protection",
+    "Signal protection (sky sigmas)",
+    PROTECTION_MIN,
+    PROTECTION_MAX,
+)
+.or(ParamValue::Number(PROTECTION_DEFAULT))
+.about("How far above the sky a pixel must be to keep its own color entirely.");
+const AMOUNT: ParamSpec = ParamSpec::number("amount", "Amount", AMOUNT_MIN, AMOUNT_MAX)
+    .or(ParamValue::Number(AMOUNT_DEFAULT))
+    .about(
+        "How much of the background's color is replaced by its smoothed color; 0 is the identity.",
+    );
+const PARAMS: &[ParamSpec] = &[SMOOTHING_PX, PROTECTION, AMOUNT];
+
 /// Smooths the color of the background, leaving lightness and signal alone.
 pub struct ChromaDenoiseV1;
 
@@ -81,6 +108,14 @@ impl DarkroomOp for ChromaDenoiseV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn three_channels_expected(&self) -> Option<&'static str> {
@@ -166,19 +201,11 @@ impl DarkroomOp for ChromaDenoiseV1 {
 /// Read and range-check one step's payload.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&ChromaDenoiseV1, params)?;
-    p.allow(&["smoothingPx", "protection", "amount"])?;
+    p.allow_only(PARAMS)?;
     Ok(Settings {
-        smoothing_px: p.f64_or(
-            "smoothingPx",
-            SMOOTHING_MIN..=SMOOTHING_MAX,
-            SMOOTHING_DEFAULT,
-        )?,
-        protection: p.f64_or(
-            "protection",
-            PROTECTION_MIN..=PROTECTION_MAX,
-            PROTECTION_DEFAULT,
-        )?,
-        amount: p.f64_or("amount", AMOUNT_MIN..=AMOUNT_MAX, AMOUNT_DEFAULT)?,
+        smoothing_px: p.number(&SMOOTHING_PX)?,
+        protection: p.number(&PROTECTION)?,
+        amount: p.number(&AMOUNT)?,
     })
 }
 

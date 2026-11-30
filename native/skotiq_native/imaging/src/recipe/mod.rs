@@ -50,13 +50,19 @@ pub(crate) mod testkit;
 #[path = "determinism_tests.rs"]
 mod determinism_tests;
 
+#[cfg(test)]
+#[path = "compat_tests.rs"]
+mod compat_tests;
+
 pub use cache::{CacheKey, RenderCache, DEFAULT_CACHE_CAPACITY_BYTES};
 pub use model::{
     canonical_json, fingerprint_hex, wcs_from_header, CatalogError, CatalogStar, DarkroomOp,
     MasterSource, OpApplied, OpContext, OpError, OpImage, OpStage, PhotometryCatalog, Recipe,
     RecipeAuthor, RecipeError, RecipeParent, RecipeStep, CANCEL_POLL_PIXELS, RECIPE_SCHEMA_VERSION,
 };
-pub use params::Params;
+pub use params::{
+    default_params, example_params, Choice, ParamKind, ParamSpec, ParamValue, Params,
+};
 pub use pyramid::{downsample_2x, ImagePyramid, DEFAULT_MIN_PYRAMID_DIMENSION};
 pub use registry::{builtin_ops, OpRegistry, RegistryError};
 pub use render::{

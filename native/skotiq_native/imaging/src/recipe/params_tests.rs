@@ -32,6 +32,14 @@ impl DarkroomOp for Probe {
     fn stage(&self) -> OpStage {
         OpStage::Linear
     }
+
+    fn summary(&self) -> &'static str {
+        "test operation"
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        &[]
+    }
 }
 
 fn params(value: Value) -> Value {

@@ -50,8 +50,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use serde_json::{json, Value};
 use skotiq_imaging::recipe::{
-    canonical_json, fingerprint_hex, OpImage, OpRegistry, OpStage, Recipe, RenderOptions,
-    RenderReport, StepOutcome, RECIPE_SCHEMA_VERSION,
+    canonical_json, fingerprint_hex, OpImage, OpStage, Recipe, RenderOptions, RenderReport,
+    StepOutcome, RECIPE_SCHEMA_VERSION,
 };
 use skotiq_imaging::{FitsHeader, ImageData, PixelType, RasterFormat, DEFAULT_JPEG_QUALITY};
 
@@ -205,7 +205,7 @@ pub(crate) fn run_export(recipe_json: &str, args: DarkroomExportArgs) -> Result<
 
     let stretched_domain = report
         .as_ref()
-        .is_some_and(|report| left_linear_stage(report, registry));
+        .is_some_and(|report| report.domain(registry) == OpStage::Stretched);
     let canonical_recipe = canonical_json(
         &serde_json::to_value(&recipe).map_err(|e| format!("cannot encode the recipe: {e}"))?,
     );
@@ -222,11 +222,9 @@ pub(crate) fn run_export(recipe_json: &str, args: DarkroomExportArgs) -> Result<
                 stage.as_prose()
             ));
         }
-        let color_balanced = report.as_ref().is_some_and(|report| {
-            report.steps.iter().any(|step| {
-                step.op_id == "color_calibrate" && matches!(step.outcome, StepOutcome::Applied)
-            })
-        });
+        let color_balanced = report
+            .as_ref()
+            .is_some_and(|report| report.color_balanced(registry));
         let (transferred, payload) = screen_transfer(&image, &ctx, color_balanced)?;
         (Arc::new(transferred), Some(payload))
     } else {
@@ -294,16 +292,6 @@ pub(crate) fn run_export(recipe_json: &str, args: DarkroomExportArgs) -> Result<
         "sidecarPath": sidecar.path,
         "sidecarSkippedReason": sidecar.skipped_reason,
     }))
-}
-
-/// Whether a report shows the render left the linear stage.
-fn left_linear_stage(report: &RenderReport, registry: &OpRegistry) -> bool {
-    report.steps.iter().any(|step| {
-        matches!(step.outcome, StepOutcome::Applied)
-            && registry
-                .get(&step.op_id, step.op_version)
-                .is_some_and(|op| op.stage() == OpStage::Stretched)
-    })
 }
 
 /// The `HISTORY` lines an exported FITS carries: one human-readable summary, one

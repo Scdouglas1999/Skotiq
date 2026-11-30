@@ -55,7 +55,9 @@ use crate::background_extraction::{
     eval_poly, iterative_residual_fit, normalise_xy, poly_terms, solve_poly_fit, Sample,
 };
 use crate::detection_plane::{collapse_channels, ChannelCollapse, DetectionPlane, Quantize};
-use crate::recipe::{DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    DarkroomOp, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 use crate::robust_stats::{median_and_sigma, median_in_place, percentile_nearest_rank};
 use crate::{detect_stars_in_plane, StarDetectionConfig};
 
@@ -129,6 +131,34 @@ const LUMINANCE_SAMPLE_BUDGET: usize = 262_144;
 /// so the frame centre is one of them.
 const PEDESTAL_LATTICE: usize = 65;
 
+const SUMMARY: &str = "Fits a smooth background model from a star-rejected sample lattice and subtracts it, keeping the frame's pedestal.";
+
+const SAMPLE_SPACING: ParamSpec = ParamSpec::number(
+    "sampleSpacing",
+    "Sample spacing (master pixels)",
+    SAMPLE_SPACING_MIN,
+    SAMPLE_SPACING_MAX,
+)
+.or(ParamValue::Number(SAMPLE_SPACING_DEFAULT))
+.about("Spacing in master pixels between background sample boxes.");
+const EXCLUSION_PERCENTILE: ParamSpec = ParamSpec::number(
+    "exclusionPercentile",
+    "Darkest-sample fraction kept",
+    EXCLUSION_PERCENTILE_MIN,
+    EXCLUSION_PERCENTILE_MAX,
+)
+.or(ParamValue::Number(EXCLUSION_PERCENTILE_DEFAULT))
+.about("Fraction of the darkest samples kept, so nebulosity does not become background.");
+const MODEL_ORDER: ParamSpec = ParamSpec::integer(
+    "modelOrder",
+    "Background polynomial degree",
+    MODEL_ORDER_MIN,
+    MODEL_ORDER_MAX,
+)
+.or(ParamValue::Integer(MODEL_ORDER_DEFAULT))
+.about("Polynomial degree of the background surface.");
+const PARAMS: &[ParamSpec] = &[SAMPLE_SPACING, EXCLUSION_PERCENTILE, MODEL_ORDER];
+
 /// Removes a smooth background gradient from linear data while preserving the
 /// sky pedestal.
 pub struct BackgroundExtractV1;
@@ -165,6 +195,14 @@ impl DarkroomOp for BackgroundExtractV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -242,11 +280,39 @@ impl DarkroomOp for BackgroundExtractV1 {
 
         let measurement = json!({
             "modelOrder": settings.model_order,
-            "residualSigma": residual_sigmas,
-            "samplesUsed": sample_counts,
+            RESIDUAL_SIGMA: residual_sigmas,
+            SAMPLES_USED: sample_counts,
         });
         Ok(OpApplied::measured(image.with_data(out)?, measurement))
     }
+}
+
+/// Measurement key: each channel's sky residual after the fit, in ADU.
+const RESIDUAL_SIGMA: &str = "residualSigma";
+/// Measurement key: how many sample boxes each channel's fit used.
+const SAMPLES_USED: &str = "samplesUsed";
+
+/// The largest per-channel sky residual a step reported, or `None` when its
+/// measurement carries none.
+pub fn measured_residual(measurement: &Value) -> Option<f64> {
+    measurement
+        .get(RESIDUAL_SIGMA)
+        .and_then(Value::as_array)
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(Value::as_f64)
+                .fold(0.0_f64, f64::max)
+        })
+}
+
+/// The fewest sample boxes any channel's fit used, or `None` when the
+/// measurement carries none.
+pub fn measured_fewest_samples(measurement: &Value) -> Option<u64> {
+    measurement
+        .get(SAMPLES_USED)
+        .and_then(Value::as_array)
+        .and_then(|values| values.iter().filter_map(Value::as_u64).min())
 }
 
 impl BackgroundExtractV1 {
@@ -254,23 +320,11 @@ impl BackgroundExtractV1 {
     /// share this, so the two can never disagree about a default.
     fn read_settings(&self, params: &Value) -> Result<Settings, OpError> {
         let p = Params::new(self, params)?;
-        p.allow(&["sampleSpacing", "exclusionPercentile", "modelOrder"])?;
+        p.allow_only(PARAMS)?;
         Ok(Settings {
-            sample_spacing: p.f64_or(
-                "sampleSpacing",
-                SAMPLE_SPACING_MIN..=SAMPLE_SPACING_MAX,
-                SAMPLE_SPACING_DEFAULT,
-            )?,
-            exclusion_percentile: p.f64_or(
-                "exclusionPercentile",
-                EXCLUSION_PERCENTILE_MIN..=EXCLUSION_PERCENTILE_MAX,
-                EXCLUSION_PERCENTILE_DEFAULT,
-            )?,
-            model_order: p.u32_or(
-                "modelOrder",
-                MODEL_ORDER_MIN..=MODEL_ORDER_MAX,
-                MODEL_ORDER_DEFAULT,
-            )? as usize,
+            sample_spacing: p.number(&SAMPLE_SPACING)?,
+            exclusion_percentile: p.number(&EXCLUSION_PERCENTILE)?,
+            model_order: p.integer(&MODEL_ORDER)? as usize,
         })
     }
 }

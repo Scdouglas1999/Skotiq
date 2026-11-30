@@ -28,8 +28,8 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 use skotiq_imaging::recipe::ops::stretch::{auto_params, StretchV1};
 use skotiq_imaging::recipe::{
-    render, CatalogStar, DarkroomOp, ImagePyramid, OpContext, OpImage, OpRegistry, OpStage, Recipe,
-    RecipeError, RenderOptions, RenderOutput, StepOutcome,
+    render, CatalogStar, DarkroomOp, ImagePyramid, OpContext, OpImage, OpStage, Recipe,
+    RecipeError, RenderOptions, RenderOutput,
 };
 
 use crate::darkroom::args::{CancelledRender, FailedStep};
@@ -207,17 +207,6 @@ pub(crate) fn run_render(
     }
 }
 
-/// Whether the render left the linear stage: an enabled step that applied and
-/// emits display-domain data.
-fn is_stretched_domain(output: &RenderOutput, registry: &OpRegistry) -> bool {
-    output.report.steps.iter().any(|step| {
-        matches!(step.outcome, StepOutcome::Applied)
-            && registry
-                .get(&step.op_id, step.op_version)
-                .is_some_and(|op| op.stage() == OpStage::Stretched)
-    })
-}
-
 /// A render encoded for the viewer.
 pub(crate) struct EncodedPreview {
     /// RGBA8, row-major, four bytes per pixel.
@@ -291,7 +280,7 @@ pub(crate) fn encode_preview(
     measure_only: bool,
 ) -> Result<EncodedPreview, String> {
     let registry = registry()?;
-    let stretched = is_stretched_domain(output, registry);
+    let stretched = output.report.domain(registry) == OpStage::Stretched;
     let resolved = match encoding {
         PreviewEncoding::Auto => {
             if stretched {
@@ -335,9 +324,7 @@ pub(crate) fn encode_preview(
 
     let (image, screen_params) = match resolved {
         PreviewEncoding::Screen => {
-            let color_balanced = output.report.steps.iter().any(|step| {
-                step.op_id == "color_calibrate" && matches!(step.outcome, StepOutcome::Applied)
-            });
+            let color_balanced = output.report.color_balanced(registry);
             let (stretched_image, payload) = screen_transfer(&output.image, ctx, color_balanced)?;
             (Arc::new(stretched_image), Some(payload))
         }

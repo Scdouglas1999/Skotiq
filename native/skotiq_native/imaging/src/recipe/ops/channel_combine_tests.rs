@@ -672,3 +672,34 @@ fn malformed_mixes_are_refused() {
         .validate_params(&sho)
         .expect("SHO keeps its own weights");
 }
+
+#[test]
+fn a_measured_combination_pins_its_fits_and_flattening_and_a_pinned_one_pins_nothing() {
+    let mut scene = lrgb_scene();
+    scene.params["flatten"] = json!({});
+    let measured = ChannelCombineV1
+        .apply_measured(&scene.base, &scene.params, &ctx(&scene.sources))
+        .expect("combines")
+        .measurement
+        .expect("measures");
+    let pinned = ChannelCombineV1
+        .pinned(&scene.params, &measured)
+        .expect("a measured combination pins");
+    assert_eq!(pinned["fits"], measured["fits"]);
+    assert!(pinned["flatten"]["throughput"].is_object());
+    assert!(pinned["flatten"]["background"].is_object());
+    assert_eq!(
+        pinned["flatten"]["chromaBox"],
+        measured["flatten"]["chromaBox"]
+    );
+    ChannelCombineV1
+        .validate_params(&pinned)
+        .expect("the pinned step is a valid payload");
+
+    let replayed = ChannelCombineV1
+        .apply_measured(&scene.base, &pinned, &ctx(&scene.sources))
+        .expect("the pinned step combines")
+        .measurement
+        .expect("measures");
+    assert_eq!(ChannelCombineV1.pinned(&pinned, &replayed), None);
+}

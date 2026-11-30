@@ -51,7 +51,10 @@
 use rayon::prelude::*;
 use serde_json::Value;
 
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params, CANCEL_POLL_PIXELS};
+use crate::recipe::{
+    DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+    CANCEL_POLL_PIXELS,
+};
 use crate::robust_stats::{median_in_place, MAD_TO_SIGMA};
 
 const OP_ID: &str = "denoise";
@@ -92,6 +95,37 @@ const CHROMA_STRENGTH_DEFAULT: f64 = 0.5;
 /// the sample count, so it never depends on how the work is scheduled.
 const NOISE_SAMPLE_BUDGET: usize = 262_144;
 
+const SUMMARY: &str = "Shrinks starlet-wavelet detail coefficients against each scale's own measured noise, and smooths chroma separately.";
+
+const SCALE_COUNT: ParamSpec = ParamSpec::integer(
+    "scaleCount",
+    "Wavelet scales",
+    SCALE_COUNT_MIN,
+    SCALE_COUNT_MAX,
+)
+.or(ParamValue::Integer(SCALE_COUNT_DEFAULT))
+.about("Wavelet scales thresholded, in render-level pixels.");
+const THRESHOLD_SIGMA: ParamSpec = ParamSpec::number(
+    "thresholdSigma",
+    "Detail threshold (noise sigmas)",
+    THRESHOLD_SIGMA_MIN,
+    THRESHOLD_SIGMA_MAX,
+)
+.or(ParamValue::Number(THRESHOLD_SIGMA_DEFAULT))
+.about("Detail threshold in per-scale noise sigmas; 0 shrinks nothing.");
+const STRENGTH: ParamSpec = ParamSpec::number("strength", "Strength", STRENGTH_MIN, STRENGTH_MAX)
+    .or(ParamValue::Number(STRENGTH_DEFAULT))
+    .about("Weight the whole correction is applied at; 0 is the identity.");
+const CHROMA_STRENGTH: ParamSpec = ParamSpec::number(
+    "chromaStrength",
+    "Chroma strength",
+    CHROMA_STRENGTH_MIN,
+    CHROMA_STRENGTH_MAX,
+)
+.or(ParamValue::Number(CHROMA_STRENGTH_DEFAULT))
+.about("Weight the chroma low-pass is applied at. A mono master has no chroma.");
+const PARAMS: &[ParamSpec] = &[SCALE_COUNT, THRESHOLD_SIGMA, STRENGTH, CHROMA_STRENGTH];
+
 /// Shrinks noise while leaving a flat frame and a zero-strength step exact.
 pub struct DenoiseV1;
 
@@ -118,6 +152,14 @@ impl DarkroomOp for DenoiseV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -208,24 +250,12 @@ impl DarkroomOp for DenoiseV1 {
 /// this, so the two can never disagree about a default.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&DenoiseV1, params)?;
-    p.allow(&["scaleCount", "thresholdSigma", "strength", "chromaStrength"])?;
+    p.allow_only(PARAMS)?;
     Ok(Settings {
-        scale_count: p.u32_or(
-            "scaleCount",
-            SCALE_COUNT_MIN..=SCALE_COUNT_MAX,
-            SCALE_COUNT_DEFAULT,
-        )?,
-        threshold_sigma: p.f64_or(
-            "thresholdSigma",
-            THRESHOLD_SIGMA_MIN..=THRESHOLD_SIGMA_MAX,
-            THRESHOLD_SIGMA_DEFAULT,
-        )?,
-        strength: p.f64_or("strength", STRENGTH_MIN..=STRENGTH_MAX, STRENGTH_DEFAULT)?,
-        chroma_strength: p.f64_or(
-            "chromaStrength",
-            CHROMA_STRENGTH_MIN..=CHROMA_STRENGTH_MAX,
-            CHROMA_STRENGTH_DEFAULT,
-        )?,
+        scale_count: p.integer(&SCALE_COUNT)?,
+        threshold_sigma: p.number(&THRESHOLD_SIGMA)?,
+        strength: p.number(&STRENGTH)?,
+        chroma_strength: p.number(&CHROMA_STRENGTH)?,
     })
 }
 

@@ -1,0 +1,38 @@
+{
+  "color_average_star": {
+    "channels": 3,
+    "height": 300,
+    "pixels": "e9aaa4e1e2acf53a",
+    "width": 400
+  },
+  "color_defaults": {
+    "channels": 3,
+    "height": 240,
+    "pixels": "d776f9d4da7d63f5",
+    "width": 320
+  },
+  "color_explicit": {
+    "channels": 3,
+    "height": 240,
+    "pixels": "b41dad3778cda77a",
+    "width": 320
+  },
+  "combine_pinned": {
+    "channels": 3,
+    "height": 208,
+    "pixels": "769ec3efe0cecb6e",
+    "width": 288
+  },
+  "mono_defaults": {
+    "channels": 1,
+    "height": 230,
+    "pixels": "670e6c927d3e6de5",
+    "width": 310
+  },
+  "mono_explicit": {
+    "channels": 1,
+    "height": 220,
+    "pixels": "58c1726aa9bdc91a",
+    "width": 300
+  }
+}
