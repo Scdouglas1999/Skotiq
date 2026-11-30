@@ -72,6 +72,12 @@ impl DeviceManager {
                 )))
             }
         };
+        // A pulse of no length moves nothing. iOptron refuses 0 ms, OnStep
+        // lengthens it to its 20 ms minimum and a timed INDI write of 0 is
+        // the driver's to read.
+        if duration_ms == 0 {
+            return Ok(());
+        }
 
         mount.pulse_guide(dir, duration_ms).await
     }

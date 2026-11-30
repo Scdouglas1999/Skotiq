@@ -397,12 +397,20 @@ pub trait MountDriver: DeviceDriver {
         }
     }
 
-    /// Sends a guide pulse and returns when it is over.
+    /// Sends a guide pulse. A driver may return once the mount has taken
+    /// the pulse or once it is over: the caller waits for its end, reading
+    /// [`MountDriver::is_pulse_guiding`].
     async fn pulse_guide(
         &mut self,
         direction: GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DriverError>;
+
+    /// Whether a guide pulse is still running. `NotSupported` on a protocol
+    /// that cannot say: its pulse is over when its length has passed.
+    async fn is_pulse_guiding(&self) -> Result<bool, DriverError> {
+        Err(DriverError::NotSupported)
+    }
 
     /// Stops a goto.
     async fn abort_slew(&mut self) -> Result<(), DriverError>;

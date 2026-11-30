@@ -13,8 +13,8 @@ use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_
 use crate::device_manager::rig::Exclusive;
 use crate::dispatch::error::DeviceOpError;
 use async_trait::async_trait;
+use skotiq_device::ascom::telescope;
 use skotiq_device::ascom::telescope::StatusCapabilities;
-use skotiq_device::ascom::telescope::{self, wait_for_pulse_end};
 use skotiq_device::{
     DeviceDriver, DriverError, FailureKind, GuideDirection, MountClock, MountDescription,
     MountDriver, MountReadings, MountSiteAbilities, MountSiteInfo, PierSide, TrackingRate, Vendor,
@@ -179,25 +179,21 @@ impl MountDriver for ComMountDriver {
         self.0.mount.read().await.is_parked().await
     }
 
-    /// The pulse is sent as a command; the wait for its end reads
-    /// `IsPulseGuiding` as reads, so a status read is not held up by it.
     async fn pulse_guide(
         &mut self,
         direction: GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DriverError> {
-        let started = Instant::now();
         self.0
             .mount
             .write()
             .await
             .pulse_guide(direction, duration_ms)
-            .await?;
-        let mount = &self.0.mount;
-        wait_for_pulse_end(started, duration_ms, || async move {
-            mount.read().await.is_pulse_guiding().await
-        })
-        .await
+            .await
+    }
+
+    async fn is_pulse_guiding(&self) -> Result<bool, DriverError> {
+        self.0.mount.read().await.is_pulse_guiding().await
     }
 
     async fn abort_slew(&mut self) -> Result<(), DriverError> {

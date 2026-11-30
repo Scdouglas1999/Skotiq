@@ -6,53 +6,6 @@ use crate::{
     TrackingRate,
 };
 use async_trait::async_trait;
-use std::time::Duration;
-use tokio::time::Instant;
-
-/// How long past its nominal end a guide pulse may still read as running
-/// before the wait for it gives up.
-const PULSE_END_GRACE: Duration = Duration::from_secs(2);
-const PULSE_END_POLL: Duration = Duration::from_millis(50);
-
-/// Waits until a guide pulse the driver accepted at `started` is over.
-///
-/// An ITelescopeV4 driver returns from `PulseGuide` at once and reports the
-/// pulse through `IsPulseGuiding`; older drivers often return when the pulse
-/// ends. Either way the caller gets control back once the mount has stopped
-/// correcting, so the next pulse or guide frame does not overlap this one
-/// (NINA's direct guider waits the same way). A driver that cannot report
-/// `IsPulseGuiding` is taken to be done when the pulse's length has passed.
-///
-/// A pulse still reported after the grace period is a
-/// [`DriverError::Timeout`] whose text is the whole sentence.
-pub async fn wait_for_pulse_end<F, Fut, E>(
-    started: Instant,
-    duration_ms: u32,
-    mut is_pulse_guiding: F,
-) -> Result<(), DriverError>
-where
-    F: FnMut() -> Fut,
-    Fut: std::future::Future<Output = Result<bool, E>>,
-{
-    let nominal_end = started + Duration::from_millis(u64::from(duration_ms));
-    tokio::time::sleep_until(nominal_end).await;
-    let deadline = nominal_end + PULSE_END_GRACE;
-    loop {
-        match is_pulse_guiding().await {
-            Ok(false) => return Ok(()),
-            Ok(true) if Instant::now() >= deadline => {
-                return Err(DriverError::Timeout(format!(
-                    "the mount still reports a guide pulse {:.1} s after a {} ms pulse \
-                     should have ended",
-                    PULSE_END_GRACE.as_secs_f64(),
-                    duration_ms
-                )))
-            }
-            Ok(true) => tokio::time::sleep(PULSE_END_POLL).await,
-            Err(_) => return Ok(()),
-        }
-    }
-}
 
 /// The `ITelescope` members a status read uses, in the transport's own calls.
 #[async_trait]

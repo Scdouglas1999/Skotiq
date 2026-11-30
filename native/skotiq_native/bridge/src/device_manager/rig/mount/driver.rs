@@ -3,8 +3,8 @@
 //!
 //! Which requests an operation makes of the mount is the driver's; this file
 //! adds what is the same for every driver: the time a goto may take to be
-//! accepted, the sentences an operator reads, and the status and capability
-//! shapes the application uses.
+//! accepted, the wait for a guide pulse to end, the sentences an operator
+//! reads, and the status and capability shapes the application uses.
 
 use super::Mount;
 use crate::device::{
@@ -23,7 +23,9 @@ use crate::timeout_ops::{with_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::{DriverError, MountDriver};
 use std::sync::Arc;
-use tokio::sync::RwLock;
+use std::time::Duration;
+use tokio::sync::{Notify, RwLock};
+use tokio::time::Instant;
 
 type Driver = dyn MountDriver + Send + Sync;
 
@@ -73,6 +75,8 @@ pub(crate) struct DriverMount {
     device_id: String,
     driver: Slot<Driver>,
     protocol: &'static Protocol,
+    /// Ends the wait for a running guide pulse when the mount is stopped.
+    pulse_stopped: Notify,
 }
 
 impl DriverMount {
@@ -83,6 +87,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::held(driver),
             protocol: &VENDOR,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -91,6 +96,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::per_call(move || Box::new(mount.clone()) as Box<Driver>),
             protocol: &ALPACA,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -106,6 +112,7 @@ impl DriverMount {
                 Box::new(skotiq_indi::IndiMount::new(client.clone(), &device_name)) as Box<Driver>
             }),
             protocol: &INDI,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -121,6 +128,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::per_call(move || Box::new(mount.clone()) as Box<Driver>),
             protocol: &ASCOM,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -233,6 +241,7 @@ impl Mount for DriverMount {
     }
 
     async fn abort(&self) -> Result<(), DeviceOpError> {
+        self.pulse_stopped.notify_waiters();
         let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
         mount.abort_slew().await.map_err(DeviceOpError::from)
     }
@@ -401,11 +410,27 @@ impl Mount for DriverMount {
         dir: skotiq_device::GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DeviceOpError> {
-        let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
-        mount
-            .pulse_guide(dir, duration_ms)
-            .await
-            .map_err(|e| super::pulse_error(&self.device_id, e))
+        let stopped = self.pulse_stopped.notified();
+        let sent = {
+            let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
+            let sent = Instant::now();
+            mount
+                .pulse_guide(dir, duration_ms)
+                .await
+                .map_err(|e| super::pulse_error(&self.device_id, e))?;
+            sent
+        };
+        let ends = pulse_nominal_end(sent, Instant::now(), duration_ms);
+        let wait = wait_for_pulse_end(ends, duration_ms, || async {
+            match self.driver.read().await {
+                Some(mount) => mount.is_pulse_guiding().await,
+                None => Err(DriverError::NotConnected),
+            }
+        });
+        tokio::select! {
+            ended = wait => ended.map_err(|e| super::pulse_error(&self.device_id, e)),
+            () = stopped => Ok(()),
+        }
     }
 
     async fn set_tracking_rate(&self, rate: i32) -> Result<(), DeviceOpError> {
@@ -502,6 +527,63 @@ impl Mount for DriverMount {
     async fn release(&self) {
         if let Slot::Held(_) = self.driver {
             drop(self.driver.take().await);
+        }
+    }
+}
+
+/// How long past its nominal end a guide pulse may still read as running
+/// before the wait for it gives up.
+const PULSE_END_GRACE: Duration = Duration::from_secs(2);
+const PULSE_END_POLL: Duration = Duration::from_millis(50);
+
+/// When a pulse sent at `sent` and taken by the driver at `taken` ends by
+/// its length. A driver that took as long as the pulse waited it out itself;
+/// one that returned sooner may have started it as late as `taken`.
+fn pulse_nominal_end(sent: Instant, taken: Instant, duration_ms: u32) -> Instant {
+    let duration = Duration::from_millis(u64::from(duration_ms));
+    if taken.duration_since(sent) >= duration {
+        taken
+    } else {
+        taken + duration
+    }
+}
+
+/// Waits until a guide pulse whose length ends at `nominal_end` is over.
+///
+/// An ITelescopeV4 driver returns from `PulseGuide` at once and reports the
+/// pulse through `IsPulseGuiding`; older drivers often return when the pulse
+/// ends. Either way the caller gets control back once the mount has stopped
+/// correcting, so the next pulse or guide frame does not overlap this one
+/// (NINA's direct guider waits the same way). A mount that cannot report
+/// whether it is guiding is taken to be done when the pulse's length has
+/// passed.
+///
+/// A pulse still reported after the grace period is a
+/// [`DriverError::Timeout`] whose text is the whole sentence.
+async fn wait_for_pulse_end<F, Fut>(
+    nominal_end: Instant,
+    duration_ms: u32,
+    mut is_pulse_guiding: F,
+) -> Result<(), DriverError>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<bool, DriverError>>,
+{
+    tokio::time::sleep_until(nominal_end).await;
+    let deadline = nominal_end + PULSE_END_GRACE;
+    loop {
+        match is_pulse_guiding().await {
+            Ok(false) => return Ok(()),
+            Ok(true) if Instant::now() >= deadline => {
+                return Err(DriverError::Timeout(format!(
+                    "the mount still reports a guide pulse {:.1} s after a {} ms pulse \
+                     should have ended",
+                    PULSE_END_GRACE.as_secs_f64(),
+                    duration_ms
+                )))
+            }
+            Ok(true) => tokio::time::sleep(PULSE_END_POLL).await,
+            Err(_) => return Ok(()),
         }
     }
 }

@@ -82,6 +82,9 @@ class _RecordingMountCommands extends MountCommandService {
   final List<({String direction, int durationMs})> pulseCalls = [];
   int abortCalls = 0;
 
+  /// A pulse returns when it is over, as the host's guide pulse does.
+  bool pulsesLastTheirLength = false;
+
   @override
   Future<CommandActionResult> abortSlew({bool showFeedback = true}) async {
     abortCalls++;
@@ -94,6 +97,9 @@ class _RecordingMountCommands extends MountCommandService {
     int durationMs = 500,
   }) async {
     pulseCalls.add((direction: direction, durationMs: durationMs));
+    if (pulsesLastTheirLength) {
+      await Future<void>.delayed(Duration(milliseconds: durationMs));
+    }
     return CommandActionResult.ok;
   }
 }
@@ -336,6 +342,30 @@ void main() {
     final afterRelease = backend.pulseCalls.length;
     await tester.pump(const Duration(milliseconds: 1200));
     expect(backend.pulseCalls.length, afterRelease);
+  });
+
+  testWidgets('held guide pulses follow each other without a gap',
+      (tester) async {
+    final backend = await _pump(
+      tester,
+      const MountCapabilities(
+        canPulseGuide: true,
+        minPulseGuideMs: 1.0,
+        maxPulseGuideMs: 8000.0,
+      ),
+    );
+    backend.commands.pulsesLastTheirLength = true;
+
+    final gesture = await tester.startGesture(tester.getCenter(_eastButton));
+    for (var i = 0; i < 41; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 1200));
+
+    // Two seconds held: four 500 ms pulses back to back, not one every
+    // second.
+    expect(backend.pulseCalls.length, greaterThanOrEqualTo(4));
   });
 
   testWidgets('a screen-reader tap jogs and then stops on its own',
