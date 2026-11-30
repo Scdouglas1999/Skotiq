@@ -1,4 +1,4 @@
-use super::UnifiedDeviceOps;
+use super::{at, UnifiedDeviceOps};
 use crate::device_manager::get_device_manager;
 use async_trait::async_trait;
 use skotiq_sequencer::{ConnectionOps, DeviceError, DeviceKind, DeviceResult};
@@ -7,22 +7,17 @@ use skotiq_sequencer::{ConnectionOps, DeviceError, DeviceKind, DeviceResult};
 impl ConnectionOps for UnifiedDeviceOps {
     // Connection / recovery
     //
-    // These two overrides are what make device-disconnect recovery actually
-    // work on the live path. Without them the trait defaults
-    // return `Err("not supported")`, so the
-    // `DeviceDisconnected` recovery loop fails instantly on every driver and a
-    // USB/comms blip aborts the night. They delegate straight to the
-    // `DeviceManager` primitives, at the id the device is at now
-    // (`DeviceManager::current_id`).
+    // The run's device-loss recovery: each goes to the `DeviceManager`
+    // primitive, at the id the device is at now ([`at`]).
 
     async fn device_answers(&self, device_id: &str) -> DeviceResult<bool> {
         let mgr = get_device_manager();
-        Ok(mgr.answers_now(&mgr.current_id(device_id)).await)
+        Ok(mgr.answers_now(&at(device_id)).await)
     }
 
     async fn connect_device(&self, device_id: &str) -> DeviceResult<()> {
         let mgr = get_device_manager();
-        mgr.connect_device_automatically(&mgr.current_id(device_id))
+        mgr.connect_device_automatically(&at(device_id))
             .await
             .map_err(|e| DeviceError::Failed(e.to_string()))
     }
@@ -34,7 +29,7 @@ impl ConnectionOps for UnifiedDeviceOps {
     ) -> DeviceResult<bool> {
         let mgr = get_device_manager();
         mgr.reopen_after(
-            &mgr.current_id(camera_id),
+            &at(camera_id),
             &crate::device_manager::failure::DeviceFailure::from(error),
         )
         .await

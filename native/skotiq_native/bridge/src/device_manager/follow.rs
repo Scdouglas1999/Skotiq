@@ -228,7 +228,7 @@ impl DeviceManager {
 
     /// The device that left `from`, identified as `identity`, is connected
     /// at `to`. An id that led to `from` leads to `to` now.
-    fn record_move(&self, from: &str, to: &str, identity: DeviceIdentity) {
+    pub(crate) fn record_move(&self, from: &str, to: &str, identity: DeviceIdentity) {
         let mut moved = self.moved.lock().unwrap_or_else(|p| p.into_inner());
         for earlier in moved.values_mut().filter(|earlier| earlier.to == from) {
             earlier.to = to.to_string();

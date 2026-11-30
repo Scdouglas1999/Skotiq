@@ -65,6 +65,8 @@ mod guider;
 mod mount;
 #[cfg(test)]
 mod moved_camera_tests;
+#[cfg(test)]
+mod moved_device_tests;
 mod operator;
 mod plate_solve;
 pub(crate) mod pointing;
@@ -81,6 +83,14 @@ mod site;
 mod solve_diagnostics;
 #[cfg(test)]
 mod tests;
+
+/// Where the run's device `device_id` is now. A run keeps the ids it started
+/// with; a camera, focuser or filter wheel the device manager followed to
+/// another id ([`crate::device_manager::DeviceManager::current_id`]) is
+/// reached there.
+pub(crate) fn at(device_id: &str) -> String {
+    get_device_manager().current_id(device_id)
+}
 
 /// Unified device operations implementation
 ///
