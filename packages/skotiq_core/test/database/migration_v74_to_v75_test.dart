@@ -92,14 +92,14 @@ void _insert(
   );
 }
 
-/// The joined targets the service built from schema-74 rows: every joined
-/// row of [hub] at a negative tile id, in index order, first one of a target
-/// kept; a missing name or position read as a placeholder name and 0.
+/// The joined targets the service built from schema-74 rows, by the query the
+/// old DAO ran: every joined row of [hub] at a negative tile id, in the order
+/// SQLite returned them, first one of a target kept; a missing name or
+/// position read as a placeholder name and 0.
 List<(int, String, double, double)> _readBefore75(raw.Database db, String hub) {
   final out = <int, (int, String, double, double)>{};
   for (final row in db.select(
-    'SELECT * FROM constellation_contributions WHERE hub_key = ? '
-    'ORDER BY tile_id, healpix_order',
+    'SELECT * FROM constellation_contributions WHERE hub_key = ?',
     [hub],
   )) {
     if (row['joined'] != 1) continue;

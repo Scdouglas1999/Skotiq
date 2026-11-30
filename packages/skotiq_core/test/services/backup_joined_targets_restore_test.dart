@@ -21,6 +21,89 @@ const _columns = [
 
 const _hub = 'https://hub.example.org';
 
+const _rows = [
+  [
+    1,
+    _hub,
+    4242,
+    9,
+    1794990000,
+    '2026-11-20T03:00:00.000',
+    'receipt-1',
+    12,
+    1440.0,
+    99,
+    11880.0,
+    1794995000,
+    null,
+    0,
+    null,
+    null,
+    null,
+    1795000000,
+  ],
+  [
+    2,
+    _hub,
+    -8,
+    9,
+    null,
+    null,
+    null,
+    0,
+    0.0,
+    null,
+    null,
+    null,
+    null,
+    1,
+    'Orion',
+    83.6,
+    -5.4,
+    1795000100,
+  ],
+  [
+    3,
+    _hub,
+    -13,
+    9,
+    null,
+    null,
+    null,
+    0,
+    0.0,
+    null,
+    null,
+    null,
+    null,
+    0,
+    'Left',
+    1.0,
+    2.0,
+    1795000200,
+  ],
+  [
+    4,
+    _hub,
+    -1,
+    9,
+    null,
+    null,
+    null,
+    0,
+    0.0,
+    null,
+    null,
+    null,
+    null,
+    true,
+    null,
+    null,
+    null,
+    1795000300,
+  ],
+];
+
 void main() {
   late Directory dir;
 
@@ -38,91 +121,7 @@ void main() {
         'createdAt': '2026-11-29T12:00:00.000Z',
         'settings': <String, String>{},
         'tables': {
-          'constellation_contributions': {
-            'columns': _columns,
-            'rows': [
-              [
-                1,
-                _hub,
-                4242,
-                9,
-                1794990000,
-                '2026-11-20T03:00:00.000',
-                'receipt-1',
-                12,
-                1440.0,
-                99,
-                11880.0,
-                1794995000,
-                null,
-                0,
-                null,
-                null,
-                null,
-                1795000000,
-              ],
-              [
-                2,
-                _hub,
-                -8,
-                9,
-                null,
-                null,
-                null,
-                0,
-                0.0,
-                null,
-                null,
-                null,
-                null,
-                1,
-                'Orion',
-                83.6,
-                -5.4,
-                1795000100,
-              ],
-              [
-                3,
-                _hub,
-                -13,
-                9,
-                null,
-                null,
-                null,
-                0,
-                0.0,
-                null,
-                null,
-                null,
-                null,
-                0,
-                'Left',
-                1.0,
-                2.0,
-                1795000200,
-              ],
-              [
-                4,
-                _hub,
-                -1,
-                9,
-                null,
-                null,
-                null,
-                0,
-                0.0,
-                null,
-                null,
-                null,
-                null,
-                true,
-                null,
-                null,
-                null,
-                1795000300,
-              ],
-            ],
-          },
+          'constellation_contributions': {'columns': _columns, 'rows': _rows},
         },
       }),
     );
@@ -160,6 +159,59 @@ void main() {
       await schema74Backup(),
       testLogger(dir),
     );
+    addTearDown(db.close);
+    await expectMoved(db);
+  });
+
+  test('a backup file a schema-74 build wrote, line by line', () async {
+    final source = SkotiqDatabase.forTesting(
+      NativeDatabase(File('${dir.path}/source.db')),
+    );
+    await source.constellationContributionsDao.upsertContribution(
+      _hub,
+      4242,
+      contributionId: 'receipt-1',
+    );
+    final written = '${dir.path}/written.skbackup';
+    final made = await BackupService(
+      database: source,
+      logger: testLogger(dir),
+      backupDirectoryProvider: () async => dir,
+    ).createBackup(customPath: written);
+    expect(made.success, isTrue, reason: made.errorMessage);
+    await source.close();
+
+    final out = <String>[];
+    var replacing = false;
+    for (final line in File(written).readAsLinesSync()) {
+      if (line.startsWith('"constellation_contributions":{"columns":')) {
+        replacing = true;
+        out.add(
+          '"constellation_contributions":{"columns":${jsonEncode(_columns)},'
+          '"rows":[',
+        );
+        out.add(_rows.map(jsonEncode).join(',\n'));
+        continue;
+      }
+      if (replacing) {
+        if (!line.startsWith(']')) continue;
+        replacing = false;
+      }
+      out.add(
+        out.isEmpty
+            ? line.replaceFirst(
+                RegExp(r'"schemaVersion":\d+'),
+                '"schemaVersion":74',
+              )
+            : line,
+      );
+    }
+    final old = File('${dir.path}/v74-lines.skbackup')
+      ..writeAsStringSync(out.join('\n'));
+    expect(old.readAsStringSync(), contains('"layout":"lines"'));
+    expect(old.readAsStringSync(), contains('"schemaVersion":74'));
+
+    final db = await replacedDatabase(dir, old.path, testLogger(dir));
     addTearDown(db.close);
     await expectMoved(db);
   });
