@@ -274,6 +274,9 @@ pub(crate) fn parse_onstep_pier_side_suffix(bytes: &[u8]) -> PierSide {
     }
 }
 
+/// The LX200 dialect a mount speaks. Each answers the driver's questions
+/// about its firmware: which command does a thing, whether the firmware
+/// answers it, and where a state can be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lx200MountType {
     /// Standard Meade LX200 protocol
@@ -289,7 +292,61 @@ pub enum Lx200MountType {
     Generic,
 }
 
+/// A command and whether the firmware answers it with `1`/`0`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Command {
+    pub command: &'static str,
+    pub answers: bool,
+}
+
+/// Where a dialect's park state is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ParkReading {
+    /// The status flags this query answers (`:GU#`).
+    StatusFlags(&'static str),
+    /// Meade `:GW#`, which tells tracking only: a mount that tracks is not
+    /// parked, one that does not is parked if this driver parked it.
+    MeadeTracking,
+    /// Nothing on the wire: the driver's own record of its park sends.
+    Remembered,
+}
+
+/// Where a dialect's side of pier is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PierSideReading {
+    /// The status flags this query answers (`:GU#`); unknown when the
+    /// mount does not answer.
+    StatusFlags(&'static str),
+    /// A query answering `East` or `West`.
+    Query(&'static str),
+    /// No command for it.
+    NotCarried,
+}
+
 impl Lx200MountType {
+    /// The family token of the dialect in device ids and in the park-state
+    /// file's keys. Both are saved, so these never change.
+    pub(crate) fn token(&self) -> &'static str {
+        match self {
+            Lx200MountType::Meade => "meade",
+            Lx200MountType::OnStep => "onstep",
+            Lx200MountType::Losmandy => "losmandy",
+            Lx200MountType::TenMicron => "10micron",
+            Lx200MountType::Generic => "lx200",
+        }
+    }
+
+    /// The name a mount goes by until it answers its product name.
+    pub(crate) fn default_name(&self) -> &'static str {
+        match self {
+            Lx200MountType::Meade => "Meade LX200",
+            Lx200MountType::OnStep => "OnStep Mount",
+            Lx200MountType::Losmandy => "Losmandy Gemini",
+            Lx200MountType::TenMicron => "10Micron",
+            Lx200MountType::Generic => "LX200",
+        }
+    }
+
     pub fn vendor(&self) -> Vendor {
         match self {
             Lx200MountType::Meade => Vendor::Meade,
@@ -300,44 +357,146 @@ impl Lx200MountType {
         }
     }
 
-    /// Check if this mount type uses OnStep command extensions
-    pub fn is_onstep(&self) -> bool {
+    fn is_onstep(&self) -> bool {
         matches!(self, Lx200MountType::OnStep)
     }
 
-    /// The command that ends a park, sent without waiting for a reply.
-    pub(crate) fn unpark_command(&self) -> &'static str {
-        match self {
+    /// The `:GU#` status query, on firmware that has it (OnStep). Its flags
+    /// carry tracking, slewing, park, home, pier side and tracking rate.
+    pub(crate) fn status_query(&self) -> Option<&'static str> {
+        self.is_onstep().then_some(commands::ONSTEP_GET_STATUS)
+    }
+
+    /// OnStep answers `:hP#` with 1 or 0; the others answer nothing.
+    pub(crate) fn park_command(&self) -> Command {
+        Command {
+            command: commands::PARK,
+            answers: self.is_onstep(),
+        }
+    }
+
+    /// The command that ends a park. OnStep answers `:hR#` with 1, or 0 when
+    /// it cannot unpark (OnStepX Park.command.cpp).
+    pub(crate) fn unpark_command(&self) -> Command {
+        let command = match self {
             Lx200MountType::OnStep => commands::ONSTEP_UNPARK,
             Lx200MountType::Losmandy => commands::GEMINI_WAKE_UP,
             Lx200MountType::Meade | Lx200MountType::TenMicron | Lx200MountType::Generic => {
                 commands::UNPARK
             }
+        };
+        Command {
+            command,
+            answers: self.is_onstep(),
+        }
+    }
+
+    pub(crate) fn park_reading(&self) -> ParkReading {
+        match self {
+            Lx200MountType::OnStep => ParkReading::StatusFlags(commands::ONSTEP_GET_STATUS),
+            Lx200MountType::Meade => ParkReading::MeadeTracking,
+            Lx200MountType::Losmandy | Lx200MountType::TenMicron | Lx200MountType::Generic => {
+                ParkReading::Remembered
+            }
+        }
+    }
+
+    pub(crate) fn pier_side_reading(&self) -> PierSideReading {
+        match self {
+            Lx200MountType::OnStep => PierSideReading::StatusFlags(commands::ONSTEP_GET_STATUS),
+            Lx200MountType::TenMicron => PierSideReading::Query(commands::TENMICRON_PIER_SIDE),
+            Lx200MountType::Meade | Lx200MountType::Losmandy | Lx200MountType::Generic => {
+                PierSideReading::NotCarried
+            }
+        }
+    }
+
+    /// The prefix of a timed guide pulse (`:Mgdnnnn#`, OnStep), or `None`
+    /// when a pulse is a move started and stopped by the driver.
+    pub(crate) fn timed_pulse_prefix(&self) -> Option<&'static str> {
+        self.is_onstep()
+            .then_some(commands::ONSTEP_PULSE_GUIDE_PREFIX)
+    }
+
+    /// `:hC#`, the drive to home, is an OnStep extension. Classic Meade and
+    /// Losmandy firmware have no home command; sending one blind would be
+    /// ignored or read as something else.
+    pub(crate) fn home_command(&self) -> Option<Command> {
+        self.is_onstep().then_some(Command {
+            command: commands::ONSTEP_GO_HOME,
+            answers: false,
+        })
+    }
+
+    /// `:hQ#`, store the park position, is an OnStep extension.
+    pub(crate) fn set_park_command(&self) -> Option<Command> {
+        self.is_onstep().then_some(Command {
+            command: commands::ONSTEP_SET_PARK,
+            answers: true,
+        })
+    }
+
+    /// The command that selects `rate`. The dialects share the sidereal,
+    /// lunar and solar commands; King is OnStep's only, and no custom rate
+    /// is set.
+    pub(crate) fn tracking_rate_command(&self, rate: TrackingRate) -> Option<&'static str> {
+        match rate {
+            TrackingRate::Sidereal => Some(commands::SET_TRACK_SIDEREAL),
+            TrackingRate::Lunar => Some(commands::SET_TRACK_LUNAR),
+            TrackingRate::Solar => Some(commands::SET_TRACK_SOLAR),
+            TrackingRate::King if self.is_onstep() => Some(commands::ONSTEP_SET_RATE_KING),
+            TrackingRate::King | TrackingRate::Custom => None,
+        }
+    }
+
+    /// The site as this firmware takes it: `(latitude, longitude)` after
+    /// `:St`/`:Sg`. Seconds only where the firmware is known to take them
+    /// (OnStep, the NYX-101). The Meade command set is `sDD*MM` and an
+    /// unsigned `DDD*MM`; 10Micron documents `:SgsDDD*MM#` with east negative
+    /// (protocol 2.14.11), so it gets the sign rather than 0-360.
+    pub(crate) fn site_text(&self, site: &MountSiteInfo) -> (String, String) {
+        let signed = |with_seconds| {
+            (
+                format_dms(site.latitude_deg, 2, with_seconds),
+                format_dms(
+                    east_positive_to_lx200_longitude(site.longitude_deg),
+                    3,
+                    with_seconds,
+                ),
+            )
+        };
+        match self {
+            Lx200MountType::OnStep => signed(true),
+            Lx200MountType::TenMicron => signed(false),
+            Lx200MountType::Meade | Lx200MountType::Losmandy | Lx200MountType::Generic => (
+                format_dms(site.latitude_deg, 2, false),
+                format_meade_longitude(site.longitude_deg),
+            ),
         }
     }
 
     /// How this firmware turns sidereal tracking on or off, or `None` when it
     /// has no command for it. Classic Meade, Gemini (in LX200 mode) and
     /// generic firmware cannot stop tracking from the LX200 command set.
-    pub(crate) fn tracking_command(&self, enabled: bool) -> Option<TrackingCommand> {
+    pub(crate) fn tracking_command(&self, enabled: bool) -> Option<Command> {
         match (self, enabled) {
-            (Lx200MountType::OnStep, true) => Some(TrackingCommand {
+            (Lx200MountType::OnStep, true) => Some(Command {
                 command: commands::ONSTEP_TRACK_ENABLE,
                 answers: true,
             }),
-            (Lx200MountType::OnStep, false) => Some(TrackingCommand {
+            (Lx200MountType::OnStep, false) => Some(Command {
                 command: commands::ONSTEP_TRACK_DISABLE,
                 answers: true,
             }),
-            (Lx200MountType::TenMicron, true) => Some(TrackingCommand {
+            (Lx200MountType::TenMicron, true) => Some(Command {
                 command: commands::TENMICRON_TRACK_ON,
                 answers: false,
             }),
-            (Lx200MountType::TenMicron, false) => Some(TrackingCommand {
+            (Lx200MountType::TenMicron, false) => Some(Command {
                 command: commands::TENMICRON_TRACK_OFF,
                 answers: false,
             }),
-            (_, true) => Some(TrackingCommand {
+            (_, true) => Some(Command {
                 command: commands::SET_TRACK_SIDEREAL,
                 answers: false,
             }),
@@ -381,13 +540,6 @@ impl Lx200MountType {
         }
         .to_string()
     }
-}
-
-/// A tracking on/off command and whether the firmware answers it with `1`/`0`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct TrackingCommand {
-    pub command: &'static str,
-    pub answers: bool,
 }
 
 /// Which coordinate format the mount is set to. Meade firmware takes goto
@@ -889,7 +1041,7 @@ pub(crate) fn format_utc_offset(hours_east_of_utc: f64, mount_type: &Lx200MountT
     let wire_minutes = (wire.abs() * 60.0).round() as i64;
     if wire_minutes % 60 == 0 {
         format!("{}{:02}", sign, wire_minutes / 60)
-    } else if mount_type.is_onstep() {
+    } else if *mount_type == Lx200MountType::OnStep {
         format!("{}{:02}:{:02}", sign, wire_minutes / 60, wire_minutes % 60)
     } else {
         format!("{}{:04.1}", sign, wire.abs())

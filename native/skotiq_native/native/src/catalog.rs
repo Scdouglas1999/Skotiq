@@ -358,13 +358,7 @@ fn open_lx200(request: &OpenRequest, flavor: Lx200MountType) -> Result<NativeHan
 }
 
 fn lx200_family(flavor: &Lx200MountType) -> &'static Family {
-    let token = match flavor {
-        Lx200MountType::Meade => "meade",
-        Lx200MountType::OnStep => "onstep",
-        Lx200MountType::Losmandy => "losmandy",
-        Lx200MountType::TenMicron => "10micron",
-        Lx200MountType::Generic => "lx200",
-    };
+    let token = flavor.token();
     FAMILIES
         .iter()
         .find(|f| f.kind == DeviceKind::Mount && f.base == token)
