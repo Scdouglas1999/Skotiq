@@ -91,8 +91,8 @@ class FrameHeader {
   double? get sensorTempC => firstNumber(const ['CCD-TEMP', 'CCD_TEMP']);
 
   /// The temperature a library files the frame under: the sensor reading,
-  /// else the set-point (`SET-TEMP` only).
-  double? get libraryTempC => sensorTempC ?? number('SET-TEMP');
+  /// else the set-point.
+  double? get libraryTempC => sensorTempC ?? setPointC;
 
   /// Width and height in pixels; null when the header states no positive size.
   ({int width, int height})? get imageSize {
