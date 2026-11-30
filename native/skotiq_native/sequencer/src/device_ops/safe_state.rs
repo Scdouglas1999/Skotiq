@@ -1,6 +1,7 @@
 //! Parking the mount and closing the cover and dome when a run abandons the rig.
 
 use super::*;
+use std::time::Duration;
 
 /// Result of a park-with-retry attempt.
 ///
@@ -17,102 +18,119 @@ pub struct ParkRetryResult {
     pub last_error: Option<String>,
 }
 
-/// Try to park the mount, retrying with a fixed delay between attempts.
+/// How a park is made.
+pub struct ParkAttempts {
+    /// Stop the axes before each attempt. Some mounts refuse a park while
+    /// slewing; drivers that do not implement abort, or reject it when idle,
+    /// still get their park attempt.
+    pub stop_axes_first: bool,
+    /// Attempts after the first.
+    pub retries: u32,
+    /// Wait after a refused park before the next attempt.
+    pub retry_delay: Duration,
+    /// The site's longitude, for moving a mount off an axis limit.
+    pub site_longitude: Option<f64>,
+}
+
+/// The wait for a mount to report parked after it accepted the park.
+pub struct ParkConfirm<'a> {
+    pub timeout: Duration,
+    pub poll: Duration,
+    /// Checked before every read; a Stop ends the wait.
+    pub stopped: &'a (dyn Fn() -> bool + Send + Sync),
+}
+
+/// A park every attempt of which the mount refused.
+#[derive(Debug)]
+pub struct ParkRefused {
+    pub attempts: u32,
+    /// The last refusal.
+    pub error: DeviceError,
+}
+
+/// How a confirmed park ended.
+#[derive(Debug)]
+pub enum ParkEnd {
+    Parked,
+    Refused(ParkRefused),
+    /// The mount accepted the park and did not report parked in time.
+    NotConfirmed {
+        timeout: Duration,
+    },
+    Stopped,
+}
+
+/// Send the park under `policy` until the mount accepts it. Returns the
+/// attempts it took.
 ///
-/// The single source of truth for park retries, shared by the executor's
-/// `RecoveryAction::ParkAndAbort` and `Recovery::ParkAndAbort` in `node.rs`,
-/// so both report a park failure specifically in their failure events.
-///
-/// `max_retries` counts attempts AFTER the initial call — `0` means try once —
-/// so the total number of park calls is `1 + max_retries`. `retry_delay_secs`
-/// is slept with `tokio::time::sleep` so the caller's runtime cancellation
-/// still works.
-pub async fn try_park_with_retry(
+/// A mount stuck at an axis limit takes the park and stays put, so a mount
+/// that does not respond is moved off the limit and parked again.
+pub async fn issue_park(
     device_ops: &(impl MountOps + SiteOps + OperatorNotifyOps + ?Sized),
     mount_id: &str,
-    max_retries: u32,
-    retry_delay_secs: f64,
-) -> ParkRetryResult {
-    let total_attempts = max_retries.saturating_add(1);
-    let mut last_error: Option<String> = None;
-
+    policy: &ParkAttempts,
+) -> Result<u32, ParkRefused> {
+    let total_attempts = policy.retries.saturating_add(1);
+    let mut last_error = None;
     for attempt in 1..=total_attempts {
-        // Stop the axes before asking for the park. Some mounts refuse a park
-        // while slewing (`meridian_flip_executor` already aborts first for
-        // exactly this reason); this helper is the safety-abort path, so a park
-        // issued mid-slew must not be allowed to fail all of its attempts and
-        // leave the mount unparked. Best-effort: drivers that do not implement
-        // abort, or that reject it when idle, still get their park attempt.
-        if let Err(e) = device_ops.mount_abort_slew(mount_id).await {
-            tracing::debug!(
-                "mount_abort_slew({}) before park attempt {} failed: {} — parking anyway",
-                mount_id,
-                attempt,
-                e
-            );
-        }
-        let start = device_ops.mount_get_coordinates(mount_id).await.ok();
-        match device_ops.mount_park(mount_id).await {
-            Ok(()) => {
-                // A mount stuck at an axis limit takes the park and stays put:
-                // move it off the limit and park again.
-                if !crate::limit_backoff::mount_responds(
-                    device_ops,
-                    mount_id,
-                    start,
-                    tokio::time::Instant::now(),
-                    crate::limit_backoff::RESPONSE_WINDOW,
-                    true,
-                )
-                .await
-                {
-                    let site_longitude = device_ops.get_observer_location().map(|(_, lon)| lon);
-                    let freed =
-                        crate::limit_backoff::back_off_limit(device_ops, mount_id, site_longitude)
-                            .await;
-                    crate::limit_backoff::notify(device_ops, "park", &freed).await;
-                    if freed.is_ok() {
-                        if let Err(e) = device_ops.mount_park(mount_id).await {
-                            last_error = Some(e.to_string());
-                            continue;
-                        }
-                    }
-                }
-                if attempt == 1 {
-                    tracing::info!("mount_park({}) succeeded on initial attempt", mount_id);
-                } else {
-                    tracing::info!(
-                        "mount_park({}) succeeded on attempt {}/{}",
-                        mount_id,
-                        attempt,
-                        total_attempts
-                    );
-                }
-                return ParkRetryResult {
-                    success: true,
-                    attempts_made: attempt,
-                    last_error: None,
-                };
-            }
-            Err(e) => {
-                tracing::error!(
-                    "mount_park({}) FAILED on attempt {}/{}: {}",
+        if policy.stop_axes_first {
+            if let Err(e) = device_ops.mount_abort_slew(mount_id).await {
+                tracing::debug!(
+                    "mount_abort_slew({}) before park attempt {} failed: {} — parking anyway",
                     mount_id,
                     attempt,
-                    total_attempts,
                     e
                 );
-                last_error = Some(e.to_string());
-                if attempt < total_attempts && retry_delay_secs > 0.0 {
-                    tokio::time::sleep(std::time::Duration::from_secs_f64(
-                        retry_delay_secs.max(0.0),
-                    ))
+            }
+        }
+        let start = device_ops.mount_get_coordinates(mount_id).await.ok();
+        if let Err(e) = device_ops.mount_park(mount_id).await {
+            tracing::error!(
+                "mount_park({}) FAILED on attempt {}/{}: {}",
+                mount_id,
+                attempt,
+                total_attempts,
+                e
+            );
+            last_error = Some(e);
+            if attempt < total_attempts && !policy.retry_delay.is_zero() {
+                tokio::time::sleep(policy.retry_delay).await;
+            }
+            continue;
+        }
+        if !crate::limit_backoff::mount_responds(
+            device_ops,
+            mount_id,
+            start,
+            tokio::time::Instant::now(),
+            crate::limit_backoff::RESPONSE_WINDOW,
+            true,
+        )
+        .await
+        {
+            let freed =
+                crate::limit_backoff::back_off_limit(device_ops, mount_id, policy.site_longitude)
                     .await;
+            crate::limit_backoff::notify(device_ops, "park", &freed).await;
+            if freed.is_ok() {
+                if let Err(e) = device_ops.mount_park(mount_id).await {
+                    last_error = Some(e);
+                    continue;
                 }
             }
         }
+        if attempt == 1 {
+            tracing::info!("mount_park({}) succeeded on initial attempt", mount_id);
+        } else {
+            tracing::info!(
+                "mount_park({}) succeeded on attempt {}/{}",
+                mount_id,
+                attempt,
+                total_attempts
+            );
+        }
+        return Ok(attempt);
     }
-
     tracing::error!(
         "mount_park({}) exhausted {} attempt{}; last error: {:?}. \
          Mount may be in an unsafe position!",
@@ -121,10 +139,78 @@ pub async fn try_park_with_retry(
         if total_attempts == 1 { "" } else { "s" },
         last_error
     );
-    ParkRetryResult {
-        success: false,
-        attempts_made: total_attempts,
-        last_error,
+    Err(ParkRefused {
+        attempts: total_attempts,
+        error: last_error
+            .unwrap_or_else(|| DeviceError::Failed("the park was refused".to_string())),
+    })
+}
+
+/// Park the mount under `policy`, then wait for it to report parked.
+///
+/// Most drivers return from park once the command is acknowledged, and a
+/// park slew takes 30-90 s. Parked is the completion signal every driver
+/// reports (INDI parks without its Slewing property).
+pub async fn park_and_confirm(
+    device_ops: &(impl MountOps + SiteOps + OperatorNotifyOps + ?Sized),
+    mount_id: &str,
+    policy: &ParkAttempts,
+    confirm: &ParkConfirm<'_>,
+) -> ParkEnd {
+    if let Err(refused) = issue_park(device_ops, mount_id, policy).await {
+        return ParkEnd::Refused(refused);
+    }
+    let deadline = tokio::time::Instant::now() + confirm.timeout;
+    loop {
+        if (confirm.stopped)() {
+            return ParkEnd::Stopped;
+        }
+        match device_ops.mount_is_parked(mount_id).await {
+            Ok(true) => return ParkEnd::Parked,
+            Ok(false) => {}
+            Err(e) => tracing::warn!("Park: is_parked read failed ({}); retrying", e),
+        }
+        if tokio::time::Instant::now() > deadline {
+            return ParkEnd::NotConfirmed {
+                timeout: confirm.timeout,
+            };
+        }
+        tokio::time::sleep(confirm.poll).await;
+    }
+}
+
+/// Try to park the mount, retrying with a fixed delay between attempts.
+///
+/// The park of the executor's `RecoveryAction::ParkAndAbort`, the recovery
+/// node's `Recovery::ParkAndAbort` and the safe-state sweep. The axes are
+/// stopped before each attempt, and an accepted park counts: the sweep closes
+/// the cover and dome without waiting for parked (owner, 2026-11-29: a dome
+/// is built so the scope cannot hit it).
+///
+/// `max_retries` counts attempts AFTER the initial call — `0` means try once.
+pub async fn try_park_with_retry(
+    device_ops: &(impl MountOps + SiteOps + OperatorNotifyOps + ?Sized),
+    mount_id: &str,
+    max_retries: u32,
+    retry_delay_secs: f64,
+) -> ParkRetryResult {
+    let policy = ParkAttempts {
+        stop_axes_first: true,
+        retries: max_retries,
+        retry_delay: Duration::from_secs_f64(retry_delay_secs.max(0.0)),
+        site_longitude: device_ops.get_observer_location().map(|(_, lon)| lon),
+    };
+    match issue_park(device_ops, mount_id, &policy).await {
+        Ok(attempts) => ParkRetryResult {
+            success: true,
+            attempts_made: attempts,
+            last_error: None,
+        },
+        Err(refused) => ParkRetryResult {
+            success: false,
+            attempts_made: refused.attempts,
+            last_error: Some(refused.error.to_string()),
+        },
     }
 }
 
@@ -205,10 +291,8 @@ pub async fn park_and_close_safe_state(
     // last barrier between the optics and the open sky. Issuing `dome_close` and
     // returning would report the rig "safe" while the shutter sits jammed
     // half-open, so the close is followed by polling the shutter until it
-    // confirms "Closed" (bounded timeout, mirroring
-    // `instructions::wait_for_dome_shutter_state`). Any outcome that is not a
-    // confirmed Closed records a `dome_close_error`, which the give-up path
-    // surfaces to the operator.
+    // confirms "Closed". Any outcome that is not a confirmed Closed records a
+    // `dome_close_error`, which the give-up path surfaces to the operator.
     let dome_close_error = match dome_id {
         Some(id) => match device_ops.dome_close(id).await {
             Err(e) => Some(e.to_string()),
@@ -224,74 +308,94 @@ pub async fn park_and_close_safe_state(
     }
 }
 
-/// Maximum time to wait for the dome shutter to confirm `Closed` during the
-/// unattended safe-state sweep. Mirrors `DOME_SHUTTER_TIMEOUT_SECS` in
-/// `instructions.rs` (observatory shutters are slow: 30–90 s is typical).
-const SAFE_STATE_DOME_CLOSE_TIMEOUT_SECS: f64 = 120.0;
+/// How long a dome shutter may take to reach a commanded state. Observatory
+/// shutters are slow: 30-90 s is typical on ASCOM/Alpaca domes.
+pub(crate) const DOME_SHUTTER_TIMEOUT: Duration = Duration::from_secs(120);
+const DOME_SHUTTER_POLL: Duration = Duration::from_secs(2);
+
+/// How a wait for a dome shutter ended.
+#[derive(Debug)]
+pub(crate) enum ShutterWatch {
+    Reached,
+    Stopped,
+    ReadFailed(DeviceError),
+    /// The shutter reported states but did not reach the target in time: a
+    /// motor or jam fault.
+    Overran,
+    /// The shutter never reported a definite state (an INDI roll-off without
+    /// a `DOME_SHUTTER` switch reads Unknown or Error).
+    NeverReported,
+}
+
+/// Poll the shutter until it reports `target` ("Open" or "Closed"), up to
+/// [`DOME_SHUTTER_TIMEOUT`]. `stopped` is checked before every read;
+/// `on_status` hears each status that is not the target, with the seconds
+/// waited so far.
+pub(crate) async fn watch_shutter(
+    device_ops: &(impl DomeOps + ?Sized),
+    dome_id: &str,
+    target: &str,
+    stopped: &(dyn Fn() -> bool + Send + Sync),
+    on_status: &mut (dyn FnMut(&str, f64) + Send),
+) -> ShutterWatch {
+    let mut elapsed = Duration::ZERO;
+    let mut saw_definite_state = false;
+    loop {
+        if stopped() {
+            return ShutterWatch::Stopped;
+        }
+        match device_ops.dome_get_shutter_status(dome_id).await {
+            Ok(status) if status == target => return ShutterWatch::Reached,
+            Ok(status) => {
+                if matches!(status.as_str(), "Open" | "Closed" | "Opening" | "Closing") {
+                    saw_definite_state = true;
+                }
+                on_status(&status, elapsed.as_secs_f64());
+            }
+            Err(e) => return ShutterWatch::ReadFailed(e),
+        }
+        if elapsed >= DOME_SHUTTER_TIMEOUT {
+            return if saw_definite_state {
+                ShutterWatch::Overran
+            } else {
+                ShutterWatch::NeverReported
+            };
+        }
+        tokio::time::sleep(DOME_SHUTTER_POLL).await;
+        elapsed += DOME_SHUTTER_POLL;
+    }
+}
 
 /// Poll the dome shutter after a `dome_close` until it confirms `Closed`, or
 /// return `Err` describing why the close could NOT be confirmed.
 ///
-/// This mirrors `instructions::wait_for_dome_shutter_state` but is intentionally
-/// STRICTER for the abandon-the-rig sweep: where the per-instruction path
-/// tolerates a roll-off roof that cannot report shutter position (it degrades
-/// loudly and proceeds), this path treats a never-confirmed close as unsafe.
-/// When the rig is being abandoned for the night, "the roof might be open" is
-/// not an acceptable end-state — the operator must be told.
-///
-/// * A read error (driver fault / disconnect) → unsafe (cannot verify).
-/// * A definite state that never reaches `Closed` within the timeout → a real
-///   motor/jam failure → unsafe.
-/// * The dome never reports a definite state (cannot report position) →
-///   unconfirmed → unsafe for this sweep.
+/// Stricter than the Close Dome instruction, which tolerates a roll-off roof
+/// that cannot report its shutter: when the rig is being abandoned for the
+/// night, "the roof might be open" is not an acceptable end-state, so a read
+/// error, a shutter that never reaches Closed, and a shutter that never
+/// reports are all unsafe and the operator is told.
 async fn verify_dome_closed(
     device_ops: &(impl DomeOps + ?Sized),
     dome_id: &str,
 ) -> Result<(), String> {
-    const POLL_SECS: f64 = 2.0;
-    let mut elapsed = 0.0_f64;
-    let mut saw_definite_state = false;
-
-    loop {
-        match device_ops.dome_get_shutter_status(dome_id).await {
-            Ok(status) => {
-                if status == "Closed" {
-                    return Ok(());
-                }
-                if status == "Open"
-                    || status == "Closed"
-                    || status == "Opening"
-                    || status == "Closing"
-                {
-                    saw_definite_state = true;
-                }
-            }
-            Err(e) => {
-                return Err(format!(
-                    "could not read dome '{}' shutter status to confirm Closed: {} — \
-                     scope may be exposed",
-                    dome_id, e
-                ));
-            }
-        }
-
-        if elapsed >= SAFE_STATE_DOME_CLOSE_TIMEOUT_SECS {
-            if saw_definite_state {
-                return Err(format!(
-                    "dome '{}' shutter did not reach Closed within {:.0}s — \
-                     shutter may be jammed; scope may be exposed",
-                    dome_id, SAFE_STATE_DOME_CLOSE_TIMEOUT_SECS
-                ));
-            }
-            return Err(format!(
-                "dome '{}' shutter status never reported a definite state — \
-                 cannot confirm the roof is closed; scope may be exposed",
-                dome_id
-            ));
-        }
-
-        tokio::time::sleep(std::time::Duration::from_secs_f64(POLL_SECS)).await;
-        elapsed += POLL_SECS;
+    match watch_shutter(device_ops, dome_id, "Closed", &|| false, &mut |_, _| {}).await {
+        ShutterWatch::Reached | ShutterWatch::Stopped => Ok(()),
+        ShutterWatch::ReadFailed(e) => Err(format!(
+            "could not read dome '{}' shutter status to confirm Closed: {} — \
+             scope may be exposed",
+            dome_id, e
+        )),
+        ShutterWatch::Overran => Err(format!(
+            "dome '{}' shutter did not reach Closed within {:.0}s — \
+             shutter may be jammed; scope may be exposed",
+            dome_id,
+            DOME_SHUTTER_TIMEOUT.as_secs_f64()
+        )),
+        ShutterWatch::NeverReported => Err(format!(
+            "dome '{}' shutter status never reported a definite state — \
+             cannot confirm the roof is closed; scope may be exposed",
+            dome_id
+        )),
     }
 }
 

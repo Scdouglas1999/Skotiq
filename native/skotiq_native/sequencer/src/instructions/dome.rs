@@ -3,20 +3,12 @@
 
 use super::*;
 
-// Dome instructions
-
-/// Maximum time to wait for a dome shutter to reach a commanded state.
-/// Dome shutters are slow (30–90 s is typical on ASCOM/Alpaca observatory
-/// domes), so this is generous. `DomeConfig` carries no per-node timeout
-/// today (the Dart node only exposes `shutterOnly`), so this is the single
-/// source of truth for the dome-shutter wait.
-pub(crate) const DOME_SHUTTER_TIMEOUT_SECS: f64 = 120.0;
+use crate::device_ops::{watch_shutter, ShutterWatch, DOME_SHUTTER_TIMEOUT};
 
 /// Result of waiting on a dome shutter to reach a commanded state. The `Ok`
 /// arm distinguishes a *confirmed* arrival from a *degraded* one so callers
-/// that need a genuine guarantee (the unattended safe-state sweep) can treat
-/// the unconfirmed case as unsafe while the per-instruction path keeps its
-/// roll-off-roof tolerance.
+/// that need a genuine guarantee can treat the unconfirmed case as unsafe
+/// while the per-instruction path keeps its roll-off-roof tolerance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomeShutterWaitOutcome {
     /// The dome reported it reached the commanded state.
@@ -32,78 +24,48 @@ pub enum DomeShutterWaitOutcome {
 /// "Closed"), or fail closed on timeout / a reported Error.
 ///
 /// A fire-and-forget open/close lets the sequence slew and expose while the
-/// shutter is still moving, or never moved at all, so domes poll for their
-/// target state the way the cover/calibrator nodes do.
+/// shutter is still moving, or never moved at all.
 ///
-/// Some domes (e.g. INDI roll-offs without `DOME_SHUTTER` switches) cannot
-/// report shutter state and the bridge returns Unknown/"Error" for them. When
-/// EVERY poll comes back Unknown/"Error" (the device never reports a real
-/// state), this degrades LOUDLY (warn + event) and returns
-/// [`DomeShutterWaitOutcome::Unconfirmed`] rather than blocking a working
-/// roll-off roof or claiming a clean success. A dome that reports a real state
-/// but never reaches `target` within the timeout is a genuine failure and
-/// fails closed (`Err`).
+/// A dome that never reports a real state degrades LOUDLY (warn + event) and
+/// returns [`DomeShutterWaitOutcome::Unconfirmed`] rather than blocking a
+/// working roll-off roof or claiming a clean success. A dome that reports a
+/// real state but never reaches `target` within the timeout fails closed.
 pub(crate) async fn wait_for_dome_shutter_state(
     ctx: &InstructionContext,
     dome_id: &str,
     target: &str,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
 ) -> Result<DomeShutterWaitOutcome, InstructionResult> {
-    const POLL_SECS: f64 = 2.0;
-    let mut elapsed = 0.0_f64;
-    // Whether the dome ever reported a definite (non-Unknown) state. If it
-    // never does, the device can't report status and we can't enforce a wait.
-    let mut saw_definite_state = false;
-
-    loop {
-        if let Some(result) = ctx.check_cancelled() {
-            return Err(result);
+    let stopped = || ctx.check_cancelled().is_some();
+    let mut on_status = |status: &str, elapsed: f64| {
+        if let Some(cb) = progress_callback {
+            // Held in the 50-95% band while moving.
+            let pct = (50.0 + (elapsed / DOME_SHUTTER_TIMEOUT.as_secs_f64()) * 45.0).min(95.0);
+            cb(pct, format!("Waiting for shutter ({status})"));
         }
-
-        match ctx.run.device_ops.dome_get_shutter_status(dome_id).await {
-            Ok(status) => {
-                if status == target {
-                    return Ok(DomeShutterWaitOutcome::Confirmed);
-                }
-                if status == "Open"
-                    || status == "Closed"
-                    || status == "Opening"
-                    || status == "Closing"
-                {
-                    saw_definite_state = true;
-                }
-
-                if let Some(cb) = progress_callback {
-                    // Hold progress in the 50–95% band while moving.
-                    let pct = (50.0 + (elapsed / DOME_SHUTTER_TIMEOUT_SECS) * 45.0).min(95.0);
-                    cb(pct, format!("Waiting for shutter ({status})"));
-                }
-            }
-            Err(e) => {
-                // A hard read error (driver fault / disconnect) is fatal —
-                // we cannot verify the shutter, which is exactly the unsafe
-                // case for a close.
-                return Err(InstructionResult::failure(format!(
-                    "Failed to read dome shutter status while waiting for {target}: {e}"
-                ))
-                .caused_by(&e));
-            }
-        }
-
-        if elapsed >= DOME_SHUTTER_TIMEOUT_SECS {
-            if saw_definite_state {
-                // The dome reports status but never reached the target — a
-                // real motor/jam failure. Fail closed.
-                return Err(InstructionResult::failure(format!(
-                    "Dome shutter did not reach {target} within {:.0}s",
-                    DOME_SHUTTER_TIMEOUT_SECS
-                )));
-            }
-            // The dome never reported a real state — it cannot report shutter
-            // position. Degrade loudly rather than failing a working dome, but
-            // do NOT claim a clean success: return Unconfirmed so a caller that
-            // needs a genuine guarantee (the unattended safe-state sweep) can
-            // treat the never-confirmed close as unsafe.
+    };
+    match watch_shutter(
+        &*ctx.run.device_ops,
+        dome_id,
+        target,
+        &stopped,
+        &mut on_status,
+    )
+    .await
+    {
+        ShutterWatch::Reached => Ok(DomeShutterWaitOutcome::Confirmed),
+        ShutterWatch::Stopped => Err(InstructionResult::cancelled("Operation cancelled")),
+        // A read error (driver fault, disconnect) cannot verify the shutter,
+        // which is exactly the unsafe case for a close.
+        ShutterWatch::ReadFailed(e) => Err(InstructionResult::failure(format!(
+            "Failed to read dome shutter status while waiting for {target}: {e}"
+        ))
+        .caused_by(&e)),
+        ShutterWatch::Overran => Err(InstructionResult::failure(format!(
+            "Dome shutter did not reach {target} within {:.0}s",
+            DOME_SHUTTER_TIMEOUT.as_secs_f64()
+        ))),
+        ShutterWatch::NeverReported => {
             let msg = format!(
                 "Dome shutter status unavailable; cannot confirm {target} \
                  (proceeding after issuing the command)"
@@ -112,11 +74,8 @@ pub(crate) async fn wait_for_dome_shutter_state(
             if let Some(event_tx) = &ctx.run.event_tx {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::StepProblem { message: msg });
             }
-            return Ok(DomeShutterWaitOutcome::Unconfirmed);
+            Ok(DomeShutterWaitOutcome::Unconfirmed)
         }
-
-        sleep(Duration::from_secs_f64(POLL_SECS)).await;
-        elapsed += POLL_SECS;
     }
 }
 
