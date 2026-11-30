@@ -299,23 +299,11 @@ impl Mount for ComMount {
         );
 
         let capabilities = match mount.get_capabilities().await {
-            Ok(caps) => {
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::CAPABILITIES,
-                    FieldAvailability::Available,
-                );
-                caps
-            }
+            Ok(caps) => caps,
             Err(err) => {
                 warn!(
-                    "Failed to query ASCOM mount capabilities for {}: {}",
+                    "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
                     device_id, err
-                );
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::CAPABILITIES,
-                    FieldAvailability::Error(err.to_string()),
                 );
                 crate::ascom_wrapper::mount::AscomMountCapabilities::default()
             }

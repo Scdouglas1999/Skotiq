@@ -29,10 +29,8 @@
 //!   `unwrap_or_default()` — empty list = driver did not expose the
 //!   optional list, UI shows "no choice" picker.
 //!
-//! These are NOT silent error fallbacks for hard failures: connection
-//! errors are propagated via `Result<_, String>` from the worker channel
-//! at the call-site; the optional-property fallbacks here only run after
-//! the wrapper has already classified the error as "property absent".
+//! These are not fallbacks for hard failures: a failed call reaches its
+//! caller as an error; only the optional properties above take a baseline.
 use crate::ascom_wrapper::com::{CameraCom, Com};
 use crate::ascom_wrapper::sta_device::StaDevice;
 use crate::dispatch::error::DeviceOpError;
@@ -770,10 +768,7 @@ impl AscomCameraWrapper {
         Ok(caps)
     }
 
-    /// Perform a heartbeat check to verify device is still responding
-    ///
-    /// This should be called periodically (e.g., every 30 seconds) to detect
-    /// if the device has become unresponsive. Returns the current health status.
+    /// Whether the driver still answers a `Connected` read.
     pub async fn heartbeat(&self) -> Result<bool, DriverError> {
         self.device
             .run_as("heartbeat", Timeouts::heartbeat(), |w| Ok(w.heartbeat()))
