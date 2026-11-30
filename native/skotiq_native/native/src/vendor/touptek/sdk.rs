@@ -138,18 +138,22 @@ impl TouptekSdk {
         })?;
 
         let name = |suffix: &str| format!("{func_prefix}_{suffix}\0").into_bytes();
-        // SAFETY (for every `entry` below): each type is the vendor header's
-        // signature for that entry point, and `library` moves into the
-        // returned table, so the function pointers live as long as it does.
+        /// # Safety
+        /// `T` is the vendor header's signature for the entry point `name`.
         unsafe fn entry<T: Copy>(
             library: &Library,
             name: &[u8],
             dll_name: &str,
         ) -> Result<T, SdkUnavailable> {
+            // SAFETY: the caller names the entry point's real type; `name`
+            // ends in NUL.
             unsafe { library.get::<T>(name) }
                 .map(|symbol| *symbol)
                 .map_err(|e| SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e)))
         }
+        // SAFETY: each type is the vendor header's signature for that entry
+        // point, and `library` moves into the returned table, so the function
+        // pointers live as long as it does.
         unsafe {
             Ok(Self {
                 enum_v2: entry::<OgmacamEnumV2>(&library, &name("EnumV2"), dll_name)?,

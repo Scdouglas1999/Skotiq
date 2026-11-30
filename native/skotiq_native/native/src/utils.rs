@@ -204,8 +204,8 @@ mod tests {
     #[test]
     fn static_text_reads_through_the_pointer_to_its_nul() {
         let version = c(b" 1.2.3 \0");
-        // SAFETY: `version` is NUL-terminated and outlives the call.
         assert_eq!(
+            // SAFETY: `version` is NUL-terminated and outlives the call.
             unsafe { c_static_text(version.as_ptr()) },
             Some("1.2.3".to_string())
         );
