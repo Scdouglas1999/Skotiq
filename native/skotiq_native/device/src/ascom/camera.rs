@@ -8,7 +8,7 @@
 //! `CameraTester.cs`.
 
 use crate::ascom::sensor_type::{bayer_pattern_from_sensor, is_colour_sensor};
-use crate::{DriverError, FrameType, SensorInfo, SubFrame};
+use crate::{DriverError, FrameType, ImageMetadata, SensorInfo, SubFrame};
 
 /// The `Light` argument of `StartExposure`: false for frames taken with the
 /// shutter closed. A camera without a shutter ignores it, and only a dark
@@ -355,6 +355,81 @@ pub fn recorded_exposure_seconds(
         .unwrap_or(0.0)
 }
 
+/// What a camera reports about the frame it holds, each member as the
+/// transport read it.
+pub struct FrameMembers<E> {
+    pub last_exposure_duration: Result<f64, E>,
+    pub gain: Result<i32, E>,
+    pub offset: Result<i32, E>,
+    pub bin_x: Result<i32, E>,
+    pub bin_y: Result<i32, E>,
+    pub ccd_temperature: Result<f64, E>,
+    pub readout_mode: Result<i32, E>,
+    pub readout_modes: Result<Vec<String>, E>,
+}
+
+/// What the connection asked of the camera, standing in for what the camera
+/// will not report of a frame.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Commanded {
+    /// Seconds the exposure was started with.
+    pub seconds: Option<f64>,
+    /// The binning last given to the camera.
+    pub bin: Option<(i32, i32)>,
+}
+
+impl<E: std::fmt::Display> FrameMembers<E> {
+    /// The frame's metadata. Gain and offset are read back in the camera's
+    /// mode (`controls`); an unreadable setting is recorded as unknown so the
+    /// configured one stands in, never as 0. Binning the camera will not read
+    /// back is the binning last given, else the 1 a camera connects at. A
+    /// frame is never dropped for its metadata. `camera` names the camera in
+    /// the log ("Alpaca camera alpaca:...").
+    pub fn metadata(
+        self,
+        camera: &str,
+        controls: &CameraControls,
+        commanded: Commanded,
+    ) -> ImageMetadata {
+        let setting = |what: &str, read: Result<i32, E>, control: &CameraControl| match read {
+            Ok(wire) => Some(control.from_wire(wire)),
+            Err(e) => {
+                tracing::warn!(
+                    "Failed to read the {what} of the frame from {camera}: {e}. Recording it as \
+                     unknown so the configured {what} is used instead."
+                );
+                None
+            }
+        };
+        let bin = |what: &str, read: Result<i32, E>, commanded: Option<i32>| {
+            read.unwrap_or_else(|e| {
+                tracing::warn!(
+                    "{camera} did not report {what} for the frame: {e}. Recording the binning it \
+                     was last given."
+                );
+                commanded.unwrap_or(1)
+            })
+        };
+        let reported = self.last_exposure_duration.map_err(|e| {
+            tracing::warn!(
+                "Failed to read the last exposure duration from {camera}: {e}. Recording the \
+                 {:?} s the exposure was started with.",
+                commanded.seconds
+            );
+        });
+        ImageMetadata {
+            exposure_time: recorded_exposure_seconds(reported.ok(), commanded.seconds),
+            gain: setting("gain", self.gain, &controls.gain),
+            offset: setting("offset", self.offset, &controls.offset),
+            bin_x: bin("BinX", self.bin_x, commanded.bin.map(|bin| bin.0)),
+            bin_y: bin("BinY", self.bin_y, commanded.bin.map(|bin| bin.1)),
+            temperature: self.ccd_temperature.ok(),
+            readout_mode: readout_mode_name(self.readout_mode.ok(), self.readout_modes.ok()),
+            ..Default::default()
+        }
+    }
+}
+
 /// The name of the read mode in force, `ReadoutModes[ReadoutMode]`: `None`
 /// for a camera that lists no modes or does not say which is in force.
 pub fn readout_mode_name(mode: Option<i32>, modes: Option<Vec<String>>) -> Option<String> {
@@ -365,6 +440,35 @@ pub fn readout_mode_name(mode: Option<i32>, modes: Option<Vec<String>>) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_frame_the_camera_says_little_about_records_what_was_asked() {
+        let refused = || Err::<i32, &str>("busy");
+        let metadata = FrameMembers {
+            last_exposure_duration: Ok(0.0),
+            gain: refused(),
+            offset: Ok(30),
+            bin_x: refused(),
+            bin_y: Ok(2),
+            ccd_temperature: Err("busy"),
+            readout_mode: Ok(1),
+            readout_modes: Ok(vec!["Fast".to_string(), "Low noise".to_string()]),
+        }
+        .metadata(
+            "test camera",
+            &CameraControls::default(),
+            Commanded {
+                seconds: Some(120.0),
+                bin: Some((3, 3)),
+            },
+        );
+        assert_eq!(metadata.exposure_time, 120.0);
+        assert_eq!(metadata.gain, None);
+        assert_eq!(metadata.offset, Some(30));
+        assert_eq!((metadata.bin_x, metadata.bin_y), (3, 2));
+        assert_eq!(metadata.temperature, None);
+        assert_eq!(metadata.readout_mode.as_deref(), Some("Low noise"));
+    }
 
     #[test]
     fn a_frame_names_the_read_mode_in_force_when_the_camera_lists_it() {
