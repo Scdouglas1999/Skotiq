@@ -353,10 +353,10 @@ impl DeviceManager {
         device_id: &str,
         mount: crate::ascom_wrapper::mount::AscomMountWrapper,
     ) {
-        use crate::device_manager::rig::mount::com::ComMount;
+        use crate::device_manager::rig::mount::driver::DriverMount;
         self.handles.insert(
             device_id,
-            DeviceHandle::Mount(Arc::new(ComMount::new(device_id, mount))),
+            DeviceHandle::Mount(Arc::new(DriverMount::ascom(device_id, mount))),
         );
     }
 }

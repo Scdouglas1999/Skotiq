@@ -6,16 +6,16 @@
 use crate::{AlpacaCamera, AlpacaError};
 use async_trait::async_trait;
 use skotiq_device::ascom::camera::{
-    cooler_setpoint_to_write, exposes_to_light, frame_geometry, readout_mode_name,
-    recorded_exposure_seconds, SensorMembers,
+    cooler_setpoint_to_write, exposes_to_light, frame_geometry, readout_mode_name, Commanded,
+    FrameMembers, SensorMembers,
 };
 use skotiq_device::ascom::sensor_type::{
     bayer_pattern_from_sensor, has_nameable_bayer_order, warn_debayer_skip_once,
 };
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraState, CameraStatus,
-    DeviceDriver, DriverError, ExposureParams, ImageData, ImageMetadata, ReadoutMode, SensorInfo,
-    SubFrame, Vendor,
+    DeviceDriver, DriverError, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame,
+    Vendor,
 };
 use std::sync::{Arc, Mutex};
 
@@ -388,45 +388,33 @@ impl CameraDriver for AlpacaCameraDriver {
             .await
             .map_err(|e| failed("download image from Alpaca camera", e))?;
 
-        // A read that fails is recorded as unknown, not as 0: a 0 would be
-        // taken for the camera's setting and written into the frame's header
-        // in place of the one the exposure was configured with.
         let controls = camera.controls().await;
-        let gain = match camera.gain().await {
-            Ok(wire) => Some(controls.gain.from_wire(wire)),
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to read camera gain for {id}: {e}. Recording it as unknown so the \
-                     configured gain is used instead."
-                );
-                None
-            }
+        let gain = camera.gain().await;
+        let offset = camera.offset().await;
+        let bin_x = camera.bin_x().await;
+        let bin_y = camera.bin_y().await;
+        let ccd_temperature = camera.ccd_temperature().await;
+        let last_exposure_duration = camera.last_exposure_duration().await;
+        let (readout_mode, readout_modes) =
+            tokio::join!(camera.readout_mode(), camera.readout_modes());
+        let commanded = Commanded {
+            seconds: *self
+                .commanded_seconds
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()),
+            bin: *self.commanded_bin.lock().unwrap_or_else(|e| e.into_inner()),
         };
-        let offset = match camera.offset().await {
-            Ok(wire) => Some(controls.offset.from_wire(wire)),
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to read camera offset for {id}: {e}. Recording it as unknown so the \
-                     configured offset is used instead."
-                );
-                None
-            }
-        };
-        let bin_x = self.bin_or_commanded("BinX", camera.bin_x().await, |bin| bin.0);
-        let bin_y = self.bin_or_commanded("BinY", camera.bin_y().await, |bin| bin.1);
-        let temperature = camera.ccd_temperature().await.ok();
-        let commanded = *self
-            .commanded_seconds
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        let reported = camera.last_exposure_duration().await.inspect_err(|e| {
-            tracing::warn!(
-                "Failed to read last exposure duration for {id}: {e}. Recording the {commanded:?} s \
-                 the exposure was started with."
-            );
-        });
-        let exposure_time = recorded_exposure_seconds(reported.ok(), commanded);
-        let readout_mode = self.readout_mode_name().await;
+        let metadata = FrameMembers {
+            last_exposure_duration,
+            gain,
+            offset,
+            bin_x,
+            bin_y,
+            ccd_temperature,
+            readout_mode,
+            readout_modes,
+        }
+        .metadata(&format!("Alpaca camera {id}"), &controls, commanded);
 
         // A failed read yields an ordinal outside the `SensorType` enum,
         // which names no family and so no Bayer pattern.
@@ -467,16 +455,7 @@ impl CameraDriver for AlpacaCameraDriver {
             data: pixels,
             bits_per_pixel: 16,
             bayer_pattern: bayer_pattern.map(Into::into),
-            metadata: ImageMetadata {
-                exposure_time,
-                gain,
-                offset,
-                bin_x,
-                bin_y,
-                temperature,
-                readout_mode,
-                ..Default::default()
-            },
+            metadata,
         })
     }
 

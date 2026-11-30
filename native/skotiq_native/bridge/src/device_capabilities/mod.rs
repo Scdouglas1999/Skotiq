@@ -37,8 +37,6 @@ use std::time::Instant;
 
 // Import native traits for connect/disconnect and live filter-wheel queries.
 
-#[cfg(windows)]
-pub(crate) mod ascom;
 pub(crate) mod cache;
 pub(crate) mod driver;
 #[cfg(test)]

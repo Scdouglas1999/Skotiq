@@ -42,7 +42,9 @@ impl DeviceManager {
                 self.handles.insert(
                     &info.id,
                     DeviceHandle::Camera(Arc::new(
-                        crate::device_manager::rig::camera::ComCamera::new(&info.id, camera),
+                        crate::device_manager::rig::camera::driver::DriverCamera::ascom(
+                            &info.id, camera,
+                        ),
                     )),
                 );
             }
@@ -58,7 +60,9 @@ impl DeviceManager {
                 self.handles.insert(
                     &info.id,
                     DeviceHandle::Mount(Arc::new(
-                        crate::device_manager::rig::mount::ComMount::new(&info.id, mount),
+                        crate::device_manager::rig::mount::driver::DriverMount::ascom(
+                            &info.id, mount,
+                        ),
                     )),
                 );
             }

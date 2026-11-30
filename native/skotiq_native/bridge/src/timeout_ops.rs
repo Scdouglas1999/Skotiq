@@ -123,50 +123,6 @@ where
     }
 }
 
-/// Execute a future with a timeout, mapping string errors to SkotiqError
-///
-/// This variant is useful for operations that return `Result<T, String>`
-#[cfg(windows)]
-pub async fn with_timeout_str<T, F>(
-    future: F,
-    timeout_duration: Duration,
-    device_id: &str,
-    operation: &str,
-) -> Result<T, SkotiqError>
-where
-    F: Future<Output = Result<T, String>>,
-{
-    match timeout(timeout_duration, future).await {
-        Ok(result) => result.map_err(|e| SkotiqError::operation_failed(e)),
-        Err(_elapsed) => Err(SkotiqError::device_timeout(
-            device_id,
-            operation,
-            timeout_duration.as_secs_f64(),
-        )),
-    }
-}
-
-// Specialized timeout operations
-
-/// Mount slew under the long-slew timeout.
-///
-/// The budget is fixed rather than scaled by slew distance: the driver arms
-/// that call this do not read the mount's current position first, so there is
-/// no distance to scale by.
-#[cfg(windows)]
-pub async fn mount_slew_with_timeout<F>(future: F, mount_id: &str) -> Result<(), SkotiqError>
-where
-    F: Future<Output = Result<(), SkotiqError>>,
-{
-    with_timeout(
-        future,
-        Timeouts::long_slew(),
-        mount_id,
-        "slew_to_coordinates",
-    )
-    .await
-}
-
 /// How long a focuser move from `current_position` to `target_position`
 /// may take, scaled by distance when the start is known.
 pub(crate) fn focuser_move_timeout(

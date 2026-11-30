@@ -9,7 +9,8 @@
 //! the reference.
 
 use crate::ascom_wrapper::camera::build_recording_camera_wrapper;
-use crate::device_manager::rig::camera::{Camera, ComCamera};
+use crate::device_manager::rig::camera::driver::DriverCamera;
+use crate::device_manager::rig::camera::Camera;
 use crate::device_manager::rig::RigDriver;
 use skotiq_device::{DeviceDriver, FrameType, ImageData, SubFrame};
 use std::sync::{Arc, Mutex};
@@ -63,7 +64,7 @@ async fn drive(refuse: &'static [&'static str]) -> Trace {
     let mut wrapper =
         build_recording_camera_wrapper(refuse, move |line| push(&recorder, format!("  {line}")));
     op!("connect", wrapper.connect());
-    let camera = ComCamera::new(ID, wrapper);
+    let camera = DriverCamera::ascom(ID, wrapper);
     op!("heartbeat", camera.heartbeat());
     op!("identity", async {
         Ok::<_, String>(camera.identity().await)

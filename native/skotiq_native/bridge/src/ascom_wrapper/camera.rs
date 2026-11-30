@@ -37,7 +37,7 @@ use crate::dispatch::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use skotiq_device::ascom::camera::{
     cooler_setpoint_to_write, exposes_to_light, readout_mode_name, CameraControl, CameraControls,
-    Probe,
+    Commanded, FrameMembers, Probe,
 };
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraState, CameraStatus, DeviceDriver,
@@ -46,7 +46,7 @@ use skotiq_device::{
 use skotiq_frame::ColorFilterArray;
 use std::fmt::Debug;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use crate::ascom_exposure_apply::ExposureApplyTarget;
@@ -93,28 +93,29 @@ impl ExposureApplyTarget for CameraCom {
     }
 }
 
-/// The frame the camera holds, with what it says about it.
+/// The frame the camera holds, with what it says about it
+/// ([`FrameMembers::metadata`]).
 ///
 /// `ImageArray` is `[NumX][NumY]` and a SAFEARRAY stores its first dimension
-/// fastest, so the copied samples are already row by row. EXPTIME is the
-/// camera's `LastExposureDuration` where it has one. Gain and offset are read
-/// back in the camera's mode; an unreadable setting is recorded as unknown so
-/// the configured one stands in. A frame is never dropped for its metadata:
-/// binning the camera will not read back is the binning the exposure was
-/// started with. The read mode is the one in force, named as the camera
-/// lists it.
+/// fastest, so the copied samples are already row by row.
 fn download_frame(
     cam: &CameraCom,
     controls: &CameraControls,
     bayer_pattern: Option<ColorFilterArray>,
-    commanded_secs: Option<f64>,
-    commanded_bin: Option<(i32, i32)>,
+    commanded: Commanded,
 ) -> Result<ImageData, DriverError> {
     let (data, width, height) = cam
         .image_array()
         .map_err(|e| DriverError::SdkError(format!("Failed to download image: {e}")))?;
-    let read_setting = |read: skotiq_ascom::AscomResult<i32>, control: &CameraControl| {
-        read.ok().map(|wire| control.from_wire(wire))
+    let members = FrameMembers {
+        last_exposure_duration: cam.last_exposure_duration(),
+        gain: cam.gain(),
+        offset: cam.offset(),
+        bin_x: cam.bin_x(),
+        bin_y: cam.bin_y(),
+        ccd_temperature: cam.ccd_temperature(),
+        readout_mode: cam.readout_mode(),
+        readout_modes: cam.readout_modes(),
     };
     Ok(ImageData {
         width: width as u32,
@@ -122,37 +123,7 @@ fn download_frame(
         data: data.iter().map(|&v| v.clamp(0, 65535) as u16).collect(),
         bits_per_pixel: 16,
         bayer_pattern,
-        metadata: skotiq_device::ImageMetadata {
-            exposure_time: cam
-                .last_exposure_duration()
-                .ok()
-                .filter(|secs| *secs > 0.0)
-                .or(commanded_secs)
-                .unwrap_or(0.0),
-            gain: read_setting(cam.gain(), &controls.gain),
-            offset: read_setting(cam.offset(), &controls.offset),
-            bin_x: bin_or_commanded("BinX", cam.bin_x(), commanded_bin.map(|bin| bin.0)),
-            bin_y: bin_or_commanded("BinY", cam.bin_y(), commanded_bin.map(|bin| bin.1)),
-            temperature: cam.ccd_temperature().ok(),
-            readout_mode: readout_mode_name(cam.readout_mode().ok(), cam.readout_modes().ok()),
-            ..Default::default()
-        },
-    })
-}
-
-/// One axis of a frame's binning: the camera's report, else the binning the
-/// exposure was started with, else the 1 a camera connects at.
-fn bin_or_commanded(
-    what: &str,
-    reported: skotiq_ascom::AscomResult<i32>,
-    commanded: Option<i32>,
-) -> i32 {
-    reported.unwrap_or_else(|error| {
-        tracing::warn!(
-            "ASCOM camera did not report {what} for the frame: {error}. Recording the binning \
-             the exposure was started with."
-        );
-        commanded.unwrap_or(1)
+        metadata: members.metadata("ASCOM camera", controls, commanded),
     })
 }
 
@@ -476,8 +447,10 @@ impl Worker {
             &self.cam,
             &self.controls,
             self.bayer_pattern,
-            self.last_exposure_duration,
-            self.last_exposure_bin,
+            Commanded {
+                seconds: self.last_exposure_duration,
+                bin: self.last_exposure_bin,
+            },
         );
         self.last_exposure_duration = None;
         result
@@ -595,10 +568,11 @@ pub struct AscomCameraWrapper {
     name: String,
     device: StaDevice<Worker>,
     connected: AtomicBool,
-    cached_capabilities: RwLock<CameraCapabilities>,
-    cached_sensor_info: RwLock<SensorInfo>,
+    cached_capabilities: Arc<RwLock<CameraCapabilities>>,
+    cached_sensor_info: Arc<RwLock<SensorInfo>>,
     cached_readout_modes: RwLock<Vec<ReadoutMode>>,
     cached_controls: RwLock<CameraControls>,
+    cached_description: RwLock<CameraDescription>,
 }
 
 impl Debug for AscomCameraWrapper {
@@ -633,10 +607,11 @@ impl AscomCameraWrapper {
                 DeviceOpError::Message("Unknown error: Worker thread dead".to_string())
             }),
             connected: AtomicBool::new(false),
-            cached_capabilities: RwLock::new(CameraCapabilities::default()),
-            cached_sensor_info: RwLock::new(SensorInfo::default()),
+            cached_capabilities: Arc::default(),
+            cached_sensor_info: Arc::default(),
             cached_readout_modes: RwLock::new(Vec::new()),
             cached_controls: RwLock::new(CameraControls::default()),
+            cached_description: RwLock::new(CameraDescription::default()),
         }
     }
 
@@ -715,6 +690,15 @@ impl AscomCameraWrapper {
         }
     }
 
+    /// What connect last read of the capabilities and the sensor, shared
+    /// with whoever answers for the camera without its lock.
+    pub(crate) fn cached(&self) -> (Arc<RwLock<CameraCapabilities>>, Arc<RwLock<SensorInfo>>) {
+        (
+            Arc::clone(&self.cached_capabilities),
+            Arc::clone(&self.cached_sensor_info),
+        )
+    }
+
     fn update_capability_cache(&self, caps: &AscomCameraCapabilities) {
         if let Ok(mut lock) = self.cached_capabilities.write() {
             *lock = Self::map_camera_capabilities(caps);
@@ -727,6 +711,9 @@ impl AscomCameraWrapper {
         }
         if let Ok(mut lock) = self.cached_controls.write() {
             *lock = caps.controls.clone();
+        }
+        if let Ok(mut lock) = self.cached_description.write() {
+            *lock = Self::description(caps);
         }
     }
 
@@ -853,6 +840,9 @@ impl DeviceDriver for AscomCameraWrapper {
             }
             if let Ok(mut controls) = self.cached_controls.write() {
                 *controls = CameraControls::default();
+            }
+            if let Ok(mut description) = self.cached_description.write() {
+                *description = CameraDescription::default();
             }
         }
         result
@@ -1025,6 +1015,25 @@ impl CameraDriver for AscomCameraWrapper {
         self.control_range(|controls| &controls.gain)
     }
 
+    /// The capabilities read now; a read the driver refuses mid-session
+    /// leaves the camera as the last read (at connect) described it.
+    async fn describe(&self) -> CameraDescription {
+        match self.get_capabilities().await {
+            Ok(caps) => Self::description(&caps),
+            Err(e) => {
+                tracing::warn!(
+                    "ASCOM camera {} refused its capability read: {}. Describing it as last read.",
+                    self.id,
+                    e
+                );
+                self.cached_description
+                    .read()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .clone()
+            }
+        }
+    }
+
     async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {
         self.control_range(|controls| &controls.offset)
     }
@@ -1043,7 +1052,7 @@ pub(crate) fn build_recording_camera_wrapper(
 }
 
 #[cfg(test)]
-fn scripted_camera_wrapper(
+pub(crate) fn scripted_camera_wrapper(
     script: impl FnMut(&crate::ascom_wrapper::fake_com::Call<'_>) -> crate::ascom_wrapper::fake_com::Answer
         + Send
         + 'static,

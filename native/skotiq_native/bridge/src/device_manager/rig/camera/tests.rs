@@ -32,6 +32,7 @@ struct SlowCamera {
     /// will not say).
     modes: Vec<&'static str>,
     mode: Option<usize>,
+    cooler_refused: bool,
 }
 
 impl std::fmt::Debug for GiveUp {
@@ -52,6 +53,7 @@ impl SlowCamera {
                 connected: true,
                 modes: Vec::new(),
                 mode: None,
+                cooler_refused: false,
             },
             calls,
         )
@@ -156,6 +158,9 @@ impl CameraDriver for SlowCamera {
         _enabled: bool,
         _target: Option<f64>,
     ) -> Result<(), DriverError> {
+        if self.cooler_refused {
+            return Err(DriverError::SdkError("the cooler is busy".to_string()));
+        }
         Ok(())
     }
     async fn get_temperature(&self) -> Result<f64, DriverError> {
@@ -407,4 +412,22 @@ async fn a_read_mode_is_written_only_when_the_camera_is_in_another() {
         ReadModeUse::Switched
     );
     assert_eq!(writes(), 2);
+}
+
+/// A cooler the camera refuses is reported with what was asked of it, over
+/// every protocol.
+#[tokio::test]
+async fn a_refused_cooler_command_says_what_was_asked() {
+    let (mut driver, _) = SlowCamera::new(Duration::ZERO, false);
+    driver.cooler_refused = true;
+    let camera = DriverCamera::vendor("native:test:slow", Box::new(driver));
+    let error = camera
+        .set_cooler(true, Some(-10.0))
+        .await
+        .expect_err("a refused cooler");
+    assert_eq!(
+        error.to_string(),
+        "Failed to set native SDK camera native:test:slow cooler (enabled=true, target=-10C): \
+         SDK error: the cooler is busy"
+    );
 }
