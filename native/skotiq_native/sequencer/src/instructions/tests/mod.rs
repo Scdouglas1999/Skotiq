@@ -198,6 +198,9 @@ struct ScriptedDomeRotatorOps {
     /// When `Some((hfr, stars, eccentricity))`, what the per-frame star
     /// analysis measures on every frame, so grading sees real numbers.
     scripted_frame_metrics: Option<(f64, usize, f64)>,
+    /// The SNR the per-frame star analysis measures with
+    /// `scripted_frame_metrics`.
+    scripted_frame_snr: Option<f64>,
     scripted_pier_side: Option<crate::meridian::PierSide>,
     scripted_cooler_power: Option<f64>,
     /// What `camera_get_cooler_on` reports. `None`: the driver gives no reading.
@@ -326,6 +329,7 @@ impl ScriptedDomeRotatorOps {
             scripted_readback_frame: None,
             scripted_readback_to_j2000_offset: None,
             scripted_frame_metrics: None,
+            scripted_frame_snr: None,
             scripted_pier_side: None,
             scripted_cooler_power: None,
             scripted_cooler_on: None,
@@ -447,6 +451,12 @@ impl ScriptedDomeRotatorOps {
     /// `eccentricity`.
     fn with_scripted_frame_metrics(mut self, hfr: f64, stars: usize, eccentricity: f64) -> Self {
         self.scripted_frame_metrics = Some((hfr, stars, eccentricity));
+        self
+    }
+
+    /// Make every frame with scripted metrics measure an SNR of `snr`.
+    fn with_scripted_frame_snr(mut self, snr: f64) -> Self {
+        self.scripted_frame_snr = Some(snr);
         self
     }
 
@@ -1267,7 +1277,7 @@ impl FrameStoreOps for ScriptedDomeRotatorOps {
                     elongation: None,
                 }),
                 trail: None,
-                snr: None,
+                snr: self.scripted_frame_snr,
             }),
             None => self.inner.measure_light_frame(d).await,
         }
@@ -1708,6 +1718,7 @@ mod light_filter;
 mod meridian_gate;
 mod outcome;
 mod park;
+mod photometry;
 mod pointing_gate;
 mod pre_meridian_hold;
 mod rotator;
