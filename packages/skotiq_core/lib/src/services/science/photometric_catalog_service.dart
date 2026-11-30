@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:skotiq_astro/skotiq_astro.dart'
-    show CatalogManager, nearestOnSky;
+    show AstronomyCalculations, CatalogManager, nearestOnSky;
 import 'package:path/path.dart' as p;
 
 import '../../models/science/science_models.dart';
@@ -178,7 +177,7 @@ class PhotometricCatalogService {
       radiusDegrees: radius,
     );
     if (apass != null && apass.isNotEmpty) {
-      final filtered = _filterCone(
+      final filtered = filterCone(
         apass,
         raDegrees: raDegrees,
         decDegrees: decDegrees,
@@ -536,24 +535,28 @@ class PhotometricCatalogService {
     }
   }
 
-  List<PhotometricCatalogStar> _filterCone(
+  /// The [stars] of at most [maxMagnitude] within [radiusDegrees] of
+  /// ([raDegrees], [decDegrees]) on the sky.
+  @visibleForTesting
+  static List<PhotometricCatalogStar> filterCone(
     List<PhotometricCatalogStar> stars, {
     required double raDegrees,
     required double decDegrees,
     required double radiusDegrees,
     required double maxMagnitude,
   }) {
-    final cosDec0 = math.cos(decDegrees * math.pi / 180.0);
-    final radiusSq = radiusDegrees * radiusDegrees;
     return stars
-        .where((star) {
-          if (star.magV > maxMagnitude) return false;
-          var dRa = (star.raDegrees - raDegrees).abs();
-          if (dRa > 180.0) dRa = 360.0 - dRa;
-          final dx = dRa * cosDec0;
-          final dy = star.decDegrees - decDegrees;
-          return dx * dx + dy * dy <= radiusSq;
-        })
+        .where(
+          (star) =>
+              star.magV <= maxMagnitude &&
+              AstronomyCalculations.angularSeparation(
+                    ra1Deg: raDegrees,
+                    dec1Deg: decDegrees,
+                    ra2Deg: star.raDegrees,
+                    dec2Deg: star.decDegrees,
+                  ) <=
+                  radiusDegrees,
+        )
         .toList(growable: false);
   }
 }
