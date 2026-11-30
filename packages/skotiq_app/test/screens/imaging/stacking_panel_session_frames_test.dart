@@ -53,7 +53,9 @@ class _RecordingStacker extends LiveStackingNotifier {
   @override
   Future<void> startFromFile(
     String referenceImagePath, {
+    String? filterKey,
     LiveStackingConfig? config,
+    bool throwOnFailure = false,
   }) async {
     fromFile.add(referenceImagePath);
   }

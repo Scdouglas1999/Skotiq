@@ -253,7 +253,7 @@ class _NativeContractStackingEngine implements StackingEngineSeam {
 /// count per added follower, so the orchestrator's accept/reject accounting is
 /// exercised deterministically. The reference is frame #1 (count 1); each
 /// follower add returns the next scripted count.
-class _FakeLiveStacking implements LiveStackingService {
+class _FakeLiveStacking implements LocalLiveStackingService {
   @override
   bool get readsHost => false;
 

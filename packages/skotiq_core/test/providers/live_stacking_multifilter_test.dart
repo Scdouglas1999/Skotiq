@@ -211,11 +211,8 @@ void main() {
 
       final notifier = container.read(liveStackingProvider.notifier);
       await notifier.arm();
-      await notifier.addFrameFromFileWithMetadata('/subs/l1.fits', filter: 'L');
-      await notifier.addFrameFromFileWithMetadata(
-        '/subs/h1.fits',
-        filter: 'Ha',
-      );
+      await notifier.addFrameFromFile('/subs/l1.fits', filter: 'L');
+      await notifier.addFrameFromFile('/subs/h1.fits', filter: 'Ha');
 
       await notifier.resetFilter('Ha');
       fakeService.resetError = null;
@@ -253,22 +250,22 @@ void main() {
         );
 
         // Feed frames across OIII, L, Ha — order of arrival intentionally unsorted.
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/oiii_1.fits',
           filter: 'OIII',
           exposureSecs: 300,
         );
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/l_1.fits',
           filter: 'L',
           exposureSecs: 60,
         );
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/l_2.fits',
           filter: 'L',
           exposureSecs: 60,
         );
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/ha_1.fits',
           filter: 'Ha',
           exposureSecs: 300,
@@ -311,18 +308,18 @@ void main() {
           config: const LiveStackingConfig(maxHfrPx: 3.5, minStarCount: 20),
         );
 
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/sharp.fits',
           filter: 'L',
           hfr: 2.1,
           starCount: 45,
         );
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/blurry.fits',
           filter: 'L',
           hfr: 4.8,
         );
-        await notifier.addFrameFromFileWithMetadata(
+        await notifier.addFrameFromFile(
           '/subs/cloudy.fits',
           filter: 'L',
           hfr: 2.4,
@@ -378,10 +375,7 @@ void main() {
         expect(strict.matchedPreset, LiveStackingPreset.strictQuality);
 
         await notifier.arm(config: base);
-        await notifier.addFrameFromFileWithMetadata(
-          '/subs/f1.fits',
-          filter: 'L',
-        );
+        await notifier.addFrameFromFile('/subs/f1.fits', filter: 'L');
         notifier.updateConfig(strict);
         await Future<void>.delayed(Duration.zero);
 
@@ -399,11 +393,8 @@ void main() {
 
       final notifier = container.read(liveStackingProvider.notifier);
       await notifier.arm();
-      await notifier.addFrameFromFileWithMetadata('/subs/l1.fits', filter: 'L');
-      await notifier.addFrameFromFileWithMetadata(
-        '/subs/h1.fits',
-        filter: 'Ha',
-      );
+      await notifier.addFrameFromFile('/subs/l1.fits', filter: 'L');
+      await notifier.addFrameFromFile('/subs/h1.fits', filter: 'Ha');
 
       await notifier.resetFilter('Ha');
       expect(fakeService.resetFilters, ['Ha']);
@@ -439,13 +430,13 @@ void main() {
 
       final notifier = container.read(liveStackingProvider.notifier);
       await notifier.arm();
-      await notifier.addFrameFromFileWithMetadata('/subs/l1.fits', filter: 'L');
+      await notifier.addFrameFromFile('/subs/l1.fits', filter: 'L');
 
       // Fire 3 frames concurrently without awaiting between them.
       await Future.wait(<Future<void>>[
-        notifier.addFrameFromFileWithMetadata('/subs/l2.fits', filter: 'L'),
-        notifier.addFrameFromFileWithMetadata('/subs/l3.fits', filter: 'L'),
-        notifier.addFrameFromFileWithMetadata('/subs/l4.fits', filter: 'L'),
+        notifier.addFrameFromFile('/subs/l2.fits', filter: 'L'),
+        notifier.addFrameFromFile('/subs/l3.fits', filter: 'L'),
+        notifier.addFrameFromFile('/subs/l4.fits', filter: 'L'),
       ]);
 
       // Never overlaps concurrent heavy FITS reads/stacks, preserves exact order.
@@ -478,7 +469,7 @@ void main() {
 
         final notifier = container.read(liveStackingProvider.notifier);
         await notifier.arm();
-        final ingestFuture = notifier.addFrameFromFileWithMetadata(
+        final ingestFuture = notifier.addFrameFromFile(
           '/subs/ha_1.fits',
           filter: 'Ha',
         );
@@ -511,10 +502,7 @@ void main() {
 
         final notifier = container.read(liveStackingProvider.notifier);
         await notifier.arm();
-        await notifier.addFrameFromFileWithMetadata(
-          '/subs/ha1.fits',
-          filter: 'Ha',
-        );
+        await notifier.addFrameFromFile('/subs/ha1.fits', filter: 'Ha');
         await notifier.reset();
 
         expect(fakeService.resetFilters, ['Ha']);
@@ -536,17 +524,11 @@ void main() {
 
         final notifier = container.read(liveStackingProvider.notifier);
         await notifier.arm();
-        await notifier.addFrameFromFileWithMetadata(
-          '/subs/l1.fits',
-          filter: 'L',
-        );
-        await notifier.addFrameFromFileWithMetadata(
-          '/subs/h1.fits',
-          filter: 'Ha',
-        );
+        await notifier.addFrameFromFile('/subs/l1.fits', filter: 'L');
+        await notifier.addFrameFromFile('/subs/h1.fits', filter: 'Ha');
 
         // Start ingesting Ha frame 2, then immediately stop Ha with spaces.
-        final addFuture = notifier.addFrameFromFileWithMetadata(
+        final addFuture = notifier.addFrameFromFile(
           '/subs/h2.fits',
           filter: 'Ha',
         );
@@ -561,64 +543,6 @@ void main() {
         expect(container.read(liveStackingProvider).availableFilters, ['L']);
       },
     );
-
-    test(
-      'startFromData for a second filter preserves existing filter stacks',
-      () async {
-        final fakeService = _MultiFilterFakeStackingService();
-        final container = ProviderContainer(
-          overrides: [
-            liveStackingServiceProvider.overrideWithValue(fakeService),
-          ],
-        );
-        addTearDown(container.dispose);
-
-        final notifier = container.read(liveStackingProvider.notifier);
-        await notifier.startFromData(
-          filterKey: 'Ha',
-          width: 4,
-          height: 4,
-          data: List<int>.filled(16, 1000),
-          pedestal: 0.0,
-        );
-        await notifier.startFromData(
-          filterKey: 'OIII',
-          width: 4,
-          height: 4,
-          data: List<int>.filled(16, 2000),
-          pedestal: 0.0,
-        );
-
-        final state = container.read(liveStackingProvider);
-        expect(state.availableFilters, ['Ha', 'OIII']);
-        expect(state.filterStacks['Ha']!.stats.stackedFrameCount, 1);
-        expect(state.filterStacks['OIII']!.stats.stackedFrameCount, 1);
-      },
-    );
-
-    test(
-      'LiveStackingService does not touch local native stacker when remote',
-      () async {
-        final remote = _DummyHostLiveStack();
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-        final service = container.read(
-          Provider(
-            (ref) => LinkedLiveStackingService(
-              ref.read(loggingServiceProvider),
-              remote,
-            ),
-          ),
-        );
-
-        expect(service.isActive, isFalse);
-        expect(service.frameCount, 0);
-        await expectLater(
-          () => service.renderStackPreviewRgba(filterKey: 'L'),
-          throwsA(isA<StateError>()),
-        );
-      },
-    );
   });
 }
 
@@ -627,9 +551,4 @@ void main() {
 class _UnrenderableError implements Exception {
   @override
   String toString() => throw StateError('unrenderable');
-}
-
-class _DummyHostLiveStack implements HostLiveStack {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

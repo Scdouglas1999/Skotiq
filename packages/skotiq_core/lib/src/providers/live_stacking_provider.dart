@@ -176,17 +176,10 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     applyHostStack(held.summary, held.backend);
   }
 
-  /// Arm host-side live stacking. The host's runtime channel then describes
-  /// its stack and this client fetches each new revision of the viewed slot.
-  ///
-  /// The remote entry point: the tablet has no local reference frame, so the
-  /// host arms its stacker and the next captured frame becomes the reference.
-  /// Used by the UI when connected to an appliance.
-  Future<void> startRemote({LiveStackingConfig? config}) {
-    return _trackStart(() => _startRemote(config: config));
-  }
-
-  Future<void> _startRemote({LiveStackingConfig? config}) async {
+  /// Arm the host's stacker: the host's next captured frame becomes the
+  /// reference. The host's runtime channel then describes its stack and this
+  /// client fetches each new revision of the viewed slot.
+  Future<void> _armHost({LiveStackingConfig? config}) async {
     final stopping = _stopInFlight;
     if (stopping != null) await stopping;
 
@@ -419,12 +412,12 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// Arm live stacking to automatically stack incoming captured frames without
   /// requiring the user to pick a reference file up front.
   ///
-  /// On a remote connection, delegates to [startRemote]. Locally, arms the
-  /// session in memory so the next frame captured (manual or sequenced) starts
-  /// its filter's stack automatically.
+  /// A linked client arms the host's stacker. Here the session is armed in
+  /// memory so the next frame captured (manual or sequenced) starts its
+  /// filter's stack automatically.
   Future<void> arm({LiveStackingConfig? config}) {
     if (_service.readsHost) {
-      return startRemote(config: config);
+      return _trackStart(() => _armHost(config: config));
     }
     return _trackStart(() => _armLocal(config: config));
   }
@@ -501,45 +494,23 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     return List<LiveStackFrameEvent>.unmodifiable(next);
   }
 
-  /// Start a new live stacking session from a reference image file.
+  /// Start a live stacking session from a reference image file, or, with
+  /// [filterKey], that filter's slot in the running session.
+  ///
+  /// A failure is recorded in the state; with [throwOnFailure] it also
+  /// completes the returned future with the stacker's error.
   Future<void> startFromFile(
-    String referenceImagePath, {
-    LiveStackingConfig? config,
-  }) {
-    return _trackStart(
-      () => _startFromFile(referenceImagePath, config: config),
-    );
-  }
-
-  /// Start a live stacking slot for a specific optical filter.
-  Future<void> startFromFileForFilter(
-    String referenceImagePath, {
-    required String filterKey,
-    LiveStackingConfig? config,
-  }) {
-    return _trackStart(
-      () => _startFromFile(
-        referenceImagePath,
-        config: config,
-        filterKey: filterKey,
-      ),
-    );
-  }
-
-  /// [startFromFile], or [startFromFileForFilter] with a [filterKey], for a
-  /// caller that answers with the outcome: a failure is recorded in the state
-  /// as usual and also completes the returned future with the stacker's error.
-  Future<void> startFromFileOrThrow(
     String referenceImagePath, {
     String? filterKey,
     LiveStackingConfig? config,
+    bool throwOnFailure = false,
   }) {
     return _trackStart(
       () => _startFromFile(
         referenceImagePath,
         config: config,
         filterKey: filterKey,
-        throwOnFailure: true,
+        throwOnFailure: throwOnFailure,
       ),
     );
   }
@@ -716,141 +687,6 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     });
   }
 
-  /// Start a new live stacking session from raw pixel data carrying
-  /// [pedestal] ADU (0 for none).
-  Future<void> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    LiveStackingConfig? config,
-    String? filterKey,
-  }) {
-    return _trackStart(
-      () => _startFromData(
-        width: width,
-        height: height,
-        data: data,
-        pedestal: pedestal,
-        config: config,
-        filterKey: filterKey,
-      ),
-    );
-  }
-
-  Future<void> _startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    LiveStackingConfig? config,
-    String? filterKey,
-  }) async {
-    final stopping = _stopInFlight;
-    if (stopping != null) await stopping;
-    final authority = _ref.read(backendProvider);
-    final normalizedFilter = filterKey != null
-        ? normalizeLiveStackFilterKey(filterKey)
-        : null;
-    final isAlreadyRunningOnAuthority =
-        state.status == LiveStackingStatus.running &&
-        identical(_sessionAuthority, authority);
-    if (isAlreadyRunningOnAuthority &&
-        (normalizedFilter == null ||
-            state.filterStacks.containsKey(normalizedFilter))) {
-      return;
-    }
-    final int generation;
-    final LiveStackingService service;
-    final LiveStackingConfig effectiveConfig;
-    if (isAlreadyRunningOnAuthority) {
-      generation = _sessionGeneration;
-      service = _sessionService ?? _service;
-      effectiveConfig = config ?? state.config;
-    } else {
-      generation = ++_sessionGeneration;
-      _sessionAuthority = authority;
-      service = _service;
-      _sessionService = service;
-      effectiveConfig = config ?? state.config;
-      state = LiveStackingState(
-        status: LiveStackingStatus.running,
-        isArmed: true,
-        config: effectiveConfig,
-      );
-    }
-
-    try {
-      final stats = await service.startFromData(
-        width: width,
-        height: height,
-        data: data,
-        pedestal: pedestal,
-        config: effectiveConfig,
-        filterKey: normalizedFilter,
-      );
-
-      if (!_isCurrentSession(generation, authority)) return;
-
-      if (!isAlreadyRunningOnAuthority) {
-        state = state.copyWith(stats: stats);
-      }
-
-      // Mirror startFromFile: surface the reference frame as the initial
-      // preview so the panel and any auto-feed broadcast have an image
-      // immediately rather than only after the second frame.
-      final result = await service.getCurrentResult(
-        filterKey: normalizedFilter,
-      );
-      if (!_isCurrentSession(generation, authority)) return;
-
-      final resolvedKey =
-          normalizedFilter ?? normalizeLiveStackFilterKey(result.filterKey);
-      final preview = _asUint16List(result.data);
-      final totalPixels = result.width * result.height;
-      final refEvent =
-          result.lastEvent ??
-          LiveStackFrameEvent(
-            sequenceIndex: 1,
-            filterKey: resolvedKey,
-            sourceLabel: 'in-memory',
-            accepted: true,
-            timestamp: DateTime.now().toUtc(),
-          );
-      final snapshot = FilterStackSnapshot(
-        filterKey: resolvedKey,
-        stats: result.stats,
-        previewData: preview,
-        previewWidth: result.width,
-        previewHeight: result.height,
-        channels: result.channels,
-        lastFrameSigmaRejectedPixels: 0,
-        lastFrameTotalPixels: totalPixels,
-        revision: result.revision > 0 ? result.revision : 1,
-        events: [refEvent],
-      );
-      final updatedStacks = Map<String, FilterStackSnapshot>.of(
-        state.filterStacks,
-      )..[resolvedKey] = snapshot;
-      state = _mirrorSelectedFilter(
-        state.copyWith(
-          filterStacks: Map<String, FilterStackSnapshot>.unmodifiable(
-            updatedStacks,
-          ),
-          selectedFilterKey: state.selectedFilterKey ?? resolvedKey,
-          frameLog: _prependEvent(state.frameLog, refEvent),
-        ),
-        updatedStacks[state.selectedFilterKey ?? resolvedKey] ?? snapshot,
-      );
-    } catch (e) {
-      if (!_isCurrentSession(generation, authority)) return;
-      state = state.copyWith(
-        status: LiveStackingStatus.error,
-        errorMessage: userFacingError(e),
-      );
-    }
-  }
-
   /// Run [body] after every earlier ingest step, including one that failed.
   ///
   /// A step that throws completes its own caller and must not fail the chain:
@@ -898,57 +734,31 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     }
   }
 
-  /// Add a frame to the stack from a file (legacy single-argument signature).
-  Future<void> addFrameFromFile(String imagePath) {
-    return addFrameFromFileWithMetadata(imagePath);
-  }
-
   /// Add a frame to the stack from a file, with optional filter routing and
-  /// quality-gate metadata.
+  /// quality-gate metadata, and return the stacked result; null when the
+  /// frame was skipped, started a new filter slot, or the session ended.
   ///
-  /// Serializes frame ingestion per session so rapid exposure bursts never load
-  /// multiple multi-megapixel FITS files concurrently into RAM or race state
-  /// updates, while cancelling queued frames immediately if the session stops.
-  Future<void> addFrameFromFileWithMetadata(
+  /// Frame ingestion is serialized per session so rapid exposure bursts never
+  /// load multiple multi-megapixel FITS files concurrently or race state
+  /// updates, and queued frames are dropped once the session stops.
+  ///
+  /// A frame the stacker refuses is recorded in the state. With
+  /// [throwOnFailure] the refusal also completes the returned future with the
+  /// stacker's error, and so does a stack that is not running or ends before
+  /// the frame was added.
+  Future<LiveStackingResult?> addFrameFromFile(
     String imagePath, {
     String? filter,
     double? exposureSecs,
     double? hfr,
     int? starCount,
-  }) {
-    if (state.status != LiveStackingStatus.running) {
-      return Future<void>.value();
-    }
-    final generation = _sessionGeneration;
-    final authority = _sessionAuthority;
-    if (authority == null) return Future<void>.value();
-
-    return _enqueueIngest(() async {
-      if (!_isCurrentSession(generation, authority) ||
-          state.status != LiveStackingStatus.running) {
-        return;
-      }
-      await _ingestFrameFromFileWithMetadata(
-        imagePath,
-        generation: generation,
-        authority: authority,
-        filter: filter,
-        exposureSecs: exposureSecs,
-        hfr: hfr,
-        starCount: starCount,
-      );
-    });
-  }
-
-  /// Add [imagePath] to the active slot of a running stack and return the
-  /// stacked result, for a caller that answers with the outcome. A frame the
-  /// stacker refuses is recorded in the state as usual and also completes the
-  /// returned future with the stacker's error.
-  Future<LiveStackingResult> addFrameFromFileOrThrow(String imagePath) async {
+    bool throwOnFailure = false,
+  }) async {
     final generation = _sessionGeneration;
     final authority = _sessionAuthority;
     if (state.status != LiveStackingStatus.running || authority == null) {
-      throw StateError('Live stacker not initialized');
+      if (throwOnFailure) throw StateError('Live stacker not initialized');
+      return null;
     }
     LiveStackingResult? added;
     await _enqueueIngest(() async {
@@ -960,11 +770,15 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
         imagePath,
         generation: generation,
         authority: authority,
-        throwOnFailure: true,
+        filter: filter,
+        exposureSecs: exposureSecs,
+        hfr: hfr,
+        starCount: starCount,
+        throwOnFailure: throwOnFailure,
       );
-    }, propagate: true);
+    }, propagate: throwOnFailure);
     final result = added;
-    if (result == null) {
+    if (result == null && throwOnFailure) {
       throw StateError('Live stacking stopped before $imagePath was added');
     }
     return result;
@@ -1278,63 +1092,6 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     );
   }
 
-  /// Add a frame to the stack from raw pixel data carrying [pedestal] ADU.
-  Future<void> addFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-  }) {
-    if (state.status != LiveStackingStatus.running) {
-      return Future<void>.value();
-    }
-    final generation = _sessionGeneration;
-    final authority = _sessionAuthority;
-    if (authority == null) return Future<void>.value();
-
-    return _enqueueIngest(() async {
-      if (!_isCurrentSession(generation, authority) ||
-          state.status != LiveStackingStatus.running) {
-        return;
-      }
-      final service = _sessionService;
-      if (service == null || service.readsHost) return;
-      final targetFilter =
-          state.selectedFilterKey ?? kDefaultLiveStackFilterKey;
-      try {
-        final result = await service.addFrameFromData(
-          width: width,
-          height: height,
-          data: data,
-          pedestal: pedestal,
-        );
-
-        if (!_isCurrentSession(generation, authority) ||
-            state.status != LiveStackingStatus.running) {
-          return;
-        }
-
-        _applyAcceptedResult(
-          result: result,
-          fallbackFilterKey: targetFilter,
-          sourceLabel: 'in-memory',
-        );
-      } catch (e) {
-        if (!_isCurrentSession(generation, authority) ||
-            state.status != LiveStackingStatus.running) {
-          return;
-        }
-        _logger.warning('Frame rejected: $e', source: 'LiveStackingNotifier');
-        await _publishRejectionStats(
-          generation,
-          authority,
-          e,
-          sourceLabel: 'in-memory',
-        );
-      }
-    });
-  }
-
   /// Publish the stacker's own tally after it REFUSED a frame.
   ///
   /// A refusal still counts: the engine increments `totalFramesAttempted` and
@@ -1509,7 +1266,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     final normalizedKey = normalizeLiveStackFilterKey(filterKey);
     if (!state.filterStacks.containsKey(normalizedKey)) return;
     if (!_sessionOnHost && state.filterStacks.length <= 1) {
-      await (throwOnFailure ? stopOrThrow() : stop());
+      await stop(throwOnFailure: throwOnFailure);
       return;
     }
     final authority = _sessionAuthority;
@@ -1565,7 +1322,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       }
     }, propagate: throwOnFailure);
     if (stopWholeSession) {
-      await (throwOnFailure ? stopOrThrow() : stop());
+      await stop(throwOnFailure: throwOnFailure);
     }
   }
 
@@ -1637,12 +1394,12 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   }
 
   /// Stop stacking and release resources.
-  Future<void> stop() => _trackStop(throwOnFailure: false);
-
-  /// [stop] for a caller that answers with the outcome: a failure other than
-  /// "nothing was started" also completes the returned future with the
-  /// stacker's error. A stop already in flight is joined as it is.
-  Future<void> stopOrThrow() => _trackStop(throwOnFailure: true);
+  ///
+  /// With [throwOnFailure] a failure other than "nothing was started" also
+  /// completes the returned future with the stacker's error. A stop already
+  /// in flight is joined as it is.
+  Future<void> stop({bool throwOnFailure = false}) =>
+      _trackStop(throwOnFailure: throwOnFailure);
 
   Future<void> _trackStop({required bool throwOnFailure}) {
     final active = _stopInFlight;

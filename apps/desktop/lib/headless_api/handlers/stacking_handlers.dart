@@ -63,8 +63,13 @@ class StackingHandlers implements RouteSource {
                .read(stackShareExportServiceProvider)
                .viewerPreviewPath(resultId));
 
-  LiveStackingService get _service =>
-      container.read(liveStackingServiceProvider);
+  /// The stacker these routes serve: this process's own, since the routes
+  /// run on the imaging host.
+  LocalLiveStackingService get _service =>
+      switch (container.read(liveStackingServiceProvider)) {
+        final LocalLiveStackingService local => local,
+        _ => throw StateError('The live stack routes run on the imaging host.'),
+      };
   LiveStackingNotifier get _stack =>
       container.read(liveStackingProvider.notifier);
   LiveStackingState get _stackState => container.read(liveStackingProvider);
@@ -100,10 +105,11 @@ class StackingHandlers implements RouteSource {
     String? filterKey,
   }) async {
     try {
-      await _stack.startFromFileOrThrow(
+      await _stack.startFromFile(
         referencePath,
         config: config,
         filterKey: filterKey,
+        throwOnFailure: true,
       );
       final state = _stackState;
       final slot = filterKey == null
@@ -163,7 +169,7 @@ class StackingHandlers implements RouteSource {
       // Reset an existing stack before restarting.
       if (_armed || _service.isActive) {
         try {
-          await _stack.stopOrThrow();
+          await _stack.stop(throwOnFailure: true);
         } catch (e, stackTrace) {
           throw HandlerFailure(
             code: 'stacking_reset_failed',
@@ -225,7 +231,10 @@ class StackingHandlers implements RouteSource {
       }
       final LiveStackingResult result;
       try {
-        result = await _stack.addFrameFromFileOrThrow(imagePath);
+        result = (await _stack.addFrameFromFile(
+          imagePath,
+          throwOnFailure: true,
+        ))!;
       } catch (e) {
         throw _classifyAddFrameFailure(e, imagePath);
       }
@@ -490,7 +499,7 @@ class StackingHandlers implements RouteSource {
         // The stack keeps its own settings; POST /config applies at the next
         // start.
         final config = _stackState.config;
-        await _stack.stopOrThrow();
+        await _stack.stop(throwOnFailure: true);
         if (wasArmed) await _stack.arm(config: config);
       }
       return jsonOk({'status': 'reset'});

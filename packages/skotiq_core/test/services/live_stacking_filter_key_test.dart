@@ -75,7 +75,7 @@ void main() {
   setUpAll(() => RustLib.initMock(api: native));
   setUp(native.keys.clear);
 
-  final service = LiveStackingService(LoggingService());
+  final service = LocalLiveStackingService(LoggingService());
 
   test('a dash or blank selection reaches the stacker as no filter', () async {
     for (final selection in ['—', '  ']) {

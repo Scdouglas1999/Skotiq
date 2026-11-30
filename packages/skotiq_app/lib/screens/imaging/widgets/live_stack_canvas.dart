@@ -136,19 +136,16 @@ class LiveStackCanvas extends ConsumerWidget {
                             onPressed: () {
                               final img = ref.read(currentImageProvider);
                               if (img == null || img.filePath == null) return;
-                              final filter = img.settings.filter;
-                              if (filter != null && filter.trim().isNotEmpty) {
-                                ref
-                                    .read(liveStackingProvider.notifier)
-                                    .startFromFileForFilter(
-                                      img.filePath!,
-                                      filterKey: filter.trim(),
-                                    );
-                              } else {
-                                ref
-                                    .read(liveStackingProvider.notifier)
-                                    .startFromFile(img.filePath!);
-                              }
+                              final filter = img.settings.filter?.trim();
+                              ref
+                                  .read(liveStackingProvider.notifier)
+                                  .startFromFile(
+                                    img.filePath!,
+                                    filterKey:
+                                        filter != null && filter.isNotEmpty
+                                            ? filter
+                                            : null,
+                                  );
                             },
                           ),
                       ],

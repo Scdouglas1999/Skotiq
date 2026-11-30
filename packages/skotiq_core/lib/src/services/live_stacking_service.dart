@@ -7,29 +7,99 @@ import '../utils/logging_service.dart';
 import '../backend/network_backend.dart';
 import '../models/imaging/live_stacking_models.dart';
 
-/// The live stacker: this process's native stacker.
+/// The live stacker of the imaging host: this process's native stacker
+/// ([LocalLiveStackingService]) or the linked host's
+/// ([LinkedLiveStackingService]), chosen once by `liveStackingServiceProvider`.
 ///
-/// The live stacking engine aligns and averages incoming frames in real time,
+/// The stacking engine aligns and averages incoming frames in real time,
 /// providing a continuously improving preview for EAA and outreach. Every
 /// stack operation takes an optional `filterKey`: null means the active
-/// slot, a key means that filter's slot. [LinkedLiveStackingService] is the
-/// same role on a linked client, where the stacker is the host's.
-class LiveStackingService {
-  final LoggingService _logger;
-  final SaveStackMasterFits _saveFitsMaster;
-
-  LiveStackingService(this._logger, {SaveStackMasterFits? saveFitsMaster})
-    : _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
-
+/// slot, a key means that filter's slot.
+///
+/// Only what both stackers do is here. Raw-pixel starts and adds, the native
+/// render of a slot, the FITS master and the engine's liveness are this
+/// process's engine only, on [LocalLiveStackingService].
+abstract interface class LiveStackingService {
   /// Whether the stack lives on a linked imaging host rather than here.
-  bool get readsHost => false;
+  bool get readsHost;
 
   /// Start live stacking with a reference image file.
   ///
   /// The reference frame defines the coordinate system; all subsequent frames
   /// are star-matched and aligned to it. Here a reference is required; a
   /// linked host also arms without one (the next frame it captures becomes
-  /// the reference).
+  /// the reference), and its reference is a host path.
+  Future<LiveStackingStats> start({
+    String? referenceImagePath,
+    LiveStackingConfig config = const LiveStackingConfig(),
+    String? filterKey,
+  });
+
+  /// Add a frame to the stack from a file path and return the stacked
+  /// result.
+  ///
+  /// A refusal (alignment residual too high, too few stars, wrong dimensions)
+  /// arrives as [LiveStackingFrameRejected] carrying the engine's own tally,
+  /// so the rejection is countable rather than invisible.
+  Future<LiveStackingResult> addFrameFromFile(
+    String imagePath, {
+    String? filterKey,
+  });
+
+  /// The current stacked result without adding a frame.
+  Future<LiveStackingResult> getCurrentResult({String? filterKey});
+
+  Future<LiveStackingStats> getStats({String? filterKey});
+
+  /// Apply runtime-mutable config changes to the running stack(s) without
+  /// resetting accumulated frames.
+  Future<void> updateLiveConfig(LiveStackingConfig config, {String? filterKey});
+
+  /// Reset the stacker, clearing accumulated data but keeping the reference.
+  Future<void> reset({String? filterKey});
+
+  /// Stop live stacking and release its resources.
+  Future<void> stop({String? filterKey});
+
+  /// The file name a saved master is offered under: `.fits` where the stack
+  /// accumulates in this process, `.png` on a linked client, which can write
+  /// only the render ([saveMaster] refuses a FITS name there).
+  String masterFileName({
+    required int frames,
+    String? filterKey,
+    required DateTime at,
+  });
+
+  /// Write the accumulated stacked master to [filePath].
+  ///
+  /// Reads the result out of the stacker first, so this is safe to call
+  /// immediately before [stop] (which releases the accumulator and with it
+  /// every stacked pixel).
+  ///
+  /// A `.png` destination writes the rendered image (16-bit linear for mono,
+  /// stretched RGBA for color), which is what the preview shows. A `.fits` /
+  /// `.fit` / `.fts` destination, and one with no extension, is the FITS
+  /// master where the stack accumulates in this process; on a linked client
+  /// no extension is the render and a FITS name is refused. Anything else
+  /// raises [LiveStackingMasterFormatUnsupported].
+  Future<LiveStackingMasterSave> saveMaster({
+    required String filePath,
+    String? filterKey,
+  });
+}
+
+/// This process's native live stacker.
+class LocalLiveStackingService implements LiveStackingService {
+  final LoggingService _logger;
+  final SaveStackMasterFits _saveFitsMaster;
+
+  LocalLiveStackingService(this._logger, {SaveStackMasterFits? saveFitsMaster})
+    : _saveFitsMaster = saveFitsMaster ?? bridge.apiStackingSaveMasterFits;
+
+  @override
+  bool get readsHost => false;
+
+  @override
   Future<LiveStackingStats> start({
     String? referenceImagePath,
     LiveStackingConfig config = const LiveStackingConfig(),
@@ -80,38 +150,21 @@ class LiveStackingService {
     return LiveStackingStats.fromBridge(result);
   }
 
-  /// Add a frame to the stack from a file path.
-  ///
-  /// Returns the current stacked result (can be displayed as a preview).
-  ///
-  /// A refusal (alignment residual too high, too few stars, wrong dimensions)
-  /// arrives as [LiveStackingFrameRejected] carrying the engine's own tally,
-  /// so the rejection is countable rather than invisible.
+  @override
   Future<LiveStackingResult> addFrameFromFile(
     String imagePath, {
     String? filterKey,
-  }) async {
-    _logger.info(
-      filterKey != null
-          ? 'Adding frame to $filterKey stack: $imagePath'
-          : 'Adding frame to stack: $imagePath',
-      source: 'LiveStackingService',
-    );
+  }) {
+    _logAdd(_logger, imagePath, filterKey);
     return _asCountedRejection(
-      () => _addFrameFromFile(imagePath, filterKey: filterKey),
-      filterKey: filterKey,
+      () async => LiveStackingResult.fromBridge(
+        await bridge.apiStackingAddFrame(
+          filterKey: explicitLiveStackFilterKey(filterKey),
+          imagePath: imagePath,
+        ),
+      ),
+      () => getStats(filterKey: filterKey),
     );
-  }
-
-  Future<LiveStackingResult> _addFrameFromFile(
-    String imagePath, {
-    String? filterKey,
-  }) async {
-    final result = await bridge.apiStackingAddFrame(
-      filterKey: explicitLiveStackFilterKey(filterKey),
-      imagePath: imagePath,
-    );
-    return LiveStackingResult.fromBridge(result);
   }
 
   /// Add a frame to the stack from raw pixel data carrying [pedestal] ADU.
@@ -131,119 +184,15 @@ class LiveStackingService {
         pedestal: pedestal,
       );
       return LiveStackingResult.fromBridge(result);
-    }, filterKey: filterKey);
+    }, () => getStats(filterKey: filterKey));
   }
 
-  /// Run an add-frame call, re-labelling a refusal as
-  /// [LiveStackingFrameRejected] with the engine's post-refusal statistics.
-  ///
-  /// The stats read-back is best effort: if it fails too (the stacker was
-  /// stopped underneath us, the host went away) the original error propagates
-  /// unchanged rather than being replaced by a second, less informative one.
-  Future<LiveStackingResult> _asCountedRejection(
-    Future<LiveStackingResult> Function() add, {
-    String? filterKey,
-  }) async {
-    try {
-      return await add();
-    } catch (error, stackTrace) {
-      final LiveStackingStats stats;
-      try {
-        stats = await getStats(filterKey: filterKey);
-      } catch (_) {
-        Error.throwWithStackTrace(error, stackTrace);
-      }
-      final refusal = liveStackRefusalOf(error);
-      throw LiveStackingFrameRejected(
-        reason: refusal?.legacyText ?? error.toString(),
-        stats: stats,
-        refusal: refusal,
-      );
-    }
-  }
-
-  /// The current stacked result without adding a frame.
+  @override
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) async {
     final result = await bridge.apiStackingGetResult(
       filterKey: explicitLiveStackFilterKey(filterKey),
     );
     return LiveStackingResult.fromBridge(result);
-  }
-
-  /// Display-ready RGBA8 render of a stacked buffer.
-  ///
-  /// Delegates to the app's shared MAD-based Screen-Transfer-Function
-  /// auto-stretch (Rust `imaging/src/stretch.rs`) — the same curve the image
-  /// viewer and Stack-and-Share use — so the live preview shows the star field
-  /// the frames actually contain. A linear min/max map cannot: on a real light
-  /// frame the maximum is a saturated star and the minimum is the sky floor,
-  /// which crushes every background pixel and every faint star to black.
-  ///
-  /// [channels] is `1` for a luminance plane (`width * height` u16 samples) or
-  /// `3` for interleaved RGB16 (`width * height * 3`). Any other value is an
-  /// error rather than a guess: there is no display layout for it.
-  Uint8List autoStretchPreview({
-    required int width,
-    required int height,
-    required List<int> data,
-    int channels = 1,
-  }) {
-    switch (channels) {
-      case 1:
-        return bridge.apiAutoStretchImage(
-          width: width,
-          height: height,
-          data: data,
-        );
-      case 3:
-        return bridge.apiAutoStretchColorImage(
-          width: width,
-          height: height,
-          data: data,
-        );
-      default:
-        throw ArgumentError.value(
-          channels,
-          'channels',
-          'auto-stretch supports 1 (luminance) or 3 (interleaved RGB16) '
-              'channels only',
-        );
-    }
-  }
-
-  /// Off-UI-thread auto-stretch with optional parallel area downscaling in Rust.
-  ///
-  /// Runs on the Rust worker pool rather than blocking the Flutter UI isolate.
-  /// When [maxDimension] > 0, images larger than [maxDimension] on their longest
-  /// edge are area-downsampled in parallel before applying the shared MAD STF.
-  Future<StretchedPreviewFrame> autoStretchPreviewAsync({
-    required int width,
-    required int height,
-    required List<int> data,
-    int channels = 1,
-    int maxDimension = 2048,
-  }) async {
-    if (channels != 1 && channels != 3) {
-      throw ArgumentError.value(
-        channels,
-        'channels',
-        'auto-stretch supports 1 (luminance) or 3 (interleaved RGB16) '
-            'channels only',
-      );
-    }
-    final result = await bridge.apiAutoStretchPreviewAsync(
-      width: width,
-      height: height,
-      channels: channels,
-      data: data,
-      maxDimension: maxDimension,
-    );
-    return StretchedPreviewFrame(
-      width: result.width,
-      height: result.height,
-      channels: result.channels,
-      rgba: result.rgba,
-    );
   }
 
   /// Render a downscaled, progressive-STF-stretched RGBA8 preview directly from
@@ -265,144 +214,38 @@ class LiveStackingService {
     );
   }
 
-  /// The file name a saved master is offered under: `.fits` where the stack
-  /// accumulates in this process, `.png` on a linked client, which can write
-  /// only the render ([saveMaster] refuses a FITS name there).
+  @override
   String masterFileName({
     required int frames,
     String? filterKey,
     required DateTime at,
-  }) {
-    final stamp = at
-        .toUtc()
-        .toIso8601String()
-        .replaceAll(':', '-')
-        .split('.')
-        .first;
-    final filterPart =
-        filterKey != null &&
-            filterKey.isNotEmpty &&
-            filterKey != kDefaultLiveStackFilterKey
-        ? '${filterKey.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')}_'
-        : '';
-    final extension = readsHost ? 'png' : 'fits';
-    return 'live_stack_$filterPart${stamp}Z_${frames}frames.$extension';
-  }
+  }) => liveStackMasterFileName(
+    frames: frames,
+    filterKey: filterKey,
+    at: at,
+    extension: 'fits',
+  );
 
-  /// Write the accumulated stacked master to [filePath].
-  ///
-  /// Reads the result out of the stacker FIRST, so this is safe to call
-  /// immediately before [stop] (which releases the native accumulator and with
-  /// it every stacked pixel). Callers that stop a session with frames in it
-  /// must offer this: without it the only outcome of Stop is that the whole
-  /// integration is destroyed.
-  ///
-  /// A `.fits` / `.fit` / `.fts` destination — and a destination with no
-  /// extension at all — writes the FITS master: the native stacker writes its
-  /// own accumulated pixels, with `EXPTIME` and `DATE-OBS` synthesized from the
-  /// frames it folded. A `.png` destination still writes the rendered image
-  /// (16-bit linear for mono, stretched RGBA for colour), which is what the UI
-  /// preview shows. Anything else raises
-  /// [LiveStackingMasterFormatUnsupported] rather than producing a file whose
-  /// name says one format and whose contents say another.
-  ///
-  /// The FITS master is written by the in-process stacker, so it is a local
-  /// path only: on a remote client the stack lives on the imaging host and only
-  /// its pixels come over the wire.
-  ///
-  /// The returned [LiveStackingMasterSave] carries the path actually written,
-  /// the form it took, and (for a FITS master) the integration and `DATE-OBS`
-  /// that went into the header.
+  @override
   Future<LiveStackingMasterSave> saveMaster({
     required String filePath,
     String? filterKey,
   }) async {
     final trimmed = filePath.trim();
-    final requested = p.extension(trimmed).toLowerCase();
-    const fitsExtensions = {'.fits', '.fit', '.fts'};
-    final isFits = fitsExtensions.contains(requested);
-
-    if (requested.isNotEmpty && !isFits && requested != '.png') {
-      throw LiveStackingMasterFormatUnsupported(
-        requested,
-        reason:
-            'the live stacker writes a FITS master of the integration or a '
-            'PNG of the render, and nothing else',
-      );
+    final requested = _requestedMasterExtension(trimmed);
+    if (requested == '.png') {
+      return _saveRender(this, _logger, trimmed, filterKey: filterKey);
     }
-
-    // No extension means "the data product": the FITS master locally, and the
-    // render on a remote client, which is all a client can write.
-    final wantsFits = isFits || (requested.isEmpty && !readsHost);
-    if (wantsFits) {
-      if (readsHost) {
-        throw LiveStackingMasterFormatUnsupported(
-          requested,
-          reason:
-              'the stack is accumulating on the imaging host, so only the '
-              'host can write its FITS master. This client has the pixels but '
-              'not the stack',
-        );
-      }
-      return _saveFitsMasterTo(
-        requested.isEmpty ? p.setExtension(trimmed, '.fits') : trimmed,
-        filterKey: filterKey,
-      );
-    }
-
-    final result = await getCurrentResult(filterKey: filterKey);
-    if (result.stats.stackedFrameCount <= 0 ||
-        result.width <= 0 ||
-        result.height <= 0) {
-      throw StateError('There is no stacked master to save yet.');
-    }
-
-    final target = p.setExtension(p.withoutExtension(filePath.trim()), '.png');
-    _logger.info(
-      'Saving stacked master (${result.stats.stackedFrameCount} frames) to '
-      '$target',
-      source: 'LiveStackingService',
-    );
-
-    if (result.channels == 3) {
-      final stretched = await autoStretchPreviewAsync(
-        width: result.width,
-        height: result.height,
-        data: result.data,
-        channels: 3,
-        maxDimension: 0,
-      );
-      await bridge.apiSaveRgbaPngFile(
-        filePath: target,
-        width: stretched.width,
-        height: stretched.height,
-        rgba: stretched.rgba,
-      );
-      return LiveStackingMasterSave(
-        filePath: target,
-        stackedFrameCount: result.stats.stackedFrameCount,
-        format: LiveStackingMasterFormat.stretchedColor8,
-      );
-    }
-
-    await bridge.apiSavePngFile(
-      filePath: target,
-      width: result.width,
-      height: result.height,
-      data: result.data,
-    );
-    return LiveStackingMasterSave(
-      filePath: target,
-      stackedFrameCount: result.stats.stackedFrameCount,
-      format: LiveStackingMasterFormat.linearMono16,
+    return _saveFitsMasterTo(
+      requested.isEmpty ? p.setExtension(trimmed, '.fits') : trimmed,
+      filterKey: filterKey,
     );
   }
 
   /// Write the native stacker's accumulated master to [target] as FITS.
   ///
-  /// The pixels never cross into Dart here: the stacker owns both the
-  /// accumulator and the provenance the header is built from, so it writes the
-  /// file itself.
+  /// The stacker owns both the accumulator and the provenance the header is
+  /// built from, so it writes the file itself.
   Future<LiveStackingMasterSave> _saveFitsMasterTo(
     String target, {
     String? filterKey,
@@ -430,6 +273,7 @@ class LiveStackingService {
     );
   }
 
+  @override
   Future<LiveStackingStats> getStats({String? filterKey}) async {
     final result = await bridge.apiStackingGetStats(
       filterKey: explicitLiveStackFilterKey(filterKey),
@@ -437,14 +281,7 @@ class LiveStackingService {
     return LiveStackingStats.fromBridge(result);
   }
 
-  /// List all active per-filter stacks on the local native engine.
-  Future<List<LiveStackFilterSummary>> listFilters() async {
-    final list = await bridge.apiStackingListFilters();
-    return list.map(LiveStackFilterSummary.fromBridge).toList(growable: false);
-  }
-
-  /// Apply runtime-mutable config changes to active native stack(s) without
-  /// resetting accumulated frames.
+  @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
     String? filterKey,
@@ -455,23 +292,17 @@ class LiveStackingService {
     );
   }
 
-  /// Reset the stacker, clearing accumulated data but keeping the reference.
+  @override
   Future<void> reset({String? filterKey}) async {
-    _logger.info(
-      'Resetting live stacker${filterKey != null ? ' for $filterKey' : ''}',
-      source: 'LiveStackingService',
-    );
+    _logReset(_logger, filterKey);
     await bridge.apiStackingReset(
       filterKey: explicitLiveStackFilterKey(filterKey),
     );
   }
 
-  /// Stop live stacking and release its resources.
+  @override
   Future<void> stop({String? filterKey}) async {
-    _logger.info(
-      'Stopping live stacker${filterKey != null ? ' for $filterKey' : ''}',
-      source: 'LiveStackingService',
-    );
+    _logStop(_logger, filterKey);
     await bridge.apiStackingStop(filterKey: filterKey);
   }
 
@@ -487,12 +318,11 @@ class LiveStackingService {
 
 /// The live stacker on a linked client: the imaging host's, reached over
 /// `/api/stacking/*`. This process's own native stacker is empty there.
-///
-/// Stretching and rendering a buffer still run here.
-class LinkedLiveStackingService extends LiveStackingService {
+class LinkedLiveStackingService implements LiveStackingService {
+  final LoggingService _logger;
   final HostLiveStack _host;
 
-  LinkedLiveStackingService(super.logger, this._host, {super.saveFitsMaster});
+  LinkedLiveStackingService(this._logger, this._host);
 
   @override
   bool get readsHost => true;
@@ -519,42 +349,17 @@ class LinkedLiveStackingService extends LiveStackingService {
     );
   }
 
-  /// Raw pixel upload to the host is not supported: the host stacks the
-  /// frames it captures.
-  @override
-  Future<LiveStackingStats> startFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    double pedestal = 0.0,
-    LiveStackingConfig config = const LiveStackingConfig(),
-    String? filterKey,
-  }) async {
-    throw StateError(
-      'startFromData is not available on a remote connection; the imaging '
-      'host stacks the frames it captures. Arm the host instead.',
-    );
-  }
-
   /// The host adds [imagePath] (a host path) to its active slot; the host
   /// route takes no filter.
   @override
-  Future<LiveStackingResult> _addFrameFromFile(
+  Future<LiveStackingResult> addFrameFromFile(
     String imagePath, {
     String? filterKey,
-  }) => _host.stackingAddFrame(imagePath);
-
-  @override
-  Future<LiveStackingResult> addFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    double pedestal = 0.0,
-    String? filterKey,
-  }) async {
-    throw StateError(
-      'addFrameFromData is not available on a remote connection; the imaging '
-      'host stacks the frames it captures.',
+  }) {
+    _logAdd(_logger, imagePath, filterKey);
+    return _asCountedRejection(
+      () => _host.stackingAddFrame(imagePath),
+      () => getStats(filterKey: filterKey),
     );
   }
 
@@ -562,24 +367,10 @@ class LinkedLiveStackingService extends LiveStackingService {
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) =>
       _host.stackingGetResult(filterKey: filterKey);
 
-  @override
-  Future<StretchedPreviewFrame> renderStackPreviewRgba({
-    String? filterKey,
-    int maxDimension = 2048,
-  }) async {
-    throw StateError(
-      'renderStackPreviewRgba reads the local native stacker and is not '
-      'available on a remote connection.',
-    );
-  }
-
   /// The host's stats route has no filter: its active slot's tally.
   @override
   Future<LiveStackingStats> getStats({String? filterKey}) =>
       _host.stackingGetStats();
-
-  @override
-  Future<List<LiveStackFilterSummary>> listFilters() async => const [];
 
   @override
   Future<void> updateLiveConfig(
@@ -589,27 +380,268 @@ class LinkedLiveStackingService extends LiveStackingService {
 
   @override
   Future<void> reset({String? filterKey}) async {
-    _logger.info(
-      'Resetting live stacker${filterKey != null ? ' for $filterKey' : ''}',
-      source: 'LiveStackingService',
-    );
+    _logReset(_logger, filterKey);
     await _host.stackingReset(filterKey: filterKey);
   }
 
   @override
   Future<void> stop({String? filterKey}) async {
-    _logger.info(
-      'Stopping live stacker${filterKey != null ? ' for $filterKey' : ''}',
-      source: 'LiveStackingService',
-    );
+    _logStop(_logger, filterKey);
     await _host.stackingStop(filterKey: filterKey);
   }
 
   @override
-  bool get isActive => false;
+  String masterFileName({
+    required int frames,
+    String? filterKey,
+    required DateTime at,
+  }) => liveStackMasterFileName(
+    frames: frames,
+    filterKey: filterKey,
+    at: at,
+    extension: 'png',
+  );
 
+  /// The FITS master is written by the host's stacker, so this client
+  /// writes only the render of the pixels the host sent.
   @override
-  int get frameCount => 0;
+  Future<LiveStackingMasterSave> saveMaster({
+    required String filePath,
+    String? filterKey,
+  }) async {
+    final trimmed = filePath.trim();
+    final requested = _requestedMasterExtension(trimmed);
+    if (requested != '.png' && requested.isNotEmpty) {
+      throw LiveStackingMasterFormatUnsupported(
+        requested,
+        reason:
+            'the stack is accumulating on the imaging host, so only the '
+            'host can write its FITS master. This client has the pixels but '
+            'not the stack',
+      );
+    }
+    return _saveRender(this, _logger, trimmed, filterKey: filterKey);
+  }
+}
+
+/// Display-ready RGBA8 render of a stacked buffer, by this process's native
+/// library.
+///
+/// The app's shared MAD-based Screen-Transfer-Function auto-stretch (Rust
+/// `imaging/src/stretch.rs`), the same curve the image viewer and
+/// Stack-and-Share use, so the live preview shows the star field the frames
+/// contain. A linear min/max map cannot: on a real light frame the maximum is
+/// a saturated star and the minimum is the sky floor.
+///
+/// [channels] is `1` for a luminance plane (`width * height` u16 samples) or
+/// `3` for interleaved RGB16 (`width * height * 3`). Any other value is an
+/// error: there is no display layout for it.
+Uint8List stretchStackPreview({
+  required int width,
+  required int height,
+  required List<int> data,
+  int channels = 1,
+}) {
+  switch (channels) {
+    case 1:
+      return bridge.apiAutoStretchImage(
+        width: width,
+        height: height,
+        data: data,
+      );
+    case 3:
+      return bridge.apiAutoStretchColorImage(
+        width: width,
+        height: height,
+        data: data,
+      );
+    default:
+      throw ArgumentError.value(
+        channels,
+        'channels',
+        'auto-stretch supports 1 (luminance) or 3 (interleaved RGB16) '
+            'channels only',
+      );
+  }
+}
+
+/// [stretchStackPreview] on the Rust worker pool. When [maxDimension] > 0,
+/// images larger than [maxDimension] on their longest edge are
+/// area-downsampled in parallel before the stretch.
+Future<StretchedPreviewFrame> stretchStackPreviewAsync({
+  required int width,
+  required int height,
+  required List<int> data,
+  int channels = 1,
+  int maxDimension = 2048,
+}) async {
+  if (channels != 1 && channels != 3) {
+    throw ArgumentError.value(
+      channels,
+      'channels',
+      'auto-stretch supports 1 (luminance) or 3 (interleaved RGB16) '
+          'channels only',
+    );
+  }
+  final result = await bridge.apiAutoStretchPreviewAsync(
+    width: width,
+    height: height,
+    channels: channels,
+    data: data,
+    maxDimension: maxDimension,
+  );
+  return StretchedPreviewFrame(
+    width: result.width,
+    height: result.height,
+    channels: result.channels,
+    rgba: result.rgba,
+  );
+}
+
+void _logAdd(LoggingService logger, String imagePath, String? filterKey) {
+  logger.info(
+    filterKey != null
+        ? 'Adding frame to $filterKey stack: $imagePath'
+        : 'Adding frame to stack: $imagePath',
+    source: 'LiveStackingService',
+  );
+}
+
+void _logReset(LoggingService logger, String? filterKey) {
+  logger.info(
+    'Resetting live stacker${filterKey != null ? ' for $filterKey' : ''}',
+    source: 'LiveStackingService',
+  );
+}
+
+void _logStop(LoggingService logger, String? filterKey) {
+  logger.info(
+    'Stopping live stacker${filterKey != null ? ' for $filterKey' : ''}',
+    source: 'LiveStackingService',
+  );
+}
+
+/// Run an add-frame call, re-labelling a refusal as
+/// [LiveStackingFrameRejected] with the engine's post-refusal statistics.
+///
+/// The stats read-back is best effort: if it fails too (the stacker was
+/// stopped underneath us, the host went away) the original error propagates
+/// unchanged.
+Future<LiveStackingResult> _asCountedRejection(
+  Future<LiveStackingResult> Function() add,
+  Future<LiveStackingStats> Function() statsAfter,
+) async {
+  try {
+    return await add();
+  } catch (error, stackTrace) {
+    final LiveStackingStats stats;
+    try {
+      stats = await statsAfter();
+    } catch (_) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+    final refusal = liveStackRefusalOf(error);
+    throw LiveStackingFrameRejected(
+      reason: refusal?.legacyText ?? error.toString(),
+      stats: stats,
+      refusal: refusal,
+    );
+  }
+}
+
+/// A saved master's file name: the filter, the UTC time and the frame
+/// count, with [extension].
+String liveStackMasterFileName({
+  required int frames,
+  String? filterKey,
+  required DateTime at,
+  required String extension,
+}) {
+  final stamp = at
+      .toUtc()
+      .toIso8601String()
+      .replaceAll(':', '-')
+      .split('.')
+      .first;
+  final filterPart =
+      filterKey != null &&
+          filterKey.isNotEmpty &&
+          filterKey != kDefaultLiveStackFilterKey
+      ? '${filterKey.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')}_'
+      : '';
+  return 'live_stack_$filterPart${stamp}Z_${frames}frames.$extension';
+}
+
+/// The lower-cased extension of a master destination: `.png`, a FITS
+/// extension, or empty. Any other extension is refused here.
+String _requestedMasterExtension(String filePath) {
+  final requested = p.extension(filePath).toLowerCase();
+  const accepted = {'', '.png', '.fits', '.fit', '.fts'};
+  if (!accepted.contains(requested)) {
+    throw LiveStackingMasterFormatUnsupported(
+      requested,
+      reason:
+          'the live stacker writes a FITS master of the integration or a '
+          'PNG of the render, and nothing else',
+    );
+  }
+  return requested;
+}
+
+/// Write the render of [stack]'s current result to [filePath] as PNG: 16-bit
+/// linear for mono, the stretched RGBA for color.
+Future<LiveStackingMasterSave> _saveRender(
+  LiveStackingService stack,
+  LoggingService logger,
+  String filePath, {
+  String? filterKey,
+}) async {
+  final result = await stack.getCurrentResult(filterKey: filterKey);
+  if (result.stats.stackedFrameCount <= 0 ||
+      result.width <= 0 ||
+      result.height <= 0) {
+    throw StateError('There is no stacked master to save yet.');
+  }
+
+  final target = p.setExtension(p.withoutExtension(filePath), '.png');
+  logger.info(
+    'Saving stacked master (${result.stats.stackedFrameCount} frames) to '
+    '$target',
+    source: 'LiveStackingService',
+  );
+
+  if (result.channels == 3) {
+    final stretched = await stretchStackPreviewAsync(
+      width: result.width,
+      height: result.height,
+      data: result.data,
+      channels: 3,
+      maxDimension: 0,
+    );
+    await bridge.apiSaveRgbaPngFile(
+      filePath: target,
+      width: stretched.width,
+      height: stretched.height,
+      rgba: stretched.rgba,
+    );
+    return LiveStackingMasterSave(
+      filePath: target,
+      stackedFrameCount: result.stats.stackedFrameCount,
+      format: LiveStackingMasterFormat.stretchedColor8,
+    );
+  }
+
+  await bridge.apiSavePngFile(
+    filePath: target,
+    width: result.width,
+    height: result.height,
+    data: result.data,
+  );
+  return LiveStackingMasterSave(
+    filePath: target,
+    stackedFrameCount: result.stats.stackedFrameCount,
+    format: LiveStackingMasterFormat.linearMono16,
+  );
 }
 
 /// The kind the engine left a frame out by, read from an add-frame failure:

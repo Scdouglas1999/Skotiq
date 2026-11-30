@@ -24,7 +24,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
 
 /// Records what the coordinator asks the stacker to do, without touching FFI.
-class _FakeStackingService extends LiveStackingService {
+class _FakeStackingService extends LocalLiveStackingService {
   _FakeStackingService(super.logger);
 
   final List<String> started = [];

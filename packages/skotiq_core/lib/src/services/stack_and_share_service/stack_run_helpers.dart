@@ -51,6 +51,12 @@ extension _StackRunHelpers on StackAndShareService {
     }
     final calibrated = await _loadCalibrated(frame, calibration);
     _ensureSameHost();
+    if (service is! LocalLiveStackingService) {
+      throw StateError(
+        'addFrameFromData is not available on a remote connection; the '
+        'imaging host stacks the frames it captures.',
+      );
+    }
     return service.addFrameFromData(
       width: calibrated.width,
       height: calibrated.height,

@@ -24,7 +24,7 @@ class _LocalBackendNotifier extends BackendNotifier {
   }
 }
 
-class _RecordingStackingService extends LiveStackingService {
+class _RecordingStackingService extends LocalLiveStackingService {
   _RecordingStackingService(super.logger);
 
   final calls = <String>[];

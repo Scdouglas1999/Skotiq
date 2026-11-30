@@ -16,7 +16,7 @@ class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
 class _MockLocalBackend extends Mock implements SkotiqBackend {}
 
-class _ControlledLocalStackingService extends LiveStackingService {
+class _ControlledLocalStackingService extends LocalLiveStackingService {
   _ControlledLocalStackingService(super.logger);
 
   final startResult = Completer<LiveStackingStats>();
@@ -81,7 +81,7 @@ void main() {
       final notifier = container.read(liveStackingProvider.notifier);
       const config = LiveStackingConfig(sigmaClipThreshold: 2.5);
 
-      final start = notifier.startRemote(config: config);
+      final start = notifier.arm(config: config);
       await Future<void>.delayed(Duration.zero);
       final stopA = notifier.stop();
       final stopB = notifier.stop();
@@ -118,7 +118,7 @@ void main() {
       );
       final notifier = container.read(liveStackingProvider.notifier);
 
-      final start = notifier.startRemote();
+      final start = notifier.arm();
       await Future<void>.delayed(Duration.zero);
       backendNotifier.replaceWith(newBackend);
       startCompleter.complete(const LiveStackingStats(stackedFrameCount: 9));
@@ -201,7 +201,7 @@ void main() {
 
       final container = _container(backend);
       final notifier = container.read(liveStackingProvider.notifier);
-      unawaited(notifier.startRemote());
+      unawaited(notifier.arm());
       async.flushMicrotasks();
       LiveStackSummary described(int revision) => LiveStackSummary(
         armed: true,
@@ -268,7 +268,7 @@ void main() {
 
     final container = _container(backend);
     final notifier = container.read(liveStackingProvider.notifier);
-    await notifier.startRemote();
+    await notifier.arm();
     await notifier.stop();
 
     var state = container.read(liveStackingProvider);
@@ -311,11 +311,8 @@ void main() {
 
       final container = _container(backend);
       final notifier = container.read(liveStackingProvider.notifier);
-      await notifier.startFromFileForFilter('/subs/ha.fits', filterKey: 'Ha');
-      await notifier.startFromFileForFilter(
-        '/subs/oiii.fits',
-        filterKey: 'OIII',
-      );
+      await notifier.startFromFile('/subs/ha.fits', filterKey: 'Ha');
+      await notifier.startFromFile('/subs/oiii.fits', filterKey: 'OIII');
       await notifier.resetFilter('Ha');
       await notifier.stopFilter('OIII');
 
