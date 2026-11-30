@@ -1,0 +1,38 @@
+{
+  "report": {
+    "steps": [
+      {
+        "index": 0,
+        "measured": {
+          "channelOffset": [
+            12.5,
+            0.0,
+            -8.25
+          ],
+          "channelScale": [
+            1.25,
+            1.0,
+            0.8
+          ],
+          "source": "pinned"
+        },
+        "opId": "color_calibrate",
+        "opVersion": 1,
+        "outcome": "applied",
+        "pinnedParams": {
+          "channelOffset": [
+            12.5,
+            0.0,
+            -8.25
+          ],
+          "channelScale": [
+            1.25,
+            1.0,
+            0.8
+          ],
+          "neutralizeBackground": true
+        }
+      }
+    ]
+  }
+}

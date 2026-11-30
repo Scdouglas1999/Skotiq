@@ -615,9 +615,49 @@ fn preview_reports_the_channel_scales_a_colour_step_applied() {
     assert_eq!(colour["outcome"], json!("applied"));
     assert_eq!(colour["measured"]["source"], json!("pinned"));
     assert_eq!(colour["measured"]["channelScale"], json!([1.5, 1.0, 0.8]));
+    assert_eq!(
+        colour["pinnedParams"],
+        json!({"channelScale": [1.5, 1.0, 0.8]}),
+        "the step states the parameters that replay what it applied"
+    );
     assert!(
         report["report"]["steps"][0].get("measured").is_none(),
         "an operation whose parameters describe its result reports no measurement: {report}"
+    );
+    assert!(report["report"]["steps"][0].get("pinnedParams").is_none());
+}
+
+/// `test_fixtures/ffi_replies/darkroom_render_preview.json`: the step report of a
+/// preview whose color step carries a balance and offsets, as the app's draft
+/// builder reads it (`pinnedParams`).
+#[test]
+fn darkroom_render_preview_reply_fixture() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let master = write_master(dir.path(), "neutral.fits", 64, 64, 3);
+    let recipe = recipe_json(
+        "r-neutral",
+        "master:neutral",
+        json!([{
+            "opId": "color_calibrate",
+            "opVersion": 1,
+            "params": {
+                "channelScale": [1.25, 1.0, 0.8],
+                "channelOffset": [12.5, 0.0, -8.25],
+                "neutralizeBackground": true,
+            },
+            "enabled": true,
+        }]),
+    );
+    let preview = darkroom_render_preview(
+        recipe,
+        json!({"masterPath": master.to_string_lossy(), "encoding": "unit"}).to_string(),
+    )
+    .expect("a pinned balance renders");
+    let report = parse(&preview.report_json);
+    skotiq_wire_fixtures::pin_json(
+        "ffi_replies/darkroom_render_preview.json",
+        &json!({"report": {"steps": report["report"]["steps"]}}),
+        "the preview's step report changed; update the app's draft builder with it",
     );
 }
 

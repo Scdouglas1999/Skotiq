@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 
 use skotiq_imaging::recipe::ops::crop::{crop_fit, CropRect, CropV1};
 use skotiq_imaging::recipe::{
-    DarkroomOp, OpRegistry, Recipe, RenderOptions, RECIPE_SCHEMA_VERSION,
+    DarkroomOp, OpRegistry, Recipe, RenderOptions, RenderReport, RECIPE_SCHEMA_VERSION,
 };
 
 use crate::darkroom::args::{
@@ -259,7 +259,7 @@ pub fn darkroom_render_preview(
         "catalogStars": catalog_stars,
         "level": level_json(&master.pyramid, level, &base),
         "encoding": encoded.description,
-        "report": report_json(&output.report),
+        "report": preview_report_json(&output.report, &recipe)?,
         "cache": cache_state,
     });
 
@@ -271,6 +271,32 @@ pub fn darkroom_render_preview(
         report_json: serde_json::to_string(&report)
             .map_err(|e| format!("failed to encode result: {e}"))?,
     })
+}
+
+/// The render report of a preview. A step whose operation measured something it
+/// can replay also carries `pinnedParams`: its parameters with that measurement
+/// written in, which a draft stores so every later render replays it.
+fn preview_report_json(report: &RenderReport, recipe: &Recipe) -> Result<Value, String> {
+    let registry = registry()?;
+    let mut value = report_json(report);
+    let Some(entries) = value["steps"].as_array_mut() else {
+        return Ok(value);
+    };
+    for (entry, step) in entries.iter_mut().zip(&report.steps) {
+        let Some(measured) = &step.measurement else {
+            continue;
+        };
+        let (Some(op), Some(recipe_step)) = (
+            registry.get(&step.op_id, step.op_version),
+            recipe.steps.get(step.index),
+        ) else {
+            continue;
+        };
+        if let Some(pinned) = op.pinned(&recipe_step.params, measured) {
+            entry["pinnedParams"] = pinned;
+        }
+    }
+    Ok(value)
 }
 
 /// The work behind the bridge's `api_darkroom_render_export`, which describes the request
