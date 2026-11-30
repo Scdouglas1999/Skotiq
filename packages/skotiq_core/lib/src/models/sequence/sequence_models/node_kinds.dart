@@ -52,6 +52,8 @@ String _orDefault(Object? value) => value?.toString() ?? '(default)';
 /// The recovery action token: the database spells `continueExecution` as
 /// `continue`, and an unreadable database token has always meant "continue"
 /// (see [RecoveryNode]'s `absentIn`).
+bool _namesFilter(String? filter) => filter != null && filter.trim().isNotEmpty;
+
 final FieldCodec<RecoveryActionType> _recoveryActionCodec = FieldCodec.custom(
   encode: (action, store) => switch (store) {
     NodeStore.database => recoveryActionToDbWire(action),
@@ -1381,7 +1383,7 @@ abstract final class NodeKinds {
     },
     requiredDevices: const {DeviceType.camera},
     devicesBySettings: (node) => {
-      if (node.filterIndex != null || (node.filter?.trim().isNotEmpty ?? false))
+      if (node.filterIndex != null || _namesFilter(node.filter))
         DeviceType.filterWheel,
     },
     stage: NodeStage.capture,
