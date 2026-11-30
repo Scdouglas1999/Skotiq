@@ -113,73 +113,45 @@ pub(super) async fn run_command_handler(run: Arc<Run>, mut rx: mpsc::Receiver<Ex
             }
             ExecutorCommand::PluginNodeFinished {
                 node_id,
+                request_id,
                 success,
                 message,
                 structured_detail_json,
             } => {
-                // resolve the oneshot the
-                // matching `PluginNodeInstruction::execute`
-                // is awaiting. A stray finish (no pending
-                // entry) is logged at warn and dropped;
-                // it means either the Dart side replied
-                // twice for the same node id, or the
-                // executor torch-down already cleaned up
-                // the entry on timeout. Either case is
-                // benign for the rest of the run.
-                let sender = {
-                    let mut pending = plugin_replies.write().await;
-                    pending.remove(&node_id)
-                };
-                let parsed_detail = structured_detail_json
+                let structured_detail = structured_detail_json
                     .as_deref()
-                    .and_then(|json| {
-                        if json.is_empty() {
+                    .filter(|json| !json.is_empty())
+                    .and_then(|json| match serde_json::from_str(json) {
+                        Ok(value) => Some(value),
+                        Err(e) => {
+                            tracing::warn!(
+                                "[PLUGIN] PluginNodeFinished structured_detail_json was invalid \
+                                 JSON for node {}: {}; payload dropped.",
+                                node_id,
+                                e,
+                            );
                             None
-                        } else {
-                            match serde_json::from_str::<serde_json::Value>(json) {
-                                Ok(v) => Some(v),
-                                Err(e) => {
-                                    tracing::warn!(
-                                        "[PLUGIN] PluginNodeFinished structured_detail_json was invalid \
-                                         JSON for node {}: {}; payload dropped.",
-                                        node_id,
-                                        e,
-                                    );
-                                    None
-                                }
-                            }
                         }
                     });
-                match sender {
-                    Some(tx) => {
-                        if tx
-                            .send(crate::node::context::PluginNodeReply {
-                                success,
-                                message: message.clone(),
-                                structured_detail: parsed_detail,
-                            })
-                            .is_err()
-                        {
-                            // Receiver was dropped (timeout
-                            // already fired). Log so a
-                            // late reply doesn't vanish
-                            // silently.
-                            tracing::warn!(
-                                "[PLUGIN] PluginNodeFinished for node {} arrived after the awaiting future \
-                                 had already given up; verdict dropped (success={}, message={:?})",
-                                node_id,
-                                success,
-                                message,
-                            );
-                        }
-                    }
-                    None => {
-                        tracing::warn!(
-                            "[PLUGIN] PluginNodeFinished for unknown node {} (no pending oneshot). \
-                             Either the Dart side replied twice, or the request already timed out.",
-                            node_id,
-                        );
-                    }
+                let reply = crate::node::context::PluginNodeReply {
+                    success,
+                    message: message.clone(),
+                    structured_detail,
+                };
+                use crate::node::instructions::plugin_node::{
+                    deliver_plugin_reply, PluginReplyDelivery,
+                };
+                match deliver_plugin_reply(plugin_replies, &node_id, &request_id, reply).await {
+                    PluginReplyDelivery::Delivered => {}
+                    late => tracing::warn!(
+                        "[PLUGIN] PluginNodeFinished for node {} (request {}) dropped: {:?} \
+                         (success={}, message={:?})",
+                        node_id,
+                        request_id,
+                        late,
+                        success,
+                        message,
+                    ),
                 }
             }
         }

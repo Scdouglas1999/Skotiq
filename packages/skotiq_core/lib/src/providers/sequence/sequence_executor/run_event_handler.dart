@@ -711,6 +711,7 @@ class RunEventHandler {
   void _dispatchPluginNode(SequencerEvent_PluginNodeRequested event) {
     final SequencerEvent_PluginNodeRequested(
       :nodeId,
+      :requestId,
       :pluginId,
       :nodeTypeId,
       :configJson,
@@ -755,6 +756,7 @@ class RunEventHandler {
         result = await dispatcher(
           PluginNodeDispatchRequest(
             nodeId: nodeId,
+            requestId: requestId,
             pluginId: pluginId,
             nodeTypeId: nodeTypeId,
             configJson: configJson,
@@ -777,6 +779,7 @@ class RunEventHandler {
       try {
         await backend.sequencerPluginNodeFinished(
           nodeId: nodeId,
+          requestId: requestId,
           success: result.success,
           message: result.message,
           structuredDetailJson: result.structuredDetailJson,

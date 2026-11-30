@@ -7529,6 +7529,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     }
     if (apiObj is SequencerEvent_PluginNodeRequested) {
       var pre_node_id = cst_encode_String(apiObj.nodeId);
+      var pre_request_id = cst_encode_String(apiObj.requestId);
       var pre_plugin_id = cst_encode_String(apiObj.pluginId);
       var pre_node_type_id = cst_encode_String(apiObj.nodeTypeId);
       var pre_config_json = cst_encode_String(apiObj.configJson);
@@ -7536,6 +7537,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_timeout_secs = cst_encode_u_32(apiObj.timeoutSecs);
       wireObj.tag = 31;
       wireObj.kind.PluginNodeRequested.node_id = pre_node_id;
+      wireObj.kind.PluginNodeRequested.request_id = pre_request_id;
       wireObj.kind.PluginNodeRequested.plugin_id = pre_plugin_id;
       wireObj.kind.PluginNodeRequested.node_type_id = pre_node_type_id;
       wireObj.kind.PluginNodeRequested.config_json = pre_config_json;
@@ -15196,6 +15198,7 @@ class RustLibWire implements BaseWire {
   wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> node_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> request_id,
     bool success,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> message,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> structured_detail_json,
@@ -15203,6 +15206,7 @@ class RustLibWire implements BaseWire {
     return _wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(
       port_,
       node_id,
+      request_id,
       success,
       message,
       structured_detail_json,
@@ -15214,6 +15218,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Bool,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
@@ -15228,6 +15233,7 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               bool,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
@@ -21451,6 +21457,8 @@ final class wire_cst_SequencerEvent_Recovery extends ffi.Struct {
 
 final class wire_cst_SequencerEvent_PluginNodeRequested extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> node_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> request_id;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> plugin_id;
 

@@ -38,6 +38,7 @@ void main() {
         final result = await dispatcher(
           const PluginNodeDispatchRequest(
             nodeId: 'rt-node-1',
+            requestId: 'request-rt-node-1',
             pluginId: 'com.example.capture',
             nodeTypeId: 'capture.echo',
             configJson: '{"message":"hello"}',
@@ -91,6 +92,7 @@ void main() {
       final result = await dispatcher(
         const PluginNodeDispatchRequest(
           nodeId: 'rt-missing',
+          requestId: 'request-rt-missing',
           pluginId: 'com.example.does-not-exist',
           nodeTypeId: 'nope.nope',
           configJson: '',
@@ -122,6 +124,7 @@ void main() {
       final result = await dispatcher(
         const PluginNodeDispatchRequest(
           nodeId: 'rt-fail',
+          requestId: 'request-rt-fail',
           pluginId: 'com.example.fail',
           nodeTypeId: 'fail.always',
           configJson: '',
@@ -151,6 +154,7 @@ void main() {
       final result = await container.read(pluginNodeDispatcherProvider)(
         const PluginNodeDispatchRequest(
           nodeId: 'rt-bad-json',
+          requestId: 'request-rt-bad-json',
           pluginId: 'com.example.capture',
           nodeTypeId: 'capture.echo',
           configJson: '{not-json',
@@ -185,6 +189,7 @@ void main() {
       final result = await container.read(pluginNodeDispatcherProvider)(
         const PluginNodeDispatchRequest(
           nodeId: 'rt-array-json',
+          requestId: 'request-rt-array-json',
           pluginId: 'com.example.capture',
           nodeTypeId: 'capture.echo',
           configJson: '[]',

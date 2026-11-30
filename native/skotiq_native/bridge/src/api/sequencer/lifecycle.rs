@@ -259,7 +259,8 @@ pub async fn api_sequencer_reset() -> Result<(), SkotiqError> {
 }
 
 /// Dart side reports the verdict of a plugin-dispatched
-/// node back to the Rust executor. Routes to
+/// node back to the Rust executor, echoing the request's `request_id`; a
+/// reply to an earlier visit of the node is dropped. Routes to
 /// `ExecutorCommand::PluginNodeFinished`. The Rust instruction node
 /// awaiting on the matching pending oneshot unblocks with Success or
 /// Failure based on `success`.
@@ -273,19 +274,27 @@ pub async fn api_sequencer_reset() -> Result<(), SkotiqError> {
 /// between dispatch and reply) and drop the result.
 pub async fn api_sequencer_plugin_node_finished(
     node_id: String,
+    request_id: String,
     success: bool,
     message: Option<String>,
     structured_detail_json: Option<String>,
 ) -> Result<(), SkotiqError> {
     tracing::info!(
-        "[PLUGIN] api_sequencer_plugin_node_finished: node={}, success={}, message={:?}",
+        "[PLUGIN] api_sequencer_plugin_node_finished: node={}, request={}, success={}, message={:?}",
         node_id,
+        request_id,
         success,
         message,
     );
     let executor = skotiq_sequencer::executor_handle();
     executor
-        .plugin_node_finished(node_id, success, message, structured_detail_json)
+        .plugin_node_finished(
+            node_id,
+            request_id,
+            success,
+            message,
+            structured_detail_json,
+        )
         .await
         .map_err(|e| {
             SkotiqError::operation_failed(format!("Failed to deliver plugin node verdict: {}", e))

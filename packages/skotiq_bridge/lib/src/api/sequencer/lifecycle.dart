@@ -85,7 +85,8 @@ Future<void> apiSequencerReset() =>
     RustLib.instance.api.crateApiSequencerLifecycleApiSequencerReset();
 
 /// Dart side reports the verdict of a plugin-dispatched
-/// node back to the Rust executor. Routes to
+/// node back to the Rust executor, echoing the request's `request_id`; a
+/// reply to an earlier visit of the node is dropped. Routes to
 /// `ExecutorCommand::PluginNodeFinished`. The Rust instruction node
 /// awaiting on the matching pending oneshot unblocks with Success or
 /// Failure based on `success`.
@@ -99,12 +100,14 @@ Future<void> apiSequencerReset() =>
 /// between dispatch and reply) and drop the result.
 Future<void> apiSequencerPluginNodeFinished({
   required String nodeId,
+  required String requestId,
   required bool success,
   String? message,
   String? structuredDetailJson,
 }) => RustLib.instance.api
     .crateApiSequencerLifecycleApiSequencerPluginNodeFinished(
       nodeId: nodeId,
+      requestId: requestId,
       success: success,
       message: message,
       structuredDetailJson: structuredDetailJson,

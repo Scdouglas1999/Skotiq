@@ -469,7 +469,12 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
       return;
     }
 
-    final PluginNodeDispatchRequest(:nodeId, :pluginId, :nodeTypeId) = request;
+    final PluginNodeDispatchRequest(
+      :nodeId,
+      :requestId,
+      :pluginId,
+      :nodeTypeId,
+    ) = request;
     if (nodeId.isEmpty) {
       _logWarning(
         '[plugin-node] PluginNodeRequested event missing node_id '
@@ -506,6 +511,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
       try {
         await backend.sequencerPluginNodeFinished(
           nodeId: nodeId,
+          requestId: requestId,
           success: result.success,
           message: result.message,
           structuredDetailJson: result.structuredDetailJson,

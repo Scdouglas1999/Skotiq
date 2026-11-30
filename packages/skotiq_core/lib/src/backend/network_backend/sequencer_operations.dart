@@ -191,6 +191,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   @override
   Future<void> sequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,
@@ -205,6 +206,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
       SequencerApi.pluginNodeFinished,
       body: {
         'nodeId': nodeId,
+        'requestId': requestId,
         'success': success,
         if (message != null) 'message': message,
         if (structuredDetailJson != null)

@@ -156,7 +156,7 @@ pub struct NodeStates {
     pub photometry: NodeStateMap<crate::PhotometryCheckpoint>,
     /// The reply each Plugin node is waiting for; the command handler
     /// resolves it.
-    pub plugin_replies: NodeStateMap<tokio::sync::oneshot::Sender<PluginNodeReply>>,
+    pub plugin_replies: NodeStateMap<PendingPluginReply>,
     /// What each Take Exposures node's triggers did, keyed by node id and
     /// trigger position.
     pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
@@ -388,6 +388,14 @@ pub struct TransparencyBackupPlan {
     /// Optional human-readable description surfaced in the UI / logs.
     #[serde(default)]
     pub description: Option<String>,
+}
+
+/// A Plugin node's visit waiting for its reply: only a reply that names this
+/// request completes it.
+#[derive(Debug)]
+pub struct PendingPluginReply {
+    pub request_id: String,
+    pub reply: tokio::sync::oneshot::Sender<PluginNodeReply>,
 }
 
 /// payload threaded from the executor's command handler

@@ -5344,6 +5344,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_pause_impl(
 fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     node_id: impl CstDecode<String>,
+    request_id: impl CstDecode<String>,
     success: impl CstDecode<bool>,
     message: impl CstDecode<Option<String>>,
     structured_detail_json: impl CstDecode<Option<String>>,
@@ -5356,6 +5357,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_im
         },
         move || {
             let api_node_id = node_id.cst_decode();
+            let api_request_id = request_id.cst_decode();
             let api_success = success.cst_decode();
             let api_message = message.cst_decode();
             let api_structured_detail_json = structured_detail_json.cst_decode();
@@ -5365,6 +5367,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_im
                         let output_ok =
                             crate::api::sequencer::lifecycle::api_sequencer_plugin_node_finished(
                                 api_node_id,
+                                api_request_id,
                                 api_success,
                                 api_message,
                                 api_structured_detail_json,
@@ -12890,6 +12893,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
             }
             31 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
+                let mut var_requestId = <String>::sse_decode(deserializer);
                 let mut var_pluginId = <String>::sse_decode(deserializer);
                 let mut var_nodeTypeId = <String>::sse_decode(deserializer);
                 let mut var_configJson = <String>::sse_decode(deserializer);
@@ -12897,6 +12901,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                 let mut var_timeoutSecs = <u32>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                     node_id: var_nodeId,
+                    request_id: var_requestId,
                     plugin_id: var_pluginId,
                     node_type_id: var_nodeTypeId,
                     config_json: var_configJson,
@@ -18020,6 +18025,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             .into_dart(),
             crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                 node_id,
+                request_id,
                 plugin_id,
                 node_type_id,
                 config_json,
@@ -18028,6 +18034,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             } => [
                 31.into_dart(),
                 node_id.into_into_dart().into_dart(),
+                request_id.into_into_dart().into_dart(),
                 plugin_id.into_into_dart().into_dart(),
                 node_type_id.into_into_dart().into_dart(),
                 config_json.into_into_dart().into_dart(),
@@ -22654,6 +22661,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             }
             crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                 node_id,
+                request_id,
                 plugin_id,
                 node_type_id,
                 config_json,
@@ -22662,6 +22670,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             } => {
                 <i32>::sse_encode(31, serializer);
                 <String>::sse_encode(node_id, serializer);
+                <String>::sse_encode(request_id, serializer);
                 <String>::sse_encode(plugin_id, serializer);
                 <String>::sse_encode(node_type_id, serializer);
                 <String>::sse_encode(config_json, serializer);
@@ -26918,6 +26927,7 @@ mod io {
                     let ans = unsafe { self.kind.PluginNodeRequested };
                     crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                         node_id: ans.node_id.cst_decode(),
+                        request_id: ans.request_id.cst_decode(),
                         plugin_id: ans.plugin_id.cst_decode(),
                         node_type_id: ans.node_type_id.cst_decode(),
                         config_json: ans.config_json.cst_decode(),
@@ -31609,6 +31619,7 @@ mod io {
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(
         port_: i64,
         node_id: *mut wire_cst_list_prim_u_8_strict,
+        request_id: *mut wire_cst_list_prim_u_8_strict,
         success: bool,
         message: *mut wire_cst_list_prim_u_8_strict,
         structured_detail_json: *mut wire_cst_list_prim_u_8_strict,
@@ -31616,6 +31627,7 @@ mod io {
         wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_impl(
             port_,
             node_id,
+            request_id,
             success,
             message,
             structured_detail_json,
@@ -36003,6 +36015,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_SequencerEvent_PluginNodeRequested {
         node_id: *mut wire_cst_list_prim_u_8_strict,
+        request_id: *mut wire_cst_list_prim_u_8_strict,
         plugin_id: *mut wire_cst_list_prim_u_8_strict,
         node_type_id: *mut wire_cst_list_prim_u_8_strict,
         config_json: *mut wire_cst_list_prim_u_8_strict,

@@ -623,6 +623,7 @@ pub(crate) async fn run_sequencer_event_loop(
                 // calls `api_sequencer_plugin_node_finished` to reply.
                 ExecutorEvent::PluginNodeRequested {
                     node_id,
+                    request_id,
                     plugin_id,
                     node_type_id,
                     config_json,
@@ -640,6 +641,7 @@ pub(crate) async fn run_sequencer_event_loop(
                         EventCategory::Sequencer,
                         EventPayload::Sequencer(SequencerEvent::PluginNodeRequested {
                             node_id: node_id.clone(),
+                            request_id: request_id.clone(),
                             plugin_id: plugin_id.clone(),
                             node_type_id: node_type_id.clone(),
                             config_json: config_json.clone(),

@@ -17,12 +17,14 @@ class _TestBackendNotifier extends BackendNotifier {
 
 class _PluginVerdict {
   final String nodeId;
+  final String requestId;
   final bool success;
   final String? message;
   final String? structuredDetailJson;
 
   const _PluginVerdict({
     required this.nodeId,
+    required this.requestId,
     required this.success,
     this.message,
     this.structuredDetailJson,
@@ -45,6 +47,7 @@ class _PluginDispatchBackend extends DisconnectedBackend {
   @override
   Future<void> sequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,
@@ -52,6 +55,7 @@ class _PluginDispatchBackend extends DisconnectedBackend {
     verdicts.add(
       _PluginVerdict(
         nodeId: nodeId,
+        requestId: requestId,
         success: success,
         message: message,
         structuredDetailJson: structuredDetailJson,
@@ -100,6 +104,7 @@ void main() {
       eventType: 'PluginNodeRequested',
       data: {
         'node_id': nodeId,
+        'request_id': 'request-$nodeId',
         'plugin_id': 'com.example.notify',
         'node_type_id': 'notify.send',
         'config_json': '{"message":"hello"}',
@@ -131,6 +136,7 @@ void main() {
         if (backend.verdicts.isNotEmpty) {
           final verdict = backend.verdicts.single;
           expect(verdict.nodeId, 'plugin-node-headless');
+          expect(verdict.requestId, 'request-plugin-node-headless');
           expect(verdict.success, isTrue);
           expect(verdict.message, 'sent');
           expect(verdict.structuredDetailJson, '{"provider":"test"}');

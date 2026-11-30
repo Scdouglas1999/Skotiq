@@ -81,6 +81,7 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
   @override
   Future<void> sequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,
@@ -93,6 +94,7 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
       'sequencerPluginNodeFinished',
       () => bridge.apiSequencerPluginNodeFinished(
         nodeId: nodeId,
+        requestId: requestId,
         success: success,
         message: message,
         structuredDetailJson: structuredDetailJson,

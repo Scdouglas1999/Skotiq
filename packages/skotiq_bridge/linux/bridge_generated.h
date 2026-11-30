@@ -1565,6 +1565,7 @@ typedef struct wire_cst_SequencerEvent_Recovery {
 
 typedef struct wire_cst_SequencerEvent_PluginNodeRequested {
   struct wire_cst_list_prim_u_8_strict *node_id;
+  struct wire_cst_list_prim_u_8_strict *request_id;
   struct wire_cst_list_prim_u_8_strict *plugin_id;
   struct wire_cst_list_prim_u_8_strict *node_type_id;
   struct wire_cst_list_prim_u_8_strict *config_json;
@@ -3380,6 +3381,7 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(int64_t port_,
                                                                                                      struct wire_cst_list_prim_u_8_strict *node_id,
+                                                                                                     struct wire_cst_list_prim_u_8_strict *request_id,
                                                                                                      bool success,
                                                                                                      struct wire_cst_list_prim_u_8_strict *message,
                                                                                                      struct wire_cst_list_prim_u_8_strict *structured_detail_json);

@@ -1030,6 +1030,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiSequencerLifecycleApiSequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,
@@ -8048,6 +8049,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @override
   Future<void> crateApiSequencerLifecycleApiSequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,
@@ -8056,9 +8058,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_String(nodeId);
-          var arg1 = cst_encode_bool(success);
-          var arg2 = cst_encode_opt_String(message);
-          var arg3 = cst_encode_opt_String(structuredDetailJson);
+          var arg1 = cst_encode_String(requestId);
+          var arg2 = cst_encode_bool(success);
+          var arg3 = cst_encode_opt_String(message);
+          var arg4 = cst_encode_opt_String(structuredDetailJson);
           return wire
               .wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(
                 port_,
@@ -8066,6 +8069,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
                 arg1,
                 arg2,
                 arg3,
+                arg4,
               );
         },
         codec: DcoCodec(
@@ -8074,7 +8078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta:
             kCrateApiSequencerLifecycleApiSequencerPluginNodeFinishedConstMeta,
-        argValues: [nodeId, success, message, structuredDetailJson],
+        argValues: [nodeId, requestId, success, message, structuredDetailJson],
         apiImpl: this,
       ),
     );
@@ -8084,7 +8088,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get kCrateApiSequencerLifecycleApiSequencerPluginNodeFinishedConstMeta =>
       const TaskConstMeta(
         debugName: "api_sequencer_plugin_node_finished",
-        argNames: ["nodeId", "success", "message", "structuredDetailJson"],
+        argNames: [
+          "nodeId",
+          "requestId",
+          "success",
+          "message",
+          "structuredDetailJson",
+        ],
       );
 
   @override
@@ -14482,11 +14492,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 31:
         return SequencerEvent_PluginNodeRequested(
           nodeId: dco_decode_String(raw[1]),
-          pluginId: dco_decode_String(raw[2]),
-          nodeTypeId: dco_decode_String(raw[3]),
-          configJson: dco_decode_String(raw[4]),
-          displayName: dco_decode_opt_String(raw[5]),
-          timeoutSecs: dco_decode_u_32(raw[6]),
+          requestId: dco_decode_String(raw[2]),
+          pluginId: dco_decode_String(raw[3]),
+          nodeTypeId: dco_decode_String(raw[4]),
+          configJson: dco_decode_String(raw[5]),
+          displayName: dco_decode_opt_String(raw[6]),
+          timeoutSecs: dco_decode_u_32(raw[7]),
         );
       case 32:
         return SequencerEvent_PluginNodeProgress(
@@ -20222,6 +20233,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
       case 31:
         var var_nodeId = sse_decode_String(deserializer);
+        var var_requestId = sse_decode_String(deserializer);
         var var_pluginId = sse_decode_String(deserializer);
         var var_nodeTypeId = sse_decode_String(deserializer);
         var var_configJson = sse_decode_String(deserializer);
@@ -20229,6 +20241,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_timeoutSecs = sse_decode_u_32(deserializer);
         return SequencerEvent_PluginNodeRequested(
           nodeId: var_nodeId,
+          requestId: var_requestId,
           pluginId: var_pluginId,
           nodeTypeId: var_nodeTypeId,
           configJson: var_configJson,
@@ -25373,6 +25386,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_recovery_snapshot(snapshot, serializer);
       case SequencerEvent_PluginNodeRequested(
         nodeId: final nodeId,
+        requestId: final requestId,
         pluginId: final pluginId,
         nodeTypeId: final nodeTypeId,
         configJson: final configJson,
@@ -25381,6 +25395,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ):
         sse_encode_i_32(31, serializer);
         sse_encode_String(nodeId, serializer);
+        sse_encode_String(requestId, serializer);
         sse_encode_String(pluginId, serializer);
         sse_encode_String(nodeTypeId, serializer);
         sse_encode_String(configJson, serializer);

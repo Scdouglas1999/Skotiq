@@ -21,6 +21,9 @@ class PluginNodeDispatchRequest {
   /// Executor-side node id. MUST be echoed back in the reply.
   final String nodeId;
 
+  /// Names this visit of the node. MUST be echoed back in the reply.
+  final String requestId;
+
   /// Stable plugin identifier (e.g. `com.example.pushover`).
   final String pluginId;
 
@@ -44,6 +47,7 @@ class PluginNodeDispatchRequest {
 
   const PluginNodeDispatchRequest({
     required this.nodeId,
+    required this.requestId,
     required this.pluginId,
     required this.nodeTypeId,
     required this.configJson,
@@ -59,6 +63,7 @@ PluginNodeDispatchRequest? pluginNodeRequestOf(core.SkotiqEvent event) {
     bridge.EventPayload_Sequencer(
       field0: bridge.SequencerEvent_PluginNodeRequested(
         :final nodeId,
+        :final requestId,
         :final pluginId,
         :final nodeTypeId,
         :final configJson,
@@ -68,6 +73,7 @@ PluginNodeDispatchRequest? pluginNodeRequestOf(core.SkotiqEvent event) {
     ) =>
       PluginNodeDispatchRequest(
         nodeId: nodeId,
+        requestId: requestId,
         pluginId: pluginId,
         nodeTypeId: nodeTypeId,
         configJson: configJson,
