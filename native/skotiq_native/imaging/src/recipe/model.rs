@@ -1119,6 +1119,15 @@ pub trait DarkroomOp: Send + Sync {
     /// the operation catalogue publishes it.
     fn params(&self) -> &'static [ParamSpec];
 
+    /// The parameters that replay what a step with `params` measured
+    /// (`measurement` is its [`OpApplied::measurement`]), so every later render,
+    /// at any pyramid level, applies the same answer instead of measuring
+    /// again. `None` when there is nothing to pin: the operation measures
+    /// nothing, or its parameters already carry everything it measured.
+    fn pinned(&self, _params: &Value, _measurement: &Value) -> Option<Value> {
+        None
+    }
+
     /// Whether an applied step leaves the channels white balanced, so a
     /// display transfer must keep one curve for all three instead of
     /// stretching each channel on its own.

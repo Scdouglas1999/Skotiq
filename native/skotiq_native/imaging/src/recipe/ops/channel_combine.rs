@@ -742,6 +742,33 @@ impl DarkroomOp for ChannelCombineV1 {
             .map(|settings| (settings.crop.width, settings.crop.height))
     }
 
+    /// The measured flux fits, and with `flatten` every surface the
+    /// measurement fitted, written into the step. `None` when the fits were
+    /// not measured, when a requested flattening was not reported, or when
+    /// the step already carried both.
+    fn pinned(&self, params: &Value, measurement: &Value) -> Option<Value> {
+        let fits = measurement.get("fits")?;
+        let flatten = match params.get("flatten") {
+            None => None,
+            Some(_) => Some(measurement.get("flatten")?),
+        };
+        let pinned_already =
+            |report: &Value, key: &str| report.get(key).and_then(Value::as_bool) == Some(true);
+        let flatten_pinned = flatten.is_none_or(|measured| {
+            pinned_already(measured, "throughputPinned")
+                && pinned_already(measured, "backgroundPinned")
+        });
+        if pinned_already(measurement, "fitsPinned") && flatten_pinned {
+            return None;
+        }
+        let mut pinned = params.clone();
+        pinned["fits"] = fits.clone();
+        if let Some(measured) = flatten {
+            pinned["flatten"] = pinned_flatten(measured);
+        }
+        Some(pinned)
+    }
+
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
         read_settings(params).map(|_| ())
     }
@@ -1004,6 +1031,36 @@ impl DarkroomOp for ChannelCombineV1 {
         }
         Ok(OpApplied::measured(combined, measurement))
     }
+}
+
+/// The `flatten` parameter that replays a measured flattening: the chroma box
+/// and every surface's degree and coefficients. A plane the measurement could
+/// not fit is left out, which is how a pinned step applies no surface to it.
+fn pinned_flatten(measured: &Value) -> Value {
+    let surfaces = |name: &str| -> Value {
+        let mut out = Map::new();
+        if let Some(map) = measured.get(name).and_then(Value::as_object) {
+            for (key, fit) in map {
+                if let (Some(degree), Some(coefficients)) =
+                    (fit.get("degree"), fit.get("coefficients"))
+                {
+                    out.insert(
+                        key.clone(),
+                        json!({"degree": degree, "coefficients": coefficients}),
+                    );
+                }
+            }
+        }
+        Value::Object(out)
+    };
+    let mut pinned = json!({
+        "throughput": surfaces("throughput"),
+        "background": surfaces("background"),
+    });
+    if let Some(chroma_box) = measured.get("chromaBox") {
+        pinned["chromaBox"] = chroma_box.clone();
+    }
+    pinned
 }
 
 /// Red, green and blue as `mix` weighs the narrowband planes of `by_role`.

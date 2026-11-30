@@ -35,7 +35,7 @@
 //! A step with no `channelScale` measures a balance from the image it is handed.
 //! A step that carries one is in *pinned mode*: it applies exactly those scales
 //! and reads neither the catalogue nor the astrometry. [`solve`] measures,
-//! [`ColorSolve::to_params`] writes the answer into the step, and every later
+//! [`DarkroomOp::pinned`] writes the answer into the step, and every later
 //! render — full resolution or preview — replays the same numbers. That is what
 //! a preview needs: a downsampled level carries fewer measurable stars than the
 //! fit requires, so a step that re-measured at every level would fail on the
@@ -330,19 +330,6 @@ pub struct ColorSolve {
 }
 
 impl ColorSolve {
-    /// The step parameter object that replays this balance.
-    ///
-    /// It carries the scales themselves, so a step written from a solve renders
-    /// the same pixels at every level and on an install whose catalogue has
-    /// since changed.
-    pub fn to_params(&self) -> Value {
-        let mut out = json!({"channelScale": self.channel_scale});
-        if self.white_ref_bv.is_finite() {
-            out["whiteRefBv"] = json!(self.white_ref_bv);
-        }
-        out
-    }
-
     /// The render report's detail for a step that solved this balance: the
     /// scales it applied and the evidence behind them.
     ///
@@ -401,6 +388,20 @@ impl DarkroomOp for ColorCalibrateV1 {
 
     fn balances_color(&self) -> bool {
         true
+    }
+
+    /// The step's parameters with the scales it applied, and the offsets when
+    /// it applied any, written in. A step pinned this way replays the same
+    /// balance at every level and on an install whose catalogue has since
+    /// changed.
+    fn pinned(&self, params: &Value, measurement: &Value) -> Option<Value> {
+        let scales = measurement.get("channelScale")?;
+        let mut pinned = params.clone();
+        pinned["channelScale"] = scales.clone();
+        if let Some(offsets) = measurement.get("channelOffset") {
+            pinned["channelOffset"] = offsets.clone();
+        }
+        Some(pinned)
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -482,8 +483,8 @@ impl DarkroomOp for ColorCalibrateV1 {
 /// Measure the white balance for `image` without applying it.
 ///
 /// The editor reads the scales, the matched-star count and the fit residual to
-/// show what the calibration is doing, and writes [`ColorSolve::to_params`] back
-/// into the step so every later render replays the same numbers.
+/// show what the calibration is doing, and writes it back into the step through
+/// [`DarkroomOp::pinned`] so every later render replays the same numbers.
 ///
 /// This is the measurement path and it always measures: a `channelScale` already
 /// in the payload is the *result* slot and is never read here.

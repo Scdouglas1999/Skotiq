@@ -680,7 +680,9 @@ fn a_solve_writes_a_payload_that_replays_it_at_a_preview_level() {
         Err(other) => panic!("re-measuring at level 1 failed unexpectedly: {other}"),
     }
 
-    let params = solved.to_params();
+    let params = ColorCalibrateV1
+        .pinned(&json!({}), &solved.to_measurement())
+        .expect("a solve pins");
     ColorCalibrateV1
         .validate_params(&params)
         .expect("the reported parameters are a valid payload");
@@ -982,4 +984,32 @@ fn background_neutralization_reads_the_sky_not_the_target_or_a_dust_shadow() {
         .collect();
     assert!((sky[0] - sky[1]).abs() < 3.0, "{sky:?} from {measured}");
     assert!((sky[2] - sky[1]).abs() < 3.0, "{sky:?} from {measured}");
+}
+
+#[test]
+fn pinning_writes_the_applied_scales_and_offsets_into_the_step() {
+    let params = json!({"whiteReference": "averageStar", "neutralizeBackground": true});
+    let measurement = json!({
+        "source": "averageStar",
+        "channelScale": [0.76, 1.0, 0.57],
+        "channelOffset": [266.1, -125.0, -141.1],
+        "matchedStars": 3056,
+    });
+    assert_eq!(
+        ColorCalibrateV1.pinned(&params, &measurement),
+        Some(json!({
+            "whiteReference": "averageStar",
+            "neutralizeBackground": true,
+            "channelScale": [0.76, 1.0, 0.57],
+            "channelOffset": [266.1, -125.0, -141.1],
+        }))
+    );
+    assert_eq!(
+        ColorCalibrateV1.pinned(
+            &json!({}),
+            &json!({"source": "solved", "channelScale": [1.1, 1.0, 0.9]})
+        ),
+        Some(json!({"channelScale": [1.1, 1.0, 0.9]}))
+    );
+    assert_eq!(ColorCalibrateV1.pinned(&params, &json!({})), None);
 }

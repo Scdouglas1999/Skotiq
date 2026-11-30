@@ -11,6 +11,7 @@ use std::sync::Arc;
 use serde_json::{json, Map, Value};
 use skotiq_imaging::recipe::composite::Palette;
 use skotiq_imaging::recipe::ops::background_extract::{choose_degree, BackgroundExtractV1};
+use skotiq_imaging::recipe::ops::channel_combine::ChannelCombineV1;
 use skotiq_imaging::recipe::ops::chroma_denoise::ChromaDenoiseV1;
 use skotiq_imaging::recipe::ops::color_calibrate::ColorCalibrateV1;
 use skotiq_imaging::recipe::ops::crop::{auto_rect, CropV1};
@@ -325,7 +326,7 @@ fn draft(
         &mut notes,
         sources.as_ref(),
     )?;
-    pin_star_balance(&mut steps, &measurements);
+    pin_measured(&mut steps, &measurements)?;
     let measured = match stretch_measure_stop(&steps) {
         Some(stop) if stop + 1 < steps.len() => render_prefix(
             master,
@@ -427,57 +428,18 @@ fn pin_combine_fits(
         )
         .map_err(|e| format!("the per-filter masters could not be combined: {e}"))?
     };
-    let fits = output
+    let measured = output
         .report
         .steps
         .first()
         .and_then(|s| s.measurement.as_ref())
-        .and_then(|m| m.get("fits"))
-        .cloned()
         .ok_or_else(|| "the channel combination reported no flux fits to pin".to_string())?;
-    let mut params = step.params.clone();
-    params["fits"] = fits;
-    if params.get("flatten").is_some() {
-        let measured = output
-            .report
-            .steps
-            .first()
-            .and_then(|s| s.measurement.as_ref())
-            .and_then(|m| m.get("flatten"))
-            .ok_or_else(|| "the channel combination reported no flattening to pin".to_string())?;
-        params["flatten"] = pinned_flatten(measured);
-    }
+    let params = ChannelCombineV1
+        .pinned(&step.params, measured)
+        .ok_or_else(|| {
+            "the channel combination reported no flux fits or flattening to pin".to_string()
+        })?;
     Ok(step.with_params(params))
-}
-
-/// The `flatten` parameter that replays a measured flattening: the chroma box
-/// and every surface's degree and coefficients. A plane the measurement could
-/// not fit is left out, which is how a pinned step applies no surface to it.
-fn pinned_flatten(measured: &Value) -> Value {
-    let surfaces = |name: &str| -> Value {
-        let mut out = Map::new();
-        if let Some(map) = measured.get(name).and_then(Value::as_object) {
-            for (key, fit) in map {
-                if let (Some(degree), Some(coefficients)) =
-                    (fit.get("degree"), fit.get("coefficients"))
-                {
-                    out.insert(
-                        key.clone(),
-                        json!({"degree": degree, "coefficients": coefficients}),
-                    );
-                }
-            }
-        }
-        Value::Object(out)
-    };
-    let mut pinned = json!({
-        "throughput": surfaces("throughput"),
-        "background": surfaces("background"),
-    });
-    if let Some(chroma_box) = measured.get("chromaBox") {
-        pinned["chromaBox"] = chroma_box.clone();
-    }
-    pinned
 }
 
 /// The polynomial degree the background surface is drafted at, and why.
@@ -579,25 +541,21 @@ fn choose_background_order(
     Some((chosen, reason))
 }
 
-/// Pin the balance a `color_calibrate` step read from the field's own stars at
-/// full resolution, so a preview at a coarse level, which holds too few stars to
-/// measure it again, replays it.
-fn pin_star_balance(steps: &mut [RecipeStep], measurements: &[Option<Value>]) {
+/// Write into each step what it measured over the full-resolution prefix, so a
+/// preview at a coarse level, which holds too few stars to measure a color
+/// balance again, replays it.
+fn pin_measured(steps: &mut [RecipeStep], measurements: &[Option<Value>]) -> Result<(), String> {
+    let ops = registry()?;
     for (step, measured) in steps.iter_mut().zip(measurements) {
-        if step.op_id != ColorCalibrateV1.id() {
-            continue;
-        }
         let Some(measured) = measured else { continue };
-        if measured.get("source").and_then(Value::as_str) != Some("averageStar") {
+        let Some(op) = ops.get(&step.op_id, step.op_version) else {
             continue;
+        };
+        if let Some(params) = op.pinned(&step.params, measured) {
+            *step = step.clone().with_params(params);
         }
-        let mut params = step.params.clone();
-        params["channelScale"] = measured["channelScale"].clone();
-        if let Some(offset) = measured.get("channelOffset") {
-            params["channelOffset"] = offset.clone();
-        }
-        *step = step.clone().with_params(params);
     }
+    Ok(())
 }
 
 /// The last step the auto stretch is measured after: the step before noise
