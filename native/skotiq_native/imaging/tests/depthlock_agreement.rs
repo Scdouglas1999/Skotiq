@@ -254,6 +254,12 @@ fn which_masters_calibrate_the_goal() {
             Ok(()),
         ),
         (
+            "blank camera name states no camera",
+            MasterKind::Dark,
+            |h| h.set_string("INSTRUME", "  "),
+            Ok(()),
+        ),
+        (
             "another camera",
             MasterKind::Flat,
             |h| h.set_string("INSTRUME", "ZWO ASI294MM"),

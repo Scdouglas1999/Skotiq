@@ -499,12 +499,12 @@ pub fn light_settings(header: &FitsHeader) -> Result<AcquisitionSettings, String
         );
     }
     let taken = crate::acquisition(header);
-    let name = |card: Option<String>| {
-        card.map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty())
-    };
-    let instrument = name(taken.instrument).ok_or("Light has no camera identity (INSTRUME)")?;
-    let filter = name(taken.filter).ok_or("Light has no filter identity (FILTER)")?;
+    let instrument = taken
+        .instrument
+        .ok_or("Light has no camera identity (INSTRUME)")?;
+    let filter = taken
+        .filter
+        .ok_or("Light has no filter identity (FILTER)")?;
     let exposure_secs = taken
         .exposure_s
         .filter(|v| v.is_finite())
@@ -529,7 +529,7 @@ pub fn light_settings(header: &FitsHeader) -> Result<AcquisitionSettings, String
         bin_y: whole(Setting::BinY, taken.bin_y)?.unwrap_or(UNSTATED_BINNING),
         ccd_temp_c: taken.sensor_temp_c.filter(|v| v.is_finite()),
         set_point_c: taken.set_point_c.filter(|v| v.is_finite()),
-        read_mode: name(taken.read_mode),
+        read_mode: taken.read_mode,
     })
 }
 
@@ -743,12 +743,8 @@ pub fn validate_master(
     }
     master_pixels(image)?;
     let taken = crate::acquisition(header);
-    let trimmed = |card: Option<String>| card.map(|value| value.trim().to_string());
     let master = Acquisition {
-        instrument: trimmed(taken.instrument),
-        filter: trimmed(taken.filter),
         exposure_s: header.get_float("EXPTIME"),
-        read_mode: trimmed(taken.read_mode),
         sensor_temp_c: None,
         ..taken
     };
