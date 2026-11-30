@@ -22,7 +22,7 @@ class ExoplanetProvider {
       SELECT pl_name, pl_bmassj, pl_radj, pl_orbper, pl_orbsmax, pl_orbeccen, 
              discoverymethod, disc_year, pl_eqt
       FROM ps
-      WHERE hostname = '$sanitizedName' OR default_flag = 1
+      WHERE hostname = '$sanitizedName' AND default_flag = 1
     ''';
 
     try {
