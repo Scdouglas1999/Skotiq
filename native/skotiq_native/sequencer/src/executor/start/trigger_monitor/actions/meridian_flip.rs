@@ -253,12 +253,18 @@ async fn still_due(
             limit_note: None,
         });
     };
-    let fresh_pier = bounded_poll(
+    let fresh_pier = match bounded_poll(
         "mount_side_of_pier",
         rig.device_ops().mount_side_of_pier(mount_id),
     )
     .await
-    .ok();
+    {
+        Ok(side) => Some(side),
+        Err(error) => {
+            tracing::warn!("[MERIDIAN] Pier side unreadable before the flip: {error}");
+            None
+        }
+    };
     let hour_angle = {
         let mut ts = rig.trigger_state.write().await;
         if let Some(pier) = fresh_pier {

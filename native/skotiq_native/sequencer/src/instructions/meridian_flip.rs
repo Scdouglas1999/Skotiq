@@ -167,7 +167,13 @@ async fn flip_not_for_this_mount(
             return Some("the mount already flipped for this target".to_string());
         }
     }
-    let pier_side = ctx.run.device_ops.mount_side_of_pier(mount_id).await.ok();
+    let pier_side = match ctx.run.device_ops.mount_side_of_pier(mount_id).await {
+        Ok(side) => Some(side),
+        Err(error) => {
+            tracing::warn!("[MERIDIAN] Pier side unreadable for the flip step: {error}");
+            None
+        }
+    };
     if !crate::triggers::on_pre_flip_side(hour_angle, pier_side) {
         return Some("the mount is already on the post-flip side (pier East)".to_string());
     }
