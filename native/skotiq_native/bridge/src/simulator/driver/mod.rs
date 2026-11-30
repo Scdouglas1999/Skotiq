@@ -1,29 +1,39 @@
 //! The simulated devices behind their handles.
 
 mod accessories;
-mod camera;
+pub(crate) mod camera;
 mod filter_wheel;
 mod focuser;
-mod mount;
+pub(crate) mod mount;
+#[cfg(test)]
+mod trace_tests;
 
 use crate::device::{DeviceInfo, DeviceKind};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::DeviceHandle;
+use crate::device_manager::rig::camera::driver::DriverCamera;
+use crate::device_manager::rig::mount::driver::DriverMount;
 use crate::simulator::camera::get_sim_camera_for;
 use crate::simulator::cover_calibrator::get_sim_cover_calibrator;
 use crate::simulator::driver::accessories::{
     SimCoverCalibrator, SimDome, SimRotator, SimSafetyMonitor, SimSwitch, SimWeather,
 };
-use crate::simulator::driver::camera::SimCamera;
 use crate::simulator::driver::filter_wheel::SimFilterWheel;
 use crate::simulator::driver::focuser::SimFocuser;
-use crate::simulator::driver::mount::SimMount;
 use crate::simulator::environment::{get_sim_dome, get_sim_safety_monitor, get_sim_weather};
 use crate::simulator::filter_wheel::get_sim_filterwheel;
 use crate::simulator::focuser::get_sim_focuser;
 use crate::simulator::mount::get_sim_mount;
 use crate::simulator::rotator::get_sim_rotator;
 use crate::simulator::switch::get_sim_switch;
+use skotiq_device::DriverError;
 use std::sync::Arc;
+
+/// A simulator's refusal, carried through a driver trait in the words the
+/// application shows.
+fn refuse(error: impl Into<DeviceOpError>) -> DriverError {
+    DriverError::from(error.into())
+}
 
 /// The handle for a simulated device, `None` for the device types that have
 /// no simulator. The handle of a simulator that is not connected refuses
@@ -31,8 +41,8 @@ use std::sync::Arc;
 pub(crate) fn handle(info: &DeviceInfo) -> Option<DeviceHandle> {
     let device_id = info.id.clone();
     Some(match info.device_type {
-        DeviceKind::Camera => DeviceHandle::Camera(Arc::new(SimCamera::new(&device_id))),
-        DeviceKind::Mount => DeviceHandle::Mount(Arc::new(SimMount::new(&device_id))),
+        DeviceKind::Camera => DeviceHandle::Camera(Arc::new(DriverCamera::simulator(&device_id))),
+        DeviceKind::Mount => DeviceHandle::Mount(Arc::new(DriverMount::simulator(&device_id))),
         DeviceKind::Focuser => DeviceHandle::Focuser(Arc::new(SimFocuser {})),
         DeviceKind::FilterWheel => DeviceHandle::FilterWheel(Arc::new(SimFilterWheel {})),
         DeviceKind::Dome => DeviceHandle::Dome(Arc::new(SimDome { device_id })),

@@ -24,98 +24,6 @@ pub fn jnow_to_j2000(ra_hours: f64, dec_deg: f64) -> (f64, f64) {
     precess_date_to_j2000_hours(ra_hours, dec_deg, julian_day(&chrono::Utc::now()))
 }
 
-/// The coordinate frame the SIMULATED mount keeps, accepts and reports.
-///
-/// Real GOTO mounts speak coordinates of date (see the module note), so the
-/// device layer precesses what it sends to them and reads back of-date
-/// positions.
-///
-/// The simulator is a JNow mount by default. `SKOTIQ_SIM_MOUNT_FRAME=j2000`
-/// keeps raw J2000 for a run that needs catalog numbers to
-/// round-trip through the mount unchanged.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SimMountFrame {
-    /// Mean-of-date, like an ASCOM topocentric, INDI EOD, OnStep or LX200 mount.
-    OfDate,
-    /// Raw J2000: what is sent is what is stored and read back.
-    J2000,
-}
-
-/// Environment switch for [`SimMountFrame`].
-pub const SIM_MOUNT_FRAME_ENV: &str = "SKOTIQ_SIM_MOUNT_FRAME";
-
-const FRAME_UNRESOLVED: u8 = 0;
-const FRAME_OF_DATE: u8 = 1;
-const FRAME_J2000: u8 = 2;
-
-static SIM_MOUNT_FRAME: std::sync::atomic::AtomicU8 =
-    std::sync::atomic::AtomicU8::new(FRAME_UNRESOLVED);
-
-/// Parse the environment value; `None` for anything unrecognized.
-fn parse_sim_mount_frame(value: &str) -> Option<SimMountFrame> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "" | "jnow" | "of-date" | "ofdate" | "of_date" => Some(SimMountFrame::OfDate),
-        "j2000" | "icrs" => Some(SimMountFrame::J2000),
-        _ => None,
-    }
-}
-
-/// The simulated mount's frame, read once from [`SIM_MOUNT_FRAME_ENV`].
-pub fn sim_mount_frame() -> SimMountFrame {
-    use std::sync::atomic::Ordering;
-    match SIM_MOUNT_FRAME.load(Ordering::Relaxed) {
-        FRAME_OF_DATE => return SimMountFrame::OfDate,
-        FRAME_J2000 => return SimMountFrame::J2000,
-        _ => {}
-    }
-    let frame = match std::env::var(SIM_MOUNT_FRAME_ENV) {
-        Err(_) => SimMountFrame::OfDate,
-        Ok(value) => parse_sim_mount_frame(&value).unwrap_or_else(|| {
-            // A typo must not quietly hand back a frame nobody asked for; say
-            // so and keep the real-mount behaviour.
-            tracing::error!(
-                "{}={:?} is not a frame (use jnow or j2000); the simulated mount stays of-date",
-                SIM_MOUNT_FRAME_ENV,
-                value
-            );
-            SimMountFrame::OfDate
-        }),
-    };
-    set_sim_mount_frame(frame);
-    frame
-}
-
-/// Pin the simulated mount's frame, overriding the environment.
-pub fn set_sim_mount_frame(frame: SimMountFrame) {
-    let raw = match frame {
-        SimMountFrame::OfDate => FRAME_OF_DATE,
-        SimMountFrame::J2000 => FRAME_J2000,
-    };
-    SIM_MOUNT_FRAME.store(raw, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// Pins the simulated mount's frame for one test and restores the previous
-/// frame when dropped. Hold the simulator singleton lock alongside it: the
-/// frame is process-wide, like the simulated mount itself.
-#[cfg(test)]
-pub(crate) struct SimFrameGuard(SimMountFrame);
-
-#[cfg(test)]
-impl SimFrameGuard {
-    pub(crate) fn pin(frame: SimMountFrame) -> Self {
-        let previous = sim_mount_frame();
-        set_sim_mount_frame(frame);
-        Self(previous)
-    }
-}
-
-#[cfg(test)]
-impl Drop for SimFrameGuard {
-    fn drop(&mut self) {
-        set_sim_mount_frame(self.0);
-    }
-}
-
 const J2000_JD: f64 = 2_451_545.0;
 const J2050_JD: f64 = 2_469_807.5;
 /// Besselian 1950.0. Precession alone gives the FK5 mean place at that
@@ -147,10 +55,12 @@ impl MountFrame {
     /// configured frame for the simulator.
     pub fn for_driver(driver_type: crate::device::DriverType) -> Self {
         match driver_type {
-            crate::device::DriverType::Simulator => match sim_mount_frame() {
-                SimMountFrame::OfDate => Self::OfDate,
-                SimMountFrame::J2000 => Self::J2000,
-            },
+            crate::device::DriverType::Simulator => {
+                match crate::simulator::config::sim_mount_frame() {
+                    crate::simulator::config::SimMountFrame::OfDate => Self::OfDate,
+                    crate::simulator::config::SimMountFrame::J2000 => Self::J2000,
+                }
+            }
             _ => Self::OfDate,
         }
     }
@@ -202,14 +112,6 @@ impl std::fmt::Display for MountFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn sim_frame_environment_values() {
-        assert_eq!(parse_sim_mount_frame("jnow"), Some(SimMountFrame::OfDate));
-        assert_eq!(parse_sim_mount_frame(" J2000 "), Some(SimMountFrame::J2000));
-        assert_eq!(parse_sim_mount_frame(""), Some(SimMountFrame::OfDate));
-        assert_eq!(parse_sim_mount_frame("b1950"), None);
-    }
 
     /// What an ASCOM driver declares as `EquatorialSystem` decides the frame,
     /// and a J2000 mount gets catalog coordinates unchanged.

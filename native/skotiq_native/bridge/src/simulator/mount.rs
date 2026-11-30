@@ -33,13 +33,8 @@ impl Default for SimulatedMount {
                 side_of_pier: Some(PierSide::Unknown),
                 right_ascension: 0.0,
                 declination: 0.0,
-                // The horizon frame is NOT a property of the mount: it needs
-                // an observing site and the current time. Every read goes
-                // through `gate::apply_derived_mount_telemetry`, which
-                // computes these when a site is configured and sets them to
-                // `None` when there is not — so a stored `Some(0.0)` here was
-                // only ever a stand-in that could leak out as a claim that the
-                // tube is on the horizon at sidereal time zero.
+                // The horizon frame needs a site and the clock; every read
+                // derives it (see `simulator::driver::mount`).
                 altitude: None,
                 azimuth: None,
                 sidereal_time: None,
@@ -57,47 +52,6 @@ impl Default for SimulatedMount {
 
 pub(crate) fn get_sim_mount() -> &'static Arc<RwLock<SimulatedMount>> {
     SIM_MOUNT.get_or_init(|| Arc::new(RwLock::new(SimulatedMount::default())))
-}
-
-/// Simulated slew rate, degrees of arc per second.
-///
-/// Far brisker than real hardware (a good GEM manages 3-6 °/s) for the same
-/// reason the cooler ramp is: the motion has to COMPLETE inside a test or a
-/// sequence node's budget. It still consumes observable time, which is the
-/// point — a slew that snaps to the target never reports `slewing`, and every
-/// wait-for-motion path in the app then completes before the mount has moved.
-pub(crate) const SIM_SLEW_DEG_PER_SEC: f64 = 180.0;
-
-/// The simulated slew rate in degrees per second: [`SIM_SLEW_DEG_PER_SEC`]
-/// unless `SKOTIQ_SIM_SLEW_DEG_PER_SEC` names a positive rate. A live drive
-/// sets a hardware-like rate (3-6 °/s) to watch a slew take real time.
-pub(crate) fn sim_slew_deg_per_sec() -> f64 {
-    static RATE: OnceLock<f64> = OnceLock::new();
-    *RATE.get_or_init(|| {
-        std::env::var("SKOTIQ_SIM_SLEW_DEG_PER_SEC")
-            .ok()
-            .and_then(|raw| raw.trim().parse::<f64>().ok())
-            .filter(|rate| rate.is_finite() && *rate > 0.0)
-            .unwrap_or(SIM_SLEW_DEG_PER_SEC)
-    })
-}
-
-/// How long the simulated mount keeps reporting `slewing == false`, without
-/// moving, after it accepts a slew: zero unless `SKOTIQ_SIM_SLEW_START_LAG_MS`
-/// names a delay.
-///
-/// ASCOM drivers return from `SlewToCoordinatesAsync` before their `Slewing`
-/// property turns true. A caller that reads `Slewing` once right after the
-/// command sees an idle mount and must not take that as an arrival.
-pub(crate) fn sim_slew_start_lag_secs() -> f64 {
-    static LAG: OnceLock<f64> = OnceLock::new();
-    *LAG.get_or_init(|| {
-        std::env::var("SKOTIQ_SIM_SLEW_START_LAG_MS")
-            .ok()
-            .and_then(|raw| raw.trim().parse::<f64>().ok())
-            .filter(|ms| ms.is_finite() && *ms > 0.0)
-            .map_or(0.0, |ms| ms / 1000.0)
-    })
 }
 
 /// Floor on how long any commanded slew takes.
@@ -140,7 +94,7 @@ pub(crate) struct SimSlew {
     pub(crate) start: std::time::Instant,
     pub(crate) duration_secs: f64,
     /// Time after the command during which the mount has not started moving
-    /// and reports `slewing == false` (see [`sim_slew_start_lag_secs`]).
+    /// and reports `slewing == false` (see `SKOTIQ_SIM_SLEW_START_LAG_MS` in [`crate::simulator::config`]).
     pub(crate) start_lag_secs: f64,
     pub(crate) from: (f64, f64),
     pub(crate) to: (f64, f64),
@@ -171,7 +125,7 @@ pub(crate) fn sim_slew_duration_secs(separation_deg: f64, crosses_pier: bool) ->
         } else {
             0.0
         };
-    (arc / sim_slew_deg_per_sec()).max(SIM_MIN_SLEW_SECS)
+    (arc / crate::simulator::config::config().slew_deg_per_sec).max(SIM_MIN_SLEW_SECS)
 }
 
 /// Interpolate right ascension the short way around the 24h wrap, so a slew
@@ -252,7 +206,7 @@ pub(crate) async fn begin_sim_slew(ra: f64, dec: f64, now: chrono::DateTime<chro
     );
 
     crate::simulator::runaway::shift_physical_pointing(from, (ra, dec));
-    let start_lag_secs = sim_slew_start_lag_secs();
+    let start_lag_secs = crate::simulator::config::config().slew_start_lag_secs;
     *sim_slew().write().await = Some(SimSlew {
         start: std::time::Instant::now(),
         duration_secs,
@@ -366,7 +320,7 @@ pub(crate) async fn cancel_sim_slew() {
 /// Whether a commanded slew — including its [`SIM_SLEW_SETTLE_SECS`] tail — is
 /// still in flight as of the last [`advance_sim_slew`].
 ///
-/// Reads only: callers reach this through `gate::require_mount_connected`,
+/// Reads only: callers reach this through the simulated mount's command gate,
 /// which has already advanced the motion under the fault gate. Advancing again
 /// here would let a caller step a mount that `sim_faults` has deliberately
 /// stalled.

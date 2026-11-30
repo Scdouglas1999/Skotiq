@@ -6,9 +6,8 @@
 
 use super::*;
 use crate::device::{DeviceInfo, DeviceKind, DriverType};
-use crate::device_manager::epoch::{
-    j2000_to_jnow, jnow_to_j2000, SimFrameGuard as FrameGuard, SimMountFrame,
-};
+use crate::device_manager::epoch::{j2000_to_jnow, jnow_to_j2000};
+use crate::simulator::config::{SimFrameGuard as FrameGuard, SimMountFrame};
 use crate::simulator::mount::get_sim_mount;
 use crate::simulator::sim_singleton_test_lock;
 use skotiq_sequencer::instructions::InstructionContext;

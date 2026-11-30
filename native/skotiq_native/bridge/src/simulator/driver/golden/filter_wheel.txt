@@ -1,0 +1,68 @@
+# connected
+> heartbeat: ok true
+> identity: None
+> position: ok 1
+> is_moving: ok false
+> is_moving_at: ok false
+> config: ok (7, ["L", "R", "G", "B", "Ha", "OIII", "SII"])
+> capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+> move_to_slot: ok ()
+> position: ok 3
+> set_names: ok ()
+> config: ok (7, ["Lum", "Red", "G", "B", "Ha", "OIII", "SII"])
+> set_names long: ok ()
+> config: ok (7, ["X", "X", "X", "X", "X", "X", "X"])
+> capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+# never connected
+> heartbeat: ok false
+> identity: None
+> position: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> is_moving: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> is_moving_at: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> config: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+> move_to_slot: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_names: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> config: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_names long: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> config: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+# disconnected
+> disconnect: ok ()
+> heartbeat: ok false
+> position: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_to_slot: err SkotiqError { kind: NotConnected, message: "Simulator filter wheel is not connected. Call connect_device first.", device_id: Some("Simulator filter wheel is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+# faults
+filterwheel.set_position first > move_to_slot: err SkotiqError { kind: OperationFailed, message: "injected filterwheel.set_position", device_id: None, retryable: true } run=Failed
+filterwheel.set_position first > position: ok 1
+filterwheel.set_position first > is_moving: ok false
+filterwheel.set_position first > is_moving_at: ok false
+filterwheel.set_position first > config: ok (7, ["L", "R", "G", "B", "Ha", "OIII", "SII"])
+filterwheel.set_position first > set_names: ok ()
+filterwheel.set_position first > capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+filterwheel.set_position second > move_to_slot: ok ()
+filterwheel.set_position second > position: ok 1
+filterwheel.set_position second > is_moving: ok false
+filterwheel.set_position second > is_moving_at: ok false
+filterwheel.set_position second > config: ok (7, ["L", "R", "G", "B", "Ha", "OIII", "SII"])
+filterwheel.set_position second > set_names: ok ()
+filterwheel.set_position second > capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+filterwheel.status first > move_to_slot: ok ()
+filterwheel.status first > position: err SkotiqError { kind: OperationFailed, message: "injected filterwheel.status", device_id: None, retryable: true } run=Failed
+filterwheel.status first > is_moving: err SkotiqError { kind: OperationFailed, message: "injected filterwheel.status", device_id: None, retryable: true } run=Failed
+filterwheel.status first > is_moving_at: err SkotiqError { kind: OperationFailed, message: "injected filterwheel.status", device_id: None, retryable: true } run=Failed
+filterwheel.status first > config: err SkotiqError { kind: OperationFailed, message: "injected filterwheel.status", device_id: None, retryable: true } run=Failed
+filterwheel.status first > set_names: ok ()
+filterwheel.status first > capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+filterwheel.status second > move_to_slot: ok ()
+filterwheel.status second > position: ok 1
+filterwheel.status second > is_moving: ok false
+filterwheel.status second > is_moving_at: ok false
+filterwheel.status second > config: ok (7, ["L", "R", "G", "B", "Ha", "OIII", "SII"])
+filterwheel.status second > set_names: ok ()
+filterwheel.status second > capabilities: ok FilterWheelCapabilities { position_count: 7, focus_offsets: [0, 10, 20, 30, 100, 120, 140], can_set_filter_names: true, can_set_focus_offsets: true }
+# stalled
+> move_to_slot: ok ()
+> position: ok 1

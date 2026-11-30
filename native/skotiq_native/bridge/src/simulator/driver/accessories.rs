@@ -7,12 +7,13 @@
 //! A simulator's capabilities take what the simulator models (a rotator's
 //! reverse support, a dome's shutter) from its state.
 
+use super::refuse;
 use crate::device::{DomeStatus, ShutterState};
 use crate::device_capabilities::types::{
     DomeCapabilities, RotatorCapabilities, WeatherCapabilities,
 };
 use crate::device_manager::accessory::{Dome, Rotator, Weather};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::simulator as sim;
 use crate::simulator::cover_calibrator::get_sim_cover_calibrator;
@@ -26,10 +27,6 @@ use skotiq_device::{
     AccessoryDriver, CoverCalibratorDriver, CoverCalibratorState, DomeDriver, DomeState,
     DriverError, RotatorDriver, SafetyMonitorDriver, SwitchDriver, WeatherDriver, WeatherReadings,
 };
-
-fn refuse(error: impl Into<DeviceOpError>) -> DriverError {
-    DriverError::from(error.into())
-}
 
 pub(crate) struct SimDome {
     pub(crate) device_id: String,

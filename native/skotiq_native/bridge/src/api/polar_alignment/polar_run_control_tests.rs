@@ -317,8 +317,8 @@ fn polar_globals_test_lock() -> &'static tokio::sync::Mutex<()> {
 #[tokio::test]
 async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
     use crate::device::{DeviceInfo, DeviceKind, DriverType};
-    use crate::device_manager::epoch::{SimFrameGuard, SimMountFrame};
     use crate::device_manager::get_device_manager;
+    use crate::simulator::config::{SimFrameGuard, SimMountFrame};
     use crate::simulator::mount::get_sim_mount;
     use crate::simulator::sim_singleton_test_lock;
 
@@ -404,8 +404,8 @@ async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
 #[tokio::test]
 async fn the_pole_region_slew_lands_on_the_meridian_of_date() {
     use crate::device::{DeviceInfo, DeviceKind, DriverType};
-    use crate::device_manager::epoch::{SimFrameGuard, SimMountFrame};
     use crate::device_manager::get_device_manager;
+    use crate::simulator::config::{SimFrameGuard, SimMountFrame};
     use crate::simulator::mount::get_sim_mount;
     use crate::simulator::sim_singleton_test_lock;
     use skotiq_astro_math::{julian_day, local_sidereal_time};

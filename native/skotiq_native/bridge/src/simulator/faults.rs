@@ -46,7 +46,7 @@
 //! effect instead sets a latch that the simulator's motion advancers consult
 //! (see [`is_stalled`]).
 
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex as StdMutex, OnceLock};
@@ -150,7 +150,7 @@ impl FaultSpec {
     }
 
     /// A one-shot transient driver error, the most common real fault.
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub fn transient(message: impl Into<String>) -> Self {
         Self::new(Trigger::Times(1), Effect::Error(message.into()))
     }
@@ -257,13 +257,8 @@ pub fn arm(key: &str, spec: FaultSpec) {
     reg.latches.remove(key);
 }
 
-/// Part of the fault-injection CONTROL SURFACE: driven from tests today, and
-/// the intended target of a headless/bridge arming endpoint. `#[allow(dead_code)]`
-/// rather than deletion because a half-surface is worse than an unused one — a
-/// test that can arm a fault but not clear it leaks state into unrelated tests.
-/// See `gate::require_focuser_connected` for the same precedent.
 /// Disarm `key` and release any stall latched on it.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn clear(key: &str) {
     let mut reg = registry().lock().expect("sim fault registry poisoned");
     reg.faults.remove(key);
@@ -273,7 +268,7 @@ pub fn clear(key: &str) {
 /// Disarm everything. Call this between tests: the registry is process-global
 /// because the simulators it decorates are, so a leaked fault would surface as
 /// an unrelated test failing somewhere else entirely.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn clear_all() {
     let mut reg = registry().lock().expect("sim fault registry poisoned");
     reg.faults.clear();
@@ -301,7 +296,7 @@ pub fn take_unplug(key: &str) -> Option<bool> {
 
 /// Currently armed keys and their specs, for diagnostics and for asserting that
 /// a drive actually armed what it meant to.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn armed_keys() -> Vec<(String, FaultSpec)> {
     let reg = registry().lock().expect("sim fault registry poisoned");
     let mut out: Vec<(String, FaultSpec)> = reg
@@ -324,19 +319,20 @@ pub fn is_stalled(key: &str) -> bool {
 
 /// Release a stall latch without touching the armed spec, so a test can prove
 /// the app recovers once the hardware starts moving again.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn release_stall(key: &str) {
     release(key, |latch| matches!(latch, Latch::Stall));
 }
 
 /// Release a backlash latch, so a test can prove the app converges once the
 /// mechanism behaves.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn release_backlash(key: &str) {
     release(key, |latch| matches!(latch, Latch::Backlash(_)));
 }
 
 /// Drop the latch on `key` when it is the kind `is_kind` names.
+#[cfg(test)]
 fn release(key: &str, is_kind: fn(&Latch) -> bool) {
     let mut reg = registry().lock().expect("sim fault registry poisoned");
     if reg.latches.get(key).is_some_and(is_kind) {
@@ -523,15 +519,14 @@ pub fn arm_from_env() {
 }
 
 fn arm_from_env_now() {
-    let Ok(raw) = std::env::var("SKOTIQ_SIM_FAULTS") else {
+    let config = crate::simulator::config::config();
+    let Some(raw) = config.faults.as_deref() else {
         return;
     };
-    match parse_spec_list(&raw) {
+    match parse_spec_list(raw) {
         Ok(specs) => {
-            if let Ok(seed) = std::env::var("SKOTIQ_SIM_FAULT_SEED") {
-                if let Ok(seed) = seed.parse::<u64>() {
-                    seed_prng(seed);
-                }
+            if let Some(seed) = config.fault_seed {
+                seed_prng(seed);
             }
             for (key, spec) in specs {
                 tracing::warn!(?key, ?spec, "arming simulator fault from environment");

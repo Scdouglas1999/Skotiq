@@ -91,7 +91,7 @@ impl DeviceManager {
         // expect of-date coordinates — ~22′ apart in 2026. Convert at this
         // single choke point so every caller (sequencer, planetarium GOTO,
         // centering) lands on target. The Simulator is an of-date mount too
-        // unless pinned to J2000 (`epoch::SimMountFrame`), so frame mixing
+        // unless pinned to J2000 (`simulator::config::SimMountFrame`), so frame mixing
         // above this layer shows up offline instead of first on the rig.
         // See `device_manager::epoch` for the direction policy.
         let (ra, dec) = {

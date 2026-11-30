@@ -55,7 +55,7 @@ pub(crate) async fn sim_sky_view(
         if !mount.status.connected {
             return None;
         }
-        // The mount keeps coordinates of date (see `epoch::SimMountFrame`);
+        // The mount keeps coordinates of date (see `config::SimMountFrame`);
         // the catalogue, like the sky a real camera sees, is J2000. A mount
         // reading 22.8070h of date is looking at the stars catalogued at
         // 22.7892h, so the field is rendered there — which is also what makes

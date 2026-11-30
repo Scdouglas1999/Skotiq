@@ -33,7 +33,7 @@ pub trait MountOps: Send + Sync {
     ///
     /// Identity by default: the test doubles store exactly what they are given.
     /// The real device layer overrides it, and so does the simulator behind
-    /// it, which is an of-date mount too (`epoch::SimMountFrame` in the bridge).
+    /// it, which is an of-date mount too (`simulator::config::SimMountFrame` in the bridge).
     async fn mount_readback_frame(
         &self,
         _mount_id: &str,

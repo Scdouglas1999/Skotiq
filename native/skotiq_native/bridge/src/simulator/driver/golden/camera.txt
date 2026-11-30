@@ -1,0 +1,243 @@
+# connected
+> heartbeat: ok true
+> identity: None
+> status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+> describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+> recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+> set_gain: ok ()
+> set_offset: ok ()
+> use_readout_mode: ok NoModes
+> set_cooler: ok ()
+> start: ok ()
+> is_exposure_complete: ok false
+> download: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: The simulated camera is still integrating (0.0s of 0.1s elapsed); wait for the exposure to complete before downloading.", device_id: None, retryable: true } run=Failed
+> abort: ok ()
+> capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+> take_notices: []
+> retained_captures: []
+> retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+# an exposure
+> start: ok ()
+> status: ok "connected=true state=Exposing cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(150) offset=Some(15) bin=2x2 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+> is_exposure_complete: ok false
+> download early: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: The simulated camera is still integrating (0.0s of 0.1s elapsed); wait for the exposure to complete before downloading.", device_id: None, retryable: true } run=Failed
+> is_exposure_complete: ok true
+> download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+> download again: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: No exposure is available to download from the simulated camera. Start an exposure first.", device_id: None, retryable: true } run=Failed
+> start: ok ()
+> abort: ok ()
+> download: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: The simulated camera's exposure was aborted, so there is no frame to download.", device_id: None, retryable: true } run=Failed
+# never connected
+> heartbeat: ok false
+> identity: None
+> status: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+> recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+> set_gain: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> set_offset: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> use_readout_mode: ok NoModes
+> set_cooler: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> start: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> is_exposure_complete: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> download: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> abort: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+> take_notices: []
+> retained_captures: []
+> retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+# disconnected
+> disconnect: ok ()
+> heartbeat: ok false
+> identity: None
+> status: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+> recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+> set_gain: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> set_offset: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> use_readout_mode: ok NoModes
+> set_cooler: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> start: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> is_exposure_complete: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> download: err SkotiqError { kind: NotConnected, message: "sim_camera_1", device_id: Some("sim_camera_1"), retryable: false } run=NotConnected
+> abort: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+> take_notices: []
+> retained_captures: []
+> retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+# faults
+camera.start first > heartbeat: ok true
+camera.start first > identity: None
+camera.start first > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.start first > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.start first > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.start first > set_gain: ok ()
+camera.start first > set_offset: ok ()
+camera.start first > use_readout_mode: ok NoModes
+camera.start first > set_cooler: ok ()
+camera.start first > start: err SkotiqError { kind: OperationFailed, message: "Failed to start simulator camera exposure on sim_camera_1: injected camera.start", device_id: None, retryable: true } run=Failed
+camera.start first > is_exposure_complete: ok true
+camera.start first > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.start first > abort: ok ()
+camera.start first > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.start first > take_notices: []
+camera.start first > retained_captures: []
+camera.start first > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.start second > heartbeat: ok true
+camera.start second > identity: None
+camera.start second > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.start second > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.start second > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.start second > set_gain: ok ()
+camera.start second > set_offset: ok ()
+camera.start second > use_readout_mode: ok NoModes
+camera.start second > set_cooler: ok ()
+camera.start second > start: ok ()
+camera.start second > is_exposure_complete: ok true
+camera.start second > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.start second > abort: ok ()
+camera.start second > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.start second > take_notices: []
+camera.start second > retained_captures: []
+camera.start second > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.exposure_status first > heartbeat: ok true
+camera.exposure_status first > identity: None
+camera.exposure_status first > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.exposure_status first > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.exposure_status first > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.exposure_status first > set_gain: ok ()
+camera.exposure_status first > set_offset: ok ()
+camera.exposure_status first > use_readout_mode: ok NoModes
+camera.exposure_status first > set_cooler: ok ()
+camera.exposure_status first > start: ok ()
+camera.exposure_status first > is_exposure_complete: err SkotiqError { kind: OperationFailed, message: "injected camera.exposure_status", device_id: None, retryable: true } run=Failed
+camera.exposure_status first > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.exposure_status first > abort: ok ()
+camera.exposure_status first > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.exposure_status first > take_notices: []
+camera.exposure_status first > retained_captures: []
+camera.exposure_status first > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.exposure_status second > heartbeat: ok true
+camera.exposure_status second > identity: None
+camera.exposure_status second > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.exposure_status second > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.exposure_status second > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.exposure_status second > set_gain: ok ()
+camera.exposure_status second > set_offset: ok ()
+camera.exposure_status second > use_readout_mode: ok NoModes
+camera.exposure_status second > set_cooler: ok ()
+camera.exposure_status second > start: ok ()
+camera.exposure_status second > is_exposure_complete: ok true
+camera.exposure_status second > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.exposure_status second > abort: ok ()
+camera.exposure_status second > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.exposure_status second > take_notices: []
+camera.exposure_status second > retained_captures: []
+camera.exposure_status second > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.status first > heartbeat: ok true
+camera.status first > identity: None
+camera.status first > status: err SkotiqError { kind: OperationFailed, message: "injected camera.status", device_id: None, retryable: true } run=Failed
+camera.status first > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.status first > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.status first > set_gain: ok ()
+camera.status first > set_offset: ok ()
+camera.status first > use_readout_mode: ok NoModes
+camera.status first > set_cooler: ok ()
+camera.status first > start: ok ()
+camera.status first > is_exposure_complete: ok true
+camera.status first > download: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: injected camera.status", device_id: None, retryable: true } run=Failed
+camera.status first > abort: ok ()
+camera.status first > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.status first > take_notices: []
+camera.status first > retained_captures: []
+camera.status first > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.status second > heartbeat: ok true
+camera.status second > identity: None
+camera.status second > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.status second > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.status second > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.status second > set_gain: ok ()
+camera.status second > set_offset: ok ()
+camera.status second > use_readout_mode: ok NoModes
+camera.status second > set_cooler: ok ()
+camera.status second > start: ok ()
+camera.status second > is_exposure_complete: ok true
+camera.status second > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.status second > abort: ok ()
+camera.status second > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.status second > take_notices: []
+camera.status second > retained_captures: []
+camera.status second > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.download first > heartbeat: ok true
+camera.download first > identity: None
+camera.download first > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.download first > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.download first > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.download first > set_gain: ok ()
+camera.download first > set_offset: ok ()
+camera.download first > use_readout_mode: ok NoModes
+camera.download first > set_cooler: ok ()
+camera.download first > start: ok ()
+camera.download first > is_exposure_complete: ok true
+camera.download first > download: err SkotiqError { kind: OperationFailed, message: "Failed to download image from simulator camera sim_camera_1: injected camera.download", device_id: None, retryable: true } run=Failed
+camera.download first > abort: ok ()
+camera.download first > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.download first > take_notices: []
+camera.download first > retained_captures: []
+camera.download first > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.download second > heartbeat: ok true
+camera.download second > identity: None
+camera.download second > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.download second > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.download second > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.download second > set_gain: ok ()
+camera.download second > set_offset: ok ()
+camera.download second > use_readout_mode: ok NoModes
+camera.download second > set_cooler: ok ()
+camera.download second > start: ok ()
+camera.download second > is_exposure_complete: ok true
+camera.download second > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.download second > abort: ok ()
+camera.download second > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.download second > take_notices: []
+camera.download second > retained_captures: []
+camera.download second > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.command first > heartbeat: ok true
+camera.command first > identity: None
+camera.command first > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.command first > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.command first > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.command first > set_gain: ok ()
+camera.command first > set_offset: ok ()
+camera.command first > use_readout_mode: ok NoModes
+camera.command first > set_cooler: ok ()
+camera.command first > start: err SkotiqError { kind: OperationFailed, message: "Failed to start simulator camera exposure on sim_camera_1: injected camera.command", device_id: None, retryable: true } run=Failed
+camera.command first > is_exposure_complete: err SkotiqError { kind: OperationFailed, message: "injected camera.command", device_id: None, retryable: true } run=Failed
+camera.command first > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.command first > abort: err SkotiqError { kind: OperationFailed, message: "injected camera.command", device_id: None, retryable: true } run=Failed
+camera.command first > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.command first > take_notices: []
+camera.command first > retained_captures: []
+camera.command first > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+camera.command second > heartbeat: ok true
+camera.command second > identity: None
+camera.command second > status: ok "connected=true state=Idle cooler_on=Some(false) target=Some(-10.0) temp_known=true gain=Some(100) offset=Some(10) bin=1x1 sensor=1920x1080 px=3.76x3.76 max_adu=65535 sat=None can_cool=true gain_ctl=true offset_ctl=true"
+camera.command second > describe: ok CameraDescription { capabilities: CameraCapabilities { can_cool: true, can_set_gain: true, can_set_offset: true, can_set_binning: true, can_subframe: true, has_shutter: true, has_guider_port: false, max_bin_x: 4, max_bin_y: 4, supports_readout_modes: false }, sensor: SensorInfo { width: 1920, height: 1080, pixel_size_x: 3.76, pixel_size_y: 3.76, max_adu: 65535, bit_depth: 16, color: false, bayer_pattern: None, saturation_adu: None }, gain_range: Some((0, 600)), offset_range: Some((0, 255)), iso_speeds: [], readout_modes: [], cooler_temp_range: Some((-40.0, 40.0)), exposure_range: Some((0.001, 3600.0)), can_abort_exposure: true, can_stop_exposure: true, can_asymmetric_bin: false, sensor_type: None }
+camera.command second > recommended_settings: ok CameraRecommendedSettings { unity_gain: None, hcg_gain: None, default_offset: None, recommended_cooling_setpoint_c: None, notes: "" }
+camera.command second > set_gain: ok ()
+camera.command second > set_offset: ok ()
+camera.command second > use_readout_mode: ok NoModes
+camera.command second > set_cooler: ok ()
+camera.command second > start: ok ()
+camera.command second > is_exposure_complete: ok true
+camera.command second > download: ok 32x32 bits=16 bayer=None exptime=0.05 gain=Some(150) offset=Some(15) bin=2x2 subframe=Some(SubFrame { start_x: 0, start_y: 0, width: 64, height: 64 }) temp_known=true
+camera.command second > abort: ok ()
+camera.command second > capture_preview: err SkotiqError { kind: NotSupported, message: "Live view preview is not supported for driver Some(Simulator) on camera sim_camera_1", device_id: Some(""), retryable: false } run=Unsupported
+camera.command second > take_notices: []
+camera.command second > retained_captures: []
+camera.command second > retrieve_capture: err SkotiqError { kind: NotSupported, message: "This camera keeps no captures to retrieve", device_id: Some(""), retryable: false } run=Unsupported
+# unplugged
+> status: err SkotiqError { kind: NotConnected, message: "Injected simulator fault: the device dropped off the bus (camera.status)", device_id: Some("Injected simulator fault: the device dropped off the bus (camera.status)"), retryable: false } run=NotConnected
+> heartbeat: ok false
+> status: err SkotiqError { kind: NotConnected, message: "Simulator camera is not connected. Call connect_device first.", device_id: Some("Simulator camera is not connected. Call connect_device first."), retryable: false } run=NotConnected
+# lost its handle
+> status: err SkotiqError { kind: NotConnected, message: "Simulator device for 'camera.status' is not connected: the driver handle was lost mid-session (injected fault).", device_id: Some("Simulator device for 'camera.status' is not connected: the driver handle was lost mid-session (injected fault)."), retryable: false } run=NotConnected
