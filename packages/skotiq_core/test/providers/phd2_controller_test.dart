@@ -9,11 +9,13 @@
 //     discarding it.
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
@@ -75,6 +77,9 @@ ProviderContainer _container(
 }) {
   return ProviderContainer(
     overrides: [
+      guideSettleProvider.overrideWithValue(
+        SequencerDefaults.initial.guideSettle,
+      ),
       backendProvider.overrideWith(
         (ref) => _FixedBackendNotifier(ref, backend),
       ),
@@ -90,6 +95,34 @@ ProviderContainer _container(
         ),
     ],
   );
+}
+
+/// A container whose stored rows are [rows], for the settle every guiding
+/// command reads from them.
+Future<ProviderContainer> _storedContainer(
+  SkotiqBackend backend, {
+  required Map<String, String> rows,
+  AppSettingsState? settings,
+}) async {
+  final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
+  await db.settingsDao.setSettings(rows);
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      backendProvider.overrideWith(
+        (ref) => _FixedBackendNotifier(ref, backend),
+      ),
+      appSettingsProvider.overrideWith(
+        () => settings == null
+            ? _SettingsNotifier()
+            : _SettingsNotifier(settings),
+      ),
+      loggingServiceProvider.overrideWithValue(LoggingService()),
+    ],
+  );
+  await container.read(sequencerDefaultsProvider.notifier).ensureLoaded();
+  return container;
 }
 
 void _markConnected(ProviderContainer container) {
@@ -481,7 +514,7 @@ void main() {
 
   group('settle semantics', () {
     test(
-      'start and dither send the guiding settings, whoever calls them',
+      'start and dither send the settle a run uses, whoever calls them',
       () async {
         final events = StreamController<SkotiqEvent>.broadcast();
         addTearDown(events.close);
@@ -504,14 +537,23 @@ void main() {
           ),
         ).thenAnswer((_) async {});
 
-        final container = _container(
+        // The Guiding page's old rows hold other values: a command that
+        // read them would show here.
+        final container = await _storedContainer(
           backend,
+          rows: const {
+            'sequencer_dither_pixels': '3.0',
+            'sequencer_dither_ra_only': 'true',
+            'sequencer_dither_settle_pixels': '0.8',
+            'sequencer_dither_settle_time': '20.0',
+            'sequencer_dither_settle_timeout': '90.0',
+          },
           settings: const AppSettingsState(
             settleThreshold: 2.5,
-            settleTime: 20,
-            settleTimeout: 90,
+            settleTime: 11,
+            settleTimeout: 61,
             ditherScale: 'Large',
-            ditherRaOnly: true,
+            ditherRaOnly: false,
           ),
         );
         addTearDown(container.dispose);
@@ -522,7 +564,7 @@ void main() {
         await controller.startGuiding();
         verify(
           () => backend.guiderStartGuiding(
-            settlePixels: 2.5,
+            settlePixels: 0.8,
             settleTime: 20,
             settleTimeout: 90,
           ),
@@ -532,9 +574,9 @@ void main() {
         await controller.dither();
         verify(
           () => backend.guiderDither(
-            amount: 10,
+            amount: 3,
             raOnly: true,
-            settlePixels: 2.5,
+            settlePixels: 0.8,
             settleTime: 20,
             settleTimeout: 90,
           ),
@@ -561,9 +603,12 @@ void main() {
       });
 
       // settleTime (45) > settleTimeout (30): the settle could never complete.
-      final container = _container(
+      final container = await _storedContainer(
         backend,
-        settings: const AppSettingsState(settleTime: 45, settleTimeout: 30),
+        rows: const {
+          'sequencer_dither_settle_time': '45.0',
+          'sequencer_dither_settle_timeout': '30.0',
+        },
       );
       addTearDown(container.dispose);
       _markConnected(container);

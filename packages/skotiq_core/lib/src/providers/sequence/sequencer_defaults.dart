@@ -6,6 +6,7 @@ import '../../models/sequence/sequence_models.dart'
         LiveStackingMethod,
         LiveStackingThumbnailSize,
         SequenceOverheadConfig;
+import '../../settings/guide_settle.dart';
 import '../../settings/setting.dart';
 import '../../settings/store_settings.dart';
 import '../database_provider.dart';
@@ -40,6 +41,11 @@ final sequencerOverheadConfigProvider = Provider<SequenceOverheadConfig>((ref) {
     downloadOverheadPerExposureSecs: defaults.frameDownloadOverheadSecs,
   );
 });
+
+/// The dither and settle every guiding command and every run use.
+final guideSettleProvider = Provider<GuideSettle>(
+  (ref) => ref.watch(sequencerDefaultsProvider).guideSettle,
+);
 
 class SequencerDefaults {
   final int autofocusStepSize;
@@ -174,6 +180,14 @@ class SequencerDefaults {
       ),
     );
   }
+
+  GuideSettle get guideSettle => GuideSettle(
+    pixels: ditherSettlePixels,
+    seconds: ditherSettleTime,
+    timeoutSeconds: ditherSettleTimeout,
+    ditherPixels: ditherPixels,
+    ditherRaOnly: ditherRaOnly,
+  );
 
   /// Every default as declared, before anything is stored.
   static final SequencerDefaults initial = SequencerDefaults.fromRows(const {});

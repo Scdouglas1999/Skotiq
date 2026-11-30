@@ -48,14 +48,17 @@ void main() {
       ],
       settle: false,
     );
-    final settings = handle.container.read(appSettingsProvider.notifier);
     await tester.runAsync(() async {
-      await handle.container.read(appSettingsProvider.future);
-      await settings.setSettleThreshold(2.5);
-      await settings.setSettleTime(20);
-      await settings.setSettleTimeout(90);
-      await settings.setDitherScale('Large');
-      await settings.setDitherRaOnly(true);
+      final defaults =
+          handle.container.read(sequencerDefaultsProvider.notifier);
+      await defaults.ensureLoaded();
+      await defaults.updateDitherDefaults(
+        pixels: 10,
+        settlePixels: 2.5,
+        settleTime: 20,
+        settleTimeout: 90,
+        raOnly: true,
+      );
     });
     await tester.pump();
 
@@ -69,7 +72,7 @@ void main() {
     expect(field('threshold'), '2.5');
     expect(field('time'), '20');
     expect(field('timeout'), '90');
-    expect(find.text('Large · 10 px'), findsOneWidget, reason: 'dither size');
+    expect(field('dither-amount'), '10');
     expect(
       find.textContaining('"'),
       findsNothing,

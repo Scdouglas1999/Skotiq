@@ -522,8 +522,10 @@ const List<Setting<Object?>> kAppSettingsTable = [
     seeded: true,
   ),
   IntSetting('backlashCompensation', 'backlash_compensation', 0, seeded: true),
+  // The Guiding page's old dither and settle rows. Nothing reads them: every
+  // dither, start of guiding and run uses the sequencer's dither rows
+  // (GuideSettle). They stay declared until a schema step retires them.
   TextSetting('ditherScale', 'dither_scale', 'Medium', seeded: true),
-  // The ranges a guider accepts for its settle; GuideSettle reads them.
   DoubleSetting(
     'settleThreshold',
     'settle_threshold',

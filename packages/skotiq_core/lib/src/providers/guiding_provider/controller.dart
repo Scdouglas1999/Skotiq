@@ -680,11 +680,9 @@ class Phd2Controller {
     double settleTimeout,
   ) => math.max(settleTimeout, settleTime + 1.0);
 
-  /// The settle and dither values every guiding command uses: the
-  /// guiding settings, whichever screen sent the command.
-  GuideSettle get _settle => GuideSettle.of(
-    ref.read(appSettingsProvider).valueOrNull ?? const AppSettingsState(),
-  );
+  /// The settle and dither values every guiding command uses, whichever
+  /// screen sent the command.
+  GuideSettle get _settle => ref.read(guideSettleProvider);
 
   /// Calibrates when the guider needs it, then guides and waits for the
   /// settle. The one start of guiding every screen uses.
