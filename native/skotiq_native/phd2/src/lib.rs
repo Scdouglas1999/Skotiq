@@ -1683,7 +1683,7 @@ impl Phd2Client {
             .get("pixels")
             .and_then(|v| v.as_str())
             .ok_or_else(|| "No pixel data in response".to_string())?;
-        let pixels = base64_decode(pixels_b64)?;
+        let pixels = decode_star_pixels(pixels_b64)?;
 
         Ok(StarImageData {
             frame,
@@ -2139,37 +2139,25 @@ fn parse_phd2_app_state(state_str: &str) -> Phd2State {
     }
 }
 
-/// Simple base64 decoder
-fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    let input = input.trim().replace(['\n', '\r'], "");
-    let mut output = Vec::with_capacity(input.len() * 3 / 4);
-
-    let mut buf = 0u32;
-    let mut bits = 0;
-
-    for c in input.bytes() {
-        if c == b'=' {
-            break;
-        }
-
-        let val = ALPHABET
-            .iter()
-            .position(|&x| x == c)
-            .ok_or_else(|| format!("Invalid base64 character: {}", c as char))?;
-
-        buf = (buf << 6) | (val as u32);
-        bits += 6;
-
-        if bits >= 8 {
-            bits -= 8;
-            output.push((buf >> bits) as u8);
-            buf &= (1 << bits) - 1;
-        }
-    }
-
-    Ok(output)
+/// The pixels of PHD2's star image: standard base64, which PHD2 may break
+/// across lines; the padding may be missing.
+fn decode_star_pixels(input: &str) -> Result<Vec<u8>, String> {
+    use base64::engine::{general_purpose, DecodePaddingMode, GeneralPurpose};
+    use base64::Engine as _;
+    const PHD2_BASE64: GeneralPurpose = GeneralPurpose::new(
+        &base64::alphabet::STANDARD,
+        general_purpose::NO_PAD
+            .with_decode_padding_mode(DecodePaddingMode::Indifferent)
+            .with_decode_allow_trailing_bits(true),
+    );
+    let text: String = input
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, '\n' | '\r'))
+        .collect();
+    PHD2_BASE64
+        .decode(text)
+        .map_err(|e| format!("Invalid base64 in PHD2's star image: {e}"))
 }
 
 /// Check if PHD2's event server is listening on the default port.
@@ -3052,5 +3040,29 @@ mod tests {
         let stats = feed_lines(&lines);
         assert!((stats.star_mass - 750_000.0).abs() < 1e-6, "{stats:?}");
         assert!((stats.snr - 230.0).abs() < 1e-6, "{stats:?}");
+    }
+
+    /// PHD2's star image arrives as standard base64, padded, possibly broken
+    /// across lines; the pixels decode whether or not the padding is there.
+    #[test]
+    fn star_image_pixels_decode_from_phd2s_base64() {
+        let pixels: Vec<u8> = (0u8..=255).collect();
+        for (encoded, expected) in [
+            ("AAEC", &pixels[..3]),
+            ("AAECAw==", &pixels[..4]),
+            ("AAECAw", &pixels[..4]),
+            ("AAECAwQ=", &pixels[..5]),
+            ("  AAEC\r\nAwQ=\n", &pixels[..5]),
+            ("", &pixels[..0]),
+        ] {
+            assert_eq!(
+                decode_star_pixels(encoded).as_deref(),
+                Ok(expected),
+                "{encoded:?}"
+            );
+        }
+        let long = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==";
+        assert_eq!(decode_star_pixels(long).as_deref(), Ok(&pixels[..]));
+        assert!(decode_star_pixels("AA*C").is_err());
     }
 }
