@@ -1,11 +1,10 @@
-/// The drift database of skotiq_core: tables, row classes, DAOs, integrity and recovery.
+/// The drift database of skotiq_core: tables, row classes, DAOs and integrity.
 ///
 /// Exports only files under `src/database/`.
 library;
 
 export 'src/database/database.dart';
 export 'src/database/integrity_check.dart';
-export 'src/database/recovery/crash_recovery.dart';
 export 'src/database/integration_stage_marker.dart';
 export 'src/database/session_orphan_sweep.dart';
 export 'src/database/single_instance_lock.dart';

@@ -103,9 +103,9 @@ LazyDatabase _openConnection() {
       );
     }
 
-    // `beforeOpen` WRITES — it closes out interrupted runs and Darkroom jobs
-    // and rebuilds session statistics — so without a lock-wait budget the
-    // daemon exits at startup whenever anything else holds a read transaction
+    // Start-up WRITES (the migrations, then the crash recovery closing out
+    // interrupted runs and Darkroom jobs), so without a lock-wait budget the
+    // daemon fails at startup whenever anything else holds a read transaction
     // over the file. See [kSqliteBusyTimeout] for why five seconds.
     return NativeDatabase.createInBackground(
       file,

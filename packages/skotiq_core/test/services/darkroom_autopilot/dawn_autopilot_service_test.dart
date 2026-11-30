@@ -325,13 +325,18 @@ class _FlakyJobsDao extends DarkroomJobsDao {
   }
 
   @override
-  Future<DarkroomJob> markFailed(int id, String errorText, {DateTime? now}) {
+  Future<DarkroomJob> markFailed(
+    int id,
+    String errorText, {
+    String? note,
+    DateTime? now,
+  }) {
     failedWriteAttempts++;
     if (refuseFailedWrites > 0) {
       refuseFailedWrites--;
       throw StateError('database is locked');
     }
-    return super.markFailed(id, errorText, now: now);
+    return super.markFailed(id, errorText, note: note, now: now);
   }
 
   @override
