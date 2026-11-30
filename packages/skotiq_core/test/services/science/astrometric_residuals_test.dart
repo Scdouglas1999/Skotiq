@@ -159,4 +159,32 @@ void main() {
       isNotNull,
     );
   });
+
+  test('the corner-versus-center advice compares true medians', () {
+    // Six center and six corner stars at one arcsec per pixel. Center
+    // residuals 0.5/0.6, corner 0.9/1.3: medians 0.55 and 1.1, so the corners
+    // are not more than twice the center and no advice is given.
+    ResidualPair at(double x, double y, double offset) =>
+        (detectedX: x, detectedY: y, catalogX: x + offset, catalogY: y);
+    final pairs = [
+      for (final (i, o) in [0.5, 0.5, 0.5, 0.6, 0.6, 0.6].indexed)
+        at(480.0 + 8 * i, 500, o),
+      at(5, 5, 0.9),
+      at(995, 5, 0.9),
+      at(5, 995, 0.9),
+      at(995, 995, 1.3),
+      at(5, 250, 1.3),
+      at(995, 750, 1.3),
+    ];
+    final map = buildAstrometricResidualMap(
+      pairs: pairs,
+      pixelScaleArcsec: 1.0,
+      imageWidth: 1000,
+      imageHeight: 1000,
+      maxMatchPx: 10,
+      solveHasSip: false,
+    );
+    expect(map, isNotNull);
+    expect(map!.suggestionCode, isNull);
+  });
 }
