@@ -1481,150 +1481,111 @@ impl MeridianFlipExecutor {
             .camera_id
             .as_ref()
             .ok_or("No camera configured")?;
-
-        let mut last_failure = String::new();
         let policy = Self::centering_policy(&ctx.run);
-        let target = (ctx.target_ra_hours, ctx.target_dec_degrees);
-        // Where the mount was last sent; without sync each correction offsets
-        // it by the measured error.
-        let mut commanded = target;
-        for _ in 0..policy.max_attempts {
-            self.wait_for_mount_to_settle(ctx).await?;
-            // The retry ladder increases acquisition exposure after the first attempt.
-            let image = crate::instructions::take_run_frame(
-                crate::instructions::RetryScope {
-                    run: &ctx.run,
-                    stop: &|| {
-                        self.is_cancelled(ctx)
-                            .then_some(crate::instructions::FrameStop::Cancel)
-                    },
+        let frame_what = |_| "on the flip's solve frame".to_string();
+        let centering = crate::instructions::center_on(
+            ctx,
+            crate::instructions::CenterOn {
+                mount_id: ctx.mount_id,
+                camera_id,
+                target: (ctx.target_ra_hours, ctx.target_dec_degrees),
+                policy,
+                exposure_secs,
+                site: crate::instructions::CaptureSite::FlipCenter,
+                frame_what: &frame_what,
+                // A frame that does not solve is taken again after another
+                // settle: one taken while the mount still moved trails every
+                // star.
+                settle: crate::instructions::CenterSettle::BeforeEveryFrame {
+                    min: std::time::Duration::from_secs_f64(self.config.settle_time.max(0.0)),
                 },
-                crate::instructions::CaptureSite::FlipCenter,
-                crate::device_ops::ExposureRequest::new(camera_id, exposure_secs),
-                "on the flip's solve frame",
-            )
-            .await
-            .map_err(|end| end.to_string())?;
-
-            // Passing target hints (deg-converted RA) accelerates blind solves on
-            // ASTAP/local indexes by ~10x; without them the solver scans the full
-            // sky and post-flip exposures can stall waiting for a solution.
-            let solve = self
-                .recovery_solve(
-                    ctx,
-                    &image,
-                    ctx.target_ra_hours * 15.0,
-                    ctx.target_dec_degrees,
-                    crate::instructions::CENTER_SOLVE_TIMEOUT,
-                )
-                .await;
-            // A frame that does not solve is taken again after another
-            // settle: one taken while the mount still moved trails every star.
-            let result = match solve {
-                Ok(result) if result.success => result,
-                Ok(_) => {
-                    last_failure =
-                        "Plate solve failed: no solution; target centering is unverified".into();
-                    tracing::warn!("[MERIDIAN] {}; taking another frame", last_failure);
-                    continue;
-                }
-                Err(error) => {
-                    last_failure = format!("Plate solve failed: {error}");
-                    tracing::warn!("[MERIDIAN] {}; taking another frame", last_failure);
-                    continue;
-                }
-            };
-
-            *solved = true;
-            let error = crate::instructions::pointing_error(
-                target,
-                (result.ra_degrees, result.dec_degrees),
-            );
-            tracing::info!(
-                "[MERIDIAN] Plate solve result: offset={:.1}\" (RA={:.1}\", Dec={:.1}\")",
-                error.total_arcsec,
-                error.ra_arcsec,
-                error.dec_arcsec
-            );
-
-            // A correction is verified by the next frame, not assumed.
-            if policy.is_centered(error.total_arcsec) {
-                tracing::info!("[MERIDIAN] Centering within tolerance");
-                return Ok(());
-            }
-
-            // Synced, the mount model takes the pointing error that survived
-            // the flip; a bare re-slew would land at the same wrong spot.
-            self.stop_guider_before_move(ctx, "post-flip centering correction")
-                .await;
-            commanded = crate::instructions::correct_pointing(
-                &ctx.run.device_ops,
-                ctx.mount_id,
-                policy.sync_mount,
-                commanded,
-                target,
-                (result.ra_degrees / 15.0, result.dec_degrees),
-            )
-            .await?;
-            ctx.run
-                .device_ops
-                .mount_slew_to_coordinates(ctx.mount_id, commanded.0, commanded.1)
-                .await?;
-
-            match crate::instructions::wait_for_slew(
-                &ctx.run.device_ops,
-                ctx.mount_id,
-                FLIP_CENTERING_SLEW,
-                &|| self.is_cancelled(ctx).then_some(()),
-            )
-            .await
-            {
-                crate::instructions::SlewWait::Done => {}
-                crate::instructions::SlewWait::Stopped { abort, .. } => {
-                    if let Err(e) = abort {
-                        tracing::error!(
-                            "[MERIDIAN] mount_abort_slew failed during cancellation of centering slew: {}",
-                            e
-                        );
-                    }
-                    return Err("Abort requested during centering slew".to_string());
-                }
-                crate::instructions::SlewWait::Overran { abort } => {
-                    if let Err(e) = abort {
-                        tracing::error!(
-                            "[MERIDIAN] mount_abort_slew failed after centering slew timeout: {}",
-                            e
-                        );
-                    }
-                    return Err(format!(
-                        "Centering slew timed out after {} minutes",
-                        FLIP_CENTERING_SLEW.complete.as_secs() / 60
-                    ));
-                }
-                crate::instructions::SlewWait::NeverStarted { abort } => {
-                    if let Err(e) = abort {
-                        tracing::error!(
-                            "[MERIDIAN] mount_abort_slew failed after the centering slew never reported moving: {}",
-                            e
-                        );
-                    }
-                    return Err(format!(
-                        "Centering correction slew did not report startup within {}s",
-                        FLIP_CENTERING_SLEW
-                            .start
-                            .map_or(0, |start| start.within.as_secs())
-                    ));
-                }
-                crate::instructions::SlewWait::ReadFailed(error) => return Err(error.into()),
-            }
-        }
+                correction_slew: FLIP_CENTERING_SLEW,
+                correction_stop: (
+                    "post-flip centering correction",
+                    crate::GuidingStopReason::MeridianFlip,
+                ),
+                no_solver_ends: false,
+            },
+            None,
+        )
+        .await;
+        *solved = centering.solved;
+        use crate::instructions::{CenterEnd, CenterStop, SlewWait, SolveMiss};
         let tries = policy.max_attempts;
-        if last_failure.is_empty() {
-            Err(format!(
-                "Post-flip centering did not converge after {tries} solves"
-            ))
-        } else {
-            Err(format!("{last_failure} ({tries} frames tried)"))
+        match centering.end {
+            CenterEnd::Centered { .. } => {
+                tracing::info!("[MERIDIAN] Centering within tolerance");
+                Ok(())
+            }
+            CenterEnd::NotConverged { last_miss } => Err(match last_miss {
+                None => format!("Post-flip centering did not converge after {tries} solves"),
+                Some(miss) => {
+                    let miss = match miss {
+                        SolveMiss::NoSolution => {
+                            "no solution; target centering is unverified".to_string()
+                        }
+                        SolveMiss::TimedOut(bound) => {
+                            format!("Recovery plate solve timed out after {}s", bound.as_secs())
+                        }
+                        SolveMiss::Error(error) => String::from(error),
+                    };
+                    format!("Plate solve failed: {miss} ({tries} frames tried)")
+                }
+            }),
+            CenterEnd::Stopped(CenterStop::Frame(end)) => Err(end.to_string()),
+            CenterEnd::Stopped(CenterStop::CorrectionSlewCommand { abort }) => {
+                if let Err(e) = abort {
+                    tracing::error!(
+                        "[MERIDIAN] mount_abort_slew failed during cancellation of centering slew: {}",
+                        e
+                    );
+                }
+                Err("Abort requested during centering slew".to_string())
+            }
+            CenterEnd::Stopped(_) => Err("Abort requested during settle".to_string()),
+            CenterEnd::FrameFailed(failure) => Err(failure.to_string()),
+            CenterEnd::NoSolver(error)
+            | CenterEnd::SyncFailed { error, .. }
+            | CenterEnd::SlewCommandFailed { error, .. } => Err(String::from(error)),
+            CenterEnd::CorrectionSlew(SlewWait::Stopped { abort, .. }) => {
+                if let Err(e) = abort {
+                    tracing::error!(
+                        "[MERIDIAN] mount_abort_slew failed during cancellation of centering slew: {}",
+                        e
+                    );
+                }
+                Err("Abort requested during centering slew".to_string())
+            }
+            CenterEnd::CorrectionSlew(SlewWait::Overran { abort }) => {
+                if let Err(e) = abort {
+                    tracing::error!(
+                        "[MERIDIAN] mount_abort_slew failed after centering slew timeout: {}",
+                        e
+                    );
+                }
+                Err(format!(
+                    "Centering slew timed out after {} minutes",
+                    FLIP_CENTERING_SLEW.complete.as_secs() / 60
+                ))
+            }
+            CenterEnd::CorrectionSlew(SlewWait::NeverStarted { abort }) => {
+                if let Err(e) = abort {
+                    tracing::error!(
+                        "[MERIDIAN] mount_abort_slew failed after the centering slew never reported moving: {}",
+                        e
+                    );
+                }
+                Err(format!(
+                    "Centering correction slew did not report startup within {}s",
+                    FLIP_CENTERING_SLEW
+                        .start
+                        .map_or(0, |start| start.within.as_secs())
+                ))
+            }
+            CenterEnd::CorrectionSlew(SlewWait::ReadFailed(error)) => Err(error.into()),
+            CenterEnd::CorrectionSlew(SlewWait::Done) => {
+                unreachable!("center_on ends on a correction slew only when it did not finish")
+            }
         }
     }
 
