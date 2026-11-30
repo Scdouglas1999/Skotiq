@@ -162,6 +162,8 @@ async fn take_photometry_burst(
     }
 
     let mut last_verdict_reject_reason: Option<String> = None;
+    let optics_scale = optics_pixel_scale(context, config.binning).await;
+    let mut fwhm_unjudged_noted = false;
 
     for frame_idx in state.frames_captured + 1..=config.count {
         if context.is_cancelled().await {
@@ -258,8 +260,24 @@ async fn take_photometry_burst(
             burst_ended(node_id, context).await;
             return InstructionResult::status_only(NodeStatus::Failure);
         };
-        let (airmass, fwhm_arcsec, snr) = frame_metrics(context, &frame).await;
-        let verdict = config.quality.evaluate(
+        let (airmass, fwhm_arcsec, snr) = frame_metrics(context, &frame, optics_scale).await;
+        // A FWHM that could not be measured is unknown, not bad: the gate
+        // does not judge that frame.
+        let mut gates = config.quality.clone();
+        if fwhm_arcsec.is_none() && gates.max_fwhm_arcsec > 0.0 {
+            gates.max_fwhm_arcsec = 0.0;
+            if !std::mem::replace(&mut fwhm_unjudged_noted, true) {
+                tracing::warn!(
+                    "[PHOTOMETRY] '{}' frame {}/{}: FWHM could not be measured in arcseconds \
+                     (no stars, or no plate solve and no pixel size and focal length); \
+                     the FWHM gate does not judge such frames",
+                    node_id,
+                    frame_idx,
+                    config.count
+                );
+            }
+        }
+        let verdict = gates.evaluate(
             snr,
             fwhm_arcsec,
             airmass,
@@ -355,26 +373,52 @@ async fn run_filter_change(
 }
 
 /// A frame's airmass, FWHM in arcseconds and SNR. The FWHM is 2 × the
-/// frame's HFR (a Gaussian profile) at the last plate solve's scale; the
+/// frame's HFR (a Gaussian profile) at the last plate solve's scale, else at
+/// the optics' scale (`optics_scale`); the
 /// airmass is the target's now, by the function that writes the frame's
 /// `AIRMASS` card. Each is `None` when it could not be measured (airmass:
 /// the target is below the horizon), which the gates reject.
 async fn frame_metrics(
     context: &ExecutionContext,
     frame: &CapturedFrame,
+    optics_scale: Option<f64>,
 ) -> (Option<f64>, Option<f64>, Option<f64>) {
     let airmass = context
         .calculate_altitude()
         .and_then(|alt| skotiq_imaging::calculate_airmass(alt).ok());
     let pixel_scale = {
         let solve = context.run.last_plate_solve.read().await;
-        solve.as_ref().map(|s| s.pixel_scale)
+        solve.as_ref().map(|s| s.pixel_scale).or(optics_scale)
     };
     let fwhm_arcsec = match (frame.hfr, pixel_scale) {
         (Some(hfr), Some(scale)) if hfr > 0.0 && scale > 0.0 => Some(hfr * 2.0 * scale),
         _ => None,
     };
     (airmass, fwhm_arcsec, frame.snr)
+}
+
+/// Arcseconds per binned pixel from the camera's pixel size and the
+/// telescope's focal length; `None` when either is unknown.
+async fn optics_pixel_scale(context: &ExecutionContext, binning: crate::Binning) -> Option<f64> {
+    let focal_mm = context
+        .run
+        .identity
+        .telescope_focal_length_mm
+        .filter(|mm| *mm > 0.0)?;
+    let camera_id = context.run.rig.camera_id.as_deref()?;
+    let (pixel_um, _) = context
+        .run
+        .device_ops
+        .camera_get_pixel_size_um(camera_id)
+        .await
+        .ok()??;
+    let bin = match binning {
+        crate::Binning::One => 1.0,
+        crate::Binning::Two => 2.0,
+        crate::Binning::Three => 3.0,
+        crate::Binning::Four => 4.0,
+    };
+    (pixel_um > 0.0).then(|| 206.264_806 * pixel_um * bin / focal_mm)
 }
 
 fn now_unix_secs() -> f64 {
@@ -630,7 +674,7 @@ mod tests {
             "the fixture's geometry is wrong, so the rest of this test proves nothing"
         );
 
-        let (airmass, _fwhm, _snr) = frame_metrics(&ctx, &a_frame()).await;
+        let (airmass, _fwhm, _snr) = frame_metrics(&ctx, &a_frame(), None).await;
         let measured = airmass.expect("20° is above the horizon");
 
         let gates = PhotometryQualityGates::default();
@@ -665,7 +709,7 @@ mod tests {
     async fn gate_airmass_is_the_value_written_to_the_fits_header() {
         for altitude in [70.0_f64, 45.0, 30.0, 20.0, 8.0] {
             let ctx = context_pointed_at_altitude(altitude);
-            let (airmass, _, _) = frame_metrics(&ctx, &a_frame()).await;
+            let (airmass, _, _) = frame_metrics(&ctx, &a_frame(), None).await;
             // Fed the altitude the context itself reports, not the nominal
             // `altitude` — `calculate_altitude` round-trips through asin(sin())
             // and lands an ULP away, and the claim under test is that one

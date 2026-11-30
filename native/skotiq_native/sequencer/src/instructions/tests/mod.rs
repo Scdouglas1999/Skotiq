@@ -454,6 +454,12 @@ impl ScriptedDomeRotatorOps {
         self
     }
 
+    /// The camera's pixels are `um` micrometres square.
+    fn with_pixel_size_um(mut self, um: f64) -> Self {
+        self.scripted_pixel_size_um = Some((um, um));
+        self
+    }
+
     /// Make every frame with scripted metrics measure an SNR of `snr`.
     fn with_scripted_frame_snr(mut self, snr: f64) -> Self {
         self.scripted_frame_snr = Some(snr);

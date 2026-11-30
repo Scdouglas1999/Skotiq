@@ -43,14 +43,25 @@ async fn run_photometry(
     hfr: f64,
     snr: f64,
     config: SciencePhotometryConfig,
-    before: impl FnOnce(&crate::node::context::ExecutionContext),
+    before: impl FnOnce(&mut crate::node::context::ExecutionContext),
 ) -> (NodeStatus, Vec<PhotometryFrame>) {
-    let scratch = scratch_dir("photometry");
-    let ops = Arc::new(
+    run_photometry_on(
         ScriptedDomeRotatorOps::new()
             .with_scripted_frame_metrics(hfr, 40, 0.1)
             .with_scripted_frame_snr(snr),
-    );
+        config,
+        before,
+    )
+    .await
+}
+
+async fn run_photometry_on(
+    ops: ScriptedDomeRotatorOps,
+    config: SciencePhotometryConfig,
+    before: impl FnOnce(&mut crate::node::context::ExecutionContext),
+) -> (NodeStatus, Vec<PhotometryFrame>) {
+    let scratch = scratch_dir("photometry");
+    let ops = Arc::new(ops);
     let mut ec = expose_node_execution_ctx(ops, scratch.0.clone()).await;
     ec.current_filter = Some(config.filter.clone());
     let mut ts = crate::triggers::TriggerState::new();
@@ -68,7 +79,7 @@ async fn run_photometry(
     let updates: Arc<std::sync::Mutex<Vec<ProgressUpdate>>> = Arc::default();
     let sink = updates.clone();
     ec.progress_callback = Some(Arc::new(move |u| sink.lock().unwrap().push(u)));
-    before(&ec);
+    before(&mut ec);
 
     let status = crate::node::runtime::run_instruction(
         "photometry",
@@ -195,4 +206,40 @@ async fn a_finished_burst_leaves_nothing_to_continue() {
     assert_eq!(status, NodeStatus::Success);
     let states = states.lock().unwrap().clone().unwrap();
     assert!(states.try_read().unwrap().is_empty());
+}
+
+/// With no plate solve and no optics the frame's FWHM in arcseconds is
+/// unknown: the FWHM gate does not judge it, and its SNR still does.
+#[tokio::test]
+async fn a_frame_whose_scale_is_unknown_is_not_rejected_for_its_fwhm() {
+    let (status, frames) = run_photometry(1.5, 80.0, photometry(2), |ec| {
+        *ec.run.last_plate_solve.try_write().unwrap() = None;
+    })
+    .await;
+
+    assert_eq!(status, NodeStatus::Success);
+    assert_eq!(frames.len(), 2);
+    for frame in &frames {
+        assert_eq!(frame.fwhm_arcsec, None);
+        assert!(frame.accepted, "{:?}", frame.reject_reason);
+    }
+}
+
+/// With no plate solve the frame's scale comes from the optics: the camera's
+/// pixel size and the telescope's focal length, at the burst's binning.
+#[tokio::test]
+async fn without_a_solve_the_fwhm_is_scaled_by_the_optics() {
+    let ops = ScriptedDomeRotatorOps::new()
+        .with_scripted_frame_metrics(1.5, 40, 0.1)
+        .with_scripted_frame_snr(80.0)
+        .with_pixel_size_um(3.76);
+    let (_, frames) = run_photometry_on(ops, photometry(1), |ec| {
+        *ec.run.last_plate_solve.try_write().unwrap() = None;
+        ec.run.identity.telescope_focal_length_mm = Some(400.0);
+    })
+    .await;
+
+    let fwhm = frames[0].fwhm_arcsec.expect("the optics give a scale");
+    let scale = 206.264_806 * 3.76 / 400.0;
+    assert!((fwhm - 2.0 * 1.5 * scale).abs() < 1e-3, "{fwhm}");
 }
