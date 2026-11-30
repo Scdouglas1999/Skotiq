@@ -367,7 +367,11 @@ impl ExecutorHandle {
             ExecutorState::Stopping => Some(format!(
                 "The sequence is stopping. Wait for it to end to run {label} by hand."
             )),
-            _ => None,
+            ExecutorState::Idle
+            | ExecutorState::Paused
+            | ExecutorState::Cancelled
+            | ExecutorState::Completed
+            | ExecutorState::Failed => None,
         };
         if let Some(reason) = refusal {
             return Err(ManualRefusal::RunUnderWay(reason));
