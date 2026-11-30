@@ -38,6 +38,7 @@ void main() {
   final fitsRequests = <String>[];
 
   Future<bridge.ApiLiveStackingMaster> fakeSaveFits({
+    String? filterKey,
     required String filePath,
   }) async {
     fitsRequests.add(filePath);

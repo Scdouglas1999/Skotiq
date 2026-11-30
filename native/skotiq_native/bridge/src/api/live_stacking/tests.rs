@@ -171,7 +171,7 @@ fn config_invalid_sensor_mode_is_error() {
 #[test]
 fn osc_start_from_data_without_pattern_is_error() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop(); // ensure clean slate
+    let _ = api_stacking_stop(None); // ensure clean slate
 
     let cfg = ApiLiveStackingConfig {
         sensor_mode: "osc".to_string(),
@@ -179,7 +179,7 @@ fn osc_start_from_data_without_pattern_is_error() {
         ..base_config()
     };
     let data = make_star_plane(IMG_W, IMG_H);
-    let err = api_stacking_start_from_data(IMG_W, IMG_H, data, 0.0, cfg)
+    let err = api_stacking_start_from_data(None, IMG_W, IMG_H, data, 0.0, cfg)
         .expect_err("OSC without resolvable pattern must error");
     assert!(
         err.to_string()
@@ -216,7 +216,7 @@ fn uniform_rggb_cfa(width: usize, height: usize) -> Vec<u16> {
 #[test]
 fn osc_start_from_data_produces_three_channel_result() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
         sensor_mode: "osc".to_string(),
@@ -229,10 +229,11 @@ fn osc_start_from_data_produces_three_channel_result() {
     // through an RGGB mosaic, which still yields detectable stars in the
     // luminance proxy after debayering.
     let cfa = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data(IMG_W, IMG_H, cfa.clone(), 0.0, cfg).expect("osc start succeeds");
+    api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg)
+        .expect("osc start succeeds");
 
     // The current stack is the debayered reference: 3 channels, same dims.
-    let result = api_stacking_get_result().expect("result available");
+    let result = api_stacking_get_result(None).expect("result available");
     assert_eq!(result.channels, 3, "OSC stack must be 3-channel RGB");
     assert_eq!(result.width, IMG_W);
     assert_eq!(result.height, IMG_H);
@@ -253,7 +254,7 @@ fn osc_start_from_data_produces_three_channel_result() {
         "OSC stack reference must be the canonical debayer of the CFA"
     );
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 /// Known-pixel RGB check: a uniform RGGB CFA (R=1000, G=500, B=100)
@@ -290,7 +291,7 @@ fn rggb_known_pixel_debayers_to_expected_rgb() {
 #[test]
 fn osc_add_frame_from_data_keeps_three_channels() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
         sensor_mode: "osc".to_string(),
@@ -298,10 +299,10 @@ fn osc_add_frame_from_data_keeps_three_channels() {
         ..base_config()
     };
     let cfa = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data(IMG_W, IMG_H, cfa.clone(), 0.0, cfg).expect("osc start");
+    api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg).expect("osc start");
 
     // Feeding the identical CFA plane debayers and accumulates as RGB.
-    let added = api_stacking_add_frame_from_data(IMG_W, IMG_H, cfa, 0.0).expect("add frame");
+    let added = api_stacking_add_frame_from_data(None, IMG_W, IMG_H, cfa, 0.0).expect("add frame");
     assert_eq!(added.channels, 3, "added OSC frame stays 3-channel");
     assert_eq!(added.data.len(), (IMG_W * IMG_H * 3) as usize);
     assert_eq!(
@@ -309,7 +310,7 @@ fn osc_add_frame_from_data_keeps_three_channels() {
         "identical frame aligns and stacks"
     );
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 // Mono path is unchanged
@@ -317,13 +318,13 @@ fn osc_add_frame_from_data_keeps_three_channels() {
 #[test]
 fn mono_start_from_data_is_single_channel() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let data = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data(IMG_W, IMG_H, data.clone(), 0.0, base_config())
+    api_stacking_start_from_data(None, IMG_W, IMG_H, data.clone(), 0.0, base_config())
         .expect("mono start");
 
-    let result = api_stacking_get_result().expect("result");
+    let result = api_stacking_get_result(None).expect("result");
     assert_eq!(result.channels, 1, "mono stack stays single-channel");
     assert_eq!(result.width, IMG_W);
     assert_eq!(result.height, IMG_H);
@@ -331,7 +332,7 @@ fn mono_start_from_data_is_single_channel() {
     // The single-frame stack is the reference frame itself, byte-for-byte.
     assert_eq!(result.data, data);
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 // AUTO with no pattern resolves to mono (regression guard)
@@ -344,7 +345,7 @@ fn auto_start_from_data_without_pattern_is_mono() {
     // the default mono Stack-and-Share path; collapsing auto into osc
     // bricks it.
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
         sensor_mode: "auto".to_string(),
@@ -352,22 +353,22 @@ fn auto_start_from_data_without_pattern_is_mono() {
         ..base_config()
     };
     let data = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data(IMG_W, IMG_H, data.clone(), 0.0, cfg)
+    api_stacking_start_from_data(None, IMG_W, IMG_H, data.clone(), 0.0, cfg)
         .expect("auto without pattern must stack as mono, not error");
 
-    let result = api_stacking_get_result().expect("result");
+    let result = api_stacking_get_result(None).expect("result");
     assert_eq!(result.channels, 1, "auto+no-pattern stacks as mono");
     assert_eq!(result.data.len(), (IMG_W * IMG_H) as usize);
     assert_eq!(result.data, data, "mono reference is byte-for-byte");
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 #[test]
 fn auto_start_from_data_with_pattern_debayers_to_color() {
     // The complement: AUTO *with* an explicit override does debayer.
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
         sensor_mode: "auto".to_string(),
@@ -375,13 +376,13 @@ fn auto_start_from_data_with_pattern_debayers_to_color() {
         ..base_config()
     };
     let cfa = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data(IMG_W, IMG_H, cfa, 0.0, cfg).expect("auto+pattern start");
+    api_stacking_start_from_data(None, IMG_W, IMG_H, cfa, 0.0, cfg).expect("auto+pattern start");
 
-    let result = api_stacking_get_result().expect("result");
+    let result = api_stacking_get_result(None).expect("result");
     assert_eq!(result.channels, 3, "auto+pattern debayers to RGB");
     assert_eq!(result.data.len(), (IMG_W * IMG_H * 3) as usize);
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 // Every demosaic algorithm ingests end-to-end (geometry guard)
@@ -394,7 +395,7 @@ fn auto_start_from_data_with_pattern_debayers_to_color() {
 fn every_demosaic_quality_ingests_with_consistent_geometry() {
     for quality in ["bilinear", "vng", "superpixel"] {
         let _g = singleton_guard();
-        let _ = api_stacking_stop();
+        let _ = api_stacking_stop(None);
 
         let cfg = ApiLiveStackingConfig {
             sensor_mode: "osc".to_string(),
@@ -403,10 +404,10 @@ fn every_demosaic_quality_ingests_with_consistent_geometry() {
             ..base_config()
         };
         let cfa = make_star_plane(IMG_W, IMG_H);
-        api_stacking_start_from_data(IMG_W, IMG_H, cfa, 0.0, cfg)
+        api_stacking_start_from_data(None, IMG_W, IMG_H, cfa, 0.0, cfg)
             .unwrap_or_else(|e| panic!("osc start with {quality} failed: {e}"));
 
-        let result = api_stacking_get_result().expect("result");
+        let result = api_stacking_get_result(None).expect("result");
         assert_eq!(result.channels, 3, "{quality}: OSC result is 3-channel");
 
         // The declared dims must match the demosaiced output (half for
@@ -425,7 +426,7 @@ fn every_demosaic_quality_ingests_with_consistent_geometry() {
             "{quality}: buffer length matches declared 3-channel dims"
         );
 
-        let _ = api_stacking_stop();
+        let _ = api_stacking_stop(None);
     }
 }
 
@@ -448,7 +449,7 @@ fn write_light_frame(path: &std::path::Path, exposure_secs: f64, date_obs: &str)
 #[test]
 fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let scratch = tempfile::tempdir().expect("temp dir");
     let dir = scratch.path();
@@ -460,11 +461,13 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
     // order the frames were handed to the stacker.
     write_light_frame(&second, 120.0, "2026-08-14T03:22:30");
 
-    api_stacking_start(reference.to_string_lossy().to_string(), base_config())
+    api_stacking_start(None, reference.to_string_lossy().to_string(), base_config())
         .expect("reference started the stack");
-    api_stacking_add_frame(second.to_string_lossy().to_string()).expect("second frame stacked");
+    api_stacking_add_frame(None, second.to_string_lossy().to_string())
+        .expect("second frame stacked");
 
-    let saved = save_master_fits(master.to_string_lossy().to_string()).expect("master written");
+    let saved = save_master_fits_for_filter(None, master.to_string_lossy().to_string())
+        .expect("master written");
     assert_eq!(saved.stacked_frame_count, 2);
     assert_eq!(saved.total_integration_secs, 240.0);
     assert_eq!(saved.date_obs, "2026-08-14T03:22:30.000");
@@ -478,7 +481,7 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
     );
     assert_eq!(header.get_int("NFRAMES"), Some(2));
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 /// The file path is how every capture reaches the live stack (a snapshot,
@@ -487,7 +490,7 @@ fn saved_master_sums_the_integration_of_the_frames_it_stacked() {
 #[test]
 fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     let scratch = tempfile::tempdir().expect("temp dir");
     let dir = scratch.path();
@@ -504,24 +507,24 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
     let same = write("l2.fits", "L");
     let other = write("r1.fits", "R");
 
-    let started = api_stacking_start(reference, base_config()).expect("stack started");
+    let started = api_stacking_start(None, reference, base_config()).expect("stack started");
     assert_eq!(started.filter.as_deref(), Some("L"));
-    api_stacking_add_frame(same).expect("an L frame stacks");
+    api_stacking_add_frame(None, same).expect("an L frame stacks");
 
-    let refusal = api_stacking_add_frame(other).expect_err("an R frame is left out");
+    let refusal = api_stacking_add_frame(None, other).expect_err("an R frame is left out");
     assert!(
         matches!(&refusal, SkotiqError { kind: crate::error::ErrorKind::LiveStackOtherFilter, message, .. }
             if message.starts_with(skotiq_imaging::stacking::OTHER_FILTER_REFUSAL)),
         "unexpected refusal: {refusal}"
     );
-    let stats = api_stacking_get_stats().expect("stats");
+    let stats = api_stacking_get_stats(None).expect("stats");
     assert_eq!(stats.stacked_frame_count, 2);
     assert_eq!(stats.total_frames_attempted, 2);
     assert_eq!(stats.rejected_alignment_failures, 0);
     assert_eq!(stats.other_filter_frames, 1);
     assert_eq!(stats.last_other_filter.as_deref(), Some("R"));
 
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 }
 
 /// Saving with no stack running fails loudly rather than writing an empty
@@ -529,9 +532,10 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
 #[test]
 fn saving_a_master_without_a_stacker_is_an_error() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
-    let err = save_master_fits(
+    let err = save_master_fits_for_filter(
+        None,
         std::env::temp_dir()
             .join("sk-no-stack-master.fits")
             .to_string_lossy()
@@ -547,13 +551,13 @@ fn saving_a_master_without_a_stacker_is_an_error() {
 #[test]
 fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
     assert!(!api_stacking_is_active());
     assert_eq!(api_stacking_frame_count(), 0);
 
     // 1. Multi-filter independent accumulation + events + Darkroom live preview.
     let data = make_star_plane(IMG_W, IMG_H);
-    api_stacking_start_from_data_for_filter(
+    api_stacking_start_from_data(
         Some("L".to_string()),
         IMG_W,
         IMG_H,
@@ -562,7 +566,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
         base_config(),
     )
     .expect("start L");
-    api_stacking_start_from_data_for_filter(
+    api_stacking_start_from_data(
         Some("Ha".to_string()),
         IMG_W,
         IMG_H,
@@ -574,14 +578,9 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     assert!(api_stacking_is_active());
     assert_eq!(api_stacking_list_filters().len(), 2);
 
-    let r_l = api_stacking_add_frame_from_data_for_filter(
-        Some("L".to_string()),
-        IMG_W,
-        IMG_H,
-        data.clone(),
-        0.0,
-    )
-    .expect("add L frame 2");
+    let r_l =
+        api_stacking_add_frame_from_data(Some("L".to_string()), IMG_W, IMG_H, data.clone(), 0.0)
+            .expect("add L frame 2");
     assert_eq!(r_l.filter_key, "L");
     assert_eq!(r_l.stats.stacked_frame_count, 2);
     assert!(r_l.last_event.as_ref().is_some_and(|e| e.accepted));
@@ -622,7 +621,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     );
 
     // 2. Progressive F32 EAA stretch reveals faint nebula buried in noise + 140 ADU LP gradient.
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
     let make_noisy_nebula_sub = |seed: u64| -> Vec<u16> {
         let w = IMG_W as usize;
         let h = IMG_H as usize;
@@ -712,7 +711,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
 
     let mut cfg = base_config();
     cfg.sigma_clip_enabled = false;
-    api_stacking_start_from_data_for_filter(
+    api_stacking_start_from_data(
         Some("OIII".to_string()),
         IMG_W,
         IMG_H,
@@ -726,7 +725,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     );
 
     for i in 2..=4u64 {
-        api_stacking_add_frame_from_data_for_filter(
+        api_stacking_add_frame_from_data(
             Some("OIII".to_string()),
             IMG_W,
             IMG_H,
@@ -740,7 +739,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     );
 
     for i in 5..=16u64 {
-        api_stacking_add_frame_from_data_for_filter(
+        api_stacking_add_frame_from_data(
             Some("OIII".to_string()),
             IMG_W,
             IMG_H,
@@ -756,7 +755,7 @@ fn multi_filter_stacks_darkroom_and_progressive_nebula_reveal() {
     assert!(c4 > c1 * 1.4, "c4={c4:.1} vs c1={c1:.1}");
     assert!(c16 > c4 * 1.35, "c16={c16:.1} vs c4={c4:.1}");
 
-    api_stacking_stop().expect("stop");
+    api_stacking_stop(None).expect("stop");
     assert!(!api_stacking_is_active());
     assert_eq!(api_stacking_frame_count(), 0);
 }
@@ -804,10 +803,10 @@ fn stretch_above_16bit_ceiling_uses_the_white_point_clamp() {
 #[test]
 fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     let _g = singleton_guard();
-    let _ = api_stacking_stop();
+    let _ = api_stacking_stop(None);
 
     // Short buffer rejected cleanly instead of panicking inside ingest/from_u16.
-    let err = api_stacking_start_from_data_for_filter(
+    let err = api_stacking_start_from_data(
         Some("Ha".to_string()),
         IMG_W,
         IMG_H,
@@ -840,38 +839,32 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
     let headerless = write_with_filter("sub_nohdr.fits", None);
     let wrong_oiii = write_with_filter("sub_oiii.fits", Some("OIII"));
 
-    api_stacking_start_for_filter(Some("Ha".to_string()), ref_ha, base_config())
-        .expect("start Ha slot");
+    api_stacking_start(Some("Ha".to_string()), ref_ha, base_config()).expect("start Ha slot");
 
     // Short buffer rejected on add_frame_from_data too.
-    let add_err = api_stacking_add_frame_from_data_for_filter(
-        Some("Ha".to_string()),
-        IMG_W,
-        IMG_H,
-        vec![0u16; 4],
-        0.0,
-    )
-    .expect_err("short buffer must be rejected on add");
+    let add_err =
+        api_stacking_add_frame_from_data(Some("Ha".to_string()), IMG_W, IMG_H, vec![0u16; 4], 0.0)
+            .expect_err("short buffer must be rejected on add");
     assert!(add_err.to_string().contains("Invalid frame dimensions"));
 
     // Alias FITS ("H-alpha") and headerless FITS targeting explicit "Ha" slot succeed.
-    let r2 = api_stacking_add_frame_for_filter(Some("Ha".to_string()), alias_ha)
+    let r2 = api_stacking_add_frame(Some("Ha".to_string()), alias_ha)
         .expect("H-alpha alias must align with Ha slot");
     assert_eq!(r2.stats.stacked_frame_count, 2);
 
-    let r3 = api_stacking_add_frame_for_filter(Some("Ha".to_string()), headerless)
+    let r3 = api_stacking_add_frame(Some("Ha".to_string()), headerless)
         .expect("headerless FITS explicitly routed to Ha slot must stack");
     assert_eq!(r3.stats.stacked_frame_count, 3);
 
     // Different band ("OIII") must still be rejected even when explicitly routed to "Ha".
-    let err_oiii = api_stacking_add_frame_for_filter(Some("Ha".to_string()), wrong_oiii)
+    let err_oiii = api_stacking_add_frame(Some("Ha".to_string()), wrong_oiii)
         .expect_err("OIII frame must not enter Ha stack");
     assert!(err_oiii.to_string().contains("OIII"));
 
     // Case-insensitive and alias lookup works for update_config and stop_for_filter.
     api_stacking_update_config(Some("ha".to_string()), base_config())
         .expect("case-insensitive update_config must succeed");
-    api_stacking_stop_for_filter("H-alpha".to_string())
+    api_stacking_stop(Some("H-alpha".to_string()))
         .expect("alias stop_for_filter must stop Ha slot");
     assert!(!api_stacking_is_active());
 
@@ -924,7 +917,7 @@ fn a_left_out_frame_is_raised_by_its_kind() {
 
 #[test]
 fn a_frame_file_that_cannot_be_read_is_raised_as_unreadable() {
-    let error = api_stacking_add_frame("/nonexistent/skotiq/frame.fits".to_string())
+    let error = api_stacking_add_frame(None, "/nonexistent/skotiq/frame.fits".to_string())
         .expect_err("no such file");
     assert!(
         matches!(&error, SkotiqError { kind: crate::error::ErrorKind::LiveStackUnreadable, message, .. }
@@ -978,8 +971,8 @@ fn a_reference_with_too_few_stars_is_refused_with_both_counts() {
 fn a_starless_reference_does_not_start_the_stack() {
     let _guard = singleton_guard();
     let blank = vec![1000u16; (IMG_W * IMG_H) as usize];
-    let error =
-        api_stacking_start_from_data(IMG_W, IMG_H, blank, 0.0, config()).expect_err("no stars");
+    let error = api_stacking_start_from_data(None, IMG_W, IMG_H, blank, 0.0, config())
+        .expect_err("no stars");
     assert!(
         matches!(&error, SkotiqError { kind: ErrorKind::LiveStackTooFewReferenceStars, message, .. }
             if message == "Failed to initialize stacker: Reference frame has only 0 stars, need \

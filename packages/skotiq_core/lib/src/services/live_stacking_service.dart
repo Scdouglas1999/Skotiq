@@ -45,16 +45,11 @@ class LiveStackingService {
       '${filterKey != null ? ' (filter=$filterKey)' : ''}',
       source: 'LiveStackingService',
     );
-    final result = filterKey != null
-        ? await bridge.apiStackingStartForFilter(
-            filterKey: filterKey,
-            referenceImagePath: referenceImagePath,
-            config: config.toBridge(),
-          )
-        : await bridge.apiStackingStart(
-            referenceImagePath: referenceImagePath,
-            config: config.toBridge(),
-          );
+    final result = await bridge.apiStackingStart(
+      filterKey: _startSlot(filterKey),
+      referenceImagePath: referenceImagePath,
+      config: config.toBridge(),
+    );
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -74,22 +69,14 @@ class LiveStackingService {
       'Starting live stacking from data: ${width}x$height',
       source: 'LiveStackingService',
     );
-    final result = filterKey != null
-        ? await bridge.apiStackingStartFromDataForFilter(
-            filterKey: filterKey,
-            width: width,
-            height: height,
-            data: data,
-            pedestal: pedestal,
-            config: config.toBridge(),
-          )
-        : await bridge.apiStackingStartFromData(
-            width: width,
-            height: height,
-            data: data,
-            pedestal: pedestal,
-            config: config.toBridge(),
-          );
+    final result = await bridge.apiStackingStartFromData(
+      filterKey: _startSlot(filterKey),
+      width: width,
+      height: height,
+      data: data,
+      pedestal: pedestal,
+      config: config.toBridge(),
+    );
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -120,12 +107,10 @@ class LiveStackingService {
     String imagePath, {
     String? filterKey,
   }) async {
-    final result = filterKey != null
-        ? await bridge.apiStackingAddFrameForFilter(
-            filterKey: filterKey,
-            imagePath: imagePath,
-          )
-        : await bridge.apiStackingAddFrame(imagePath: imagePath);
+    final result = await bridge.apiStackingAddFrame(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+      imagePath: imagePath,
+    );
     return LiveStackingResult.fromBridge(result);
   }
 
@@ -138,20 +123,13 @@ class LiveStackingService {
     String? filterKey,
   }) {
     return _asCountedRejection(() async {
-      final result = filterKey != null
-          ? await bridge.apiStackingAddFrameFromDataForFilter(
-              filterKey: filterKey,
-              width: width,
-              height: height,
-              data: data,
-              pedestal: pedestal,
-            )
-          : await bridge.apiStackingAddFrameFromData(
-              width: width,
-              height: height,
-              data: data,
-              pedestal: pedestal,
-            );
+      final result = await bridge.apiStackingAddFrameFromData(
+        filterKey: explicitLiveStackFilterKey(filterKey),
+        width: width,
+        height: height,
+        data: data,
+        pedestal: pedestal,
+      );
       return LiveStackingResult.fromBridge(result);
     }, filterKey: filterKey);
   }
@@ -186,9 +164,9 @@ class LiveStackingService {
 
   /// The current stacked result without adding a frame.
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) async {
-    final result = filterKey != null
-        ? await bridge.apiStackingGetResultForFilter(filterKey: filterKey)
-        : await bridge.apiStackingGetResult();
+    final result = await bridge.apiStackingGetResult(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+    );
     return LiveStackingResult.fromBridge(result);
   }
 
@@ -276,7 +254,7 @@ class LiveStackingService {
     int maxDimension = 2048,
   }) async {
     final result = await bridge.apiStackingRenderPreviewRgba(
-      filterKey: filterKey,
+      filterKey: explicitLiveStackFilterKey(filterKey),
       maxDimension: maxDimension,
     );
     return StretchedPreviewFrame(
@@ -433,12 +411,10 @@ class LiveStackingService {
       'Saving stacked FITS master to $target (filter=${filterKey ?? "active"})',
       source: 'LiveStackingService',
     );
-    final master = filterKey != null
-        ? await bridge.apiStackingSaveMasterFitsForFilter(
-            filterKey: filterKey,
-            filePath: target,
-          )
-        : await _saveFitsMaster(filePath: target);
+    final master = await _saveFitsMaster(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+      filePath: target,
+    );
     _logger.info(
       'Stacked FITS master written: ${master.filePath} '
       '(${master.stackedFrameCount} frames, '
@@ -455,9 +431,9 @@ class LiveStackingService {
   }
 
   Future<LiveStackingStats> getStats({String? filterKey}) async {
-    final result = filterKey != null
-        ? await bridge.apiStackingGetStatsForFilter(filterKey: filterKey)
-        : await bridge.apiStackingGetStats();
+    final result = await bridge.apiStackingGetStats(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+    );
     return LiveStackingStats.fromBridge(result);
   }
 
@@ -485,11 +461,9 @@ class LiveStackingService {
       'Resetting live stacker${filterKey != null ? ' for $filterKey' : ''}',
       source: 'LiveStackingService',
     );
-    if (filterKey != null) {
-      await bridge.apiStackingResetForFilter(filterKey: filterKey);
-    } else {
-      await bridge.apiStackingReset();
-    }
+    await bridge.apiStackingReset(
+      filterKey: explicitLiveStackFilterKey(filterKey),
+    );
   }
 
   /// Stop live stacking and release its resources.
@@ -498,16 +472,17 @@ class LiveStackingService {
       'Stopping live stacker${filterKey != null ? ' for $filterKey' : ''}',
       source: 'LiveStackingService',
     );
-    if (filterKey != null) {
-      await bridge.apiStackingStopForFilter(filterKey: filterKey);
-    } else {
-      await bridge.apiStackingStop();
-    }
+    await bridge.apiStackingStop(filterKey: filterKey);
   }
 
   bool get isActive => bridge.apiStackingIsActive();
 
   int get frameCount => bridge.apiStackingFrameCount();
+
+  /// The slot a start fills: none named takes the reference's own filter,
+  /// and a blank or dash selection is the unfiltered slot.
+  static String? _startSlot(String? filterKey) =>
+      filterKey == null ? null : normalizeLiveStackFilterKey(filterKey);
 }
 
 /// The live stacker on a linked client: the imaging host's, reached over

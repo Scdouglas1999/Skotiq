@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -807668480;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 482843204;
 
 // Section: executor
 
@@ -5970,6 +5970,7 @@ fn wire__crate__api__sky_atlas__regions__api_sky_atlas_region_info_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_add_frame_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
     image_path: impl CstDecode<String>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
@@ -5979,34 +5980,11 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_image_path = image_path.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_add_frame(api_image_path)?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_add_frame_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-    image_path: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_add_frame_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             let api_image_path = image_path.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_add_frame_for_filter(
+                    let output_ok = crate::api::live_stacking::api_stacking_add_frame(
                         api_filter_key,
                         api_image_path,
                     )?;
@@ -6018,6 +5996,7 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_for_filter_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_add_frame_from_data_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
     width: impl CstDecode<u32>,
     height: impl CstDecode<u32>,
     data: impl CstDecode<Vec<u16>>,
@@ -6030,39 +6009,6 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_from_data_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_width = width.cst_decode();
-            let api_height = height.cst_decode();
-            let api_data = data.cst_decode();
-            let api_pedestal = pedestal.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_add_frame_from_data(
-                        api_width,
-                        api_height,
-                        api_data,
-                        api_pedestal,
-                    )?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-    width: impl CstDecode<u32>,
-    height: impl CstDecode<u32>,
-    data: impl CstDecode<Vec<u16>>,
-    pedestal: impl CstDecode<f64>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_add_frame_from_data_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             let api_width = width.cst_decode();
             let api_height = height.cst_decode();
@@ -6070,14 +6016,13 @@ fn wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter_
             let api_pedestal = pedestal.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_add_frame_from_data_for_filter(
-                            api_filter_key,
-                            api_width,
-                            api_height,
-                            api_data,
-                            api_pedestal,
-                        )?;
+                    let output_ok = crate::api::live_stacking::api_stacking_add_frame_from_data(
+                        api_filter_key,
+                        api_width,
+                        api_height,
+                        api_data,
+                        api_pedestal,
+                    )?;
                     Ok(output_ok)
                 })())
             }
@@ -6103,6 +6048,7 @@ fn wire__crate__api__live_stacking__api_stacking_frame_count_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_get_result_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6111,32 +6057,11 @@ fn wire__crate__api__live_stacking__api_stacking_get_result_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_get_result()?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_get_result_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_get_result_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_get_result_for_filter(
-                        api_filter_key,
-                    )?;
+                    let output_ok =
+                        crate::api::live_stacking::api_stacking_get_result(api_filter_key)?;
                     Ok(output_ok)
                 })())
             }
@@ -6145,6 +6070,7 @@ fn wire__crate__api__live_stacking__api_stacking_get_result_for_filter_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_get_stats_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6153,32 +6079,11 @@ fn wire__crate__api__live_stacking__api_stacking_get_stats_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_get_stats()?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_get_stats_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_get_stats_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_get_stats_for_filter(
-                        api_filter_key,
-                    )?;
+                    let output_ok =
+                        crate::api::live_stacking::api_stacking_get_stats(api_filter_key)?;
                     Ok(output_ok)
                 })())
             }
@@ -6251,6 +6156,7 @@ fn wire__crate__api__live_stacking__api_stacking_render_preview_rgba_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_reset_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6259,31 +6165,10 @@ fn wire__crate__api__live_stacking__api_stacking_reset_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_reset()?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_reset_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_reset_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_reset_for_filter(api_filter_key)?;
+                    let output_ok = crate::api::live_stacking::api_stacking_reset(api_filter_key)?;
                     Ok(output_ok)
                 })())
             }
@@ -6292,6 +6177,7 @@ fn wire__crate__api__live_stacking__api_stacking_reset_for_filter_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_save_master_fits_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
     file_path: impl CstDecode<String>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -6301,44 +6187,16 @@ fn wire__crate__api__live_stacking__api_stacking_save_master_fits_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_file_path = file_path.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::live_stacking::api_stacking_save_master_fits(api_file_path)
-                                .await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-    file_path: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_save_master_fits_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             let api_file_path = file_path.cst_decode();
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::live_stacking::api_stacking_save_master_fits_for_filter(
-                                api_filter_key,
-                                api_file_path,
-                            )
-                            .await?;
+                        let output_ok = crate::api::live_stacking::api_stacking_save_master_fits(
+                            api_filter_key,
+                            api_file_path,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -6349,6 +6207,7 @@ fn wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter_imp
 }
 fn wire__crate__api__live_stacking__api_stacking_start_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
     reference_image_path: impl CstDecode<String>,
     config: impl CstDecode<crate::api::live_stacking::ApiLiveStackingConfig>,
 ) {
@@ -6359,39 +6218,12 @@ fn wire__crate__api__live_stacking__api_stacking_start_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_reference_image_path = reference_image_path.cst_decode();
-            let api_config = config.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_start(
-                        api_reference_image_path,
-                        api_config,
-                    )?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_start_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-    reference_image_path: impl CstDecode<String>,
-    config: impl CstDecode<crate::api::live_stacking::ApiLiveStackingConfig>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_start_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             let api_reference_image_path = reference_image_path.cst_decode();
             let api_config = config.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_start_for_filter(
+                    let output_ok = crate::api::live_stacking::api_stacking_start(
                         api_filter_key,
                         api_reference_image_path,
                         api_config,
@@ -6404,6 +6236,7 @@ fn wire__crate__api__live_stacking__api_stacking_start_for_filter_impl(
 }
 fn wire__crate__api__live_stacking__api_stacking_start_from_data_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
     width: impl CstDecode<u32>,
     height: impl CstDecode<u32>,
     data: impl CstDecode<Vec<u16>>,
@@ -6417,6 +6250,7 @@ fn wire__crate__api__live_stacking__api_stacking_start_from_data_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
+            let api_filter_key = filter_key.cst_decode();
             let api_width = width.cst_decode();
             let api_height = height.cst_decode();
             let api_data = data.cst_decode();
@@ -6425,6 +6259,7 @@ fn wire__crate__api__live_stacking__api_stacking_start_from_data_impl(
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::live_stacking::api_stacking_start_from_data(
+                        api_filter_key,
                         api_width,
                         api_height,
                         api_data,
@@ -6437,47 +6272,9 @@ fn wire__crate__api__live_stacking__api_stacking_start_from_data_impl(
         },
     )
 }
-fn wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<Option<String>>,
-    width: impl CstDecode<u32>,
-    height: impl CstDecode<u32>,
-    data: impl CstDecode<Vec<u16>>,
-    pedestal: impl CstDecode<f64>,
-    config: impl CstDecode<crate::api::live_stacking::ApiLiveStackingConfig>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_start_from_data_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_filter_key = filter_key.cst_decode();
-            let api_width = width.cst_decode();
-            let api_height = height.cst_decode();
-            let api_data = data.cst_decode();
-            let api_pedestal = pedestal.cst_decode();
-            let api_config = config.cst_decode();
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_start_from_data_for_filter(
-                            api_filter_key,
-                            api_width,
-                            api_height,
-                            api_data,
-                            api_pedestal,
-                            api_config,
-                        )?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__live_stacking__api_stacking_stop_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
+    filter_key: impl CstDecode<Option<String>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6486,31 +6283,10 @@ fn wire__crate__api__live_stacking__api_stacking_stop_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            move |context| {
-                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok = crate::api::live_stacking::api_stacking_stop()?;
-                    Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
-fn wire__crate__api__live_stacking__api_stacking_stop_for_filter_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    filter_key: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_stacking_stop_for_filter",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
             let api_filter_key = filter_key.cst_decode();
             move |context| {
                 transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
-                    let output_ok =
-                        crate::api::live_stacking::api_stacking_stop_for_filter(api_filter_key)?;
+                    let output_ok = crate::api::live_stacking::api_stacking_stop(api_filter_key)?;
                     Ok(output_ok)
                 })())
             }
@@ -31699,45 +31475,22 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame(
         port_: i64,
-        image_path: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_add_frame_impl(port_, image_path)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         image_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_add_frame_for_filter_impl(
-            port_, filter_key, image_path,
-        )
+        wire__crate__api__live_stacking__api_stacking_add_frame_impl(port_, filter_key, image_path)
     }
 
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
         port_: i64,
+        filter_key: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
         height: u32,
         data: *mut wire_cst_list_prim_u_16_loose,
         pedestal: f64,
     ) {
         wire__crate__api__live_stacking__api_stacking_add_frame_from_data_impl(
-            port_, width, height, data, pedestal,
-        )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
-        port_: i64,
-        filter_key: *mut wire_cst_list_prim_u_8_strict,
-        width: u32,
-        height: u32,
-        data: *mut wire_cst_list_prim_u_16_loose,
-        pedestal: f64,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter_impl(
             port_, filter_key, width, height, data, pedestal,
         )
     }
@@ -31751,31 +31504,17 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result(
         port_: i64,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_get_result_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_get_result_for_filter_impl(port_, filter_key)
+        wire__crate__api__live_stacking__api_stacking_get_result_impl(port_, filter_key)
     }
 
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats(
         port_: i64,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_get_stats_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_get_stats_for_filter_impl(port_, filter_key)
+        wire__crate__api__live_stacking__api_stacking_get_stats_impl(port_, filter_key)
     }
 
     #[unsafe(no_mangle)]
@@ -31807,33 +31546,18 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset(
         port_: i64,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_reset_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_reset_for_filter_impl(port_, filter_key)
+        wire__crate__api__live_stacking__api_stacking_reset_impl(port_, filter_key)
     }
 
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits(
         port_: i64,
-        file_path: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_save_master_fits_impl(port_, file_path)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         file_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter_impl(
+        wire__crate__api__live_stacking__api_stacking_save_master_fits_impl(
             port_, filter_key, file_path,
         )
     }
@@ -31841,24 +31565,11 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start(
         port_: i64,
-        reference_image_path: *mut wire_cst_list_prim_u_8_strict,
-        config: *mut wire_cst_api_live_stacking_config,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_start_impl(
-            port_,
-            reference_image_path,
-            config,
-        )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
         reference_image_path: *mut wire_cst_list_prim_u_8_strict,
         config: *mut wire_cst_api_live_stacking_config,
     ) {
-        wire__crate__api__live_stacking__api_stacking_start_for_filter_impl(
+        wire__crate__api__live_stacking__api_stacking_start_impl(
             port_,
             filter_key,
             reference_image_path,
@@ -31869,6 +31580,7 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data(
         port_: i64,
+        filter_key: *mut wire_cst_list_prim_u_8_strict,
         width: u32,
         height: u32,
         data: *mut wire_cst_list_prim_u_16_loose,
@@ -31876,21 +31588,6 @@ mod io {
         config: *mut wire_cst_api_live_stacking_config,
     ) {
         wire__crate__api__live_stacking__api_stacking_start_from_data_impl(
-            port_, width, height, data, pedestal, config,
-        )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
-        port_: i64,
-        filter_key: *mut wire_cst_list_prim_u_8_strict,
-        width: u32,
-        height: u32,
-        data: *mut wire_cst_list_prim_u_16_loose,
-        pedestal: f64,
-        config: *mut wire_cst_api_live_stacking_config,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter_impl(
             port_, filter_key, width, height, data, pedestal, config,
         )
     }
@@ -31898,16 +31595,9 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop(
         port_: i64,
-    ) {
-        wire__crate__api__live_stacking__api_stacking_stop_impl(port_)
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop_for_filter(
-        port_: i64,
         filter_key: *mut wire_cst_list_prim_u_8_strict,
     ) {
-        wire__crate__api__live_stacking__api_stacking_stop_for_filter_impl(port_, filter_key)
+        wire__crate__api__live_stacking__api_stacking_stop_impl(port_, filter_key)
     }
 
     #[unsafe(no_mangle)]

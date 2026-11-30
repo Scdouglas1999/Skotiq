@@ -778,7 +778,11 @@ class LiveStackingMasterSave {
   });
 }
 
-/// Writes the native stacker's accumulated master to `filePath` as FITS.
-/// Injectable so the format routing can be tested without the native library.
+/// Writes the accumulated master of the slot `filterKey` names (the active
+/// one when null) to `filePath` as FITS. Injectable so the format routing can
+/// be tested without the native library.
 typedef SaveStackMasterFits =
-    Future<bridge.ApiLiveStackingMaster> Function({required String filePath});
+    Future<bridge.ApiLiveStackingMaster> Function({
+      String? filterKey,
+      required String filePath,
+    });

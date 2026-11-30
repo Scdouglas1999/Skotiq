@@ -13,53 +13,27 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Start live stacking for a specific optical filter slot (or auto-resolved
 /// from the FITS `FILTER` header / `"Unfiltered"`).
-Future<ApiLiveStackingStats> apiStackingStartForFilter({
+Future<ApiLiveStackingStats> apiStackingStart({
   String? filterKey,
   required String referenceImagePath,
   required ApiLiveStackingConfig config,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingStartForFilter(
+}) => RustLib.instance.api.crateApiLiveStackingApiStackingStart(
   filterKey: filterKey,
   referenceImagePath: referenceImagePath,
   config: config,
 );
 
-/// Start live stacking with a reference image file; every later frame is
-/// aligned to it.
-Future<ApiLiveStackingStats> apiStackingStart({
-  required String referenceImagePath,
-  required ApiLiveStackingConfig config,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingStart(
-  referenceImagePath: referenceImagePath,
-  config: config,
-);
-
-/// Start live stacking from a single-plane u16 reference frame in memory into a
-/// specific optical filter slot.
-Future<ApiLiveStackingStats> apiStackingStartFromDataForFilter({
-  String? filterKey,
-  required int width,
-  required int height,
-  required List<int> data,
-  required double pedestal,
-  required ApiLiveStackingConfig config,
-}) =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingStartFromDataForFilter(
-      filterKey: filterKey,
-      width: width,
-      height: height,
-      data: data,
-      pedestal: pedestal,
-      config: config,
-    );
-
-/// Start live stacking from a single-plane u16 reference frame in memory.
+/// Start live stacking from a single-plane u16 reference frame in memory into
+/// the slot `filter_key` names (`"Unfiltered"` when `None`).
 Future<ApiLiveStackingStats> apiStackingStartFromData({
+  String? filterKey,
   required int width,
   required int height,
   required List<int> data,
   required double pedestal,
   required ApiLiveStackingConfig config,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingStartFromData(
+  filterKey: filterKey,
   width: width,
   height: height,
   data: data,
@@ -67,62 +41,38 @@ Future<ApiLiveStackingStats> apiStackingStartFromData({
   config: config,
 );
 
-/// Add a frame file to a specific filter's live stack and return the updated
-/// stack. Debayering runs completely unlocked.
-Future<ApiLiveStackingResult> apiStackingAddFrameForFilter({
+/// Add a frame file to the slot `filter_key` names (the active one when
+/// `None`) and return the updated stack. Debayering runs completely unlocked.
+Future<ApiLiveStackingResult> apiStackingAddFrame({
   String? filterKey,
   required String imagePath,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrameForFilter(
+}) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrame(
   filterKey: filterKey,
   imagePath: imagePath,
 );
 
-/// Add a frame file to the active stack and return the stack as it now stands.
-Future<ApiLiveStackingResult> apiStackingAddFrame({
-  required String imagePath,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrame(
-  imagePath: imagePath,
-);
-
-/// Add a single-plane u16 frame in memory to a specific filter's live stack.
-Future<ApiLiveStackingResult> apiStackingAddFrameFromDataForFilter({
-  String? filterKey,
-  required int width,
-  required int height,
-  required List<int> data,
-  required double pedestal,
-}) => RustLib.instance.api
-    .crateApiLiveStackingApiStackingAddFrameFromDataForFilter(
-      filterKey: filterKey,
-      width: width,
-      height: height,
-      data: data,
-      pedestal: pedestal,
-    );
-
-/// Add a single-plane u16 frame in memory to the active stack.
+/// Add a single-plane u16 frame in memory to the slot `filter_key` names (the
+/// active one when `None`).
 Future<ApiLiveStackingResult> apiStackingAddFrameFromData({
+  String? filterKey,
   required int width,
   required int height,
   required List<int> data,
   required double pedestal,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingAddFrameFromData(
+  filterKey: filterKey,
   width: width,
   height: height,
   data: data,
   pedestal: pedestal,
 );
 
-/// The current stack for a specific filter slot without adding a frame.
-Future<ApiLiveStackingResult> apiStackingGetResultForFilter({
-  String? filterKey,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingGetResultForFilter(
-  filterKey: filterKey,
-);
-
-/// The current stack, without adding a frame.
-Future<ApiLiveStackingResult> apiStackingGetResult() =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingGetResult();
+/// The current stack of the slot `filter_key` names (the active one when
+/// `None`), without adding a frame.
+Future<ApiLiveStackingResult> apiStackingGetResult({String? filterKey}) =>
+    RustLib.instance.api.crateApiLiveStackingApiStackingGetResult(
+      filterKey: filterKey,
+    );
 
 /// Off-UI-thread auto-stretch with optional parallel area downscaling (runs on
 /// FRB worker thread pool, never blocking the Flutter UI isolate).
@@ -151,34 +101,22 @@ Future<ApiStretchedPreview> apiStackingRenderPreviewRgba({
   maxDimension: maxDimension,
 );
 
-/// Save a specific filter's accumulated stack as a FITS master off the async
-/// runtime and outside all stacker locks during disk I/O.
-Future<ApiLiveStackingMaster> apiStackingSaveMasterFitsForFilter({
+/// Save the accumulated stack of the slot `filter_key` names (the active one
+/// when `None`) as a FITS master, off the async runtime and outside all
+/// stacker locks during disk I/O.
+Future<ApiLiveStackingMaster> apiStackingSaveMasterFits({
   String? filterKey,
   required String filePath,
-}) =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingSaveMasterFitsForFilter(
-      filterKey: filterKey,
-      filePath: filePath,
-    );
-
-/// Save the active stack as a FITS master.
-Future<ApiLiveStackingMaster> apiStackingSaveMasterFits({
-  required String filePath,
 }) => RustLib.instance.api.crateApiLiveStackingApiStackingSaveMasterFits(
+  filterKey: filterKey,
   filePath: filePath,
 );
 
-/// Current tally for a specific filter slot (or active slot).
-Future<ApiLiveStackingStats> apiStackingGetStatsForFilter({
-  String? filterKey,
-}) => RustLib.instance.api.crateApiLiveStackingApiStackingGetStatsForFilter(
-  filterKey: filterKey,
-);
-
-/// The current tally.
-Future<ApiLiveStackingStats> apiStackingGetStats() =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingGetStats();
+/// The tally of the slot `filter_key` names (the active one when `None`).
+Future<ApiLiveStackingStats> apiStackingGetStats({String? filterKey}) => RustLib
+    .instance
+    .api
+    .crateApiLiveStackingApiStackingGetStats(filterKey: filterKey);
 
 /// List all active per-filter live stacks in O(1) without touching pixel data.
 Future<List<ApiLiveStackFilterSummary>> apiStackingListFilters() =>
@@ -194,26 +132,15 @@ Future<void> apiStackingUpdateConfig({
   config: config,
 );
 
-/// Reset a specific filter's live stacker, clearing accumulated data while
-/// keeping its reference stars.
-Future<void> apiStackingResetForFilter({String? filterKey}) => RustLib
-    .instance
-    .api
-    .crateApiLiveStackingApiStackingResetForFilter(filterKey: filterKey);
+/// Reset the slot `filter_key` names (the active one when `None`), clearing
+/// accumulated data while keeping its reference stars.
+Future<void> apiStackingReset({String? filterKey}) => RustLib.instance.api
+    .crateApiLiveStackingApiStackingReset(filterKey: filterKey);
 
-/// Clear what has been stacked, keeping the reference frame.
-Future<void> apiStackingReset() =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingReset();
-
-/// Stop and release a single filter slot.
-Future<void> apiStackingStopForFilter({required String filterKey}) => RustLib
-    .instance
-    .api
-    .crateApiLiveStackingApiStackingStopForFilter(filterKey: filterKey);
-
-/// Stop live stacking and release all filter slots.
-Future<void> apiStackingStop() =>
-    RustLib.instance.api.crateApiLiveStackingApiStackingStop();
+/// Stop and release the filter slot `filter_key` names, or every slot when
+/// it is `None`.
+Future<void> apiStackingStop({String? filterKey}) => RustLib.instance.api
+    .crateApiLiveStackingApiStackingStop(filterKey: filterKey);
 
 /// Check if live stacking is currently active (wait-free atomic read).
 bool apiStackingIsActive() =>

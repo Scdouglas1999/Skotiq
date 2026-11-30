@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -807668480;
+  int get rustContentHash => 482843204;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1142,25 +1142,12 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
-    required String imagePath,
-  });
-
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameForFilter({
     String? filterKey,
     required String imagePath,
   });
 
   Future<ApiLiveStackingResult>
   crateApiLiveStackingApiStackingAddFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-  });
-
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -1170,15 +1157,13 @@ abstract class RustLibApi extends BaseApi {
 
   int crateApiLiveStackingApiStackingFrameCount();
 
-  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult();
+  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
+    String? filterKey,
+  });
 
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingGetResultForFilter({String? filterKey});
-
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats();
-
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingGetStatsForFilter({String? filterKey});
+  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats({
+    String? filterKey,
+  });
 
   bool crateApiLiveStackingApiStackingIsActive();
 
@@ -1190,43 +1175,20 @@ abstract class RustLibApi extends BaseApi {
     required int maxDimension,
   });
 
-  Future<void> crateApiLiveStackingApiStackingReset();
-
-  Future<void> crateApiLiveStackingApiStackingResetForFilter({
-    String? filterKey,
-  });
+  Future<void> crateApiLiveStackingApiStackingReset({String? filterKey});
 
   Future<ApiLiveStackingMaster> crateApiLiveStackingApiStackingSaveMasterFits({
-    required String filePath,
-  });
-
-  Future<ApiLiveStackingMaster>
-  crateApiLiveStackingApiStackingSaveMasterFitsForFilter({
     String? filterKey,
     required String filePath,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStart({
-    required String referenceImagePath,
-    required ApiLiveStackingConfig config,
-  });
-
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartForFilter({
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required ApiLiveStackingConfig config,
-  });
-
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingStartFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -1235,11 +1197,7 @@ abstract class RustLibApi extends BaseApi {
     required ApiLiveStackingConfig config,
   });
 
-  Future<void> crateApiLiveStackingApiStackingStop();
-
-  Future<void> crateApiLiveStackingApiStackingStopForFilter({
-    required String filterKey,
-  });
+  Future<void> crateApiLiveStackingApiStackingStop({String? filterKey});
 
   Future<void> crateApiLiveStackingApiStackingUpdateConfig({
     String? filterKey,
@@ -9030,37 +8988,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
-    required String imagePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(imagePath);
-          return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
-            port_,
-            arg0,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
-        argValues: [imagePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_add_frame",
-        argNames: ["imagePath"],
-      );
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameForFilter({
     String? filterKey,
     required String imagePath,
   }) {
@@ -9069,75 +8996,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(imagePath);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-                port_,
-                arg0,
-                arg1,
-              );
+          return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
+            port_,
+            arg0,
+            arg1,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_api_live_stacking_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
         argValues: [filterKey, imagePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingAddFrameForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_add_frame_for_filter",
+        debugName: "api_stacking_add_frame",
         argNames: ["filterKey", "imagePath"],
       );
 
   @override
   Future<ApiLiveStackingResult>
   crateApiLiveStackingApiStackingAddFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_u_32(width);
-          var arg1 = cst_encode_u_32(height);
-          var arg2 = cst_encode_list_prim_u_16_loose(data);
-          var arg3 = cst_encode_f_64(pedestal);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-                arg3,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta,
-        argValues: [width, height, data, pedestal],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_add_frame_from_data",
-        argNames: ["width", "height", "data", "pedestal"],
-      );
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -9153,7 +9037,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg3 = cst_encode_list_prim_u_16_loose(data);
           var arg4 = cst_encode_f_64(pedestal);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
                 port_,
                 arg0,
                 arg1,
@@ -9166,18 +9050,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingAddFrameFromDataForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta,
         argValues: [filterKey, width, height, data, pedestal],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingAddFrameFromDataForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_add_frame_from_data_for_filter",
+        debugName: "api_stacking_add_frame_from_data",
         argNames: ["filterKey", "width", "height", "data", "pedestal"],
       );
 
@@ -9204,12 +9086,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_stacking_frame_count", argNames: []);
 
   @override
-  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult() {
+  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
+    String? filterKey,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_get_result(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9217,53 +9103,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingGetResultConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingGetResultConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_get_result", argNames: []);
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingGetResultForFilter({String? filterKey}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingGetResultForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingGetResultForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingGetResultConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_get_result_for_filter",
+        debugName: "api_stacking_get_result",
         argNames: ["filterKey"],
       );
 
   @override
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats() {
+  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats({
+    String? filterKey,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_get_stats(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9271,43 +9133,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingGetStatsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingGetStatsConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_get_stats", argNames: []);
-
-  @override
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingGetStatsForFilter({String? filterKey}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingGetStatsForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingGetStatsForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingGetStatsConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_get_stats_for_filter",
+        debugName: "api_stacking_get_stats",
         argNames: ["filterKey"],
       );
 
@@ -9393,12 +9227,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiLiveStackingApiStackingReset() {
+  Future<void> crateApiLiveStackingApiStackingReset({String? filterKey}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_reset(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9406,80 +9242,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingResetConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingResetConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_reset", argNames: []);
-
-  @override
-  Future<void> crateApiLiveStackingApiStackingResetForFilter({
-    String? filterKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_reset_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingResetForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingResetForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingResetConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_reset_for_filter",
+        debugName: "api_stacking_reset",
         argNames: ["filterKey"],
       );
 
   @override
   Future<ApiLiveStackingMaster> crateApiLiveStackingApiStackingSaveMasterFits({
-    required String filePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filePath);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_save_master_fits(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_master,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta,
-        argValues: [filePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_save_master_fits",
-        argNames: ["filePath"],
-      );
-
-  @override
-  Future<ApiLiveStackingMaster>
-  crateApiLiveStackingApiStackingSaveMasterFitsForFilter({
     String? filterKey,
     required String filePath,
   }) {
@@ -9489,7 +9265,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(filePath);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_save_master_fits(
                 port_,
                 arg0,
                 arg1,
@@ -9499,56 +9275,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_master,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingSaveMasterFitsForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta,
         argValues: [filterKey, filePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingSaveMasterFitsForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_save_master_fits_for_filter",
+        debugName: "api_stacking_save_master_fits",
         argNames: ["filterKey", "filePath"],
       );
 
   @override
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStart({
-    required String referenceImagePath,
-    required ApiLiveStackingConfig config,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(referenceImagePath);
-          var arg1 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire.wire__crate__api__live_stacking__api_stacking_start(
-            port_,
-            arg0,
-            arg1,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStartConstMeta,
-        argValues: [referenceImagePath, config],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_start",
-        argNames: ["referenceImagePath", "config"],
-      );
-
-  @override
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartForFilter({
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
@@ -9559,77 +9300,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(referenceImagePath);
           var arg2 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_start_for_filter(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-              );
+          return wire.wire__crate__api__live_stacking__api_stacking_start(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_api_live_stacking_stats,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiLiveStackingApiStackingStartForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingStartConstMeta,
         argValues: [filterKey, referenceImagePath, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStartConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_start_for_filter",
+        debugName: "api_stacking_start",
         argNames: ["filterKey", "referenceImagePath", "config"],
       );
 
   @override
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required ApiLiveStackingConfig config,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_u_32(width);
-          var arg1 = cst_encode_u_32(height);
-          var arg2 = cst_encode_list_prim_u_16_loose(data);
-          var arg3 = cst_encode_f_64(pedestal);
-          var arg4 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_start_from_data(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-                arg3,
-                arg4,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStartFromDataConstMeta,
-        argValues: [width, height, data, pedestal, config],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartFromDataConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_start_from_data",
-        argNames: ["width", "height", "data", "pedestal", "config"],
-      );
-
-  @override
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingStartFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -9647,7 +9343,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg4 = cst_encode_f_64(pedestal);
           var arg5 = cst_encode_box_autoadd_api_live_stacking_config(config);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_start_from_data(
                 port_,
                 arg0,
                 arg1,
@@ -9661,18 +9357,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_stats,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingStartFromDataForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingStartFromDataConstMeta,
         argValues: [filterKey, width, height, data, pedestal, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingStartFromDataForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStartFromDataConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_start_from_data_for_filter",
+        debugName: "api_stacking_start_from_data",
         argNames: [
           "filterKey",
           "width",
@@ -9684,54 +9378,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiLiveStackingApiStackingStop() {
+  Future<void> crateApiLiveStackingApiStackingStop({String? filterKey}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          return wire.wire__crate__api__live_stacking__api_stacking_stop(port_);
+          var arg0 = cst_encode_opt_String(filterKey);
+          return wire.wire__crate__api__live_stacking__api_stacking_stop(
+            port_,
+            arg0,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingStopConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStopConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_stop", argNames: []);
-
-  @override
-  Future<void> crateApiLiveStackingApiStackingStopForFilter({
-    required String filterKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_stop_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStopForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStopForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStopConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_stop_for_filter",
+        debugName: "api_stacking_stop",
         argNames: ["filterKey"],
       );
 

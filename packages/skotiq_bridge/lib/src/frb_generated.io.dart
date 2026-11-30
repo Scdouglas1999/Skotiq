@@ -15871,10 +15871,12 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_add_frame(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> image_path,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame(
       port_,
+      filter_key,
       image_path,
     );
   }
@@ -15885,6 +15887,7 @@ class RustLibWire implements BaseWire {
           ffi.Void Function(
             ffi.Int64,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -15892,36 +15895,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_add_frame =
       _wire__crate__api__live_stacking__api_stacking_add_framePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> image_path,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-      port_,
-      filter_key,
-      image_path,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_add_frame_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -15932,6 +15905,7 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
@@ -15939,6 +15913,7 @@ class RustLibWire implements BaseWire {
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
       port_,
+      filter_key,
       width,
       height,
       data,
@@ -15951,6 +15926,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Uint32,
             ffi.Uint32,
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
@@ -15962,52 +15938,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data =
       _wire__crate__api__live_stacking__api_stacking_add_frame_from_dataPtr
-          .asFunction<
-            void Function(
-              int,
-              int,
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-              double,
-            )
-          >();
-
-  void
-  wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    int width,
-    int height,
-    ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
-    double pedestal,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
-      port_,
-      filter_key,
-      width,
-      height,
-      data,
-      pedestal,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-            ffi.Double,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -16032,68 +15962,44 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__live_stacking__api_stacking_frame_countPtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
-  void wire__crate__api__live_stacking__api_stacking_get_result(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_get_result(port_);
+  void wire__crate__api__live_stacking__api_stacking_get_result(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
+  ) {
+    return _wire__crate__api__live_stacking__api_stacking_get_result(
+      port_,
+      filter_key,
+    );
   }
 
   late final _wire__crate__api__live_stacking__api_stacking_get_resultPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
         'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result',
       );
   late final _wire__crate__api__live_stacking__api_stacking_get_result =
       _wire__crate__api__live_stacking__api_stacking_get_resultPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-      port_,
-      filter_key,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_result_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_result_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_get_result_for_filterPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_get_stats(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_get_stats(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_statsPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats =
-      _wire__crate__api__live_stacking__api_stacking_get_statsPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_get_stats(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_get_stats(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_get_statsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16102,10 +16008,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_get_stats_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_get_stats =
+      _wire__crate__api__live_stacking__api_stacking_get_statsPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -16165,29 +16071,17 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_reset(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_reset(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_resetPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_reset =
-      _wire__crate__api__live_stacking__api_stacking_resetPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_reset_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_reset(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_reset_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_reset(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_reset_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_resetPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16196,20 +16090,22 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_reset_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_reset_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_reset =
+      _wire__crate__api__live_stacking__api_stacking_resetPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__live_stacking__api_stacking_save_master_fits(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_save_master_fits(
       port_,
+      filter_key,
       file_path,
     );
   }
@@ -16220,6 +16116,7 @@ class RustLibWire implements BaseWire {
           ffi.Void Function(
             ffi.Int64,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -16227,37 +16124,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_save_master_fits =
       _wire__crate__api__live_stacking__api_stacking_save_master_fitsPtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void
-  wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
-      port_,
-      filter_key,
-      file_path,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -16268,11 +16134,13 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_start(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> reference_image_path,
     ffi.Pointer<wire_cst_api_live_stacking_config> config,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_start(
       port_,
+      filter_key,
       reference_image_path,
       config,
     );
@@ -16283,6 +16151,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_api_live_stacking_config>,
           )
@@ -16296,43 +16165,6 @@ class RustLibWire implements BaseWire {
             void Function(
               int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_api_live_stacking_config>,
-            )
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_start_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> reference_image_path,
-    ffi.Pointer<wire_cst_api_live_stacking_config> config,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_start_for_filter(
-      port_,
-      filter_key,
-      reference_image_path,
-      config,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_start_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_api_live_stacking_config>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_start_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_start_for_filterPtr
-          .asFunction<
-            void Function(
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_api_live_stacking_config>,
             )
@@ -16340,6 +16172,7 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_start_from_data(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
@@ -16348,6 +16181,7 @@ class RustLibWire implements BaseWire {
   ) {
     return _wire__crate__api__live_stacking__api_stacking_start_from_data(
       port_,
+      filter_key,
       width,
       height,
       data,
@@ -16361,6 +16195,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Uint32,
             ffi.Uint32,
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
@@ -16376,55 +16211,6 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
-              int,
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-              double,
-              ffi.Pointer<wire_cst_api_live_stacking_config>,
-            )
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    int width,
-    int height,
-    ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
-    double pedestal,
-    ffi.Pointer<wire_cst_api_live_stacking_config> config,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
-      port_,
-      filter_key,
-      width,
-      height,
-      data,
-      pedestal,
-      config,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-            ffi.Double,
-            ffi.Pointer<wire_cst_api_live_stacking_config>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filterPtr
-          .asFunction<
-            void Function(
-              int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               int,
               int,
@@ -16434,29 +16220,17 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_stop(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_stop(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_stopPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_stop =
-      _wire__crate__api__live_stacking__api_stacking_stopPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_stop_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_stop(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_stop_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_stop(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_stop_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_stopPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16465,10 +16239,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_stop_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_stop_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_stop =
+      _wire__crate__api__live_stacking__api_stacking_stopPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
