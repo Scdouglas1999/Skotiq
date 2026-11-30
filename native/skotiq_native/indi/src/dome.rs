@@ -36,7 +36,6 @@ pub enum IndiShutterStatus {
 pub struct IndiDome {
     client: Arc<RwLock<IndiClient>>,
     device_name: String,
-    last_shutter_command: Arc<RwLock<Option<IndiShutterStatus>>>,
 }
 
 impl IndiDome {
@@ -44,7 +43,6 @@ impl IndiDome {
         Self {
             client,
             device_name: device_name.to_string(),
-            last_shutter_command: Arc::new(RwLock::new(None)),
         }
     }
 
@@ -120,18 +118,14 @@ impl IndiDome {
         let mut client = self.client.write().await;
         client
             .set_switch(&self.device_name, DOME_SHUTTER, SHUTTER_OPEN, true)
-            .await?;
-        *self.last_shutter_command.write().await = Some(IndiShutterStatus::Opening);
-        Ok(())
+            .await
     }
 
     pub async fn close_shutter(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
         client
             .set_switch(&self.device_name, DOME_SHUTTER, SHUTTER_CLOSE, true)
-            .await?;
-        *self.last_shutter_command.write().await = Some(IndiShutterStatus::Closing);
-        Ok(())
+            .await
     }
 
     pub async fn open_shutter_with_timeout(&self, timeout: Option<Duration>) -> IndiResult<()> {
@@ -150,7 +144,6 @@ impl IndiDome {
                 .set_switch(&self.device_name, DOME_SHUTTER, SHUTTER_OPEN, true)
                 .await?;
         }
-        *self.last_shutter_command.write().await = Some(IndiShutterStatus::Opening);
 
         let client = self.client.read().await;
         client
@@ -178,7 +171,6 @@ impl IndiDome {
                 .set_switch(&self.device_name, DOME_SHUTTER, SHUTTER_CLOSE, true)
                 .await?;
         }
-        *self.last_shutter_command.write().await = Some(IndiShutterStatus::Closing);
 
         let client = self.client.read().await;
         client
@@ -197,34 +189,14 @@ impl IndiDome {
     }
 
     pub async fn get_shutter_status(&self) -> IndiShutterStatus {
-        let reading = self.reading().await;
-        let is_open = reading.shutter_open.unwrap_or(false);
-        let is_closed = reading.shutter_close.unwrap_or(false);
-        let shutter_busy = reading.shutter_busy();
-
-        if reading.shutter_state == Some(IndiPropertyState::Alert) {
-            IndiShutterStatus::Error
-        } else if shutter_busy && is_open && !is_closed {
-            IndiShutterStatus::Opening
-        } else if shutter_busy && is_closed && !is_open {
-            IndiShutterStatus::Closing
-        } else if shutter_busy {
-            self.last_shutter_command
-                .read()
-                .await
-                .filter(|status| {
-                    matches!(
-                        status,
-                        IndiShutterStatus::Opening | IndiShutterStatus::Closing
-                    )
-                })
-                .unwrap_or(IndiShutterStatus::Unknown)
-        } else if is_open && !is_closed {
-            IndiShutterStatus::Open
-        } else if is_closed && !is_open {
-            IndiShutterStatus::Closed
-        } else {
-            IndiShutterStatus::Unknown
+        use skotiq_device::ascom::ShutterStatus;
+        match self.reading().await.shutter() {
+            Some(ShutterStatus::Open) => IndiShutterStatus::Open,
+            Some(ShutterStatus::Closed) => IndiShutterStatus::Closed,
+            Some(ShutterStatus::Opening) => IndiShutterStatus::Opening,
+            Some(ShutterStatus::Closing) => IndiShutterStatus::Closing,
+            Some(ShutterStatus::Error) => IndiShutterStatus::Error,
+            None => IndiShutterStatus::Unknown,
         }
     }
 
@@ -407,10 +379,14 @@ impl IndiDomeReading {
         self.shutter_state == Some(IndiPropertyState::Busy)
     }
 
-    /// The shutter as its switches and their busy state show it; `None`
-    /// when they do not say.
+    /// The shutter as its switches and their state show it: `Error` while
+    /// the driver reports the vector in Alert, `None` when the switches do
+    /// not say, even while it moves.
     pub fn shutter(&self) -> Option<skotiq_device::ascom::ShutterStatus> {
         use skotiq_device::ascom::ShutterStatus;
+        if self.shutter_state == Some(IndiPropertyState::Alert) {
+            return Some(ShutterStatus::Error);
+        }
         match (self.shutter_open, self.shutter_close, self.shutter_busy()) {
             (Some(true), Some(false), true) => Some(ShutterStatus::Opening),
             (Some(false), Some(true), true) => Some(ShutterStatus::Closing),
@@ -665,7 +641,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn shutter_status_uses_last_successful_command_when_busy_switches_are_clear() {
+    async fn a_busy_shutter_with_clear_switches_reads_unknown_whatever_was_sent() {
         let (dome, server) = dome_from_fake_server(
             br#"
 <defSwitchVector device="Dome" name="DOME_SHUTTER" state="Busy" perm="rw">
@@ -681,7 +657,7 @@ mod tests {
         dome.close_shutter()
             .await
             .expect("close_shutter command should be sent to fake server");
-        assert_eq!(dome.get_shutter_status().await, IndiShutterStatus::Closing);
+        assert_eq!(dome.get_shutter_status().await, IndiShutterStatus::Unknown);
 
         drop(dome);
         server.await.expect("fake server should finish");

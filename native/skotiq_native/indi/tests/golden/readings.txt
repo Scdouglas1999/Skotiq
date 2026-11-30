@@ -51,11 +51,11 @@ result: Ok(Error)
 sent: (nothing)
 
 ## DomeDriver::shutter_status, DAlertOpen
-result: Ok(Open)
+result: Ok(Error)
 sent: (nothing)
 
 ## DomeDriver::status, DAlertOpen
-result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Open), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Error), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
 sent: (nothing)
 
 ## get_shutter_status, DAlertClosed
@@ -63,11 +63,11 @@ result: Ok(Error)
 sent: (nothing)
 
 ## DomeDriver::shutter_status, DAlertClosed
-result: Ok(Closed)
+result: Ok(Error)
 sent: (nothing)
 
 ## DomeDriver::status, DAlertClosed
-result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Closed), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Error), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
 sent: (nothing)
 
 ## get_shutter_status, DBusyUnclear
@@ -123,7 +123,7 @@ result: Ok(())
 sent: <newSwitchVector device="DBusyUnclear" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">On</oneSwitch><oneSwitch name="SHUTTER_CLOSE">Off</oneSwitch></newSwitchVector>
 
 ## get_shutter_status after open_shutter, DBusyUnclear
-result: Ok(Opening)
+result: Ok(Unknown)
 sent: (nothing)
 
 ## DomeDriver::shutter_status after open_shutter, DBusyUnclear
