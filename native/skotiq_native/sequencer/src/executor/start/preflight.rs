@@ -59,10 +59,8 @@ impl SequenceExecutor {
             );
             self.reset().await;
 
-            // `reset()` wipes SequenceProgress back to default, which zeroes the
-            // totals that `load_sequence()` seeded moments earlier (the caller
-            // loads the sequence and then starts it). Re-seed from the retained sequence (reset deliberately keeps
-            // `self.sequence` so the same tree can be re-run).
+            // `reset()` zeroes the totals `load_sequence()` seeded; it keeps
+            // the sequence so the same tree can run again.
             if let Some(sequence) = self.sequence.as_ref() {
                 self.publish_totals(sequence);
             }
@@ -176,10 +174,8 @@ impl SequenceExecutor {
             .is_some_and(|root| tree_contains_centering(&**root));
 
         if meridian_auto_centers && !tree_centers && !device_ops.solver_installed() {
-            // A WARNING, not an error: the run is starting and will very
-            // probably finish. Sent as `Error`, this sentence gave a completed
-            // 3/3 darks run a "Sequence failed / Sequence aborted" toast, a
-            // Critical alert, and a red Errors section in its Session Report.
+            // A warning, not an error: the run is starting and will very
+            // probably finish, and an error marks the run as failed.
             self.shared.run_state.emit(ExecutorEvent::Warning {
                 message: "The meridian-flip trigger is set to re-center after a flip, but no \
                           plate solver (ASTAP or solve-field) was found on this system. If the \
@@ -205,13 +201,8 @@ impl SequenceExecutor {
                     "Plate-solve preflight: a solver is installed but no ASTAP star catalog was \
                  detected. ASTAP needs a star database installed separately from astap.exe."
                 );
-                // A setup advisory on the WARNING channel, not the error one.
-                //
-                // The copy is hedged to match. This check can only report what
-                // it FOUND. An advisory that predicts failure in the indicative ("centering
-                // in this sequence will fail") and is then contradicted by the
-                // run it warned about teaches the operator to skip the next
-                // one.
+                // A warning, worded as what this check found: it cannot know
+                // every place a catalog may be installed.
                 self.shared.run_state.emit(ExecutorEvent::Warning {
                     message: "Plate-solve setup: no ASTAP star catalog was found next to the \
                           detected ASTAP executable, in the folder set in Settings → Plate \

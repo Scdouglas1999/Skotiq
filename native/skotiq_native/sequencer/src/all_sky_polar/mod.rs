@@ -435,11 +435,8 @@ where
         .zip(ctx.run.rig.longitude)
         .ok_or(PolarAlignError::LocationMissing)?;
 
-    // Why: `config.binning` is `Option<i32>` — user-supplied
-    // override. `None` means "use the all-sky polar default (2x2 binning)" —
-    // the optimal trade-off between SNR and resolution for plate-solving the
-    // polar refinement frame. Documented constructor default, not a silent
-    // error fallback.
+    // No binning chosen: 2x2, the trade-off between SNR and resolution for
+    // solving the polar refinement frame.
     let binning = config.binning.unwrap_or(2);
 
     let wizard = AllSkyRun {
