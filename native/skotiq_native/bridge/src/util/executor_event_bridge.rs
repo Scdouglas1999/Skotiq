@@ -275,6 +275,7 @@ mod tests {
         tx.send(ExecutorEvent::InstructionFailed {
             node_name: "Center".to_string(),
             message: "the frame did not solve".to_string(),
+            cancelled: false,
         })
         .unwrap();
         tx.send(ExecutorEvent::Warning {

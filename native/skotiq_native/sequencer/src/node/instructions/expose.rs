@@ -14,358 +14,342 @@ use crate::instructions::{
 use crate::node::context::ExecutionContext;
 use crate::node::instructions::autofocus::autofocus_detail;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::registry::InstructionNode;
 use crate::scheduling::{
     compute_adaptive_exposure, AdaptiveExposureConfig, AdaptiveExposureDecision,
 };
 use crate::{
-    AutofocusConfig, AutofocusMethod, ExposureConfig, NodeStatus, NodeType, TriggerAction,
-    TriggerCondition,
+    AutofocusConfig, AutofocusMethod, ExposureConfig, NodeStatus, TriggerAction, TriggerCondition,
 };
-use async_trait::async_trait;
 use std::sync::atomic::Ordering;
 
-pub struct ExposeInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &ExposureConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    // Track binning change for HFR-baseline invalidation. A binning change
+    // shifts the HFR scale so any prior baseline becomes meaningless.
+    let previous_binning = context.current_binning;
+    context.current_binning = config.binning;
+    let mut ctx = context.to_instruction_context(node_id).await;
+    ctx.current_binning = config.binning;
 
-#[async_trait]
-impl InstructionNode for ExposeInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::TakeExposure(config) = node_type else {
-            tracing::error!("ExposeInstruction received non-TakeExposure variant");
-            return NodeStatus::Failure;
-        };
-
-        // Track binning change for HFR-baseline invalidation. A binning change
-        // shifts the HFR scale so any prior baseline becomes meaningless.
-        let previous_binning = context.current_binning;
-        context.current_binning = config.binning;
-        let mut ctx = context.to_instruction_context(node_id).await;
-        ctx.current_binning = config.binning;
-
-        // Settle WHICH FILTER these frames are taken through before anything
-        // that records it runs: the save-path renderer below snapshots the
-        // context, and `build_frame_context_for_save` stamps the FITS header
-        // and the `captured_images` row from it. Until this ran, all three
-        // read `ExecutionContext.current_filter`, which only a Change Filter
-        // node or a Smart Exposure plan ever wrote — so a plain Take Exposures
-        // burst on a rig with a filter wheel produced `..._nofilter_0001.fits`
-        // and a FITS header with no FILTER card while the wheel sat on a
-        // known slot. Resolving it once, here, is also what stops the
-        // filename, the header and the database row from being able to
-        // disagree about the same frame.
-        if let BurstFilter::Resolved { name, index } = resolve_burst_filter(config, &ctx).await {
-            context.current_filter = name.clone();
-            context.current_filter_index = index;
-            ctx.current_filter = name.clone();
-            ctx.current_filter_index = index;
-            // Publish the resolved identity, because the recording surfaces on
-            // the OTHER side of the bridge cannot see `context.current_filter`.
-            //
-            // `ProgressDetail::Filter` is the only thing that ever told Dart
-            // which filter is in use, and only a Change Filter node emitted it.
-            // Dart writes `captured_images.filter` and the run-stats bucket
-            // from that published value, so a burst that addresses the wheel
-            // itself — by `filter_index` alone, or by inheriting the slot the
-            // wheel is parked on — stamped its resolved name into the FITS
-            // FILTER card and the filename here while the database row kept
-            // whatever an earlier Change Filter had left behind. One frame,
-            // two different filters recorded for it.
-            if let (Some(resolved), Some(cb)) =
-                (name.as_deref(), context.progress_callback.as_ref())
-            {
-                cb(ProgressUpdate::instruction_progress(
-                    node_id.to_string(),
-                    "Exposure",
-                    0.0,
-                    ProgressDetail::Filter {
-                        name: resolved.to_string(),
-                        position: index,
-                    },
-                ));
-            }
-        }
-
-        if previous_binning != config.binning {
-            tracing::warn!(
-                "Exposure binning changed from {:?} to {:?}; invalidating autofocus baseline",
-                previous_binning,
-                config.binning
-            );
-            if let Some(trigger_state_lock) = &context.run.trigger_state {
-                let mut trigger_state = trigger_state_lock.write().await;
-                trigger_state.invalidate_autofocus(format!(
-                    "binning changed from {:?} to {:?}",
-                    previous_binning, config.binning
-                ));
-            }
-        }
-
-        let nominal_secs = config.duration_secs;
-        let total_count = config.count;
-        // A resumed run continues the burst it stopped in.
-        let frames_taken = context.resume.frames_taken(node_id).min(total_count);
-        let frames_to_take = total_count - frames_taken;
-        let progress_cb = context.progress_callback.as_ref();
-        let resume = context.resume.clone();
-
-        // sky-brightness adaptive exposure decision.
-        // Resolve the effective config (per-node wins, else runtime
-        // global default) and consult the live sky-brightness reading
-        // pushed in via `SequenceExecutor::update_sky_brightness`. The
-        // decision is always produced even when the adapter is
-        // disabled — the returned `adapted_secs` equals `nominal_secs`
-        // in that case, and a structured event is only emitted when
-        // adaptation actually fired (Adapted / ClampedMin / ClampedMax
-        // / OutOfNominalBounds) so an off-by-default user doesn't see
-        // a stream of "Disabled" rows.
-        let effective_adaptive_config: Option<AdaptiveExposureConfig> = {
-            let per_node = config.adaptive_exposure.clone();
-            if per_node.is_some() {
-                per_node
-            } else {
-                context.default_adaptive_exposure.read().await.clone()
-            }
-        };
-        let live_sky_mag = *context.run.conditions.sky_brightness_mag.read().await;
-        let decision = compute_adaptive_exposure(
-            effective_adaptive_config.as_ref(),
-            nominal_secs,
-            config.filter.as_deref(),
-            live_sky_mag,
-        );
-        let duration_secs = decision.adapted_secs;
-        emit_adaptive_exposure_event(node_id, context, &decision, config.filter.as_deref());
-
-        // Build the effective config for execute_exposure
-        // with the adapted duration. Cloning is cheap (`ExposureConfig`
-        // is mostly primitive fields + small Vec<Trigger>).
-        let mut effective_config = config.clone();
-        effective_config.duration_secs = duration_secs;
-        let effective_config = effective_config;
-
-        // build the save-path renderer. Captures a clone of the
-        // ExecutionContext and the burst-config so the same per-frame
-        // EvaluationFrame can resolve `${frame}`, `${exposure.duration}`,
-        // and the rest of the catalog at FITS-save time. We pass the
-        // *adapted* duration here so the FITS header / save-path
-        // template reflects what was actually captured.
+    // Settle WHICH FILTER these frames are taken through before anything
+    // that records it runs: the save-path renderer below snapshots the
+    // context, and `build_frame_context_for_save` stamps the FITS header
+    // and the `captured_images` row from it. Until this ran, all three
+    // read `ExecutionContext.current_filter`, which only a Change Filter
+    // node or a Smart Exposure plan ever wrote — so a plain Take Exposures
+    // burst on a rig with a filter wheel produced `..._nofilter_0001.fits`
+    // and a FITS header with no FILTER card while the wheel sat on a
+    // known slot. Resolving it once, here, is also what stops the
+    // filename, the header and the database row from being able to
+    // disagree about the same frame.
+    if let BurstFilter::Resolved { name, index } = resolve_burst_filter(config, &ctx).await {
+        context.current_filter = name.clone();
+        context.current_filter_index = index;
+        ctx.current_filter = name.clone();
+        ctx.current_filter_index = index;
+        // Publish the resolved identity, because the recording surfaces on
+        // the OTHER side of the bridge cannot see `context.current_filter`.
         //
-        // Cloning ExecutionContext is cheap (every field is `Arc`/`Copy`)
-        // and the closure runs synchronously inside the exposure loop —
-        // there is no concurrent-borrow concern.
-        let path_renderer =
-            match frame_namer(context, BurstNaming::of(&effective_config, duration_secs)) {
-                Ok(renderer) => renderer,
-                Err(message) => {
-                    tracing::error!("{}", message);
-                    if let Some(event_tx) = &context.run.event_tx {
-                        let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-                            message: message.clone(),
-                        });
-                    }
-                    return NodeStatus::Failure;
-                }
-            };
-
-        // Q3: serialise the burst against the camera it uses. `execute_parallel`
-        // clones this context per branch, so two branches exposing on the same
-        // sensor would otherwise interleave — two rows, one file, one frame's
-        // pixels gone. The lock is per-device, so separate cameras still run
-        // concurrently.
-        let camera_lock = ctx
-            .run
-            .rig
-            .camera_id
-            .as_deref()
-            .map(|id| context.device_locks.handle(id));
-        // A burst is many frames inside one node, so the node-boundary pause
-        // check the tree does never fires between them; the gate handle is
-        // what lets the frame loop honour a Pause. `status` gives an in-burst
-        // hold (the meridian gate) a way to say so, instead of the run
-        // appearing stalled at 0/N with no explanation.
-        let status_cb = context.progress_callback.clone();
-        let status_node_id = node_id.to_string();
-        let status_fn = move |detail: ProgressDetail| {
-            if let Some(cb) = status_cb.as_ref() {
-                cb(ProgressUpdate::status(
-                    status_node_id.clone(),
-                    "Exposure",
-                    detail,
-                ));
-            }
-        };
-        let triggers = ExposureTriggers {
-            node_id,
-            config,
-            context,
-        };
-        let control = crate::instructions::BurstControl {
-            pause: context.pause_gate(),
-            status: Some(&status_fn),
-            frames_taken,
-            after_frame: (!config.triggers.is_empty())
-                .then_some(&triggers as &dyn crate::instructions::AfterFrame),
-        };
-        let burst = {
-            let _camera_guard = match camera_lock.as_ref() {
-                Some(lock) => Some(lock.lock().await),
-                None => None,
-            };
-
-            execute_exposure(
-                &effective_config,
-                &ctx,
-                path_renderer,
-                &control,
-                |current, total, recorded_secs| {
-                    resume.frame_taken(node_id, current);
-                    if let Some(cb) = progress_cb {
-                        let percent = if total > 0 {
-                            100.0 * f64::from(current) / f64::from(total)
-                        } else {
-                            0.0
-                        };
-                        // Per-frame structured Exposure progress. current_frame /
-                        // total_frames must remain populated because the executor's
-                        // progress callback uses them to synthesize ExposureStarted
-                        // / ExposureCompleted events.
-                        //
-                        // The detail names the seconds the frame was RECORDED
-                        // as, not the seconds it was asked for: an adaptive or
-                        // truncated frame really did expose for something else,
-                        // and every integration total downstream sums this.
-                        let mut upd = ProgressUpdate::instruction_progress(
-                            node_id.to_string(),
-                            "Exposure",
-                            percent,
-                            ProgressDetail::Exposure {
-                                frame: current,
-                                total,
-                                duration_secs: recorded_secs,
-                            },
-                        );
-                        upd.current_frame = Some(current);
-                        upd.total_frames = Some(total);
-                        upd.frame_exposure_secs = Some(recorded_secs);
-                        cb(upd);
-                    }
+        // `ProgressDetail::Filter` is the only thing that ever told Dart
+        // which filter is in use, and only a Change Filter node emitted it.
+        // Dart writes `captured_images.filter` and the run-stats bucket
+        // from that published value, so a burst that addresses the wheel
+        // itself — by `filter_index` alone, or by inheriting the slot the
+        // wheel is parked on — stamped its resolved name into the FITS
+        // FILTER card and the filename here while the database row kept
+        // whatever an earlier Change Filter had left behind. One frame,
+        // two different filters recorded for it.
+        if let (Some(resolved), Some(cb)) = (name.as_deref(), context.progress_callback.as_ref()) {
+            cb(ProgressUpdate::instruction_progress(
+                node_id.to_string(),
+                "Exposure",
+                0.0,
+                ProgressDetail::Filter {
+                    name: resolved.to_string(),
+                    position: index,
                 },
-            )
-            .await
-        };
-        let result = burst.result;
-        if result.status != NodeStatus::Cancelled {
-            context.resume.burst_ended(node_id);
+            ));
         }
-
-        // Canonical integration accounting: the entire burst's exposure time
-        // is added here in one shot. Per-frame updates would race with the
-        // synchronous progress callbacks and double-count under contention.
-        if result.status == NodeStatus::Success {
-            let total_exposure_time = duration_secs * f64::from(frames_to_take);
-            context.record_scheduler_completed_exposures(u64::from(frames_to_take));
-            // The loops are credited the whole pass: the frames a stop cut
-            // short were not credited before it.
-            context.resume.credit_integration(
-                &context.integration_loops,
-                duration_secs * f64::from(frames_taken + frames_to_take),
-            );
-
-            // coordinate the budget credit with the
-            // image grader. A rejected frame is data that won't end up in
-            // the final stack, so crediting its exposure time against the
-            // budget would over-promise progress: the dashboard would
-            // show "60/60 L frames complete" while only e.g. 54 are
-            // usable. The burst's own rejected frames are subtracted from
-            // the budget credit.
-            //
-            // Why subtract instead of skipping `record_exposure` entirely
-            // when there were rejects: a partial burst (e.g. 8 of 10
-            // frames passed) should still credit the 8 that passed. An
-            // integration-time Loop is credited the FULL burst time above:
-            // it counts exposure time spent. The budget counter measures
-            // "integration that contributes to the goal", which is the
-            // passed-frames-only quantity.
-            let rejected_in_burst = burst.frames_rejected;
-            let passed_count = frames_to_take.saturating_sub(rejected_in_burst);
-            let budget_credit_secs = duration_secs * f64::from(passed_count);
-
-            // credit the active TargetHeader's
-            // integration budget. Returns None when no TargetHeader is
-            // active (e.g. ad-hoc exposure outside a target subtree) —
-            // that's fine, no budget to enforce. The post-credit state
-            // drives the structured IntegrationBudget progress event
-            // that the dashboard panel renders.
-            //
-            // When every frame in the burst was rejected (passed_count
-            // == 0), we deliberately skip `record_exposure` entirely
-            // rather than calling with 0.0 — the registry treats both as
-            // no-op for the accounting math, but skipping keeps the
-            // event flow consistent with "nothing useful happened, no
-            // progress event emitted."
-            // Only the night's data counts toward a target's integration
-            // goal: a snapshot or a dark taken under the target is not.
-            if budget_credit_secs > 0.0 && config.frame_type.is_science() {
-                let budget_filter = config
-                    .filter
-                    .clone()
-                    .or_else(|| context.current_filter.clone());
-                if let Some(state) = context
-                    .budget_registry
-                    .record_exposure(budget_filter.as_deref(), budget_credit_secs)
-                    .await
-                {
-                    emit_budget_progress(node_id, context, &state, budget_filter.as_deref()).await;
-                }
-            } else if rejected_in_burst > 0 {
-                tracing::info!(
-                    "All {} frames in burst rejected by grader; budget not credited",
-                    rejected_in_burst
-                );
-            }
-
-            if let Some(trigger_state_lock) = &context.run.trigger_state {
-                let mut trigger_state = trigger_state_lock.write().await;
-                if let Some(median_hfr) = compute_hfr_median(&result.hfr_values) {
-                    trigger_state.update_hfr(median_hfr);
-                    tracing::debug!("Updated trigger state HFR: {:.2}", median_hfr);
-                }
-                // AutofocusInterval / DitherInterval triggers fire every N
-                // star-field frames; a dark or bias burst neither blurs focus
-                // nor builds walking noise, so it does not advance them.
-                if config.frame_type.is_sky_frame() {
-                    for _ in 0..frames_to_take {
-                        trigger_state.increment_exposure_count();
-                    }
-                }
-                tracing::debug!(
-                    "Updated trigger state exposure count: {}",
-                    trigger_state.latches.completed_exposures
-                );
-            }
-
-            // Final progress event carries completed_exposure_secs so the
-            // executor's progress callback adds it to the global counter
-            // exactly once — per-frame events deliberately leave it None.
-            let final_message = format!(
-                "Completed {} exposures ({:.0}s)",
-                frames_to_take, total_exposure_time
-            );
-            let mut final_upd =
-                ProgressUpdate::lifecycle(node_id.to_string(), NodeStatus::Success, final_message);
-            final_upd.current_frame = Some(total_count);
-            final_upd.total_frames = Some(total_count);
-            final_upd.completed_exposure_secs = Some(total_exposure_time);
-            context.send_progress(final_upd);
-        }
-
-        result.settle("Exposure", &ctx).await
     }
+
+    if previous_binning != config.binning {
+        tracing::warn!(
+            "Exposure binning changed from {:?} to {:?}; invalidating autofocus baseline",
+            previous_binning,
+            config.binning
+        );
+        if let Some(trigger_state_lock) = &context.run.trigger_state {
+            let mut trigger_state = trigger_state_lock.write().await;
+            trigger_state.invalidate_autofocus(format!(
+                "binning changed from {:?} to {:?}",
+                previous_binning, config.binning
+            ));
+        }
+    }
+
+    let nominal_secs = config.duration_secs;
+    let total_count = config.count;
+    // A resumed run continues the burst it stopped in.
+    let frames_taken = context.resume.frames_taken(node_id).min(total_count);
+    let frames_to_take = total_count - frames_taken;
+    let progress_cb = context.progress_callback.as_ref();
+    let resume = context.resume.clone();
+
+    // sky-brightness adaptive exposure decision.
+    // Resolve the effective config (per-node wins, else runtime
+    // global default) and consult the live sky-brightness reading
+    // pushed in via `SequenceExecutor::update_sky_brightness`. The
+    // decision is always produced even when the adapter is
+    // disabled — the returned `adapted_secs` equals `nominal_secs`
+    // in that case, and a structured event is only emitted when
+    // adaptation actually fired (Adapted / ClampedMin / ClampedMax
+    // / OutOfNominalBounds) so an off-by-default user doesn't see
+    // a stream of "Disabled" rows.
+    let effective_adaptive_config: Option<AdaptiveExposureConfig> = {
+        let per_node = config.adaptive_exposure.clone();
+        if per_node.is_some() {
+            per_node
+        } else {
+            context.default_adaptive_exposure.read().await.clone()
+        }
+    };
+    let live_sky_mag = *context.run.conditions.sky_brightness_mag.read().await;
+    let decision = compute_adaptive_exposure(
+        effective_adaptive_config.as_ref(),
+        nominal_secs,
+        config.filter.as_deref(),
+        live_sky_mag,
+    );
+    let duration_secs = decision.adapted_secs;
+    emit_adaptive_exposure_event(node_id, context, &decision, config.filter.as_deref());
+
+    // Build the effective config for execute_exposure
+    // with the adapted duration. Cloning is cheap (`ExposureConfig`
+    // is mostly primitive fields + small Vec<Trigger>).
+    let mut effective_config = config.clone();
+    effective_config.duration_secs = duration_secs;
+    let effective_config = effective_config;
+
+    // build the save-path renderer. Captures a clone of the
+    // ExecutionContext and the burst-config so the same per-frame
+    // EvaluationFrame can resolve `${frame}`, `${exposure.duration}`,
+    // and the rest of the catalog at FITS-save time. We pass the
+    // *adapted* duration here so the FITS header / save-path
+    // template reflects what was actually captured.
+    //
+    // Cloning ExecutionContext is cheap (every field is `Arc`/`Copy`)
+    // and the closure runs synchronously inside the exposure loop —
+    // there is no concurrent-borrow concern.
+    let path_renderer =
+        match frame_namer(context, BurstNaming::of(&effective_config, duration_secs)) {
+            Ok(renderer) => renderer,
+            Err(message) => {
+                tracing::error!("{}", message);
+                if let Some(event_tx) = &context.run.event_tx {
+                    let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
+                        message: message.clone(),
+                    });
+                }
+                return InstructionResult::status_only(NodeStatus::Failure);
+            }
+        };
+
+    // Q3: serialise the burst against the camera it uses. `execute_parallel`
+    // clones this context per branch, so two branches exposing on the same
+    // sensor would otherwise interleave — two rows, one file, one frame's
+    // pixels gone. The lock is per-device, so separate cameras still run
+    // concurrently.
+    let camera_lock = ctx
+        .run
+        .rig
+        .camera_id
+        .as_deref()
+        .map(|id| context.device_locks.handle(id));
+    // A burst is many frames inside one node, so the node-boundary pause
+    // check the tree does never fires between them; the gate handle is
+    // what lets the frame loop honour a Pause. `status` gives an in-burst
+    // hold (the meridian gate) a way to say so, instead of the run
+    // appearing stalled at 0/N with no explanation.
+    let status_cb = context.progress_callback.clone();
+    let status_node_id = node_id.to_string();
+    let status_fn = move |detail: ProgressDetail| {
+        if let Some(cb) = status_cb.as_ref() {
+            cb(ProgressUpdate::status(
+                status_node_id.clone(),
+                "Exposure",
+                detail,
+            ));
+        }
+    };
+    let triggers = ExposureTriggers {
+        node_id,
+        config,
+        context,
+    };
+    let control = crate::instructions::BurstControl {
+        pause: context.pause_gate(),
+        status: Some(&status_fn),
+        frames_taken,
+        after_frame: (!config.triggers.is_empty())
+            .then_some(&triggers as &dyn crate::instructions::AfterFrame),
+    };
+    let burst = {
+        let _camera_guard = match camera_lock.as_ref() {
+            Some(lock) => Some(lock.lock().await),
+            None => None,
+        };
+
+        execute_exposure(
+            &effective_config,
+            &ctx,
+            path_renderer,
+            &control,
+            |current, total, recorded_secs| {
+                resume.frame_taken(node_id, current);
+                if let Some(cb) = progress_cb {
+                    let percent = if total > 0 {
+                        100.0 * f64::from(current) / f64::from(total)
+                    } else {
+                        0.0
+                    };
+                    // Per-frame structured Exposure progress. current_frame /
+                    // total_frames must remain populated because the executor's
+                    // progress callback uses them to synthesize ExposureStarted
+                    // / ExposureCompleted events.
+                    //
+                    // The detail names the seconds the frame was RECORDED
+                    // as, not the seconds it was asked for: an adaptive or
+                    // truncated frame really did expose for something else,
+                    // and every integration total downstream sums this.
+                    let mut upd = ProgressUpdate::instruction_progress(
+                        node_id.to_string(),
+                        "Exposure",
+                        percent,
+                        ProgressDetail::Exposure {
+                            frame: current,
+                            total,
+                            duration_secs: recorded_secs,
+                        },
+                    );
+                    upd.current_frame = Some(current);
+                    upd.total_frames = Some(total);
+                    upd.frame_exposure_secs = Some(recorded_secs);
+                    cb(upd);
+                }
+            },
+        )
+        .await
+    };
+    let result = burst.result;
+    if result.status != NodeStatus::Cancelled {
+        context.resume.burst_ended(node_id);
+    }
+
+    // Canonical integration accounting: the entire burst's exposure time
+    // is added here in one shot. Per-frame updates would race with the
+    // synchronous progress callbacks and double-count under contention.
+    if result.status == NodeStatus::Success {
+        let total_exposure_time = duration_secs * f64::from(frames_to_take);
+        context.record_scheduler_completed_exposures(u64::from(frames_to_take));
+        // The loops are credited the whole pass: the frames a stop cut
+        // short were not credited before it.
+        context.resume.credit_integration(
+            &context.integration_loops,
+            duration_secs * f64::from(frames_taken + frames_to_take),
+        );
+
+        // coordinate the budget credit with the
+        // image grader. A rejected frame is data that won't end up in
+        // the final stack, so crediting its exposure time against the
+        // budget would over-promise progress: the dashboard would
+        // show "60/60 L frames complete" while only e.g. 54 are
+        // usable. The burst's own rejected frames are subtracted from
+        // the budget credit.
+        //
+        // Why subtract instead of skipping `record_exposure` entirely
+        // when there were rejects: a partial burst (e.g. 8 of 10
+        // frames passed) should still credit the 8 that passed. An
+        // integration-time Loop is credited the FULL burst time above:
+        // it counts exposure time spent. The budget counter measures
+        // "integration that contributes to the goal", which is the
+        // passed-frames-only quantity.
+        let rejected_in_burst = burst.frames_rejected;
+        let passed_count = frames_to_take.saturating_sub(rejected_in_burst);
+        let budget_credit_secs = duration_secs * f64::from(passed_count);
+
+        // credit the active TargetHeader's
+        // integration budget. Returns None when no TargetHeader is
+        // active (e.g. ad-hoc exposure outside a target subtree) —
+        // that's fine, no budget to enforce. The post-credit state
+        // drives the structured IntegrationBudget progress event
+        // that the dashboard panel renders.
+        //
+        // When every frame in the burst was rejected (passed_count
+        // == 0), we deliberately skip `record_exposure` entirely
+        // rather than calling with 0.0 — the registry treats both as
+        // no-op for the accounting math, but skipping keeps the
+        // event flow consistent with "nothing useful happened, no
+        // progress event emitted."
+        // Only the night's data counts toward a target's integration
+        // goal: a snapshot or a dark taken under the target is not.
+        if budget_credit_secs > 0.0 && config.frame_type.is_science() {
+            let budget_filter = config
+                .filter
+                .clone()
+                .or_else(|| context.current_filter.clone());
+            if let Some(state) = context
+                .budget_registry
+                .record_exposure(budget_filter.as_deref(), budget_credit_secs)
+                .await
+            {
+                emit_budget_progress(node_id, context, &state, budget_filter.as_deref()).await;
+            }
+        } else if rejected_in_burst > 0 {
+            tracing::info!(
+                "All {} frames in burst rejected by grader; budget not credited",
+                rejected_in_burst
+            );
+        }
+
+        if let Some(trigger_state_lock) = &context.run.trigger_state {
+            let mut trigger_state = trigger_state_lock.write().await;
+            if let Some(median_hfr) = compute_hfr_median(&result.hfr_values) {
+                trigger_state.update_hfr(median_hfr);
+                tracing::debug!("Updated trigger state HFR: {:.2}", median_hfr);
+            }
+            // AutofocusInterval / DitherInterval triggers fire every N
+            // star-field frames; a dark or bias burst neither blurs focus
+            // nor builds walking noise, so it does not advance them.
+            if config.frame_type.is_sky_frame() {
+                for _ in 0..frames_to_take {
+                    trigger_state.increment_exposure_count();
+                }
+            }
+            tracing::debug!(
+                "Updated trigger state exposure count: {}",
+                trigger_state.latches.completed_exposures
+            );
+        }
+
+        // Final progress event carries completed_exposure_secs so the
+        // executor's progress callback adds it to the global counter
+        // exactly once — per-frame events deliberately leave it None.
+        let final_message = format!(
+            "Completed {} exposures ({:.0}s)",
+            frames_to_take, total_exposure_time
+        );
+        let mut final_upd =
+            ProgressUpdate::lifecycle(node_id.to_string(), NodeStatus::Success, final_message);
+        final_upd.current_frame = Some(total_count);
+        final_upd.total_frames = Some(total_count);
+        final_upd.completed_exposure_secs = Some(total_exposure_time);
+        context.send_progress(final_upd);
+    }
+
+    result
 }
 
 /// emit a structured `ExposureAdjusted` progress event
@@ -662,7 +646,7 @@ struct ExposureTriggers<'a> {
     context: &'a ExecutionContext,
 }
 
-#[async_trait]
+#[async_trait::async_trait]
 impl crate::instructions::AfterFrame for ExposureTriggers<'_> {
     async fn after_frame(
         &self,
@@ -921,6 +905,7 @@ pub(crate) async fn check_exposure_triggers(
 #[cfg(test)]
 mod tests {
     use crate::frame_naming::{first_free_frame_number, frame_namer, path_segment, BurstNaming};
+    use crate::NodeType;
 
     fn one_frame() -> crate::frame_naming::FrameToName {
         crate::frame_naming::FrameToName {
@@ -1261,9 +1246,8 @@ mod tests {
             ..Default::default()
         });
 
-        let status = ExposeInstruction
-            .execute("expose-nosave", &node_type, &mut ctx)
-            .await;
+        let status =
+            crate::node::runtime::run_instruction("expose-nosave", &node_type, &mut ctx).await;
 
         assert_eq!(
             status,
@@ -1290,9 +1274,8 @@ mod tests {
             ..Default::default()
         });
 
-        let status = ExposeInstruction
-            .execute("expose-abs", &node_type, &mut ctx)
-            .await;
+        let status =
+            crate::node::runtime::run_instruction("expose-abs", &node_type, &mut ctx).await;
         let written: Vec<_> = std::fs::read_dir(&dir)
             .map(|entries| entries.filter_map(Result::ok).map(|e| e.path()).collect())
             .unwrap_or_default();
@@ -1328,16 +1311,14 @@ mod tests {
                 ..Default::default()
             })
         };
-        let dark = ExposeInstruction
-            .execute("expose-dark", &burst("Dark", 3), &mut ctx)
-            .await;
-        let bias = ExposeInstruction
-            .execute("expose-bias", &burst("Bias", 2), &mut ctx)
-            .await;
+        let dark =
+            crate::node::runtime::run_instruction("expose-dark", &burst("Dark", 3), &mut ctx).await;
+        let bias =
+            crate::node::runtime::run_instruction("expose-bias", &burst("Bias", 2), &mut ctx).await;
         let after_calibration = trigger_state.read().await.latches.completed_exposures;
-        let light = ExposeInstruction
-            .execute("expose-light", &burst("Light", 2), &mut ctx)
-            .await;
+        let light =
+            crate::node::runtime::run_instruction("expose-light", &burst("Light", 2), &mut ctx)
+                .await;
         let after_light = trigger_state.read().await.latches.completed_exposures;
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -1379,14 +1360,10 @@ mod tests {
         let started = std::time::Instant::now();
         let (status_a, status_b) = tokio::join!(
             async {
-                ExposeInstruction
-                    .execute("expose-a", &node_type, &mut ctx_a)
-                    .await
+                crate::node::runtime::run_instruction("expose-a", &node_type, &mut ctx_a).await
             },
             async {
-                ExposeInstruction
-                    .execute("expose-b", &node_type_b, &mut ctx_b)
-                    .await
+                crate::node::runtime::run_instruction("expose-b", &node_type_b, &mut ctx_b).await
             },
         );
         let elapsed = started.elapsed();
@@ -1515,14 +1492,10 @@ mod tests {
         let started = std::time::Instant::now();
         let (status_a, status_b) = tokio::join!(
             async {
-                ExposeInstruction
-                    .execute("expose-a", &node_type, &mut ctx_a)
-                    .await
+                crate::node::runtime::run_instruction("expose-a", &node_type, &mut ctx_a).await
             },
             async {
-                ExposeInstruction
-                    .execute("expose-b", &node_type_b, &mut ctx_b)
-                    .await
+                crate::node::runtime::run_instruction("expose-b", &node_type_b, &mut ctx_b).await
             },
         );
         let elapsed = started.elapsed();
@@ -1566,9 +1539,8 @@ mod tests {
             dither_every: Some(0),
             ..Default::default()
         });
-        let status = ExposeInstruction
-            .execute("expose-budget", &node_type, &mut ctx)
-            .await;
+        let status =
+            crate::node::runtime::run_instruction("expose-budget", &node_type, &mut ctx).await;
         let state = ctx.budget_registry.state_for("m42").await;
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -1608,9 +1580,8 @@ mod tests {
                 dither_every: Some(0),
                 ..Default::default()
             });
-            let status = ExposeInstruction
-                .execute("expose-goal", &node_type, &mut ctx)
-                .await;
+            let status =
+                crate::node::runtime::run_instruction("expose-goal", &node_type, &mut ctx).await;
             let state = ctx.budget_registry.state_for("m42").await;
             let _ = std::fs::remove_dir_all(&dir);
 

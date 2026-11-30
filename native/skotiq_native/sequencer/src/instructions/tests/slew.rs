@@ -607,7 +607,6 @@ mod guiding_through_a_move {
 
 /// What a Slew node did with a mount that stopped just off its target.
 async fn slew_node_off_target(stop_on_quality_problems: bool) -> (NodeStatus, Vec<String>) {
-    use crate::node::registry::InstructionNode;
     let ops = Arc::new(
         ScriptedDomeRotatorOps::new()
             .with_mount_slewing_states(vec![true, false])
@@ -630,9 +629,12 @@ async fn slew_node_off_target(stop_on_quality_problems: bool) -> (NodeStatus, Ve
         ..SlewConfig::default()
     };
 
-    let status = crate::node::instructions::slew::SlewInstruction
-        .execute("slew", &crate::NodeType::SlewToTarget(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "slew",
+        &crate::NodeType::SlewToTarget(config),
+        &mut context,
+    )
+    .await;
 
     let mut warnings = Vec::new();
     while let Ok(event) = events.try_recv() {
@@ -672,7 +674,6 @@ async fn a_slew_that_lands_off_target_notifies_and_the_run_goes_on() {
 /// a failed step, so the run ended "failed" instead of stopped by the trigger.
 #[tokio::test(start_paused = true)]
 async fn a_slew_the_run_stops_is_cancelled_not_failed() {
-    use crate::node::registry::InstructionNode;
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_mount_slewing_states(vec![true]));
     let mut context = crate::node::context::ExecutionContext::new_for_test("slew".to_string());
     context.run.device_ops = ops;
@@ -690,9 +691,12 @@ async fn a_slew_the_run_stops_is_cancelled_not_failed() {
         ..SlewConfig::default()
     };
 
-    let status = crate::node::instructions::slew::SlewInstruction
-        .execute("slew", &crate::NodeType::SlewToTarget(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "slew",
+        &crate::NodeType::SlewToTarget(config),
+        &mut context,
+    )
+    .await;
 
     assert_eq!(status, NodeStatus::Cancelled);
 }

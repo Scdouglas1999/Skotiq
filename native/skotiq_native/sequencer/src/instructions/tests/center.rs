@@ -149,7 +149,6 @@ struct CenterNodeRun {
 }
 
 async fn center_node_on_cloud(stop_on_quality_problems: bool) -> CenterNodeRun {
-    use crate::node::registry::InstructionNode;
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_plate_solve_failing());
     let mut context = crate::node::context::ExecutionContext::new_for_test("center".to_string());
     context.run.device_ops = ops;
@@ -171,13 +170,12 @@ async fn center_node_on_cloud(stop_on_quality_problems: bool) -> CenterNodeRun {
         ..Default::default()
     };
 
-    let status = crate::node::instructions::center::CenterInstruction
-        .execute(
-            "center",
-            &crate::NodeType::CenterTarget(config),
-            &mut context,
-        )
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "center",
+        &crate::NodeType::CenterTarget(config),
+        &mut context,
+    )
+    .await;
 
     let mut warnings = Vec::new();
     while let Ok(event) = events.try_recv() {
@@ -237,7 +235,6 @@ async fn a_center_that_does_not_converge_notifies_and_the_run_goes_on() {
 /// distance once it has centered.
 #[tokio::test(start_paused = true)]
 async fn a_center_node_reports_the_attempt_it_is_on() {
-    use crate::node::registry::InstructionNode;
     let ops = Arc::new(
         ScriptedDomeRotatorOps::new()
             .with_off_target_solves(1)
@@ -273,13 +270,12 @@ async fn a_center_node_reports_the_attempt_it_is_on() {
         ..Default::default()
     };
 
-    let status = crate::node::instructions::center::CenterInstruction
-        .execute(
-            "center",
-            &crate::NodeType::CenterTarget(config),
-            &mut context,
-        )
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "center",
+        &crate::NodeType::CenterTarget(config),
+        &mut context,
+    )
+    .await;
 
     assert_eq!(status, NodeStatus::Success);
     assert_eq!(

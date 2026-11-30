@@ -39,11 +39,10 @@
 //! broadcast channels do not provide. A oneshot per pending request is
 //! the cheapest correct primitive.
 
+use crate::instructions::InstructionResult;
 use crate::node::context::{ExecutionContext, PluginNodeReply};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
+use crate::NodeStatus;
 use std::time::Duration;
 use tokio::sync::oneshot;
 
@@ -54,253 +53,258 @@ use tokio::sync::oneshot;
 /// which timer expires first.
 pub const DEFAULT_PLUGIN_NODE_TIMEOUT_SECS: u32 = 600;
 
-pub struct PluginNodeInstruction;
+/// One Plugin node's call, as its `NodeType::PluginNode` carries it.
+pub(crate) struct PluginCall<'a> {
+    pub plugin_id: &'a String,
+    pub node_type_id: &'a String,
+    pub config_json: &'a String,
+    pub display_name: &'a Option<String>,
+    pub timeout_secs: &'a Option<u32>,
+    /// The step name its progress reports carry.
+    pub step: &'static str,
+}
 
-#[async_trait]
-impl InstructionNode for PluginNodeInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::PluginNode {
-            plugin_id,
-            node_type_id,
-            config_json,
-            display_name,
-            timeout_secs,
-        } = node_type
-        else {
-            tracing::error!(
-                "PluginNodeInstruction received non-PluginNode variant; sequence cannot proceed"
-            );
-            return NodeStatus::Failure;
-        };
+pub(crate) async fn execute(
+    node_id: &str,
+    call: PluginCall<'_>,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    InstructionResult::status_only(dispatch(node_id, call, context).await)
+}
 
-        // Resolve the effective timeout. `None` and `Some(0)` both fall
-        // back to the default — Some(0) is treated as a configuration
-        // bug rather than a fire-now request.
-        let effective_timeout_secs = match timeout_secs {
-            Some(n) if *n > 0 => *n,
-            _ => DEFAULT_PLUGIN_NODE_TIMEOUT_SECS,
-        };
+async fn dispatch(
+    node_id: &str,
+    call: PluginCall<'_>,
+    context: &mut ExecutionContext,
+) -> NodeStatus {
+    let PluginCall {
+        plugin_id,
+        node_type_id,
+        config_json,
+        display_name,
+        timeout_secs,
+        step,
+    } = call;
 
-        // Set up the reply channel. We register BEFORE we emit the
-        // request event so a fast Dart-side reply cannot lose the race.
-        let (tx, rx) = oneshot::channel::<PluginNodeReply>();
-        {
-            let mut pending = context.plugin_node_pending.write().await;
-            if pending.insert(node_id.to_string(), tx).is_some() {
-                // A stale registration for the same node id should not
-                // exist — every PluginNode invocation gets a unique
-                // executor visit. If it does, the previous oneshot is
-                // dropped (the awaiting future will see RecvError and
-                // fail loudly).
-                tracing::warn!(
-                    "[PLUGIN] Replaced stale pending oneshot for node {} ({}: {})",
-                    node_id,
-                    plugin_id,
-                    node_type_id,
-                );
-            }
-        }
+    // Resolve the effective timeout. `None` and `Some(0)` both fall
+    // back to the default — Some(0) is treated as a configuration
+    // bug rather than a fire-now request.
+    let effective_timeout_secs = match timeout_secs {
+        Some(n) if *n > 0 => *n,
+        _ => DEFAULT_PLUGIN_NODE_TIMEOUT_SECS,
+    };
 
-        // Emit a synthetic "started" progress tick so the dashboard's
-        // plugin-node panel surfaces the in-flight state with a stable
-        // structured payload. We don't have any plugin-authored detail
-        // yet so the JSON object is empty.
-        context.send_progress(ProgressUpdate::instruction_progress(
-            node_id.to_string(),
-            node_type.display_name(),
-            0.0,
-            ProgressDetail::PluginNode {
-                plugin_id: plugin_id.clone(),
-                node_type_id: node_type_id.clone(),
-                detail: serde_json::json!({"phase": "started"}),
-            },
-        ));
-
-        // Fire the request event. A missing event_tx is a configuration
-        // bug — without it the Dart side can never receive the request —
-        // so we fail loudly.
-        let Some(event_tx) = context.run.event_tx.clone() else {
-            tracing::error!(
-                "[PLUGIN] PluginNode {} ({}/{}) cannot dispatch: executor has no event channel. \
-                 This indicates the executor was not started via SequenceExecutor::start().",
+    // Set up the reply channel. We register BEFORE we emit the
+    // request event so a fast Dart-side reply cannot lose the race.
+    let (tx, rx) = oneshot::channel::<PluginNodeReply>();
+    {
+        let mut pending = context.plugin_node_pending.write().await;
+        if pending.insert(node_id.to_string(), tx).is_some() {
+            // A stale registration for the same node id should not
+            // exist — every PluginNode invocation gets a unique
+            // executor visit. If it does, the previous oneshot is
+            // dropped (the awaiting future will see RecvError and
+            // fail loudly).
+            tracing::warn!(
+                "[PLUGIN] Replaced stale pending oneshot for node {} ({}: {})",
                 node_id,
                 plugin_id,
                 node_type_id,
             );
-            // Drop the pending registration so a future executor restart
-            // doesn't see a stale entry.
-            context.plugin_node_pending.write().await.remove(node_id);
-            return NodeStatus::Failure;
-        };
+        }
+    }
 
-        let send_result = event_tx.send(crate::executor::ExecutorEvent::PluginNodeRequested {
-            node_id: node_id.to_string(),
+    // Emit a synthetic "started" progress tick so the dashboard's
+    // plugin-node panel surfaces the in-flight state with a stable
+    // structured payload. We don't have any plugin-authored detail
+    // yet so the JSON object is empty.
+    context.send_progress(ProgressUpdate::instruction_progress(
+        node_id.to_string(),
+        step,
+        0.0,
+        ProgressDetail::PluginNode {
             plugin_id: plugin_id.clone(),
             node_type_id: node_type_id.clone(),
-            config_json: config_json.clone(),
-            display_name: display_name.clone(),
-            timeout_secs: effective_timeout_secs,
-        });
-        // Replay Debug — log the plugin invocation so the
-        // replay timeline carries a row for it. Plugins can run
-        // arbitrary external scripts so this is an important audit
-        // breadcrumb.
-        context.run.emit_decision(
-            crate::decision::DecisionEvent::new(
-                crate::decision::DecisionCategory::PluginNodeInvoked,
-                format!(
-                    "Plugin node {} ({}/{}) invoked",
-                    display_name.as_deref().unwrap_or(node_type_id.as_str()),
-                    plugin_id,
-                    node_type_id,
-                ),
-                serde_json::json!({
-                    "node_id": node_id,
-                    "plugin_id": plugin_id,
-                    "node_type_id": node_type_id,
-                    "display_name": display_name,
-                    "timeout_secs": effective_timeout_secs,
-                }),
-            )
-            .with_node(node_id.to_string()),
-        );
-        if let Err(e) = send_result {
-            // No subscribers is technically benign — the headless API
-            // case — but for plugin nodes it means nothing will ever
-            // reply. We surface as a failure so the user sees the
-            // problem instead of the sequence hanging until timeout.
-            tracing::error!(
-                "[PLUGIN] PluginNode {} ({}/{}) failed to publish request: {}. \
-                 No Dart-side subscriber means the plugin cannot run.",
-                node_id,
-                plugin_id,
-                node_type_id,
-                e
-            );
-            context.plugin_node_pending.write().await.remove(node_id);
-            return NodeStatus::Failure;
-        }
+            detail: serde_json::json!({"phase": "started"}),
+        },
+    ));
 
-        tracing::info!(
-            "[PLUGIN] Dispatched plugin node {} ({}/{}); timeout={}s",
+    // Fire the request event. A missing event_tx is a configuration
+    // bug — without it the Dart side can never receive the request —
+    // so we fail loudly.
+    let Some(event_tx) = context.run.event_tx.clone() else {
+        tracing::error!(
+            "[PLUGIN] PluginNode {} ({}/{}) cannot dispatch: executor has no event channel. \
+             This indicates the executor was not started via SequenceExecutor::start().",
             node_id,
             plugin_id,
             node_type_id,
-            effective_timeout_secs,
         );
+        // Drop the pending registration so a future executor restart
+        // doesn't see a stale entry.
+        context.plugin_node_pending.write().await.remove(node_id);
+        return NodeStatus::Failure;
+    };
 
-        // Block waiting for the Dart-side reply.
-        let reply_result =
-            tokio::time::timeout(Duration::from_secs(u64::from(effective_timeout_secs)), rx).await;
+    let send_result = event_tx.send(crate::executor::ExecutorEvent::PluginNodeRequested {
+        node_id: node_id.to_string(),
+        plugin_id: plugin_id.clone(),
+        node_type_id: node_type_id.clone(),
+        config_json: config_json.clone(),
+        display_name: display_name.clone(),
+        timeout_secs: effective_timeout_secs,
+    });
+    // Replay Debug — log the plugin invocation so the
+    // replay timeline carries a row for it. Plugins can run
+    // arbitrary external scripts so this is an important audit
+    // breadcrumb.
+    context.run.emit_decision(
+        crate::decision::DecisionEvent::new(
+            crate::decision::DecisionCategory::PluginNodeInvoked,
+            format!(
+                "Plugin node {} ({}/{}) invoked",
+                display_name.as_deref().unwrap_or(node_type_id.as_str()),
+                plugin_id,
+                node_type_id,
+            ),
+            serde_json::json!({
+                "node_id": node_id,
+                "plugin_id": plugin_id,
+                "node_type_id": node_type_id,
+                "display_name": display_name,
+                "timeout_secs": effective_timeout_secs,
+            }),
+        )
+        .with_node(node_id.to_string()),
+    );
+    if let Err(e) = send_result {
+        // No subscribers is technically benign — the headless API
+        // case — but for plugin nodes it means nothing will ever
+        // reply. We surface as a failure so the user sees the
+        // problem instead of the sequence hanging until timeout.
+        tracing::error!(
+            "[PLUGIN] PluginNode {} ({}/{}) failed to publish request: {}. \
+             No Dart-side subscriber means the plugin cannot run.",
+            node_id,
+            plugin_id,
+            node_type_id,
+            e
+        );
+        context.plugin_node_pending.write().await.remove(node_id);
+        return NodeStatus::Failure;
+    }
 
-        // Clean up the pending entry — successful resolution already
-        // consumed the sender (the receiver returns Ok), so a `remove`
-        // here is a no-op in the happy path and a leak-prevention in the
-        // timeout / closed-channel paths.
-        let _ = context.plugin_node_pending.write().await.remove(node_id);
+    tracing::info!(
+        "[PLUGIN] Dispatched plugin node {} ({}/{}); timeout={}s",
+        node_id,
+        plugin_id,
+        node_type_id,
+        effective_timeout_secs,
+    );
 
-        match reply_result {
-            Ok(Ok(reply)) => {
-                // Final progress event with the structured detail Dart
-                // attached (if any). The dashboard panel reads this
-                // verbatim.
-                let detail_value = reply
-                    .structured_detail
-                    .clone()
-                    .unwrap_or_else(|| serde_json::json!({"phase": "finished"}));
-                context.send_progress(ProgressUpdate::instruction_progress(
-                    node_id.to_string(),
-                    node_type.display_name(),
-                    100.0,
-                    ProgressDetail::PluginNode {
-                        plugin_id: plugin_id.clone(),
-                        node_type_id: node_type_id.clone(),
-                        detail: detail_value,
-                    },
-                ));
+    // Block waiting for the Dart-side reply.
+    let reply_result =
+        tokio::time::timeout(Duration::from_secs(u64::from(effective_timeout_secs)), rx).await;
 
-                if reply.success {
-                    if let Some(msg) = &reply.message {
-                        tracing::info!(
-                            "[PLUGIN] Plugin node {} ({}/{}) completed: {}",
-                            node_id,
-                            plugin_id,
-                            node_type_id,
-                            msg,
-                        );
-                    } else {
-                        tracing::info!(
-                            "[PLUGIN] Plugin node {} ({}/{}) completed",
-                            node_id,
-                            plugin_id,
-                            node_type_id,
-                        );
-                    }
-                    NodeStatus::Success
-                } else {
-                    let msg = reply
-                        .message
-                        .clone()
-                        .unwrap_or_else(|| "plugin reported failure".to_string());
-                    tracing::warn!(
-                        "[PLUGIN] Plugin node {} ({}/{}) failed: {}",
+    // Clean up the pending entry — successful resolution already
+    // consumed the sender (the receiver returns Ok), so a `remove`
+    // here is a no-op in the happy path and a leak-prevention in the
+    // timeout / closed-channel paths.
+    let _ = context.plugin_node_pending.write().await.remove(node_id);
+
+    match reply_result {
+        Ok(Ok(reply)) => {
+            // Final progress event with the structured detail Dart
+            // attached (if any). The dashboard panel reads this
+            // verbatim.
+            let detail_value = reply
+                .structured_detail
+                .clone()
+                .unwrap_or_else(|| serde_json::json!({"phase": "finished"}));
+            context.send_progress(ProgressUpdate::instruction_progress(
+                node_id.to_string(),
+                step,
+                100.0,
+                ProgressDetail::PluginNode {
+                    plugin_id: plugin_id.clone(),
+                    node_type_id: node_type_id.clone(),
+                    detail: detail_value,
+                },
+            ));
+
+            if reply.success {
+                if let Some(msg) = &reply.message {
+                    tracing::info!(
+                        "[PLUGIN] Plugin node {} ({}/{}) completed: {}",
                         node_id,
                         plugin_id,
                         node_type_id,
                         msg,
                     );
-                    let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-                        message: format!(
-                            "Plugin node {}/{} failed: {}",
-                            plugin_id, node_type_id, msg
-                        ),
-                    });
-                    NodeStatus::Failure
+                } else {
+                    tracing::info!(
+                        "[PLUGIN] Plugin node {} ({}/{}) completed",
+                        node_id,
+                        plugin_id,
+                        node_type_id,
+                    );
                 }
-            }
-            Ok(Err(_recv_err)) => {
-                // The sender was dropped before sending — usually means
-                // the executor was torn down while the request was in
-                // flight. Surface as a failure rather than silently
-                // succeeding.
-                tracing::error!(
-                    "[PLUGIN] Plugin node {} ({}/{}) oneshot was dropped without a reply; \
-                     marking node as failed.",
+                NodeStatus::Success
+            } else {
+                let msg = reply
+                    .message
+                    .clone()
+                    .unwrap_or_else(|| "plugin reported failure".to_string());
+                tracing::warn!(
+                    "[PLUGIN] Plugin node {} ({}/{}) failed: {}",
                     node_id,
                     plugin_id,
                     node_type_id,
+                    msg,
                 );
                 let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-                    message: format!(
-                        "Plugin node {}/{} was dropped before completion",
-                        plugin_id, node_type_id
-                    ),
+                    message: format!("Plugin node {}/{} failed: {}", plugin_id, node_type_id, msg),
                 });
                 NodeStatus::Failure
             }
-            Err(_elapsed) => {
-                tracing::error!(
-                    "[PLUGIN] Plugin node {} ({}/{}) timed out after {}s; failing the node loudly \
+        }
+        Ok(Err(_recv_err)) => {
+            // The sender was dropped before sending — usually means
+            // the executor was torn down while the request was in
+            // flight. Surface as a failure rather than silently
+            // succeeding.
+            tracing::error!(
+                "[PLUGIN] Plugin node {} ({}/{}) oneshot was dropped without a reply; \
+                 marking node as failed.",
+                node_id,
+                plugin_id,
+                node_type_id,
+            );
+            let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
+                message: format!(
+                    "Plugin node {}/{} was dropped before completion",
+                    plugin_id, node_type_id
+                ),
+            });
+            NodeStatus::Failure
+        }
+        Err(_elapsed) => {
+            tracing::error!(
+                "[PLUGIN] Plugin node {} ({}/{}) timed out after {}s; failing the node loudly \
 . Either the plugin is hung, or the Dart side never received \
-                     the request event.",
-                    node_id,
-                    plugin_id,
-                    node_type_id,
-                    effective_timeout_secs,
-                );
-                let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-                    message: format!(
-                        "Plugin node {}/{} timed out after {}s",
-                        plugin_id, node_type_id, effective_timeout_secs
-                    ),
-                });
-                NodeStatus::Failure
-            }
+                 the request event.",
+                node_id,
+                plugin_id,
+                node_type_id,
+                effective_timeout_secs,
+            );
+            let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
+                message: format!(
+                    "Plugin node {}/{} timed out after {}s",
+                    plugin_id, node_type_id, effective_timeout_secs
+                ),
+            });
+            NodeStatus::Failure
         }
     }
 }
@@ -335,8 +339,7 @@ mod tests {
         // analogue (our test below) can observe the request and reply.
         let mut ctx_for_task = ctx.clone();
         let task = tokio::spawn(async move {
-            PluginNodeInstruction
-                .execute("plugin_node_1", &node_type, &mut ctx_for_task)
+            crate::node::runtime::run_instruction("plugin_node_1", &node_type, &mut ctx_for_task)
                 .await
         });
 
@@ -409,8 +412,7 @@ mod tests {
 
         let mut ctx_for_task = ctx.clone();
         let task = tokio::spawn(async move {
-            PluginNodeInstruction
-                .execute("plugin_node_fail", &node_type, &mut ctx_for_task)
+            crate::node::runtime::run_instruction("plugin_node_fail", &node_type, &mut ctx_for_task)
                 .await
         });
 
@@ -477,9 +479,12 @@ mod tests {
 
         let mut ctx_for_task = ctx.clone();
         let task = tokio::spawn(async move {
-            PluginNodeInstruction
-                .execute("plugin_node_timeout", &node_type, &mut ctx_for_task)
-                .await
+            crate::node::runtime::run_instruction(
+                "plugin_node_timeout",
+                &node_type,
+                &mut ctx_for_task,
+            )
+            .await
         });
 
         // Drain the request event.

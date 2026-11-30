@@ -322,7 +322,7 @@ const _dispatchInstead =
     '(packages/skotiq_core/lib/src/models/sequence/sequence_models/'
     'node_kind.dart), set per type in node_kinds.dart, read as '
     '`node.kind.<field>`. In Rust it belongs on NodeType '
-    '(sequencer/src/lib.rs) or in instruction_for (sequencer/src/node/'
+    '(sequencer/src/lib.rs) or in execute_instruction (sequencer/src/node/'
     'registry.rs). When the compiler\'s exhaustiveness check is the point '
     '(a widget per type), add the site to the baseline with a reason.';
 

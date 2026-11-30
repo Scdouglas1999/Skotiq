@@ -121,7 +121,7 @@ pub use node::instructions::open_cover::wire::CoverCalibratorConfig;
 pub use node::instructions::open_dome::wire::DomeConfig;
 pub use node::instructions::run_script::wire::ScriptConfig;
 pub use node::instructions::science_photometry::wire::{
-    PhotometryFrameVerdict, PhotometryQualityGates, SciencePhotometryConfig,
+    PhotometryCheckpoint, PhotometryFrameVerdict, PhotometryQualityGates, SciencePhotometryConfig,
     PHOTOMETRIC_FILTER_BANDS,
 };
 pub use node::instructions::slew::wire::SlewConfig;
@@ -448,21 +448,21 @@ impl NodeType {
             NodeType::Conditional(_) => "Conditional",
             NodeType::Recovery(_) => "Recovery",
             NodeType::SlewToTarget(_) => "Slew",
-            NodeType::CenterTarget(_) => "Center",
+            NodeType::CenterTarget(_) => "Center Target",
             NodeType::TakeExposure(_) => "Exposure",
             NodeType::Autofocus(_) => "Autofocus",
-            NodeType::TemperatureCompensation(_) => "Temp Comp",
+            NodeType::TemperatureCompensation(_) => "Temperature Compensation",
             NodeType::Dither(_) => "Dither",
             NodeType::StartGuiding(_) => "Start Guiding",
             NodeType::StopGuiding => "Stop Guiding",
-            NodeType::ChangeFilter(_) => "Filter",
+            NodeType::ChangeFilter(_) => "Change Filter",
             NodeType::CoolCamera(_) => "Cool Camera",
             NodeType::WarmCamera(_) => "Warm Camera",
             NodeType::MoveRotator(_) => "Move Rotator",
             NodeType::Park => "Park",
             NodeType::Unpark => "Unpark",
             NodeType::HomeMount => "Home Mount",
-            NodeType::WaitForTime(_) => "Wait",
+            NodeType::WaitForTime(_) => "Wait For Time",
             NodeType::Delay(_) => "Delay",
             NodeType::Notification(_) => "Notification",
             NodeType::RunScript(_) => "Run Script",

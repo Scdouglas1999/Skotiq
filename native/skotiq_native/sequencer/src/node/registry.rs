@@ -1,34 +1,32 @@
 //! Which code runs a leaf node: one exhaustive match from `NodeType` to its
-//! instruction node.
+//! instruction.
 //!
 //! Container nodes (TargetHeader, Loop, Parallel, Conditional, Recovery,
 //! TargetScheduler) walk `&mut self.children` and are run by
 //! [`crate::node::runtime::RuntimeNode`] itself; every other variant has an
-//! instruction node here. Adding a `NodeType` variant fails to compile until
-//! it is placed in this match and in [`NodeType::wire_name`] and
+//! instruction here. Adding a `NodeType` variant fails to compile until it is
+//! placed in this match and in [`NodeType::wire_name`] and
 //! [`NodeType::display_name`].
+//!
+//! An instruction returns its [`InstructionResult`]; the runtime settles it
+//! (the run's policy over setbacks, the failure report, the disconnect
+//! retry) once, under the node's display name.
 
+use crate::instructions::{self as run, InstructionResult};
 use crate::node::context::ExecutionContext;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
+use crate::node::instructions as node;
+use crate::node::progress::step_progress;
+use crate::NodeType;
 
-/// A leaf node's run: the instruction it performs and what the run records
-/// around it.
-#[async_trait]
-pub trait InstructionNode: Send + Sync {
-    /// Run against the live context. `node_id` is the node being executed;
-    /// `node_type` carries its configuration.
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus;
-}
-
-/// The instruction node that runs `node_type`, or `None` for a container.
-pub fn instruction_for(node_type: &NodeType) -> Option<&'static dyn InstructionNode> {
-    use super::instructions as i;
+/// Run the instruction `node_type` names against `context`, or `None` for a
+/// container.
+pub(crate) async fn execute_instruction(
+    node_id: &str,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> Option<InstructionResult> {
+    let progress = context.progress_callback.clone();
+    let progress = progress.as_ref();
     Some(match node_type {
         NodeType::TargetHeader(_)
         | NodeType::TargetGroup(_)
@@ -38,41 +36,143 @@ pub fn instruction_for(node_type: &NodeType) -> Option<&'static dyn InstructionN
         | NodeType::Recovery(_)
         | NodeType::TargetScheduler(_) => return None,
 
-        NodeType::SlewToTarget(_) => &i::slew::SlewInstruction,
-        NodeType::CenterTarget(_) => &i::center::CenterInstruction,
-        NodeType::TakeExposure(_) => &i::expose::ExposeInstruction,
-        NodeType::Autofocus(_) => &i::autofocus::AutofocusInstruction,
-        NodeType::TemperatureCompensation(_) => {
-            &i::temperature_compensation::TemperatureCompensationInstruction
+        NodeType::SlewToTarget(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Slew");
+            run::execute_slew(config, &ctx, Some(&report)).await
         }
-        NodeType::Dither(_) => &i::dither::DitherInstruction,
-        NodeType::StartGuiding(_) => &i::start_guiding::StartGuidingInstruction,
-        NodeType::StopGuiding => &i::stop_guiding::StopGuidingInstruction,
-        NodeType::ChangeFilter(_) => &i::change_filter::ChangeFilterInstruction,
-        NodeType::CoolCamera(_) => &i::cool_camera::CoolCameraInstruction,
-        NodeType::WarmCamera(_) => &i::warm_camera::WarmCameraInstruction,
-        NodeType::MoveRotator(_) => &i::move_rotator::MoveRotatorInstruction,
-        NodeType::Park => &i::park::ParkInstruction,
-        NodeType::Unpark => &i::unpark::UnparkInstruction,
-        NodeType::HomeMount => &i::home_mount::HomeMountInstruction,
-        NodeType::WaitForTime(_) => &i::wait_for_time::WaitForTimeInstruction,
-        NodeType::Delay(_) => &i::delay::DelayInstruction,
-        NodeType::Notification(_) => &i::notification::NotificationInstruction,
-        NodeType::RunScript(_) => &i::run_script::RunScriptInstruction,
-        NodeType::PolarAlignment(_) => &i::polar_alignment::PolarAlignmentInstruction,
-        NodeType::MeridianFlip(_) => &i::meridian_flip::MeridianFlipInstruction,
-        NodeType::OpenDome(_) => &i::open_dome::OpenDomeInstruction,
-        NodeType::CloseDome(_) => &i::close_dome::CloseDomeInstruction,
-        NodeType::ParkDome(_) => &i::park_dome::ParkDomeInstruction,
-        NodeType::FlatWizard(_) => &i::flat_wizard::FlatWizardInstruction,
-        NodeType::OpenCover(_) => &i::open_cover::OpenCoverInstruction,
-        NodeType::CloseCover(_) => &i::close_cover::CloseCoverInstruction,
-        NodeType::CalibratorOn(_) => &i::calibrator_on::CalibratorOnInstruction,
-        NodeType::CalibratorOff(_) => &i::calibrator_off::CalibratorOffInstruction,
-        NodeType::SmartExposure(_) => &i::smart_exposure::SmartExposureInstruction,
-        NodeType::PluginNode { .. } => &i::plugin_node::PluginNodeInstruction,
-        NodeType::LiveStacking(_) => &i::live_stacking::LiveStackingInstruction,
-        NodeType::SciencePhotometry(_) => &i::science_photometry::SciencePhotometryInstruction,
+        NodeType::CenterTarget(config) => node::center::execute(node_id, config, context).await,
+        NodeType::TakeExposure(config) => node::expose::execute(node_id, config, context).await,
+        NodeType::Autofocus(config) => node::autofocus::execute(node_id, config, context).await,
+        NodeType::TemperatureCompensation(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Temperature Compensation");
+            crate::temperature_compensation::execute_temperature_compensation(
+                config,
+                &ctx,
+                Some(&report),
+            )
+            .await
+        }
+        NodeType::Dither(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Dither");
+            run::execute_dither(config, &ctx, Some(&report)).await
+        }
+        NodeType::StartGuiding(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Start Guiding");
+            run::execute_start_guiding(config, &ctx, Some(&report)).await
+        }
+        NodeType::StopGuiding => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Stop Guiding");
+            run::execute_stop_guiding(&ctx, Some(&report)).await
+        }
+        NodeType::ChangeFilter(config) => {
+            node::change_filter::execute(node_id, config, context).await
+        }
+        NodeType::CoolCamera(config) => node::cool_camera::execute(node_id, config, context).await,
+        NodeType::WarmCamera(config) => node::warm_camera::execute(node_id, config, context).await,
+        NodeType::MoveRotator(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Move Rotator");
+            run::execute_rotator_move(config, &ctx, Some(&report)).await
+        }
+        NodeType::Park => run::execute_park(&context.to_instruction_context(node_id).await).await,
+        NodeType::Unpark => {
+            run::execute_unpark(&context.to_instruction_context(node_id).await).await
+        }
+        NodeType::HomeMount => {
+            run::execute_home_mount(&context.to_instruction_context(node_id).await).await
+        }
+        NodeType::WaitForTime(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Wait");
+            run::execute_wait_time(config, &ctx, Some(&report)).await
+        }
+        NodeType::Delay(config) => {
+            let report = step_progress::<String>(progress, node_id, "Delay");
+            run::execute_delay(config, context, Some(&report)).await
+        }
+        NodeType::Notification(config) => {
+            node::notification::execute(node_id, config, context).await
+        }
+        NodeType::RunScript(config) => node::run_script::execute(node_id, config, context).await,
+        NodeType::PolarAlignment(config) => {
+            node::polar_alignment::execute(node_id, config, context).await
+        }
+        NodeType::MeridianFlip(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Meridian Flip");
+            run::execute_meridian_flip(config, &ctx, Some(&report)).await
+        }
+        NodeType::OpenDome(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Open Dome");
+            run::execute_open_dome(config, &ctx, Some(&report)).await
+        }
+        NodeType::CloseDome(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Close Dome");
+            run::execute_close_dome(config, &ctx, Some(&report)).await
+        }
+        NodeType::ParkDome(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Park Dome");
+            run::execute_park_dome(config, &ctx, Some(&report)).await
+        }
+        NodeType::FlatWizard(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Flat Wizard");
+            crate::flat_wizard::execute_flat_wizard(config, &ctx, Some(&report)).await
+        }
+        NodeType::OpenCover(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Open Cover");
+            run::execute_open_cover(config, &ctx, Some(&report)).await
+        }
+        NodeType::CloseCover(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Close Cover");
+            run::execute_close_cover(config, &ctx, Some(&report)).await
+        }
+        NodeType::CalibratorOn(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Calibrator On");
+            run::execute_calibrator_on(config, &ctx, Some(&report)).await
+        }
+        NodeType::CalibratorOff(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<String>(progress, node_id, "Calibrator Off");
+            run::execute_calibrator_off(config, &ctx, Some(&report)).await
+        }
+        NodeType::SmartExposure(config) => {
+            node::smart_exposure::execute(node_id, config, context).await
+        }
+        NodeType::PluginNode {
+            plugin_id,
+            node_type_id,
+            config_json,
+            display_name,
+            timeout_secs,
+        } => {
+            let call = node::plugin_node::PluginCall {
+                plugin_id,
+                node_type_id,
+                config_json,
+                display_name,
+                timeout_secs,
+                step: node_type.display_name(),
+            };
+            node::plugin_node::execute(node_id, call, context).await
+        }
+        NodeType::LiveStacking(config) => {
+            node::live_stacking::execute(node_id, config, context).await
+        }
+        NodeType::SciencePhotometry(config) => {
+            node::science_photometry::execute(node_id, config, context).await
+        }
     })
 }
 
@@ -117,7 +217,7 @@ mod tests {
             (
                 NodeType::CenterTarget(Default::default()),
                 "CenterTarget",
-                "Center",
+                "Center Target",
             ),
             (
                 NodeType::TakeExposure(Default::default()),
@@ -132,7 +232,7 @@ mod tests {
             (
                 NodeType::TemperatureCompensation(Default::default()),
                 "TemperatureCompensation",
-                "Temp Comp",
+                "Temperature Compensation",
             ),
             (NodeType::Dither(Default::default()), "Dither", "Dither"),
             (
@@ -144,7 +244,7 @@ mod tests {
             (
                 NodeType::ChangeFilter(Default::default()),
                 "ChangeFilter",
-                "Filter",
+                "Change Filter",
             ),
             (
                 NodeType::CoolCamera(Default::default()),
@@ -167,7 +267,7 @@ mod tests {
             (
                 NodeType::WaitForTime(Default::default()),
                 "WaitForTime",
-                "Wait",
+                "Wait For Time",
             ),
             (NodeType::Delay(Default::default()), "Delay", "Delay"),
             (
@@ -277,7 +377,7 @@ mod tests {
         }
     }
 
-    /// The progress events the app receives carry these names.
+    /// The name a step's failure is reported under.
     #[test]
     fn display_names_are_pinned() {
         for (node_type, wire, display) in every_variant() {
@@ -285,15 +385,20 @@ mod tests {
         }
     }
 
-    /// Every leaf variant has an instruction node; containers have none.
-    #[test]
-    fn every_instruction_variant_has_an_instruction_node() {
+    /// A container runs no instruction; every leaf variant has one, which
+    /// the exhaustive match enforces.
+    #[tokio::test]
+    async fn a_container_runs_no_instruction() {
         for (node_type, wire, _) in every_variant() {
-            assert_eq!(
-                instruction_for(&node_type).is_none(),
-                node_type.accepts_children(),
-                "{wire}"
-            );
+            if node_type.accepts_children() {
+                let mut context = ExecutionContext::new_for_test("n".to_string());
+                assert!(
+                    execute_instruction("n", &node_type, &mut context)
+                        .await
+                        .is_none(),
+                    "{wire}"
+                );
+            }
         }
     }
 }

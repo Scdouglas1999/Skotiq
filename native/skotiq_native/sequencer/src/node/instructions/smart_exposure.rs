@@ -58,77 +58,64 @@ pub(crate) mod wire;
 
 use crate::depth_goal::DepthGoalVerdict;
 use crate::executor::ExecutorEvent;
+use crate::instructions::InstructionResult;
 use crate::node::context::ExecutionContext;
-use crate::node::instructions::{
-    change_filter::ChangeFilterInstruction, dither::DitherInstruction, expose::ExposeInstruction,
-};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::registry::InstructionNode;
+use crate::node::runtime::run_sub_step;
 use crate::{
     DitherConfig, ExposureConfig, FilterConfig, FilterPlan, NodeStatus, NodeType,
     SmartExposureCheckpoint, SmartExposureConfig,
 };
-use async_trait::async_trait;
 use std::collections::HashSet;
 
-pub struct SmartExposureInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &SmartExposureConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    let config = effective_config(node_id, config, context);
+    let config = config.as_ref();
 
-#[async_trait]
-impl InstructionNode for SmartExposureInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::SmartExposure(config) = node_type else {
-            tracing::error!("SmartExposureInstruction received non-SmartExposure variant");
-            return NodeStatus::Failure;
-        };
-        let config = effective_config(node_id, config, context);
-        let config = config.as_ref();
-
-        // A node whose plans set "dither every N" owns the dither cadence for
-        // as long as it runs, and the run's Dither Interval trigger stands
-        // down: the plan's own setting is what the operator wrote for these
-        // frames, as with N.I.N.A.'s Smart Exposure and its own dither
-        // trigger. Both counting the same frames dithered twice in a row. A
-        // plan left at "off" inside such a node dithers after none of its own
-        // frames; a node with no cadence on any plan leaves dithering to the
-        // trigger.
-        let owns_dither_cadence = config
-            .plans
-            .iter()
-            .any(|plan| plan.dither_every.is_some_and(|every| every > 0));
-        let cadence_state = context
-            .run
-            .trigger_state
-            .clone()
-            .filter(|_| owns_dither_cadence);
-        // A rotating node changes filter before almost every frame. Those moves
-        // apply each filter's focus offset but are not a change of plan, so
-        // they raise no filter-change edge: autofocus runs on its own
-        // triggers, not on every rotation.
-        let rotation_state = context
-            .run
-            .trigger_state
-            .clone()
-            .filter(|_| config.rotate_filters);
-        if let Some(state) = &cadence_state {
-            state.write().await.claim_dither_cadence();
-        }
-        if let Some(state) = &rotation_state {
-            state.write().await.claim_filter_rotation();
-        }
-        let status = execute_smart_exposure(node_id, config, context).await;
-        if let Some(state) = &rotation_state {
-            state.write().await.release_filter_rotation();
-        }
-        if let Some(state) = &cadence_state {
-            state.write().await.release_dither_cadence();
-        }
-        status
+    // A node whose plans set "dither every N" owns the dither cadence for
+    // as long as it runs, and the run's Dither Interval trigger stands
+    // down: the plan's own setting is what the operator wrote for these
+    // frames, as with N.I.N.A.'s Smart Exposure and its own dither
+    // trigger. Both counting the same frames dithered twice in a row. A
+    // plan left at "off" inside such a node dithers after none of its own
+    // frames; a node with no cadence on any plan leaves dithering to the
+    // trigger.
+    let owns_dither_cadence = config
+        .plans
+        .iter()
+        .any(|plan| plan.dither_every.is_some_and(|every| every > 0));
+    let cadence_state = context
+        .run
+        .trigger_state
+        .clone()
+        .filter(|_| owns_dither_cadence);
+    // A rotating node changes filter before almost every frame. Those moves
+    // apply each filter's focus offset but are not a change of plan, so
+    // they raise no filter-change edge: autofocus runs on its own
+    // triggers, not on every rotation.
+    let rotation_state = context
+        .run
+        .trigger_state
+        .clone()
+        .filter(|_| config.rotate_filters);
+    if let Some(state) = &cadence_state {
+        state.write().await.claim_dither_cadence();
     }
+    if let Some(state) = &rotation_state {
+        state.write().await.claim_filter_rotation();
+    }
+    let status = execute_smart_exposure(node_id, config, context).await;
+    if let Some(state) = &rotation_state {
+        state.write().await.release_filter_rotation();
+    }
+    if let Some(state) = &cadence_state {
+        state.write().await.release_dither_cadence();
+    }
+    status
 }
 
 /// The config this dispatch runs: a surrounding TargetScheduler's filter
@@ -189,7 +176,7 @@ async fn execute_smart_exposure(
     node_id: &str,
     config: &SmartExposureConfig,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     // Errors-are-a-feature: refuse to enter an unbounded infinite loop.
     // `loop_until_stopped` deliberately ignores per-plan counts, so the
     // ONLY things that can end the node are (a) the integration budget,
@@ -211,7 +198,7 @@ async fn execute_smart_exposure(
              with an end condition.",
             node_id
         );
-        return NodeStatus::Failure;
+        return InstructionResult::status_only(NodeStatus::Failure);
     }
 
     // Empty plans is an empty success — matches `Loop(0)` semantics and
@@ -224,7 +211,7 @@ async fn execute_smart_exposure(
             "SmartExposure node '{}' has no plans; nothing to do (success)",
             node_id
         );
-        return NodeStatus::Success;
+        return InstructionResult::status_only(NodeStatus::Success);
     }
 
     // Resume from any in-memory checkpoint slot. The slot is populated
@@ -268,7 +255,7 @@ async fn execute_smart_exposure(
     loop {
         if let Some(status) = stop_requested(context).await {
             save_checkpoint(node_id, context, &state).await;
-            return status;
+            return InstructionResult::status_only(status);
         }
         // Each visit is a unit of this long step: it takes the operator's
         // settings as they stand now (filter offsets, site, frame identity),
@@ -284,7 +271,7 @@ async fn execute_smart_exposure(
         // loop mode when no trigger does.
         if target_window_closed(node_id, context) {
             save_checkpoint(node_id, context, &state).await;
-            return NodeStatus::Success;
+            return InstructionResult::status_only(NodeStatus::Success);
         }
 
         // DepthLock: retire any bound plan whose goal is achieved. This
@@ -309,7 +296,7 @@ async fn execute_smart_exposure(
                 config.integration_budget_secs,
             );
             save_checkpoint(node_id, context, &state).await;
-            return NodeStatus::Success;
+            return InstructionResult::status_only(NodeStatus::Success);
         }
 
         // Pick the next plan that still has remaining work. If we've
@@ -324,7 +311,7 @@ async fn execute_smart_exposure(
                 total_plans
             );
             clear_checkpoint(node_id, context).await;
-            return NodeStatus::Success;
+            return InstructionResult::status_only(NodeStatus::Success);
         };
 
         // Persist the chosen index so a crash before the first frame of
@@ -391,16 +378,16 @@ async fn execute_smart_exposure(
                 plan_index + 1,
                 total_plans
             );
-            let filter_status = run_filter_change(node_id, plan, context).await;
-            if !matches!(filter_status, NodeStatus::Success) {
+            let filter = run_filter_change(node_id, plan, context).await;
+            if filter.status != NodeStatus::Success {
                 tracing::error!(
                     "SmartExposure '{}' filter change to '{}' failed with {:?}",
                     node_id,
                     plan.filter_name,
-                    filter_status
+                    filter.status
                 );
                 save_checkpoint(node_id, context, &state).await;
-                return filter_status;
+                return filter;
             }
             current_filter = Some(plan.filter_name.clone());
             // Dither on filter change runs AFTER the filter move so the
@@ -433,11 +420,11 @@ async fn execute_smart_exposure(
             // during it ends the node before the next frame starts.
             if let Some(status) = stop_requested(context).await {
                 save_checkpoint(node_id, context, &state).await;
-                return status;
+                return InstructionResult::status_only(status);
             }
             if taken > 0 && target_window_closed(node_id, context) {
                 save_checkpoint(node_id, context, &state).await;
-                return NodeStatus::Success;
+                return InstructionResult::status_only(NodeStatus::Success);
             }
             let done = completed_for_plan.saturating_add(taken);
             let node_done = node_frames_before.saturating_add(taken);
@@ -448,10 +435,11 @@ async fn execute_smart_exposure(
             if bounded_by_target {
                 chunk = chunk.min(1);
             }
-            let burst_status = run_exposure_burst(node_id, plan, chunk, context).await;
+            let burst = run_exposure_burst(node_id, plan, chunk, context).await;
+            let burst_status = burst.status;
             if matches!(burst_status, NodeStatus::Cancelled) {
                 save_checkpoint(node_id, context, &state).await;
-                return NodeStatus::Cancelled;
+                return InstructionResult::status_only(NodeStatus::Cancelled);
             }
             if matches!(burst_status, NodeStatus::Failure) {
                 tracing::error!(
@@ -461,11 +449,11 @@ async fn execute_smart_exposure(
                     plan.filter_name
                 );
                 save_checkpoint(node_id, context, &state).await;
-                return NodeStatus::Failure;
+                return burst;
             }
             if matches!(burst_status, NodeStatus::Skipped) {
                 save_checkpoint(node_id, context, &state).await;
-                return NodeStatus::Skipped;
+                return InstructionResult::status_only(NodeStatus::Skipped);
             }
 
             // The burst credits the loops this node runs inside; this node's
@@ -770,22 +758,20 @@ async fn run_filter_change(
     node_id: &str,
     plan: &FilterPlan,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     let filter_node_type = NodeType::ChangeFilter(FilterConfig {
         filter_name: plan.filter_name.clone(),
         filter_index: plan.filter_index,
         timeout_secs: None,
     });
 
-    ChangeFilterInstruction
-        .execute(node_id, &filter_node_type, context)
-        .await
+    run_sub_step(node_id, &filter_node_type, context).await
 }
 
 /// A dither the node runs between frames. A failed dither does not abort the
 /// sequence: it's a hygiene step, so it is logged and the run moves on.
 async fn run_smart_dither(node_id: &str, plan: &FilterPlan, context: &mut ExecutionContext) {
-    let dither_status = run_dither(node_id, plan, context).await;
+    let dither_status = run_dither(node_id, plan, context).await.status;
     if !matches!(dither_status, NodeStatus::Success) {
         tracing::warn!(
             "SmartExposure '{}' dither returned {:?}; continuing",
@@ -799,7 +785,7 @@ async fn run_dither(
     node_id: &str,
     _plan: &FilterPlan,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     // The operator's dither settings, as the Dither Interval trigger takes
     // them, read as this dither starts so a change made during the node
     // applies to its next dither. SmartExposure plans don't carry the full
@@ -811,9 +797,7 @@ async fn run_dither(
     };
     let dither_node_type = NodeType::Dither(config);
 
-    DitherInstruction
-        .execute(node_id, &dither_node_type, context)
-        .await
+    run_sub_step(node_id, &dither_node_type, context).await
 }
 
 async fn run_exposure_burst(
@@ -821,12 +805,10 @@ async fn run_exposure_burst(
     plan: &FilterPlan,
     batch_size: u32,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     let exposure_node_type = NodeType::TakeExposure(build_exposure_config(plan, batch_size));
 
-    ExposeInstruction
-        .execute(node_id, &exposure_node_type, context)
-        .await
+    run_sub_step(node_id, &exposure_node_type, context).await
 }
 
 fn build_exposure_config(plan: &FilterPlan, batch_size: u32) -> ExposureConfig {
@@ -1432,9 +1414,7 @@ mod tests {
             .build()
             .unwrap();
         let status = rt.block_on(async {
-            SmartExposureInstruction
-                .execute("node_loop", &node_type, &mut context)
-                .await
+            crate::node::runtime::run_instruction("node_loop", &node_type, &mut context).await
         });
         assert_eq!(
             status,

@@ -608,6 +608,31 @@ pub fn frame_eccentricity(stars: &[DetectedStar]) -> Option<f64> {
     Some(eccs[eccs.len() / 2])
 }
 
+/// How many of a frame's stars, brightest first, its medians are taken over:
+/// the brighter half, at most 50.
+fn bright_half(stars: usize) -> usize {
+    (stars / 2).clamp(1, 50)
+}
+
+/// A frame's signal-to-noise: the median SNR of its brighter half of stars
+/// (at most 50). `None` without stars.
+pub fn frame_snr(stars: &[DetectedStar]) -> Option<f64> {
+    (!stars.is_empty()).then(|| bright_half_snr(stars))
+}
+
+/// [`frame_snr`] of a frame with stars.
+fn bright_half_snr(stars: &[DetectedStar]) -> f64 {
+    let mut brightest: Vec<&DetectedStar> = stars.iter().collect();
+    brightest.sort_by(|a, b| b.flux.total_cmp(&a.flux));
+    let mut snrs: Vec<f64> = brightest
+        .iter()
+        .take(bright_half(stars.len()))
+        .map(|s| s.snr)
+        .collect();
+    snrs.sort_by(f64::total_cmp);
+    snrs[snrs.len() / 2]
+}
+
 pub fn detect_stars_with_stats(
     image: &ImageData,
     config: &StarDetectionConfig,
@@ -659,20 +684,18 @@ pub fn detect_stars_with_stats(
     );
 
     let (median_hfr, median_fwhm, median_snr) = if !stars.is_empty() {
-        let count = (stars.len() / 2).clamp(1, 50);
+        let count = bright_half(stars.len());
 
         let mut hfrs: Vec<f64> = stars.iter().take(count).map(|s| s.hfr).collect();
         let mut fwhms: Vec<f64> = stars.iter().take(count).map(|s| s.fwhm).collect();
-        let mut snrs: Vec<f64> = stars.iter().take(count).map(|s| s.snr).collect();
 
         hfrs.sort_by(|a, b| a.total_cmp(b));
         fwhms.sort_by(|a, b| a.total_cmp(b));
-        snrs.sort_by(|a, b| a.total_cmp(b));
 
         (
             hfrs[hfrs.len() / 2],
             fwhms[fwhms.len() / 2],
-            snrs[snrs.len() / 2],
+            bright_half_snr(&stars),
         )
     } else {
         (0.0, 0.0, 0.0)

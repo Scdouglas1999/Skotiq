@@ -325,7 +325,9 @@ pub(crate) async fn run_sequencer_event_loop(
                 // rather than the terminal `Failed` one. Without it the real
                 // cause of a failure (daylight gate, missing device, refused
                 // slew) never left the Rust log.
-                ExecutorEvent::InstructionFailed { node_name, message } => Some(run_error_event(
+                ExecutorEvent::InstructionFailed {
+                    node_name, message, ..
+                } => Some(run_error_event(
                     SequencerErrorKind::StepFailed,
                     format!("{}: {}", node_name, message),
                     None,

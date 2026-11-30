@@ -358,6 +358,7 @@ impl FrameStoreOps for ReplayRig {
                 elongation: None,
             }),
             trail: None,
+            snr: skotiq_imaging::frame_snr(&stars),
         })
     }
 }

@@ -700,6 +700,7 @@ fn refuse_unevaluable_trigger(
         let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
             node_name: target_label.to_string(),
             message: reason,
+            cancelled: false,
         });
     }
     NodeStatus::Failure
@@ -1664,7 +1665,9 @@ mod tests {
         // placeholder while the reason stays in the Rust log.
         let mut published = None;
         while let Ok(event) = event_rx.try_recv() {
-            if let crate::executor::ExecutorEvent::InstructionFailed { node_name, message } = event
+            if let crate::executor::ExecutorEvent::InstructionFailed {
+                node_name, message, ..
+            } = event
             {
                 published = Some((node_name, message));
             }
@@ -1839,7 +1842,9 @@ mod tests {
         let mut skips = 0;
         while let Ok(event) = event_rx.try_recv() {
             match event {
-                crate::executor::ExecutorEvent::InstructionFailed { node_name, message } => {
+                crate::executor::ExecutorEvent::InstructionFailed {
+                    node_name, message, ..
+                } => {
                     published = Some((node_name, message));
                 }
                 crate::executor::ExecutorEvent::TriggerFired { trigger_id, .. }

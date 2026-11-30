@@ -707,7 +707,6 @@ async fn a_rotation_ended_early_leaves_every_filter_balanced() {
 /// draining node's do, once per filter.
 #[tokio::test]
 async fn only_a_draining_node_raises_the_filter_change_edge() {
-    use crate::node::registry::InstructionNode;
     for (rotate, edge) in [(true, false), (false, true)] {
         let ops = Arc::new(RecordingOps::new(Arc::new(AtomicU32::new(0))));
         let mut context = crate::node::ExecutionContext::new("smart".to_string(), ops.clone());
@@ -727,9 +726,12 @@ async fn only_a_draining_node_raises_the_filter_change_edge() {
             unreachable!("the second node is the Smart Exposure");
         };
 
-        let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-            .execute("smart", &NodeType::SmartExposure(config), &mut context)
-            .await;
+        let status = crate::node::runtime::run_instruction(
+            "smart",
+            &NodeType::SmartExposure(config),
+            &mut context,
+        )
+        .await;
 
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(status, crate::NodeStatus::Success, "{}", ops.timeline());
@@ -860,7 +862,8 @@ async fn a_bursts_own_dithers_restart_the_trigger_count() {
 }
 
 /// A checkpoint from an interrupted run of the two-filter sequence: three L
-/// frames taken, and a temperature baseline of 5 °C.
+/// frames taken, and a temperature baseline of 5 °C; or of the photometry
+/// sequence: three of its frames taken.
 fn interrupted_checkpoint(sequence: &SequenceDefinition) -> crate::checkpoint::SessionCheckpoint {
     let mut checkpoint = crate::checkpoint::SessionCheckpoint::new(sequence.clone());
     checkpoint.is_active = true;
@@ -873,6 +876,14 @@ fn interrupted_checkpoint(sequence: &SequenceDefinition) -> crate::checkpoint::S
             current_plan_index: 0,
             completed_integration_secs: 0.03,
             depth_completed: HashMap::new(),
+        },
+    );
+    checkpoint.science_photometry_states.insert(
+        "photometry".to_string(),
+        crate::PhotometryCheckpoint {
+            last_frame_start_unix_secs: None,
+            frames_captured: 3,
+            cadence_breaks: 0,
         },
     );
     let mut trigger_state = crate::triggers::TriggerState::new();
@@ -983,6 +994,60 @@ async fn a_resume_keeps_its_progress_and_remeasures_the_temperature_baseline() {
     assert_eq!(baseline, None);
 }
 
+/// A Science Photometry burst of `count` frames on a target.
+fn photometry_sequence(count: u32) -> SequenceDefinition {
+    let mut sequence = SequenceDefinition::new("Photometry probe".to_string());
+    sequence.nodes.push(crate::NodeDefinition {
+        id: "root".to_string(),
+        name: "Target".to_string(),
+        node_type: NodeType::TargetHeader(crate::TargetHeaderConfig {
+            target_name: "V0376 Per".to_string(),
+            ra_hours: 5.5,
+            dec_degrees: 22.0,
+            ..Default::default()
+        }),
+        enabled: true,
+        children: vec!["photometry".to_string()],
+    });
+    sequence.nodes.push(crate::NodeDefinition {
+        id: "photometry".to_string(),
+        name: "Science Photometry".to_string(),
+        node_type: NodeType::SciencePhotometry(crate::SciencePhotometryConfig {
+            target_designation: "V0376 Per".to_string(),
+            reference_stars: Vec::new(),
+            max_cadence_gap_secs: 0.0,
+            filter: "Clear".to_string(),
+            exposure_secs: 0.01,
+            count,
+            reduce_live: false,
+            apply_differential: false,
+            quality: crate::PhotometryQualityGates::default(),
+            gain: None,
+            offset: None,
+            binning: crate::Binning::One,
+        }),
+        enabled: true,
+        children: vec![],
+    });
+    sequence.root_node_id = Some("root".to_string());
+    sequence
+}
+
+/// A resumed Science Photometry burst takes only the frames its checkpoint
+/// says are left.
+#[tokio::test]
+async fn a_resumed_photometry_burst_takes_only_its_remaining_frames() {
+    let ops = Arc::new(RecordingOps::new(Arc::new(AtomicU32::new(0))));
+    let (state, _) = resume_or_fresh(photometry_sequence(4), ops.clone(), false).await;
+
+    assert_eq!(state, ExecutorState::Completed);
+    assert_eq!(
+        ops.exposures("Clear"),
+        1,
+        "three of the four frames were already taken"
+    );
+}
+
 /// Frames go in a folder for their target, and each filter's numbers
 /// continue across the Smart Exposure's one-frame visits.
 #[tokio::test]
@@ -1068,10 +1133,12 @@ async fn a_next_target_request_during_a_dither_starts_no_frame() {
         ..Default::default()
     };
 
-    use crate::node::registry::InstructionNode;
-    let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-        .execute("smart", &NodeType::SmartExposure(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "smart",
+        &NodeType::SmartExposure(config),
+        &mut context,
+    )
+    .await;
 
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(status, crate::NodeStatus::Skipped, "{}", ops.timeline());
@@ -1111,10 +1178,12 @@ async fn a_smart_exposure_dithers_with_the_operators_settings_as_they_stand() {
         ..Default::default()
     };
 
-    use crate::node::registry::InstructionNode;
-    let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-        .execute("smart", &NodeType::SmartExposure(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "smart",
+        &NodeType::SmartExposure(config),
+        &mut context,
+    )
+    .await;
 
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(status, crate::NodeStatus::Success, "{}", ops.timeline());

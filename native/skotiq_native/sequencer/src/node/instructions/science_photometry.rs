@@ -17,10 +17,10 @@
 //!    `ProgressDetail::PhotometryCadenceBroken` warning. The node
 //!    does NOT abort on cadence breaks — partial-cadence-broken
 //!    data is still useful for offline re-analysis.
-//!    d. Emit a structured `ProgressDetail::PhotometryFrame` event
-//!    carrying the frame's measured airmass / fwhm / snr /
-//!    instrumental + differential magnitude so the live light-
-//!    curve panel can update.
+//!    d. Judge the frame by the photometric gates on its own FWHM and
+//!    SNR and the target's airmass, and report it as a
+//!    `ProgressDetail::PhotometryFrame`, dated from the middle of its
+//!    exposure.
 //! 3. On burst completion, emit a `ProgressDetail::PhotometrySummary`
 //!    event with the rolling cadence-break and reject counts.
 //!
@@ -32,12 +32,9 @@
 //! integration-budget accounting, adaptive exposure
 //! decisions, cloud-motion telemetry, and
 //! defect-map application. Re-implementing any of that here would
-//! inevitably diverge. Instead, the photometry node constructs a
-//! `NodeType::TakeExposure` per frame with the photometric quality
-//! gates pre-translated into an `ImageQualityCheck`, dispatches it
-//! through its instruction node, and layers in the photometry-specific
-//! reduction (instrumental + differential magnitude extraction) +
-//! cadence tracking after the burst returns.
+//! inevitably diverge. Instead, the photometry node runs a one-frame
+//! `NodeType::TakeExposure` per frame and judges the frame its result
+//! reports, with cadence tracking around it.
 //!
 //! # Refusing autofocus mid-cadence
 //!
@@ -56,276 +53,287 @@
 
 pub(crate) mod wire;
 
-use crate::node::context::{ExecutionContext, PhotometryRuntimeState};
-use crate::node::instructions::{
-    change_filter::ChangeFilterInstruction, expose::ExposeInstruction,
-};
+use crate::instructions::{CapturedFrame, InstructionResult};
+use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::registry::InstructionNode;
+use crate::node::runtime::run_sub_step;
 use crate::{
-    ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryFrameVerdict,
-    SciencePhotometryConfig,
+    ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryCheckpoint,
+    PhotometryFrameVerdict, SciencePhotometryConfig,
 };
-use async_trait::async_trait;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub struct SciencePhotometryInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &SciencePhotometryConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    take_photometry_burst(node_id, config, context).await
+}
 
-#[async_trait]
-impl InstructionNode for SciencePhotometryInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::SciencePhotometry(config) = node_type else {
-            tracing::error!("SciencePhotometryInstruction received non-SciencePhotometry variant");
-            return NodeStatus::Failure;
-        };
+async fn take_photometry_burst(
+    node_id: &str,
+    config: &SciencePhotometryConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    // Validate config at runtime — these checks are also wired into
+    // Dart-side validation rules, but a corrupt-file path can reach
+    // execution with bad data and the runtime must refuse loudly.
+    if config.count == 0 {
+        tracing::warn!(
+            "SciencePhotometry '{}' has count == 0; nothing to do (success)",
+            node_id
+        );
+        return InstructionResult::status_only(NodeStatus::Success);
+    }
+    if config.exposure_secs <= 0.0 {
+        tracing::error!(
+            "SciencePhotometry '{}' has non-positive exposure_secs {:.3}; aborting",
+            node_id,
+            config.exposure_secs
+        );
+        return InstructionResult::status_only(NodeStatus::Failure);
+    }
+    if !config.is_photometric_filter() {
+        tracing::warn!(
+            "SciencePhotometry '{}' is configured with non-photometric filter '{}' \
+             — INSTRMAG / DIFFMAG will still be stamped but downstream tools may reject them. \
+             Use V/B/R/I/g/r/i/z/Clear/CV for canonical photometry.",
+            node_id,
+            config.filter,
+        );
+    }
+    if config.apply_differential && config.reference_stars.is_empty() {
+        tracing::error!(
+            "SciencePhotometry '{}' has apply_differential=true but no reference stars; \
+             differential magnitudes cannot be computed. Aborting (no silent fallback).",
+            node_id,
+        );
+        return InstructionResult::status_only(NodeStatus::Failure);
+    }
+    if config.max_cadence_gap_secs < 0.0 {
+        tracing::error!(
+            "SciencePhotometry '{}' has negative max_cadence_gap_secs ({:.1}); aborting.",
+            node_id,
+            config.max_cadence_gap_secs,
+        );
+        return InstructionResult::status_only(NodeStatus::Failure);
+    }
 
-        // Validate config at runtime — these checks are also wired into
-        // Dart-side validation rules, but a corrupt-file path can reach
-        // execution with bad data and the runtime must refuse loudly.
-        if config.count == 0 {
-            tracing::warn!(
-                "SciencePhotometry '{}' has count == 0; nothing to do (success)",
-                node_id
-            );
-            return NodeStatus::Success;
-        }
-        if config.exposure_secs <= 0.0 {
+    tracing::info!(
+        "[PHOTOMETRY] Node '{}' starting: target='{}', refs={}, filter='{}', \
+         {} x {:.1}s, cadence_gap_max={:.1}s, reduce_live={}, apply_diff={}",
+        node_id,
+        config.target_designation,
+        config.reference_stars.len(),
+        config.filter,
+        config.count,
+        config.exposure_secs,
+        config.max_cadence_gap_secs,
+        config.reduce_live,
+        config.apply_differential,
+    );
+
+    // Filter swap (skipped when wheel already on the right slot).
+    let need_filter_change = context.current_filter.as_deref() != Some(config.filter.as_str());
+    if need_filter_change {
+        tracing::info!(
+            "[PHOTOMETRY] '{}' switching filter wheel to '{}'",
+            node_id,
+            config.filter
+        );
+        let filter = run_filter_change(node_id, &config.filter, context).await;
+        if filter.status != NodeStatus::Success {
             tracing::error!(
-                "SciencePhotometry '{}' has non-positive exposure_secs {:.3}; aborting",
-                node_id,
-                config.exposure_secs
-            );
-            return NodeStatus::Failure;
-        }
-        if !config.is_photometric_filter() {
-            tracing::warn!(
-                "SciencePhotometry '{}' is configured with non-photometric filter '{}' \
-                 — INSTRMAG / DIFFMAG will still be stamped but downstream tools may reject them. \
-                 Use V/B/R/I/g/r/i/z/Clear/CV for canonical photometry.",
+                "[PHOTOMETRY] '{}' filter change to '{}' failed: {:?}",
                 node_id,
                 config.filter,
+                filter.status
             );
+            return filter;
         }
-        if config.apply_differential && config.reference_stars.is_empty() {
-            tracing::error!(
-                "SciencePhotometry '{}' has apply_differential=true but no reference stars; \
-                 differential magnitudes cannot be computed. Aborting (no silent fallback).",
-                node_id,
-            );
-            return NodeStatus::Failure;
+    }
+
+    // A burst a stop cut short continues with its next frame; any other end
+    // left nothing to continue.
+    let mut state = load_or_init_state(node_id, context).await;
+    if state.frames_captured >= config.count {
+        state = PhotometryCheckpoint::default();
+    }
+
+    let mut last_verdict_reject_reason: Option<String> = None;
+    let optics_scale = optics_pixel_scale(context, config.binning).await;
+    let mut fwhm_unjudged_noted = false;
+
+    for frame_idx in state.frames_captured + 1..=config.count {
+        if context.is_cancelled().await {
+            save_state(node_id, context, &state).await;
+            return InstructionResult::status_only(NodeStatus::Cancelled);
         }
-        if config.max_cadence_gap_secs < 0.0 {
-            tracing::error!(
-                "SciencePhotometry '{}' has negative max_cadence_gap_secs ({:.1}); aborting.",
-                node_id,
-                config.max_cadence_gap_secs,
-            );
-            return NodeStatus::Failure;
+        if context.is_skip_to_next_target_requested() {
+            burst_ended(node_id, context).await;
+            return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
-        tracing::info!(
-            "[PHOTOMETRY] Node '{}' starting: target='{}', refs={}, filter='{}', \
-             {} x {:.1}s, cadence_gap_max={:.1}s, reduce_live={}, apply_diff={}",
-            node_id,
-            config.target_designation,
-            config.reference_stars.len(),
-            config.filter,
-            config.count,
-            config.exposure_secs,
-            config.max_cadence_gap_secs,
-            config.reduce_live,
-            config.apply_differential,
-        );
+        let frame_start_unix = now_unix_secs();
 
-        // Filter swap (skipped when wheel already on the right slot).
-        let need_filter_change = context.current_filter.as_deref() != Some(config.filter.as_str());
-        if need_filter_change {
-            tracing::info!(
-                "[PHOTOMETRY] '{}' switching filter wheel to '{}'",
-                node_id,
-                config.filter
-            );
-            let filter_status = run_filter_change(node_id, &config.filter, context).await;
-            if !matches!(filter_status, NodeStatus::Success) {
-                tracing::error!(
-                    "[PHOTOMETRY] '{}' filter change to '{}' failed: {:?}",
+        // Cadence check (after the FIRST frame so we have a
+        // baseline). When the gap exceeds the configured ceiling,
+        // emit a CadenceBroken progress event but continue —
+        // partial cadence-broken data is still useful for offline
+        // re-analysis.
+        let cadence_gap_secs = state
+            .last_frame_start_unix_secs
+            .map(|prev| frame_start_unix - prev);
+        if let (Some(gap), gap_ceiling) = (cadence_gap_secs, config.max_cadence_gap_secs) {
+            if gap_ceiling > 0.0 && gap > (config.exposure_secs + gap_ceiling) {
+                state.cadence_breaks = state.cadence_breaks.saturating_add(1);
+                tracing::warn!(
+                    "[PHOTOMETRY] '{}' cadence broken: frame {}/{} arrived {:.1}s after \
+                     previous (max allowed {:.1}s + exp {:.1}s = {:.1}s). Continuing.",
                     node_id,
-                    config.filter,
-                    filter_status
+                    frame_idx,
+                    config.count,
+                    gap,
+                    gap_ceiling,
+                    config.exposure_secs,
+                    gap_ceiling + config.exposure_secs,
                 );
-                return filter_status;
+                emit_cadence_break(
+                    node_id,
+                    context,
+                    frame_idx,
+                    config.count,
+                    gap,
+                    gap_ceiling,
+                    state.cadence_breaks,
+                );
             }
         }
 
-        // Initialise per-node timing state. A re-entry (resume after
-        // pause) preserves the previous state so cadence accounting
-        // is continuous across restarts.
-        let mut state = load_or_init_state(node_id, context).await;
-        // Reset cadence-break / frame counters for this burst — the
-        // previous burst's counters are already reflected in
-        // historical photometry rows; new burst starts fresh.
-        if state.frames_captured >= config.count {
-            // Old completed run; reset to allow a fresh burst.
-            state = PhotometryRuntimeState::default();
+        // Take one frame via the standard expose pipeline.
+        let exposure_cfg = build_exposure_config(config);
+        let exposure_node_type = NodeType::TakeExposure(exposure_cfg);
+
+        let burst = run_sub_step(node_id, &exposure_node_type, context).await;
+        let burst_status = burst.status;
+
+        // The exposure pipeline returns Failure for unrecoverable
+        // capture errors (camera disconnect, FITS save failed,
+        // etc.). For photometry runs we abort the burst on those
+        // — finishing in a half-baked state would corrupt the
+        // light curve.
+        if matches!(burst_status, NodeStatus::Failure) {
+            tracing::error!(
+                "[PHOTOMETRY] '{}' frame {}/{} capture failed; aborting burst",
+                node_id,
+                frame_idx,
+                config.count
+            );
+            burst_ended(node_id, context).await;
+            return burst;
+        }
+        if matches!(burst_status, NodeStatus::Cancelled) {
+            save_state(node_id, context, &state).await;
+            return InstructionResult::status_only(NodeStatus::Cancelled);
+        }
+        if matches!(burst_status, NodeStatus::Skipped) {
+            burst_ended(node_id, context).await;
+            return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
-        let mut last_verdict_reject_reason: Option<String> = None;
+        // Update the per-node timing state BEFORE the photometry
+        // reduction so a slow reducer doesn't bias the next gap
+        // measurement.
+        state.last_frame_start_unix_secs = Some(frame_start_unix);
+        state.frames_captured = state.frames_captured.saturating_add(1);
 
-        for frame_idx in 1..=config.count {
-            if context.is_cancelled().await {
-                save_state(node_id, context, &state).await;
-                return NodeStatus::Cancelled;
-            }
-            if context.is_skip_to_next_target_requested() {
-                save_state(node_id, context, &state).await;
-                return NodeStatus::Skipped;
-            }
-
-            let frame_start_unix = now_unix_secs();
-
-            // Cadence check (after the FIRST frame so we have a
-            // baseline). When the gap exceeds the configured ceiling,
-            // emit a CadenceBroken progress event but continue —
-            // partial cadence-broken data is still useful for offline
-            // re-analysis.
-            let cadence_gap_secs = state
-                .last_frame_start_unix_secs
-                .map(|prev| frame_start_unix - prev);
-            if let (Some(gap), gap_ceiling) = (cadence_gap_secs, config.max_cadence_gap_secs) {
-                if gap_ceiling > 0.0 && gap > (config.exposure_secs + gap_ceiling) {
-                    state.cadence_breaks = state.cadence_breaks.saturating_add(1);
-                    tracing::warn!(
-                        "[PHOTOMETRY] '{}' cadence broken: frame {}/{} arrived {:.1}s after \
-                         previous (max allowed {:.1}s + exp {:.1}s = {:.1}s). Continuing.",
-                        node_id,
-                        frame_idx,
-                        config.count,
-                        gap,
-                        gap_ceiling,
-                        config.exposure_secs,
-                        gap_ceiling + config.exposure_secs,
-                    );
-                    emit_cadence_break(
-                        node_id,
-                        context,
-                        frame_idx,
-                        config.count,
-                        gap,
-                        gap_ceiling,
-                        state.cadence_breaks,
-                    );
-                }
-            }
-
-            // Take one frame via the standard expose pipeline.
-            let exposure_cfg = build_exposure_config(config);
-            let exposure_node_type = NodeType::TakeExposure(exposure_cfg);
-
-            let burst_status = ExposeInstruction
-                .execute(node_id, &exposure_node_type, context)
-                .await;
-
-            // The exposure pipeline returns Failure for unrecoverable
-            // capture errors (camera disconnect, FITS save failed,
-            // etc.). For photometry runs we abort the burst on those
-            // — finishing in a half-baked state would corrupt the
-            // light curve.
-            if matches!(burst_status, NodeStatus::Failure) {
-                tracing::error!(
-                    "[PHOTOMETRY] '{}' frame {}/{} capture failed; aborting burst",
+        // The `PhotometryFrame` report reaches the event log; the science
+        // service measures the saved FITS itself, catalog matching included.
+        let Some(frame) = burst.frames.last().copied() else {
+            tracing::error!(
+                "[PHOTOMETRY] '{}' frame {}/{} reported no saved frame; aborting burst",
+                node_id,
+                frame_idx,
+                config.count
+            );
+            burst_ended(node_id, context).await;
+            return InstructionResult::status_only(NodeStatus::Failure);
+        };
+        let (airmass, fwhm_arcsec, snr) = frame_metrics(context, &frame, optics_scale).await;
+        // A FWHM that could not be measured is unknown, not bad: the gate
+        // does not judge that frame.
+        let mut gates = config.quality.clone();
+        if fwhm_arcsec.is_none() && gates.max_fwhm_arcsec > 0.0 {
+            gates.max_fwhm_arcsec = 0.0;
+            if !std::mem::replace(&mut fwhm_unjudged_noted, true) {
+                tracing::warn!(
+                    "[PHOTOMETRY] '{}' frame {}/{}: FWHM could not be measured in arcseconds \
+                     (no stars, or no plate solve and no pixel size and focal length); \
+                     the FWHM gate does not judge such frames",
                     node_id,
                     frame_idx,
                     config.count
                 );
-                save_state(node_id, context, &state).await;
-                return NodeStatus::Failure;
             }
-            if matches!(burst_status, NodeStatus::Cancelled) {
-                save_state(node_id, context, &state).await;
-                return NodeStatus::Cancelled;
-            }
-            if matches!(burst_status, NodeStatus::Skipped) {
-                save_state(node_id, context, &state).await;
-                return NodeStatus::Skipped;
-            }
-
-            // Update the per-node timing state BEFORE the photometry
-            // reduction so a slow reducer doesn't bias the next gap
-            // measurement.
-            state.last_frame_start_unix_secs = Some(frame_start_unix);
-            state.frames_captured = state.frames_captured.saturating_add(1);
-
-            // The frame's verdict comes from the telemetry the expose
-            // step already gathered (airmass, FWHM and SNR from the HFR
-            // and star detector). The `PhotometryFrame` report reaches the
-            // event log; the science service measures the saved FITS
-            // itself, catalog matching included.
-            let (airmass, fwhm_arcsec, snr) = read_frame_metrics(context).await;
-            let verdict = config.quality.evaluate(
-                snr,
-                fwhm_arcsec,
-                airmass,
-                config.reference_stars.len(),
-                // Reference visibility is not measured here: every
-                // reference counts as visible, and the FWHM / SNR /
-                // airmass gates catch the haze that would drop one.
-                config.reference_stars.len(),
-            );
-            if let PhotometryFrameVerdict::Reject { reason } = &verdict {
-                last_verdict_reject_reason = Some(reason.clone());
-                tracing::warn!(
-                    "[PHOTOMETRY] '{}' frame {}/{} REJECTED: {}",
-                    node_id,
-                    frame_idx,
-                    config.count,
-                    reason
-                );
-            }
-
-            emit_photometry_frame(
+        }
+        let verdict = gates.evaluate(
+            snr,
+            fwhm_arcsec,
+            airmass,
+            config.reference_stars.len(),
+            // Reference visibility is not measured here: every
+            // reference counts as visible, and the FWHM / SNR /
+            // airmass gates catch the haze that would drop one.
+            config.reference_stars.len(),
+        );
+        if let PhotometryFrameVerdict::Reject { reason } = &verdict {
+            last_verdict_reject_reason = Some(reason.clone());
+            tracing::warn!(
+                "[PHOTOMETRY] '{}' frame {}/{} REJECTED: {}",
                 node_id,
-                context,
-                config,
                 frame_idx,
-                airmass,
-                fwhm_arcsec,
-                snr,
-                &verdict,
-                frame_start_unix,
+                config.count,
+                reason
             );
-
-            save_state(node_id, context, &state).await;
         }
 
-        emit_photometry_summary(
+        emit_photometry_frame(
             node_id,
             context,
             config,
-            &state,
-            last_verdict_reject_reason.as_deref(),
+            frame_idx,
+            airmass,
+            fwhm_arcsec,
+            snr,
+            &verdict,
+            &frame,
         );
 
-        tracing::info!(
-            "[PHOTOMETRY] Node '{}' complete: {} frames, {} cadence breaks",
-            node_id,
-            state.frames_captured,
-            state.cadence_breaks,
-        );
-
-        NodeStatus::Success
+        save_state(node_id, context, &state).await;
     }
+
+    emit_photometry_summary(
+        node_id,
+        context,
+        config,
+        &state,
+        last_verdict_reject_reason.as_deref(),
+    );
+
+    tracing::info!(
+        "[PHOTOMETRY] Node '{}' complete: {} frames, {} cadence breaks",
+        node_id,
+        state.frames_captured,
+        state.cadence_breaks,
+    );
+    burst_ended(node_id, context).await;
+
+    InstructionResult::success()
 }
 
-/// Build the per-frame ExposureConfig. One frame per
-/// `TakeExposure` so the cadence-gap check has a chance to fire
-/// between exposures; if we batched (count > 1 inside one
-/// TakeExposure) the InstructionNode trait would block until the
-/// whole batch finished and we couldn't intervene.
+/// Build the per-frame ExposureConfig. One frame per `TakeExposure`, so
+/// the cadence check and the frame's verdict run between exposures.
 fn build_exposure_config(cfg: &SciencePhotometryConfig) -> ExposureConfig {
     ExposureConfig {
         duration_secs: cfg.exposure_secs,
@@ -354,67 +362,63 @@ async fn run_filter_change(
     node_id: &str,
     filter_name: &str,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     let filter_node_type = NodeType::ChangeFilter(FilterConfig {
         filter_name: filter_name.to_string(),
         filter_index: None,
         timeout_secs: None,
     });
 
-    ChangeFilterInstruction
-        .execute(node_id, &filter_node_type, context)
-        .await
+    run_sub_step(node_id, &filter_node_type, context).await
 }
 
-/// Read the live frame metrics from ExecutionContext. The expose
-/// pipeline updates `hfr_baseline` after each accepted frame; we
-/// derive a coarse FWHM estimate (assuming Gaussian PSF: FWHM ≈
-/// 2 × HFR — matches the Vasilevskis approximation used by AAVSO
-/// observers) and surface the most recent SNR via the shared
-/// frame-quality state.
-///
-/// Airmass is computed from the configured target's altitude (we
-/// cannot trust the camera-side metric because it would lag the
-/// active target after a slew).
-async fn read_frame_metrics(context: &ExecutionContext) -> (Option<f64>, Option<f64>, Option<f64>) {
-    let altitude_deg = context.calculate_altitude();
-    // The same function that writes the frame's `AIRMASS` card, so the number
-    // this gate rejects on is the number the file will claim. A hand-rolled
-    // copy is how the gate stops working: one that added Pickering's
-    // refraction term to sin(h) instead of to h peaked at 2.02 over the whole
-    // sky, so the default `max_airmass` of 2.5 could never fire and the gate
-    // that exists to throw out horizon-hugging photometry passed all of it.
-    //
-    // `None` means only "below the horizon" (`calculate_airmass` refuses it),
-    // which `PhotometryQualityGates::evaluate` treats as a reject.
-    let airmass = altitude_deg.and_then(|alt| skotiq_imaging::calculate_airmass(alt).ok());
-
-    // FWHM estimate from the HFR baseline (HFR -> arcsec FWHM under
-    // Gaussian PSF: FWHM ≈ 2.0 × HFR for a well-sampled stellar
-    // profile). The pixel scale is honoured via the most recent
-    // plate-solve result.
-    let baseline_hfr = *context.run.grading.hfr_baseline.read().await;
+/// A frame's airmass, FWHM in arcseconds and SNR. The FWHM is 2 × the
+/// frame's HFR (a Gaussian profile) at the last plate solve's scale, else at
+/// the optics' scale (`optics_scale`); the
+/// airmass is the target's now, by the function that writes the frame's
+/// `AIRMASS` card. Each is `None` when it could not be measured (airmass:
+/// the target is below the horizon), which the gates reject.
+async fn frame_metrics(
+    context: &ExecutionContext,
+    frame: &CapturedFrame,
+    optics_scale: Option<f64>,
+) -> (Option<f64>, Option<f64>, Option<f64>) {
+    let airmass = context
+        .calculate_altitude()
+        .and_then(|alt| skotiq_imaging::calculate_airmass(alt).ok());
     let pixel_scale = {
         let solve = context.run.last_plate_solve.read().await;
-        solve.as_ref().map(|s| s.pixel_scale)
+        solve.as_ref().map(|s| s.pixel_scale).or(optics_scale)
     };
-    let fwhm_arcsec = match (baseline_hfr, pixel_scale) {
+    let fwhm_arcsec = match (frame.hfr, pixel_scale) {
         (Some(hfr), Some(scale)) if hfr > 0.0 && scale > 0.0 => Some(hfr * 2.0 * scale),
         _ => None,
     };
+    (airmass, fwhm_arcsec, frame.snr)
+}
 
-    // SNR: read whichever measurement is available — today the most recent
-    // star-detection-derived value via the grading pipeline. When it is
-    // absent the photometry quality gate rejects the frame; no value is
-    // invented.
-    // Standard SNR-from-HFR proxy: poor proxy in absolute terms but
-    // adequate for the relative quality gate comparison the photometry
-    // pipeline does. We surface this as a *measured-by-runtime* value;
-    // the Dart science pipeline can supersede it offline with the real
-    // catalogue-photometry SNR.
-    let snr = baseline_hfr.map(|hfr| (100.0 / hfr).clamp(0.0, 1_000.0));
-
-    (airmass, fwhm_arcsec, snr)
+/// Arcseconds per binned pixel from the camera's pixel size and the
+/// telescope's focal length; `None` when either is unknown.
+async fn optics_pixel_scale(context: &ExecutionContext, binning: crate::Binning) -> Option<f64> {
+    let focal_mm = context
+        .run
+        .identity
+        .telescope_focal_length_mm
+        .filter(|mm| *mm > 0.0)?;
+    let camera_id = context.run.rig.camera_id.as_deref()?;
+    let (pixel_um, _) = context
+        .run
+        .device_ops
+        .camera_get_pixel_size_um(camera_id)
+        .await
+        .ok()??;
+    let bin = match binning {
+        crate::Binning::One => 1.0,
+        crate::Binning::Two => 2.0,
+        crate::Binning::Three => 3.0,
+        crate::Binning::Four => 4.0,
+    };
+    (pixel_um > 0.0).then(|| 206.264_806 * pixel_um * bin / focal_mm)
 }
 
 fn now_unix_secs() -> f64 {
@@ -443,13 +447,14 @@ fn emit_photometry_frame(
     fwhm_arcsec: Option<f64>,
     snr: Option<f64>,
     verdict: &PhotometryFrameVerdict,
-    frame_start_unix: f64,
+    frame: &CapturedFrame,
 ) {
     let (accepted, reject_reason) = match verdict {
         PhotometryFrameVerdict::Pass => (true, None),
         PhotometryFrameVerdict::Reject { reason } => (false, Some(reason.clone())),
     };
-    let mjd_obs = unix_to_mjd(frame_start_unix + config.exposure_secs / 2.0);
+    let frame_start_unix = frame.started_at.timestamp_micros() as f64 / 1e6;
+    let mjd_obs = unix_to_mjd(frame_start_unix + frame.recorded_secs / 2.0);
     let detail = ProgressDetail::PhotometryFrame {
         target_designation: config.target_designation.clone(),
         reference_stars: config.reference_stars.clone(),
@@ -508,7 +513,7 @@ fn emit_photometry_summary(
     node_id: &str,
     context: &ExecutionContext,
     config: &SciencePhotometryConfig,
-    state: &PhotometryRuntimeState,
+    state: &PhotometryCheckpoint,
     last_reject_reason: Option<&str>,
 ) {
     let detail = ProgressDetail::PhotometrySummary {
@@ -527,15 +532,24 @@ fn emit_photometry_summary(
     context.send_progress(upd);
 }
 
-async fn load_or_init_state(node_id: &str, context: &ExecutionContext) -> PhotometryRuntimeState {
+async fn load_or_init_state(node_id: &str, context: &ExecutionContext) -> PhotometryCheckpoint {
     let states = context.science_photometry_states.read().await;
     states.get(node_id).cloned().unwrap_or_default()
 }
 
-async fn save_state(node_id: &str, context: &ExecutionContext, state: &PhotometryRuntimeState) {
+async fn save_state(node_id: &str, context: &ExecutionContext, state: &PhotometryCheckpoint) {
     let key: NodeId = node_id.to_string();
     let mut states = context.science_photometry_states.write().await;
     states.insert(key, state.clone());
+}
+
+/// The burst ended other than by a stop; nothing of it is left to continue.
+async fn burst_ended(node_id: &str, context: &ExecutionContext) {
+    context
+        .science_photometry_states
+        .write()
+        .await
+        .remove(node_id);
 }
 
 #[cfg(test)]
@@ -625,7 +639,7 @@ mod tests {
     /// Put a target at the celestial pole and the observer at latitude L, and
     /// its altitude is exactly L at every instant — no hour angle, no clock, no
     /// mock. That makes the whole gate drivable end to end: real
-    /// `ExecutionContext`, real `read_frame_metrics`, real gates.
+    /// `ExecutionContext`, real `frame_metrics`, real gates.
     fn context_pointed_at_altitude(altitude_deg: f64) -> ExecutionContext {
         let mut ctx = ExecutionContext::new_for_test("photometry-gate-test".to_string());
         ctx.target_ra = Some(3.0);
@@ -635,14 +649,19 @@ mod tests {
         ctx
     }
 
+    fn a_frame() -> CapturedFrame {
+        CapturedFrame {
+            started_at: chrono::Utc::now(),
+            recorded_secs: 60.0,
+            hfr: Some(1.5),
+            snr: Some(80.0),
+        }
+    }
+
     /// The `max_airmass` gate has to be able to fire.
     ///
-    /// 20° altitude is airmass 2.90, comfortably past the default 2.5 cut-off
-    /// (AAVSO's, ~24°), so a frame taken there is exactly what the gate exists
-    /// to throw out. It was passing. The airmass fed to the gate came from a
-    /// hand-rolled formula whose maximum over the ENTIRE sky was 2.02 — so no
-    /// altitude whatsoever could trip a 2.5 threshold, and the horizon frames
-    /// that most need rejecting scored best of all.
+    /// 20° altitude is airmass 2.90, past the default 2.5 cut-off (AAVSO's,
+    /// ~24°), so a frame taken there is what the gate exists to throw out.
     #[tokio::test]
     async fn max_airmass_gate_rejects_a_frame_taken_at_twenty_degrees() {
         let ctx = context_pointed_at_altitude(20.0);
@@ -655,7 +674,7 @@ mod tests {
             "the fixture's geometry is wrong, so the rest of this test proves nothing"
         );
 
-        let (airmass, _fwhm, _snr) = read_frame_metrics(&ctx).await;
+        let (airmass, _fwhm, _snr) = frame_metrics(&ctx, &a_frame(), None).await;
         let measured = airmass.expect("20° is above the horizon");
 
         let gates = PhotometryQualityGates::default();
@@ -690,7 +709,7 @@ mod tests {
     async fn gate_airmass_is_the_value_written_to_the_fits_header() {
         for altitude in [70.0_f64, 45.0, 30.0, 20.0, 8.0] {
             let ctx = context_pointed_at_altitude(altitude);
-            let (airmass, _, _) = read_frame_metrics(&ctx).await;
+            let (airmass, _, _) = frame_metrics(&ctx, &a_frame(), None).await;
             // Fed the altitude the context itself reports, not the nominal
             // `altitude` — `calculate_altitude` round-trips through asin(sin())
             // and lands an ULP away, and the claim under test is that one

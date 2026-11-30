@@ -668,6 +668,9 @@ pub enum ExecutorEvent {
     InstructionFailed {
         node_name: String,
         message: String,
+        /// The step was stopped on request, not broken: a run's Stop, or the
+        /// teardown of a run already failing.
+        cancelled: bool,
     },
     /// the executor has reached a `NodeType::PluginNode`
     /// and is waiting for the Dart side to run the plugin and reply with

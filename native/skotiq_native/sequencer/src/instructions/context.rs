@@ -34,6 +34,8 @@ pub enum Setback {
     SunUp,
     /// The target has no coordinates.
     TargetUnset,
+    /// The step was stopped on request before it finished.
+    Cancelled,
 }
 
 /// Result of an instruction execution
@@ -44,6 +46,8 @@ pub struct InstructionResult {
     pub data: Option<serde_json::Value>,
     /// HFR values from exposures (for trigger monitoring)
     pub hfr_values: Vec<f64>,
+    /// The frames an exposure burst saved, in order.
+    pub frames: Vec<crate::instructions::CapturedFrame>,
     /// Set by the instruction when it knows why it fell short; see
     /// [`Self::setback`].
     pub setback: Option<Setback>,
@@ -56,7 +60,17 @@ impl InstructionResult {
             message: None,
             data: None,
             hfr_values: Vec::new(),
+            frames: Vec::new(),
             setback: None,
+        }
+    }
+
+    /// A result that says only how the step ended; its failure has no
+    /// message for the run to report.
+    pub fn status_only(status: NodeStatus) -> Self {
+        Self {
+            status,
+            ..Self::success()
         }
     }
 
@@ -84,14 +98,20 @@ impl InstructionResult {
 
     /// This failure came from `error`. A device that is not connected makes
     /// it a disconnect whatever the instruction was doing: a device that
-    /// dropped is reconnected before anything else is judged.
+    /// dropped is reconnected before anything else is judged. An operation
+    /// stopped on request makes a failure with no other setback a
+    /// cancellation.
     pub fn caused_by(self, error: &crate::device_ops::DeviceError) -> Self {
-        match error {
-            crate::device_ops::DeviceError::NotConnected { .. } => Self {
-                setback: Some(Setback::Disconnected),
-                ..self
-            },
-            _ => self,
+        let setback = match error {
+            crate::device_ops::DeviceError::NotConnected { .. } => Setback::Disconnected,
+            crate::device_ops::DeviceError::Cancelled(_) if self.setback.is_none() => {
+                Setback::Cancelled
+            }
+            _ => return self,
+        };
+        Self {
+            setback: Some(setback),
+            ..self
         }
     }
 
@@ -120,6 +140,11 @@ impl InstructionResult {
         self.setback
     }
 
+    /// The step failed because a device it needs is not connected.
+    pub fn lost_a_device(&self) -> bool {
+        self.setback() == Some(Setback::Disconnected)
+    }
+
     /// The node's status for this result under the run's policy, telling the
     /// operator what happened. Quality problems never stop the run (owner
     /// decision 2026-10-06): an off-target slew and a centering that did not
@@ -128,6 +153,18 @@ impl InstructionResult {
     /// on. Each reports Skipped, which its container steps past; Failure
     /// would end the target and, through it, the night.
     pub async fn settle(self, node_name: &str, ctx: &InstructionContext) -> NodeStatus {
+        self.settle_reporting(node_name, ctx, true).await
+    }
+
+    /// [`Self::settle`], publishing a failure to the run only on
+    /// `report_failure`: a step run again after its device was recovered has
+    /// already reported the failure once.
+    pub(crate) async fn settle_reporting(
+        self,
+        node_name: &str,
+        ctx: &InstructionContext,
+        report_failure: bool,
+    ) -> NodeStatus {
         match self.setback() {
             Some(Setback::OffTarget) if !ctx.stops_on_quality_problems().await => {
                 let problem = format!(
@@ -163,14 +200,14 @@ impl InstructionResult {
                 notify_autofocus_failed_continuing(ctx, node_name, &self, focuser_before).await;
                 NodeStatus::Skipped
             }
-            _ => self.log_and_get_status_with_context(node_name, ctx),
+            _ => self.log_and_get_status_with_context(node_name, ctx, report_failure),
         }
     }
 
     /// Get the status, logging any failure or cancellation message.
     /// This ensures error messages are not silently discarded.
     pub fn log_and_get_status(self, node_name: &str) -> NodeStatus {
-        self.log_and_get_status_with_recovery(node_name, None, None)
+        self.log_and_get_status_with_recovery(node_name, None)
     }
 
     /// Get the status, logging failures and promoting disconnected-device
@@ -180,61 +217,35 @@ impl InstructionResult {
         self,
         node_name: &str,
         ctx: &InstructionContext,
+        report_failure: bool,
     ) -> NodeStatus {
-        // Publish the reason BEFORE the recovery handler consumes `self`. It is
-        // the only copy: the node tree hands the executor a bare `NodeStatus`, so
-        // without this the run's terminal event, toast and persisted
-        // `errorMessages` all fall back to the hardcoded "Sequence failed".
-        //
-        // Exactly ONCE per failed node, though, and on the FIRST attempt. The node
-        // runtime re-executes an instruction whose failure was promoted to
-        // device-disconnect recovery (see
-        // `execute_instruction_with_disconnect_retry`), so publishing per
-        // execution fills the session report with one identical error line and one
-        // Critical toast per try and the error count can never match the number of
-        // failed nodes. Reporting on the first attempt rather than the last means
-        // no path (recovery driver absent, recovery cancelled, retries exhausted)
-        // can swallow the reason.
-        if matches!(self.status, NodeStatus::Failure)
-            && !crate::node::runtime::is_disconnect_retry_attempt()
-        {
+        // The run's record of why the step failed: the node tree hands the
+        // executor a bare `NodeStatus`, so without it the run's terminal
+        // event, toast and persisted `errorMessages` read "Sequence failed".
+        if report_failure && matches!(self.status, NodeStatus::Failure) {
             if let (Some(message), Some(event_tx)) =
                 (self.message.as_deref(), ctx.run.event_tx.as_ref())
             {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
                     node_name: node_name.to_string(),
                     message: message.to_string(),
+                    cancelled: self.setback() == Some(Setback::Cancelled),
                 });
             }
         }
-        self.log_and_get_status_with_recovery(
-            node_name,
-            ctx.run.recovery_request_tx.as_ref(),
-            Some(&ctx.run.device_disconnect_recovery_pending),
-        )
+        self.log_and_get_status_with_recovery(node_name, ctx.run.recovery_request_tx.as_ref())
     }
 
     pub(crate) fn log_and_get_status_with_recovery(
         self,
         node_name: &str,
         recovery_request_tx: Option<&mpsc::Sender<crate::recovery::RecoveryCause>>,
-        device_disconnect_recovery_pending: Option<&Arc<AtomicBool>>,
     ) -> NodeStatus {
         match self.status {
             NodeStatus::Failure => {
                 if let Some(msg) = &self.message {
                     tracing::error!("{} failed: {}", node_name, msg);
-                    if self.setback() == Some(Setback::Disconnected) {
-                        // Mark the failure as a promoted device-disconnect BEFORE
-                        // returning, so the node-runtime retry wrapper knows to
-                        // wait for recovery + retry this instruction rather than
-                        // letting the Failure end the sequence. Set the flag even
-                        // when the recovery channel is absent so a future runtime
-                        // can still observe the cause; the actual recovery only
-                        // runs when the channel forwards the request.
-                        if let Some(flag) = device_disconnect_recovery_pending {
-                            flag.store(true, Ordering::Relaxed);
-                        }
+                    if self.lost_a_device() {
                         request_device_disconnected_recovery(node_name, msg, recovery_request_tx);
                     }
                 } else {
@@ -398,10 +409,6 @@ pub struct RunShared {
     pub event_tx: Option<tokio::sync::broadcast::Sender<crate::executor::ExecutorEvent>>,
     /// Where an instruction asks the run to recover from a failure.
     pub recovery_request_tx: Option<mpsc::Sender<crate::recovery::RecoveryCause>>,
-    /// Set when a failure was promoted to a device-disconnect recovery; the
-    /// node runtime then waits for the recovery and runs the instruction
-    /// again instead of failing the run.
-    pub device_disconnect_recovery_pending: Arc<AtomicBool>,
     /// The run's decision log. `None` records nothing.
     pub decision_tx: Option<crate::decision::DecisionSender>,
     /// `sequence_runs.id` of the run, stamped on every decision.
@@ -540,7 +547,6 @@ impl RunShared {
             trigger_state: None,
             event_tx: None,
             recovery_request_tx: None,
-            device_disconnect_recovery_pending: Arc::default(),
             decision_tx: None,
             active_sequence_run_id: Arc::default(),
             identity: FrameIdentity::default(),

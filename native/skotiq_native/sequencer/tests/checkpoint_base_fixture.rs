@@ -143,6 +143,7 @@ fn a_base_checkpoint_loads_with_its_run_position() {
     assert_eq!(loaded.completed_integration_secs, 7560.0);
     assert_eq!(loaded.loop_iterations.get("loop-1"), Some(&3));
     assert_eq!(loaded.ended, None);
+    assert!(loaded.science_photometry_states.is_empty());
 }
 
 /// Restore the snapshot into a fresh trigger state, snapshot that state

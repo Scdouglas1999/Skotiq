@@ -118,7 +118,7 @@ pub(crate) fn measure_light_frame(
     detected: Option<&[skotiq_imaging::DetectedStar]>,
 ) -> skotiq_sequencer::LightFrameMeasurement {
     let config = skotiq_imaging::StarDetectionConfig::default();
-    let ((star_count, shape), trail) = rayon::join(
+    let ((star_count, shape, snr), trail) = rayon::join(
         || {
             let fresh;
             let stars = match detected {
@@ -128,7 +128,11 @@ pub(crate) fn measure_light_frame(
                     &fresh
                 }
             };
-            (stars.len() as u32, frame_shape(image, stars))
+            (
+                stars.len() as u32,
+                frame_shape(image, stars),
+                skotiq_imaging::frame_snr(stars),
+            )
         },
         || skotiq_imaging::measure_frame_trail(image),
     );
@@ -140,5 +144,6 @@ pub(crate) fn measure_light_frame(
             elongation: Some((shape.elongation_angle_deg, shape.elongation_consistency)),
         }),
         trail,
+        snr,
     }
 }

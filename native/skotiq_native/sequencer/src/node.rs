@@ -8,9 +8,9 @@
 //! node/
 //!   context.rs                  ExecutionContext (Clone-able)
 //!   progress.rs                 ProgressUpdate + ProgressDetail (structured)
-//!   registry.rs                 InstructionNode trait + the NodeType match
+//!   registry.rs                 the NodeType match that runs each leaf
 //!   runtime.rs                  RuntimeNode + Node trait + dispatch
-//!   instructions/               one file per instruction (29 leaf nodes)
+//!   instructions/               leaf code that is more than one procedure, and each leaf's saved config
 //!   logic/                      target_header, loop, parallel, conditional,
 //!                               recovery, sequential
 //! ```
@@ -34,8 +34,6 @@ pub(crate) mod runtime;
 pub use context::{CloudMotionSnapshot, ExecutionContext};
 pub use progress::{ProgressDetail, ProgressUpdate};
 pub use runtime::{enabled_nodes, Node, RuntimeNode};
-
-pub use registry::{instruction_for, InstructionNode};
 
 // Re-export the sequential helper so external callers (tests, the executor's
 // resume path) can poke at execute_children_sequential without having to

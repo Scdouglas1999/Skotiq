@@ -159,6 +159,8 @@ pub struct LightFrameMeasurement {
     /// Trailing measured from the image itself, which sees streaks the star
     /// detector discards.
     pub trail: Option<skotiq_imaging::FrameTrail>,
+    /// The frame's signal-to-noise ([`skotiq_imaging::frame_snr`]).
+    pub snr: Option<f64>,
 }
 
 #[cfg(test)]

@@ -34,17 +34,13 @@ struct FailureLink {
     authority: Authority,
 }
 
-/// Is this message a run that was cancelled, rather than a run that broke?
+/// Does this message say an operation was cancelled, rather than broken?
 ///
-/// Matched on the message because that is the only thing every producer of a
-/// cancelled operation has in common: the token is checked in a dozen wait
-/// loops (`InstructionContext::check_cancelled`, the filter-wheel and
-/// cover-calibrator settle loops, the wait instructions) and each formats its
-/// own sentence around the same vocabulary. A `NodeStatus::Cancelled` would be
-/// a cleaner signal, but the cancellations that matter here do not use it:
-/// they surface as a `Failure` whose message says the operation was cancelled,
-/// which is exactly how "Change Filter failed: Operation cancelled" became a
-/// run's official reason.
+/// A step that failed because its device operation was stopped says so in its
+/// `InstructionFailed` (`cancelled`, from [`crate::instructions::Setback::Cancelled`]).
+/// The words are for the complaints that carry only text: `Error` events and
+/// steps whose failure was not built from the device's error (the focuser
+/// wait, script and trigger paths).
 ///
 /// Deliberately narrow. It matches the cancellation vocabulary and the
 /// executor's own abort notices, and nothing else — a message that merely
@@ -87,12 +83,19 @@ struct FailureChain {
 impl FailureChain {
     fn absorb(&mut self, event: &ExecutorEvent) {
         match event {
-            ExecutorEvent::InstructionFailed { node_name, message } => {
-                self.links
-                    .push(classify(format!("{}: {}", node_name, message), message));
+            ExecutorEvent::InstructionFailed {
+                node_name,
+                message,
+                cancelled,
+            } => {
+                self.links.push(classify(
+                    format!("{}: {}", node_name, message),
+                    message,
+                    *cancelled,
+                ));
             }
             ExecutorEvent::Error { message } => {
-                self.links.push(classify(message.clone(), message));
+                self.links.push(classify(message.clone(), message, false));
             }
             // A node of the sequence finishing successfully means the run
             // carried on: whatever failed before it was retried, recovered or
@@ -216,15 +219,16 @@ impl FailureCollector {
     }
 }
 
-/// Build a link, ranking it on the message the producer actually wrote.
+/// Build a link: a cancellation when the producer said it was stopped
+/// (`stopped`) or its own text says so.
 ///
 /// `message` is the producer's own text and `rendered` is how the operator will
 /// read it; for an `InstructionFailed` those differ by the `"<node>: "` prefix,
 /// which must not be what a match hinges on.
-fn classify(rendered: String, message: &str) -> FailureLink {
+fn classify(rendered: String, message: &str, stopped: bool) -> FailureLink {
     FailureLink {
         message: rendered,
-        authority: if is_cancellation_artefact(message) {
+        authority: if stopped || is_cancellation_artefact(message) {
             Authority::CancellationArtefact
         } else {
             Authority::Fault
@@ -250,6 +254,33 @@ mod tests {
         chain.report(structural)
     }
 
+    /// A step whose device operation was stopped is a cancellation whatever
+    /// words the stop was given.
+    #[tokio::test]
+    async fn a_step_stopped_on_request_is_not_the_reason_whatever_its_words() {
+        let (event_tx, mut events) = broadcast::channel(8);
+        let mut context = crate::node::context::ExecutionContext::new_for_test("root".into());
+        context.run.event_tx = Some(event_tx);
+        let ctx = context.to_instruction_context("filter").await;
+        let stopped =
+            crate::device_ops::DeviceError::Cancelled("Abort requested during settle".to_string());
+        crate::instructions::InstructionResult::failure(format!("Filter change failed: {stopped}"))
+            .caused_by(&stopped)
+            .settle("Change Filter", &ctx)
+            .await;
+
+        let mut reported = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            reported.push(event);
+        }
+        let report = drain(reported, None);
+        assert_eq!(
+            report.cascade,
+            vec!["Change Filter: Filter change failed: Abort requested during settle".to_string()]
+        );
+        assert_eq!(report.cause, None);
+    }
+
     #[test]
     fn the_cancelled_teardown_step_is_not_the_reason() {
         let report = drain(
@@ -260,6 +291,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
                     message: "Operation cancelled".to_string(),
+                    cancelled: false,
                 },
             ],
             None,
@@ -297,6 +329,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Slew".to_string(),
                     message: "Slew refused: target below horizon".to_string(),
+                    cancelled: false,
                 },
             ],
             None,
@@ -316,10 +349,12 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Slew".to_string(),
                     message: "mount reported a limit".to_string(),
+                    cancelled: false,
                 },
                 ExecutorEvent::InstructionFailed {
                     node_name: "Center".to_string(),
                     message: "no solve".to_string(),
+                    cancelled: false,
                 },
             ],
             None,
@@ -365,6 +400,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Change Filter".to_string(),
                     message: "Operation cancelled".to_string(),
+                    cancelled: false,
                 },
             ],
             None,
@@ -416,6 +452,7 @@ mod tests {
         tx.send(ExecutorEvent::InstructionFailed {
             node_name: "Change Filter".to_string(),
             message: "Operation cancelled".to_string(),
+            cancelled: false,
         })
         .expect("receiver is alive");
 
@@ -431,6 +468,7 @@ mod tests {
                 ExecutorEvent::InstructionFailed {
                     node_name: "Take Exposure".to_string(),
                     message: "camera disconnected".to_string(),
+                    cancelled: false,
                 },
                 ExecutorEvent::NodeCompleted {
                     id: "expose".to_string(),

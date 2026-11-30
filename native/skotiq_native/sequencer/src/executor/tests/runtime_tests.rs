@@ -2764,9 +2764,9 @@ async fn a_failed_exposure_trigger_autofocus_is_a_notice_not_a_failed_run() {
     while let Ok(event) = events.try_recv() {
         match event {
             ExecutorEvent::Error { message } => errors.push(message),
-            ExecutorEvent::InstructionFailed { node_name, message } => {
-                errors.push(format!("{node_name}: {message}"))
-            }
+            ExecutorEvent::InstructionFailed {
+                node_name, message, ..
+            } => errors.push(format!("{node_name}: {message}")),
             ExecutorEvent::Warning { message } | ExecutorEvent::NoticedWarning { message, .. } => {
                 warnings.push(message)
             }

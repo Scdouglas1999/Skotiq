@@ -124,7 +124,10 @@ impl SequenceExecutor {
                 .as_ref()
                 .map(|checkpoint| checkpoint.budget_states.clone()),
             smart_exposure: checkpoint_to_restore
-                .map(|checkpoint| checkpoint.smart_exposure_states),
+                .as_ref()
+                .map(|checkpoint| checkpoint.smart_exposure_states.clone()),
+            science_photometry: checkpoint_to_restore
+                .map(|checkpoint| checkpoint.science_photometry_states),
         };
         self.shared.sky.begin_run().await;
         // A Try now or Abort left from an earlier run must not fire this
@@ -195,6 +198,7 @@ impl SequenceExecutor {
 
         let budget_registry = crate::scheduling::integration_budget::BudgetRegistry::new();
         let smart_exposure_states = Arc::new(RwLock::new(HashMap::new()));
+        let science_photometry_states = Arc::new(RwLock::new(HashMap::new()));
         // A resumed run's loops and bursts start from where its checkpoint
         // recorded them.
         let mut loop_passes_finished = HashMap::new();
@@ -214,6 +218,7 @@ impl SequenceExecutor {
                     trigger_manager: self.shared.trigger_manager.clone(),
                     budget_registry: budget_registry.clone(),
                     smart_exposure_states: smart_exposure_states.clone(),
+                    science_photometry_states: science_photometry_states.clone(),
                     resume: resume.clone(),
                 },
             ))),
@@ -267,6 +272,7 @@ impl SequenceExecutor {
             outside_failures: OutsideFailures::default(),
             budget_registry,
             smart_exposure_states,
+            science_photometry_states,
             resume,
         }
     }

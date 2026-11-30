@@ -26,6 +26,7 @@ pub(crate) struct CheckpointSources {
     pub trigger_manager: Arc<RwLock<TriggerManager>>,
     pub budget_registry: BudgetRegistry,
     pub smart_exposure_states: Arc<RwLock<HashMap<NodeId, SmartExposureCheckpoint>>>,
+    pub science_photometry_states: Arc<RwLock<HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     pub resume: ResumeRecord,
 }
 
@@ -93,6 +94,8 @@ impl CheckpointWriter {
         checkpoint.loop_integration_secs = resume.frames.loop_integration;
         checkpoint.budget_states = sources.budget_registry.snapshot().await;
         checkpoint.smart_exposure_states = sources.smart_exposure_states.read().await.clone();
+        checkpoint.science_photometry_states =
+            sources.science_photometry_states.read().await.clone();
         checkpoint
     }
 

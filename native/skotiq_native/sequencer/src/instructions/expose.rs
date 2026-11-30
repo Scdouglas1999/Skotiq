@@ -89,6 +89,17 @@ pub struct SavedFrame {
     pub last_of_burst: bool,
 }
 
+/// A frame a burst saved, as its result reports it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CapturedFrame {
+    /// When the camera started the exposure.
+    pub started_at: chrono::DateTime<chrono::Utc>,
+    /// The seconds the frame is recorded as ([`super::recorded_exposure_secs`]).
+    pub recorded_secs: f64,
+    pub hfr: Option<f64>,
+    pub snr: Option<f64>,
+}
+
 /// What a burst does after each frame it saved, before the next one starts:
 /// a run's exposure triggers. `Some` ends the burst there with that result.
 #[async_trait::async_trait]
@@ -160,103 +171,9 @@ async fn take_burst(
         Err(e) => return e,
     };
 
-    // Native daylight gate. Only a light requires darkness; a snapshot is
-    // wanted now, and calibration frames stay exempt even below a
-    // TargetHeader and with an unparked mount.
-    //
-    // The gate keys off the FRAME TYPE, never off the presence of a
-    // TargetHeader or of `ctx.target_ra`/`target_dec` — keying off those
-    // refuses a target-nested node while letting a bare "Take Exposures"
-    // write LIGHT frames in full daylight. Whether the rig is pointed at the
-    // sky is answered by the mount park state below, which is the real
-    // discriminator.
-    if config.frame_type.is_science() {
-        let on_sky = match &ctx.run.rig.mount_id {
-            // No mount configured: there is no rig to point at the sky, so this
-            // cannot be an on-sky light capture — abstain.
-            None => false,
-            Some(mount_id) => match ctx.run.device_ops.mount_is_parked(mount_id).await {
-                // Parked rig => calibration/darks, never on-sky lights.
-                Ok(true) => false,
-                Ok(false) => true,
-                // Park status unknown (old driver): treat as on-sky so the gate
-                // fails CLOSED on a genuine science-target light capture.
-                Err(e) => {
-                    tracing::debug!(
-                        "Daylight gate could not read mount park status ({e}); treating as on-sky (fail-closed)"
-                    );
-                    true
-                }
-            },
-        };
-        // In evening twilight the frame waits for dark rather than failing;
-        // see `wait_for_darkness`.
-        if on_sky {
-            if let Some(result) = wait_for_darkness(ctx, "light-frame exposure", None).await {
-                return result;
-            }
-        }
-    }
-
-    if let Err(error) = validate_exposure_filter_request(
-        config.filter.as_deref(),
-        config.filter_index,
-        ctx.run.rig.filterwheel_id.as_deref(),
-    ) {
-        return InstructionResult::failure(error);
-    }
-
-    // The filter the frames are taken through: the node's own, else the one
-    // the wheel is already on (Smart Exposure changes it before each batch).
-    // "(no filter set)" only when there is neither, rather than a made-up name
-    // that would read as a real filter.
-    tracing::info!(
-        "Starting {} {} x {:.1}s exposures",
-        config.count,
-        match config.filter.as_deref().or(ctx.current_filter.as_deref()) {
-            Some(name) if !name.is_empty() => name.to_string(),
-            _ => "(no filter set)".to_string(),
-        },
-        config.duration_secs
-    );
-
-    // Claim the imaging train (camera + filter wheel) for the wheel move and
-    // the filter-identity read that follows it, so a trigger-fired action
-    // cannot be part-way through its own filter move while this one runs.
-    //
-    // Unarbitrated, the two fought and both lost: a trigger
-    // autofocus commanded the wheel to "L" while this burst was cycling
-    // Ha/SII/OIII, and autofocus then timed out after 120 s watching a healthy,
-    // idle wheel sit at "SII". Ordering matters too — this claim is taken
-    // BEFORE the wheel is commanded, not after, because a claim that starts at
-    // the exposure has already let the wheel move.
-    let filter_claim = match ImagingTrainClaimGuard::acquire(
-        ctx,
-        "the capture loop's filter change",
-        BURST_FILTER_CHANGE_EXPECTED_SECS,
-    )
-    .await
-    {
-        Ok(claim) => claim,
-        Err(cancelled) => return cancelled,
-    };
-    // Settle the filter identity ONCE for the whole burst, under the same claim
-    // that commanded the wheel, so `observed_wheel_filter` cannot read a slot
-    // some other action moved to in between. Every recording surface below
-    // reads this pair, so the filename, the FITS FILTER card and the
-    // `captured_images` row cannot disagree about the same frame. Resolving
-    // here rather than in the TakeExposure node covers the capture paths that
-    // do not go through a node at all — the Flat Wizard's final flat burst most
-    // of all, where a missing FILTER card makes the flats unmatchable to the
-    // lights they were shot for.
-    let frame_filter = match apply_burst_filter(config, ctx).await {
-        Ok(()) => Ok(resolve_frame_filter(config, ctx).await),
-        Err(failure) => Err(failure),
-    };
-    filter_claim.release(ctx).await;
-    let (frame_filter_name, frame_filter_index) = match frame_filter {
-        Ok(pair) => pair,
-        Err(failure) => return failure,
+    let (frame_filter_name, frame_filter_index) = match prepare_burst(config, ctx).await {
+        Ok(filter) => filter,
+        Err(end) => return end,
     };
 
     let (bin_x, bin_y) = match config.binning {
@@ -270,11 +187,10 @@ async fn take_burst(
     // Say once per burst that its dithers are skipped.
     let mut dither_skip_noted = false;
     let mut hfr_values = Vec::new();
+    let mut frames = Vec::new();
 
     // All these are Arc<_> handles shared with ExecutionContext so the
     // dashboard sees consistent totals across instruction boundaries.
-    let frame_baseline_handle = ctx.run.grading.hfr_baseline.clone();
-    let frame_baseline_samples_handle = ctx.run.grading.hfr_baseline_samples.clone();
     let star_count_baselines_handle = ctx.run.grading.star_count_baselines.clone();
     let consecutive_rejects_handle = ctx.run.grading.consecutive_rejects.clone();
     let frames_accepted_handle = ctx.run.grading.frames_accepted.clone();
@@ -300,227 +216,19 @@ async fn take_burst(
             return result;
         }
 
-        // A transient camera fault (a failed download, a timeout, "not
-        // ready") retries THIS frame under the run's camera retry budget
-        // rather than ending the run. The whole frame start is repeated --
-        // pause, meridian gate, imaging-train claim -- because the claim is
-        // released while the retry waits, so a trigger-fired action may run in
-        // between. Nothing is written for a failed attempt: the FITS save and
-        // the frame's registration below happen once, for the attempt that
-        // returned an image, so frames on disk still equal frames recorded.
-        let capture_policy = CaptureSite::ExposureFrame.policy();
-        let stop = || cancel_of(&ctx.cancellation_token);
-        let retry_scope = RetryScope {
-            run: &ctx.run,
-            stop: &stop,
-        };
-        let mut camera_retries = CameraRetries::new(&camera_id);
-        let mut waiting_for_tracking_since: Option<tokio::time::Instant> = None;
-        let (mut image_data, exposure_started_at) = loop {
-            if let Some(result) = ctx.check_cancelled() {
-                return result;
-            }
-
-            // Operator Pause, honoured BETWEEN frames. The node tree checks
-            // `is_paused` at instruction boundaries, but a burst is N frames
-            // inside ONE instruction. An operator pauses to walk in front of the
-            // telescope, so no NEW exposure may start while paused.
-            //
-            // The frame already integrating is allowed to finish: aborting it
-            // throws away data the operator did not ask to lose, and the shutter
-            // is already open by the time the request lands. The guarantee is
-            // therefore "no new exposure starts", not "the shutter shuts now".
-            if !control
-                .pause
-                .wait_while_paused(&ctx.cancellation_token)
-                .await
-            {
-                return InstructionResult::cancelled("Exposure cancelled while paused");
-            }
-
-            // A mount fault held the run: the mount is not where the run left
-            // it, so center on the target before the next light frame.
-            if is_light_frame {
-                match recenter_after_mount_fault(ctx, control).await {
-                    MountFaultRecenter::NotNeeded | MountFaultRecenter::Done => {}
-                    MountFaultRecenter::HeldAgain => continue,
-                    MountFaultRecenter::Stop(result) => return result,
-                }
-            }
-
-            // Pre-frame meridian gate (N.I.N.A.-style): when the flip trigger
-            // would fire while this frame is still exposing, hold here until the
-            // trigger-driven flip completes instead of starting a frame the slew
-            // would ruin. Only frames of the sky on a tracked target are gated:
-            // a dark/bias/flat is taken with the shutter closed or on a flat
-            // panel, so where the mount points cannot ruin it, and gating one
-            // held a 3 s dark for the gate's full 30-minute bound.
-            let gate_for_meridian = config.frame_type.is_sky_frame()
-                && ctx.target_ra.is_some()
-                && ctx.run.rig.mount_id.is_some();
-            if gate_for_meridian {
-                if let Some(result) =
-                    wait_for_meridian_flip_window(ctx, config.duration_secs, control).await
-                {
-                    return result;
-                }
-            }
-
-            tracing::info!(
-                "Capturing frame {}/{} ({:.1}s)",
-                frame,
-                config.count,
-                config.duration_secs
-            );
-
-            // Take the imaging train before exposing, waiting if a trigger-fired
-            // action currently holds it.
-            //
-            // This is the mirror of the hold on the trigger side, and both halves
-            // are needed. With only the trigger waiting for the capture loop, the
-            // loop simply started the next frame *during* the autofocus and the
-            // same "No exposure is available to download" failure came back 20 s
-            // later — the race had swapped ends, not closed. One claim, taken by
-            // whoever gets there first, is what actually serialises them.
-            //
-            // The wait for the train can outlast the pause check above: the action
-            // that held it may have paused the run before handing it back (an
-            // autofocus that left the guider dead does). So the pause is checked
-            // again with the train in hand, and a paused run gives it back and
-            // waits instead of starting the frame.
-            let frame_claim = loop {
-                let claim = match ImagingTrainClaimGuard::acquire(
-                    ctx,
-                    "the next exposure",
-                    config.duration_secs,
-                )
-                .await
-                {
-                    Ok(claim) => claim,
-                    Err(cancelled) => return cancelled,
-                };
-                if !control.pause.is_paused() {
-                    break claim;
-                }
-                claim.release(ctx).await;
-                if !control
-                    .pause
-                    .wait_while_paused(&ctx.cancellation_token)
-                    .await
-                {
-                    return InstructionResult::cancelled("Exposure cancelled while paused");
-                }
-            };
-
-            // With the train held nothing else moves the focuser, and the
-            // frame starts on focus corrected for the temperature now.
-            if is_light_frame {
-                crate::temperature_compensation::compensate_before_frame(ctx).await;
-            }
-
-            // Resume only after the hold and imaging-train gates. Otherwise a
-            // pending restart can turn guiding back on during a tracking-limit hold.
-            if config.frame_type.is_sky_frame() {
-                match prepare_guiding_for_frame(ctx, &mut waiting_for_tracking_since).await {
-                    GuidingForFrame::Ready => {}
-                    GuidingForFrame::Stop(result) => {
-                        frame_claim.release(ctx).await;
-                        return result;
-                    }
-                    // Restarting guiding took time, so the meridian gate's
-                    // estimate is stale: run the gates again.
-                    GuidingForFrame::Resumed => {
-                        frame_claim.release(ctx).await;
-                        continue;
-                    }
-                    GuidingForFrame::WaitForTracking => {
-                        frame_claim.release(ctx).await;
-                        tokio::select! {
-                            _ = sleep(Duration::from_secs(2)) => {}
-                            _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                                return InstructionResult::cancelled("Exposure cancelled");
-                            }
-                        }
-                        continue;
-                    }
-                }
-            }
-
-            // The instant the shutter opens. FITS DATE-OBS means START of
-            // observation, so it is captured here, immediately before the exposure
-            // call — stamping it at header-build time (after readout) makes every
-            // frame late by its own exposure time.
-            let exposure_started_at = chrono::Utc::now();
-
-            // Thread the frame type so shuttered cameras (Moravian, FLI, some
-            // CCDs) keep the shutter CLOSED for dark/bias frames.
-            let exposure_result = expose_frame(
-                &ctx.run.device_ops,
-                crate::device_ops::ExposureRequest::new(&camera_id, config.duration_secs)
-                    .gain(config.gain)
-                    .offset(config.offset)
-                    .binning(bin_x, bin_y)
-                    .frame_type(config.frame_type)
-                    .readout_mode(config.readout_mode.as_deref()),
-                capture_policy,
-                &stop,
-            )
-            .await;
-            // The frame is off the camera (or failed): release the claim on both
-            // paths. A failure that returned without releasing would leave the hold
-            // to lapse on its expiry, which is safe but delays the next
-            // trigger-fired action for no reason.
-            frame_claim.release(ctx).await;
-
-            match exposure_result {
-                Ok(data) => {
-                    tracing::info!(
-                        "[SEQ] Exposure completed: {}x{} image ({} pixels)",
-                        data.width,
-                        data.height,
-                        data.data.len()
-                    );
-                    break (data, exposure_started_at);
-                }
-                Err(Unexposed::Stopped { abort, .. }) => {
-                    if let Err(error) = abort {
-                        tracing::error!(
-                            "Camera abort failed during exposure cancellation: {}",
-                            error
-                        );
-                    }
-                    return InstructionResult::cancelled("Exposure cancelled");
-                }
-                Err(Unexposed::Failed(error)) => match camera_retries
-                    .after_failure(
-                        retry_scope,
-                        error,
-                        &format!("on frame {}/{}", frame, config.count),
-                    )
-                    .await
-                {
-                    RetryOutcome::Retry => {
-                        if capture_policy.hold_set_point_after_reopen
-                            && camera_retries.take_reopened()
-                        {
-                            if let Some(result) = hold_frame_for_set_point(
-                                config, ctx, &camera_id, control, frame, true,
-                            )
-                            .await
-                            {
-                                return result;
-                            }
-                        }
-                    }
-                    RetryOutcome::Cancelled => {
-                        return InstructionResult::cancelled("Exposure cancelled")
-                    }
-                    RetryOutcome::GiveUp(failure) => {
-                        return InstructionResult::failure(format!("Exposure failed: {failure}"))
-                            .caused_by(&failure.error)
-                    }
-                },
-            }
+        let (mut image_data, exposure_started_at) = match capture_frame(
+            ctx,
+            config,
+            control,
+            &camera_id,
+            frame,
+            (bin_x, bin_y),
+            is_light_frame,
+        )
+        .await
+        {
+            Ok(captured) => captured,
+            Err(end) => return end,
         };
 
         // A light frame that was exposing when the mount stopped tracking is
@@ -541,45 +249,8 @@ async fn take_burst(
             }
         }
 
-        // per-frame defect-map application.
-        //
-        // The capture path applies the pre-loaded defect map (pushed in
-        // via `SequenceExecutor::update_defect_map`) before HFR / grading
-        // / FITS save. We deliberately run BEFORE star detection so the
-        // grader doesn't reject frames over hot-pixel-induced false
-        // stars; HFR / detection costs are unaffected because the map
-        // is sparse (~10k of 26M pixels for typical CMOS sensors) and
-        // the correction is O(defects · kernel_area).
-        //
-        // Mismatches (camera id changed, sensor size changed) are
-        // surfaced as warn-level logs and the correction is skipped —
-        // applying a map built for a different sensor would silently
-        // poison the data, but failing the burst would over-react to
-        // an operator hot-swapping cameras. The user sees the warn
-        // and the frame's FITS HISTORY card records that no correction
-        // ran.
-        //
-        // When `save_original = true` we snapshot the pre-correction
-        // pixels here so the Raw/ archive step can save them alongside
-        // the corrected frame later. A pre-clone is a ~50 MB heap
-        // copy per 26 MP frame, so we only do it when the user
-        // explicitly opted in — opt-out users pay zero.
-        let mut original_pixels_snapshot: Option<Vec<u16>> = None;
-        let should_snapshot_original = {
-            let guard = ctx.run.defect_map_apply.read().await;
-            guard.as_ref().map(|s| s.save_original).unwrap_or(false)
-        };
-        if should_snapshot_original {
-            original_pixels_snapshot = Some(image_data.data.clone());
-        }
-        let defect_map_outcome =
-            apply_defect_map_if_configured(ctx, &camera_id, &mut image_data, frame).await;
-        // Drop the snapshot if no correction actually happened — saving a
-        // verbatim copy of an uncorrected frame would just duplicate the
-        // canonical save and waste disk space.
-        if !matches!(defect_map_outcome, DefectMapOutcome::Applied { .. }) {
-            original_pixels_snapshot = None;
-        }
+        let (defect_map_outcome, original_pixels_snapshot) =
+            correct_defects(ctx, &camera_id, &mut image_data, frame).await;
 
         // Per-frame HFR feeds the HfrDegraded / FocusDrift triggers; computing
         // it here (rather than only on autofocus) gives the triggers real-time
@@ -587,40 +258,10 @@ async fn take_burst(
         // the grader's star_count_min floor, the shape its eccentricity gate
         // (`None` is "unknown, don't reject") and the star-shape watch.
         // Calibration frames have no stars; the detector is skipped for them.
-        let measurement = if !is_light_frame {
-            crate::device_ops::LightFrameMeasurement::default()
-        } else {
-            match ctx.run.device_ops.measure_light_frame(&image_data).await {
-                Ok(measurement) => {
-                    match measurement.hfr {
-                        Some(hfr) => {
-                            tracing::info!(
-                                "Frame {}/{} HFR: {:.2} pixels",
-                                frame,
-                                config.count,
-                                hfr
-                            );
-                            hfr_values.push(hfr);
-                        }
-                        None => tracing::warn!(
-                            "Frame {}/{} - no stars detected for HFR calculation",
-                            frame,
-                            config.count
-                        ),
-                    }
-                    measurement
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        "Frame {}/{} - star measurement failed: {}",
-                        frame,
-                        config.count,
-                        e
-                    );
-                    crate::device_ops::LightFrameMeasurement::default()
-                }
-            }
-        };
+        let measurement = measure_frame(ctx, config, frame, is_light_frame, &image_data).await;
+        if let Some(hfr) = measurement.hfr {
+            hfr_values.push(hfr);
+        }
         let measured_hfr = measurement.hfr;
         let measured_star_count = measurement.star_count;
         let measured_shape = measurement.star_shape;
@@ -676,62 +317,16 @@ async fn take_burst(
             // reject an entire dark/flat/bias burst as "0 stars".
             None
         };
-        let (grade, save_dir, was_graded) = if let Some(qc) = active_check {
-            // Read baselines (None until each warmup window fills).
-            let baseline_key = crate::quality::filter_baseline_key(
-                ctx.target_name.as_deref(),
-                frame_filter_name.as_deref(),
-            );
-            let target_altitude = target_altitude_now(ctx);
-            let mut baselines = crate::quality::filter_baseline::baselines_for(
-                &star_count_baselines_handle,
-                &baseline_key,
-                target_altitude,
-            )
-            .await;
-            baselines.hfr = baselines.hfr.or(*frame_baseline_handle.read().await);
-            let g = crate::quality::grade_frame_with_baselines(qc, &metrics, &baselines);
-            match g {
-                crate::quality::FrameGrade::Pass => {
-                    {
-                        let mut baseline_guard = frame_baseline_handle.write().await;
-                        let mut samples_guard = frame_baseline_samples_handle.write().await;
-                        crate::quality::update_hfr_baseline(
-                            &mut baseline_guard,
-                            &mut samples_guard,
-                            measured_hfr,
-                        );
-                    }
-                    crate::quality::filter_baseline::record_accepted(
-                        &star_count_baselines_handle,
-                        baseline_key,
-                        &metrics,
-                        target_altitude,
-                    )
-                    .await;
-                    (g, base_path.clone(), true)
-                }
-                crate::quality::FrameGrade::Reject { .. } => {
-                    let dir = resolve_reject_dir(&base_path, reject_folder_override.as_deref());
-                    (g, dir, true)
-                }
-            }
-        } else {
-            (crate::quality::FrameGrade::Pass, base_path.clone(), false)
-        };
-        let (grade, save_dir, was_graded) = match untracked_reason {
-            Some(reason) => (
-                crate::quality::FrameGrade::Reject {
-                    reason,
-                    hfr: None,
-                    eccentricity: None,
-                    star_count: None,
-                },
-                resolve_reject_dir(&base_path, reject_folder_override.as_deref()),
-                true,
-            ),
-            None => (grade, save_dir, was_graded),
-        };
+        let (grade, save_dir, was_graded) = grade_frame(
+            ctx,
+            active_check,
+            &metrics,
+            &base_path,
+            reject_folder_override.as_deref(),
+            frame_filter_name.as_deref(),
+            untracked_reason,
+        )
+        .await;
         // A tracked frame's star shape joins its filter's baseline on
         // this side of the pier; a trailed frame says nothing about the
         // optics.
@@ -841,56 +436,21 @@ async fn take_burst(
         )
         .await;
 
-        let saved = crate::device_ops::save_frame(
-            ctx.run.device_ops.as_ref(),
+        let full_path = match save_frame_or_abort(
+            ctx,
+            config,
+            frame,
             &image_data,
-            // Why: `PathBuf::to_str()` returns None only when the
-            // path is not valid UTF-8 — on Windows our save paths are always
-            // platform-default (UTF-16 → UTF-8) and on Unix the user's home dir is
-            // the root, both ASCII-safe in practice. Falling back to the bare
-            // filename keeps the save call going against the platform's CWD; the
-            // FITS writer downstream will surface any path-resolution error.
-            full_path.to_str().unwrap_or(&filename),
+            full_path,
+            &filename,
             &frame_ctx,
             camera_file_saving,
-            // A Take Exposures frame is a kept frame.
-            true,
         )
-        .await;
-        let full_path = match saved {
-            Ok(path) => std::path::PathBuf::from(path),
-            Err(e) => {
-                // A FITS save failure is data loss — the
-                // exposure is already complete and the image bytes are in
-                // RAM, so a failed write means that frame is gone.
-                //
-                // Policy: log at ERROR, emit an ExecutorEvent::Error so the
-                // UI sees it, and return InstructionResult::failure so the
-                // sequence stops and the user can intervene (out-of-disk,
-                // permission denied, drive disconnected — every cause needs
-                // human action).
-                let error_message = format!(
-                    "Saving frame {}/{} at '{}' failed: {}. \
-                         Image data has been lost. Sequence aborted to preserve \
-                         remaining storage and surface the issue.",
-                    frame,
-                    config.count,
-                    full_path.display(),
-                    e
-                );
-                tracing::error!("{}", error_message);
-                if let Some(event_tx) = &ctx.run.event_tx {
-                    // Why: a closed receiver (no UI subscribers) is benign —
-                    // headless / API runs may have no listeners. The log line
-                    // above is the durable record.
-                    let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-                        message: error_message.clone(),
-                    });
-                }
-                return InstructionResult::failure(error_message);
-            }
+        .await
+        {
+            Ok(path) => path,
+            Err(abort) => return abort,
         };
-        tracing::info!("Saved: {}", full_path.display());
 
         // Register EVERY saved frame, graded or not, and emit the
         // Accepted / Rejected progress event so the dashboard quality panel
@@ -937,6 +497,12 @@ async fn take_burst(
             image_data.metadata.exposure_time,
         );
         progress_callback(frame, config.count, recorded_secs);
+        frames.push(CapturedFrame {
+            started_at: exposure_started_at,
+            recorded_secs,
+            hfr: measured_hfr,
+            snr: measurement.snr,
+        });
 
         if let Some(after_frame) = control.after_frame {
             let saved = SavedFrame {
@@ -982,6 +548,584 @@ async fn take_burst(
             "total": config.count,
         })),
         hfr_values,
+        frames,
+    }
+}
+
+/// What a burst settles before its first frame: darkness for an on-sky
+/// light, and the wheel on the burst's filter with the filter its frames are
+/// recorded under; or the result that ends the burst.
+async fn prepare_burst(
+    config: &ExposureConfig,
+    ctx: &InstructionContext,
+) -> Result<(Option<String>, Option<i32>), InstructionResult> {
+    // Native daylight gate. Only a light requires darkness; a snapshot is
+    // wanted now, and calibration frames stay exempt even below a
+    // TargetHeader and with an unparked mount.
+    //
+    // The gate keys off the FRAME TYPE, never off the presence of a
+    // TargetHeader or of `ctx.target_ra`/`target_dec` — keying off those
+    // refuses a target-nested node while letting a bare "Take Exposures"
+    // write LIGHT frames in full daylight. Whether the rig is pointed at the
+    // sky is answered by the mount park state below, which is the real
+    // discriminator.
+    if config.frame_type.is_science() {
+        let on_sky = match &ctx.run.rig.mount_id {
+            // No mount configured: there is no rig to point at the sky, so this
+            // cannot be an on-sky light capture — abstain.
+            None => false,
+            Some(mount_id) => match ctx.run.device_ops.mount_is_parked(mount_id).await {
+                // Parked rig => calibration/darks, never on-sky lights.
+                Ok(true) => false,
+                Ok(false) => true,
+                // Park status unknown (old driver): treat as on-sky so the gate
+                // fails CLOSED on a genuine science-target light capture.
+                Err(e) => {
+                    tracing::debug!(
+                        "Daylight gate could not read mount park status ({e}); treating as on-sky (fail-closed)"
+                    );
+                    true
+                }
+            },
+        };
+        // In evening twilight the frame waits for dark rather than failing;
+        // see `wait_for_darkness`.
+        if on_sky {
+            if let Some(result) = wait_for_darkness(ctx, "light-frame exposure", None).await {
+                return Err(result);
+            }
+        }
+    }
+
+    if let Err(error) = validate_exposure_filter_request(
+        config.filter.as_deref(),
+        config.filter_index,
+        ctx.run.rig.filterwheel_id.as_deref(),
+    ) {
+        return Err(InstructionResult::failure(error));
+    }
+
+    // The filter the frames are taken through: the node's own, else the one
+    // the wheel is already on (Smart Exposure changes it before each batch).
+    // "(no filter set)" only when there is neither, rather than a made-up name
+    // that would read as a real filter.
+    tracing::info!(
+        "Starting {} {} x {:.1}s exposures",
+        config.count,
+        match config.filter.as_deref().or(ctx.current_filter.as_deref()) {
+            Some(name) if !name.is_empty() => name.to_string(),
+            _ => "(no filter set)".to_string(),
+        },
+        config.duration_secs
+    );
+
+    // Claim the imaging train (camera + filter wheel) for the wheel move and
+    // the filter-identity read that follows it, so a trigger-fired action
+    // cannot be part-way through its own filter move while this one runs.
+    //
+    // Unarbitrated, the two fought and both lost: a trigger
+    // autofocus commanded the wheel to "L" while this burst was cycling
+    // Ha/SII/OIII, and autofocus then timed out after 120 s watching a healthy,
+    // idle wheel sit at "SII". Ordering matters too — this claim is taken
+    // BEFORE the wheel is commanded, not after, because a claim that starts at
+    // the exposure has already let the wheel move.
+    let filter_claim = match ImagingTrainClaimGuard::acquire(
+        ctx,
+        "the capture loop's filter change",
+        BURST_FILTER_CHANGE_EXPECTED_SECS,
+    )
+    .await
+    {
+        Ok(claim) => claim,
+        Err(cancelled) => return Err(cancelled),
+    };
+    // Settle the filter identity ONCE for the whole burst, under the same claim
+    // that commanded the wheel, so `observed_wheel_filter` cannot read a slot
+    // some other action moved to in between. Every recording surface below
+    // reads this pair, so the filename, the FITS FILTER card and the
+    // `captured_images` row cannot disagree about the same frame. Resolving
+    // here rather than in the TakeExposure node covers the capture paths that
+    // do not go through a node at all — the Flat Wizard's final flat burst most
+    // of all, where a missing FILTER card makes the flats unmatchable to the
+    // lights they were shot for.
+    let frame_filter = match apply_burst_filter(config, ctx).await {
+        Ok(()) => Ok(resolve_frame_filter(config, ctx).await),
+        Err(failure) => Err(failure),
+    };
+    filter_claim.release(ctx).await;
+    frame_filter
+}
+
+/// Start the frame and wait for its image, through the run's holds (pause,
+/// mount fault, meridian and guiding gates, imaging-train claim) and the
+/// camera's retry budget; the image and when its exposure started, or the
+/// result that ends the burst.
+async fn capture_frame(
+    ctx: &InstructionContext,
+    config: &ExposureConfig,
+    control: &BurstControl<'_>,
+    camera_id: &str,
+    frame: u32,
+    (bin_x, bin_y): (i32, i32),
+    is_light_frame: bool,
+) -> Result<(crate::device_ops::ImageData, chrono::DateTime<chrono::Utc>), InstructionResult> {
+    // A transient camera fault (a failed download, a timeout, "not
+    // ready") retries THIS frame under the run's camera retry budget
+    // rather than ending the run. The whole frame start is repeated --
+    // pause, meridian gate, imaging-train claim -- because the claim is
+    // released while the retry waits, so a trigger-fired action may run in
+    // between. Nothing is written for a failed attempt: the burst saves and
+    // registers the frame once, for the attempt that
+    // returned an image, so frames on disk still equal frames recorded.
+    let capture_policy = CaptureSite::ExposureFrame.policy();
+    let stop = || cancel_of(&ctx.cancellation_token);
+    let retry_scope = RetryScope {
+        run: &ctx.run,
+        stop: &stop,
+    };
+    let mut camera_retries = CameraRetries::new(camera_id);
+    let mut waiting_for_tracking_since: Option<tokio::time::Instant> = None;
+    let captured = loop {
+        if let Some(result) = ctx.check_cancelled() {
+            return Err(result);
+        }
+
+        // Operator Pause, honoured BETWEEN frames. The node tree checks
+        // `is_paused` at instruction boundaries, but a burst is N frames
+        // inside ONE instruction. An operator pauses to walk in front of the
+        // telescope, so no NEW exposure may start while paused.
+        //
+        // The frame already integrating is allowed to finish: aborting it
+        // throws away data the operator did not ask to lose, and the shutter
+        // is already open by the time the request lands. The guarantee is
+        // therefore "no new exposure starts", not "the shutter shuts now".
+        if !control
+            .pause
+            .wait_while_paused(&ctx.cancellation_token)
+            .await
+        {
+            return Err(InstructionResult::cancelled(
+                "Exposure cancelled while paused",
+            ));
+        }
+
+        // A mount fault held the run: the mount is not where the run left
+        // it, so center on the target before the next light frame.
+        if is_light_frame {
+            match recenter_after_mount_fault(ctx, control).await {
+                MountFaultRecenter::NotNeeded | MountFaultRecenter::Done => {}
+                MountFaultRecenter::HeldAgain => continue,
+                MountFaultRecenter::Stop(result) => return Err(result),
+            }
+        }
+
+        // Pre-frame meridian gate (N.I.N.A.-style): when the flip trigger
+        // would fire while this frame is still exposing, hold here until the
+        // trigger-driven flip completes instead of starting a frame the slew
+        // would ruin. Only frames of the sky on a tracked target are gated:
+        // a dark/bias/flat is taken with the shutter closed or on a flat
+        // panel, so where the mount points cannot ruin it, and gating one
+        // held a 3 s dark for the gate's full 30-minute bound.
+        let gate_for_meridian = config.frame_type.is_sky_frame()
+            && ctx.target_ra.is_some()
+            && ctx.run.rig.mount_id.is_some();
+        if gate_for_meridian {
+            if let Some(result) =
+                wait_for_meridian_flip_window(ctx, config.duration_secs, control).await
+            {
+                return Err(result);
+            }
+        }
+
+        tracing::info!(
+            "Capturing frame {}/{} ({:.1}s)",
+            frame,
+            config.count,
+            config.duration_secs
+        );
+
+        // Take the imaging train before exposing, waiting if a trigger-fired
+        // action currently holds it.
+        //
+        // This is the mirror of the hold on the trigger side, and both halves
+        // are needed. With only the trigger waiting for the capture loop, the
+        // loop simply started the next frame *during* the autofocus and the
+        // same "No exposure is available to download" failure came back 20 s
+        // later — the race had swapped ends, not closed. One claim, taken by
+        // whoever gets there first, is what actually serialises them.
+        //
+        // The wait for the train can outlast the pause check above: the action
+        // that held it may have paused the run before handing it back (an
+        // autofocus that left the guider dead does). So the pause is checked
+        // again with the train in hand, and a paused run gives it back and
+        // waits instead of starting the frame.
+        let frame_claim = loop {
+            let claim = match ImagingTrainClaimGuard::acquire(
+                ctx,
+                "the next exposure",
+                config.duration_secs,
+            )
+            .await
+            {
+                Ok(claim) => claim,
+                Err(cancelled) => return Err(cancelled),
+            };
+            if !control.pause.is_paused() {
+                break claim;
+            }
+            claim.release(ctx).await;
+            if !control
+                .pause
+                .wait_while_paused(&ctx.cancellation_token)
+                .await
+            {
+                return Err(InstructionResult::cancelled(
+                    "Exposure cancelled while paused",
+                ));
+            }
+        };
+
+        // With the train held nothing else moves the focuser, and the
+        // frame starts on focus corrected for the temperature now.
+        if is_light_frame {
+            crate::temperature_compensation::compensate_before_frame(ctx).await;
+        }
+
+        // Resume only after the hold and imaging-train gates. Otherwise a
+        // pending restart can turn guiding back on during a tracking-limit hold.
+        if config.frame_type.is_sky_frame() {
+            match prepare_guiding_for_frame(ctx, &mut waiting_for_tracking_since).await {
+                GuidingForFrame::Ready => {}
+                GuidingForFrame::Stop(result) => {
+                    frame_claim.release(ctx).await;
+                    return Err(result);
+                }
+                // Restarting guiding took time, so the meridian gate's
+                // estimate is stale: run the gates again.
+                GuidingForFrame::Resumed => {
+                    frame_claim.release(ctx).await;
+                    continue;
+                }
+                GuidingForFrame::WaitForTracking => {
+                    frame_claim.release(ctx).await;
+                    tokio::select! {
+                        _ = sleep(Duration::from_secs(2)) => {}
+                        _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
+                            return Err(InstructionResult::cancelled("Exposure cancelled"));
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
+
+        // The instant the shutter opens. FITS DATE-OBS means START of
+        // observation, so it is captured here, immediately before the exposure
+        // call — stamping it at header-build time (after readout) makes every
+        // frame late by its own exposure time.
+        let exposure_started_at = chrono::Utc::now();
+
+        // Thread the frame type so shuttered cameras (Moravian, FLI, some
+        // CCDs) keep the shutter CLOSED for dark/bias frames.
+        let exposure_result = expose_frame(
+            &ctx.run.device_ops,
+            crate::device_ops::ExposureRequest::new(camera_id, config.duration_secs)
+                .gain(config.gain)
+                .offset(config.offset)
+                .binning(bin_x, bin_y)
+                .frame_type(config.frame_type)
+                .readout_mode(config.readout_mode.as_deref()),
+            capture_policy,
+            &stop,
+        )
+        .await;
+        // The frame is off the camera (or failed): release the claim on both
+        // paths. A failure that returned without releasing would leave the hold
+        // to lapse on its expiry, which is safe but delays the next
+        // trigger-fired action for no reason.
+        frame_claim.release(ctx).await;
+
+        match exposure_result {
+            Ok(data) => {
+                tracing::info!(
+                    "[SEQ] Exposure completed: {}x{} image ({} pixels)",
+                    data.width,
+                    data.height,
+                    data.data.len()
+                );
+                break (data, exposure_started_at);
+            }
+            Err(Unexposed::Stopped { abort, .. }) => {
+                if let Err(error) = abort {
+                    tracing::error!(
+                        "Camera abort failed during exposure cancellation: {}",
+                        error
+                    );
+                }
+                return Err(InstructionResult::cancelled("Exposure cancelled"));
+            }
+            Err(Unexposed::Failed(error)) => match camera_retries
+                .after_failure(
+                    retry_scope,
+                    error,
+                    &format!("on frame {}/{}", frame, config.count),
+                )
+                .await
+            {
+                RetryOutcome::Retry => {
+                    if capture_policy.hold_set_point_after_reopen && camera_retries.take_reopened()
+                    {
+                        if let Some(result) =
+                            hold_frame_for_set_point(config, ctx, camera_id, control, frame, true)
+                                .await
+                        {
+                            return Err(result);
+                        }
+                    }
+                }
+                RetryOutcome::Cancelled => {
+                    return Err(InstructionResult::cancelled("Exposure cancelled"))
+                }
+                RetryOutcome::GiveUp(failure) => {
+                    return Err(
+                        InstructionResult::failure(format!("Exposure failed: {failure}"))
+                            .caused_by(&failure.error),
+                    )
+                }
+            },
+        }
+    };
+    Ok(captured)
+}
+
+/// Correct the frame by the run's defect map, if one applies; the outcome,
+/// and the uncorrected pixels when the operator keeps them and a correction
+/// ran.
+async fn correct_defects(
+    ctx: &InstructionContext,
+    camera_id: &str,
+    image_data: &mut crate::device_ops::ImageData,
+    frame: u32,
+) -> (DefectMapOutcome, Option<Vec<u16>>) {
+    // per-frame defect-map application.
+    //
+    // The capture path applies the pre-loaded defect map (pushed in
+    // via `SequenceExecutor::update_defect_map`) before HFR / grading
+    // / FITS save. We deliberately run BEFORE star detection so the
+    // grader doesn't reject frames over hot-pixel-induced false
+    // stars; HFR / detection costs are unaffected because the map
+    // is sparse (~10k of 26M pixels for typical CMOS sensors) and
+    // the correction is O(defects · kernel_area).
+    //
+    // Mismatches (camera id changed, sensor size changed) are
+    // surfaced as warn-level logs and the correction is skipped —
+    // applying a map built for a different sensor would silently
+    // poison the data, but failing the burst would over-react to
+    // an operator hot-swapping cameras. The user sees the warn
+    // and the frame's FITS HISTORY card records that no correction
+    // ran.
+    //
+    // When `save_original = true` we snapshot the pre-correction
+    // pixels here so the Raw/ archive step can save them alongside
+    // the corrected frame later. A pre-clone is a ~50 MB heap
+    // copy per 26 MP frame, so we only do it when the user
+    // explicitly opted in — opt-out users pay zero.
+    let mut original_pixels_snapshot: Option<Vec<u16>> = None;
+    let should_snapshot_original = {
+        let guard = ctx.run.defect_map_apply.read().await;
+        guard.as_ref().map(|s| s.save_original).unwrap_or(false)
+    };
+    if should_snapshot_original {
+        original_pixels_snapshot = Some(image_data.data.clone());
+    }
+    let defect_map_outcome =
+        apply_defect_map_if_configured(ctx, camera_id, image_data, frame).await;
+    // Drop the snapshot if no correction actually happened — saving a
+    // verbatim copy of an uncorrected frame would just duplicate the
+    // canonical save and waste disk space.
+    if !matches!(defect_map_outcome, DefectMapOutcome::Applied { .. }) {
+        original_pixels_snapshot = None;
+    }
+    (defect_map_outcome, original_pixels_snapshot)
+}
+
+/// The light frame's star measurement: its HFR, star count, shape, trail
+/// and SNR. Calibration frames have no stars; nothing is measured on them,
+/// and a measurement that fails measures nothing.
+async fn measure_frame(
+    ctx: &InstructionContext,
+    config: &ExposureConfig,
+    frame: u32,
+    is_light_frame: bool,
+    image_data: &crate::device_ops::ImageData,
+) -> crate::device_ops::LightFrameMeasurement {
+    if !is_light_frame {
+        crate::device_ops::LightFrameMeasurement::default()
+    } else {
+        match ctx.run.device_ops.measure_light_frame(image_data).await {
+            Ok(measurement) => {
+                match measurement.hfr {
+                    Some(hfr) => {
+                        tracing::info!("Frame {}/{} HFR: {:.2} pixels", frame, config.count, hfr);
+                    }
+                    None => tracing::warn!(
+                        "Frame {}/{} - no stars detected for HFR calculation",
+                        frame,
+                        config.count
+                    ),
+                }
+                measurement
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Frame {}/{} - star measurement failed: {}",
+                    frame,
+                    config.count,
+                    e
+                );
+                crate::device_ops::LightFrameMeasurement::default()
+            }
+        }
+    }
+}
+
+/// How the frame is graded, whether it was, and the folder it is saved in:
+/// the run's grader when a check is active, and a rejection in any case for
+/// a frame taken while the mount was not tracking (`untracked_reason`).
+async fn grade_frame(
+    ctx: &InstructionContext,
+    active_check: Option<&crate::quality::ImageQualityCheck>,
+    metrics: &crate::quality::FrameMetrics,
+    base_path: &std::path::Path,
+    reject_folder_override: Option<&str>,
+    frame_filter_name: Option<&str>,
+    untracked_reason: Option<crate::quality::RejectReason>,
+) -> (crate::quality::FrameGrade, std::path::PathBuf, bool) {
+    let (grade, save_dir, was_graded) = if let Some(qc) = active_check {
+        // Read baselines (None until each warmup window fills).
+        let baseline_key =
+            crate::quality::filter_baseline_key(ctx.target_name.as_deref(), frame_filter_name);
+        let target_altitude = target_altitude_now(ctx);
+        let mut baselines = crate::quality::filter_baseline::baselines_for(
+            &ctx.run.grading.star_count_baselines,
+            &baseline_key,
+            target_altitude,
+        )
+        .await;
+        baselines.hfr = baselines.hfr.or(*ctx.run.grading.hfr_baseline.read().await);
+        let g = crate::quality::grade_frame_with_baselines(qc, metrics, &baselines);
+        match g {
+            crate::quality::FrameGrade::Pass => {
+                {
+                    let mut baseline_guard = ctx.run.grading.hfr_baseline.write().await;
+                    let mut samples_guard = ctx.run.grading.hfr_baseline_samples.write().await;
+                    crate::quality::update_hfr_baseline(
+                        &mut baseline_guard,
+                        &mut samples_guard,
+                        metrics.hfr,
+                    );
+                }
+                crate::quality::filter_baseline::record_accepted(
+                    &ctx.run.grading.star_count_baselines,
+                    baseline_key,
+                    metrics,
+                    target_altitude,
+                )
+                .await;
+                (g, base_path.to_path_buf(), true)
+            }
+            crate::quality::FrameGrade::Reject { .. } => {
+                let dir = resolve_reject_dir(base_path, reject_folder_override);
+                (g, dir, true)
+            }
+        }
+    } else {
+        (
+            crate::quality::FrameGrade::Pass,
+            base_path.to_path_buf(),
+            false,
+        )
+    };
+    match untracked_reason {
+        Some(reason) => (
+            crate::quality::FrameGrade::Reject {
+                reason,
+                hfr: None,
+                eccentricity: None,
+                star_count: None,
+            },
+            resolve_reject_dir(base_path, reject_folder_override),
+            true,
+        ),
+        None => (grade, save_dir, was_graded),
+    }
+}
+
+/// Save the frame at `full_path`, or the result that ends the burst: a FITS
+/// save that fails loses a frame already taken.
+#[allow(clippy::too_many_arguments)]
+async fn save_frame_or_abort(
+    ctx: &InstructionContext,
+    config: &ExposureConfig,
+    frame: u32,
+    image_data: &crate::device_ops::ImageData,
+    full_path: std::path::PathBuf,
+    filename: &str,
+    frame_ctx: &crate::device_ops::FrameContext,
+    camera_file_saving: crate::CameraFileSaving,
+) -> Result<std::path::PathBuf, InstructionResult> {
+    let saved = crate::device_ops::save_frame(
+        ctx.run.device_ops.as_ref(),
+        image_data,
+        // Why: `PathBuf::to_str()` returns None only when the
+        // path is not valid UTF-8 — on Windows our save paths are always
+        // platform-default (UTF-16 → UTF-8) and on Unix the user's home dir is
+        // the root, both ASCII-safe in practice. Falling back to the bare
+        // filename keeps the save call going against the platform's CWD; the
+        // FITS writer downstream will surface any path-resolution error.
+        full_path.to_str().unwrap_or(filename),
+        frame_ctx,
+        camera_file_saving,
+        // A Take Exposures frame is a kept frame.
+        true,
+    )
+    .await;
+    match saved {
+        Ok(path) => {
+            let path = std::path::PathBuf::from(path);
+            tracing::info!("Saved: {}", path.display());
+            Ok(path)
+        }
+        Err(e) => {
+            // A FITS save failure is data loss — the
+            // exposure is already complete and the image bytes are in
+            // RAM, so a failed write means that frame is gone.
+            //
+            // Policy: log at ERROR, emit an ExecutorEvent::Error so the
+            // UI sees it, and return InstructionResult::failure so the
+            // sequence stops and the user can intervene (out-of-disk,
+            // permission denied, drive disconnected — every cause needs
+            // human action).
+            let error_message = format!(
+                "Saving frame {}/{} at '{}' failed: {}. \
+                     Image data has been lost. Sequence aborted to preserve \
+                     remaining storage and surface the issue.",
+                frame,
+                config.count,
+                full_path.display(),
+                e
+            );
+            tracing::error!("{}", error_message);
+            if let Some(event_tx) = &ctx.run.event_tx {
+                // Why: a closed receiver (no UI subscribers) is benign —
+                // headless / API runs may have no listeners. The log line
+                // above is the durable record.
+                let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
+                    message: error_message.clone(),
+                });
+            }
+            Err(InstructionResult::failure(error_message))
+        }
     }
 }
 

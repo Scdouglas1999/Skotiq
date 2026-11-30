@@ -300,12 +300,14 @@ pub struct ExecutionContext {
     /// `PauseAndWaitForClear` and emits an Error explaining the
     /// missing config — per no silent fallbacks).
     pub transparency_backup_plan: Arc<RwLock<Option<TransparencyBackupPlan>>>,
-    /// Science — per-node photometry timing state keyed by
-    /// NodeId. The photometry instruction stamps each frame's start
-    /// time so the next iteration can detect cadence gaps without
-    /// threading the value through the expose pipeline.
+    /// The step running on this branch is a run again after a device
+    /// recovery; the failures of the steps inside it were reported on its
+    /// first run.
+    pub retrying_after_recovery: bool,
+    /// Where each Science Photometry node's burst stands, by node id; a
+    /// checkpoint saves it.
     pub science_photometry_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, PhotometryRuntimeState>>>,
+        Arc<RwLock<std::collections::HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     /// latest composite sky-conditions score pushed from Dart
     /// via `ExecutorCommand::UpdateConditionsScore`. Consumed by the
     /// `TargetScheduler` adaptive-swap logic and surfaced to the run
@@ -412,20 +414,6 @@ pub struct TransparencyBackupPlan {
     pub description: Option<String>,
 }
 
-/// Science — per-photometry-node timing record persisted in
-/// `ExecutionContext::science_photometry_states`.
-#[derive(Debug, Clone, Default)]
-pub struct PhotometryRuntimeState {
-    /// Unix epoch seconds at which the previous frame started exposing.
-    /// `None` before the first frame of the burst.
-    pub last_frame_start_unix_secs: Option<f64>,
-    /// Total frames captured by this node so far this session
-    /// (regardless of accept/reject verdict).
-    pub frames_captured: u32,
-    /// Cumulative cadence-broken warnings emitted by this node.
-    pub cadence_breaks: u32,
-}
-
 /// payload threaded from the executor's command handler
 /// back to the `PluginNodeInstruction` that emitted the request. Kept
 /// outside the public bridge / FRB surface because the oneshot is purely
@@ -503,6 +491,7 @@ impl ExecutionContext {
             // starts unset; the photometry timing map starts empty.
             current_transparency: Arc::new(RwLock::new(None)),
             transparency_backup_plan: Arc::new(RwLock::new(None)),
+            retrying_after_recovery: false,
             science_photometry_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             // adaptive sky-conditions swap. Both slots start empty;
             // Dart pushes the first ConditionsScore once the AdaptiveSwapService
@@ -906,8 +895,8 @@ impl ExecutionContext {
     /// `node_id` is the node being executed, which the caller must supply — an
     /// `ExecutionContext` is run-scoped and its own `node_id` is the ROOT (only
     /// parallel branches and recovery rewrite it), so it cannot answer "which
-    /// node is running". Instruction nodes get the real id as an argument to
-    /// `InstructionNode::execute`; pass that through. Frame registration in the
+    /// node is running". The registry passes each instruction the real id; pass
+    /// that through. Frame registration in the
     /// app depends on it (see [`InstructionContext::node_id`]), so a wrong id
     /// silently mis-attributes captured frames rather than failing loudly.
     pub async fn to_instruction_context(&self, node_id: &str) -> InstructionContext {

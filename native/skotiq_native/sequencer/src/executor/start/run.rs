@@ -330,6 +330,7 @@ pub(crate) struct Run {
     pub outside_failures: OutsideFailures,
     pub budget_registry: BudgetRegistry,
     pub smart_exposure_states: Arc<RwLock<HashMap<NodeId, crate::SmartExposureCheckpoint>>>,
+    pub science_photometry_states: Arc<RwLock<HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     pub resume: ResumeRecord,
 }
 
@@ -340,6 +341,7 @@ pub(crate) struct RunSeed {
     pub staging: RunStaging,
     pub budget: Option<BudgetRegistrySnapshot>,
     pub smart_exposure: Option<HashMap<NodeId, crate::SmartExposureCheckpoint>>,
+    pub science_photometry: Option<HashMap<NodeId, crate::PhotometryCheckpoint>>,
 }
 
 impl Run {
@@ -396,6 +398,7 @@ impl Run {
         context.recovery_generation = self.recovery.generation.clone();
         context.budget_registry = self.budget_registry.clone();
         context.smart_exposure_states = self.smart_exposure_states.clone();
+        context.science_photometry_states = self.science_photometry_states.clone();
         context.resume = self.resume.clone();
 
         context.current_transparency = self.sky.transparency.clone();
@@ -459,6 +462,9 @@ impl Run {
         );
         if let Some(states) = seed.smart_exposure {
             self.smart_exposure_states.write().await.extend(states);
+        }
+        if let Some(states) = seed.science_photometry {
+            self.science_photometry_states.write().await.extend(states);
         }
 
         // The context the trigger monitor and the shutdown steps run
@@ -1001,6 +1007,7 @@ impl Run {
             outside_failures: OutsideFailures::default(),
             budget_registry: BudgetRegistry::new(),
             smart_exposure_states: Arc::default(),
+            science_photometry_states: Arc::default(),
             resume: ResumeRecord::default(),
         }
     }

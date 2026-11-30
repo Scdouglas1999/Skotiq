@@ -161,9 +161,7 @@ async fn cool_to(
         target_temp: set_point_c,
         duration_mins: Some(minutes),
     });
-    crate::node::instructions::cool_camera::CoolCameraInstruction
-        .execute("cool", &node_type, ec)
-        .await
+    crate::node::runtime::run_instruction("cool", &node_type, ec).await
 }
 
 fn calibration_frames(frame_type: FrameType, count: u32) -> ExposureConfig {

@@ -1,15 +1,15 @@
 //! RuntimeNode — the live behaviour-tree node built from a NodeDefinition.
 //!
-//! The top-level execute() dispatch is intentionally small: container/logic
-//! variants are routed to `node::logic::*` (which need `&mut self.children`
-//! access) and every other variant runs the instruction node
-//! [`instruction_for`] names.
+//! Container variants are routed to `node::logic::*` (which need
+//! `&mut self.children` access); every other variant runs its instruction
+//! ([`execute_instruction`]) and the result is settled here, once.
 
 use crate::expressions::{interpolate, EvaluationFrame};
+use crate::instructions::{CapturedFrame, InstructionResult, Setback};
 use crate::node::context::ExecutionContext;
 use crate::node::logic;
 use crate::node::progress::ProgressUpdate;
-use crate::node::registry::instruction_for;
+use crate::node::registry::execute_instruction;
 use crate::{NodeDefinition, NodeId, NodeStatus, NodeType};
 use async_trait::async_trait;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -53,63 +53,11 @@ const MAX_DISCONNECT_RETRIES: u32 = 5;
 const RECOVERY_ENGAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 const RECOVERY_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(200);
 
-tokio::task_local! {
-    /// Which device-disconnect retry cycle the instruction currently running on
-    /// this task is on: 0 for the first execution, 1..=`MAX_DISCONNECT_RETRIES`
-    /// for each retry.
-    ///
-    /// Ambient rather than a parameter because the value has to reach
-    /// `InstructionResult::settle`, which is called
-    /// from ~30 instruction nodes and only ever sees the immutable
-    /// `InstructionContext` snapshot. The retry loop awaits `execute()` inline
-    /// on this same task, so the scope is exact. Code that is NOT under the
-    /// retry wrapper (trigger-driven autofocus, one-shot bridge calls, tests)
-    /// simply reads the default 0 and behaves as it always did.
-    static DISCONNECT_RETRY_ATTEMPT: u32;
-}
-
-/// True when the instruction running right now is a re-execution of one whose
-/// failure has already been published to the operator.
-///
-/// Publishing per attempt makes one failed node produce one error entry per
-/// try: a node that fails with "No dome connected" (a disconnect) runs six
-/// times, and the session report lists the same sentence
-/// six times with six identical Critical toasts, so the error count never
-/// matches the number of failed nodes.
-pub(crate) fn is_disconnect_retry_attempt() -> bool {
-    DISCONNECT_RETRY_ATTEMPT
-        .try_with(|attempt| *attempt > 0)
-        .is_ok_and(|is_retry| is_retry)
-}
-
-/// Execute an instruction node, retrying it if it fails
-/// because a device disconnected.
-///
-/// The recovery driver runs in a parallel task. When an instruction fails with
-/// a device-disconnect message, `InstructionResult::settle`:
-/// 1. sets `context.device_disconnect_recovery_pending`, and
-/// 2. posts a `DeviceDisconnected` recovery request.
-///
-/// WITHOUT this wrapper the node returned `Failure` immediately, the sequential
-/// parent short-circuited, and the sequence ended *before* the recovery driver
-/// reconnected the device — one USB blip killed the whole night. Here we
-/// instead:
-/// * detect the pending-recovery flag,
-/// * wait for the recovery driver to engage and finish (it pauses the tree,
-///   reconnects unavailable devices, then clears `is_paused` on success or sets
-///   `is_cancelled` on give-up), and
-/// * retry the same instruction once recovery succeeds.
-///
-/// Fails closed: if no recovery driver engages within `RECOVERY_ENGAGE_TIMEOUT`,
-/// if recovery gives up (`is_cancelled`), or if retries are exhausted, the
-/// original `Failure` propagates and the normal unwind/park-on-give-up logic
-/// runs.
 /// Run one instruction so the operator's Skip step can end it. The
 /// instruction runs under a cancellation flag of its own, raised by the run's
 /// Stop or by a skip request; a skip ends only this step, as Skipped, and the
 /// run goes on with the next one.
 async fn execute_skippable_step(
-    variant: &NodeType,
     node_id: &NodeId,
     node_type: &NodeType,
     context: &mut ExecutionContext,
@@ -131,7 +79,7 @@ async fn execute_skippable_step(
         }
     };
     let result = tokio::select! {
-        result = execute_instruction_with_disconnect_retry(variant, node_id, node_type, context) => result,
+        result = execute_instruction_with_disconnect_retry(node_id, node_type, context) => result,
         () = watch => NodeStatus::Cancelled,
     };
     context.is_cancelled = run_cancel;
@@ -142,28 +90,111 @@ async fn execute_skippable_step(
     result
 }
 
+/// One run of a leaf, settled.
+struct Settled {
+    status: NodeStatus,
+    /// The step failed because a device it needs is not connected; the run
+    /// was asked to recover it.
+    lost_a_device: bool,
+    /// The frames the step saved.
+    frames: Vec<CapturedFrame>,
+}
+
+/// Run the leaf `node_type` once and settle its result under the node's
+/// display name: the run's policy over setbacks, the failure report (on
+/// `report_failure`) and a lost device's recovery request.
+async fn run_once(
+    node_id: &str,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+    report_failure: bool,
+) -> Settled {
+    let Some(mut result) = Box::pin(execute_instruction(node_id, node_type, context)).await else {
+        tracing::error!(
+            "{} is a container, not an instruction; sequence cannot proceed",
+            node_type.wire_name()
+        );
+        return Settled {
+            status: NodeStatus::Failure,
+            lost_a_device: false,
+            frames: Vec::new(),
+        };
+    };
+    let lost_a_device = result.lost_a_device();
+    let frames = std::mem::take(&mut result.frames);
+    let ctx = context.to_instruction_context(node_id).await;
+    let status = result
+        .settle_reporting(node_type.display_name(), &ctx, report_failure)
+        .await;
+    Settled {
+        status,
+        lost_a_device,
+        frames,
+    }
+}
+
+/// Run the leaf `node_type` once, settled; see [`run_sub_step`].
+#[cfg(test)]
+pub(crate) async fn run_instruction(
+    node_id: &str,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> NodeStatus {
+    run_sub_step(node_id, node_type, context).await.status
+}
+
+/// Run `node_type` as a step inside another node (a Smart Exposure's filter
+/// change, a photometry frame), settled under its own name and reported
+/// unless the node around it is a run again after a recovery. The
+/// result is the settled one: it carries no message of its own to report
+/// again, says whether the step lost a device, so the node around it is
+/// retried after the recovery, and keeps the frames the step saved.
+pub(crate) async fn run_sub_step(
+    node_id: &str,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    let report_failure = !context.retrying_after_recovery;
+    let settled = run_once(node_id, node_type, context, report_failure).await;
+    InstructionResult {
+        setback: settled.lost_a_device.then_some(Setback::Disconnected),
+        frames: settled.frames,
+        ..InstructionResult::status_only(settled.status)
+    }
+}
+
+/// Execute an instruction node, retrying it if it fails because a device
+/// disconnected.
+///
+/// The recovery driver runs in a parallel task. A step that lost a device
+/// asks it to recover (see [`InstructionResult::settle`]); the node then
+/// waits for the driver to engage and finish (it pauses the tree, reconnects
+/// unavailable devices, then clears `is_paused` on success or sets
+/// `is_cancelled` on give-up) and runs the instruction again. Its failure is
+/// reported once, on the first attempt.
+///
+/// Fails closed: if no recovery driver engages within `RECOVERY_ENGAGE_TIMEOUT`,
+/// if recovery gives up (`is_cancelled`), or if retries are exhausted, the
+/// original `Failure` propagates and the normal unwind/park-on-give-up logic
+/// runs.
 async fn execute_instruction_with_disconnect_retry(
-    variant: &NodeType,
     node_id: &NodeId,
     node_type: &NodeType,
     context: &mut ExecutionContext,
 ) -> NodeStatus {
-    let Some(instruction) = instruction_for(variant) else {
-        tracing::error!(
-            "{} is a container, not an instruction; sequence cannot proceed",
-            variant.wire_name()
-        );
-        return NodeStatus::Failure;
-    };
+    let outer = context.retrying_after_recovery;
+    let status = retry_after_disconnects(node_id, node_type, context).await;
+    context.retrying_after_recovery = outer;
+    status
+}
 
+async fn retry_after_disconnects(
+    node_id: &NodeId,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> NodeStatus {
     let mut attempt: u32 = 0;
     loop {
-        // Clear any stale pending flag from a prior instruction before running,
-        // so we only react to a disconnect raised by THIS execution.
-        context
-            .run
-            .device_disconnect_recovery_pending
-            .store(false, Ordering::Relaxed);
         // Snapshot BEFORE executing: any recovery cycle that completes from here
         // on advances the counter past this value, including one that finishes
         // before we start watching for it.
@@ -171,20 +202,10 @@ async fn execute_instruction_with_disconnect_retry(
             .recovery_generation
             .load(std::sync::atomic::Ordering::Acquire);
 
-        let result = DISCONNECT_RETRY_ATTEMPT
-            .scope(attempt, instruction.execute(node_id, node_type, context))
-            .await;
-
-        // Only a Failure that was promoted to device-disconnect recovery is
-        // eligible for the wait-and-retry path. Everything else (Success,
-        // Skipped, Cancelled, or a non-disconnect Failure) returns as-is.
-        if result != NodeStatus::Failure
-            || !context
-                .run
-                .device_disconnect_recovery_pending
-                .swap(false, Ordering::Relaxed)
-        {
-            return result;
+        context.retrying_after_recovery = attempt > 0;
+        let settled = run_once(node_id, node_type, context, attempt == 0).await;
+        if settled.status != NodeStatus::Failure || !settled.lost_a_device {
+            return settled.status;
         }
 
         if context.is_cancelled().await {
@@ -467,11 +488,9 @@ impl Node for RuntimeNode {
                 logic::target_scheduler::execute_target_scheduler(self, config.clone(), context)
                     .await
             }
-            // All other variants — instruction nodes — go through the registry,
-            // wrapped so a device-disconnect failure waits for the recovery
-            // driver to reconnect and then RETRIES the instruction instead of
-            // ending the sequence on a single USB/comms blip.
-            other => execute_skippable_step(other, &node_id, &node_type, context).await,
+            // A leaf: its instruction, retried after a device-disconnect
+            // recovery (see `execute_instruction_with_disconnect_retry`).
+            _ => execute_skippable_step(&node_id, &node_type, context).await,
         };
 
         self.status = result;
@@ -562,7 +581,6 @@ impl Node for RuntimeNode {
 mod disconnect_recovery_tests {
     use super::*;
     use crate::node::context::ExecutionContext;
-    use std::sync::Arc;
 
     /// When the recovery driver engages (is_paused) and then resumes the tree
     /// (clears is_paused without cancelling), the wait resolves to Recovered so
@@ -630,31 +648,70 @@ mod disconnect_recovery_tests {
                 .await;
         assert!(matches!(outcome, DisconnectRecoveryOutcome::Cancelled));
     }
+}
 
-    /// The shared device-disconnect pending flag round-trips between an
-    /// ExecutionContext and the InstructionContext it produces — the contract
-    /// the retry wrapper relies on to detect a promoted disconnect.
+/// A Parallel branch's step that loses a device asks the run to recover it;
+/// a step on another branch that fails for its own reason meanwhile is not
+/// retried on that recovery.
+#[cfg(all(test, target_os = "linux"))]
+mod branch_disconnect_tests {
+    use super::*;
+    use crate::instructions::{InstructionResult, Setback};
+    use crate::{NodeDefinition, ScriptConfig};
+    use std::time::Duration;
+
     #[tokio::test]
-    async fn pending_flag_is_shared_with_instruction_context() {
-        let ctx = ExecutionContext::new_for_test("n".to_string());
-        let inst = ctx.to_instruction_context("test-node").await;
-        // Writing through the InstructionContext side is visible on the
-        // ExecutionContext side (same Arc allocation).
-        inst.run
-            .device_disconnect_recovery_pending
-            .store(true, Ordering::Relaxed);
-        assert!(
-            ctx.run
-                .device_disconnect_recovery_pending
-                .load(Ordering::Relaxed),
-            "pending flag must be shared across the context boundary"
-        );
-        assert!(
-            Arc::ptr_eq(
-                &ctx.run.device_disconnect_recovery_pending,
-                &inst.run.device_disconnect_recovery_pending
-            ),
-            "both contexts must reference the same flag allocation"
+    async fn another_branchs_lost_device_does_not_retry_this_branchs_failure() {
+        let dir =
+            std::env::temp_dir().join(format!("skotiq_branch_disconnect_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let runs = dir.join("runs");
+
+        let mut context = ExecutionContext::new_for_test("root".to_string());
+        let (recovery_tx, mut recovery_rx) = tokio::sync::mpsc::channel(4);
+        context.run.recovery_request_tx = Some(recovery_tx);
+        // The recovery driver: each request is one recovery cycle that
+        // reconnects the device and finishes.
+        let generation = context.recovery_generation.clone();
+        tokio::spawn(async move {
+            while recovery_rx.recv().await.is_some() {
+                generation.fetch_add(1, Ordering::AcqRel);
+            }
+        });
+        // Branch A: a Smart Exposure's dither loses the mount while branch
+        // B's step runs.
+        let branch_a = context.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            let ctx = branch_a.to_instruction_context("a").await;
+            InstructionResult::failure_because("No mount connected", Setback::Disconnected)
+                .settle("Dither", &ctx)
+                .await;
+        });
+
+        let mut branch_b = RuntimeNode::from_definition(NodeDefinition {
+            id: "b".to_string(),
+            name: "b".to_string(),
+            node_type: NodeType::RunScript(ScriptConfig {
+                script_path: "/bin/sh".to_string(),
+                arguments: vec![
+                    "-c".to_string(),
+                    format!("echo run >> {}; sleep 0.6; exit 3", runs.display()),
+                ],
+                timeout_secs: Some(30),
+            }),
+            enabled: true,
+            children: Vec::new(),
+        });
+        let status = branch_b.execute(&mut context).await;
+        let ran = std::fs::read_to_string(&runs).expect("the script ran");
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(status, NodeStatus::Failure);
+        assert_eq!(
+            ran.lines().count(),
+            1,
+            "the script failed on its own; branch A's lost mount is not its retry"
         );
     }
 }

@@ -108,6 +108,7 @@ pub async fn execute_script(
                         "exit_code": output.status.code(),
                     })),
                     hfr_values: Vec::new(),
+                    frames: Vec::new(),
                 }
             } else {
                 let stderr = String::from_utf8_lossy(&output.stderr);
