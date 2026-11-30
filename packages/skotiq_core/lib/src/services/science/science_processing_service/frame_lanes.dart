@@ -718,7 +718,9 @@ extension _ScienceProcessingFrameLanes on ScienceProcessingService {
       // The run's grader already decided this frame; a frame it rejected
       // never enters the atlas (see `notifyGradedFrame`).
       if (capturedImageId != null && wcs != null) {
-        _imagesRepo.notifyGradedFrame(capturedImageId);
+        if (_imagesRepo case final ImagingBookkeeping host) {
+          host.notifyGradedFrame(capturedImageId);
+        }
       }
       return const ScienceFrameOutcome.processed();
     } catch (error, stack) {

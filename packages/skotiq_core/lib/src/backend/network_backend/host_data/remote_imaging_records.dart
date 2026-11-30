@@ -61,22 +61,6 @@ final class RemoteImagingRecords implements ImagingRecords {
     SessionStatus status = SessionStatus.completed,
   }) => _host.endSession(id, status: status);
 
-  /// The host sweeps its own sessions when it opens and when a sequence
-  /// starts; a client closing them would be a second, blind writer of a
-  /// liveness claim only the host can make.
-  @override
-  Future<List<int>> closeOrphanedSessions({required String cause}) async =>
-      const <int>[];
-
-  /// The host owns the recovery that re-opens its session.
-  @override
-  Future<void> reopenSession(int id) async {}
-
-  /// The equipment worth restoring is the host's, which its own executor
-  /// records.
-  @override
-  Future<void> updateEquipmentSnapshot(int id, String snapshotJson) async {}
-
   /// The host closes the session against its own rows, so the end time is
   /// dated there.
   @override
@@ -162,9 +146,6 @@ final class RemoteImagingRecords implements ImagingRecords {
       _host.createCapturedImage(_companionToCreateJson(image));
 
   @override
-  void scheduleThumbnail({required int imageId, required String fitsPath}) {}
-
-  @override
   Future<void> updateImageFilePath(int id, String filePath) =>
       _host.updateCapturedImage(id, {'filePath': filePath});
 
@@ -211,10 +192,6 @@ final class RemoteImagingRecords implements ImagingRecords {
       if (hasCd) 'solvedSip': solvedSip,
     });
   }
-
-  /// The host folds its own graded frames into its atlas.
-  @override
-  void notifyGradedFrame(int id) {}
 
   @override
   Future<StoredWcsDistortion?> getStoredWcsDistortion(int id) async {

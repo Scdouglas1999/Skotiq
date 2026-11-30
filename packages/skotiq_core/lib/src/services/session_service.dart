@@ -284,7 +284,13 @@ class SessionService {
   /// did not is exactly the shape that stranded a night's frames in the first
   /// place; the start path's own error handling decides what to do with it.
   Future<void> _resolveStrandedSessions() async {
-    final closed = await _records.closeOrphanedSessions(
+    if (_records case final ImagingBookkeeping host) {
+      await _closeStrandedSessions(host);
+    }
+  }
+
+  Future<void> _closeStrandedSessions(ImagingBookkeeping host) async {
+    final closed = await host.closeOrphanedSessions(
       cause: kInterruptedByNewSequenceCause,
     );
     if (closed.isEmpty) return;
@@ -571,7 +577,9 @@ class SessionService {
     // Re-open the row BEFORE taking ownership of it. The sweep stamped it
     // `interrupted` with an `end_time` at its last frame; a session that is
     // about to take frames again must not keep saying it ended.
-    await _records.reopenSession(sessionId);
+    if (_records case final ImagingBookkeeping host) {
+      await host.reopenSession(sessionId);
+    }
 
     _sessionGeneration++;
     _currentSessionId = sessionId;
