@@ -88,7 +88,7 @@ pub async fn api_save_rgba_jpeg_file(
 }
 
 /// An 8-bit RGBA buffer written as `format`.
-fn write_rgba(
+pub(crate) fn write_rgba(
     file_path: &str,
     width: u32,
     height: u32,

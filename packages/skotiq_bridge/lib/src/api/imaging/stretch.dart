@@ -8,22 +8,6 @@ import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `auto_stretch_color_image`, `auto_stretch_image`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
-
-/// Auto-calculate stretch parameters for an image
-Future<StretchParamsApi> apiCalculateAutoStretch({required String filePath}) =>
-    RustLib.instance.api.crateApiImagingStretchApiCalculateAutoStretch(
-      filePath: filePath,
-    );
-
-/// Apply stretch to a FITS file and return display data
-Future<Uint8List> apiApplyStretch({
-  required String filePath,
-  required StretchParamsApi params,
-}) => RustLib.instance.api.crateApiImagingStretchApiApplyStretch(
-  filePath: filePath,
-  params: params,
-);
 
 Uint8List apiAutoStretchImage({
   required int width,
@@ -52,29 +36,3 @@ Uint8List apiAutoStretchColorImage({
   height: height,
   data: data,
 );
-
-/// Stretch parameters for manual control
-class StretchParamsApi {
-  final double shadows;
-  final double highlights;
-  final double midtones;
-
-  const StretchParamsApi({
-    required this.shadows,
-    required this.highlights,
-    required this.midtones,
-  });
-
-  @override
-  int get hashCode =>
-      shadows.hashCode ^ highlights.hashCode ^ midtones.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is StretchParamsApi &&
-          runtimeType == other.runtimeType &&
-          shadows == other.shadows &&
-          highlights == other.highlights &&
-          midtones == other.midtones;
-}

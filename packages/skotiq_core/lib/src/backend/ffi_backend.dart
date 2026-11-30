@@ -21,7 +21,6 @@ import '../models/site/location_settings.dart';
 import 'phd2_probe.dart';
 import 'phd2_status_poll.dart';
 import '../models/imaging/fits_keyword_write.dart';
-import 'stretch_pipeline_service.dart';
 import 'thumbnail_sidecar_service.dart';
 import '../utils/device_id.dart';
 import '../errors/bridge_error_message.dart';

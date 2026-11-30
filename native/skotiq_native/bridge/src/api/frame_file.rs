@@ -171,5 +171,28 @@ pub async fn api_update_frame_cards(
     .map_err(|e| SkotiqError::image_error(format!("Could not update the frame's metadata: {e}")))
 }
 
+/// Write the frame file at `frame_path` as an auto-stretched PNG at
+/// `png_path`, reading the frame once.
+pub async fn api_write_frame_preview_png(
+    frame_path: String,
+    png_path: String,
+) -> Result<(), SkotiqError> {
+    tokio::task::spawn_blocking(move || {
+        let (image, _header) = skotiq_imaging::read_frame(Path::new(&frame_path))
+            .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {e}")))?;
+        let params = skotiq_imaging::auto_stretch_stf(&image);
+        let gray = skotiq_imaging::apply_stretch(&image, &params);
+        crate::api::imaging::raster_save::write_rgba(
+            &png_path,
+            image.width,
+            image.height,
+            crate::frame_display::gray_to_rgba(&gray),
+            skotiq_imaging::RasterFormat::Png,
+        )
+    })
+    .await
+    .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
+}
+
 #[cfg(test)]
 mod tests;
