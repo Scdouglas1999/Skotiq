@@ -290,10 +290,7 @@ void main() {
 
     Future<bool> typeAddress(RigConnectionService service) =>
         service.connectAddress(
-          host: '192.168.1.20',
-          port: 8080,
-          scheme: 'http',
-          authority: '192.168.1.20:8080',
+          const RigAddress(host: '192.168.1.20', port: 8080, scheme: 'http'),
           authToken: null,
         );
 
@@ -334,10 +331,7 @@ void main() {
       final service = typedHost(fingerprint: 'ffff0000');
       expect(
         await service.connectAddress(
-          host: '192.168.1.20',
-          port: 8080,
-          scheme: 'http',
-          authority: '192.168.1.20:8080',
+          const RigAddress(host: '192.168.1.20', port: 8080, scheme: 'http'),
           authToken: 'typed-token',
         ),
         isTrue,

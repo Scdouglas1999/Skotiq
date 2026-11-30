@@ -7,6 +7,7 @@ import '../../backend/roles/host_data/host_link.dart';
 import '../../models/backend/backend_connection_state.dart';
 import '../../utils/logging_service.dart';
 import 'paired_host.dart';
+import 'rig_address.dart';
 import 'rig_connection_state.dart';
 import 'rig_pairing_service.dart';
 
@@ -500,32 +501,29 @@ class RigConnectionService extends ChangeNotifier {
     );
   }
 
-  /// Links to an address the operator typed; [authority] is how it is shown.
-  /// With no typed token, a pairing this device saved for the address is
-  /// reused when the host there shows the fingerprint it was paired with.
-  /// Answers whether the phone is now linked.
-  Future<bool> connectAddress({
-    required String host,
-    required int port,
-    required String scheme,
-    required String authority,
+  /// Links to an [address] the operator typed. With no typed token, a
+  /// pairing this device saved for the address is reused when the host there
+  /// shows the fingerprint it was paired with. Answers whether the phone is
+  /// now linked.
+  Future<bool> connectAddress(
+    RigAddress address, {
     required String? authToken,
   }) async {
     _update(
       _state.copyWith(
         busy: true,
         problem: () => null,
-        activity: () => ConnectLinking(authority),
+        activity: () => ConnectLinking(address.authority),
       ),
     );
 
     final read = await network.read(
       DiscoveredServer(
         name: 'Skotiq Server',
-        host: host,
-        webPort: port,
+        host: address.host,
+        webPort: address.port,
         mode: 'headless',
-        scheme: scheme,
+        scheme: address.scheme,
         authToken: authToken,
         pairingSupported: true,
       ),
@@ -542,7 +540,11 @@ class RigConnectionService extends ChangeNotifier {
       return false;
     }
     final saved = authToken == null
-        ? await device.savedPairingFor(host: host, port: port, scheme: scheme)
+        ? await device.savedPairingFor(
+            host: address.host,
+            port: address.port,
+            scheme: address.scheme,
+          )
         : null;
     // connect pairs when the host needs it: one tap on the home network,
     // else the code dialog, the same as for a host found by searching.

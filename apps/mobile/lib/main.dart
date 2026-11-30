@@ -21,7 +21,6 @@ import 'screens/servers/saved_servers_screen.dart';
 import 'services/saved_servers_service.dart';
 import 'services/android_system_ui.dart';
 import 'services/foreground_service.dart';
-import 'services/manual_server_endpoint.dart';
 import 'services/mobile_platform_services.dart';
 import 'services/mobile_preferences.dart';
 import 'services/mobile_sequence_hooks.dart';

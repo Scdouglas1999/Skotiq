@@ -208,28 +208,23 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
       _checkingManual = true;
       _manualError = null;
     });
-    var read = await RigDiscovery.probeAddress(host, port);
-    if (!_answered(read)) {
-      // A TLS-only host answers plain HTTP with a 400.
-      final secure = await RigDiscovery.probeAddress(
-        host,
-        port,
-        scheme: 'https',
-      );
-      if (_answered(secure)) read = secure;
-    }
+    final read = await readTypedAddress(
+      DiscoveredServer(host: host, webPort: port, name: host),
+      schemeTyped: false,
+      read: (seed) => RigDiscovery.probeAddress(
+        seed.host,
+        seed.webPort,
+        scheme: seed.scheme,
+      ),
+    );
     if (!mounted) return;
     setState(() => _checkingManual = false);
-    if (!_answered(read)) {
+    if (!read.answered) {
       setState(() => _manualError = read.problem!.message);
       return;
     }
     await _openHost(read.server);
   }
-
-  /// Whether a Skotiq host answered, of this release or another.
-  static bool _answered(ServerRead read) =>
-      read.problem == null || read.problem!.kind == LinkProblemKind.mismatch;
 
   // ---------------------------------------------------------------- pair
 
@@ -257,7 +252,7 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
     if (!mounted) return;
     setState(() {
       _loadingHost = false;
-      if (_answered(read)) {
+      if (read.answered) {
         final fresh = read.server;
         _host = fresh;
         _hostMismatch = read.problem?.mismatch;

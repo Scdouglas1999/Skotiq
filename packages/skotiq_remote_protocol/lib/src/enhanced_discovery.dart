@@ -456,6 +456,10 @@ class ServerRead {
 
   /// Why this device cannot link to it, or null when it can.
   final LinkProblem? problem;
+
+  /// A Skotiq host answered, of this release or another.
+  bool get answered =>
+      problem == null || problem!.kind == LinkProblemKind.mismatch;
 }
 
 /// Why a server probe succeeded or failed.
