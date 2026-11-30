@@ -127,3 +127,49 @@ fn an_operation_that_refuses_a_mono_image_says_so_in_the_catalogue() {
         }
     }
 }
+
+#[test]
+fn only_the_color_calibration_balances_color() {
+    let balancing: Vec<&str> = builtin_ops()
+        .iter()
+        .filter(|op| op.balances_color())
+        .map(|op| op.id())
+        .collect();
+    assert_eq!(balancing, ["color_calibrate"]);
+}
+
+#[test]
+fn each_operation_states_the_size_it_produces() {
+    let registry = OpRegistry::builtin().expect("builtin registry");
+    let size = |id: &str, params: serde_json::Value| {
+        registry
+            .get(id, 1)
+            .expect("registered")
+            .output_size(&params, 400, 300)
+    };
+    assert_eq!(size("stretch", serde_json::json!({})), Some((400, 300)));
+    assert_eq!(
+        size(
+            "crop",
+            serde_json::json!({"x": 10, "y": 20, "width": 100, "height": 50})
+        ),
+        Some((100, 50))
+    );
+    assert_eq!(
+        size(
+            "crop",
+            serde_json::json!({"x": 350, "y": 0, "width": 100, "height": 50})
+        ),
+        Some((50, 50)),
+        "a crop past the far edge produces what lies on the image"
+    );
+    assert_eq!(
+        size(
+            "crop",
+            serde_json::json!({"x": 500, "y": 0, "width": 100, "height": 50})
+        ),
+        None,
+        "a crop whose origin lies off the image produces nothing"
+    );
+    assert_eq!(size("crop", serde_json::json!({"x": 1})), None);
+}

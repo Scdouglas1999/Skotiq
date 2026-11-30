@@ -112,6 +112,11 @@ impl RecipeStep {
     }
 
     /// The same step with the given parameters.
+    /// A step running `op` at its version, with empty parameters.
+    pub fn of(op: &dyn DarkroomOp) -> Self {
+        Self::new(op.id(), op.version())
+    }
+
     pub fn with_params(mut self, params: Value) -> Self {
         self.params = params;
         self
@@ -1113,6 +1118,20 @@ pub trait DarkroomOp: Send + Sync {
     /// them. [`Params`](super::Params) reads a payload against this table and
     /// the operation catalogue publishes it.
     fn params(&self) -> &'static [ParamSpec];
+
+    /// Whether an applied step leaves the channels white balanced, so a
+    /// display transfer must keep one curve for all three instead of
+    /// stretching each channel on its own.
+    fn balances_color(&self) -> bool {
+        false
+    }
+
+    /// The full-resolution size of the image a step with `params` produces from
+    /// a `width`x`height` input, or `None` when the parameters do not describe
+    /// one (the per-step validation reports those).
+    fn output_size(&self, _params: &Value, width: u32, height: u32) -> Option<(u32, u32)> {
+        Some((width, height))
+    }
 
     /// For an operation that runs on three-channel images only, the
     /// `expected` clause of its [`OpError::UnsupportedChannels`] refusal, so

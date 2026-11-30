@@ -3,8 +3,10 @@
 use crate::json_call::{self, JsonCallError};
 use serde_json::{json, Value};
 
-use skotiq_imaging::recipe::ops::crop::{crop_fit, CropRect};
-use skotiq_imaging::recipe::{Recipe, RenderOptions, RECIPE_SCHEMA_VERSION};
+use skotiq_imaging::recipe::ops::crop::{crop_fit, CropRect, CropV1};
+use skotiq_imaging::recipe::{
+    DarkroomOp, OpRegistry, Recipe, RenderOptions, RECIPE_SCHEMA_VERSION,
+};
 
 use crate::darkroom::args::{
     report_json, DarkroomCancelArgs, DarkroomCancelResult, DarkroomContextArgs, DarkroomExportArgs,
@@ -120,7 +122,12 @@ pub fn darkroom_validate(
             "levelCount": master.pyramid.level_count(),
         });
         reply["geometryChecked"] = json!(true);
-        reply["findings"] = json!(geometry_findings(&recipe, base.width(), base.height()));
+        reply["findings"] = json!(geometry_findings(
+            &recipe,
+            registry,
+            base.width(),
+            base.height()
+        ));
     }
 
     json_call::encode(&reply)
@@ -129,31 +136,36 @@ pub fn darkroom_validate(
 /// Every step whose rectangle does not fit the pixels it would be replayed over.
 ///
 /// The working geometry starts at the base master's full resolution and follows
-/// the render: `crop@1` is the one registered operation that changes it, so each
-/// enabled crop is measured against what the steps above it left, and then hands
-/// on the rectangle a render would actually produce. A disabled step is not
-/// applied and neither changes the geometry nor earns a finding — it is not part
-/// of this render, and enabling it is what puts it back on the path.
+/// the render: every enabled step hands on the size its operation says it
+/// produces, and each crop is measured against what the steps above it left. A
+/// disabled step is not applied and neither changes the geometry nor earns a
+/// finding — it is not part of this render, and enabling it is what puts it
+/// back on the path.
 ///
 /// A step whose parameters do not parse is already reported as invalid by the
 /// per-step pass; there is no rectangle to measure, so it contributes nothing
 /// here and leaves the geometry untouched, which is the same thing a failed
 /// render would do.
-fn geometry_findings(recipe: &Recipe, base_width: u32, base_height: u32) -> Vec<Value> {
+fn geometry_findings(
+    recipe: &Recipe,
+    registry: &OpRegistry,
+    base_width: u32,
+    base_height: u32,
+) -> Vec<Value> {
     let mut findings = Vec::new();
     let (mut width, mut height) = (base_width, base_height);
     for (index, step) in recipe.steps.iter().enumerate() {
-        if step.enabled && step.op_id == "channel_combine" && step.op_version == 1 {
-            // The combination crops to the area every master covers.
-            if let Some((w, h)) =
-                skotiq_imaging::recipe::ops::channel_combine::output_size(&step.params)
-            {
+        if !step.enabled {
+            continue;
+        }
+        let Some(op) = registry.get(&step.op_id, step.op_version) else {
+            continue;
+        };
+        if step.op_id != CropV1.id() || step.op_version != CropV1.version() {
+            if let Some((w, h)) = op.output_size(&step.params, width, height) {
                 width = w;
                 height = h;
             }
-            continue;
-        }
-        if !step.enabled || step.op_id != "crop" || step.op_version != 1 {
             continue;
         }
         let Ok(fit) = crop_fit(&step.params, width, height) else {

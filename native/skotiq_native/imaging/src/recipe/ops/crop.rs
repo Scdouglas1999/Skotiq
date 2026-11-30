@@ -108,6 +108,11 @@ impl DarkroomOp for CropV1 {
         PARAMS
     }
 
+    fn output_size(&self, params: &Value, width: u32, height: u32) -> Option<(u32, u32)> {
+        let fit = crop_fit(params, width, height).ok()?;
+        (!fit.origin_outside()).then_some((fit.applied.width, fit.applied.height))
+    }
+
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
         self.read_settings(params).map(|_| ())
     }

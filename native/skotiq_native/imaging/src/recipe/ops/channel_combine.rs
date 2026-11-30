@@ -688,14 +688,6 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
     })
 }
 
-/// The full-resolution size of the image a step with `params` produces, or
-/// `None` when the parameters do not describe a combination.
-pub fn output_size(params: &Value) -> Option<(u32, u32)> {
-    read_settings(params)
-        .ok()
-        .map(|settings| (settings.crop.width, settings.crop.height))
-}
-
 /// The fits a render used, measured or pinned, keyed as the parameters store
 /// them.
 struct Fits<'a> {
@@ -742,6 +734,12 @@ impl DarkroomOp for ChannelCombineV1 {
 
     fn params(&self) -> &'static [ParamSpec] {
         PARAMS
+    }
+
+    fn output_size(&self, params: &Value, _width: u32, _height: u32) -> Option<(u32, u32)> {
+        read_settings(params)
+            .ok()
+            .map(|settings| (settings.crop.width, settings.crop.height))
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {

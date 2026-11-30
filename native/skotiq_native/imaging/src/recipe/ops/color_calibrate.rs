@@ -399,6 +399,10 @@ impl DarkroomOp for ColorCalibrateV1 {
         Some(THREE_CHANNELS_EXPECTED)
     }
 
+    fn balances_color(&self) -> bool {
+        true
+    }
+
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
         read_settings(params).map(|_| ())
     }

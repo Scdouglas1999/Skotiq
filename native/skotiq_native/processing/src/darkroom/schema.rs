@@ -11,9 +11,13 @@ use std::sync::Arc;
 use serde_json::{json, Map, Value};
 use skotiq_imaging::recipe::composite::Palette;
 use skotiq_imaging::recipe::ops::background_extract::{choose_degree, BackgroundExtractV1};
-use skotiq_imaging::recipe::ops::crop::auto_rect;
+use skotiq_imaging::recipe::ops::chroma_denoise::ChromaDenoiseV1;
+use skotiq_imaging::recipe::ops::color_calibrate::ColorCalibrateV1;
+use skotiq_imaging::recipe::ops::crop::{auto_rect, CropV1};
 use skotiq_imaging::recipe::ops::denoise::DenoiseV1;
-use skotiq_imaging::recipe::ops::stretch::auto_params;
+use skotiq_imaging::recipe::ops::saturation::SaturationV1;
+use skotiq_imaging::recipe::ops::scnr::ScnrV1;
+use skotiq_imaging::recipe::ops::stretch::{auto_params, StretchV1};
 use skotiq_imaging::recipe::{
     builtin_ops, default_params, example_params, render, DarkroomOp, MasterSource, OpContext,
     OpImage, ParamSpec, Recipe, RecipeAuthor, RecipeError, RecipeStep, RenderOptions,
@@ -197,12 +201,12 @@ fn draft(
         sources = Some(composite.sources);
         channels = 3;
         notes.push(json!({
-            "opId": "crop",
+            "opId": CropV1.id(),
             "outcome": "omitted",
             "reason": "the channel combination already crops to the area every master covers",
         }));
         notes.push(json!({
-            "opId": "background_extract",
+            "opId": BackgroundExtractV1.id(),
             "outcome": "omitted",
             "reason": "the channel combination already flattened each master's sky before combining them, and a second surface over the combined color would only refit what is left of the noise",
         }));
@@ -210,12 +214,12 @@ fn draft(
         channels = base.channels();
         match auto_rect(base) {
             Some(rect) => {
-                steps.push(RecipeStep::new("crop", 1).with_params(rect.to_params()));
+                steps.push(RecipeStep::of(&CropV1).with_params(rect.to_params()));
                 crop_params = Some(rect.to_params());
             }
             None => {
                 notes.push(json!({
-                    "opId": "crop",
+                    "opId": CropV1.id(),
                     "outcome": "omitted",
                     "reason": "no fully covered rectangle survives in this master, so no crop is proposed",
                 }));
@@ -243,17 +247,16 @@ fn draft(
         match background {
             Some((order, reason)) => {
                 let step = if order == BACKGROUND_ORDERS[0] {
-                    RecipeStep::new("background_extract", 1)
+                    RecipeStep::of(&BackgroundExtractV1)
                 } else {
-                    RecipeStep::new("background_extract", 1)
-                        .with_params(json!({"modelOrder": order}))
+                    RecipeStep::of(&BackgroundExtractV1).with_params(json!({"modelOrder": order}))
                 };
                 steps.push(step);
                 notes.push(
-                    json!({"opId": "background_extract", "outcome": "included", "reason": reason}),
+                    json!({"opId": BackgroundExtractV1.id(), "outcome": "included", "reason": reason}),
                 );
             }
-            None => steps.push(RecipeStep::new("background_extract", 1)),
+            None => steps.push(RecipeStep::of(&BackgroundExtractV1)),
         }
     }
     if channels == 3 {
@@ -270,39 +273,39 @@ fn draft(
             json!({"neutralizeBackground": true})
         } else {
             notes.push(json!({
-                "opId": "color_calibrate",
+                "opId": ColorCalibrateV1.id(),
                 "outcome": "included",
                 "reason": "this master carries no plate solve, so catalog stars cannot be placed on it; the balance renders the median color of the field's own isolated, unsaturated stars neutral",
             }));
             json!({"neutralizeBackground": true, "whiteReference": "averageStar"})
         };
-        steps.push(RecipeStep::new("color_calibrate", 1).with_params(white_reference));
-        steps.push(RecipeStep::new("chroma_denoise", 1).with_params(json!({"amount": 0.35})));
-        steps.push(RecipeStep::new("scnr", 1));
+        steps.push(RecipeStep::of(&ColorCalibrateV1).with_params(white_reference));
+        steps.push(RecipeStep::of(&ChromaDenoiseV1).with_params(json!({"amount": 0.35})));
+        steps.push(RecipeStep::of(&ScnrV1));
         // A first draft should retain faint star wings. Full-strength shrinkage
         // over four scales made rings conspicuous after the automatic stretch.
-        steps.push(RecipeStep::new("denoise", 1).with_params(json!({
+        steps.push(RecipeStep::of(&DenoiseV1).with_params(json!({
             "chromaStrength": 0.0, "scaleCount": 2,
             "thresholdSigma": 2.0, "strength": 0.35,
         })));
         notes.push(json!({
-            "opId": "denoise", "outcome": "included",
+            "opId": DenoiseV1.id(), "outcome": "included",
             "reason": "the automatic edit uses gentle reduction on the two finest noise scales to preserve star wings and faint detail; stronger smoothing remains available in the editor",
         }));
         notes.push(json!({
-            "opId": "scnr",
+            "opId": ScnrV1.id(),
             "outcome": "included",
             "reason": "nothing in a broadband deep-sky field is green, so green is limited to the average of red and blue at PixInsight's default amount",
         }));
     } else {
-        steps.push(RecipeStep::new("denoise", 1));
+        steps.push(RecipeStep::of(&DenoiseV1));
         let (count, coverage) = if channels == 1 {
             ("1 channel".to_string(), "the one channel it was given")
         } else {
             (format!("{channels} channels"), "the channels it was given")
         };
         notes.push(json!({
-            "opId": "color_calibrate",
+            "opId": ColorCalibrateV1.id(),
             "outcome": "omitted",
             "reason": format!(
                 "this master has {count} and the color fit needs three, so this draft covers {coverage}; the color composite of this target's per-filter masters is drafted separately",
@@ -342,18 +345,17 @@ fn draft(
                 // stretch keeps the hue and saturation the linear image has.
                 payload["colorMode"] = json!("luminance");
             }
-            steps.push(RecipeStep::new("stretch", 1).with_params(payload.clone()));
+            steps.push(RecipeStep::of(&StretchV1).with_params(payload.clone()));
             if measured.channels() == 3 {
                 steps.push(
-                    RecipeStep::new("saturation", 1)
-                        .with_params(json!({"amount": DRAFT_SATURATION})),
+                    RecipeStep::of(&SaturationV1).with_params(json!({"amount": DRAFT_SATURATION})),
                 );
             }
             Some(payload)
         }
         Err(reason) => {
             notes.push(json!({
-                "opId": "stretch",
+                "opId": StretchV1.id(),
                 "outcome": "omitted",
                 "reason": reason.to_string(),
             }));
@@ -510,9 +512,9 @@ fn choose_background_order(
             RecipeAuthor::Autopilot,
         );
         probe.steps = prefix.to_vec();
-        probe.steps.push(
-            RecipeStep::new("background_extract", 1).with_params(json!({"modelOrder": order})),
-        );
+        probe
+            .steps
+            .push(RecipeStep::of(&BackgroundExtractV1).with_params(json!({"modelOrder": order})));
         let output = {
             let mut cache = render_cache();
             render(
@@ -582,7 +584,7 @@ fn choose_background_order(
 /// measure it again, replays it.
 fn pin_star_balance(steps: &mut [RecipeStep], measurements: &[Option<Value>]) {
     for (step, measured) in steps.iter_mut().zip(measurements) {
-        if step.op_id != "color_calibrate" {
+        if step.op_id != ColorCalibrateV1.id() {
             continue;
         }
         let Some(measured) = measured else { continue };
@@ -605,7 +607,7 @@ fn pin_star_balance(steps: &mut [RecipeStep], measurements: &[Option<Value>]) {
 /// reduced sigmas under the sky lifts that mottle into view. `None` when the
 /// whole linear prefix is measured.
 fn stretch_measure_stop(steps: &[RecipeStep]) -> Option<usize> {
-    let denoise = steps.iter().position(|s| s.op_id == "denoise")?;
+    let denoise = steps.iter().position(|s| s.op_id == DenoiseV1.id())?;
     denoise.checked_sub(1)
 }
 
