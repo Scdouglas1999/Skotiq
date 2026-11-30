@@ -2328,7 +2328,13 @@ mod tests {
                     Some(setup.target_dec_degrees),
                     refocus.as_ref().and_then(|r| r.current_filter.clone()),
                 ),
-                ..InstructionContext::new(run, setup.cancellation_token.clone().unwrap_or_default())
+                ..InstructionContext::new(
+                    run,
+                    setup
+                        .cancellation_token
+                        .clone()
+                        .unwrap_or_else(|| Arc::new(AtomicBool::new(false))),
+                )
             };
             (instruction, refocus.map(|r| r.config))
         }

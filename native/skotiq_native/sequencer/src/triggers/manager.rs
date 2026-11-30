@@ -89,16 +89,29 @@ impl TriggerManager {
     }
 
     /// The config a flip fired by `trigger_id` runs with: that trigger's own
-    /// flip config, else the standard flip trigger's, else the defaults.
+    /// flip config, else the standard flip trigger's. With neither (a
+    /// Recovery step's flip after the standard trigger was removed) it runs
+    /// on the default flip settings, which the standard trigger starts with,
+    /// and says so.
     pub fn flip_config_for(&self, trigger_id: &str) -> crate::MeridianFlipConfig {
-        self.get_trigger(trigger_id)
+        let config = self
+            .get_trigger(trigger_id)
             .and_then(|t| match &t.trigger_type {
                 TriggerType::MeridianFlip { config } => Some(config),
                 _ => None,
             })
-            .or_else(|| self.meridian_flip_config())
-            .cloned()
-            .unwrap_or_default()
+            .or_else(|| self.meridian_flip_config());
+        match config {
+            Some(config) => config.clone(),
+            None => {
+                tracing::warn!(
+                    "No meridian flip trigger is armed; the flip from '{}' runs on the default \
+                     flip settings",
+                    trigger_id
+                );
+                crate::MeridianFlipConfig::default()
+            }
+        }
     }
 
     /// Apply the operator's meridian-flip settings to the standard flip
