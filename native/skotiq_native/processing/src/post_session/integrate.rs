@@ -363,8 +363,9 @@ pub(crate) fn run_integration(
         return Err("reference frame was dropped during registration".to_string());
     }
 
-    // Normalize each accepted sub to the reference, per channel, and spool it
-    // for the banded batch integration the multi-night build runs.
+    // Normalize each accepted sub to the reference, per channel, and hand it
+    // to the banded batch integration the multi-night build runs. The subs are
+    // already in memory for the reference choice, so the spool stays there.
     let sub_count = accepted_idx.len();
     let int_cfg = build_integration_config(&args.settings.integration, sub_count)?;
     let normalization = if args.settings.normalization.enabled {
@@ -383,7 +384,7 @@ pub(crate) fn run_integration(
         height as usize,
         chan,
         sub_count,
-        DEFAULT_MEMORY_BUDGET,
+        usize::MAX,
         &spool_dir_for(None, &args.output.master_fits_path),
     )?;
     let norm_total = sub_count as u32;
