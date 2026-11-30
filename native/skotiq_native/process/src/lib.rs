@@ -129,6 +129,21 @@ impl Program {
         })
     }
 
+    /// Start a program that runs on its own (a GUI application), with no
+    /// input or output and nothing waiting for it.
+    pub fn launch(mut self) -> io::Result<()> {
+        self.command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            self.command.process_group(0);
+        }
+        self.command.spawn().map(drop)
+    }
+
     /// Run it to its exit.
     pub fn output(self) -> io::Result<Output> {
         match self.spawn()?.wait(None)? {

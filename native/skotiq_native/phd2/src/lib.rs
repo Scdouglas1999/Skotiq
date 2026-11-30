@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
@@ -2165,135 +2166,132 @@ pub fn is_phd2_running() -> bool {
     is_phd2_server_listening("127.0.0.1", PHD2_DEFAULT_PORT)
 }
 
-pub fn is_phd2_installed() -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        use std::process::Command;
-        // Check registry for PHD2 installation
-        let output = Command::new("reg")
-            .args(["query", "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PHD 2_is1", "/v", "InstallLocation"])
-            .output();
+/// How the PHD2 program on this computer is started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Phd2Program {
+    /// The program file.
+    File(PathBuf),
+    /// The macOS application bundle, started with `open -a PHD2`.
+    MacApp,
+}
 
-        match output {
-            Ok(o) => o.status.success(),
-            Err(_) => false,
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        use std::path::Path;
+/// Where the PHD2 installer puts the program, by platform.
+#[cfg(not(target_os = "windows"))]
+const PHD2_CANDIDATES: [&str; 4] = [
+    "/usr/bin/phd2",
+    "/usr/local/bin/phd2",
+    "/snap/bin/phd2",
+    "/opt/homebrew/bin/phd2",
+];
 
-        #[cfg(target_os = "macos")]
-        {
-            if Path::new("/Applications/PHD2.app").exists()
-                || Path::new("/Applications/PHD2.app/Contents/MacOS/PHD2").exists()
-            {
-                return true;
-            }
-        }
-
-        for candidate in [
-            "/usr/bin/phd2",
-            "/usr/local/bin/phd2",
-            "/snap/bin/phd2",
-            "/opt/homebrew/bin/phd2",
-        ] {
-            if Path::new(candidate).exists() {
-                return true;
-            }
-        }
-
-        // PATH-based check for Linux/macOS.
-        // Why: `is_phd2_installed` returns `bool` and is a
-        // purely best-effort heuristic before the launcher tries fallbacks.
-        // If we cannot even spawn `sh` (sandboxed environment, missing
-        // /bin/sh on a stripped container, OS errno EPERM), treating that
-        // as "not installed via PATH" is the correct answer because we
-        // simultaneously couldn't run `phd2` from PATH either. The other
-        // (well-known-path) branches above already returned `true` early
-        // if PHD2 was found, so reaching this line means PATH is the only
-        // remaining option.
-        // The exit status is what answers, so the shell runs through
-        // skotiq_process: the host's own reaper would otherwise collect it
-        // first and the check would read "not installed".
-        let Ok(mut shell) = skotiq_process::Program::new("sh") else {
-            return false;
-        };
-        shell.args(["-lc", "command -v phd2 >/dev/null 2>&1"]);
-        shell.output().is_ok_and(|o| o.status.success())
+/// The PHD2 to start: the `configured` program when the operator set one
+/// (which must exist), otherwise the installed one.
+pub fn find_phd2(configured: Option<&Path>) -> Result<Phd2Program, String> {
+    match configured.filter(|path| !path.as_os_str().is_empty()) {
+        Some(path) if path.is_file() => Ok(Phd2Program::File(path.to_path_buf())),
+        Some(path) => Err(format!(
+            "PHD2 executable not found at {}. Update Settings > PHD2 guiding > PHD2 \
+             executable path or clear it to use automatic discovery.",
+            path.display()
+        )),
+        None => installed_phd2(),
     }
 }
 
-pub fn launch_phd2() -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    {
-        use std::process::Command;
+/// Whether PHD2 is installed where this computer keeps it.
+pub fn is_phd2_installed() -> bool {
+    installed_phd2().is_ok()
+}
 
-        let output = Command::new("reg")
-            .args(["query", "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PHD 2_is1", "/v", "InstallLocation"])
-            .output()
-            .map_err(|e| format!("Failed to query registry: {}", e))?;
-
-        if !output.status.success() {
-            return Err("PHD2 not found in registry".to_string());
+/// Start PHD2: the `configured` program, or the installed one.
+pub fn launch_phd2(configured: Option<&Path>) -> Result<(), String> {
+    match find_phd2(configured)? {
+        Phd2Program::File(path) => {
+            tracing::info!("Launching PHD2 from {}", path.display());
+            skotiq_process::Program::new(&path)
+                .and_then(skotiq_process::Program::launch)
+                .map_err(|e| format!("Failed to launch PHD2 from {}: {e}", path.display()))
         }
-
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let path_line = stdout
-            .lines()
-            .find(|l| l.contains("InstallLocation"))
-            .ok_or("InstallLocation not found")?;
-        let path_part = path_line
-            .split("REG_SZ")
-            .nth(1)
-            .ok_or("Invalid registry output")?
-            .trim();
-
-        let exe_path = std::path::Path::new(path_part).join("phd2.exe");
-
-        tracing::info!("Launching PHD2 from: {:?}", exe_path);
-
-        Command::new(exe_path)
-            .spawn()
-            .map_err(|e| format!("Failed to launch PHD2: {}", e))?;
-
-        Ok(())
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        use std::path::Path;
-        use std::process::Command;
-
-        #[cfg(target_os = "macos")]
-        {
-            let status = Command::new("open")
-                .args(["-a", "PHD2"])
-                .status()
-                .map_err(|e| format!("Failed to launch PHD2 via open: {}", e))?;
-            if status.success() {
-                return Ok(());
+        Phd2Program::MacApp => {
+            // The exit status is what answers, so `open` runs through
+            // skotiq_process: the host's own reaper would otherwise collect it
+            // first and a good launch would read as failed.
+            let mut open = skotiq_process::Program::new("open")
+                .map_err(|e| format!("Failed to launch PHD2 via open: {e}"))?;
+            open.args(["-a", "PHD2"]);
+            let output = open
+                .output()
+                .map_err(|e| format!("Failed to launch PHD2 via open: {e}"))?;
+            if output.status.success() {
+                Ok(())
+            } else {
+                Err(format!(
+                    "Failed to launch PHD2 via open: {}",
+                    String::from_utf8_lossy(&output.stderr).trim()
+                ))
             }
         }
-
-        for candidate in [
-            "/usr/bin/phd2",
-            "/usr/local/bin/phd2",
-            "/snap/bin/phd2",
-            "/opt/homebrew/bin/phd2",
-        ] {
-            if Path::new(candidate).exists() {
-                Command::new(candidate)
-                    .spawn()
-                    .map_err(|e| format!("Failed to launch PHD2 from {}: {}", candidate, e))?;
-                return Ok(());
-            }
-        }
-
-        Command::new("phd2")
-            .spawn()
-            .map_err(|e| format!("Failed to launch PHD2: {}", e))?;
-        Ok(())
     }
+}
+
+#[cfg(target_os = "windows")]
+fn installed_phd2() -> Result<Phd2Program, String> {
+    let mut reg = skotiq_process::Program::new("reg")
+        .map_err(|e| format!("Failed to query registry: {e}"))?;
+    reg.args([
+        "query",
+        "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PHD 2_is1",
+        "/v",
+        "InstallLocation",
+    ]);
+    let output = reg
+        .output()
+        .map_err(|e| format!("Failed to query registry: {e}"))?;
+    if !output.status.success() {
+        return Err("PHD2 not found in registry".to_string());
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let path_line = stdout
+        .lines()
+        .find(|l| l.contains("InstallLocation"))
+        .ok_or("InstallLocation not found")?;
+    let path_part = path_line
+        .split("REG_SZ")
+        .nth(1)
+        .ok_or("Invalid registry output")?
+        .trim();
+    Ok(Phd2Program::File(Path::new(path_part).join("phd2.exe")))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn installed_phd2() -> Result<Phd2Program, String> {
+    #[cfg(target_os = "macos")]
+    {
+        if Path::new("/Applications/PHD2.app").exists() {
+            return Ok(Phd2Program::MacApp);
+        }
+    }
+    if let Some(found) = PHD2_CANDIDATES.iter().map(Path::new).find(|p| p.exists()) {
+        return Ok(Phd2Program::File(found.to_path_buf()));
+    }
+    phd2_on_login_path()
+        .map(Phd2Program::File)
+        .ok_or_else(|| "PHD2 is not installed".to_string())
+}
+
+/// `phd2` as a login shell finds it on its PATH. The shell runs through
+/// skotiq_process: its exit status answers, and the host's own reaper would
+/// otherwise collect it first.
+#[cfg(not(target_os = "windows"))]
+fn phd2_on_login_path() -> Option<PathBuf> {
+    let mut shell = skotiq_process::Program::new("sh").ok()?;
+    shell.args(["-lc", "command -v phd2"]);
+    let output = shell.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let found = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    (!found.is_empty()).then(|| PathBuf::from(found))
 }
 
 #[cfg(test)]
@@ -3064,5 +3062,25 @@ mod tests {
         let long = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==";
         assert_eq!(decode_star_pixels(long).as_deref(), Ok(&pixels[..]));
         assert!(decode_star_pixels("AA*C").is_err());
+    }
+
+    /// The operator's configured PHD2 is the one started; one that is not
+    /// there is refused with the setting to fix, never swapped for another.
+    #[test]
+    fn a_configured_phd2_is_the_one_found() {
+        let dir = std::env::temp_dir().join(format!("skotiq-phd2-find-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("phd2-custom");
+        std::fs::write(&program, b"").unwrap();
+
+        assert_eq!(
+            find_phd2(Some(&program)),
+            Ok(Phd2Program::File(program.clone()))
+        );
+        let missing = dir.join("not-there");
+        let refused = find_phd2(Some(&missing)).unwrap_err();
+        assert!(refused.contains("not-there"), "{refused}");
+        assert!(refused.contains("PHD2 executable path"), "{refused}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

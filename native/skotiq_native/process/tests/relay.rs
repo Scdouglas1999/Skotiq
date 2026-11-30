@@ -77,3 +77,21 @@ fn a_program_told_to_stop_is_killed_with_what_it_started() {
         std::thread::sleep(Duration::from_millis(20));
     }
 }
+
+/// A launched program runs on after the launch returns, with nothing
+/// waiting for it.
+#[test]
+fn a_launched_program_runs_on_its_own() {
+    let dir = std::env::temp_dir().join(format!("skotiq-launch-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let marker = dir.join("ran");
+    let script = format!("sleep 0.2; touch '{}'", marker.display());
+    shell(&script).launch().expect("launch");
+    assert!(!marker.exists(), "the launch waited for the program");
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !marker.exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(marker.exists(), "the launched program did not run");
+    std::fs::remove_dir_all(&dir).expect("clean up");
+}

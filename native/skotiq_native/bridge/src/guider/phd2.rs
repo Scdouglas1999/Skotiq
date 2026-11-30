@@ -300,7 +300,7 @@ pub(crate) async fn bring_back(
 ) -> Result<(), String> {
     if launch == Launch::IfNotRunning && !skotiq_phd2::is_phd2_running() {
         tracing::info!("PHD2 not running, attempting to launch...");
-        if let Err(e) = skotiq_phd2::launch_phd2() {
+        if let Err(e) = skotiq_phd2::launch_phd2(None) {
             tracing::error!("Failed to launch PHD2: {}", e);
             return Err(format!("Failed to launch PHD2: {}", e));
         }
