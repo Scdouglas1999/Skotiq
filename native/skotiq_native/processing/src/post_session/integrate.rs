@@ -10,7 +10,7 @@ use crate::post_session::cancel::{check_stage, RUNS};
 use crate::post_session::helpers::{
     build_integration_config, build_master_header, build_normalization_config,
     build_registration_config, build_weight_formula, choose_reference, collect_master_provenance,
-    exposures_per_light, header_string, is_auto_reference, reference_score, ReferenceCandidate,
+    exposures_per_light, header_string, named_reference, reference_score, ReferenceCandidate,
 };
 use crate::post_session::light_calibration::{CalibratedLight, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
@@ -115,7 +115,8 @@ pub(crate) fn run_integration(
 
     let reg_cfg = build_registration_config(&args.settings.align)?;
     let q_cfg = FrameQualityConfig::default();
-    let auto_reference = is_auto_reference(&args.reference);
+    let named = named_reference(&args.reference);
+    let auto_reference = named.is_none();
     let total_lights = args.light_paths.len() as u32;
     emit_integration_progress(
         "calibrating",
@@ -185,15 +186,14 @@ pub(crate) fn run_integration(
     check_stage(&cancel, "reference", None, None)?;
     emit_pass_telemetry(&run_id, PassKind::ReferenceChoosing, serde_json::json!({}));
     let reference_started = std::time::Instant::now();
-    if let Some(refused) = measured
-        .iter()
-        .find(|l| !auto_reference && args.reference.as_deref().map(str::trim) == Some(&l.path))
-        .and_then(|l| l.refused.as_ref())
-    {
-        return Err(format!(
-            "reference '{}' {refused}",
-            args.reference.as_deref().unwrap_or_default().trim()
-        ));
+    if let Some((name, refused)) = named.and_then(|name| {
+        measured
+            .iter()
+            .find(|l| l.path == name)
+            .and_then(|l| l.refused.as_ref())
+            .map(|refused| (name, refused))
+    }) {
+        return Err(format!("reference '{name}' {refused}"));
     }
     if candidates.is_empty() {
         return Err("no light frame could be read and calibrated".to_string());

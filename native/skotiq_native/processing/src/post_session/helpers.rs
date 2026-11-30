@@ -113,12 +113,13 @@ pub(crate) fn reference_score(detection: &ImageData, q_cfg: &FrameQualityConfig)
     }
 }
 
-/// Whether `reference` asks for the automatic choice.
-pub(crate) fn is_auto_reference(reference: &Option<String>) -> bool {
+/// The light `reference` names, or `None` when it asks for the automatic
+/// choice (absent, empty or `auto`).
+pub(crate) fn named_reference(reference: &Option<String>) -> Option<&str> {
     reference
         .as_deref()
         .map(str::trim)
-        .is_none_or(|r| r.is_empty() || r.eq_ignore_ascii_case("auto"))
+        .filter(|r| !r.is_empty() && !r.eq_ignore_ascii_case("auto"))
 }
 
 /// The registration reference among `candidates`: the light `reference`
@@ -132,8 +133,7 @@ pub(crate) fn choose_reference(
 ) -> Result<usize, String> {
     let min_stars = min_registration_stars(reg_cfg.transform_kind);
 
-    if !is_auto_reference(reference) {
-        let r = reference.as_deref().unwrap_or_default().trim();
+    if let Some(r) = named_reference(reference) {
         let idx = candidates
             .iter()
             .position(|l| l.path == r)

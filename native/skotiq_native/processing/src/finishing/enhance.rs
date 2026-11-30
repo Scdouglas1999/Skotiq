@@ -485,8 +485,8 @@ fn reduce_stars_preview_impl(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skotiq_imaging::{ImageData, PixelType};
     use skotiq_imaging::read_frame;
+    use skotiq_imaging::{ImageData, PixelType};
     use std::path::PathBuf;
 
     /// A scratch directory that deletes itself when the test ends. Cleanup runs
