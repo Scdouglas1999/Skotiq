@@ -240,13 +240,25 @@ impl PerPixelAccumulator {
     /// Internal consistency check used on deserialize: every vector must be the
     /// same length and match the declared geometry.
     pub(crate) fn is_consistent(&self, expected_len: usize) -> bool {
-        self.sum_w.len() == expected_len
-            && self.sum_w2.len() == expected_len
-            && self.sum_wx.len() == expected_len
-            && self.sum_wx2.len() == expected_len
-            && self.coverage.len() == expected_len
-            && self.rejected.len() == expected_len
+        self.sums().iter().all(|v| v.len() == expected_len)
+            && self.counts().iter().all(|v| v.len() == expected_len)
     }
+
+    /// The four running sums, in stored order.
+    pub(crate) fn sums(&self) -> [&[f64]; 4] {
+        [&self.sum_w, &self.sum_w2, &self.sum_wx, &self.sum_wx2]
+    }
+
+    /// The two per-slot counts, in stored order after the sums.
+    pub(crate) fn counts(&self) -> [&[u32]; 2] {
+        [&self.coverage, &self.rejected]
+    }
+
+    /// Bytes per slot of each stored array: the sums, then the counts.
+    pub(crate) const ELEMENT_SIZES: [usize; 6] = [8, 8, 8, 8, 4, 4];
+
+    /// Stored bytes per slot over every array.
+    pub(crate) const SLOT_BYTES: usize = 8 * 4 + 4 * 2;
 
     /// Fold one sample into `slot`. With a clip configured, a sample outside
     /// the slot's running distribution is counted as rejected and left out;
@@ -352,17 +364,17 @@ impl PerPixelAccumulator {
     /// Bytes [`Self::write_le`] produces for `len` slots, or `None` on
     /// overflow.
     pub(crate) fn encoded_len(len: usize) -> Option<usize> {
-        len.checked_mul(8 * 4 + 4 * 2)
+        len.checked_mul(Self::SLOT_BYTES)
     }
 
     /// Append the six arrays as little-endian values, in field order.
     pub(crate) fn write_le(&self, out: &mut Vec<u8>) {
-        for sums in [&self.sum_w, &self.sum_w2, &self.sum_wx, &self.sum_wx2] {
+        for sums in self.sums() {
             for v in sums {
                 out.extend_from_slice(&v.to_le_bytes());
             }
         }
-        for counts in [&self.coverage, &self.rejected] {
+        for counts in self.counts() {
             for v in counts {
                 out.extend_from_slice(&v.to_le_bytes());
             }
@@ -724,7 +736,9 @@ impl IntegratedMaster {
         let header_json = serde_json::to_vec(&header).expect("master header serializes");
 
         let len = self.state.len();
-        let mut out = Vec::with_capacity(4 + 4 + 4 + header_json.len() + len * (8 * 4 + 4 * 2));
+        let mut out = Vec::with_capacity(
+            4 + 4 + 4 + header_json.len() + len * PerPixelAccumulator::SLOT_BYTES,
+        );
         out.extend_from_slice(MASTER_MAGIC);
         out.extend_from_slice(&MASTER_STATE_VERSION.to_le_bytes());
         out.extend_from_slice(&(header_json.len() as u32).to_le_bytes());
