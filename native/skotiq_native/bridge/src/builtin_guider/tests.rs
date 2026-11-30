@@ -14,9 +14,9 @@ use crate::builtin_guider::dither::{
     DITHER_MAX_JUMP_PX, DITHER_PATTERN_POINTS,
 };
 use crate::builtin_guider::loop_runner::{
-    choose_guide_camera, ensure_frame_available, guide_focal_length_mm, next_guiding_frame,
-    pick_guide_camera, publish_star_measurement, retry_guide_frame, GuideFrameAttempt,
-    GUIDE_CAPTURES, GUIDE_FRAME_RETRIES, NO_GUIDE_CAMERA,
+    choose_guide_camera, ensure_frame_available, guide_focal_length_mm, loop_frames,
+    next_guiding_frame, pick_guide_camera, publish_star_measurement, retry_guide_frame,
+    GuideFrameAttempt, GUIDE_CAPTURES, GUIDE_FRAME_RETRIES, NO_GUIDE_CAMERA,
 };
 use crate::builtin_guider::metrics::{
     apply_settle_state, axis_rms, compute_pulse_durations, crop_raw_u16_image, measure_offset,
@@ -1951,4 +1951,52 @@ async fn the_status_gives_the_mean_of_the_recent_frame_offsets() {
     reset_guider_state().await;
 
     assert!((distance - 0.5).abs() < 1e-9, "{distance}");
+}
+
+/// Looping that loses its camera says so once, keeps trying, and says so
+/// again once its frames are back, rather than retrying in silence.
+#[tokio::test]
+async fn looping_that_loses_its_camera_tells_the_operator_once_and_when_it_is_back() {
+    let _serial = test_serial().lock().await;
+    let mut events = get_state().event_bus.subscribe();
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let take = {
+        let stop = stop.clone();
+        let attempts = attempts.clone();
+        move || {
+            let attempt = attempts.fetch_add(1, Ordering::SeqCst);
+            let stop = stop.clone();
+            async move {
+                match attempt {
+                    0 => Ok(()),
+                    1..=4 => Err(SkotiqError::operation_failed("camera unplugged".into())),
+                    _ => {
+                        if attempt >= 6 {
+                            stop.store(true, Ordering::SeqCst);
+                        }
+                        Ok(())
+                    }
+                }
+            }
+        }
+    };
+
+    loop_frames(take, &stop, Duration::ZERO).await;
+
+    let mut notices = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        if let crate::event::bus::EventPayload::System(
+            crate::event::system::SystemEvent::Notification { message, level, .. },
+        ) = event.payload
+        {
+            if message.contains("looping") {
+                notices.push((level, message));
+            }
+        }
+    }
+    assert_eq!(notices.len(), 2, "{notices:?}");
+    assert_eq!(notices[0].0, "warning", "{notices:?}");
+    assert!(notices[0].1.contains("camera unplugged"), "{notices:?}");
+    assert_eq!(notices[1].0, "info", "{notices:?}");
 }

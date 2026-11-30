@@ -302,7 +302,9 @@ pub(crate) async fn capture_and_store_loop_frame(
 pub(crate) const LOOP_FRAME_RETRY_DELAY: Duration = Duration::from_millis(500);
 
 /// Take looping frames with `take` until `stop_flag` is set. A failed frame
-/// is tried again after `retry_delay`.
+/// is tried again after `retry_delay`, for as long as looping runs: the
+/// operator is told once when the frames stop coming and once when they are
+/// back.
 pub(crate) async fn loop_frames<F, Fut>(
     mut take: F,
     stop_flag: &std::sync::atomic::AtomicBool,
@@ -311,12 +313,53 @@ pub(crate) async fn loop_frames<F, Fut>(
     F: FnMut() -> Fut,
     Fut: std::future::Future<Output = Result<(), SkotiqError>>,
 {
+    let mut camera_lost = false;
     while !stop_flag.load(std::sync::atomic::Ordering::Relaxed) {
-        if let Err(error) = take().await {
-            tracing::warn!("Built-in guider looping frame failed: {}", error);
-            tokio::time::sleep(retry_delay).await;
+        match take().await {
+            Ok(()) if camera_lost => {
+                camera_lost = false;
+                tracing::info!("Built-in guider looping has its frames back");
+                notify_looping(
+                    EventSeverity::Info,
+                    "The built-in guider's looping has its camera back.".to_string(),
+                );
+            }
+            Ok(()) => {}
+            Err(error) if camera_lost => {
+                tracing::debug!("Built-in guider looping frame failed again: {}", error);
+                tokio::time::sleep(retry_delay).await;
+            }
+            Err(error) => {
+                camera_lost = true;
+                tracing::warn!("Built-in guider looping frame failed: {}", error);
+                notify_looping(
+                    EventSeverity::Warning,
+                    format!(
+                        "The built-in guider's looping lost its camera: {error}. It keeps \
+                         trying and says so when frames are back."
+                    ),
+                );
+                tokio::time::sleep(retry_delay).await;
+            }
         }
     }
+}
+
+fn notify_looping(severity: EventSeverity, message: String) {
+    let level = match severity {
+        EventSeverity::Warning => "warning",
+        _ => "info",
+    };
+    get_state().publish_event(crate::event::bus::SkotiqEvent::new(
+        severity,
+        crate::event::equipment::EventCategory::System,
+        crate::event::bus::EventPayload::System(SystemEvent::Notification {
+            title: "Built-in guider".to_string(),
+            message,
+            level: level.to_string(),
+            explicit_transports: None,
+        }),
+    ));
 }
 
 /// Record the frame's star measurement AND announce it.
