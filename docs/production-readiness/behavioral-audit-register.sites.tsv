@@ -183,7 +183,6 @@ apps/mobile/lib/widgets/pairing_code_dialog.dart	initState	literal_null_coalesce
 apps/mobile/lib/widgets/relay_connect_dialog.dart	build	literal_null_coalesce	1	V0148	onChanged: (v) => setState(() => _allowInsecure = v ?? false),
 apps/mobile/lib/widgets/tailscale_setup_sheet.dart	initState	literal_null_coalesce	1	V0121	_hostController = TextEditingController(text: widget.initialHost ?? '');
 native/skotiq_native/alpaca/src/camera/image_array.rs	parse_image_array_json	unwrap_or_literal	1	V0533	rank: json.get("Rank").and_then(|v| v.as_i64()).unwrap_or(0),
-native/skotiq_native/alpaca/src/camera_driver.rs	download_image	rust_drop_result	1	R9-005	let temperature = camera.ccd_temperature().await.ok();
 native/skotiq_native/alpaca/src/camera_driver.rs	describe	unwrap_or_default	1	R9-005	let readout_modes = self.get_readout_modes().await.unwrap_or_default();
 native/skotiq_native/alpaca/src/camera_driver.rs	describe	unwrap_or_literal	1	R9-005	can_abort_exposure: camera.can_abort_exposure().await.unwrap_or(false),
 native/skotiq_native/alpaca/src/camera_driver.rs	describe	unwrap_or_literal	1	R9-005	can_asymmetric_bin: camera.can_asymmetric_bin().await.unwrap_or(false),
@@ -286,7 +285,6 @@ native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! * boolean Can*/Has* probes → `unwrap_or(false)` — "the driver did not
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! * floats (`pixel_size_x/y`, exposure remaining) → `unwrap_or(0.0)` —
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! `gain`, `offset`, `bin_x/y`) → `unwrap_or(1)` — the ASCOM minimum
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	bin_or_commanded	unwrap_or_literal	1	O7-02	commanded.unwrap_or(1)
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	.unwrap_or(false);
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_abort_exposure: cam.can_abort_exposure().unwrap_or(false),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_bin: sensor_config.max_bin_x.unwrap_or(1) > 1,
@@ -297,7 +295,6 @@ native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_l
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_adu: u32::try_from(max_adu).unwrap_or(65535),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_bin_x: sensor_config.max_bin_x.unwrap_or(1),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_bin_y: sensor_config.max_bin_y.unwrap_or(1),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	download_frame	unwrap_or_literal	1	V0622	.unwrap_or(0.0),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	map_sensor_info	unwrap_or_literal	1	V0121	pixel_size_x: caps.pixel_size_x.unwrap_or(0.0),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	map_sensor_info	unwrap_or_literal	1	V0121	pixel_size_y: caps.pixel_size_y.unwrap_or(0.0),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	set_binning	unwrap_or_literal	1	V0121	let max_bin_x = cam.max_bin_x().unwrap_or(1);
@@ -305,17 +302,6 @@ native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	set_binning	unwrap_or_li
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	let target_temp = if full_status.thermal.can_set_temperature.unwrap_or(false) {
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_find_home: m.can_find_home().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_move_axis_primary: ascom_caps.can_move_axis_primary.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_move_axis_secondary: ascom_caps.can_move_axis_secondary.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_park: ascom_caps.can_park.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_set_park: m.can_set_park().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_slew: ascom_caps.can_slew.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_sync: ascom_caps.can_sync.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_unpark: ascom_caps.can_unpark.unwrap_or(false),
 native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	StaDevice	rust_let_underscore	1	R9-019	let _ = reply.send(call(device));
 native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	open	rust_let_underscore	1	R9-019	let _ = described.send(describe(&device));
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	close_thread_windows	rust_let_underscore	1	V0200	let _ = EnumThreadWindows(
@@ -475,6 +461,7 @@ native/skotiq_native/bridge/src/unified_device_ops/pointing_tests.rs	drop	rust_l
 native/skotiq_native/bridge/src/unified_device_ops/solve_diagnostics.rs	retain	rust_let_underscore	1	V0896	let _ = fs::remove_dir_all(&destination);
 native/skotiq_native/bridge/src/util/supervisor.rs	install_global_subscriber	rust_drop_result	1	V0053	GLOBAL_WRITER.set(writer.clone()).ok();
 native/skotiq_native/bridge/src/util/temp_fits.rs	create_unique_temp_fits_path	unwrap_or_default	1	V0048	.unwrap_or_default()
+native/skotiq_native/device/src/ascom/camera.rs	metadata	unwrap_or_literal	1	O7-02	commanded.unwrap_or(1)
 native/skotiq_native/device/src/ascom/camera.rs	recorded_exposure_seconds	unwrap_or_literal	1	R9-033	.unwrap_or(0.0)
 native/skotiq_native/device/src/ascom/camera.rs	sensor_info	unwrap_or_literal	1	R9-033	height: u32::try_from(self.camera_y_size).unwrap_or(0),
 native/skotiq_native/device/src/ascom/camera.rs	sensor_info	unwrap_or_literal	1	R9-033	let sensor_type = self.sensor_type.unwrap_or(0);
