@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 use skotiq_imaging::recipe::composite::Palette;
-use skotiq_imaging::recipe::ops::background_extract::{choose_degree, BackgroundExtractV1};
+use skotiq_imaging::recipe::ops::background_extract::{
+    choose_degree, measured_fewest_samples, measured_residual, BackgroundExtractV1,
+};
 use skotiq_imaging::recipe::ops::channel_combine::ChannelCombineV1;
 use skotiq_imaging::recipe::ops::chroma_denoise::ChromaDenoiseV1;
 use skotiq_imaging::recipe::ops::color_calibrate::ColorCalibrateV1;
@@ -491,31 +493,18 @@ fn choose_background_order(
             )
         };
         let Ok(output) = output else { continue };
-        let sigma = output
+        let measured = output
             .report
             .steps
             .last()
-            .and_then(|s| s.measurement.as_ref())
-            .and_then(|m| m.get("residualSigma"))
-            .and_then(Value::as_array)
-            .map(|values| {
-                values
-                    .iter()
-                    .filter_map(Value::as_f64)
-                    .fold(0.0_f64, f64::max)
-            });
-        let Some(sigma) = sigma else { continue };
+            .and_then(|s| s.measurement.as_ref());
+        let Some(sigma) = measured.and_then(measured_residual) else {
+            continue;
+        };
         // A surface with barely more samples than terms passes through them,
         // and its residual says nothing about the sky between them.
         let terms = (order as usize + 1) * (order as usize + 2) / 2;
-        let fewest = output
-            .report
-            .steps
-            .last()
-            .and_then(|s| s.measurement.as_ref())
-            .and_then(|m| m.get("samplesUsed"))
-            .and_then(Value::as_array)
-            .and_then(|values| values.iter().filter_map(Value::as_u64).min());
+        let fewest = measured.and_then(measured_fewest_samples);
         if fewest.is_some_and(|n| (n as usize) < BACKGROUND_SAMPLES_PER_TERM * terms) {
             continue;
         }

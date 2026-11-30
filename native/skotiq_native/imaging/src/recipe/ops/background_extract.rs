@@ -280,11 +280,39 @@ impl DarkroomOp for BackgroundExtractV1 {
 
         let measurement = json!({
             "modelOrder": settings.model_order,
-            "residualSigma": residual_sigmas,
-            "samplesUsed": sample_counts,
+            RESIDUAL_SIGMA: residual_sigmas,
+            SAMPLES_USED: sample_counts,
         });
         Ok(OpApplied::measured(image.with_data(out)?, measurement))
     }
+}
+
+/// Measurement key: each channel's sky residual after the fit, in ADU.
+const RESIDUAL_SIGMA: &str = "residualSigma";
+/// Measurement key: how many sample boxes each channel's fit used.
+const SAMPLES_USED: &str = "samplesUsed";
+
+/// The largest per-channel sky residual a step reported, or `None` when its
+/// measurement carries none.
+pub fn measured_residual(measurement: &Value) -> Option<f64> {
+    measurement
+        .get(RESIDUAL_SIGMA)
+        .and_then(Value::as_array)
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(Value::as_f64)
+                .fold(0.0_f64, f64::max)
+        })
+}
+
+/// The fewest sample boxes any channel's fit used, or `None` when the
+/// measurement carries none.
+pub fn measured_fewest_samples(measurement: &Value) -> Option<u64> {
+    measurement
+        .get(SAMPLES_USED)
+        .and_then(Value::as_array)
+        .and_then(|values| values.iter().filter_map(Value::as_u64).min())
 }
 
 impl BackgroundExtractV1 {
