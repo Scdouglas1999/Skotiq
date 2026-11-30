@@ -6,16 +6,26 @@ import 'dart:io';
 /// default `<target>.tmp`), which is then renamed onto [target]. Rename
 /// replaces an existing file in one step on every platform Dart supports, so
 /// a crash at any instant leaves either the previous file or the new one.
-/// The sibling keeps the rename on one filesystem.
+/// The sibling keeps the rename on one filesystem. When [write] or the rename
+/// fails, the temporary file is removed and the error rethrown.
 Future<T> replaceFileAtomically<T>(
   File target,
   Future<T> Function(File temporary) write, {
   String? temporaryPath,
 }) async {
   final temporary = File(temporaryPath ?? '${target.path}.tmp');
-  final result = await write(temporary);
-  await temporary.rename(target.path);
-  return result;
+  try {
+    final result = await write(temporary);
+    await temporary.rename(target.path);
+    return result;
+  } on Object {
+    try {
+      if (await temporary.exists()) await temporary.delete();
+    } on FileSystemException {
+      // The write's own failure is the one worth reporting.
+    }
+    rethrow;
+  }
 }
 
 /// [replaceFileAtomically] with [contents] as the new text, flushed to disk

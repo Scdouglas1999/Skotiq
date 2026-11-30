@@ -36,7 +36,7 @@ void main() {
     expect(names(), ['rig.json']);
   });
 
-  test('a failed write keeps the previous file', () async {
+  test('a failed write keeps the previous file and no temporary', () async {
     final target = File('${dir.path}/state.json')..writeAsStringSync('old');
     await expectLater(
       replaceFileAtomically<void>(target, (temporary) async {
@@ -46,5 +46,6 @@ void main() {
       throwsA(isA<FileSystemException>()),
     );
     expect(target.readAsStringSync(), 'old');
+    expect(names(), ['state.json']);
   });
 }

@@ -204,9 +204,10 @@ class DarkroomPassRecorder implements PassReporter {
         if (rates.isNotEmpty) {
           final merged = <String, double>{...await _readRates(), ...rates};
           _rates = merged;
-          await File(
-            p.join(dir.path, 'rates.json'),
-          ).writeAsString(jsonEncode(merged), flush: true);
+          await writeStringAtomically(
+            File(p.join(dir.path, 'rates.json')),
+            jsonEncode(merged),
+          );
         }
       }
     } on Object {

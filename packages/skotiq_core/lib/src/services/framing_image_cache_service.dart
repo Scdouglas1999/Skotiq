@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../models/framing_models.dart' show SurveySource;
 import '../utils/skotiq_data_directory.dart';
 import '../utils/logging_service.dart';
+import '../utils/atomic_file.dart';
 
 /// Result of a [FramingImageCacheService.saveSurveyImage] call.
 class FramingImageCacheEntry {
@@ -153,17 +154,7 @@ class FramingImageCacheService {
       extension: extension,
     );
     final filePath = p.join(dir.path, filename);
-    final tmpPath = '$filePath.tmp';
-
-    // Write atomically: write to .tmp then rename. Avoids leaving a
-    // half-written image if the process is killed mid-flush.
-    final tmp = File(tmpPath);
-    await tmp.writeAsBytes(bytes, flush: true);
-    final target = File(filePath);
-    if (await target.exists()) {
-      await target.delete();
-    }
-    await tmp.rename(filePath);
+    await writeBytesAtomically(File(filePath), bytes);
 
     final savedAt = DateTime.now();
 
