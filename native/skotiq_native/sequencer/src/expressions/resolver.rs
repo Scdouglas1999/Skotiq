@@ -78,8 +78,6 @@ pub enum VariableValue {
     Float(f64),
 }
 
-/// Interpolate a template that may contain `${...}` placeholders. Returns
-/// the rendered string.
 pub fn interpolate(
     template: &str,
     ctx: &ExecutionContext,
@@ -268,10 +266,7 @@ fn apply_format_spec(
         return Ok(default_render(value));
     }
 
-    // Integer zero-pad: "04", "06", ...
     if let Some(width_str) = spec.strip_prefix('0') {
-        // The remainder must be all ASCII digits, e.g. `0` (width 0),
-        // `04`, `06`. Reject malformed specs like `0x4`.
         if width_str.chars().all(|c| c.is_ascii_digit()) {
             let width: usize =
                 format!("0{width_str}")
@@ -288,7 +283,6 @@ fn apply_format_spec(
         }
     }
 
-    // fixed-point: ".1f", ".0f", ".2f", ...
     if let Some(rest) = spec.strip_prefix('.') {
         if let Some(digits) = rest.strip_suffix('f') {
             if digits.chars().all(|c| c.is_ascii_digit()) && !digits.is_empty() {
@@ -318,10 +312,7 @@ fn default_render(value: &VariableValue) -> String {
     match value {
         VariableValue::Str(s) => s.clone(),
         VariableValue::Int(i) => i.to_string(),
-        // Float default render: trim trailing zeroes so 3.0 renders as "3"
-        // and 3.14 as "3.14". Matches the behaviour the existing
-        // `format!("{}", f)` calls produce, with the exception that
-        // integers render without a trailing ".0".
+        // An integer-valued float renders without ".0".
         VariableValue::Float(f) => {
             if f.fract() == 0.0 && f.abs() < 1.0e16 {
                 format!("{}", *f as i64)
@@ -348,9 +339,6 @@ fn zero_pad(
             }
         }
         VariableValue::Float(f) => {
-            // Allow zero-padding a float only if it's integer-valued. A
-            // template `${target.alt:04}` against a value of `42.7` is
-            // ambiguous and almost certainly a user bug.
             if f.fract() == 0.0 && f.abs() < 1.0e16 {
                 let i = *f as i64;
                 Ok(format!("{i:0width$}", width = width))
@@ -384,8 +372,6 @@ fn fixed_point(
     match value {
         VariableValue::Float(f) => Ok(format!("{f:.precision$}", precision = precision)),
         VariableValue::Int(i) => {
-            // Promote integers to float for fixed-point — a template like
-            // `${exposure.gain:.1f}` is unusual but well-defined.
             let f = *i as f64;
             Ok(format!("{f:.precision$}", precision = precision))
         }
