@@ -381,10 +381,7 @@ extension _SequenceTimeEstimatorNodeDurations on SequenceTimeEstimator {
       CalibratorOnNode() ||
       CalibratorOffNode() => const Duration(seconds: 5),
       PolarAlignmentNode() => const Duration(minutes: 5),
-      ScriptNode() => Duration(
-        seconds:
-            node.timeoutSecs ?? SequenceTimeEstimator._defaultScriptTimeoutSecs,
-      ),
+      ScriptNode() => Duration(seconds: node.effectiveTimeoutSecs),
       NotificationNode() => Duration.zero,
       // Container nodes (TargetHeaderNode, LoopNode, ParallelNode,
       // ConditionalNode, RecoveryNode, InstructionSetNode) have no intrinsic

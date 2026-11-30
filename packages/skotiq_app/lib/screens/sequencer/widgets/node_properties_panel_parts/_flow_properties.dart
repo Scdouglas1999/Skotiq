@@ -169,8 +169,8 @@ class _LoopProperties extends ConsumerWidget {
               colors: colors,
               value: node.repeatUntilAltitude ?? 30,
               suffix: '°',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
                       node.copyWith(repeatUntilAltitude: value),
@@ -190,8 +190,8 @@ class _LoopProperties extends ConsumerWidget {
               colors: colors,
               value: node.repeatUntilAltitude ?? 30,
               suffix: '°',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
                       node.copyWith(repeatUntilAltitude: value),
@@ -211,8 +211,8 @@ class _LoopProperties extends ConsumerWidget {
               colors: colors,
               value: (node.integrationTimeTarget ?? 3600) / 60.0,
               suffix: 'min',
-              min: 1,
-              max: 1440,
+              min: NodeFieldLimits.loopIntegrationMins.min,
+              max: NodeFieldLimits.loopIntegrationMins.max,
               decimals: 0,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -434,8 +434,8 @@ class _ConditionalProperties extends ConsumerWidget {
               colors: colors,
               value: node.thresholdValue ?? 30,
               suffix: '°',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               decimals: 0,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -452,8 +452,8 @@ class _ConditionalProperties extends ConsumerWidget {
               colors: colors,
               value: node.thresholdValue ?? 1.5,
               suffix: '"',
-              min: 0.1,
-              max: 10,
+              min: NodeFieldLimits.guideRmsArcsec.min,
+              max: NodeFieldLimits.guideRmsArcsec.max,
               decimals: 1,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -470,8 +470,8 @@ class _ConditionalProperties extends ConsumerWidget {
               colors: colors,
               value: node.thresholdValue ?? 3.0,
               suffix: 'px',
-              min: 0.5,
-              max: 20,
+              min: NodeFieldLimits.hfrPixels.min,
+              max: NodeFieldLimits.hfrPixels.max,
               decimals: 1,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -600,8 +600,8 @@ class _ParallelProperties extends ConsumerWidget {
           child: NodeNumberInput(
             colors: colors,
             value: (node.requiredSuccesses ?? 1).toDouble(),
-            min: 1,
-            max: 10,
+            min: NodeFieldLimits.parallelRequiredSuccesses.min,
+            max: NodeFieldLimits.parallelRequiredSuccesses.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(requiredSuccesses: value.toInt()),
@@ -765,8 +765,8 @@ class _RecoveryProperties extends ConsumerWidget {
           child: NodeNumberInput(
             colors: colors,
             value: node.maxRetries.toDouble(),
-            min: 1,
-            max: 10,
+            min: NodeFieldLimits.recoveryMaxRetries.min,
+            max: NodeFieldLimits.recoveryMaxRetries.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(maxRetries: value.toInt()),
@@ -782,8 +782,8 @@ class _RecoveryProperties extends ConsumerWidget {
               colors: colors,
               value: node.triggerThreshold ?? 4.0,
               suffix: 'px',
-              min: 1,
-              max: 20,
+              min: NodeFieldLimits.recoveryHfrPixels.min,
+              max: NodeFieldLimits.recoveryHfrPixels.max,
               decimals: 1,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -802,8 +802,8 @@ class _RecoveryProperties extends ConsumerWidget {
               // holds the target to when the step names no altitude.
               value: node.triggerThreshold ?? 0,
               suffix: '°',
-              min: 0,
-              max: 90,
+              min: NodeFieldLimits.altitudeDeg.min,
+              max: NodeFieldLimits.altitudeDeg.max,
               decimals: 0,
               helperText: 'Added to the site floor '
                   '(${altitudeFloorRuleLabel(ref.watch(altitudeFloorProvider)).toLowerCase()}). '

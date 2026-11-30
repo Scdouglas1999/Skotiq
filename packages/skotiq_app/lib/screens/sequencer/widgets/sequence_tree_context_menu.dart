@@ -960,7 +960,7 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                                 Builder(builder: (context) {
                                   final categoryColor =
                                       nodePaletteCategoryColor(
-                                          category.name, colors);
+                                          category.group, colors);
                                   return InkWell(
                                     borderRadius: BorderRadius.circular(
                                         SkotiqTokens.radiusInline8),

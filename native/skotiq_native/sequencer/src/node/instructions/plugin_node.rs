@@ -29,7 +29,8 @@
 //! A `tokio::time::timeout` wraps the receiver. On expiry the instruction
 //! fails loudly, removes the pending entry (so a late reply doesn't get
 //! lost on a closed sender), and surfaces an `ExecutorEvent::Error` so the
-//! dashboard sees the cause.
+//! dashboard sees the cause. Stop or Skip ends the wait at once: the step
+//! returns Cancelled and its pending entry is removed.
 //!
 //! ## Why oneshots and not a broadcast
 //!
@@ -43,6 +44,7 @@ use crate::instructions::InstructionResult;
 use crate::node::context::{ExecutionContext, PluginNodeReply};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
 use crate::NodeStatus;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::sync::oneshot;
 
@@ -154,10 +156,8 @@ async fn dispatch(
         display_name: display_name.clone(),
         timeout_secs: effective_timeout_secs,
     });
-    // Replay Debug — log the plugin invocation so the
-    // replay timeline carries a row for it. Plugins can run
-    // arbitrary external scripts so this is an important audit
-    // breadcrumb.
+    // The replay timeline carries a row for every plugin step, since a plugin
+    // can run any external program.
     context.run.emit_decision(
         crate::decision::DecisionEvent::new(
             crate::decision::DecisionCategory::PluginNodeInvoked,
@@ -202,15 +202,27 @@ async fn dispatch(
         effective_timeout_secs,
     );
 
-    // Block waiting for the Dart-side reply.
-    let reply_result =
-        tokio::time::timeout(Duration::from_secs(u64::from(effective_timeout_secs)), rx).await;
+    // The reply, unless the run's Stop or the operator's Skip ends the step
+    // first.
+    let cancel = context.is_cancelled.clone();
+    let reply_result = tokio::select! {
+        reply = tokio::time::timeout(Duration::from_secs(u64::from(effective_timeout_secs)), rx) => {
+            Some(reply)
+        }
+        () = until_cancelled(&cancel) => None,
+    };
 
-    // Clean up the pending entry — successful resolution already
-    // consumed the sender (the receiver returns Ok), so a `remove`
-    // here is a no-op in the happy path and a leak-prevention in the
-    // timeout / closed-channel paths.
     let _ = context.plugin_node_pending.write().await.remove(node_id);
+
+    let Some(reply_result) = reply_result else {
+        tracing::info!(
+            "[PLUGIN] Plugin node {} ({}/{}) ended by stop or skip before its reply",
+            node_id,
+            plugin_id,
+            node_type_id,
+        );
+        return NodeStatus::Cancelled;
+    };
 
     match reply_result {
         Ok(Ok(reply)) => {
@@ -306,6 +318,12 @@ async fn dispatch(
             });
             NodeStatus::Failure
         }
+    }
+}
+
+async fn until_cancelled(cancel: &AtomicBool) {
+    while !cancel.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 
@@ -499,6 +517,40 @@ mod tests {
             .expect("plugin node future should resolve within outer timeout")
             .expect("task must not panic");
         assert_eq!(status, NodeStatus::Failure);
+    }
+
+    /// Stop or Skip during a Plugin node whose reply never comes ends the
+    /// step at once, not at the plugin timeout.
+    #[tokio::test(start_paused = true)]
+    async fn stop_ends_a_plugin_node_waiting_for_its_reply() {
+        let (event_tx, mut event_rx) = broadcast::channel(16);
+        let mut ctx = ExecutionContext::new_for_test("plugin_node_stop".to_string());
+        ctx.run.event_tx = Some(event_tx);
+        let cancel = ctx.is_cancelled.clone();
+        let pending = ctx.plugin_node_pending.clone();
+        let node_type = NodeType::PluginNode {
+            plugin_id: "com.example.hang".to_string(),
+            node_type_id: "hanger".to_string(),
+            config_json: String::new(),
+            display_name: None,
+            timeout_secs: None,
+        };
+        let started = tokio::time::Instant::now();
+        let task = tokio::spawn(async move {
+            crate::node::runtime::run_instruction("plugin_node_stop", &node_type, &mut ctx).await
+        });
+        event_rx.recv().await.expect("the request is published");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+
+        let status = task.await.expect("task must not panic");
+        assert_eq!(status, NodeStatus::Cancelled);
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "ended after {:?}",
+            started.elapsed()
+        );
+        assert!(pending.read().await.is_empty());
     }
 
     /// `timeout_secs: Some(0)` is treated as "use default" rather than

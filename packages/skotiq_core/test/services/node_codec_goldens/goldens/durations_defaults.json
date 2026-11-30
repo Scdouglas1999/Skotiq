@@ -25,7 +25,7 @@
   "n-PluginNode": 0,
   "n-PolarAlignment": 300000,
   "n-Recovery": 0,
-  "n-RunScript": 60000,
+  "n-RunScript": 300000,
   "n-SciencePhotometry": 3730000,
   "n-SlewToTarget": 30000,
   "n-SmartExposure": 0,

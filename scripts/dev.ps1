@@ -137,8 +137,16 @@ if (-not $SkipFrb) {
         Write-Err "Core device model generation failed"
         exit 1
     }
-    Set-Location (Join-Path $PSScriptRoot "..")
     Write-Ok "Core device models regenerated"
+
+    # The app's step-kind table is generated from the sequencer's pinned facts.
+    dart run tool/generate_node_facts.dart | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Err "Native step facts generation failed"
+        exit 1
+    }
+    Set-Location (Join-Path $PSScriptRoot "..")
+    Write-Ok "Native step facts regenerated"
 } else {
     Write-Warn "Skipping FRB regeneration (SkipFrb flag set)"
 }

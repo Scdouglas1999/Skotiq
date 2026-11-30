@@ -72,6 +72,9 @@ if [[ $SKIP_FRB -eq 0 ]]; then
     # The core device models are generated from the FRB device types.
     ( cd "$SCRIPT_DIR/../packages/skotiq_core" && dart run tool/generate_device_models.dart >/dev/null )
     ok "Core device models regenerated"
+    # The app's step-kind table is generated from the sequencer's pinned facts.
+    ( cd "$SCRIPT_DIR/../packages/skotiq_core" && dart run tool/generate_node_facts.dart >/dev/null )
+    ok "Native step facts regenerated"
   else
     echo "  flutter_rust_bridge_codegen not found; install with:" >&2
     echo "    cargo install flutter_rust_bridge_codegen --version 2.11.1 --locked" >&2

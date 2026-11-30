@@ -62,6 +62,7 @@ List<NodePaletteCategory> rankNodePaletteMatches(
       order: ci,
       best: scored.first.score,
       category: NodePaletteCategory(
+        group: category.group,
         name: category.name,
         icon: category.icon,
         items: [for (final s in scored) s.item],

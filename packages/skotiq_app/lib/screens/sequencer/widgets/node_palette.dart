@@ -8,7 +8,6 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'node_palette_empty_state.dart';
 import 'node_palette_search.dart';
-import 'palette_copy.dart';
 import 'palette_category_color.dart';
 import 'tree_insert.dart';
 import 'node_appearance.dart';
@@ -48,8 +47,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
     setState(() => _searchQuery = '');
   }
 
-  Color _getCategoryColor(String categoryName) =>
-      nodePaletteCategoryColor(categoryName, widget.colors);
+  Color _getCategoryColor(PaletteGroup group) =>
+      nodePaletteCategoryColor(group, widget.colors);
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +182,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                       return _CategorySection(
                         category: category,
                         colors: widget.colors,
-                        categoryColor: _getCategoryColor(category.name),
+                        categoryColor: _getCategoryColor(category.group),
                         isMobile: true,
                         onNodeAdded: widget.onNodeAdded,
                       );
@@ -338,7 +337,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                           return _CategorySection(
                             category: category,
                             colors: widget.colors,
-                            categoryColor: _getCategoryColor(category.name),
+                            categoryColor: _getCategoryColor(category.group),
                           );
                         },
                       ),
@@ -653,7 +652,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                 ),
                 SizedBox(width: Responsive.spacing(context, 8)),
                 Text(
-                  paletteSentenceCase(widget.item.name),
+                  widget.item.label,
                   style: SkotiqTypography.bodySm.copyWith(
                     color: widget.colors.textPrimary,
                   ),
@@ -711,7 +710,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            paletteSentenceCase(widget.item.name),
+                            widget.item.label,
                             style: SkotiqTypography.bodySm.copyWith(
                               color: _isHovered
                                   ? widget.colors.textPrimary
@@ -739,8 +738,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                         button: true,
                         // A button node without `enabled` reads as disabled to AT-SPI.
                         enabled: true,
-                        label:
-                            'Add ${paletteSentenceCase(widget.item.name)} to the sequence',
+                        label: 'Add ${widget.item.label} to the sequence',
                         onTap: _addNode,
                         excludeSemantics: true,
                         child: GestureDetector(
@@ -826,14 +824,14 @@ class _PaletteColorLegend extends StatelessWidget {
 
   const _PaletteColorLegend({required this.colors});
 
-  static const _entries = <String>[
-    'Target',
-    'Imaging',
-    'Science',
-    'Mount',
-    'Camera',
-    'Focus',
-    'Logic',
+  static const _entries = <(PaletteGroup, String)>[
+    (PaletteGroup.target, 'Target'),
+    (PaletteGroup.imaging, 'Imaging'),
+    (PaletteGroup.science, 'Science'),
+    (PaletteGroup.mount, 'Mount'),
+    (PaletteGroup.camera, 'Camera'),
+    (PaletteGroup.focus, 'Focus'),
+    (PaletteGroup.logic, 'Logic'),
   ];
 
   @override
@@ -844,7 +842,7 @@ class _PaletteColorLegend extends StatelessWidget {
         spacing: 12,
         runSpacing: 6,
         children: [
-          for (final name in _entries)
+          for (final (group, name) in _entries)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -852,7 +850,7 @@ class _PaletteColorLegend extends StatelessWidget {
                   width: 9,
                   height: 9,
                   decoration: BoxDecoration(
-                    color: nodePaletteCategoryColor(name, colors),
+                    color: nodePaletteCategoryColor(group, colors),
                     borderRadius:
                         BorderRadius.circular(SkotiqTokens.radiusInline2),
                   ),

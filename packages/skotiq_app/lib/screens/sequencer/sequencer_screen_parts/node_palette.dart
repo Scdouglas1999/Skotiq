@@ -204,7 +204,7 @@ class _DraggableNodeItemCompactState
               ),
               const SizedBox(width: SkotiqTokens.spaceSm),
               Text(
-                paletteSentenceCase(widget.item.name),
+                widget.item.label,
                 style: SkotiqTypography.bodySm.copyWith(
                   color: colors.textPrimary,
                 ),
@@ -258,10 +258,7 @@ class _DraggableNodeItemCompactState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              // Sentence case at the point of DRAWING: the
-                              // name a node carries once it is in a sequence
-                              // is the user's data (see palette_copy.dart).
-                              paletteSentenceCase(widget.item.name),
+                              widget.item.label,
                               style: SkotiqTypography.bodySm.copyWith(
                                 color: colors.textPrimary,
                               ),
@@ -294,7 +291,7 @@ class _DraggableNodeItemCompactState
                           button: true,
                           // A button node without `enabled` reads as disabled to AT-SPI.
                           enabled: true,
-                          label: 'Add ${paletteSentenceCase(widget.item.name)} '
+                          label: 'Add ${widget.item.label} '
                               'to the sequence',
                           onTap: _addNode,
                           excludeSemantics: true,

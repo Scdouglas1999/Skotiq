@@ -59,6 +59,7 @@ part 'sequence_models/node_kinds.dart';
 part 'sequence_models/planned_capture.dart';
 part 'sequence_models/loop_passes.dart';
 part 'sequence_models/wire_tokens.dart';
+part 'sequence_models/native_step_facts.g.dart';
 
 /// Sequence execution state
 ///
@@ -463,7 +464,7 @@ sealed class SequenceNode extends Equatable {
   NodeCategory get category => kind.category;
 
   /// Device types the node needs to execute.
-  Set<DeviceType> get requiredDevices => kind.requiredDevices;
+  Set<DeviceType> get requiredDevices => kind.requiredDevicesOf(this);
 
   SequenceNode copyWith({
     String? id,

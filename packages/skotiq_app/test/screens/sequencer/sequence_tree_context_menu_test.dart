@@ -453,6 +453,7 @@ void main() {
       }),
       nodePaletteProvider.overrideWithValue([
         NodePaletteCategory(
+          group: PaletteGroup.imaging,
           name: 'Imaging',
           icon: 'camera',
           items: [
@@ -465,6 +466,7 @@ void main() {
           ],
         ),
         NodePaletteCategory(
+          group: PaletteGroup.guiding,
           name: 'Guiding',
           icon: 'crosshair',
           items: [
@@ -526,6 +528,7 @@ void main() {
       }),
       nodePaletteProvider.overrideWithValue([
         NodePaletteCategory(
+          group: PaletteGroup.imaging,
           name: 'Imaging',
           icon: 'camera',
           items: [

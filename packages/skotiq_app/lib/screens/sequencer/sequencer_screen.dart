@@ -23,7 +23,6 @@ import '../../tours/tour_target.dart';
 import '../../widgets/run_status/run_status_presentation.dart';
 import 'widgets/batch_operations_toolbar.dart';
 import 'widgets/delete_node_confirmation.dart';
-import 'widgets/palette_copy.dart';
 import 'widgets/node_appearance.dart';
 import 'widgets/palette_category_color.dart';
 import 'widgets/preflight_validation_dialog.dart';
@@ -120,20 +119,15 @@ final sequencerLeftPanelWidthProvider = StateProvider<double?>((ref) => null);
 /// User-dragged width of the desktop right (properties) panel.
 final sequencerRightPanelWidthProvider = StateProvider<double?>((ref) => null);
 
-/// Flattened (item, categoryName) pairs derived from [nodePaletteProvider]
-/// for the narrow-desktop icon rail.
-///
-/// Hoisting the flattening here means it recomputes only when the palette
-/// itself changes, not on every rail rebuild (window resize / hover). The
-/// category *name* is carried (not a resolved [Color]) so the per-row color
-/// can be resolved from the live [SkotiqColors] in the item builder
-/// without coupling this provider to the widget tree's theme.
+/// The palette's items with their groups, for the narrow-desktop icon rail.
+/// The group, not a color, is carried so each row takes its color from the
+/// live theme.
 final flatNodePaletteProvider =
-    Provider<List<({NodePaletteItem item, String categoryName})>>((ref) {
+    Provider<List<({NodePaletteItem item, PaletteGroup group})>>((ref) {
   final categories = ref.watch(nodePaletteProvider);
   return [
     for (final cat in categories)
-      for (final item in cat.items) (item: item, categoryName: cat.name),
+      for (final item in cat.items) (item: item, group: cat.group),
   ];
 });
 

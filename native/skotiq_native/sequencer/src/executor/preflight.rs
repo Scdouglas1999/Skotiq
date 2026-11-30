@@ -77,31 +77,25 @@ pub(crate) struct DeviceRequirement {
     pub(super) captures_frames: bool,
 }
 
-/// Every hardware role the enabled part of `node`'s subtree needs, keyed by
-/// role and remembering the FIRST node in tree order that needs it.
-///
-/// The mapping is not guesswork — each arm mirrors a `ctx.<role>_id()` call
-/// that hard-fails the instruction when the id is absent:
-///
-/// | node type | accessor that fails | site |
-/// |---|---|---|
-/// | `TakeExposure` / `SmartExposure` / `FlatWizard` / `SciencePhotometry` | `camera_id()` | `instructions.rs` `execute_exposure` |
-/// | `TakeExposure` with a filter | `validate_exposure_filter_request` | `instructions.rs` `execute_exposure` |
-/// | `SmartExposure` with any plan | `filterwheel_id()` | `smart_exposure.rs` `run_filter_change` -> `execute_filter_change` |
-/// | `CenterTarget` | `mount_id()` then `camera_id()` | `instructions.rs` `execute_center` |
-/// | `SlewToTarget` / `Park` / `Unpark` / `MeridianFlip` | `mount_id()` | `execute_slew` / `execute_park` / `execute_unpark` / `execute_meridian_flip_with_autofocus` |
-/// | `PolarAlignment` | `mount_id()` then `camera_id()` | `polar_align/mod.rs` |
-/// | `Autofocus` | `camera_id()` then `focuser_id()` | `execute_autofocus_once` |
-/// | `Autofocus` pinned to a filter | explicit "no filter wheel is connected" failure | `execute_autofocus_admitted_with_pause` |
-/// | `TemperatureCompensation` | `focuser_id()` | `temperature_compensation.rs` |
-/// | `CoolCamera` / `WarmCamera` | `camera_id()` | `execute_cool_camera` / `execute_warm_camera` |
-/// | `ChangeFilter` | `filterwheel_id()` | `execute_filter_change` |
-/// | `MoveRotator` | `rotator_id()` | `execute_rotator_move` |
-///
-/// Two deliberate non-entries: `FlatWizard`'s filter change returns `Ok` when
-/// there is no wheel (`flat_wizard/mod.rs` `do_filter_change`), so a flat run
-/// is not blocked for a wheel it will not touch; and `Dither` steers the
-/// guider, which is not one of the five ids `set_devices` carries.
+impl RequiredDevice {
+    /// The role a run is given an id for, of the devices a step uses. The
+    /// guider, dome and cover are not among the ids a run is assigned.
+    fn assigned_for(device: crate::StepDevice) -> Option<Self> {
+        use crate::StepDevice as D;
+        match device {
+            D::Camera => Some(Self::Camera),
+            D::Mount => Some(Self::Mount),
+            D::FilterWheel => Some(Self::FilterWheel),
+            D::Focuser => Some(Self::Focuser),
+            D::Rotator => Some(Self::Rotator),
+            D::Guider | D::Dome | D::CoverCalibrator => None,
+        }
+    }
+}
+
+/// Every hardware role the enabled part of `node`'s subtree needs
+/// ([`NodeType::required_devices`]), keyed by role and remembering the FIRST
+/// node in tree order that needs it.
 ///
 /// Disabled nodes contribute nothing, and neither do their children
 /// ([`crate::node::enabled_nodes`]): a disabled subtree never reaches hardware
@@ -111,82 +105,16 @@ pub(super) fn collect_required_devices(
     out: &mut std::collections::BTreeMap<RequiredDevice, DeviceRequirement>,
 ) {
     for node in crate::node::enabled_nodes(root) {
-        let mut require = |role: RequiredDevice, captures_frames: bool| {
+        let node_type = node.node_type();
+        for role in node_type
+            .required_devices()
+            .into_iter()
+            .filter_map(RequiredDevice::assigned_for)
+        {
             out.entry(role).or_insert_with(|| DeviceRequirement {
                 node_name: node.name().to_string(),
-                captures_frames,
+                captures_frames: role == RequiredDevice::Camera && node_type.takes_frames(),
             });
-        };
-
-        fn names_a_filter(filter: Option<&str>, filter_index: Option<i32>) -> bool {
-            filter_index.is_some() || filter.map(str::trim).is_some_and(|name| !name.is_empty())
-        }
-
-        match node.node_type() {
-            NodeType::TakeExposure(config) => {
-                require(RequiredDevice::Camera, true);
-                if names_a_filter(config.filter.as_deref(), config.filter_index) {
-                    require(RequiredDevice::FilterWheel, false);
-                }
-            }
-            NodeType::SmartExposure(config) => {
-                require(RequiredDevice::Camera, true);
-                // EVERY plan moves the wheel, named or not. SmartExposure fires a
-                // ChangeFilter whenever `current_filter != Some(plan.filter_name)`
-                // (`smart_exposure.rs`), and `current_filter` starts a run as
-                // `None` — so even a plan whose filter name is empty triggers the
-                // change, and `execute_filter_change` reads `filterwheel_id()`
-                // before it looks at the name at all.
-                if !config.plans.is_empty() {
-                    require(RequiredDevice::FilterWheel, false);
-                }
-            }
-            NodeType::FlatWizard(_) | NodeType::SciencePhotometry(_) => {
-                require(RequiredDevice::Camera, true);
-            }
-            NodeType::CenterTarget(_) | NodeType::PolarAlignment(_) => {
-                require(RequiredDevice::Camera, false);
-                require(RequiredDevice::Mount, false);
-            }
-            NodeType::SlewToTarget(_)
-            | NodeType::Park
-            | NodeType::Unpark
-            | NodeType::HomeMount
-            | NodeType::MeridianFlip(_) => {
-                require(RequiredDevice::Mount, false);
-            }
-            NodeType::Autofocus(config) => {
-                require(RequiredDevice::Camera, false);
-                require(RequiredDevice::Focuser, false);
-                // An AF node pinned to a filter reads the wheel before it sweeps:
-                // `execute_autofocus_admitted_with_pause` fails outright with
-                // "Autofocus is configured to use filter \"…\", but no filter wheel
-                // is connected".
-                //
-                // `filter_settings` alone is NOT enough to require a wheel — with
-                // no wheel that branch simply leaves the per-filter overrides
-                // unapplied and the sweep still runs.
-                if config
-                    .filter
-                    .as_deref()
-                    .is_some_and(|name| !name.trim().is_empty())
-                {
-                    require(RequiredDevice::FilterWheel, false);
-                }
-            }
-            NodeType::TemperatureCompensation(_) => {
-                require(RequiredDevice::Focuser, false);
-            }
-            NodeType::CoolCamera(_) | NodeType::WarmCamera(_) => {
-                require(RequiredDevice::Camera, false);
-            }
-            NodeType::ChangeFilter(_) => {
-                require(RequiredDevice::FilterWheel, false);
-            }
-            NodeType::MoveRotator(_) => {
-                require(RequiredDevice::Rotator, false);
-            }
-            _ => {}
         }
     }
 }
@@ -201,24 +129,7 @@ pub(super) fn collect_required_devices(
 /// was never configured. No amount of waiting can populate an id, so the retry
 /// is futile by construction — refuse at Start instead.
 ///
-/// Reproduced against the Linux appliance (release bundle, headless, no
-/// devices connected). Each of these answers
-/// `POST /api/sequencer/start -> 200 {"status":"started"}` and then dies
-/// mid-run at `{"state":"failed","message":"Cancelled: Target"}`, with the
-/// real reason visible only in the log:
-///
-/// ```text
-/// ERROR Change Filter failed: No filter wheel connected
-/// WARN  [RECOVERY] Change Filter promoted device disconnect to recovery: No filter wheel connected
-/// ERROR Slew failed: No mount connected
-/// ERROR Park failed: No mount connected
-/// ERROR Cool Camera failed: No camera connected
-/// ERROR Autofocus failed: No camera connected
-/// ERROR Center Target failed: No mount connected
-/// ERROR Move Rotator failed: No rotator connected
-/// ```
-///
-/// Gating only `TakeExposure` refuses only `TakeExposure` up front.
+/// Every step that needs a role is checked, not only Take Exposure.
 pub(super) fn validate_required_devices(
     required: &std::collections::BTreeMap<RequiredDevice, DeviceRequirement>,
     assigned: impl Fn(RequiredDevice) -> Option<String>,
@@ -289,11 +200,8 @@ pub(super) fn device_refusal(role: RequiredDevice, requirement: &DeviceRequireme
 ///
 /// A node parented under a LEAF instruction is stored and drawn but never
 /// executed: the leaf's instruction returns a status and the tree walk stops
-/// there. Run 70 of the 6.0.0 sweep was exactly this — `Target → Unpark →
-/// SlewToTarget → TakeExposure` nested one inside the next, so the executor
-/// ran `Unpark`, returned Success, and reported the run `completed` with 0
-/// frames and an empty `errorMessages` while the header still advertised
-/// "3 frames".
+/// there, so a `Target → Unpark → SlewToTarget → TakeExposure` chain nested
+/// one inside the next runs only `Unpark` and completes with no frames.
 ///
 /// Disabled steps are left out: the operator switched them off, so they are not
 /// work the run skipped.

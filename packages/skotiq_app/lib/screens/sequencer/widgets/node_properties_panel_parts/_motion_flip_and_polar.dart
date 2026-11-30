@@ -47,8 +47,8 @@ class _MeridianFlipProperties extends ConsumerWidget {
               colors: colors,
               value: node.minutesPastMeridian,
               suffix: 'min',
-              min: 0,
-              max: 60,
+              min: NodeFieldLimits.flipMinutesPastMeridian.min,
+              max: NodeFieldLimits.flipMinutesPastMeridian.max,
               decimals: 1,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -65,8 +65,8 @@ class _MeridianFlipProperties extends ConsumerWidget {
               colors: colors,
               value: node.minutesBeforeLimit,
               suffix: 'min',
-              min: 1,
-              max: 60,
+              min: NodeFieldLimits.flipMinutesBeforeLimit.min,
+              max: NodeFieldLimits.flipMinutesBeforeLimit.max,
               decimals: 0,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -83,8 +83,8 @@ class _MeridianFlipProperties extends ConsumerWidget {
               colors: colors,
               value: node.hourAngleThreshold,
               suffix: 'h',
-              min: 0.0,
-              max: 6.0,
+              min: NodeFieldLimits.flipHourAngleHours.min,
+              max: NodeFieldLimits.flipHourAngleHours.max,
               decimals: 2,
               onChanged: (value) {
                 ref.read(currentSequenceProvider.notifier).updateNode(
@@ -190,8 +190,8 @@ class _MeridianFlipProperties extends ConsumerWidget {
             colors: colors,
             value: node.settleTime,
             suffix: 's',
-            min: 0,
-            max: 120,
+            min: NodeFieldLimits.flipSettleSecs.min,
+            max: NodeFieldLimits.flipSettleSecs.max,
             decimals: 0,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -209,8 +209,8 @@ class _MeridianFlipProperties extends ConsumerWidget {
           child: NodeNumberInput(
             colors: colors,
             value: node.maxRetries.toDouble(),
-            min: 0,
-            max: 10,
+            min: NodeFieldLimits.flipMaxRetries.min,
+            max: NodeFieldLimits.flipMaxRetries.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     applyMeridianFlipEdit(node, maxRetries: value.toInt()),
@@ -306,8 +306,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
                   colors: colors,
                   value: node.exposureDuration,
                   suffix: 's',
-                  min: 0.5,
-                  max: 30,
+                  min: NodeFieldLimits.solveExposureSecs.min,
+                  max: NodeFieldLimits.solveExposureSecs.max,
                   decimals: 1,
                   onChanged: (value) {
                     ref.read(currentSequenceProvider.notifier).updateNode(
@@ -325,8 +325,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
                 child: NodeNumberInput(
                   colors: colors,
                   value: node.binning.toDouble(),
-                  min: 1,
-                  max: 4,
+                  min: NodeFieldLimits.polarBinning.min,
+                  max: NodeFieldLimits.polarBinning.max,
                   onChanged: (value) {
                     ref.read(currentSequenceProvider.notifier).updateNode(
                           node.copyWith(binning: value.toInt()),
@@ -344,8 +344,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
             colors: colors,
             value: node.startAltitude,
             suffix: '\u00B0',
-            min: 20,
-            max: 80,
+            min: NodeFieldLimits.polarStartAltitudeDeg.min,
+            max: NodeFieldLimits.polarStartAltitudeDeg.max,
             decimals: 0,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -361,8 +361,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
             colors: colors,
             value: node.rotationStep,
             suffix: '\u00B0',
-            min: 10,
-            max: 45,
+            min: NodeFieldLimits.polarRotationStepDeg.min,
+            max: NodeFieldLimits.polarRotationStepDeg.max,
             decimals: 0,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -385,8 +385,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
                   // the helper line says which of the two "0" means instead of
                   // letting the panel claim a gain the node does not carry.
                   value: (node.gain ?? 0).toDouble(),
-                  min: 0,
-                  max: 1000,
+                  min: NodeFieldLimits.polarGain.min,
+                  max: NodeFieldLimits.polarGain.max,
                   helperText: node.gain == null
                       ? 'Unset: the camera keeps its current gain'
                       : null,
@@ -407,8 +407,8 @@ class _PolarAlignmentProperties extends ConsumerWidget {
                   colors: colors,
                   // Same contract as Gain above: null means "do not set it".
                   value: (node.offset ?? 0).toDouble(),
-                  min: 0,
-                  max: 1000,
+                  min: NodeFieldLimits.polarOffset.min,
+                  max: NodeFieldLimits.polarOffset.max,
                   helperText: node.offset == null
                       ? 'Unset: the camera keeps its current offset'
                       : null,

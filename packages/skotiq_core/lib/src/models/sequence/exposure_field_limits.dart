@@ -39,4 +39,112 @@ abstract final class NodeFieldLimits {
     min: 10,
     max: 300,
   );
+  static const ({double min, double max}) adaptiveTargetSnr = (
+    min: 1,
+    max: 1000,
+  );
+  static const ({double min, double max}) adaptiveReferenceSkyMag = (
+    min: 14,
+    max: 24,
+  );
+  static const ({double min, double max}) adaptiveExposureSecs = (
+    min: 0.001,
+    max: 7200,
+  );
+
+  /// The side of a grid dither pattern.
+  static const ({double min, double max}) ditherGridSize = (min: 2, max: 9);
+  static const ({double min, double max}) coolDurationMins = (min: 1, max: 60);
+  static const ({double min, double max}) warmRatePerMin = (min: 0.5, max: 10);
+  static const ({double min, double max}) warmTargetC = (min: 0, max: 35);
+
+  /// An altitude a loop, condition or recovery step stops or acts at.
+  static const ({double min, double max}) altitudeDeg = (min: 0, max: 90);
+  static const ({double min, double max}) loopIntegrationMins = (
+    min: 1,
+    max: 1440,
+  );
+  static const ({double min, double max}) guideRmsArcsec = (min: 0.1, max: 10);
+  static const ({double min, double max}) hfrPixels = (min: 0.5, max: 20);
+  static const ({double min, double max}) parallelRequiredSuccesses = (
+    min: 1,
+    max: 10,
+  );
+  static const ({double min, double max}) recoveryMaxRetries = (
+    min: 1,
+    max: 10,
+  );
+  static const ({double min, double max}) recoveryHfrPixels = (min: 1, max: 20);
+
+  /// A Run Script step; unset runs with [nativeScriptTimeoutSecs].
+  static const ({double min, double max}) scriptTimeoutSecs = (
+    min: 1,
+    max: 3600,
+  );
+
+  /// How long Open Cover and Close Cover wait for the cover.
+  static const ({double min, double max}) coverTimeoutSecs = (min: 5, max: 300);
+  static const ({double min, double max}) calibratorBrightness = (
+    min: 0,
+    max: 255,
+  );
+
+  /// How long Calibrator On and Off wait for the panel.
+  static const ({double min, double max}) calibratorTimeoutSecs = (
+    min: 5,
+    max: 120,
+  );
+  static const ({double min, double max}) flipMinutesPastMeridian = (
+    min: 0,
+    max: 60,
+  );
+  static const ({double min, double max}) flipMinutesBeforeLimit = (
+    min: 1,
+    max: 60,
+  );
+  static const ({double min, double max}) flipHourAngleHours = (min: 0, max: 6);
+  static const ({double min, double max}) flipSettleSecs = (min: 0, max: 120);
+  static const ({double min, double max}) flipMaxRetries = (min: 0, max: 10);
+
+  /// The exposure of a plate-solve frame: centering, autofocus and polar alignment.
+  static const ({double min, double max}) solveExposureSecs = (
+    min: 0.5,
+    max: 30,
+  );
+  static const ({double min, double max}) polarBinning = (min: 1, max: 4);
+  static const ({double min, double max}) polarStartAltitudeDeg = (
+    min: 20,
+    max: 80,
+  );
+  static const ({double min, double max}) polarRotationStepDeg = (
+    min: 10,
+    max: 45,
+  );
+  static const ({double min, double max}) polarGain = (min: 0, max: 1000);
+  static const ({double min, double max}) polarOffset = (min: 0, max: 1000);
+
+  /// Custom coordinates of a slew or center step.
+  static const ({double min, double max}) raHours = (min: 0, max: 24);
+  static const ({double min, double max}) decDeg = (min: -90, max: 90);
+  static const ({double min, double max}) centerMaxAttempts = (min: 1, max: 20);
+  static const ({double min, double max}) autofocusMaxDurationSecs = (
+    min: 30,
+    max: 3600,
+  );
+  static const ({double min, double max}) autofocusStepSize = (
+    min: 1,
+    max: 1000,
+  );
+  static const ({double min, double max}) autofocusStepsOut = (min: 3, max: 15);
+  static const ({double min, double max}) autofocusExposuresPerPoint = (
+    min: 1,
+    max: 10,
+  );
+  static const ({double min, double max}) rotatorAngleDeg = (min: 0, max: 360);
+
+  /// A Plugin step; zero runs with [nativePluginTimeoutSecs].
+  static const ({double min, double max}) pluginTimeoutSecs = (
+    min: 0,
+    max: 7200,
+  );
 }

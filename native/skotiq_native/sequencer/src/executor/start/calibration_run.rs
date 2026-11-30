@@ -1,5 +1,6 @@
+use crate::node_type_facts::CalibrationRole;
 use crate::triggers::TriggerOrigin;
-use crate::{NodeType, SequenceDefinition};
+use crate::SequenceDefinition;
 
 /// A sequence that only takes calibration frames — darks, bias, flats — and
 /// otherwise only cools, warms, parks or homes. None of it points at the sky.
@@ -12,33 +13,10 @@ use crate::{NodeType, SequenceDefinition};
 pub(crate) fn is_calibration_only(sequence: &SequenceDefinition) -> bool {
     let mut calibration_frames = false;
     for node in sequence.enabled_nodes() {
-        match &node.node_type {
-            NodeType::TakeExposure(config) => {
-                if !config.frame_type.is_calibration() {
-                    return false;
-                }
-                calibration_frames = true;
-            }
-            NodeType::FlatWizard(_) => calibration_frames = true,
-            NodeType::Loop(_)
-            | NodeType::Parallel(_)
-            | NodeType::Recovery(_)
-            | NodeType::StopGuiding
-            | NodeType::ChangeFilter(_)
-            | NodeType::CoolCamera(_)
-            | NodeType::WarmCamera(_)
-            | NodeType::Park
-            | NodeType::HomeMount
-            | NodeType::WaitForTime(_)
-            | NodeType::Delay(_)
-            | NodeType::Notification(_)
-            | NodeType::CloseDome(_)
-            | NodeType::ParkDome(_)
-            | NodeType::CloseCover(_)
-            | NodeType::OpenCover(_)
-            | NodeType::CalibratorOn(_)
-            | NodeType::CalibratorOff(_) => {}
-            _ => return false,
+        match node.node_type.calibration_role() {
+            CalibrationRole::Frames => calibration_frames = true,
+            CalibrationRole::Neutral => {}
+            CalibrationRole::Sky => return false,
         }
     }
     calibration_frames
@@ -53,7 +31,7 @@ pub(super) fn acts_in_calibration_run(origin: TriggerOrigin) -> bool {
 mod tests {
     use super::*;
     use crate::{
-        CoolConfig, ExposureConfig, LoopCondition, LoopConfig, NodeDefinition, WarmConfig,
+        CoolConfig, ExposureConfig, LoopCondition, LoopConfig, NodeDefinition, NodeType, WarmConfig,
     };
 
     fn node(id: &str, node_type: NodeType) -> NodeDefinition {

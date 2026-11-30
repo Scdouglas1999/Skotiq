@@ -1,0 +1,248 @@
+{
+  "defaults": {
+    "pluginTimeoutSecs": 600,
+    "scriptTimeoutSecs": 300
+  },
+  "kinds": [
+    {
+      "container": true,
+      "displayName": "Target",
+      "takesFrames": false,
+      "wireName": "TargetHeader"
+    },
+    {
+      "container": true,
+      "displayName": "Target",
+      "takesFrames": false,
+      "wireName": "TargetGroup"
+    },
+    {
+      "container": true,
+      "displayName": "Loop",
+      "takesFrames": false,
+      "wireName": "Loop"
+    },
+    {
+      "container": true,
+      "displayName": "Parallel",
+      "takesFrames": false,
+      "wireName": "Parallel"
+    },
+    {
+      "container": true,
+      "displayName": "Conditional",
+      "takesFrames": false,
+      "wireName": "Conditional"
+    },
+    {
+      "container": true,
+      "displayName": "Recovery",
+      "takesFrames": false,
+      "wireName": "Recovery"
+    },
+    {
+      "container": false,
+      "displayName": "Slew",
+      "takesFrames": false,
+      "wireName": "SlewToTarget"
+    },
+    {
+      "container": false,
+      "displayName": "Center Target",
+      "takesFrames": false,
+      "wireName": "CenterTarget"
+    },
+    {
+      "container": false,
+      "displayName": "Exposure",
+      "takesFrames": true,
+      "wireName": "TakeExposure"
+    },
+    {
+      "container": false,
+      "displayName": "Autofocus",
+      "takesFrames": false,
+      "wireName": "Autofocus"
+    },
+    {
+      "container": false,
+      "displayName": "Temperature Compensation",
+      "takesFrames": false,
+      "wireName": "TemperatureCompensation"
+    },
+    {
+      "container": false,
+      "displayName": "Dither",
+      "takesFrames": false,
+      "wireName": "Dither"
+    },
+    {
+      "container": false,
+      "displayName": "Start Guiding",
+      "takesFrames": false,
+      "wireName": "StartGuiding"
+    },
+    {
+      "container": false,
+      "displayName": "Stop Guiding",
+      "takesFrames": false,
+      "wireName": "StopGuiding"
+    },
+    {
+      "container": false,
+      "displayName": "Change Filter",
+      "takesFrames": false,
+      "wireName": "ChangeFilter"
+    },
+    {
+      "container": false,
+      "displayName": "Cool Camera",
+      "takesFrames": false,
+      "wireName": "CoolCamera"
+    },
+    {
+      "container": false,
+      "displayName": "Warm Camera",
+      "takesFrames": false,
+      "wireName": "WarmCamera"
+    },
+    {
+      "container": false,
+      "displayName": "Move Rotator",
+      "takesFrames": false,
+      "wireName": "MoveRotator"
+    },
+    {
+      "container": false,
+      "displayName": "Park",
+      "takesFrames": false,
+      "wireName": "Park"
+    },
+    {
+      "container": false,
+      "displayName": "Unpark",
+      "takesFrames": false,
+      "wireName": "Unpark"
+    },
+    {
+      "container": false,
+      "displayName": "Home Mount",
+      "takesFrames": false,
+      "wireName": "HomeMount"
+    },
+    {
+      "container": false,
+      "displayName": "Wait For Time",
+      "takesFrames": false,
+      "wireName": "WaitForTime"
+    },
+    {
+      "container": false,
+      "displayName": "Delay",
+      "takesFrames": false,
+      "wireName": "Delay"
+    },
+    {
+      "container": false,
+      "displayName": "Notification",
+      "takesFrames": false,
+      "wireName": "Notification"
+    },
+    {
+      "container": false,
+      "displayName": "Run Script",
+      "takesFrames": false,
+      "wireName": "RunScript"
+    },
+    {
+      "container": false,
+      "displayName": "Polar Alignment",
+      "takesFrames": false,
+      "wireName": "PolarAlignment"
+    },
+    {
+      "container": false,
+      "displayName": "Meridian Flip",
+      "takesFrames": false,
+      "wireName": "MeridianFlip"
+    },
+    {
+      "container": false,
+      "displayName": "Open Dome",
+      "takesFrames": false,
+      "wireName": "OpenDome"
+    },
+    {
+      "container": false,
+      "displayName": "Close Dome",
+      "takesFrames": false,
+      "wireName": "CloseDome"
+    },
+    {
+      "container": false,
+      "displayName": "Park Dome",
+      "takesFrames": false,
+      "wireName": "ParkDome"
+    },
+    {
+      "container": false,
+      "displayName": "Flat Wizard",
+      "takesFrames": true,
+      "wireName": "FlatWizard"
+    },
+    {
+      "container": false,
+      "displayName": "Open Cover",
+      "takesFrames": false,
+      "wireName": "OpenCover"
+    },
+    {
+      "container": false,
+      "displayName": "Close Cover",
+      "takesFrames": false,
+      "wireName": "CloseCover"
+    },
+    {
+      "container": false,
+      "displayName": "Calibrator On",
+      "takesFrames": false,
+      "wireName": "CalibratorOn"
+    },
+    {
+      "container": false,
+      "displayName": "Calibrator Off",
+      "takesFrames": false,
+      "wireName": "CalibratorOff"
+    },
+    {
+      "container": true,
+      "displayName": "Target Scheduler",
+      "takesFrames": false,
+      "wireName": "TargetScheduler"
+    },
+    {
+      "container": false,
+      "displayName": "Smart Exposure",
+      "takesFrames": true,
+      "wireName": "SmartExposure"
+    },
+    {
+      "container": false,
+      "displayName": "Plugin Node",
+      "takesFrames": false,
+      "wireName": "PluginNode"
+    },
+    {
+      "container": false,
+      "displayName": "Live Stacking",
+      "takesFrames": false,
+      "wireName": "LiveStacking"
+    },
+    {
+      "container": false,
+      "displayName": "Science Photometry",
+      "takesFrames": true,
+      "wireName": "SciencePhotometry"
+    }
+  ]
+}

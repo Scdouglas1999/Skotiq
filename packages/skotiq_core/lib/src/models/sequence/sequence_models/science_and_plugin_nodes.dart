@@ -343,9 +343,7 @@ class PluginInstructionNode extends SequenceNode {
   /// freshly-dropped palette node round-trips through `jsonDecode` cleanly.
   final String configJson;
 
-  /// Optional per-node timeout override (seconds). `null` falls back to the
-  /// Rust executor default (600s). `0` is treated the same as `null` by the
-  /// Rust side rather than as a zero-second fail-now.
+  /// Optional per-node timeout override (seconds); see [effectiveTimeoutSecs].
   final int? timeoutSecs;
 
   /// Human-readable plugin name surfaced in logs / properties panel. Mirrors
@@ -374,6 +372,13 @@ class PluginInstructionNode extends SequenceNode {
     this.pluginName = '',
     this.iconHint = 'puzzle',
   });
+
+  /// How long the run waits for the plugin: the step's own timeout, or the
+  /// native default when it sets none (0 counts as none).
+  int get effectiveTimeoutSecs => switch (timeoutSecs) {
+    final int secs when secs > 0 => secs,
+    _ => nativePluginTimeoutSecs,
+  };
 
   @override
   NodeKind<PluginInstructionNode> get kind => NodeKinds.plugin;

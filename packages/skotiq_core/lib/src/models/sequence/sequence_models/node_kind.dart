@@ -26,6 +26,7 @@ final class NodeKind<N extends SequenceNode> {
     required this.wireName,
     required this.icon,
     required this.category,
+    required this.timed,
     required N Function() create,
     required this.fields,
     required N Function(FieldValues<N> values) build,
@@ -35,12 +36,14 @@ final class NodeKind<N extends SequenceNode> {
     this.legacyNames = const [],
     this.isContainer = false,
     this.requiredDevices = const {},
+    Set<DeviceType> Function(N node)? devicesBySettings,
     this.stage = NodeStage.free,
     this.activity,
     String Function(N node)? autoName,
     List<String?> Function(N node)? filters,
     N Function(N node, String Function(String filter) rename)? renameFilter,
-  }) : _autoName = autoName,
+  }) : _devicesBySettings = devicesBySettings,
+       _autoName = autoName,
        _filters = filters,
        _renameFilter = renameFilter,
        _create = create,
@@ -61,10 +64,18 @@ final class NodeKind<N extends SequenceNode> {
 
   final NodeCategory category;
 
+  /// Whether a step of this type takes time of its own, which its editor
+  /// shows. A container's time is its children's; a notification, a cover
+  /// or calibrator toggle and Live Stacking take none worth showing.
+  final bool timed;
+
   /// Whether the tree lets this type hold children, even while it has none.
   final bool isContainer;
 
+  /// The devices every step of this type uses.
   final Set<DeviceType> requiredDevices;
+
+  final Set<DeviceType> Function(N node)? _devicesBySettings;
 
   /// Where a step of this type belongs among a target's steps.
   final NodeStage stage;
@@ -88,6 +99,18 @@ final class NodeKind<N extends SequenceNode> {
 
   /// A node of this type with every field at its default.
   N create() => _create();
+
+  /// The devices [node] uses: the type's own and those its settings add (a
+  /// named filter needs the wheel). The native run's start check holds a
+  /// plan to the same rule (`test_fixtures/node_facts/required_devices.json`).
+  Set<DeviceType> requiredDevicesOf(N node) => {
+    ...requiredDevices,
+    ...?_devicesBySettings?.call(node),
+  };
+
+  /// What the native sequencer says about this type, or null for a type it
+  /// does not have.
+  NativeStepFacts? get native => nativeStepFacts[wireName];
 
   /// The frames [node] takes each time it runs, by filter; empty for a step
   /// that captures nothing or whose frame count the run decides.
@@ -173,6 +196,25 @@ final class NodeKind<N extends SequenceNode> {
       _byLooseName[normalizeNodeTypeName(name)];
 
   static List<NodeKind> get all => nodeKinds;
+}
+
+/// What the native sequencer says about one kind of step
+/// (`native_step_facts.g.dart`).
+final class NativeStepFacts {
+  const NativeStepFacts({
+    required this.displayName,
+    required this.container,
+    required this.takesFrames,
+  });
+
+  /// The name the run's progress and failures give the step.
+  final String displayName;
+
+  /// Whether the run descends into the step's children.
+  final bool container;
+
+  /// Whether the step takes frames itself.
+  final bool takesFrames;
 }
 
 /// Where a step belongs in a target's run: what a newly added step is placed

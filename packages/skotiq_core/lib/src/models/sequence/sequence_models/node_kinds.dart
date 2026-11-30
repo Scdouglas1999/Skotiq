@@ -52,6 +52,8 @@ String _orDefault(Object? value) => value?.toString() ?? '(default)';
 /// The recovery action token: the database spells `continueExecution` as
 /// `continue`, and an unreadable database token has always meant "continue"
 /// (see [RecoveryNode]'s `absentIn`).
+bool _namesFilter(String? filter) => filter != null && filter.trim().isNotEmpty;
+
 final FieldCodec<RecoveryActionType> _recoveryActionCodec = FieldCodec.custom(
   encode: (action, store) => switch (store) {
     NodeStore.database => recoveryActionToDbWire(action),
@@ -1032,9 +1034,9 @@ abstract final class NodeKinds {
     legacyNames: const ['targetGroup'],
     icon: 'target',
     category: NodeCategory.target,
+    timed: false,
     autoName: (node) => node.displayName,
     isContainer: true,
-    requiredDevices: const {DeviceType.mount},
     create: () => TargetHeaderNode(targetName: '', raHours: 0, decDegrees: 0),
     fields: [
       _targetName,
@@ -1108,6 +1110,7 @@ abstract final class NodeKinds {
     legacyNames: const ['loop'],
     icon: 'repeat',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
     create: LoopNode.new,
     fields: [
@@ -1147,6 +1150,7 @@ abstract final class NodeKinds {
     legacyNames: const ['parallel'],
     icon: 'git-branch',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
     create: ParallelNode.new,
     fields: [_parallelRequired],
@@ -1166,6 +1170,7 @@ abstract final class NodeKinds {
     legacyNames: const ['conditional'],
     icon: 'git-merge',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
     create: ConditionalNode.new,
     fields: [
@@ -1193,6 +1198,7 @@ abstract final class NodeKinds {
     legacyNames: const ['recovery'],
     icon: 'shield-check',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
     create: RecoveryNode.new,
     fields: [
@@ -1247,6 +1253,7 @@ abstract final class NodeKinds {
     legacyNames: const ['instructionSet'],
     icon: 'list',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
     create: InstructionSetNode.new,
     fields: const [],
@@ -1259,8 +1266,8 @@ abstract final class NodeKinds {
     legacyNames: const ['targetScheduler', 'target_scheduler'],
     icon: 'scheduler',
     category: NodeCategory.logic,
+    timed: false,
     isContainer: true,
-    requiredDevices: const {DeviceType.mount},
     create: TargetSchedulerNode.new,
     fields: [
       _schedulerAltitude,
@@ -1307,6 +1314,7 @@ abstract final class NodeKinds {
     legacyNames: const ['slew'],
     icon: 'compass',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.mount},
     stage: NodeStage.aim,
     activity: NodeActivity.slew,
@@ -1332,6 +1340,7 @@ abstract final class NodeKinds {
     legacyNames: const ['center'],
     icon: 'crosshair',
     category: NodeCategory.instruction,
+    timed: true,
     filters: (node) => [node.filter],
     renameFilter: (node, rename) => node.filter == null
         ? node
@@ -1365,6 +1374,7 @@ abstract final class NodeKinds {
     legacyNames: const ['exposure'],
     icon: 'camera',
     category: NodeCategory.instruction,
+    timed: true,
     filters: (node) => [node.filter],
     renameFilter: (node, rename) {
       final filter = node.filter;
@@ -1372,6 +1382,10 @@ abstract final class NodeKinds {
       return node.copyWith(clearFilter: true).copyWith(filter: rename(filter));
     },
     requiredDevices: const {DeviceType.camera},
+    devicesBySettings: (node) => {
+      if (node.filterIndex != null || _namesFilter(node.filter))
+        DeviceType.filterWheel,
+    },
     stage: NodeStage.capture,
     activity: NodeActivity.capture,
     create: ExposureNode.new,
@@ -1445,6 +1459,7 @@ abstract final class NodeKinds {
     legacyNames: const ['smartExposure', 'smart_exposure'],
     icon: 'layers',
     category: NodeCategory.instruction,
+    timed: true,
     filters: (node) => [for (final plan in node.plans) plan.filterName],
     renameFilter: (node, rename) => node.copyWith(
       plans: [
@@ -1457,7 +1472,10 @@ abstract final class NodeKinds {
                 ),
       ],
     ),
-    requiredDevices: const {DeviceType.camera, DeviceType.filterWheel},
+    requiredDevices: const {DeviceType.camera},
+    devicesBySettings: (node) => {
+      if (node.plans.isNotEmpty) DeviceType.filterWheel,
+    },
     stage: NodeStage.capture,
     activity: NodeActivity.capture,
     create: SmartExposureNode.new,
@@ -1502,6 +1520,7 @@ abstract final class NodeKinds {
     legacyNames: const ['autofocus'],
     icon: 'focus',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.camera, DeviceType.focuser},
     stage: NodeStage.prepare,
     activity: NodeActivity.focus,
@@ -1537,6 +1556,7 @@ abstract final class NodeKinds {
     legacyNames: const ['dither'],
     icon: 'shuffle',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.guider},
     activity: NodeActivity.guide,
     create: DitherNode.new,
@@ -1573,6 +1593,7 @@ abstract final class NodeKinds {
     legacyNames: const ['startGuiding'],
     icon: 'crosshair',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.guider},
     stage: NodeStage.prepare,
     activity: NodeActivity.guide,
@@ -1602,6 +1623,7 @@ abstract final class NodeKinds {
     legacyNames: const ['stopGuiding'],
     icon: 'x-circle',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.guider},
     activity: NodeActivity.guide,
     create: StopGuidingNode.new,
@@ -1615,6 +1637,7 @@ abstract final class NodeKinds {
     legacyNames: const ['filterChange'],
     icon: 'circle',
     category: NodeCategory.instruction,
+    timed: true,
     filters: (node) => [node.filterName],
     renameFilter: (node, rename) => rename(node.filterName) == node.filterName
         ? node
@@ -1653,6 +1676,7 @@ abstract final class NodeKinds {
     legacyNames: const ['coolCamera'],
     icon: 'snowflake',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.camera},
     stage: NodeStage.prepare,
     create: CoolCameraNode.new,
@@ -1673,6 +1697,7 @@ abstract final class NodeKinds {
     legacyNames: const ['warmCamera'],
     icon: 'flame',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.camera},
     create: WarmCameraNode.new,
     fields: [_warmRate, _warmTarget],
@@ -1690,6 +1715,7 @@ abstract final class NodeKinds {
     legacyNames: const ['rotator'],
     icon: 'rotate-cw',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.rotator},
     stage: NodeStage.prepare,
     create: RotatorNode.new,
@@ -1710,6 +1736,7 @@ abstract final class NodeKinds {
     legacyNames: const ['park'],
     icon: 'parking-circle',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.mount},
     activity: NodeActivity.slew,
     create: ParkNode.new,
@@ -1723,6 +1750,7 @@ abstract final class NodeKinds {
     legacyNames: const ['unpark'],
     icon: 'unlock',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.mount},
     stage: NodeStage.aim,
     activity: NodeActivity.slew,
@@ -1737,6 +1765,7 @@ abstract final class NodeKinds {
     legacyNames: const ['homemount', 'homeMount'],
     icon: 'home',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.mount},
     activity: NodeActivity.slew,
     create: HomeMountNode.new,
@@ -1750,6 +1779,7 @@ abstract final class NodeKinds {
     legacyNames: const ['waitTime'],
     icon: 'clock',
     category: NodeCategory.instruction,
+    timed: true,
     create: WaitTimeNode.new,
     fields: [_waitUntil, _waitTwilight],
     build: (v) => WaitTimeNode(
@@ -1784,6 +1814,7 @@ abstract final class NodeKinds {
     legacyNames: const ['delay'],
     icon: 'timer',
     category: NodeCategory.instruction,
+    timed: true,
     create: DelayNode.new,
     fields: [_delaySeconds],
     build: (v) => DelayNode(seconds: v(_delaySeconds)),
@@ -1796,6 +1827,7 @@ abstract final class NodeKinds {
     legacyNames: const ['notification'],
     icon: 'bell',
     category: NodeCategory.instruction,
+    timed: false,
     create: NotificationNode.new,
     fields: [_notifyTitle, _notifyMessage, _notifyLevel, _notifyTransports],
     build: (v) => NotificationNode(
@@ -1817,6 +1849,7 @@ abstract final class NodeKinds {
     legacyNames: const ['script'],
     icon: 'code',
     category: NodeCategory.instruction,
+    timed: true,
     create: ScriptNode.new,
     fields: [_scriptPath, _scriptArguments, _scriptTimeout],
     build: (v) => ScriptNode(
@@ -1836,6 +1869,7 @@ abstract final class NodeKinds {
     legacyNames: const ['meridianFlip'],
     icon: 'refresh-cw',
     category: NodeCategory.trigger,
+    timed: true,
     requiredDevices: const {DeviceType.mount},
     activity: NodeActivity.flip,
     create: MeridianFlipNode.new,
@@ -1880,6 +1914,7 @@ abstract final class NodeKinds {
     legacyNames: const ['openDome'],
     icon: 'home',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.dome},
     create: OpenDomeNode.new,
     fields: [_openDomeShutter],
@@ -1892,6 +1927,7 @@ abstract final class NodeKinds {
     legacyNames: const ['closeDome'],
     icon: 'home',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.dome},
     create: CloseDomeNode.new,
     fields: [_closeDomeShutter],
@@ -1904,6 +1940,7 @@ abstract final class NodeKinds {
     legacyNames: const ['parkDome'],
     icon: 'parking-circle',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.dome},
     create: ParkDomeNode.new,
     fields: [_parkDomeShutter],
@@ -1916,6 +1953,7 @@ abstract final class NodeKinds {
     legacyNames: const ['polarAlignment', 'polAlignment'],
     icon: 'compass',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.camera, DeviceType.mount},
     create: PolarAlignmentNode.new,
     fields: [
@@ -1953,6 +1991,7 @@ abstract final class NodeKinds {
     legacyNames: const ['openCover', 'open_cover'],
     icon: 'door-open',
     category: NodeCategory.instruction,
+    timed: false,
     requiredDevices: const {DeviceType.coverCalibrator},
     create: OpenCoverNode.new,
     fields: [_openCoverTimeout],
@@ -1965,6 +2004,7 @@ abstract final class NodeKinds {
     legacyNames: const ['closeCover', 'close_cover'],
     icon: 'door-closed',
     category: NodeCategory.instruction,
+    timed: false,
     requiredDevices: const {DeviceType.coverCalibrator},
     create: CloseCoverNode.new,
     fields: [_closeCoverTimeout],
@@ -1977,6 +2017,7 @@ abstract final class NodeKinds {
     legacyNames: const ['calibratorOn', 'calibrator_on'],
     icon: 'lightbulb',
     category: NodeCategory.instruction,
+    timed: false,
     requiredDevices: const {DeviceType.coverCalibrator},
     create: CalibratorOnNode.new,
     fields: [_calibratorBrightness, _calibratorOnTimeout],
@@ -1992,6 +2033,7 @@ abstract final class NodeKinds {
     legacyNames: const ['calibratorOff', 'calibrator_off'],
     icon: 'lightbulb-off',
     category: NodeCategory.instruction,
+    timed: false,
     requiredDevices: const {DeviceType.coverCalibrator},
     create: CalibratorOffNode.new,
     fields: [_calibratorOffTimeout],
@@ -2004,6 +2046,7 @@ abstract final class NodeKinds {
     legacyNames: const ['liveStacking', 'live_stacking'],
     icon: 'cast_connected',
     category: NodeCategory.instruction,
+    timed: false,
     create: LiveStackingNode.new,
     fields: [
       _stackMode,
@@ -2043,6 +2086,7 @@ abstract final class NodeKinds {
     legacyNames: const ['sciencePhotometry', 'science_photometry'],
     icon: 'analytics',
     category: NodeCategory.instruction,
+    timed: true,
     requiredDevices: const {DeviceType.camera, DeviceType.filterWheel},
     create: SciencePhotometryNode.new,
     fields: [
@@ -2097,6 +2141,7 @@ abstract final class NodeKinds {
     legacyNames: const ['pluginNode', 'plugin_node'],
     icon: 'puzzle',
     category: NodeCategory.instruction,
+    timed: true,
     create: () => PluginInstructionNode(pluginId: '', nodeTypeId: ''),
     fields: [
       _pluginId,

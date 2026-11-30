@@ -38,8 +38,8 @@ class _CenterProperties extends ConsumerWidget {
                     colors: colors,
                     value: node.customRa ?? 0,
                     suffix: 'h',
-                    min: 0,
-                    max: 24,
+                    min: NodeFieldLimits.raHours.min,
+                    max: NodeFieldLimits.raHours.max,
                     decimals: 4,
                     onChanged: (value) {
                       ref.read(currentSequenceProvider.notifier).updateNode(
@@ -58,8 +58,8 @@ class _CenterProperties extends ConsumerWidget {
                     colors: colors,
                     value: node.customDec ?? 0,
                     suffix: '\u00B0',
-                    min: -90,
-                    max: 90,
+                    min: NodeFieldLimits.decDeg.min,
+                    max: NodeFieldLimits.decDeg.max,
                     decimals: 4,
                     onChanged: (value) {
                       ref.read(currentSequenceProvider.notifier).updateNode(
@@ -99,8 +99,8 @@ class _CenterProperties extends ConsumerWidget {
           child: NodeNumberInput(
             colors: colors,
             value: node.maxAttempts.toDouble(),
-            min: 1,
-            max: 20,
+            min: NodeFieldLimits.centerMaxAttempts.min,
+            max: NodeFieldLimits.centerMaxAttempts.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(maxAttempts: value.toInt()),
@@ -115,8 +115,8 @@ class _CenterProperties extends ConsumerWidget {
             colors: colors,
             value: node.exposureDuration,
             suffix: 's',
-            min: 0.5,
-            max: 30,
+            min: NodeFieldLimits.solveExposureSecs.min,
+            max: NodeFieldLimits.solveExposureSecs.max,
             decimals: 1,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -204,8 +204,8 @@ class _AutofocusProperties extends ConsumerWidget {
             colors: colors,
             value: node.maxDurationSecs,
             suffix: 's',
-            min: 30,
-            max: 3600,
+            min: NodeFieldLimits.autofocusMaxDurationSecs.min,
+            max: NodeFieldLimits.autofocusMaxDurationSecs.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(maxDurationSecs: value),
@@ -329,8 +329,8 @@ class _AutofocusProperties extends ConsumerWidget {
                 child: NodeNumberInput(
                   colors: colors,
                   value: node.stepSize.toDouble(),
-                  min: 1,
-                  max: 1000,
+                  min: NodeFieldLimits.autofocusStepSize.min,
+                  max: NodeFieldLimits.autofocusStepSize.max,
                   onChanged: (value) {
                     final stepSize = value.toInt();
                     ref.read(currentSequenceProvider.notifier).updateNode(
@@ -357,8 +357,8 @@ class _AutofocusProperties extends ConsumerWidget {
                 child: NodeNumberInput(
                   colors: colors,
                   value: node.stepsOut.toDouble(),
-                  min: 3,
-                  max: 15,
+                  min: NodeFieldLimits.autofocusStepsOut.min,
+                  max: NodeFieldLimits.autofocusStepsOut.max,
                   onChanged: (value) {
                     final stepsOut = value.toInt();
                     ref.read(currentSequenceProvider.notifier).updateNode(
@@ -382,8 +382,8 @@ class _AutofocusProperties extends ConsumerWidget {
             colors: colors,
             value: node.exposureDuration,
             suffix: 's',
-            min: 0.5,
-            max: 30,
+            min: NodeFieldLimits.solveExposureSecs.min,
+            max: NodeFieldLimits.solveExposureSecs.max,
             decimals: 1,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -403,8 +403,8 @@ class _AutofocusProperties extends ConsumerWidget {
           child: NodeNumberInput(
             colors: colors,
             value: node.exposuresPerPoint.toDouble(),
-            min: 1,
-            max: 10,
+            min: NodeFieldLimits.autofocusExposuresPerPoint.min,
+            max: NodeFieldLimits.autofocusExposuresPerPoint.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(exposuresPerPoint: value.toInt()),
@@ -437,8 +437,8 @@ class _RotatorProperties extends ConsumerWidget {
             colors: colors,
             value: node.targetAngle,
             suffix: '\u00B0',
-            min: 0,
-            max: 360,
+            min: NodeFieldLimits.rotatorAngleDeg.min,
+            max: NodeFieldLimits.rotatorAngleDeg.max,
             decimals: 1,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -515,8 +515,8 @@ class _SlewProperties extends ConsumerWidget {
                     colors: colors,
                     value: node.customRa ?? 0,
                     suffix: 'h',
-                    min: 0,
-                    max: 24,
+                    min: NodeFieldLimits.raHours.min,
+                    max: NodeFieldLimits.raHours.max,
                     decimals: 4,
                     onChanged: (value) {
                       ref.read(currentSequenceProvider.notifier).updateNode(
@@ -535,8 +535,8 @@ class _SlewProperties extends ConsumerWidget {
                     colors: colors,
                     value: node.customDec ?? 0,
                     suffix: '\u00B0',
-                    min: -90,
-                    max: 90,
+                    min: NodeFieldLimits.decDeg.min,
+                    max: NodeFieldLimits.decDeg.max,
                     decimals: 4,
                     onChanged: (value) {
                       ref.read(currentSequenceProvider.notifier).updateNode(
