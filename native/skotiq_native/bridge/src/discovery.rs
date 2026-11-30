@@ -259,72 +259,28 @@ pub(crate) async fn indi_network() -> Result<Vec<DeviceInfo>, SkotiqError> {
     Ok(indi_server_devices(servers).await)
 }
 
-/// Returns the list of driver backends that can supply devices of the given
-/// type. Only these (type, driver) pairs will be probed when the user asks for
-/// `device_type` — for example, asking for cameras does not trigger a mount
-/// SDK scan.
+/// The backends asked for devices of most types.
+const EVERY_BACKEND: [DriverType; 5] = [
+    DriverType::Ascom,
+    DriverType::Alpaca,
+    DriverType::Native,
+    DriverType::Indi,
+    DriverType::Simulator,
+];
+
+/// The backends that can supply devices of `device_type`. Only these
+/// (type, driver) pairs are probed when the user asks for `device_type`:
+/// asking for cameras does not trigger a mount SDK scan.
 pub(crate) fn drivers_for_device_type(device_type: DeviceKind) -> Vec<DriverType> {
     match device_type {
-        DeviceKind::Camera => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::Mount => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::Focuser => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::FilterWheel => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::Rotator => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::Dome | DeviceKind::Weather | DeviceKind::SafetyMonitor => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        DeviceKind::CoverCalibrator => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
-        // The Built-in guider and PHD2 are reported under DriverType::Native;
-        // INDI guiders also fall under (Guider, Indi).
+        // No native driver serves these.
+        DeviceKind::Dome | DeviceKind::Weather | DeviceKind::SafetyMonitor => EVERY_BACKEND
+            .into_iter()
+            .filter(|driver| *driver != DriverType::Native)
+            .collect(),
+        // The built-in guider and PHD2 are listed under Native.
         DeviceKind::Guider => vec![DriverType::Native, DriverType::Indi],
-        // ASCOM exposes a Switch interface; Alpaca and INDI do too (INDI via
-        // generic switch properties), and native serial power boxes.
-        DeviceKind::Switch => vec![
-            DriverType::Ascom,
-            DriverType::Alpaca,
-            DriverType::Native,
-            DriverType::Indi,
-            DriverType::Simulator,
-        ],
+        _ => EVERY_BACKEND.to_vec(),
     }
 }
 
@@ -1166,6 +1122,21 @@ pub(crate) mod tests {
         // ASCOM/Alpaca scans.
         assert!(!guider_drivers.contains(&DriverType::Ascom));
         assert!(!guider_drivers.contains(&DriverType::Alpaca));
+    }
+
+    #[test]
+    fn every_type_asks_every_backend_but_the_three_exceptions() {
+        use DriverType::*;
+        for kind in DeviceKind::ALL {
+            let expected = match kind {
+                DeviceKind::Dome | DeviceKind::Weather | DeviceKind::SafetyMonitor => {
+                    vec![Ascom, Alpaca, Indi, Simulator]
+                }
+                DeviceKind::Guider => vec![Native, Indi],
+                _ => vec![Ascom, Alpaca, Native, Indi, Simulator],
+            };
+            assert_eq!(drivers_for_device_type(kind), expected, "{kind:?}");
+        }
     }
 
     #[test]
