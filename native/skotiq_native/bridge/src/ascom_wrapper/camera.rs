@@ -599,6 +599,7 @@ pub struct AscomCameraWrapper {
     cached_sensor_info: RwLock<SensorInfo>,
     cached_readout_modes: RwLock<Vec<ReadoutMode>>,
     cached_controls: RwLock<CameraControls>,
+    cached_description: RwLock<CameraDescription>,
 }
 
 impl Debug for AscomCameraWrapper {
@@ -637,6 +638,7 @@ impl AscomCameraWrapper {
             cached_sensor_info: RwLock::new(SensorInfo::default()),
             cached_readout_modes: RwLock::new(Vec::new()),
             cached_controls: RwLock::new(CameraControls::default()),
+            cached_description: RwLock::new(CameraDescription::default()),
         }
     }
 
@@ -727,6 +729,9 @@ impl AscomCameraWrapper {
         }
         if let Ok(mut lock) = self.cached_controls.write() {
             *lock = caps.controls.clone();
+        }
+        if let Ok(mut lock) = self.cached_description.write() {
+            *lock = Self::description(caps);
         }
     }
 
@@ -853,6 +858,9 @@ impl DeviceDriver for AscomCameraWrapper {
             }
             if let Ok(mut controls) = self.cached_controls.write() {
                 *controls = CameraControls::default();
+            }
+            if let Ok(mut description) = self.cached_description.write() {
+                *description = CameraDescription::default();
             }
         }
         result
@@ -1023,6 +1031,25 @@ impl CameraDriver for AscomCameraWrapper {
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
         self.control_range(|controls| &controls.gain)
+    }
+
+    /// The capabilities read now; a read the driver refuses mid-session
+    /// leaves the camera as the last read (at connect) described it.
+    async fn describe(&self) -> CameraDescription {
+        match self.get_capabilities().await {
+            Ok(caps) => Self::description(&caps),
+            Err(e) => {
+                tracing::warn!(
+                    "ASCOM camera {} refused its capability read: {}. Describing it as last read.",
+                    self.id,
+                    e
+                );
+                self.cached_description
+                    .read()
+                    .map(|description| description.clone())
+                    .unwrap_or_default()
+            }
+        }
     }
 
     async fn get_offset_range(&self) -> Result<(i32, i32), DriverError> {

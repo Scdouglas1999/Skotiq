@@ -43,3 +43,18 @@ async fn a_refused_read_mode_says_which_mode_was_asked() {
         "{error}"
     );
 }
+
+/// A capability re-read the driver refuses mid-session leaves the camera
+/// described by what connect read, as a snapshot over any protocol is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_capability_read_describes_what_connect_read() {
+    let refuse_size = Arc::new(AtomicBool::new(false));
+    let camera = connected(&[], Arc::clone(&refuse_size)).await;
+    refuse_size.store(true, Ordering::SeqCst);
+    let description = camera.describe(ID).await.expect("a description");
+    assert_eq!(
+        (description.sensor.width, description.sensor.height),
+        (64, 48)
+    );
+    assert_eq!(description.readout_modes.len(), 2);
+}

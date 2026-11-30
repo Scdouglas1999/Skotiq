@@ -234,15 +234,8 @@ impl Camera for ComCamera {
 
     async fn describe(
         &self,
-        device_id: &str,
+        _device_id: &str,
     ) -> Result<skotiq_device::CameraDescription, SkotiqError> {
-        let ascom_caps = self
-            .camera
-            .read()
-            .await
-            .get_capabilities()
-            .await
-            .map_err(|e| SkotiqError::hardware_error(device_id, format!("{:?}", e)))?;
-        Ok(crate::ascom_wrapper::camera::AscomCameraWrapper::description(&ascom_caps))
+        Ok(self.camera.read().await.describe().await)
     }
 }
