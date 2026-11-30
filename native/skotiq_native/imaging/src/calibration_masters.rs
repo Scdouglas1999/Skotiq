@@ -45,7 +45,7 @@ use rayon::prelude::*;
 /// What kind of master frame we are building.
 ///
 /// The kind controls the post-combine behaviour:
-/// - `Light`, `Bias` and `Dark`: take the combined value as-is (no normalisation).
+/// - `Light`, `Bias` and `Dark`: take the combined value as-is (no normalization).
 /// - `Flat`: normalise so the *mean* of the master equals 1.0 for `F32`
 ///   output or `32768` for `U16` output. Normalising is required because
 ///   the light/flat division step assumes the flat has unit mean; an
