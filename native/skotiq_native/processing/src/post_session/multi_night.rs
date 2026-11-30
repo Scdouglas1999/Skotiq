@@ -382,6 +382,17 @@ pub(crate) fn calibrated_light(
     exposure: Option<f64>,
     calibration: &LightCalibration,
 ) -> Result<CalibratedLight, (&'static str, String)> {
+    read_calibrated(path, exposure, calibration).map(|(light, _)| light)
+}
+
+/// [`calibrated_light`], with the light's own header. A light that cannot be
+/// read, is neither mono nor RGB, or cannot be calibrated is refused with the
+/// stage and the reason.
+pub(crate) fn read_calibrated(
+    path: &str,
+    exposure: Option<f64>,
+    calibration: &LightCalibration,
+) -> Result<(CalibratedLight, FitsHeader), (&'static str, String)> {
     let read = read_image(Path::new(path)).map_err(|e| ("read", format!("cannot be read: {e}")))?;
     if !matches!(read.image.channels, 1 | 3) {
         return Err((
@@ -392,9 +403,10 @@ pub(crate) fn calibrated_light(
             ),
         ));
     }
-    calibration
+    let light = calibration
         .apply(&read.image, &read.header, exposure)
-        .map_err(|e| ("calibration", e))
+        .map_err(|e| ("calibration", e))?;
+    Ok((light, read.header))
 }
 
 /// A sub resampled onto the grid: samples with `NaN` where it has no

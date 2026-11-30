@@ -241,6 +241,52 @@ fn integrate_session_produces_master_and_preview() {
     assert_eq!(rejection_preview.height(), size);
 }
 
+/// A light that cannot be read is left out of the single-night master with
+/// its reason, as the multi-night build leaves it out, instead of costing the
+/// night its master.
+#[test]
+fn an_unreadable_light_is_left_out_of_the_night_with_its_reason() {
+    let dir = temp_dir("an_unreadable_light_is_left_out");
+    let size = 256u32;
+    let stars = base_stars(size as f64);
+    let mut light_paths = Vec::new();
+    for (i, (dx, dy)) in [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)].iter().enumerate() {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0);
+        let p = dir.join(format!("light{i}.fits"));
+        write_field_fits(&p, &field);
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let broken = dir.join("broken.fits");
+    std::fs::write(&broken, b"SIMPLE  = T but not a FITS file").unwrap();
+    light_paths.insert(1, broken.to_string_lossy().to_string());
+    let master_path = dir.join("master.fits");
+    let args = serde_json::json!({
+        "lightPaths": light_paths,
+        "exposuresSec": [60.0, 60.0, 60.0, 60.0],
+        "settings": { "align": synthetic_align() },
+        "output": { "masterFitsPath": master_path.to_string_lossy() }
+    });
+
+    let resp = integrate_session(args.to_string()).expect("the other subs still integrate");
+    let result: IntegrateSessionResult = serde_json::from_str(&resp).unwrap();
+
+    assert_eq!(result.frames_integrated, 3);
+    assert_eq!(result.frames_rejected, 1);
+    assert!((result.total_integration_sec - 180.0).abs() < 1e-6);
+    let record = &result.per_frame_stats[1];
+    assert!(!record.accepted);
+    assert!(record.transform.is_none());
+    assert!(
+        record
+            .reason
+            .as_deref()
+            .is_some_and(|r| r.contains("cannot be read")),
+        "the record says why: {:?}",
+        record.reason
+    );
+    assert!(master_path.exists());
+}
+
 /// Write a synthetic light whose FITS header carries a plate-solved WCS
 /// (CRVAL/CRPIX + an explicit CD matrix), so the reference-WCS carry-over can
 /// be exercised end-to-end.

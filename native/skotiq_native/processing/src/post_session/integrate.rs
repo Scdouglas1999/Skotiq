@@ -15,8 +15,8 @@ use crate::post_session::helpers::{
 use crate::post_session::light_calibration::{CalibratedLight, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::multi_night::{
-    integrate_spool, place, spool_dir_for, Grid, NormalizationReference, OnGrid, Weighting,
-    DEFAULT_MEMORY_BUDGET,
+    integrate_spool, place, read_calibrated, spool_dir_for, Grid, NormalizationReference, OnGrid,
+    Weighting, DEFAULT_MEMORY_BUDGET,
 };
 use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
@@ -28,7 +28,7 @@ use skotiq_imaging::frame_weighting::{
 };
 use skotiq_imaging::registration::{ReferenceStars, TransformModel};
 use skotiq_imaging::ProductCards;
-use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{write_fits, FitsHeader, ImageData, PixelType};
 use std::path::Path;
 
 /// What the measuring pass keeps of a light: everything but its pixels, which
@@ -42,6 +42,8 @@ struct MeasuredLight {
     /// The output pedestal in ADU: the calibration's, or the one an already
     /// calibrated sub states.
     pedestal: f32,
+    /// Why the light could not be read or calibrated.
+    refused: Option<String>,
 }
 
 /// One sub after registration, without its pixels (those are in the spool).
@@ -81,13 +83,13 @@ pub(crate) fn run_integration(
     let run_id = args.run_id.clone();
 
     let masters = LightCalibration::for_lights(&args.calibration)?;
+    // A light that cannot be read or calibrated is left out with the reason,
+    // as the multi-night build leaves it out.
     let calibrate = |path: &str, exposure: f64| -> Result<(CalibratedLight, FitsHeader), String> {
-        let read =
-            read_image(Path::new(path)).map_err(|e| format!("failed to read '{path}': {e}"))?;
-        let calibrated = masters
-            .apply(&read.image, &read.header, Some(exposure))
-            .map_err(|e| format!("'{path}': {e}"))?;
-        Ok((calibrated, read.header))
+        read_calibrated(path, Some(exposure), &masters).map_err(|(stage, reason)| match stage {
+            "calibration" => format!("calibration failed: {reason}"),
+            _ => reason,
+        })
     };
 
     // What the masters above actually are, measured against the group's anchor
@@ -123,28 +125,44 @@ pub(crate) fn run_integration(
     );
     let mut measured: Vec<MeasuredLight> = Vec::with_capacity(args.light_paths.len());
     let mut candidates: Vec<ReferenceCandidate> = Vec::with_capacity(args.light_paths.len());
+    let mut candidate_of: Vec<usize> = Vec::with_capacity(args.light_paths.len());
     let mut dark_scales: Vec<f64> = Vec::new();
     for (i, path) in args.light_paths.iter().enumerate() {
         check_stage(&cancel, "calibrating", Some(i as u32), Some(total_lights))?;
-        let (calibrated, header) = calibrate(path, exposures[i])?;
-        let k = calibrated.dark_scale;
-        if (k - 1.0).abs() > 1e-9 && !dark_scales.iter().any(|s| (s - k).abs() < 1e-9) {
-            dark_scales.push(k);
+        match calibrate(path, exposures[i]) {
+            Ok((calibrated, header)) => {
+                let k = calibrated.dark_scale;
+                if (k - 1.0).abs() > 1e-9 && !dark_scales.iter().any(|s| (s - k).abs() < 1e-9) {
+                    dark_scales.push(k);
+                }
+                candidates.push(ReferenceCandidate {
+                    path: path.clone(),
+                    score: if auto_reference {
+                        reference_score(&calibrated.sixteen_bit, &q_cfg)
+                    } else {
+                        f64::NEG_INFINITY
+                    },
+                });
+                candidate_of.push(i);
+                measured.push(MeasuredLight {
+                    path: path.clone(),
+                    exposure_sec: exposures[i],
+                    header,
+                    pedestal: calibrated.pedestal,
+                    refused: None,
+                });
+            }
+            Err(reason) => {
+                tracing::warn!("'{path}' left out of the night: {reason}");
+                measured.push(MeasuredLight {
+                    path: path.clone(),
+                    exposure_sec: exposures[i],
+                    header: FitsHeader::new(),
+                    pedestal: 0.0,
+                    refused: Some(reason),
+                });
+            }
         }
-        candidates.push(ReferenceCandidate {
-            path: path.clone(),
-            score: if auto_reference {
-                reference_score(&calibrated.sixteen_bit, &q_cfg)
-            } else {
-                f64::NEG_INFINITY
-            },
-        });
-        measured.push(MeasuredLight {
-            path: path.clone(),
-            exposure_sec: exposures[i],
-            header,
-            pedestal: calibrated.pedestal,
-        });
         // Calibrate phase spans 0.0..0.20 across all lights.
         let done = (i + 1) as u32;
         let frac = if total_lights > 0 {
@@ -167,12 +185,28 @@ pub(crate) fn run_integration(
     check_stage(&cancel, "reference", None, None)?;
     emit_pass_telemetry(&run_id, PassKind::ReferenceChoosing, serde_json::json!({}));
     let reference_started = std::time::Instant::now();
-    let ref_index = choose_reference(
+    if let Some(refused) = measured
+        .iter()
+        .find(|l| !auto_reference && args.reference.as_deref().map(str::trim) == Some(&l.path))
+        .and_then(|l| l.refused.as_ref())
+    {
+        return Err(format!(
+            "reference '{}' {refused}",
+            args.reference.as_deref().unwrap_or_default().trim()
+        ));
+    }
+    if candidates.is_empty() {
+        return Err("no light frame could be read and calibrated".to_string());
+    }
+    let ref_index = candidate_of[choose_reference(
         &args.reference,
         &candidates,
-        |i| calibrate(&measured[i].path, measured[i].exposure_sec).map(|(c, _)| c.sixteen_bit),
+        |c| {
+            let light = &measured[candidate_of[c]];
+            calibrate(&light.path, light.exposure_sec).map(|(c, _)| c.sixteen_bit)
+        },
         &reg_cfg,
-    )?;
+    )?];
     let reference = calibrate(&measured[ref_index].path, measured[ref_index].exposure_sec)?
         .0
         .sixteen_bit;
@@ -259,7 +293,33 @@ pub(crate) fn run_integration(
         };
         emit_integration_progress("registering", frac, Some(done), Some(total_lights));
         let registering_started = std::time::Instant::now();
-        let (calibrated, _) = calibrate(&light.path, light.exposure_sec)?;
+        let loaded = match &light.refused {
+            Some(reason) => Err(reason.clone()),
+            None => calibrate(&light.path, light.exposure_sec),
+        };
+        let calibrated = match loaded {
+            Ok((calibrated, _)) => calibrated,
+            Err(reason) => {
+                registered.push(Registered {
+                    path: light.path.clone(),
+                    rms_residual_px: None,
+                    exposure_sec: light.exposure_sec,
+                    quality: None,
+                    accepted: false,
+                    reason: Some(reason),
+                    transform: None,
+                });
+                emit_registered(
+                    &run_id,
+                    i,
+                    registered.last(),
+                    None,
+                    None,
+                    registering_started,
+                );
+                continue;
+            }
+        };
         let grid = Grid {
             stars: &reference_stars,
             size: (width, height, channels),
