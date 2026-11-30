@@ -126,7 +126,7 @@ void main() {
       },
     );
 
-    test('loses its stored AbortAndPark failure action on open', () async {
+    test('loses its stored AbortAndPark failure action on upgrade', () async {
       final first = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
       await first.settingsDao.setSetting('af_failure_action', 'AbortAndPark');
       expect(
@@ -134,6 +134,7 @@ void main() {
         'AbortAndPark',
         reason: 'precondition: the stale row is really there',
       );
+      await first.customStatement('PRAGMA user_version = 73');
       await first.close();
 
       final second = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
