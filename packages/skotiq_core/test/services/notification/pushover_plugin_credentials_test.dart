@@ -39,13 +39,30 @@ class _FakeDiagnosticsBackend implements DiagnosticsBackend {
 
 const _pluginId = 'com.skotiq.examples.pushover';
 
+/// A keyring this computer cannot unlock: every read and write fails.
+class _LockedKeyring implements SecureKeyValueStore {
+  @override
+  Future<String?> read({required String key}) =>
+      Future.error(StateError('the keyring is locked'));
+
+  @override
+  Future<void> write({required String key, required String value}) =>
+      Future.error(StateError('the keyring is locked'));
+
+  @override
+  Future<void> delete({required String key}) =>
+      Future.error(StateError('the keyring is locked'));
+}
+
 class _Install {
-  _Install(this.pluginRoot);
+  _Install(this.pluginRoot, {SecureKeyValueStore? keyring})
+    : keyring = keyring ?? InMemorySecureKeyValueStore();
 
   final Directory pluginRoot;
   final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
-  final keyring = InMemorySecureKeyValueStore();
+  final SecureKeyValueStore keyring;
   final posts = <Map<String, String>>[];
+  final results = <PluginNodeExecutionResult>[];
 
   PluginStorage storage() => FilePluginStorage(
     _pluginId,
@@ -89,10 +106,12 @@ class _Install {
         }),
       );
       await host.registerPlugin(plugin);
-      await PluginNodeExecutor(host: host, registry: host.nodeRegistry).run(
-        pluginId: plugin.id,
-        nodeTypeId: 'pushover.notify',
-        params: const {'title': 'Done', 'message': 'All targets imaged'},
+      results.add(
+        await PluginNodeExecutor(host: host, registry: host.nodeRegistry).run(
+          pluginId: plugin.id,
+          nodeTypeId: 'pushover.notify',
+          params: const {'title': 'Done', 'message': 'All targets imaged'},
+        ),
       );
       await after?.call(container);
     } finally {
@@ -191,6 +210,26 @@ void main() {
     expect(
       await SecretsStore(install.keyring).has(SecretField.pushoverApiToken),
       isFalse,
+    );
+  });
+
+  test('a keyring that cannot be unlocked keeps the plugin loaded and its '
+      'stored credentials where they are, and the node fails', () async {
+    final install = _Install(root, keyring: _LockedKeyring());
+    addTearDown(install.db.close);
+    await install.configurePluginAsBefore();
+
+    await install.launch();
+
+    expect(install.posts, isEmpty);
+    expect(install.results.single.success, isFalse);
+    expect(
+      await install.storage().getString('pushover.apiToken'),
+      'plugin-token',
+    );
+    expect(
+      await install.storage().getString('pushover.userKey'),
+      'plugin-user',
     );
   });
 }

@@ -1013,10 +1013,23 @@ final class _PushoverTransportCredentials implements PushoverCredentialStore {
 
   final Ref _ref;
 
+  /// The transport config, or the error it failed to load with. A config
+  /// already in error is answered from its state: awaiting its `future` then
+  /// never completes.
+  Future<PushoverTransportConfig> _config() async {
+    if (_ref.read(pushoverTransportConfigProvider) case AsyncError(
+      :final error,
+      :final stackTrace,
+    )) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+    return _ref.read(pushoverTransportConfigProvider.future);
+  }
+
   @override
   Future<PushoverCredentials?> read() async {
     if (_ref.read(isRemoteModeProvider)) return null;
-    final config = await _ref.read(pushoverTransportConfigProvider.future);
+    final config = await _config();
     if (config.apiToken.isEmpty || config.userKey.isEmpty) return null;
     return (apiToken: config.apiToken, userKey: config.userKey);
   }
@@ -1024,7 +1037,7 @@ final class _PushoverTransportCredentials implements PushoverCredentialStore {
   @override
   Future<bool> adopt(PushoverCredentials credentials) async {
     if (_ref.read(isRemoteModeProvider)) return false;
-    final config = await _ref.read(pushoverTransportConfigProvider.future);
+    final config = await _config();
     if (config.apiToken.isNotEmpty || config.userKey.isNotEmpty) return true;
     await _ref
         .read(pushoverTransportConfigProvider.notifier)

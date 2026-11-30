@@ -192,7 +192,16 @@ class _PushoverNotificationNode implements PluginSequenceNode {
 
   @override
   Future<bool> execute(PluginContext context) async {
-    final stored = await credentials?.read();
+    final PushoverCredentials? stored;
+    try {
+      stored = await credentials?.read();
+    } catch (e) {
+      context.logger.error(
+        'Could not read the Pushover credentials of the notification '
+        'settings: $e; skipping push',
+      );
+      return false;
+    }
     if (stored == null) {
       context.logger.error(
         'Pushover is not set up: add the API token and user key under '
