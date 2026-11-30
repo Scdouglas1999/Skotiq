@@ -54,8 +54,9 @@ impl NodeType {
     /// A Flat Wizard changes filters only when a wheel is there, so it does
     /// not need one. A filter named on an Autofocus step needs the wheel; its
     /// per-filter settings alone do not (without a wheel they go unapplied).
-    /// A Smart Exposure moves the wheel for every plan, named or not: the run
-    /// starts with no current filter.
+    /// A Smart Exposure moves the wheel for every plan, named or not, and a
+    /// photometry step moves it to its filter before its first frame: the
+    /// run starts with no current filter.
     pub fn required_devices(&self) -> Vec<StepDevice> {
         use StepDevice::*;
         fn names_a_filter(filter: Option<&str>, filter_index: Option<i32>) -> bool {
@@ -76,7 +77,8 @@ impl NodeType {
                     vec![Camera, FilterWheel]
                 }
             }
-            NodeType::FlatWizard(_) | NodeType::SciencePhotometry(_) => vec![Camera],
+            NodeType::FlatWizard(_) => vec![Camera],
+            NodeType::SciencePhotometry(_) => vec![Camera, FilterWheel],
             NodeType::CenterTarget(_) | NodeType::PolarAlignment(_) => vec![Camera, Mount],
             NodeType::SlewToTarget(_)
             | NodeType::Park
@@ -372,6 +374,12 @@ mod tests {
             "the devices a step needs changed; regenerate the fixture and check the app's \
              NodeKind.requiredDevicesOf",
         );
+    }
+
+    #[test]
+    fn a_photometry_step_needs_the_wheel_it_moves() {
+        let step = NodeType::SciencePhotometry(Default::default());
+        assert!(step.required_devices().contains(&StepDevice::FilterWheel));
     }
 
     #[test]

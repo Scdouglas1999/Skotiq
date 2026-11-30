@@ -524,7 +524,8 @@
   },
   {
     "devices": [
-      "camera"
+      "camera",
+      "filterWheel"
     ],
     "node": {
       "apply_differential": true,
@@ -693,7 +694,8 @@
   },
   {
     "devices": [
-      "camera"
+      "camera",
+      "filterWheel"
     ],
     "node": {
       "apply_differential": true,
