@@ -88,10 +88,21 @@ impl TriggerManager {
             })
     }
 
+    /// The config a flip fired by `trigger_id` runs with: that trigger's own
+    /// flip config, else the standard flip trigger's, else the defaults.
+    pub fn flip_config_for(&self, trigger_id: &str) -> crate::MeridianFlipConfig {
+        self.get_trigger(trigger_id)
+            .and_then(|t| match &t.trigger_type {
+                TriggerType::MeridianFlip { config } => Some(config),
+                _ => None,
+            })
+            .or_else(|| self.meridian_flip_config())
+            .cloned()
+            .unwrap_or_default()
+    }
+
     /// Apply the operator's meridian-flip settings to the standard flip
-    /// trigger: both its condition (when to fire) and its action (how the
-    /// flip runs), so the threshold and the step sequence cannot drift apart.
-    /// Without this a trigger-driven flip runs on the built-in defaults.
+    /// trigger. Its one config says both when it fires and how the flip runs.
     ///
     /// Returns `true` when the trigger was found and updated.
     pub fn set_meridian_flip_config(&mut self, config: crate::MeridianFlipConfig) -> bool {
@@ -99,9 +110,6 @@ impl TriggerManager {
             return false;
         };
         if let TriggerType::MeridianFlip { config: existing } = &mut trigger.trigger_type {
-            *existing = config.clone();
-        }
-        if let RecoveryAction::MeridianFlip(existing) = &mut trigger.recovery_action {
             *existing = config;
         }
         true
@@ -167,7 +175,7 @@ impl TriggerManager {
                 return None;
             }
             match (&trigger.trigger_type, &trigger.recovery_action) {
-                (TriggerType::MeridianFlip { config }, RecoveryAction::MeridianFlip(_)) => {
+                (TriggerType::MeridianFlip { config }, RecoveryAction::MeridianFlip {}) => {
                     Some(config.clone())
                 }
                 _ => None,

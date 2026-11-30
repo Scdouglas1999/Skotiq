@@ -173,24 +173,19 @@ async fn meridian_flip_settings_reach_both_trigger_and_recovery_action() {
         }
         other => panic!("expected a MeridianFlip trigger, got {:?}", other),
     }
-    match &updated.recovery_action {
-        RecoveryAction::MeridianFlip(config) => {
-            assert!(
-                !config.auto_center,
-                "recenterAfterFlip=false must actually disable the \
-                 post-flip plate-solve step"
-            );
-            assert!(config.refocus_after);
-            assert!(!config.pause_guiding);
-            assert_eq!(config.max_retries, 1);
-            assert_eq!(config.retry_delays_secs, vec![5.0]);
-            assert_eq!(
-                config.failure_action,
-                crate::FlipFailureAction::AbortAndPark
-            );
-        }
-        other => panic!("expected a MeridianFlip action, got {:?}", other),
-    }
+    let config = manager.flip_config_for("meridian_flip");
+    assert!(
+        !config.auto_center,
+        "recenterAfterFlip=false must actually disable the post-flip plate-solve step"
+    );
+    assert!(config.refocus_after);
+    assert!(!config.pause_guiding);
+    assert_eq!(config.max_retries, 1);
+    assert_eq!(config.retry_delays_secs, vec![5.0]);
+    assert_eq!(
+        config.failure_action,
+        crate::FlipFailureAction::AbortAndPark
+    );
 }
 
 /// A manager with no standard triggers must report that the push did not

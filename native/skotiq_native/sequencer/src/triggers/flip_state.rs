@@ -277,7 +277,7 @@ mod tests {
             TriggerType::MeridianFlip {
                 config: config.clone(),
             },
-            RecoveryAction::MeridianFlip(config),
+            RecoveryAction::MeridianFlip {},
         )
     }
 

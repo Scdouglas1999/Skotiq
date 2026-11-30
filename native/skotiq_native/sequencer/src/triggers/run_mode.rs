@@ -86,7 +86,7 @@ impl RunMode {
         self.is_running()
             || (matches!(self, Self::HeldByRun(RunHold::TrackingLimit))
                 && matches!(trigger_type, TriggerType::MeridianFlip { .. })
-                && matches!(action, RecoveryAction::MeridianFlip(_)))
+                && matches!(action, RecoveryAction::MeridianFlip {}))
             || (is_safety_class_trigger(trigger_type) && may_act_during_hold(action))
     }
 
@@ -304,12 +304,12 @@ mod tests {
                 "{mode:?}"
             );
             assert!(
-                !mode.may_act(&flip, &RecoveryAction::MeridianFlip(Default::default())),
+                !mode.may_act(&flip, &RecoveryAction::MeridianFlip {}),
                 "{mode:?}"
             );
         }
         let running = RunMode::Running;
-        assert!(running.may_act(&flip, &RecoveryAction::MeridianFlip(Default::default())));
+        assert!(running.may_act(&flip, &RecoveryAction::MeridianFlip {}));
         assert!(running.may_act(&weather, &RecoveryAction::Pause));
     }
 

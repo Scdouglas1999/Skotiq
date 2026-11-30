@@ -158,7 +158,7 @@ mod tests {
             crate::TriggerType::MeridianFlip {
                 config: config.clone(),
             },
-            crate::RecoveryAction::MeridianFlip(config),
+            crate::RecoveryAction::MeridianFlip {},
         );
         let mut state = past_meridian_state();
         assert!(
@@ -177,7 +177,7 @@ mod tests {
             crate::TriggerType::MeridianFlip {
                 config: crate::MeridianFlipConfig::default(),
             },
-            crate::RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+            crate::RecoveryAction::MeridianFlip {},
         );
         assert!(
             !fresh.check(&east).await,

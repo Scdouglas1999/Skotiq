@@ -238,8 +238,9 @@ pub enum RecoveryAction {
     /// still contain this value, so it must round-trip; the executor refuses
     /// it at runtime instead of silently treating it as a no-op.
     CustomBranch,
-    /// Execute meridian flip with given config
-    MeridianFlip(MeridianFlipConfig),
+    /// Run a meridian flip with the flip trigger's config. A saved sequence
+    /// may still carry a config here; it is read and ignored.
+    MeridianFlip {},
     /// Run a dither using the supplied config. Used by the standard
     /// `DitherInterval` trigger so periodic dithering is honoured even when
     /// no explicit Dither instruction node is in the sequence.
@@ -303,6 +304,70 @@ mod recovery_action_serde_tests {
     /// a Recovery node whose action is Retry, so a regression that reverts to a
     /// bare `"Retry"` string fails here instead of silently aborting the whole
     /// sequence load with InvalidInput.
+    /// A Recovery node saved before the flip action lost its config copy
+    /// carries the config twice: in its trigger and in its action. It still
+    /// loads, and the flip runs on the trigger's copy.
+    #[test]
+    fn a_saved_recovery_node_with_both_flip_configs_still_reads() {
+        let config = r#"{
+                "trigger_method": "MinutesPastMeridian",
+                "minutes_past_meridian": 12.0,
+                "minutes_before_limit": 10.0,
+                "hour_angle_threshold": 0.5,
+                "tracking_limit_wait_minutes": 0.0,
+                "pause_before_meridian_minutes": 0.0,
+                "tracking_limit_policy": "FlipEarly",
+                "pause_guiding": true,
+                "auto_center": false,
+                "refocus_after": true,
+                "settle_time": 15.0,
+                "resume_guiding": true,
+                "max_retries": 2,
+                "retry_delays_secs": [30.0, 60.0],
+                "failure_action": "AbortAndPark",
+                "min_post_flip_altitude_deg": 15.0,
+                "flip_coordinate_tolerance_deg": 1.0,
+                "safety_action_retry_count": 3,
+                "safety_action_retry_delay_secs": 5.0,
+                "guider_settle_pixels": 1.5,
+                "guider_settle_time": 10.0,
+                "guider_settle_timeout": 60.0,
+                "max_post_settle_rms_pixels": 2.0
+            }"#;
+        let json = format!(
+            r#"{{
+            "type": "Recovery",
+            "trigger": {{ "MeridianFlip": {{ "config": {config} }} }},
+            "recovery_action": {{ "MeridianFlip": {config} }},
+            "max_retries": 3
+        }}"#
+        );
+        let node: NodeType = serde_json::from_str(&json).expect("a saved flip Recovery node");
+        let NodeType::Recovery(recovery) = node else {
+            panic!("expected a Recovery node");
+        };
+        assert!(matches!(
+            recovery.recovery_action,
+            RecoveryAction::MeridianFlip {}
+        ));
+        let mut manager = crate::triggers::TriggerManager::new();
+        manager.add_trigger(crate::triggers::Trigger::new(
+            "saved",
+            "Saved flip",
+            recovery.trigger.expect("a flip trigger"),
+            recovery.recovery_action,
+        ));
+        let flip = manager.flip_config_for("saved");
+        assert!((flip.minutes_past_meridian - 12.0).abs() < 1e-9);
+        assert!(!flip.auto_center);
+        assert!(flip.refocus_after);
+        assert_eq!(flip.max_retries, 2);
+        assert_eq!(flip.failure_action, crate::FlipFailureAction::AbortAndPark);
+
+        let written = serde_json::to_value(RecoveryAction::MeridianFlip {}).unwrap();
+        assert_eq!(written, serde_json::json!({ "MeridianFlip": {} }));
+    }
+
     #[test]
     fn recovery_node_with_retry_struct_variant_deserializes() {
         // Mirrors the Dart `_nodeToConfig` Recovery case: internally `type`-

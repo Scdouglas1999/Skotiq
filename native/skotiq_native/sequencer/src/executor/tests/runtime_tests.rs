@@ -1098,9 +1098,7 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
         Some("autofocus")
     );
     assert_eq!(
-        camera_driving_trigger_action(&RecoveryAction::MeridianFlip(
-            crate::MeridianFlipConfig::default()
-        )),
+        camera_driving_trigger_action(&RecoveryAction::MeridianFlip {}),
         Some("meridian flip"),
         "a flip plate-solves, which is an exposure on the imaging camera"
     );
@@ -1142,10 +1140,8 @@ async fn every_camera_driving_trigger_action_waits_for_the_frame_in_flight() {
             .release(frame_token);
     });
 
-    let label = camera_driving_trigger_action(&RecoveryAction::MeridianFlip(
-        crate::MeridianFlipConfig::default(),
-    ))
-    .expect("the flip must be a camera-driving action");
+    let label = camera_driving_trigger_action(&RecoveryAction::MeridianFlip {})
+        .expect("the flip must be a camera-driving action");
     let started = tokio::time::Instant::now();
     claim_camera_for_trigger_action(&state, &cancelled, label).await;
     let waited = started.elapsed();
@@ -1261,7 +1257,7 @@ async fn every_autofocus_device_gap_hands_the_camera_back() {
 async fn every_camera_driving_action_hands_the_camera_back_on_a_silent_exit() {
     for action in [
         RecoveryAction::Autofocus,
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
         RecoveryAction::Recenter,
     ] {
         let state = Arc::new(RwLock::new(crate::triggers::TriggerState::new()));

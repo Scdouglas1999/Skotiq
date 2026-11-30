@@ -250,11 +250,16 @@ impl FiredTriggerAction {
     }
 
     /// One plain sentence for the decision log: what fired and what it does.
-    pub(crate) fn decision_summary(&self, trigger_name: &str) -> String {
-        if let (false, false, RecoveryAction::MeridianFlip(config)) =
+    /// A flip names the point `flip` fires at.
+    pub(crate) fn decision_summary(
+        &self,
+        trigger_name: &str,
+        flip: &crate::MeridianFlipConfig,
+    ) -> String {
+        if let (false, false, RecoveryAction::MeridianFlip {}) =
             (self.notify_only, self.end_without_parking, &self.action)
         {
-            return format!("Meridian flip trigger: {}", flip_trigger_point(config));
+            return format!("Meridian flip trigger: {}", flip_trigger_point(flip));
         }
         let action = match self.trigger_action() {
             TriggerFiredAction::Notify => "notify only".to_string(),
@@ -1042,13 +1047,16 @@ mod fired_label_tests {
 
     #[test]
     fn a_meridian_flip_trigger_is_named_and_summarized_in_plain_words() {
-        let flip = fired(RecoveryAction::MeridianFlip(crate::MeridianFlipConfig {
-            minutes_past_meridian: 20.0,
-            ..Default::default()
-        }));
+        let flip = fired(RecoveryAction::MeridianFlip {});
         assert_eq!(flip.trigger_action(), TriggerFiredAction::MeridianFlip);
         assert_eq!(
-            flip.decision_summary("Meridian Flip"),
+            flip.decision_summary(
+                "Meridian Flip",
+                &crate::MeridianFlipConfig {
+                    minutes_past_meridian: 20.0,
+                    ..Default::default()
+                }
+            ),
             "Meridian flip trigger: 20 min past the meridian"
         );
     }
@@ -1058,18 +1066,19 @@ mod fired_label_tests {
         for action in [
             RecoveryAction::Retry { max_attempts: 3 },
             RecoveryAction::Dither(crate::DitherConfig::default()),
-            RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+            RecoveryAction::MeridianFlip {},
             RecoveryAction::ParkAndAbort,
         ] {
             let fired = fired(action);
-            let summary = fired.decision_summary("Some Trigger");
+            let summary = fired.decision_summary("Some Trigger", &Default::default());
             assert!(
                 !summary.contains('{') && !summary.contains("Config"),
                 "{summary}"
             );
         }
         assert_eq!(
-            fired(RecoveryAction::Retry { max_attempts: 3 }).decision_summary("Focus Drift"),
+            fired(RecoveryAction::Retry { max_attempts: 3 })
+                .decision_summary("Focus Drift", &Default::default()),
             "Focus Drift fired: retry (up to 3 times)"
         );
     }

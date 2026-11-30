@@ -112,7 +112,7 @@ impl Dispatcher {
         let flip_dispatching = dispatches.iter().any(|dispatch| {
             !dispatch.fired.notify_only
                 && !dispatch.fired.end_without_parking
-                && matches!(dispatch.fired.action, RecoveryAction::MeridianFlip(_))
+                && matches!(dispatch.fired.action, RecoveryAction::MeridianFlip {})
         });
         self.rig
             .trigger_state
@@ -280,7 +280,12 @@ impl Dispatcher {
             ..
         } = dispatch;
         let trigger_action = fired.trigger_action();
-        let summary = fired.decision_summary(&trigger_name);
+        let flip_config = self
+            .trigger_manager
+            .read()
+            .await
+            .flip_config_for(&trigger_id);
+        let summary = fired.decision_summary(&trigger_name, &flip_config);
         let stop = fired
             .parks_and_ends_run()
             .then(|| crate::decision::RunStop::Trigger {
@@ -482,9 +487,14 @@ impl Dispatcher {
                 })
                 .await
             }
-            RecoveryAction::MeridianFlip(config) => {
+            RecoveryAction::MeridianFlip {} => {
+                let config = self
+                    .trigger_manager
+                    .read()
+                    .await
+                    .flip_config_for(trigger_id);
                 meridian_flip::run(meridian_flip::FlipRequest {
-                    config,
+                    config: &config,
                     rig,
                     run,
                     failure: &self.flip_failure,
@@ -725,12 +735,7 @@ mod tests {
         ops.flip_on_slew.store(true, Ordering::SeqCst);
         ops.flipped.store(true, Ordering::SeqCst);
         let flow = dispatcher
-            .dispatch(
-                firing(RecoveryAction::MeridianFlip(
-                    crate::MeridianFlipConfig::default(),
-                )),
-                None,
-            )
+            .dispatch(firing(RecoveryAction::MeridianFlip {}), None)
             .await;
         assert!(matches!(flow, Flow::Next));
         assert!(dispatcher.fired.is_empty(), "nothing ran");
@@ -757,8 +762,13 @@ mod tests {
             failure_action: crate::FlipFailureAction::AbortAndPark,
             ..Default::default()
         };
+        assert!(dispatcher
+            .trigger_manager
+            .write()
+            .await
+            .set_meridian_flip_config(config));
         let flow = dispatcher
-            .dispatch(firing(RecoveryAction::MeridianFlip(config)), None)
+            .dispatch(firing(RecoveryAction::MeridianFlip {}), None)
             .await;
         assert!(
             matches!(flow, Flow::Terminate(_)),

@@ -1036,7 +1036,7 @@ async fn test_on_tracking_limit_hit_immediate_flip() {
         "test",
         "Test Limit Hit",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let state = make_limit_hit_state();
@@ -1057,7 +1057,7 @@ async fn test_on_tracking_limit_hit_with_wait_not_elapsed() {
         "test",
         "Test Limit Hit Wait",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1082,7 +1082,7 @@ async fn test_on_tracking_limit_hit_with_wait_elapsed() {
         "test",
         "Test Limit Hit Wait Elapsed",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1107,7 +1107,7 @@ async fn test_on_tracking_limit_hit_not_tracking_lost() {
         "test",
         "Test Not Lost",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1129,7 +1129,7 @@ async fn test_on_tracking_limit_hit_connection_lost() {
         "test",
         "Test Disconnected",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1151,7 +1151,7 @@ async fn test_on_tracking_limit_hit_wrong_pier_side() {
         "test",
         "Test Wrong Pier",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1173,7 +1173,7 @@ async fn test_on_tracking_limit_hit_negative_ha() {
         "test",
         "Test Negative HA",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1195,7 +1195,7 @@ async fn test_on_tracking_limit_hit_mount_slewing() {
         "test",
         "Test Slewing",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1217,7 +1217,7 @@ async fn test_on_tracking_limit_hit_already_flipped() {
         "test",
         "Test Already Flipped",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = make_limit_hit_state();
@@ -1378,7 +1378,7 @@ async fn a_window_flip_runs_short_of_the_mounts_reported_limit() {
         TriggerType::MeridianFlip {
             config: config.clone(),
         },
-        RecoveryAction::MeridianFlip(config.clone()),
+        RecoveryAction::MeridianFlip {},
     );
     let mut state = TriggerState::new();
     state.set_target(270.0, 60.0);
@@ -1410,7 +1410,7 @@ async fn test_on_tracking_limit_hit_uses_limit_time_without_hour_angle() {
         "test",
         "Test Limit Time",
         TriggerType::MeridianFlip { config },
-        RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+        RecoveryAction::MeridianFlip {},
     );
 
     let mut state = TriggerState::new();
