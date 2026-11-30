@@ -284,7 +284,7 @@ class DawnAutopilotService {
   /// before either wrote its row. Chaining them through [_enqueueGate] makes
   /// the pair atomic for this process — which is every caller, since the
   /// autopilot is a single service instance and a second process opening the
-  /// same database is what the open-time crash recovery already forbids.
+  /// same database is what the start-up crash recovery already forbids.
   Future<int> _enqueueOnePassPerSession({
     required int sessionId,
     required DarkroomJobKind kind,
@@ -389,7 +389,7 @@ class DawnAutopilotService {
 
   /// Run every queued job, oldest first.
   ///
-  /// This is what picks up the rows the open-time crash recovery re-queued.
+  /// This is what picks up the rows the start-up crash recovery re-queued.
   /// Jobs run one at a time: two Darkroom renders over the same master would
   /// fight for the render cache and for the one cancellation id. The rule is
   /// [_runSerialized]'s now rather than this loop's, so it holds for the
@@ -450,7 +450,7 @@ class DawnAutopilotService {
   /// An orderly stop is not a crash, and the durable row is the only thing that
   /// can tell them apart at the next open. Left `running`, a row a SIGTERM
   /// walked away from is indistinguishable from one a kill -9 abandoned: the
-  /// open-time recovery re-queues it and charges the attempt, so three ordinary
+  /// start-up recovery re-queues it and charges the attempt, so three ordinary
   /// service restarts during a dawn pass burned all three starts and FAILED the
   /// night's job — no drafts, no report, no delivery, and nothing to retry.
   ///
@@ -814,7 +814,7 @@ class DawnAutopilotService {
   /// Run [write] under [markRetryPolicy], then let the last failure out.
   ///
   /// When every attempt is refused the caller still sees the exception and the
-  /// row keeps whatever state it had, which the open-time crash recovery picks
+  /// row keeps whatever state it had, which the start-up crash recovery picks
   /// up on the next start.
   Future<T> _withWriteRetry<T>(
     int jobId,
@@ -1951,7 +1951,7 @@ class DawnAutopilotService {
   /// pass's render, so a second pass's report is never the first's bytes.
   ///
   /// One name per JOB therefore left a crash-resumed pass unable to deliver
-  /// its report at all. A dead process leaves the row `running`, the open-time
+  /// its report at all. A dead process leaves the row `running`, the start-up
   /// recovery re-queues it, [drainQueue] re-runs it — and the re-run's report
   /// met the first pass's copy at the destination, went terminal, and the
   /// morning report then said a file had not arrived that never could.

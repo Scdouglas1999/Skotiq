@@ -26,7 +26,7 @@ part 'darkroom_jobs_dao.g.dart';
 /// [kSqliteBusyTimeout]. The two together are what stop an external reader —
 /// a 3am backup script holding a transaction over the file — from failing one
 /// `UPDATE` and stranding a job in `running` for the rest of the process's
-/// life, since the open-time recovery that would rescue it does not run again
+/// life, since the start-up recovery that would rescue it does not run again
 /// until the next launch. Contention that outlives both budgets is reported,
 /// not swallowed: the [SqliteException] propagates with its result code.
 @DriftAccessor(include: {'../schema/darkroom.drift'})
@@ -246,7 +246,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// [markRunning] made is returned here, and three ordinary service restarts
   /// during a pass can no longer exhaust [kDarkroomJobMaxAttempts] and fail the
   /// night's job. A crash still cannot reach this — it leaves the row
-  /// `running` for the open-time recovery, which does charge the attempt.
+  /// `running` for the start-up recovery, which does charge the attempt.
   ///
   /// `progress` is left where the pass reached, so the next attempt's note can
   /// say how far the interrupted one got.

@@ -12,7 +12,7 @@ library;
 
 import 'recipe.dart' show DarkroomWireFormatException;
 
-/// How many times a job may be started before the open-time crash recovery
+/// How many times a job may be started before the start-up crash recovery
 /// stops re-queueing it and marks it failed.
 ///
 /// A job that kills the process on every attempt would otherwise be re-queued
@@ -35,9 +35,9 @@ const int kDarkroomJobMaxAttempts = 3;
 ///
 /// `running -> queued` is the interruption edge, and only these two take it:
 ///
-///   - the open-time crash recovery, for a row still marked `running` when the
-///     database opens — that belongs to a process that died, and the re-queue
-///     charges the attempt it spent;
+///   - the start-up crash recovery, for a pass still marked `running` when the
+///     process starts: it belongs to a process that died, and the re-queue
+///     charges the attempt it spent (a delivery is ended instead);
 ///   - an orderly shutdown, through `DarkroomJobsDao.releaseForOrderlyStop`,
 ///     which hands the row back BEFORE the process exits and returns the start
 ///     it took, because a polite stop spends no attempt.
@@ -214,7 +214,7 @@ class DarkroomJob {
   final double progress;
 
   /// The most recent human-readable statement about this job: the current step
-  /// while it runs, and the recovery note after an open-time crash reset. Null
+  /// while it runs, and the recovery note after an start-up crash reset. Null
   /// until something is worth saying.
   final String? note;
 
