@@ -213,6 +213,11 @@ void main() {
               as AutofocusNode;
       expect(node.useSettingsDefaults, isTrue);
       final settings = container.read(autofocusSettingsProvider);
+      expect(
+        [node.stepSize, node.stepsOut, node.exposureDuration],
+        [settings.stepSize, settings.initialOffsetSteps, settings.exposureTime],
+        reason: 'the new step shows the sweep it runs',
+      );
       final run = AutofocusRun.ofNode(settings, node);
       expect(
         [run.stepSize, run.stepsOut, run.exposureSecs],

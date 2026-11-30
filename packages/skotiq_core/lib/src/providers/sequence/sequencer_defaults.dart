@@ -48,6 +48,8 @@ final guideSettleProvider = Provider<GuideSettle>(
 );
 
 class SequencerDefaults {
+  // An Autofocus step runs on, and is created with, the Autofocus settings;
+  // these three rows are no longer read and go with a schema step.
   final int autofocusStepSize;
   final int autofocusStepsOut;
   final double autofocusExposureDuration;
