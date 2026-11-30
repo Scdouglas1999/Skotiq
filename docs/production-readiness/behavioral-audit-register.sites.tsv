@@ -34,6 +34,7 @@ apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	hand
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetLastImageJpeg	literal_null_coalesce	1	V0121	final deviceId = (query['deviceId'] ?? '').trim();
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetLastImageJpeg	literal_null_coalesce	1	V0121	optionalQueryInt(query, 'maxWidth', min: 1, max: 16384) ?? 0;
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraGetRecommendedSettings	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId'] ?? '';
+apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraLiveViewFrame	literal_null_coalesce	1	G96-02	'Live view is not supported for ${e.deviceId ?? ''} (${e.message})',
 apps/desktop/lib/headless_api/handlers/device_handlers/camera_handlers.dart	handleCameraLiveViewFrame	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/device_handlers/filter_wheel_handlers.dart	handleFilterWheelGetNames	literal_null_coalesce	1	V0121	final deviceId = request.url.queryParameters['deviceId']?.trim() ?? '';
 apps/desktop/lib/headless_api/handlers/device_handlers/mount_handlers.dart	_requireQueryDeviceId	literal_null_coalesce	1	V0121	final deviceId = (request.url.queryParameters['deviceId'] ?? '').trim();
@@ -218,11 +219,6 @@ native/skotiq_native/alpaca/src/telescope.rs	unsupported_capability_is_false_wit
 native/skotiq_native/alpaca/src/telescope.rs	unsupported_capability_is_false_without_masking_other_errors	unimplemented_behavior	1	R9-008	message: "not implemented while disconnected".to_string(),
 native/skotiq_native/alpaca/src/telescope.rs	serve_alpaca_response	unwrap_or_default	1	V0043	let request_line = request.lines().next().unwrap_or_default().to_string();
 native/skotiq_native/ascom/src/error.rs	-	unimplemented_behavior	1	R9-009	/// COM's own "not implemented" (`E_NOTIMPL`), which some drivers raise in place
-native/skotiq_native/ascom/src/health.rs	-	unwrap_or_literal	1	V0045	//! All `unwrap_or(0)` sites in this file follow a `SystemTime::now()
-native/skotiq_native/ascom/src/health.rs	get_health	unwrap_or_literal	1	V0045	.unwrap_or(0),
-native/skotiq_native/ascom/src/health.rs	record_failure	unwrap_or_literal	1	V0045	.unwrap_or(0),
-native/skotiq_native/ascom/src/health.rs	record_success	unwrap_or_literal	1	V0045	.unwrap_or(0),
-native/skotiq_native/ascom/src/health.rs	time_since_last_success	unwrap_or_literal	1	V0045	.unwrap_or(0),
 native/skotiq_native/ascom/src/windows/connection.rs	connect	rust_let_underscore	1	V0045	let _ = self.put("Connected", false);
 native/skotiq_native/ascom/src/windows/connection.rs	get_driver_description	rust_let_underscore	1	V0045	let _ = RegCloseKey(subkey);
 native/skotiq_native/ascom/src/windows/connection.rs	scan_registry_path	rust_let_underscore	1	V0045	let _ = RegCloseKey(key);
@@ -281,154 +277,47 @@ native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announ
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	stopping_a_run_announces_stopped_once	simulated_runtime_path	1	U2-24	skotiq_sequencer::device_ops::NullDeviceOps,
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	api_sequencer_start	unwrap_or_default	1	U2-21	let sequence_name = executor.sequence_name().unwrap_or_default().to_string();
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	connect	comment_best_effort	1	V0121	// Best-effort hardware disconnect so the COM device is not left
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	connect	rust_let_underscore	1	V0121	let _ =
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	connect	rust_let_underscore	1	V0121	let _ = self
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	get_readout_modes	rust_let_underscore	1	V0121	let _ = self.get_capabilities().await?;
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	V0121	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	U2-04	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	15	R9-014	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	2	R9-014	let _ = reply.send(Err(DriverError::SdkError(
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	7	R9-014	let _ = reply.send(Err(DriverError::SdkError(format!(
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	R9-014	let _ = reply.send(Err(error));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok(CameraConnectionHealth::Degraded));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok(caps));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok(ready));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	2	V0121	let _ = reply.send(Ok(status));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	R9-014	let _ = reply.send(cam.connect().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	R9-014	let _ = reply.send(cam.disconnect().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	R9-014	let _ = reply.send(cam.setup_dialog().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	1	O7-02	let _ = reply.send(match &camera {
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	rust_let_underscore	9	V0121	let _ = reply.send(result);
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_disconnect_sends_stop_command	rust_let_underscore	2	V0121	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_download_image_propagates_com_error	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::SdkError(
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	test_get_capabilities_propagates_com_error	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::SdkError(
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_default	1	V0121	.unwrap_or_default()
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_default	1	V0121	let readout_modes = cam.readout_modes().unwrap_or_default();
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	get_sensor_info	unwrap_or_default	1	V0121	.unwrap_or_default()
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_default	1	V0121	let readout_modes = cam.readout_modes().unwrap_or_default();
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! * `state` integer → `unwrap_or(0)` — `cameraIdle` (CameraStates enum).
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! * boolean Can*/Has* probes → `unwrap_or(false)` — "the driver did not
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! * floats (`pixel_size_x/y`, exposure remaining) → `unwrap_or(0.0)` —
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	-	unwrap_or_literal	1	V0121	//! `gain`, `offset`, `bin_x/y`) → `unwrap_or(1)` — the ASCOM minimum
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	bin_or_commanded	unwrap_or_literal	1	O7-02	commanded.unwrap_or(1)
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	.unwrap_or(false);
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_abort_exposure: cam.can_abort_exposure().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_bin: sensor_config.max_bin_x.unwrap_or(1) > 1,
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_set_ccd_temperature: cam.can_set_ccd_temperature().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	can_stop_exposure: cam.can_stop_exposure().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	has_shutter: cam.has_shutter().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	let sensor_type = sensor_config.sensor_type.unwrap_or(0);
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_adu: u32::try_from(max_adu).unwrap_or(65535),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_bin_x: sensor_config.max_bin_x.unwrap_or(1),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	capabilities	unwrap_or_literal	1	V0121	max_bin_y: sensor_config.max_bin_y.unwrap_or(1),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	download_frame	unwrap_or_literal	1	V0622	.unwrap_or(0.0),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	map_sensor_info	unwrap_or_literal	1	V0121	pixel_size_x: caps.pixel_size_x.unwrap_or(0.0),
 native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	map_sensor_info	unwrap_or_literal	1	V0121	pixel_size_y: caps.pixel_size_y.unwrap_or(0.0),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	R9-014	Ok(value) => value.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	can_abort_exposure: cam.can_abort_exposure().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	can_bin: sensor_config.max_bin_x.unwrap_or(1) > 1,
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	can_stop_exposure: cam.can_stop_exposure().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	has_shutter: cam.has_shutter().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	if full_status.thermal.can_set_temperature.unwrap_or(false) {
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	let max_bin_x = cam.max_bin_x().unwrap_or(1);
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	let max_bin_y = cam.max_bin_y().unwrap_or(1);
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	let sensor_type = sensor_config.sensor_type.unwrap_or(0);
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	max_adu: u32::try_from(max_adu).unwrap_or(65535),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	max_bin_x: sensor_config.max_bin_x.unwrap_or(1),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	new	unwrap_or_literal	1	V0121	max_bin_y: sensor_config.max_bin_y.unwrap_or(1),
-native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	tests	unwrap_or_literal	1	V0121	/// Falling back to `cam.camera_x_size().unwrap_or(1)` would silently
-native/skotiq_native/bridge/src/ascom_wrapper/filterwheel.rs	answer	rust_let_underscore	1	R9-015	let _ = reply.send(result.map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/filterwheel.rs	focus_offsets_are_read_from_the_driver	rust_let_underscore	1	R9-015	let _ = reply.send(Ok(vec![0, 120, 240]));
-native/skotiq_native/bridge/src/ascom_wrapper/filterwheel.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(result);
-native/skotiq_native/bridge/src/ascom_wrapper/filterwheel.rs	test_connect_propagates_names_failure	rust_let_underscore	1	V0121	let _ = reply.send(Err(DeviceOpError::hardware(
-native/skotiq_native/bridge/src/ascom_wrapper/focuser.rs	a_member_read_is_answered_by_the_worker	rust_let_underscore	1	R9-016	let _ = reply.send(Err(DeviceOpError::hardware(None, "COM disconnected")));
-native/skotiq_native/bridge/src/ascom_wrapper/focuser.rs	a_member_read_is_answered_by_the_worker	rust_let_underscore	1	V0121	let _ = reply.send(Ok(1200));
-native/skotiq_native/bridge/src/ascom_wrapper/focuser.rs	answer	rust_let_underscore	1	R9-016	let _ = reply.send(result.map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	a_wedged_worker_fails_every_caller_instead_of_hanging	rust_let_underscore	1	V0121	let _ = release_rx.recv();
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	at_home_reads_the_driver_flag	rust_let_underscore	1	V0121	let _ = reply.send(Ok(true));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	4	V0121	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	12	R9-017	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok((40.0, -75.0, Some(100.0))));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok((45.0, 180.0)));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(1));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(46338.125));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(5.0));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(AscomMountCapabilities {
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	3	R9-017	let _ = reply.send(Ok(false));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(parked));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(position));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(rate));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(skotiq_device::PierSide::East));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(tracking));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_recording_mount_wrapper	rust_let_underscore	1	R9-017	let _ = reply.send(Ok(true));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.alt_az));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.can_park));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.coordinates));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.parked));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.side_of_pier));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.sidereal_time));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.slewing));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	build_test_mount_wrapper	rust_let_underscore	1	V0121	let _ = reply.send(Ok(responses.tracking));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	disconnect_sends_no_motion_command	rust_let_underscore	2	R9-017	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	find_home_is_sent_to_the_com_worker	rust_let_underscore	1	V0121	let _ = reply.send(Ok(()));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	find_home_on_a_driver_without_home_is_not_supported	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::NotSupported));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	2	V0121	let _ =
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	3	V0121	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	29	R9-017	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	2	V0121	let _ = reply.send(
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	4	R9-017	let _ = reply.send(Err(DriverError::NotSupported));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(Err(DriverError::SdkError(e.to_string())));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	8	R9-017	let _ = reply.send(Err(DriverError::SdkError(format!(
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok((alt, az)));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok((ra, dec)));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	V0121	let _ = reply.send(Ok(caps));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	U2-04	let _ = reply.send(Ok(skotiq_device::PierSide::East));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	U2-04	let _ = reply.send(Ok(skotiq_device::PierSide::Unknown));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	U2-04	let _ = reply.send(Ok(skotiq_device::PierSide::West));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.abort_slew().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.at_home().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.at_park().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.can_park().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.connect().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.disconnect().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.equatorial_system().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.find_home().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.is_pulse_guiding().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.move_axis(axis, rate).map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.park().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.set_park().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.set_tracking(enabled).map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.set_utc_date(value).map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.sidereal_time().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.slewing().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.tracking().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.tracking_rate().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.unpark().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(m.utc_date().map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(result.map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	rust_let_underscore	1	R9-017	let _ = reply.send(site.map_err(super::ascom_error));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	set_park_on_a_driver_without_set_park_is_not_supported	rust_let_underscore	1	V0121	let _ = reply.send(Err(DriverError::NotSupported));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	test_get_capabilities_uses_can_park_command	rust_let_underscore	1	V0121	let _ = reply.send(Ok(caps));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	test_get_capabilities_uses_can_park_command	rust_let_underscore	1	V0121	let _ = reply.send(Ok(true));
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	-	unwrap_or_literal	1	V0121	//! All `ascom_caps.can_*.unwrap_or(false)` and `m.can_*().unwrap_or(false)`
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	-	unwrap_or_literal	1	V0121	//! interpretation applies to `alignment_mode().map(...).unwrap_or(false)`
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	2	V0121	.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_find_home: m.can_find_home().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_park: ascom_caps.can_park.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_set_park: m.can_set_park().unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_slew: ascom_caps.can_slew.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_sync: ascom_caps.can_sync.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	new	unwrap_or_literal	1	V0121	can_unpark: ascom_caps.can_unpark.unwrap_or(false),
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	U2-04	let _ =
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	2	V0121	let _ =
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.can_reverse().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.connect().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.disconnect().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.halt().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.is_connected().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.is_moving().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.position().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.reverse().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.step_size().map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/rotator.rs	new	rust_let_underscore	1	R9-018	let _ = reply.send(rotator.sync(position).map_err(DeviceOpError::from));
-native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	new	rust_let_underscore	1	R9-019	let _ = described.send(describe(&device));
-native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	run	rust_let_underscore	1	R9-019	let _ = reply.send(call(device).map_err(DeviceOpError::from));
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	set_binning	unwrap_or_literal	1	V0121	let max_bin_x = cam.max_bin_x().unwrap_or(1);
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	set_binning	unwrap_or_literal	1	V0121	let max_bin_y = cam.max_bin_y().unwrap_or(1);
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
+native/skotiq_native/bridge/src/ascom_wrapper/camera.rs	status	unwrap_or_literal	1	V0121	let target_temp = if full_status.thermal.can_set_temperature.unwrap_or(false) {
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_find_home: m.can_find_home().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_move_axis_primary: ascom_caps.can_move_axis_primary.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_move_axis_secondary: ascom_caps.can_move_axis_secondary.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_park: ascom_caps.can_park.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_set_park: m.can_set_park().unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_slew: ascom_caps.can_slew.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_sync: ascom_caps.can_sync.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/mount.rs	get_capabilities	unwrap_or_literal	1	V0121	can_unpark: ascom_caps.can_unpark.unwrap_or(false),
+native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	StaDevice	rust_let_underscore	1	R9-019	let _ = reply.send(call(device));
+native/skotiq_native/bridge/src/ascom_wrapper/sta_device.rs	open	rust_let_underscore	1	R9-019	let _ = described.send(describe(&device));
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	close_thread_windows	rust_let_underscore	1	V0200	let _ = EnumThreadWindows(
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	close_thread_windows	rust_let_underscore	1	V0201	let _ = PostMessageW(hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
 native/skotiq_native/bridge/src/ascom_wrapper/sta_worker.rs	create_message_window	rust_let_underscore	1	V0198	let _ = RegisterClassW(&wnd_class);
@@ -525,8 +414,10 @@ native/skotiq_native/bridge/src/device_manager/rig/filter_wheel.rs	capabilities	
 native/skotiq_native/bridge/src/device_manager/rig/focuser.rs	capabilities	unwrap_or_literal	1	R9-025	temp_comp: temp_comp.unwrap_or(false),
 native/skotiq_native/bridge/src/device_manager/rig/mount/driver.rs	capabilities	rust_drop_result	1	V0620	let tracking = mount.get_tracking().await.ok();
 native/skotiq_native/bridge/src/device_manager/rig/mount/driver.rs	status	unwrap_or_literal	1	R9-026	parked: read.parked.unwrap_or(false),
+native/skotiq_native/bridge/src/dispatch/error.rs	from	unwrap_or_default	1	G96-02	device_id: e.device_id.unwrap_or_default(),
 native/skotiq_native/bridge/src/dispatch/native.rs	hold_native	rust_let_underscore	1	U2-23	let _ = old.disconnect().await;
 native/skotiq_native/bridge/src/dispatch/native.rs	hold_native	rust_let_underscore	2	O10-07	let _ = old.disconnect().await;
+native/skotiq_native/bridge/src/error.rs	fmt	unwrap_or_default	1	G96-02	let id = self.device_id.as_deref().unwrap_or_default();
 native/skotiq_native/bridge/src/event/bus.rs	publish	rust_let_underscore	1	R9-027	let _ = self.sender.send(event);
 native/skotiq_native/bridge/src/event/sequencer.rs	SequencerEvent	nonconvergence_best_guess	1	V0705	/// consulted or could not pick a single best guess. Dart maps
 native/skotiq_native/bridge/src/frame_header/golden_tests.rs	drop	rust_let_underscore	1	V0630	let _ = std::fs::remove_dir_all(&self.0);
@@ -848,6 +739,7 @@ native/skotiq_native/native/src/vendor/player_one/mod.rs	-	unwrap_or_literal	1	V
 native/skotiq_native/native/src/vendor/qhy/camera.rs	configure	unwrap_or_literal	1	R9-062	.unwrap_or(255.0);
 native/skotiq_native/native/src/vendor/qhy/camera.rs	publish_capabilities	unwrap_or_literal	1	R9-062	let max_bin = self.supported_bins.iter().copied().max().unwrap_or(1);
 native/skotiq_native/native/src/vendor/qhy/filter_wheel.rs	get_position	unwrap_or_literal	1	R9-063	Ok(self.read_position(&sdk)?.unwrap_or(-1))
+native/skotiq_native/native/src/vendor/sdk_loader.rs	scan	rust_let_underscore	1	V0792	let _ = worker.await;
 native/skotiq_native/native/src/vendor/serial_link.rs	ask	rust_let_underscore	1	U2-04	let _ = self.port.flush();
 native/skotiq_native/native/src/vendor/serial_wire_tests/fakes.rs	synscan_parse_u24	rust_drop_result	1	R9-064	let byte = |i: usize| u32::from_str_radix(&data[i..i + 2], 16).ok();
 native/skotiq_native/native/src/vendor/serial_wire_tests/fakes.rs	synscan_controller	unwrap_or_literal	1	R9-064	let i = selected.first().copied().unwrap_or(0);
@@ -984,13 +876,12 @@ native/skotiq_native/native/src/vendor/zwo/camera.rs	describe_camera	unwrap_or_l
 native/skotiq_native/native/src/vendor/zwo/camera_ops.rs	download_image	rust_drop_result	1	V0606	.ok();
 native/skotiq_native/native/src/vendor/zwo/camera_ops.rs	get_status	rust_drop_result	1	V0605	let temp = self.read_temperature_celsius_sync(&sdk).ok();
 native/skotiq_native/native/src/vendor/zwo/camera_ops.rs	connect	rust_let_underscore	1	V0604	let _ = unsafe { (locked_sdk.close_camera)(camera_id) };
-native/skotiq_native/native/src/vendor/zwo/discovery.rs	scan_and_publish	rust_let_underscore	1	V0792	let _ = worker.await;
 native/skotiq_native/native/src/vendor/zwo/filter_wheel.rs	connect	rust_let_underscore	1	V0611	let _ = unsafe { (locked_sdk.close)(filterwheel_id) };
-native/skotiq_native/native/src/vendor/zwo/filter_wheel.rs	discover_filter_wheels	rust_let_underscore	1	V0612	let _ = unsafe { (sdk.close)(id) };
-native/skotiq_native/native/src/vendor/zwo/filter_wheel.rs	discover_filter_wheels	rust_let_underscore	1	V0613	let _ = unsafe { (sdk.close)(id) };
+native/skotiq_native/native/src/vendor/zwo/filter_wheel.rs	scan_filter_wheels	rust_let_underscore	1	V0612	let _ = unsafe { (sdk.close)(id) };
+native/skotiq_native/native/src/vendor/zwo/filter_wheel.rs	scan_filter_wheels	rust_let_underscore	1	V0613	let _ = unsafe { (sdk.close)(id) };
 native/skotiq_native/native/src/vendor/zwo/focuser.rs	connect	rust_let_underscore	1	V0614	let _ = unsafe { (locked_sdk.close)(focuser_id) };
-native/skotiq_native/native/src/vendor/zwo/focuser.rs	discover_focusers	rust_let_underscore	1	V0615	let _ = unsafe { (sdk.close)(id) };
-native/skotiq_native/native/src/vendor/zwo/focuser.rs	discover_focusers	rust_let_underscore	1	V0616	let _ = unsafe { (sdk.close)(id) };
+native/skotiq_native/native/src/vendor/zwo/focuser.rs	scan_focusers	rust_let_underscore	1	V0615	let _ = unsafe { (sdk.close)(id) };
+native/skotiq_native/native/src/vendor/zwo/focuser.rs	scan_focusers	rust_let_underscore	1	V0616	let _ = unsafe { (sdk.close)(id) };
 native/skotiq_native/phd2/src/lib.rs	close_transport	rust_let_underscore	1	V0056	let _ = stream.shutdown(std::net::Shutdown::Both);
 native/skotiq_native/phd2/src/lib.rs	settle_after_read_recovery	rust_let_underscore	1	V0056	let _ = reader.read_line(&mut end);
 native/skotiq_native/phd2/src/lib.rs	settle_after_read_recovery	rust_let_underscore	1	V0056	let _ = writeln!(
@@ -2257,6 +2148,7 @@ packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileF
 packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileFromRow	literal_null_coalesce	1	V0014	focalLength: db.focalLength > 0 ? db.focalLength : (_positiveOrNull(db.telescopeFocalLength) ?? 0.0),
 packages/skotiq_core/lib/src/database/rows/integration_by_filter.dart	IntegrationByFilter.of	literal_null_coalesce	1	R9-102	accepted[filter] = (accepted[filter] ?? 0.0) + frame.exposureDuration;
 packages/skotiq_core/lib/src/database/rows/integration_by_filter.dart	IntegrationByFilter.of	literal_null_coalesce	1	R9-102	total[filter] = (total[filter] ?? 0.0) + frame.exposureDuration;
+packages/skotiq_core/lib/src/errors/bridge_error_message.dart	_bridgeErrorTexts	literal_null_coalesce	1	G96-02	final deviceId = error.deviceId ?? '';
 packages/skotiq_core/lib/src/errors/error_text.dart	describeError	literal_null_coalesce	1	U2-07	final known = _knownFailure(error?.toString() ?? '', domain);
 packages/skotiq_core/lib/src/models/alerts/transient_alert.g.dart	_$TransientAlertSettingsFromJson	literal_null_coalesce	1	V0014	autoQueueBright: json['autoQueueBright'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/annotation_settings.g.dart	_$AnnotationMarkerStyleFromJson	literal_null_coalesce	1	V0014	(json['planetaryNebulaColor'] as num?)?.toInt() ?? 0xFF9400D3,
@@ -2352,10 +2244,8 @@ packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus
 packages/skotiq_core/lib/src/models/backend/device_status.dart	FilterWheelStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
 packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	connected: json['connected'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	isAbsolute: json['isAbsolute'] ?? false,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	maxPosition: json['maxPosition'] as int? ?? 0,
 packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	moving: json['moving'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	position: json['position'] as int? ?? 0,
-packages/skotiq_core/lib/src/models/backend/device_status.dart	FocuserStatus.fromJson	literal_null_coalesce	1	V0016	stepSize: json['stepSize']?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus	literal_null_coalesce	1	V0016	/// non-nullable doubles that the FFI mapper filled with `?? 0.0`, so a
 packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	// No `?? 0.0`: a missing horizon-frame field means the mount could not
 packages/skotiq_core/lib/src/models/backend/device_status.dart	MountStatus.fromJson	literal_null_coalesce	1	V0016	atHome: json['atHome'] ?? false,
