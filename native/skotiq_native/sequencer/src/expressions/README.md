@@ -79,9 +79,6 @@ For the cosmetic display-name path (Run Dashboard labels), interpolation failure
 
 ## Adding a new variable
 
-1. Append a `VariableEntry { name, description, group, example, supports_format }` to `variable_catalog()` in `catalog.rs`.
-2. Add the matching arm in `resolve_variable()` in `resolver.rs`.
+1. Append a `VariableEntry { name, description, group, example, supports_format, resolve }` to the catalog in `catalog.rs`; `resolve` reads the value.
+2. Regenerate `test_fixtures/interpolation_catalog/catalog.json` with `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_sequencer catalog_fixture`.
 3. Mirror the entry in `interpolation_catalog.dart` (the Dart picker reads from this list).
-4. Run `cargo test --test interpolation_smoke` and `flutter test` to verify.
-
-The unit test `catalog_and_resolver_agree_for_every_entry` will fail if step 2 is missed — it iterates the catalog and asserts every name resolves (or fails with `Unresolvable`, never with `UnknownVariable`).
