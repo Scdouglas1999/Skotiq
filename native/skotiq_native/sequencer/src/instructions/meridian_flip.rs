@@ -1,17 +1,9 @@
+//! The Meridian Flip step: flip when the flip-due rule says so, through the
+//! run's [`crate::meridian_flip_executor::MeridianFlipExecutor`].
+
 use super::*;
 
-// Meridian flip instruction
-
-/// Execute a meridian flip via the canonical [`MeridianFlipExecutor`].
-///
-/// The single source of truth lives in `crate::meridian_flip_executor`; this
-/// wrapper builds a [`FlipContext`] from the instruction context and calls
-/// `executor.execute()`. The cancellation token, the trigger-state flip
-/// bookkeeping, the cover-state pre-check and the configurable autofocus
-/// parameters all flow through the FlipContext, so timeouts, the post-flip
-/// altitude check, settle behaviour, plate-solve failure handling, pier-side
-/// telemetry fallback and abort-during-flip semantics cannot diverge from the
-/// executor's.
+/// Execute a meridian flip step.
 pub async fn execute_meridian_flip(
     config: &MeridianFlipConfig,
     ctx: &InstructionContext,
@@ -20,13 +12,8 @@ pub async fn execute_meridian_flip(
     execute_meridian_flip_with_autofocus(config, None, ctx, progress_callback).await
 }
 
-/// Execute a meridian flip with an optional operator-tuned autofocus profile
-/// for the post-flip refocus step.
-///
-/// The compatibility wrapper above retains the existing direct-call API.
-/// Sequence executors that have resolved a real equipment-profile autofocus
-/// config must call this entry point so filter, gain/offset, step, exposure,
-/// and backlash settings reach `FlipContext` intact.
+/// Execute a meridian flip step with the operator's autofocus profile for the
+/// post-flip refocus.
 pub async fn execute_meridian_flip_with_autofocus(
     config: &MeridianFlipConfig,
     autofocus_config: Option<&AutofocusConfig>,
@@ -57,10 +44,8 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     };
 
-    // Pre-flight: do not invoke the executor when no flip is actually needed
-    // — its altitude/cover/pier-side preflight assume the flip is required
-    // and would otherwise emit confusing "Aborted" events for routine
-    // pre-meridian sequence runs.
+    // The executor's preflight assumes a flip is due; a step that runs before
+    // then ends here.
     let lon = match ctx.run.rig.longitude {
         Some(lon) => lon,
         None => {
@@ -135,10 +120,6 @@ pub async fn execute_meridian_flip_with_autofocus(
             if let Some(cb) = progress_callback {
                 cb(100.0, "Flip complete".to_string());
             }
-            // mark_flip_performed is invoked inside the executor on
-            // success when trigger_state is supplied; the instruction-path
-            // populates trigger_state via the FlipContext above so the same
-            // bookkeeping happens regardless of caller.
             InstructionResult::success_with_message(format!(
                 "Meridian flip completed successfully (pier side: {:?})",
                 new_pier_side

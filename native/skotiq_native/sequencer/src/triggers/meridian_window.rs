@@ -168,16 +168,9 @@ pub fn known_limit_hour_angle(state: &super::TriggerState) -> Option<f64> {
 }
 
 /// Whether a flip the trigger requested is still due when its turn comes to
-/// run.
-///
-/// A flip action waits for the imaging train like every camera-driving
-/// action, and the mount can move while it waits. The case that forced this:
-/// at a target change the trigger saw the NEW target's hour angle (west of the
-/// meridian) against the pier side the mount still had on the OLD target, and
-/// requested a flip; the next target's Center node then slewed there and
-/// landed on the post-flip side, and the queued flip would have slewed again
-/// and failed with "pier side did not change". Re-asked with the pier side
-/// read after the wait, the question has the right answer.
+/// run. A flip waits for the imaging train, and the mount can move meanwhile:
+/// a target change can put it on the post-flip side, so the question is asked
+/// again with the pier side read after the wait.
 ///
 /// Only the window-based methods are re-evaluated; the tracking-limit
 /// methods answer from the mount's own limit state, which a wait does not

@@ -62,18 +62,9 @@ async fn wait_for_flip(
     const SAFETY_MARGIN_SECS: f64 = 30.0;
     const POLL_INTERVAL: Duration = Duration::from_secs(5);
     const MERIDIAN_GATE_MAX_WAIT: Duration = Duration::from_secs(30 * 60);
-    /// How far PAST its predicted fire time a flip may be and still be
-    /// treated as "about to happen".
-    ///
-    /// Sized to outlast a whole flip rather than to be tight: a flip plus
-    /// re-centre takes 5-8 minutes, and the retry ladder
-    /// (`retry_delays_secs` defaults to 30/60/120s on top of the attempts)
-    /// can stretch that towards a quarter of an hour. Inside that window
-    /// "due and not yet flipped" is indistinguishable from "a flip is
-    /// running right now", so the gate keeps waiting. Beyond it the flip
-    /// cannot still be in progress — the trigger monitor re-evaluates every
-    /// second, so one that was ever going to be requested was requested long
-    /// ago.
+    /// How far past its predicted fire time a flip may be and still count as
+    /// about to happen: longer than a flip with its recenter and retry ladder
+    /// (`retry_delays_secs`) takes, so a flip in progress is waited for.
     const OVERDUE_GRACE_SECS: f64 = 15.0 * 60.0;
 
     let lock = ctx.run.trigger_state.as_ref()?;
@@ -107,7 +98,7 @@ async fn wait_for_flip(
         // the flip then takes the imaging train. Hold here until the request
         // has been taken up, so this frame does not take the train first and
         // put the flip back by a whole exposure. Any trigger method, so this
-        // is checked before the MinutesPastMeridian-only prediction below.
+        // is checked before the due-hour-angle prediction below.
         if flip_requested {
             if started.elapsed() > MERIDIAN_GATE_MAX_WAIT {
                 let message = format!(
@@ -173,16 +164,9 @@ async fn wait_for_flip(
             _ => {}
         }
         let ha = hour_angle().or(polled_ha)?;
-        // The trigger's own pre-flip-side test, called rather than re-derived:
-        // a target east of the meridian has no flip to be interrupted by, and
-        // pier East is the post-flip side where the trigger can no longer fire.
-        //
-        // Testing only the East case holds a target EAST of the meridian
-        // (negative HA) with unreported pier side: `fire_in_secs` comes out
-        // non-positive from a stale HA left over by an earlier run — the
-        // monitor only runs while a sequence is executing, so the first frame
-        // of a run reads the previous run's value — and every light frame then
-        // blocks for the gate's full bound on a trigger that cannot fire.
+        // The trigger's own pre-flip-side test: a target east of the meridian
+        // has no flip to be interrupted by, and pier East is the post-flip
+        // side where the trigger can no longer fire.
         if !crate::triggers::on_pre_flip_side(ha, pier) {
             return None;
         }
@@ -191,31 +175,13 @@ async fn wait_for_flip(
         if fire_in_secs > exposure_secs + SAFETY_MARGIN_SECS {
             return None; // frame finishes comfortably before the flip fires
         }
-        // A flip that is hours OVERDUE is not a flip that is imminent.
-        //
-        // `fire_in_secs` goes arbitrarily negative once the target is past
-        // the meridian — at HA +9.9h with a 5-minute threshold it is about
-        // -35_000 — and the announcement clamps the number to zero, so holding
-        // on every negative value tells the operator "the flip fires in ~0s"
-        // about a flip that has been due for the best part of a day. A target
-        // hours west of the meridian is routine (a run that starts on a setting
-        // target, or a mount whose reported pointing the flip trigger reads
-        // differently from the target's own coordinates), and the trigger in that
-        // state never fires, so nothing releases the gate: each frame pays the
-        // full MERIDIAN_GATE_MAX_WAIT.
-        //
-        // `announced` is only ever set once this call has decided to hold, so
-        // testing it here scopes the escape hatch to gate ENTRY. A hold that
-        // began legitimately (the flip was imminent, then a flip started
-        // running) is still governed by MERIDIAN_GATE_MAX_WAIT and is not cut
-        // short by the target drifting further past the meridian while we
-        // wait.
-        //
-        // Overdue is not the same as never firing, though. A trigger that can
-        // fire and has not because the run was held (paused, or in a recovery)
-        // fires on the first running tick after the hold, and the frame must
-        // not race it: when the trigger could still fire, it is given its
-        // first running evaluation to do so before the hatch lets the frame go.
+        // A flip long overdue is not imminent: a target hours west of the
+        // meridian is routine (a run started on a setting target), and a
+        // trigger that has not fired by then will not. Checked at gate entry
+        // only (`announced` is set once this call holds), so a hold that began
+        // legitimately runs to MERIDIAN_GATE_MAX_WAIT. A trigger that did not
+        // fire only because the run was held gets its first running
+        // evaluation before the frame goes.
         if !announced && fire_in_secs < -OVERDUE_GRACE_SECS {
             let trigger_can_fire = polled_ha.is_some_and(|published_ha| published_ha > 0.0);
             if trigger_can_fire {
@@ -250,18 +216,9 @@ async fn wait_for_flip(
             control.report(&message);
             return None;
         }
-        // The gate does not perform the flip — it waits for the TRIGGER to
-        // request one, and holding is only meaningful while the trigger could
-        // still fire. Both now read the same quantity (the TARGET's hour
-        // angle: this gate computes it directly, the trigger reads the copy
-        // the executor's monitor refreshes each tick), so the only remaining
-        // way for the trigger to be unable to fire is for the monitor not to
-        // have published a value yet — no target stamped into the trigger
-        // state, or no observing site.
-        //
-        // Checked at gate ENTRY only (`!announced`) so a hold that began
-        // legitimately still runs to MERIDIAN_GATE_MAX_WAIT while a flip is
-        // actually in progress.
+        // The gate waits for the trigger, which can fire only once the monitor
+        // has published the target's hour angle (a target and a site are
+        // known). Checked at gate entry only, like the overdue hatch.
         let trigger_can_fire = polled_ha.is_some_and(|published_ha| published_ha > 0.0);
         if !announced && !trigger_can_fire {
             let observed = match polled_ha {
