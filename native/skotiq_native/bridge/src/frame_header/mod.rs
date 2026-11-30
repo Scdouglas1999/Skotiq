@@ -139,11 +139,8 @@ impl FrameHeader {
             dec,
             // The sequencer records the mount's pointing in J2000.
             pointing_is_j2000: true,
-            // The altitude of the pointing selected just above — the mount's
-            // when it was read, otherwise the target's, computed from the site
-            // and the exposure midpoint. `recorded_altitude_deg` keeps OBJCTALT
-            // and AIRMASS describing the same direction as the RA/DEC cards by
-            // construction, including on a rig imaging without a mount attached.
+            // The altitude of the same pointing, so OBJCTALT and AIRMASS
+            // describe the direction the RA/DEC cards name.
             altitude: ctx.recorded_altitude_deg(),
             telescope: ctx.telescope_name.clone(),
             instrument,
@@ -316,9 +313,7 @@ impl FrameHeader {
             header.set_float("PIXSCALE", scale);
         }
         if let Some(rot) = self.plate_solve_rotation_deg {
-            // CROTA1 and CROTA2 are the WCS-standard field-rotation keywords;
-            // every stacker reads at least one of them. Setting both follows
-            // NINA's convention so PI / APP pick it up without configuration.
+            // Every stacker reads CROTA1 or CROTA2; N.I.N.A. writes both.
             header.set_float("CROTA1", rot);
             header.set_float("CROTA2", rot);
         }
@@ -333,16 +328,13 @@ impl FrameHeader {
             header.set_int("SK-NPLN", total as i64);
         }
         if let Some(name) = &self.mosaic_name {
-            // MOSAIC=1 is the boolean "this frame is part of a mosaic"
-            // flag, kept as an integer keyword for maximum reader
-            // compatibility (some tools refuse BOOLEAN FITS values).
+            // An integer, not a FITS logical: some readers refuse logicals.
             header.set_int("MOSAIC", 1);
             header.set_string("SK-MOSNM", name);
         }
         if let Some(idx) = self.mosaic_panel_index {
-            // 1-based for human readability in viewers (panel 1, 2, 3 ...)
-            // while keeping the original 0-based index in SK-PIDX for the
-            // re-import path.
+            // PANELIDX is 1-based for viewers; SK-PIDX keeps the 0-based
+            // index the re-import reads.
             header.set_int("PANELIDX", (idx + 1) as i64);
             header.set_int("SK-PIDX", idx as i64);
         }
@@ -434,14 +426,10 @@ fn format_sexagesimal(value: f64, signed: bool) -> String {
 
 /// Write the pointing keywords for a frame.
 ///
-/// Skotiq carries RA in **hours** everywhere internally (the ASCOM
-/// `RightAscension` convention) while Dec is in degrees. The numeric FITS
-/// `RA` card, however, is degrees by universal convention — PixInsight,
-/// Siril, ASTAP, AstroImageJ and astrometry.net all read it that way — so
-/// passing the hour value straight through mis-located every frame by 15x
-/// in RA. Convert here, at the one boundary where the unit changes, and
-/// also emit the unambiguous sexagesimal `OBJCTRA`/`OBJCTDEC` pair that
-/// MaxIm DL and N.I.N.A. write.
+/// Skotiq carries RA in hours (the ASCOM `RightAscension` convention); the
+/// numeric FITS `RA` card is degrees, as PixInsight, Siril, ASTAP,
+/// AstroImageJ and astrometry.net read it. The sexagesimal
+/// `OBJCTRA`/`OBJCTDEC` pair is the one MaxIm DL and N.I.N.A. write.
 fn set_pointing_keywords(header: &mut FitsHeader, ra_hours: Option<f64>, dec_degrees: Option<f64>) {
     if let Some(ra) = ra_hours {
         if ra.is_finite() {
@@ -499,33 +487,17 @@ fn set_exposure_time_keywords(
 /// Write the `OBJCTALT` altitude card and the `AIRMASS` derived from it,
 /// omitting either when it cannot be stated truthfully.
 ///
-/// The two are gated differently because they are different kinds of number.
-/// `OBJCTALT` is the measurement: a parked mount really is at −9.9°, and that
-/// is a fact about the frame worth recording. `AIRMASS` is an atmosphere model
-/// evaluated at that altitude, and it is undefined below the horizon.
-///
-/// Recording the altitude and not only the airmass is what makes a frame
-/// re-reducible. Airmass is lossy in the direction that matters: the published
-/// formulae disagree by ~20% at the horizon (Pickering 38.7 vs Young 31.7 at
-/// h=0°), so a photometry pipeline that wants to apply its own extinction
-/// model cannot recover the altitude the writer started from. Every mainstream
-/// capture app records it for that reason — N.I.N.A. and SGP as `OBJCTALT`,
-/// MaxIm DL as `CENTALT` — so a Skotiq file without it is one a
-/// photometry workflow can tell apart from every other app's.
-///
-/// AIRMASS itself is a convenience keyword — every stacker works without it —
-/// but [`calculate_airmass`] deliberately refuses sub-horizon altitudes, and
-/// darks and flats are by definition taken parked or capped (Alt < 0).
-/// Propagating that refusal with `?` aborts the entire FITS write and destroys
-/// the frame: the thumbnail lands on disk and the science data does not. Losing
-/// an optional keyword is always better than losing the exposure, so warn and
-/// skip the card instead.
+/// `OBJCTALT` is the measurement and is written below the horizon too (a
+/// parked mount's dark). The published airmass formulae disagree by ~20% at
+/// the horizon, so a photometry pipeline needs the altitude to apply its own
+/// extinction model; N.I.N.A. and SGP write `OBJCTALT`, MaxIm DL `CENTALT`.
+/// `AIRMASS` is undefined below the horizon: the card is left out and the
+/// frame is still written.
 fn set_horizon_keywords(header: &mut FitsHeader, altitude_degrees: Option<f64>) {
     let Some(altitude) = altitude_degrees else {
         return;
     };
-    // A non-finite altitude is a broken read, not a pointing, so neither card
-    // is written — same rule `set_pointing_keywords` applies to RA/DEC.
+    // A non-finite altitude is a broken read, not a pointing.
     if !altitude.is_finite() {
         return;
     }
