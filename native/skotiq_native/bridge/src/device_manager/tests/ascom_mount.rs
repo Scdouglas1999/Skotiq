@@ -7,6 +7,7 @@ use crate::ascom_wrapper::fake_com::{telescope, Answer, Call};
 use crate::ascom_wrapper::mount::test_support::scripted_mount_wrapper;
 use crate::device::{mount_status_field, DriverType, FieldAvailability};
 use crate::device_manager::tests::mount_home::register_mount;
+use crate::dispatch::error::DeviceOpError;
 use std::sync::Mutex as StdMutex;
 
 const ID: &str = "ascom:Ops.Telescope";
@@ -27,6 +28,13 @@ async fn mount_over(
         }),
     );
     (manager, seen)
+}
+
+fn sent(seen: &Seen, prefix: &str) -> bool {
+    seen.lock()
+        .expect("lock seen")
+        .iter()
+        .any(|line| line.starts_with(prefix))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -88,4 +96,27 @@ async fn a_refused_alt_az_slew_keeps_the_drivers_words() {
         error.to_string(),
         "Failed to call method SlewToAltAzAsync: the mount is busy"
     );
+}
+
+/// `DriveRates` has no rate 4 and no rate 7: neither is sent to the driver.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rate_drive_rates_lacks_is_not_sent() {
+    let (manager, seen) = mount_over(telescope(&[])).await;
+    let custom = manager
+        .mount_set_tracking_rate(ID, 4)
+        .await
+        .expect_err("a custom rate");
+    assert!(
+        matches!(custom, DeviceOpError::Unsupported { .. }),
+        "{custom:?}"
+    );
+    let unknown = manager
+        .mount_set_tracking_rate(ID, 7)
+        .await
+        .expect_err("rate 7");
+    assert!(
+        matches!(unknown, DeviceOpError::InvalidParameter { .. }),
+        "{unknown:?}"
+    );
+    assert!(!sent(&seen, "put TrackingRate"), "{seen:?}");
 }

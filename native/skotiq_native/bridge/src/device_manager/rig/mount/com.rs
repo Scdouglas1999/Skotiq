@@ -408,10 +408,22 @@ impl Mount for ComMount {
     }
 
     async fn set_tracking_rate(&self, rate: i32) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
+        let tracking_rate = match rate {
+            0 => skotiq_device::TrackingRate::Sidereal,
+            1 => skotiq_device::TrackingRate::Lunar,
+            2 => skotiq_device::TrackingRate::Solar,
+            3 => skotiq_device::TrackingRate::King,
+            4 => skotiq_device::TrackingRate::Custom,
+            _ => {
+                return Err(DeviceOpError::invalid_parameter(format!(
+                    "Invalid tracking rate: {}",
+                    rate
+                )))
+            }
+        };
+        let mut mount = self.mount.write().await;
         mount
-            .set_tracking_rate_raw(rate)
+            .set_tracking_rate(tracking_rate)
             .await
             .map_err(DeviceOpError::from)
     }

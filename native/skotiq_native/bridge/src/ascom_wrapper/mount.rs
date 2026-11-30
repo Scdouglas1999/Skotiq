@@ -291,14 +291,6 @@ impl AscomMountWrapper {
         self.read("at_home", |m| m.at_home()).await
     }
 
-    /// `rate` is the ASCOM `DriveRates` number.
-    pub async fn set_tracking_rate_raw(&mut self, rate: i32) -> Result<(), DriverError> {
-        self.call("set_tracking_rate", Timeouts::property_write(), move |m| {
-            m.set_tracking_rate(rate)
-        })
-        .await
-    }
-
     /// Moves an axis (0 = RA/azimuth, 1 = Dec/altitude) at `rate` degrees per
     /// second, positive north/east; rate 0 stops it, and a stop always runs.
     pub async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
@@ -464,7 +456,10 @@ impl MountDriver for AscomMountWrapper {
     async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
         let rate =
             skotiq_device::ascom::telescope::drive_rate(rate).ok_or(DriverError::NotSupported)?;
-        self.set_tracking_rate_raw(rate).await
+        self.call("set_tracking_rate", Timeouts::property_write(), move |m| {
+            m.set_tracking_rate(rate)
+        })
+        .await
     }
 
     async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {
