@@ -205,7 +205,6 @@ export 'src/models/imaging/session_status.dart';
 export 'src/models/imaging/gain_kind.dart';
 export 'src/models/sequence/run_frame_assessment.dart';
 export 'src/models/sequence/target_end_when_notice.dart';
-export 'src/models/sequence/exposure_progress_vocabulary.dart';
 export 'src/models/imaging/gnomonic_projection.dart';
 export 'src/models/optical_train_limits.dart';
 export 'src/models/flat_wizard/flat_exposure_calculator.dart';

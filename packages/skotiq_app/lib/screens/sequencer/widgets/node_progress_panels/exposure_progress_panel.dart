@@ -9,7 +9,6 @@ const _cardFrameRules = ExposureFramesRules(
 class _ExposureProgressPanel extends StatelessWidget {
   final SkotiqColors colors;
   final double progressPercent;
-  final String detail;
   final InstructionProgressDetail? structuredDetail;
   final ExposureNode node;
 
@@ -43,7 +42,6 @@ class _ExposureProgressPanel extends StatelessWidget {
   const _ExposureProgressPanel({
     required this.colors,
     required this.progressPercent,
-    required this.detail,
     this.structuredDetail,
     required this.node,
     this.isComplete = false,
@@ -72,7 +70,6 @@ class _ExposureProgressPanel extends StatelessWidget {
     final frames = exposureNodeFrames(
           tally: tally,
           typed: structuredDetail,
-          line: detail,
           status: isComplete
               ? NodeStatus.success
               : (isRunning ? NodeStatus.running : null),
@@ -83,7 +80,6 @@ class _ExposureProgressPanel extends StatelessWidget {
     final totalFrames = frames.planned ?? node.count;
     final completedFrames = frames.captured;
     final currentFrame = frames.inFlight;
-    final headerFrames = frames.named;
     final durationSecs =
         exposureDetail != null && exposureDetail.durationSecs > 0
             ? exposureDetail.durationSecs
@@ -116,7 +112,7 @@ class _ExposureProgressPanel extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '$headerFrames / $totalFrames frames',
+                '$completedFrames / $totalFrames frames',
                 style: TextStyle(
                   fontSize: SkotiqTypography.fontSize10,
                   color: colors.textMuted,

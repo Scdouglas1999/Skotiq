@@ -557,7 +557,6 @@ String _acquireVerb(SequenceNode node) => _acquireVerbs[node.kind]!;
 ) {
   final frames = exposureNodeFrames(
     typed: progress.nodeProgressStructuredDetail[nodeId],
-    line: progress.nodeProgressDetail[nodeId],
     status: progress.nodeStatuses[nodeId],
     plannedFallback: fallbackPlanned,
     rules: const ExposureFramesRules(statusWhenSilent: true),

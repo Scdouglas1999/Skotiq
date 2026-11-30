@@ -8,13 +8,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/node_progress_panels.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 Future<void> _pumpPanel(
   WidgetTester tester, {
   required NodeStatus status,
-  String? progressDetail,
+  int? captured,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -30,7 +32,14 @@ Future<void> _pumpPanel(
             ),
             colors: SkotiqColors.of(context),
             progressPercent: status == NodeStatus.success ? 100 : 50,
-            progressDetail: progressDetail,
+            progressDetail: null,
+            structuredProgressDetail: captured == null
+                ? null
+                : InstructionProgressDetail_Exposure(
+                    frame: captured,
+                    total: 4,
+                    durationSecs: 15,
+                  ),
             nodeStatus: status,
           ),
         ),
@@ -40,16 +49,15 @@ Future<void> _pumpPanel(
 }
 
 void main() {
-  // The input a real run produces: the card is handed the LAST progress line a
-  // successful run wrote — "Completed 4/4", from `ExposureCompleted` — while
-  // the node's status has not reached it. A parser that only knows the
-  // "Frame n/m" wording renders "0 / 4 frames" above four thumbnails.
+  // The input a real run produces: the card is handed the last frame report a
+  // successful run sent (4 of 4 captured) while the node's status has not
+  // reached success yet.
   testWidgets('a run that captured every frame never reads 0 / N',
       (tester) async {
     await _pumpPanel(
       tester,
       status: NodeStatus.running,
-      progressDetail: 'Completed 4/4',
+      captured: 4,
     );
 
     expect(find.text('4 / 4 frames'), findsOneWidget);
@@ -61,7 +69,7 @@ void main() {
     await _pumpPanel(
       tester,
       status: NodeStatus.running,
-      progressDetail: 'Completed 2/4',
+      captured: 2,
     );
 
     expect(find.text('2 / 4 frames'), findsOneWidget);
@@ -82,9 +90,13 @@ void main() {
     await _pumpPanel(
       tester,
       status: NodeStatus.running,
-      progressDetail: 'Frame 2/4',
+      captured: 2,
     );
 
     expect(find.text('2 / 4 frames'), findsOneWidget);
+    final grid = tester.widget(find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == '_FrameGrid',
+    )) as dynamic;
+    expect(grid.currentFrame, 3);
   });
 }

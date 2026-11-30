@@ -339,10 +339,11 @@ void main() {
             total: 12,
             durationSecs: 300,
           ),
-        },
-        nodeProgressDetail: {
-          // "Frame 3/12" is a frame IN FLIGHT — two have landed.
-          sii.id: 'Frame 3/12',
+          sii.id: const InstructionProgressDetail_Exposure(
+            frame: 2,
+            total: 12,
+            durationSecs: 300,
+          ),
         },
       );
 
@@ -352,16 +353,17 @@ void main() {
       );
     });
 
-    test('the Completed wording counts the frame it names', () {
+    test('a frame line with no typed report counts no frames', () {
       final ha = _exp('Ha');
       final oiii = _exp('OIII');
       final sequence = _sequenceOf([ha, oiii]);
       final group = _foldedGroup(_fold(sequence));
 
       final progress = SequenceProgress(
-        nodeProgressDetail: {ha.id: 'Completed 4/12'},
+        nodeStatuses: {ha.id: NodeStatus.running},
+        nodeProgressDetail: {ha.id: 'Frame 4/12 (300.0s)'},
       );
-      expect(foldProgressText(group, progress), 'Ha 4/12 · OIII 0/12');
+      expect(foldProgressText(group, progress), 'Ha 0/12 · OIII 0/12');
     });
 
     test('is empty when nothing has run', () {

@@ -262,6 +262,9 @@ class NodeActivityTab extends ConsumerWidget {
       sequenceProgressProvider
           .select((p) => p.nodeProgressStructuredDetail[node.id]),
     );
+    final liveLatest = ref.watch(
+      sequenceProgressProvider.select((p) => p.nodeLatestReport[node.id]),
+    );
     final liveFilter =
         ref.watch(sequenceProgressProvider.select((p) => p.currentFilter));
     final snapshot = ref.watch(
@@ -276,6 +279,7 @@ class NodeActivityTab extends ConsumerWidget {
     final percent = livePercent ?? snapshot?.percent;
     final detail = liveDetail ?? snapshot?.detail;
     final structured = liveStructured ?? snapshot?.structuredDetail;
+    final latest = liveLatest ?? snapshot?.latestReport;
     final runFilter = liveFilter ?? snapshot?.runFilter;
 
     final hasOwnActivity = status != null ||
@@ -313,6 +317,7 @@ class NodeActivityTab extends ConsumerWidget {
             status: status,
             detail: detail,
             structuredDetail: structured,
+            latestReport: latest,
             runFilter: runFilter,
             tally: tally,
           )
@@ -401,6 +406,10 @@ class _ExposureActivitySection extends ConsumerStatefulWidget {
   final NodeStatus? status;
   final String? detail;
   final InstructionProgressDetail? structuredDetail;
+
+  /// The node's last report of any kind: whether [detail] is the line of a
+  /// frame report or words written against the node since.
+  final InstructionProgressDetail? latestReport;
   final String? runFilter;
   final NodeExposureTally? tally;
 
@@ -410,6 +419,7 @@ class _ExposureActivitySection extends ConsumerStatefulWidget {
     required this.status,
     required this.detail,
     required this.structuredDetail,
+    required this.latestReport,
     required this.runFilter,
     required this.tally,
   });
@@ -455,7 +465,6 @@ class _ExposureActivitySectionState
     final frames = exposureNodeFrames(
           tally: tally,
           typed: widget.structuredDetail,
-          line: widget.detail,
           status: widget.status,
           plannedFallback: node.count,
           rules: const ExposureFramesRules(
@@ -514,13 +523,12 @@ class _ExposureActivitySectionState
     }
     _previousCaptured = frames.completedFrames;
 
-    // A detail line that is not an exposure frame line is another
-    // instruction's report against the node (an error, a download notice) —
-    // the only channel those reach the tab, so it stays.
+    // The line of a frame report repeats the grid; any other line (an
+    // error, an adaptive-exposure note) reaches the tab only here.
     final detail = widget.detail;
     final showDetail = detail != null &&
         detail.isNotEmpty &&
-        parseExposureProgressDetail(detail) == null;
+        widget.latestReport is! InstructionProgressDetail_Exposure;
 
     final caption = StringBuffer(
       '${frames.completedFrames} of ${frames.totalFrames} done',

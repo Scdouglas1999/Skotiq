@@ -3,7 +3,7 @@ part of '../node_progress_panels.dart';
 /// The last live progress a node reported this session, kept after the run
 /// moves on.
 ///
-/// `_NodeItem` carries the same five slots as private fields
+/// `_NodeItem` carries five of these slots as private fields
 /// (`_lastKnownStatus` … `_lastKnownRunFilter`) so the tree's inline panel can
 /// outlive the per-node progress maps being cleared on the success path —
 /// without them the card fell back to "0 / 4 frames" directly above the four
@@ -17,6 +17,9 @@ class NodeActivitySnapshot {
   final String? detail;
   final InstructionProgressDetail? structuredDetail;
 
+  /// The node's last report of any kind, reading or not.
+  final InstructionProgressDetail? latestReport;
+
   /// The filter the run was imaging through when this node last reported —
   /// remembered per node because the run-level `currentFilter` clears with the
   /// rest of the progress maps.
@@ -27,6 +30,7 @@ class NodeActivitySnapshot {
     this.percent,
     this.detail,
     this.structuredDetail,
+    this.latestReport,
     this.runFilter,
   });
 
@@ -37,6 +41,7 @@ class NodeActivitySnapshot {
     double? percent,
     String? detail,
     InstructionProgressDetail? structuredDetail,
+    InstructionProgressDetail? latestReport,
     String? runFilter,
   }) {
     return NodeActivitySnapshot(
@@ -44,6 +49,7 @@ class NodeActivitySnapshot {
       percent: percent ?? this.percent,
       detail: detail ?? this.detail,
       structuredDetail: structuredDetail ?? this.structuredDetail,
+      latestReport: latestReport ?? this.latestReport,
       runFilter: runFilter ?? this.runFilter,
     );
   }
@@ -59,11 +65,18 @@ class NodeActivitySnapshot {
           other.percent == percent &&
           other.detail == detail &&
           other.structuredDetail == structuredDetail &&
+          other.latestReport == latestReport &&
           other.runFilter == runFilter;
 
   @override
-  int get hashCode =>
-      Object.hash(status, percent, detail, structuredDetail, runFilter);
+  int get hashCode => Object.hash(
+        status,
+        percent,
+        detail,
+        structuredDetail,
+        latestReport,
+        runFilter,
+      );
 }
 
 /// Per-node session memory of run progress, keyed by node id.
@@ -106,6 +119,7 @@ class LastKnownNodeActivityNotifier
       ...progress.nodeProgressPercent.keys,
       ...progress.nodeProgressDetail.keys,
       ...progress.nodeProgressStructuredDetail.keys,
+      ...progress.nodeLatestReport.keys,
     };
     if (ids.isEmpty) return;
 
@@ -123,6 +137,7 @@ class LastKnownNodeActivityNotifier
         percent: progress.nodeProgressPercent[id],
         detail: progress.nodeProgressDetail[id],
         structuredDetail: progress.nodeProgressStructuredDetail[id],
+        latestReport: progress.nodeLatestReport[id],
         runFilter: progress.currentFilter,
       );
     }

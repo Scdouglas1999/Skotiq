@@ -1,4 +1,3 @@
-import '../../models/sequence/exposure_progress_vocabulary.dart';
 import '../../models/sequence/sequence_models.dart' show NodeStatus;
 import 'node_exposure_tally.dart';
 import 'package:skotiq_bridge/events.dart'
@@ -10,8 +9,7 @@ class ExposureNodeFrames {
     required this.captured,
     required this.planned,
     this.inFlight = 0,
-    int? named,
-  }) : named = named ?? captured;
+  });
 
   /// Frames the step has captured in its current pass.
   final int captured;
@@ -22,25 +20,19 @@ class ExposureNodeFrames {
   /// The 1-based frame exposing now, or 0 when none is.
   final int inFlight;
 
-  /// The frame number the step's own report names: the frames captured, or
-  /// the frame a "Frame n/m" line says is exposing.
-  final int named;
-
   @override
   bool operator ==(Object other) =>
       other is ExposureNodeFrames &&
       other.captured == captured &&
       other.planned == planned &&
-      other.inFlight == inFlight &&
-      other.named == named;
+      other.inFlight == inFlight;
 
   @override
-  int get hashCode => Object.hash(captured, planned, inFlight, named);
+  int get hashCode => Object.hash(captured, planned, inFlight);
 
   @override
   String toString() =>
-      'ExposureNodeFrames($captured/$planned, inFlight $inFlight, '
-      'named $named)';
+      'ExposureNodeFrames($captured/$planned, inFlight $inFlight)';
 }
 
 /// The rules on which the surfaces that count frames still differ.
@@ -50,8 +42,7 @@ class ExposureFramesRules {
     this.statusWhenSilent = false,
   });
 
-  /// A step whose status is success, or whose last line reports its final
-  /// frame captured, has captured every planned frame.
+  /// A step whose status is success has captured every planned frame.
   final bool successMeansAll;
 
   /// With no report at all, the status answers against the step's own count:
@@ -62,14 +53,13 @@ class ExposureFramesRules {
 
 /// The frames an exposure step has captured, planned and is exposing, from
 /// what the run reported for it, in one order: the per-step [tally], then
-/// the typed Exposure report [typed], then the step's progress [line], then
-/// its [status]. The typed report's `frame` is the number of frames
-/// captured: the native executor sends it after each frame is saved. [plannedFallback] is the step's own count, used when the
-/// report names no total. Null when nothing reports any frames.
+/// the typed Exposure report [typed], then its [status]. The typed report's
+/// `frame` is the number of frames captured: the native executor sends it
+/// after each frame is saved. [plannedFallback] is the step's own count.
+/// Null when nothing reports any frames.
 ExposureNodeFrames? exposureNodeFrames({
   NodeExposureTally? tally,
   InstructionProgressDetail? typed,
-  String? line,
   NodeStatus? status,
   int? plannedFallback,
   ExposureFramesRules rules = const ExposureFramesRules(),
@@ -97,28 +87,6 @@ ExposureNodeFrames? exposureNodeFrames({
       captured: captured,
       planned: total,
       inFlight: exposingAfter(captured, total),
-    );
-  }
-
-  final parsed = line == null ? null : parseExposureProgressDetail(line);
-  if (parsed != null) {
-    final planned = parsed.total > 0 ? parsed.total : plannedFallback;
-    final landed = parsed.frameCompleted;
-    final finished =
-        rules.successMeansAll &&
-        planned != null &&
-        (status == NodeStatus.success || (landed && parsed.frame >= planned));
-    if (finished) {
-      return ExposureNodeFrames(captured: planned, planned: planned);
-    }
-    final captured = landed ? parsed.frame : parsed.frame - 1;
-    return ExposureNodeFrames(
-      captured: planned == null
-          ? (captured < 0 ? 0 : captured)
-          : captured.clamp(0, planned),
-      planned: planned,
-      inFlight: landed ? 0 : parsed.frame,
-      named: parsed.frame,
     );
   }
 
