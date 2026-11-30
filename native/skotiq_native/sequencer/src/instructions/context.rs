@@ -421,8 +421,8 @@ pub struct GradingState {
     /// Where rejected frames go, relative to the save folder or absolute.
     /// `None` is a `Reject/` folder beside the frames.
     pub reject_folder_path: Option<String>,
-    /// The HFR of the run's first accepted frames.
-    pub first_frames_hfr: Arc<parking_lot::Mutex<crate::quality::FirstFramesHfr>>,
+    /// The HFR of the run's first accepted frames of each filter.
+    pub first_frames_hfr: Arc<parking_lot::Mutex<crate::quality::FirstFramesHfrByFilter>>,
     /// Star-count (and HFR) baselines, one per target and filter.
     pub star_count_baselines: crate::quality::StarCountBaselines,
     /// Rejected frames in a row; reset by every accepted frame.

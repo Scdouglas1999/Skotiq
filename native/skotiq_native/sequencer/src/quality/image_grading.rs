@@ -100,8 +100,8 @@ pub struct ImageQualityCheck {
     /// Reject if HFR exceeds `baseline * (1 + percent / 100)`. Baseline
     /// is the median HFR of the recent accepted frames of the same target and
     /// filter (see [`super::filter_baseline`]), or of the run's first
-    /// `DEFAULT_HFR_BASELINE_WINDOW` accepted frames until that filter has
-    /// one.
+    /// `DEFAULT_HFR_BASELINE_WINDOW` accepted frames of that filter until the
+    /// target has one.
     pub hfr_baseline_percent: Option<f64>,
     /// Reject if the eccentricity (axis-ratio derived measure of star
     /// roundness) exceeds this value. 0.6 is a 1.25:1 smear (tight guiding
@@ -609,6 +609,24 @@ impl FirstFramesHfr {
     /// The median, once the first frames are in.
     pub fn hfr(&self) -> Option<f64> {
         self.fixed
+    }
+}
+
+/// A run's [`FirstFramesHfr`], one per filter: stars through Ha are larger
+/// than through L, so a filter is compared only with its own first frames.
+#[derive(Debug, Clone, Default)]
+pub struct FirstFramesHfrByFilter(std::collections::HashMap<String, FirstFramesHfr>);
+
+impl FirstFramesHfrByFilter {
+    pub fn hfr(&self, filter: Option<&str>) -> Option<f64> {
+        self.0.get(filter.unwrap_or_default())?.hfr()
+    }
+
+    pub fn record(&mut self, filter: Option<&str>, hfr: Option<f64>) {
+        self.0
+            .entry(filter.unwrap_or_default().to_string())
+            .or_default()
+            .record(hfr);
     }
 }
 

@@ -1013,13 +1013,20 @@ async fn grade_frame(
             target_altitude,
         )
         .await;
-        baselines.hfr = baselines
-            .hfr
-            .or(ctx.run.grading.first_frames_hfr.lock().hfr());
+        baselines.hfr = baselines.hfr.or(ctx
+            .run
+            .grading
+            .first_frames_hfr
+            .lock()
+            .hfr(frame_filter_name));
         let g = crate::quality::grade_frame_with_baselines(qc, metrics, &baselines);
         match g {
             crate::quality::FrameGrade::Pass => {
-                ctx.run.grading.first_frames_hfr.lock().record(metrics.hfr);
+                ctx.run
+                    .grading
+                    .first_frames_hfr
+                    .lock()
+                    .record(frame_filter_name, metrics.hfr);
                 crate::quality::filter_baseline::record_accepted(
                     &ctx.run.grading.star_count_baselines,
                     baseline_key,

@@ -14,7 +14,7 @@ use super::fixture::{
 };
 use super::*;
 use crate::quality::{
-    filter_baseline_key, grade_frame_with_baselines, FilterBaseline, FirstFramesHfr,
+    filter_baseline_key, grade_frame_with_baselines, FilterBaseline, FirstFramesHfrByFilter,
     FrameBaselines, FrameMetrics, ImageQualityCheck, RejectReason,
     DEFAULT_ECCENTRICITY_BASELINE_PERCENT, DEFAULT_STAR_COUNT_DROP_PERCENT,
 };
@@ -56,7 +56,7 @@ fn grade_night(rows: &[Row]) -> Vec<(u32, Option<RejectReason>)> {
 
 fn grade_night_with(rows: &[Row], check: &ImageQualityCheck) -> Vec<(u32, Option<RejectReason>)> {
     let mut baselines: HashMap<String, FilterBaseline> = HashMap::new();
-    let mut first_frames = FirstFramesHfr::default();
+    let mut first_frames = FirstFramesHfrByFilter::default();
     rows.iter()
         .map(|row| {
             let key = filter_baseline_key(Some("NGC0891"), Some(&row.filter));
@@ -74,13 +74,13 @@ fn grade_night_with(rows: &[Row], check: &ImageQualityCheck) -> Vec<(u32, Option
                 check,
                 &metrics,
                 &FrameBaselines {
-                    hfr: filter_hfr.or(first_frames.hfr()),
+                    hfr: filter_hfr.or(first_frames.hfr(Some(&row.filter))),
                     star_count: stars,
                     eccentricity: ecc,
                 },
             );
             if grade.is_pass() {
-                first_frames.record(row.hfr);
+                first_frames.record(Some(&row.filter), row.hfr);
                 baselines.entry(key).or_default().record_frame(
                     row.stars,
                     row.hfr,

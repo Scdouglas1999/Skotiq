@@ -238,10 +238,10 @@ fn shipped_check() -> ImageQualityCheck {
 }
 
 /// Grades frames in capture order the way `run_exposure_loop` does: the HFR
-/// and star-count baselines per filter (the run's HFR baseline until a filter
+/// and star-count baselines per filter (the filter's first-frames HFR until it
 /// has one), fed only by accepted frames.
 struct Run {
-    first_frames: skotiq_sequencer::quality::FirstFramesHfr,
+    first_frames: skotiq_sequencer::quality::FirstFramesHfrByFilter,
     star_baselines: std::collections::HashMap<String, skotiq_sequencer::quality::FilterBaseline>,
 }
 
@@ -260,13 +260,13 @@ impl Run {
             &shipped_check(),
             &metrics,
             &skotiq_sequencer::quality::FrameBaselines {
-                hfr: baseline.hfr().or(self.first_frames.hfr()),
+                hfr: baseline.hfr().or(self.first_frames.hfr(Some(filter))),
                 star_count: baseline.star_count_at(None),
                 eccentricity: baseline.eccentricity(),
             },
         );
         if grade.is_pass() {
-            self.first_frames.record(metrics.hfr);
+            self.first_frames.record(Some(filter), metrics.hfr);
             baseline.record_frame(metrics.star_count, metrics.hfr, metrics.eccentricity, None);
         }
         println!("{}: {metrics:?} -> {grade:?}", path.display());
