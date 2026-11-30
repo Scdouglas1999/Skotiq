@@ -7,7 +7,6 @@ import '../../errors/skotiq_error.dart';
 import '../../errors/skotiq_error_kind.dart';
 import '../../errors/skotiq_exception.dart';
 
-// Re-export TrackingRate from device_capabilities as the canonical source
 export '../backend/device_capabilities.dart' show TrackingRate;
 export 'guider_for_move.dart';
 
@@ -44,23 +43,16 @@ extension DeviceSlotRetryTarget on DeviceSlotState<Object?> {
   String? get retryDeviceId => deviceId ?? lastError?.deviceId;
 }
 
+/// A device slot's error type. The names cross the runtime mirror wire.
 enum DeviceErrorType {
   connectionFailed,
-
   deviceNotFound,
-
   timeout,
-
   driverError,
-
   invalidParameter,
-
   busy,
-
   permissionDenied,
-
   communicationError,
-
   unknown,
 }
 
@@ -69,7 +61,7 @@ class DeviceError extends Equatable {
 
   final String message;
 
-  /// Optional error code from the device/driver
+  /// The driver's own error code.
   final String? code;
 
   final DateTime timestamp;
@@ -78,7 +70,6 @@ class DeviceError extends Equatable {
 
   final int retryAttempts;
 
-  /// Whether this error is recoverable (can retry)
   final bool recoverable;
 
   const DeviceError({

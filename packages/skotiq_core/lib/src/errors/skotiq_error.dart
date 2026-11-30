@@ -9,63 +9,44 @@ import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
     show LinkVersion, LinkVersionMismatch;
 import 'skotiq_error_kind.dart';
 
-/// Backend error category classifications.
+/// The heading an error is filed under; its [SkotiqErrorKind] can say more.
 enum BackendErrorCategory {
   connection,
-
   hardware,
-
   timeout,
-
   validation,
-
   unsupported,
-
   busy,
-
   imaging,
-
   io,
-
   sequence,
 
-  /// Driver-specific errors (ASCOM, Alpaca, INDI, native)
+  /// A driver's own failure (ASCOM, Alpaca, INDI, a vendor SDK).
   driver,
-
   system,
-
   unknown,
 }
 
-/// Structured error information, from the native library or Dart.
-///
-/// It provides the context needed to:
-/// - Display appropriate error messages to users
-/// - Decide whether to retry operations
-/// - Determine if reconnection is needed
-/// - Log errors with full context
 class SkotiqError implements Exception {
-  /// Error category (timeout, connection, hardware, validation, etc.)
   final BackendErrorCategory category;
 
   final SkotiqErrorKind? _kind;
 
-  /// Human-readable error message (technical details)
+  /// The technical text, for the log.
   final String message;
 
-  /// User-friendly message for UI display
+  /// The sentence a person reads.
   final String userMessage;
 
-  /// Whether the operation can be retried with the same parameters
+  /// Trying the same thing again can work.
   final bool isRecoverable;
 
-  /// Whether reconnection to the device should be attempted
+  /// Reconnecting the device can help.
   final bool shouldReconnect;
 
-  /// Device ID if error is device-related
   final String? deviceId;
 
-  /// Vendor-specific error code if available (ASCOM, Alpaca, native SDK)
+  /// The driver's own error code (ASCOM, Alpaca, a vendor SDK).
   final int? errorCode;
 
   /// The sentence the driver or host authored, when the error carries one
@@ -114,7 +95,6 @@ class SkotiqError implements Exception {
 
   bool get isTimeout => category == BackendErrorCategory.timeout;
 
-  /// Whether this is a cancellation (not really an error)
   bool get isCancellation => saysCanceled(message);
 
   @override
