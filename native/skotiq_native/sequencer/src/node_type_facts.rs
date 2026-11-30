@@ -1,9 +1,9 @@
-//! What each kind of step is, beside the kind: whether it takes frames, the
-//! devices it uses, and its place in a calibration-only run. The start check,
-//! the resume record, the trigger monitor and the app's pre-flight read these
-//! instead of keeping their own lists. The app reads them through the pinned
-//! `test_fixtures/node_facts/*.json`.
+//! The vocabulary of the step-kind facts on [`crate::NodeType`] (whether a
+//! step takes frames, the devices it uses, its place in a calibration-only
+//! run), the list of every kind, and the fixtures the app reads them from
+//! (`test_fixtures/node_facts/*.json`).
 
+#[cfg(test)]
 use crate::NodeType;
 use serde::Serialize;
 
@@ -23,7 +23,7 @@ pub enum StepDevice {
 
 /// How a step counts toward a calibration-only run (darks, bias, flats).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CalibrationRole {
+pub enum CalibrationRole {
     /// Takes calibration frames.
     Frames,
     /// Neither points at the sky nor takes frames: cooling, parking, waits,
@@ -31,149 +31,6 @@ pub(crate) enum CalibrationRole {
     Neutral,
     /// Points at the sky or takes light frames.
     Sky,
-}
-
-impl NodeType {
-    /// Whether a step of this kind takes frames itself. Live Stacking stacks
-    /// the frames other steps take, and a Plugin node's frames are the
-    /// plugin's, unknown to the run; neither counts.
-    pub fn takes_frames(&self) -> bool {
-        matches!(
-            self,
-            NodeType::TakeExposure(_)
-                | NodeType::SmartExposure(_)
-                | NodeType::SciencePhotometry(_)
-                | NodeType::FlatWizard(_)
-        )
-    }
-
-    /// The devices this step uses, given its settings. Each entry is a device
-    /// whose absence fails the step; the run's start check refuses a plan
-    /// whose steps need a device the run was not given.
-    ///
-    /// A Flat Wizard changes filters only when a wheel is there, so it does
-    /// not need one. A filter named on an Autofocus step needs the wheel; its
-    /// per-filter settings alone do not (without a wheel they go unapplied).
-    /// A Smart Exposure moves the wheel for every plan, named or not, and a
-    /// photometry step moves it to its filter before its first frame: the
-    /// run starts with no current filter.
-    pub fn required_devices(&self) -> Vec<StepDevice> {
-        use StepDevice::*;
-        fn names_a_filter(filter: Option<&str>, filter_index: Option<i32>) -> bool {
-            filter_index.is_some() || filter.map(str::trim).is_some_and(|name| !name.is_empty())
-        }
-        match self {
-            NodeType::TakeExposure(config) => {
-                if names_a_filter(config.filter.as_deref(), config.filter_index) {
-                    vec![Camera, FilterWheel]
-                } else {
-                    vec![Camera]
-                }
-            }
-            NodeType::SmartExposure(config) => {
-                if config.plans.is_empty() {
-                    vec![Camera]
-                } else {
-                    vec![Camera, FilterWheel]
-                }
-            }
-            NodeType::FlatWizard(_) => vec![Camera],
-            NodeType::SciencePhotometry(_) => vec![Camera, FilterWheel],
-            NodeType::CenterTarget(_) | NodeType::PolarAlignment(_) => vec![Camera, Mount],
-            NodeType::SlewToTarget(_)
-            | NodeType::Park
-            | NodeType::Unpark
-            | NodeType::HomeMount
-            | NodeType::MeridianFlip(_) => vec![Mount],
-            NodeType::Autofocus(config) => {
-                if config
-                    .filter
-                    .as_deref()
-                    .is_some_and(|name| !name.trim().is_empty())
-                {
-                    vec![Camera, Focuser, FilterWheel]
-                } else {
-                    vec![Camera, Focuser]
-                }
-            }
-            NodeType::TemperatureCompensation(_) => vec![Focuser],
-            NodeType::CoolCamera(_) | NodeType::WarmCamera(_) => vec![Camera],
-            NodeType::ChangeFilter(_) => vec![FilterWheel],
-            NodeType::MoveRotator(_) => vec![Rotator],
-            NodeType::Dither(_) | NodeType::StartGuiding(_) | NodeType::StopGuiding => {
-                vec![Guider]
-            }
-            NodeType::OpenDome(_) | NodeType::CloseDome(_) | NodeType::ParkDome(_) => vec![Dome],
-            NodeType::OpenCover(_)
-            | NodeType::CloseCover(_)
-            | NodeType::CalibratorOn(_)
-            | NodeType::CalibratorOff(_) => vec![CoverCalibrator],
-            NodeType::TargetHeader(_)
-            | NodeType::TargetGroup(_)
-            | NodeType::Loop(_)
-            | NodeType::Parallel(_)
-            | NodeType::Conditional(_)
-            | NodeType::Recovery(_)
-            | NodeType::TargetScheduler(_)
-            | NodeType::WaitForTime(_)
-            | NodeType::Delay(_)
-            | NodeType::Notification(_)
-            | NodeType::RunScript(_)
-            | NodeType::PluginNode { .. }
-            | NodeType::LiveStacking(_) => vec![],
-        }
-    }
-
-    pub(crate) fn calibration_role(&self) -> CalibrationRole {
-        match self {
-            NodeType::TakeExposure(config) => {
-                if config.frame_type.is_calibration() {
-                    CalibrationRole::Frames
-                } else {
-                    CalibrationRole::Sky
-                }
-            }
-            NodeType::FlatWizard(_) => CalibrationRole::Frames,
-            NodeType::Loop(_)
-            | NodeType::Parallel(_)
-            | NodeType::Recovery(_)
-            | NodeType::StopGuiding
-            | NodeType::ChangeFilter(_)
-            | NodeType::CoolCamera(_)
-            | NodeType::WarmCamera(_)
-            | NodeType::Park
-            | NodeType::HomeMount
-            | NodeType::WaitForTime(_)
-            | NodeType::Delay(_)
-            | NodeType::Notification(_)
-            | NodeType::CloseDome(_)
-            | NodeType::ParkDome(_)
-            | NodeType::CloseCover(_)
-            | NodeType::OpenCover(_)
-            | NodeType::CalibratorOn(_)
-            | NodeType::CalibratorOff(_) => CalibrationRole::Neutral,
-            NodeType::TargetHeader(_)
-            | NodeType::TargetGroup(_)
-            | NodeType::Conditional(_)
-            | NodeType::TargetScheduler(_)
-            | NodeType::SlewToTarget(_)
-            | NodeType::CenterTarget(_)
-            | NodeType::Autofocus(_)
-            | NodeType::TemperatureCompensation(_)
-            | NodeType::Dither(_)
-            | NodeType::StartGuiding(_)
-            | NodeType::MoveRotator(_)
-            | NodeType::Unpark
-            | NodeType::RunScript(_)
-            | NodeType::PolarAlignment(_)
-            | NodeType::MeridianFlip(_)
-            | NodeType::OpenDome(_)
-            | NodeType::SmartExposure(_)
-            | NodeType::PluginNode { .. }
-            | NodeType::LiveStacking(_)
-            | NodeType::SciencePhotometry(_) => CalibrationRole::Sky,
-        }
-    }
 }
 
 /// One step of every kind, each with its default settings.
