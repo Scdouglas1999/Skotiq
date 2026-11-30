@@ -528,8 +528,12 @@ pub(crate) async fn resume_guiding_after_motion(
         Some(Ok(started)) => {
             if let GuidingStarted::HeldWithoutSettling { note } = started {
                 if let Some(event_tx) = &ctx.run.event_tx {
-                    let _ =
-                        event_tx.send(crate::executor::ExecutorEvent::Warning { message: note });
+                    if event_tx
+                        .send(crate::executor::ExecutorEvent::Warning { message: note })
+                        .is_err()
+                    {
+                        tracing::debug!("No run feed listens for the guiding restart's note");
+                    }
                 }
             }
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;

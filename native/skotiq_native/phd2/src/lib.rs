@@ -145,8 +145,8 @@ pub struct GuideStats {
     /// Guide star mass (brightness)
     pub star_mass: f64,
     /// PHD2's latest AvgDist: its smoothed guide-star distance from the lock
-    /// position, in pixels. `None` before the first guide step.
-    pub avg_dist: Option<f64>,
+    /// position, in pixels. 0 until a guide step carries one.
+    pub avg_dist: f64,
 }
 
 /// Star image data from PHD2
@@ -179,7 +179,7 @@ pub struct RollingGuideStats {
     dec_samples: Vec<f64>,
     snr_samples: Vec<f64>,
     mass_samples: Vec<f64>,
-    last_avg_dist: Option<f64>,
+    last_avg_dist: f64,
     /// Running count of all frames
     total_frame_count: u32,
     peak_ra: f64,
@@ -203,7 +203,7 @@ impl RollingGuideStats {
             dec_samples: Vec::with_capacity(max_samples),
             snr_samples: Vec::with_capacity(max_samples),
             mass_samples: Vec::with_capacity(max_samples),
-            last_avg_dist: None,
+            last_avg_dist: 0.0,
             total_frame_count: 0,
             peak_ra: 0.0,
             peak_dec: 0.0,
@@ -228,8 +228,8 @@ impl RollingGuideStats {
         self.dec_samples.push(frame.dec_distance);
         self.snr_samples.push(frame.snr);
         self.mass_samples.push(frame.star_mass);
-        if frame.avg_dist.is_some() {
-            self.last_avg_dist = frame.avg_dist;
+        if let Some(avg_dist) = frame.avg_dist {
+            self.last_avg_dist = avg_dist;
         }
 
         let ra_abs = frame.ra_distance.abs();
@@ -285,7 +285,7 @@ impl RollingGuideStats {
         self.dec_samples.clear();
         self.snr_samples.clear();
         self.mass_samples.clear();
-        self.last_avg_dist = None;
+        self.last_avg_dist = 0.0;
         self.total_frame_count = 0;
         self.peak_ra = 0.0;
         self.peak_dec = 0.0;
@@ -2336,14 +2336,14 @@ mod tests {
     /// stats carry, and none is reported before the first step.
     #[test]
     fn the_stats_carry_phd2s_latest_avg_dist() {
-        assert_eq!(feed_lines(&[]).avg_dist, None);
+        assert_eq!(feed_lines(&[]).avg_dist, 0.0);
         let stats = feed_lines(&[
             r#"{"Event":"GuideStep","Frame":1,"RADistanceRaw":0.3,"DECDistanceRaw":0.1,"AvgDist":0.42}"#
                 .to_string(),
             r#"{"Event":"GuideStep","Frame":2,"RADistanceRaw":0.2,"DECDistanceRaw":0.1,"AvgDist":0.37}"#
                 .to_string(),
         ]);
-        assert_eq!(stats.avg_dist, Some(0.37));
+        assert_eq!(stats.avg_dist, 0.37);
     }
 
     fn guide_step(frame: u32, ra: f64, dec: f64) -> String {
