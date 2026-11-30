@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
-import 'package:skotiq_remote_protocol/wire.dart' show ApiErrorCodes;
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart'
+    show ApiErrorCodes, PairingDeviceType;
 
 /// What went wrong while pairing with an imaging computer, in the terms the
 /// connect flow explains to a person.

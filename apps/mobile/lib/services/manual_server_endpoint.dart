@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show kDefaultHeadlessPort;
+import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
 
 class ManualServerEndpoint {
   final String host;

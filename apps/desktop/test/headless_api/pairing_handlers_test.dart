@@ -12,7 +12,7 @@ import 'package:skotiq_core/models.dart' show KnownDevices;
 import 'package:skotiq_core/providers.dart';
 
 import 'handler_test_helpers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 
 void main() {
   group('HeadlessApiServer pairing', () {

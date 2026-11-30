@@ -14,7 +14,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/widgets/pairing_code_dialog.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// Pumps the dialog inside a route so `Navigator.pop` has somewhere to go, and

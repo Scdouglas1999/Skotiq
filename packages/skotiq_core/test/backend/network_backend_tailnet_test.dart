@@ -16,8 +16,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show skotiqRelease;
+import 'package:skotiq_remote_protocol/wire.dart' show skotiqRelease;
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 

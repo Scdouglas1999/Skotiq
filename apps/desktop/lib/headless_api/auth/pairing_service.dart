@@ -1,4 +1,4 @@
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
+import 'package:skotiq_remote_protocol/host.dart'
     show PairingDatabase, PairingResult, TokenManager;
 
 enum PairingVerifyOutcome { success, invalidCode, codeExpired, codeAlreadyUsed }

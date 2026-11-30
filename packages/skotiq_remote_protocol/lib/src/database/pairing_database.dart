@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
+import '../database_dir_env.dart';
 import '../server_identity.dart';
 import 'device_push_tables.dart';
 import 'paired_devices_table.dart';
@@ -408,12 +409,6 @@ class PairingDatabase extends _$PairingDatabase {
     )..where((tbl) => tbl.deviceId.equals(deviceId))).go();
   }
 }
-
-/// Pins the pairing store beside the Drift application database.
-///
-/// skotiq_core's `skotiqDatabaseDirEnv`, which resolves `skotiq.db`, is this
-/// constant: both name the same operator-configured data directory.
-const pairingDatabaseDirEnv = 'SKOTIQ_DATABASE_DIR';
 
 /// Resolve where `pairing.db` lives.
 ///

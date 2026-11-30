@@ -15,7 +15,8 @@ import 'package:skotiq_app/screens/connection/disconnected_backend_banner.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 class _Relauncher implements AppRelauncher {

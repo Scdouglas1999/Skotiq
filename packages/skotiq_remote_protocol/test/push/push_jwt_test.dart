@@ -11,7 +11,7 @@ import 'dart:typed_data';
 
 import 'package:basic_utils/basic_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 import 'package:pointycastle/export.dart';
 
 import 'fixtures/test_keys.dart';

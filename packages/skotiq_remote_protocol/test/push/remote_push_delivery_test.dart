@@ -8,7 +8,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'fixtures/test_keys.dart';
 

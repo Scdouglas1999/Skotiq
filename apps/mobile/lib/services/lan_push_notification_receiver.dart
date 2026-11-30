@@ -1,7 +1,8 @@
 // LAN UDP push notification receiver (mobile side).
 //
 // Pairs with `packages/skotiq_remote_protocol/lib/src/push/
-// lan_push_broadcaster.dart` on the desktop. The broadcaster fans out
+// lan_push_broadcaster.dart` on the desktop (datagram in
+// `lan_push_frame.dart`). The broadcaster fans out
 // every critical alert (weather unsafe, sequence failed, guiding lost,
 // mount runaway) over UDP — both broadcast (255.255.255.255) and
 // multicast (239.255.42.99) — so a phone whose WebSocket has dropped
@@ -36,7 +37,7 @@ import 'dart:collection';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_core/utils.dart';
 
 /// UDP push notification receiver. Verifies HMAC + fingerprint match,

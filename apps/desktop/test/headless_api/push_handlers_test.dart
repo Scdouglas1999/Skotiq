@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 
 import 'handler_test_helpers.dart';
 

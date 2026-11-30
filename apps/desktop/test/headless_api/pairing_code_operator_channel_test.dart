@@ -17,7 +17,7 @@ import 'package:path/path.dart' as p;
 import 'package:skotiq_desktop/headless_api/auth/pairing_attempt_tracker.dart';
 import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api/handlers/pairing_handlers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/utils.dart';
 

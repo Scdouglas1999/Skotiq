@@ -10,7 +10,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 // Why still imported: UpdatePushDiscovery (LAN update-push responder) lives in
 // skotiq_remote_protocol/discovery.dart. The package carries no server of
 // its own; only the discovery primitives are used here.
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:path/path.dart' as path;
 
 import 'host/host_server.dart';

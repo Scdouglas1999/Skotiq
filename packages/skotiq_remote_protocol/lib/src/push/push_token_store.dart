@@ -8,7 +8,7 @@
 // from Drift so the abstract surface stays dependency-free; the desktop wiring
 // supplies a `PairingDatabase`-backed implementation.
 
-import 'lan_push_broadcaster.dart';
+import 'lan_push_frame.dart';
 import 'remote_push_delivery.dart';
 
 /// A single registered cellular-push recipient — one row of

@@ -178,7 +178,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
   /// to the LAN UDP broadcaster (when configured) so phones whose WebSocket
   /// has dropped still wake on critical alerts. The broadcaster filters by
   /// severity (critical-only by default) and supplies its own HMAC-signed
-  /// wire frame; see lan_push_broadcaster.dart for the protocol spec.
+  /// wire frame; see lan_push_frame.dart for the protocol spec.
   void _setPushNotificationStream(
     Stream<Map<String, dynamic>> notificationStream,
   ) {

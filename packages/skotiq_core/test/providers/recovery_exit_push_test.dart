@@ -31,9 +31,8 @@ import 'package:skotiq_core/src/models/sequence/sequence_models.dart'
 import 'package:skotiq_core/src/providers/push_notification_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/services/push_notification_service.dart';
-import 'package:skotiq_remote_protocol/host.dart'
-    show PushNotificationFrame, kLanPushSeverityCritical;
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// In-memory recording delivery — stands in for the wired FCM/APNs delivery so
 /// the full routing path is testable with no network and no cloud accounts.

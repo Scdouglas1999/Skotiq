@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, visibleForTesting;
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 import '../../backend/roles/host_data/host_link.dart';
 import '../../models/backend/backend_connection_state.dart';

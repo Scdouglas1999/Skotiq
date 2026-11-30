@@ -6,7 +6,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/pairing_qr.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 const _lan =
     '{"service":"skotiq","host":"192.168.1.50","port":8080,"signalingPort":45678,"version":"9.1.0","fingerprint":"abcdef0123456789abcdef0123456789","scheme":"http","name":"Skotiq","mode":"desktop","authRequired":true,"authenticationMode":"token","pairingSupported":true,"pairingCode":"STAR-LYRA-1234","hostName":"OBS-PC","hostMode":"gui"}';

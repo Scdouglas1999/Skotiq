@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show kDefaultHeadlessPort;
+import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
 
 import '../headless_api/auth_policy.dart';
 import '../launch_arguments.dart' show LaunchOption;

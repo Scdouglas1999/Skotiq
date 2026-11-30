@@ -5,7 +5,7 @@
 /// `skotiq_exception.dart`.
 library;
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
+import 'package:skotiq_remote_protocol/wire.dart'
     show LinkVersion, LinkVersionMismatch;
 import 'skotiq_error_kind.dart';
 

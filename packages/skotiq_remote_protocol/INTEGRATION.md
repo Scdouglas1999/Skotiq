@@ -12,12 +12,15 @@ Desktop (HeadlessApiServer :8080)
 Mobile / scripts / dashboard
 ```
 
-Package exports (see `lib/skotiq_remote_protocol.dart`):
+Import the side you are on, plus `wire.dart` for what both sides share:
 
-- `EnhancedSkotiqDiscovery`, `DiscoveredServer`, `QrConnectionData`
-- `RemotePairingClient`
-- `computeServerFingerprint`, `LinkVersion`
-- `TokenManager`, `PairingDatabase` (desktop GUI pairing UI)
+- `lib/client.dart`: `EnhancedSkotiqDiscovery`, `DiscoveredServer`,
+  `QrConnectionData`, `RemotePairingClient`
+- `lib/wire.dart`: the route table, `computeServerFingerprint`, `LinkVersion`,
+  ports, the LAN alert datagram
+- `lib/host.dart`: push delivery, the LAN alert broadcaster, mDNS
+  registration, and `lib/host_stores.dart` (`TokenManager`, `PairingDatabase`,
+  `PushConfig`)
 
 ## Desktop: enable remote access
 

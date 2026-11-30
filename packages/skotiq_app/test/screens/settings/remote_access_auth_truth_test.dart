@@ -18,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/paired_devices.dart';
 import 'package:skotiq_app/screens/settings/widgets/remote_access_settings.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_core/settings.dart';
 
 import '../../harness/harness.dart';

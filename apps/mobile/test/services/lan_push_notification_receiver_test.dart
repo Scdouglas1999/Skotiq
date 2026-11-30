@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/services/lan_push_notification_receiver.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 void main() {
   final fingerprint = 'abcd' * 16; // 64 hex chars

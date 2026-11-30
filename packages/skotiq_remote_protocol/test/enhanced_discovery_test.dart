@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 HostAdvert _advert({required String scheme}) => HostAdvert(

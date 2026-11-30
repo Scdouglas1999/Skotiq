@@ -7,8 +7,9 @@ import 'settings_provider.dart' show appSettingsProvider;
 // tailnet interface address (100.64.0.0/10 or fd7a:115c::/32), shared with the
 // QR/pairing validator and the NetworkBackend timeout tuning so the three
 // never drift.
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show HostAdvert, LocalAddresses, kDefaultHeadlessPort;
+import 'package:skotiq_remote_protocol/client.dart' show LocalAddresses;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show HostAdvert, kDefaultHeadlessPort;
 
 /// Holds runtime state for the embedded web server.
 ///

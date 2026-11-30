@@ -1,5 +1,5 @@
 import 'package:skotiq_core/providers.dart' show WebServerState;
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
+import 'package:skotiq_remote_protocol/client.dart'
     show EnhancedSkotiqDiscovery;
 
 /// The QR a phone scans to pair with this computer's Remote access server at

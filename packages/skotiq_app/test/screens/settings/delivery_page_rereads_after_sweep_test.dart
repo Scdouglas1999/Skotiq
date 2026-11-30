@@ -22,8 +22,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show PairedDevice;
+import 'package:skotiq_remote_protocol/host_stores.dart' show PairedDevice;
 
 import '../../harness/harness.dart';
 

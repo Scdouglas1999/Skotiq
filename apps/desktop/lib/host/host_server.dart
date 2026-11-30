@@ -8,7 +8,9 @@ import 'package:skotiq_app/services/app_update.dart'
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 import '../headless/headless_discovery_bootstrap.dart';
 import '../headless/headless_relay_bootstrap.dart';
