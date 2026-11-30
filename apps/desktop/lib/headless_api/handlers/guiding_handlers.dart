@@ -182,25 +182,8 @@ class GuidingHandlers implements RouteSource {
   }
 
   Map<String, Object?> _statusJson(Phd2Status status) => {
-    "deviceId": status.deviceId,
-    "state": status.state,
-    "connected": status.connected,
-    "rmsRa": status.rmsRa,
-    "rmsDec": status.rmsDec,
-    "rmsTotal": status.rmsTotal,
-    "snr": status.snr,
-    "starMass": status.starMass,
-    "avgDistance": status.avgDistance,
-    // Guide camera arcsec/px; null when the guider has no scale.
-    "pixelScale": status.pixelScale,
-    // Per-star list from the built-in multi-star guider. Empty for PHD2 and
-    // external guiders, which report one lock star.
-    "trackedStars": [for (final s in status.trackedStars) s.toJson()],
-    // Why the guider is stopped or held (autofocus, meridian_flip,
-    // tracking_limit_hold, ...), so a planned stop never reads as lost
-    // guiding to a watcher. Null while guiding runs.
-    "stopReason": status.stopReason,
-    "stopReasonText": guidingStopReasonText(status.stopReason),
+    ...status.toJson(),
+    'stopReasonText': guidingStopReasonText(status.stopReason),
   };
 
   Future<Response> handlePhd2ClearCalibration(Request request) async {

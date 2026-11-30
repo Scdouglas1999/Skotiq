@@ -41,43 +41,6 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
     await _post(GuidingApi.phd2Disconnect);
   }
 
-  List<GuideStar> _networkTrackedStars(Map<String, dynamic> response) {
-    if (!response.containsKey('trackedStars')) return const [];
-    final raw = response['trackedStars'];
-    if (raw is! List) {
-      throw const FormatException(
-        'GET /api/guider/status returned a non-list `trackedStars` field',
-      );
-    }
-
-    final stars = <GuideStar>[];
-    for (final value in raw) {
-      if (value is! Map) {
-        throw const FormatException(
-          'GET /api/guider/status returned a non-object tracked star',
-        );
-      }
-      final star = Map<String, dynamic>.from(value);
-      final isLock = star.containsKey('is_lock')
-          ? star['is_lock']
-          : star['isLock'];
-      if (star['id'] is! num ||
-          star['x'] is! num ||
-          star['y'] is! num ||
-          star['flux'] is! num ||
-          star['snr'] is! num ||
-          isLock is! bool ||
-          (star['residual'] != null && star['residual'] is! num) ||
-          star['weight'] is! num) {
-        throw const FormatException(
-          'GET /api/guider/status returned a malformed tracked star',
-        );
-      }
-      stars.add(GuideStar.fromJson(star));
-    }
-    return stars;
-  }
-
   /// Decode a star-image JSON envelope. `base64Decode` already yields a
   /// `Uint8List`, so no extra copy is needed.
   Phd2StarImage _starImageFromJson(Map<String, dynamic> response) {
@@ -245,30 +208,8 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<Phd2Status> guiderGetStatus() async {
-    const endpoint = 'guider/status';
-    final response = await _get(GuidingApi.guiderGetStatus);
-    return Phd2Status(
-      deviceId: response['deviceId'] as String?,
-      state: requiredString(response, 'state', endpoint, allowEmpty: true),
-      connected: requiredBool(response, 'connected', endpoint),
-      rmsRa: requiredDouble(response, 'rmsRa', endpoint),
-      rmsDec: requiredDouble(response, 'rmsDec', endpoint),
-      rmsTotal: requiredDouble(response, 'rmsTotal', endpoint),
-      snr: requiredDouble(response, 'snr', endpoint),
-      starMass: requiredDouble(response, 'starMass', endpoint),
-      avgDistance: requiredDouble(response, 'avgDistance', endpoint),
-      pixelScale: _positiveScale(response['pixelScale']),
-      trackedStars: _networkTrackedStars(response),
-      stopReason: response['stopReason'] as String?,
-    );
-  }
-
-  double? _positiveScale(Object? value) {
-    if (value is! num) return null;
-    final scale = value.toDouble();
-    return scale.isFinite && scale > 0 ? scale : null;
-  }
+  Future<Phd2Status> guiderGetStatus() async =>
+      Phd2Status.fromJson(await _get(GuidingApi.guiderGetStatus));
 
   @override
   Future<Phd2CalibrationData> guiderGetCalibration() async {
