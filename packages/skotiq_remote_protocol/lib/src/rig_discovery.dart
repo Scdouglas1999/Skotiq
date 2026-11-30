@@ -244,18 +244,13 @@ class RigDiscovery {
         }
         final address = await pickReachableAddress(addresses);
         if (address != null) {
-          final advert = HostTxt.parse(txt);
           onFound(
-            DiscoveredServer(
+            DiscoveredServer.fromAdvert(
+              HostTxt.parse(txt).advert,
               host: address.address,
               webPort: srv.port,
-              name: advert.name ?? instance.split('.').first,
-              version: advert.version,
-              scheme: advert.scheme ?? 'http',
-              fingerprint: advert.fingerprint,
-              pairingSupported: advert.pairingSupported,
-              hostName: advert.hostName ?? computer,
-              hostMode: advert.hostMode,
+              name: instance.split('.').first,
+              hostName: computer,
             ),
           );
         }

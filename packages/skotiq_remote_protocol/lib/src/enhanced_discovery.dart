@@ -600,25 +600,7 @@ class EnhancedSkotiqDiscovery {
   static DiscoveredServer mergeServerInfo(
     DiscoveredServer seed,
     Map<String, dynamic> info,
-  ) {
-    final advert = HostAdvertRead.fromJson(info);
-    return seed.copyWith(
-      name: advert.name ?? seed.name,
-      version: advert.version ?? seed.version,
-      mode: advert.mode ?? seed.mode,
-      authRequired: advert.authRequired ?? seed.authRequired,
-      authenticationMode: advert.authenticationMode ?? seed.authenticationMode,
-      pairingSupported: advert.pairingSupported ?? seed.pairingSupported,
-      fingerprint: advert.fingerprint ?? seed.fingerprint,
-      lanPairing: advert.lanPairing ?? seed.lanPairing,
-      scheme: advert.scheme ?? seed.scheme,
-      tailscaleHost: advert.tailscaleHost ?? seed.tailscaleHost,
-      relayApplianceId: advert.relayApplianceId ?? seed.relayApplianceId,
-      hostName: advert.hostName ?? seed.hostName,
-      platform: advert.platform ?? seed.platform,
-      hostMode: advert.hostMode ?? seed.hostMode,
-    );
-  }
+  ) => seed.withAdvert(HostAdvertRead.fromJson(info));
 
   /// Ask [server] who it is (`GET /api/info`) and merge the answer. The
   /// result says why this device cannot link to it, if it cannot
@@ -915,21 +897,16 @@ class EnhancedSkotiqDiscovery {
     String? serviceName,
     Map<String, Object?>? txt,
   }) {
-    final advert = HostTxt.parse({
+    final txtRead = HostTxt.parse({
       for (final record in (txt ?? const <String, Object?>{}).entries)
         if (_decodeTxtValue(record.value) case final value?) record.key: value,
     });
-    return DiscoveredServer(
+    return DiscoveredServer.fromAdvert(
+      txtRead.advert,
       host: host,
       webPort: port,
-      signalingPort: advert.signalingPort ?? kDefaultSignalingPort,
-      name: advert.name ?? serviceName ?? 'Skotiq',
-      version: advert.version,
-      scheme: advert.scheme ?? 'http',
-      fingerprint: advert.fingerprint,
-      pairingSupported: advert.pairingSupported,
-      hostName: advert.hostName,
-      hostMode: advert.hostMode,
+      signalingPort: txtRead.signalingPort ?? kDefaultSignalingPort,
+      name: serviceName ?? 'Skotiq',
     );
   }
 

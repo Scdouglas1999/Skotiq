@@ -124,6 +124,24 @@ class HostAdvertRead {
     );
   }
 
+  /// The keys a UDP beacon carries ([HostAdvert] through the beacon
+  /// payload). The keys only `/api/info` carries are not taken from an
+  /// unauthenticated broadcast.
+  factory HostAdvertRead.fromBeacon(Map<String, Object?> json) {
+    final read = HostAdvertRead.fromJson(json);
+    return HostAdvertRead._(
+      name: read.name,
+      hostName: read.hostName,
+      hostMode: read.hostMode,
+      version: read.version,
+      scheme: read.scheme,
+      fingerprint: read.fingerprint,
+      authRequired: read.authRequired,
+      authenticationMode: read.authenticationMode,
+      pairingSupported: read.pairingSupported,
+    );
+  }
+
   final String? name;
 
   /// The computer's name, trimmed; null when blank.
@@ -203,6 +221,17 @@ class HostTxt {
       signalingPort: signaling == null ? null : int.tryParse(signaling),
     );
   }
+
+  /// The identity keys of the record.
+  HostAdvertRead get advert => HostAdvertRead._(
+    name: name,
+    hostName: hostName,
+    hostMode: hostMode,
+    version: version,
+    scheme: scheme,
+    fingerprint: fingerprint,
+    pairingSupported: pairingSupported,
+  );
 
   final String? version;
   final String? name;
