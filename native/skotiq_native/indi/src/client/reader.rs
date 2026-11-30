@@ -419,6 +419,11 @@ impl IndiClient {
                                 );
                             }
                         }
+                    } else if name_bytes == b"delProperty" {
+                        if let Some(device) = get_attribute(e, "device") {
+                            let property = get_attribute(e, "name").filter(|name| !name.is_empty());
+                            store.write().await.delete(&device, property.as_deref());
+                        }
                     }
                     // Detect protocol version from server response
                     else if name_bytes == b"getProperties" {

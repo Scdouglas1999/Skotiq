@@ -783,6 +783,12 @@ async fn drive_parser_blobs(xml: &str) -> BlobMap {
 async fn drive_parser_full(
     xml: &str,
 ) -> (PropertyValueMap, PropertyUpdateMap, BlobMap, Vec<IndiEvent>) {
+    let (store, events) = drive_parser_store(xml).await;
+    (store.values, store.updated_ms, store.blobs, events)
+}
+
+/// The store the reader leaves after reading `xml`, and the events it sent.
+async fn drive_parser_store(xml: &str) -> (PropertyStore, Vec<IndiEvent>) {
     let store = SharedStore::default();
     let connected = Arc::new(AtomicBool::new(true));
     let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(1024);
@@ -809,13 +815,45 @@ async fn drive_parser_full(
     while let Ok(ev) = event_rx.try_recv() {
         events.push(ev);
     }
-    let store = store.read().await;
-    (
-        store.values.clone(),
-        store.updated_ms.clone(),
-        store.blobs.clone(),
-        events,
-    )
+    let store = std::mem::take(&mut *store.write().await);
+    (store, events)
+}
+
+/// INDI `delProperty` removes the named property, or every property of the
+/// device when it names none (libindi sends it when a driver deletes a
+/// property or a device goes away).
+#[tokio::test]
+async fn a_deleted_property_is_no_longer_readable() {
+    let xml = r#"
+        <defSwitchVector device="Wheel" name="CHANNELS" state="Busy" perm="rw" rule="AnyOfMany">
+            <defSwitch name="ONE">On</defSwitch>
+        </defSwitchVector>
+        <defNumberVector device="Wheel" name="SLOT" state="Ok" perm="rw">
+            <defNumber name="VALUE" min="1" max="8">3</defNumber>
+        </defNumberVector>
+        <defNumberVector device="Gone" name="TEMP" state="Ok" perm="ro">
+            <defNumber name="VALUE" min="-50" max="50">4</defNumber>
+        </defNumberVector>
+        <delProperty device="Wheel" name="CHANNELS"/>
+        <delProperty device="Gone"></delProperty>
+    "#;
+    let (store, _events) = drive_parser_store(xml).await;
+
+    assert!(store.property("Wheel", "CHANNELS").is_none());
+    assert!(store.value("Wheel", "CHANNELS", "ONE").is_none());
+    assert!(store.updated_ms("Wheel", "CHANNELS").is_none());
+    assert_eq!(
+        store.value("Wheel", "SLOT", "VALUE").map(String::as_str),
+        Some("3"),
+        "the device's other properties stay"
+    );
+    assert!(store.limits("Wheel", "SLOT", "VALUE").is_some());
+
+    assert!(!store.has_any_property("Gone"));
+    assert!(store.value("Gone", "TEMP", "VALUE").is_none());
+    assert!(store.limits("Gone", "TEMP", "VALUE").is_none());
+    assert!(!store.devices.contains_key("Gone"));
+    assert!(store.devices.contains_key("Wheel"));
 }
 
 async fn drive_parser(xml: &str) -> (PropertyValueMap, Vec<IndiEvent>) {

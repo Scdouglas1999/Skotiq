@@ -138,6 +138,22 @@ impl PropertyStore {
         self.blobs.remove(&key3(device, property, element))
     }
 
+    /// A `delProperty`: the property and everything known about it go, or
+    /// with no property named, the whole device.
+    pub(super) fn delete(&mut self, device: &str, property: Option<&str>) {
+        let gone = |(owner, name): (&String, &String)| {
+            owner == device && property.is_none_or(|property| name == property)
+        };
+        self.properties.retain(|(d, p), _| !gone((d, p)));
+        self.updated_ms.retain(|(d, p), _| !gone((d, p)));
+        self.values.retain(|(d, p, _), _| !gone((d, p)));
+        self.limits.retain(|(d, p, _), _| !gone((d, p)));
+        self.blobs.retain(|(d, p, _), _| !gone((d, p)));
+        if property.is_none() {
+            self.devices.remove(device);
+        }
+    }
+
     pub(super) fn clear(&mut self) {
         *self = Self::default();
     }
