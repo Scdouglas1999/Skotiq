@@ -473,8 +473,8 @@ extension _SequencerLifecycle on SequencerHandlers {
       HandlerFailure(
         code: ApiErrorCodes.runHeldByAction,
         message:
-            'Cannot $verb: a manual action holds the run paused; it resumes '
-            'the run when it finishes.',
+            'Cannot $verb: a manual action holds the run paused until it '
+            'finishes.',
         statusCode: 409,
         cause: cause,
         details: {kWasRunningField: true},

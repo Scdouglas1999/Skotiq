@@ -380,8 +380,7 @@ class SequenceActionService {
       _ref.read(runHeldByActionProvider);
 
   static const _heldByAction = CommandActionResult.failure(
-    'A manual action holds the run paused; it resumes the run when it '
-    'finishes.',
+    'A manual action holds the run paused until it finishes.',
   );
 
   Future<CommandActionResult> _afterStart(
