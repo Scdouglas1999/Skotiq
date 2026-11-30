@@ -168,6 +168,19 @@ class FirstLightState {
       phase != FirstLightPhase.success &&
       phase != FirstLightPhase.failed;
 
+  /// The failure is one the connection troubleshooter can help with: no
+  /// camera was connected, or the capture lost its link to the camera.
+  bool get failedOnConnection => switch (failedStage) {
+    FirstLightStage.connect => true,
+    FirstLightStage.capture => switch (failureKind) {
+      SkotiqErrorKind.connection ||
+      SkotiqErrorKind.notFound ||
+      SkotiqErrorKind.timeout => true,
+      _ => false,
+    },
+    _ => false,
+  };
+
   /// `true` when the flow reached a terminal phase.
   bool get isTerminal =>
       phase == FirstLightPhase.success || phase == FirstLightPhase.failed;

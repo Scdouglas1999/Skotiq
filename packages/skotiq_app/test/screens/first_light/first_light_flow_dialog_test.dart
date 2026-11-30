@@ -8,6 +8,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_app/screens/first_light/first_light_flow_dialog.dart';
 import 'package:skotiq_app/screens/first_light/first_light_launcher.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/errors.dart' show SkotiqErrorKind;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -447,6 +448,7 @@ void main() {
           errorMessage:
               'No camera connected. Connect a camera on the Equipment screen, '
               'then start first light again.',
+          failedStage: FirstLightStage.connect,
         ),
       );
 
@@ -481,6 +483,7 @@ void main() {
           cameraDriverType: DriverType.native,
           exposureSeconds: 7,
           errorMessage: 'No camera connected. Connect a camera first.',
+          failedStage: FirstLightStage.connect,
         ),
         overrides: [
           inMemoryDatabaseOverride(),
@@ -492,6 +495,7 @@ void main() {
                 cameraDriverType: DriverType.native,
                 exposureSeconds: 7,
                 errorMessage: 'No camera connected. Connect a camera first.',
+                failedStage: FirstLightStage.connect,
               ),
             );
             return controller;
@@ -517,6 +521,7 @@ void main() {
         state: const FirstLightState(
           phase: FirstLightPhase.failed,
           errorMessage: 'Plate solve failed: no solution found',
+          failedStage: FirstLightStage.solve,
         ),
       );
 
@@ -525,6 +530,45 @@ void main() {
         findsNothing,
       );
       expect(find.widgetWithText(SkotiqButton, 'Try again'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a solver that timed out is not offered the camera '
+        'troubleshooter', (tester) async {
+      await _pumpDialog(
+        tester,
+        state: const FirstLightState(
+          phase: FirstLightPhase.failed,
+          errorMessage: 'Plate solve failed: ASTAP timed out after 120 seconds',
+          failedStage: FirstLightStage.solve,
+          failureKind: SkotiqErrorKind.timeout,
+        ),
+      );
+
+      expect(
+        find.widgetWithText(SkotiqButton, 'Troubleshoot connection'),
+        findsNothing,
+      );
+      expect(
+          find.textContaining('looks like a connection problem'), findsNothing);
+    });
+
+    testWidgets('a capture that lost the camera offers the troubleshooter',
+        (tester) async {
+      await _pumpDialog(
+        tester,
+        state: const FirstLightState(
+          phase: FirstLightPhase.failed,
+          errorMessage: 'Capture failed: sensor link dropped',
+          failedStage: FirstLightStage.capture,
+          failureKind: SkotiqErrorKind.connection,
+        ),
+      );
+
+      expect(
+        find.widgetWithText(SkotiqButton, 'Troubleshoot connection'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Try again resets the controller back to the intro panel',
