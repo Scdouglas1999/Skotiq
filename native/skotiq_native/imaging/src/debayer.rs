@@ -1,7 +1,9 @@
-//! Image debayering algorithms for color cameras
+//! Demosaicing of a color sensor's mosaic, for 16-bit camera samples and for
+//! the zero-based 32-bit float samples of a calibrated frame.
 
 use rayon::prelude::*;
 use skotiq_frame::{BayerColor, BayerPattern, ColorFilterArray, XTransPattern};
+use std::ops::{Add, Sub};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DebayerAlgorithm {
@@ -14,45 +16,157 @@ pub enum DebayerAlgorithm {
     SuperPixel,
 }
 
-#[derive(Debug, Clone)]
-pub struct RgbImage {
-    pub width: u32,
-    pub height: u32,
-    pub red: Vec<u16>,
-    pub green: Vec<u16>,
-    pub blue: Vec<u16>,
+/// A sample a mosaic holds, with the type its sums are taken in: 16-bit
+/// samples are whole ADU summed as integers (a quotient truncates toward zero,
+/// a stored value is clamped to 0..=65535); float samples are summed in `f64`
+/// and keep the fraction and the sign (calibrated sky below the dark is
+/// negative).
+pub trait CfaSample: Copy + Default + Send + Sync + 'static {
+    type Sum: Copy
+        + Default
+        + PartialOrd
+        + Add<Output = Self::Sum>
+        + Sub<Output = Self::Sum>
+        + Send
+        + Sync;
+    fn widen(self) -> Self::Sum;
+    fn narrow(sum: Self::Sum) -> Self;
+    fn count(n: u32) -> Self::Sum;
+    fn quotient(numerator: Self::Sum, denominator: Self::Sum) -> Self::Sum;
+    /// The mean of `count` samples summing to `sum`, rounded as the type keeps it.
+    fn rounded_mean(sum: Self::Sum, count: Self::Sum) -> Self::Sum;
+    fn magnitude(value: Self::Sum) -> Self::Sum;
 }
 
-impl RgbImage {
-    /// Convert to interleaved RGB16 (for stretching before display)
-    pub fn to_rgb16(&self) -> Vec<u16> {
+impl CfaSample for u16 {
+    type Sum = i64;
+    fn widen(self) -> i64 {
+        i64::from(self)
+    }
+    fn narrow(sum: i64) -> Self {
+        sum.clamp(0, 65535) as u16
+    }
+    fn count(n: u32) -> i64 {
+        i64::from(n)
+    }
+    fn quotient(numerator: i64, denominator: i64) -> i64 {
+        numerator / denominator
+    }
+    fn rounded_mean(sum: i64, count: i64) -> i64 {
+        (sum + count / 2) / count
+    }
+    fn magnitude(value: i64) -> i64 {
+        value.abs()
+    }
+}
+
+impl CfaSample for f32 {
+    type Sum = f64;
+    fn widen(self) -> f64 {
+        f64::from(self)
+    }
+    fn narrow(sum: f64) -> Self {
+        sum as f32
+    }
+    fn count(n: u32) -> f64 {
+        f64::from(n)
+    }
+    fn quotient(numerator: f64, denominator: f64) -> f64 {
+        numerator / denominator
+    }
+    fn rounded_mean(sum: f64, count: f64) -> f64 {
+        sum / count
+    }
+    fn magnitude(value: f64) -> f64 {
+        value.abs()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RgbImage<S = u16> {
+    pub width: u32,
+    pub height: u32,
+    pub red: Vec<S>,
+    pub green: Vec<S>,
+    pub blue: Vec<S>,
+}
+
+impl<S: CfaSample> RgbImage<S> {
+    fn zeroed(width: u32, height: u32) -> Self {
+        let len = width as usize * height as usize;
+        Self {
+            width,
+            height,
+            red: vec![S::default(); len],
+            green: vec![S::default(); len],
+            blue: vec![S::default(); len],
+        }
+    }
+
+    /// The planes interleaved as R, G, B per pixel.
+    pub fn interleaved(&self) -> Vec<S> {
         let len = self.width as usize * self.height as usize;
         let mut output = Vec::with_capacity(len * 3);
-
         for i in 0..len {
             output.push(self.red[i]);
             output.push(self.green[i]);
             output.push(self.blue[i]);
         }
-
         output
+    }
+
+    /// Fill every pixel's three samples, row by row in parallel.
+    fn fill_rows(&mut self, pixel: impl Fn(usize, usize) -> (S, S, S) + Sync) {
+        let w = self.width as usize;
+        if w == 0 {
+            return;
+        }
+        self.red
+            .par_chunks_mut(w)
+            .zip(self.green.par_chunks_mut(w))
+            .zip(self.blue.par_chunks_mut(w))
+            .enumerate()
+            .for_each(|(y, ((red_row, green_row), blue_row))| {
+                for x in 0..w {
+                    (red_row[x], green_row[x], blue_row[x]) = pixel(x, y);
+                }
+            });
     }
 }
 
-/// Debayer a raw u16 image directly to the [`RgbImage`] struct, preserving the
-/// demosaiced output geometry.
-///
-/// This is the geometry-preserving primitive: callers that need to know the
-/// output dimensions (e.g. [`SuperPixel`](DebayerAlgorithm::SuperPixel) halves
-/// resolution) must build their result from [`RgbImage::width`] /
-/// [`RgbImage::height`] rather than assuming the input CFA size.
-fn debayer_u16(
-    raw_data: &[u16],
+impl RgbImage<u16> {
+    /// Convert to interleaved RGB16 (for stretching before display)
+    pub fn to_rgb16(&self) -> Vec<u16> {
+        self.interleaved()
+    }
+}
+
+/// Demosaic a mosaic to RGB. X-Trans has one method (same-color
+/// neighbor averaging); `algorithm` chooses among the Bayer methods.
+/// [`DebayerAlgorithm::SuperPixel`] halves the resolution: the result's
+/// [`RgbImage::width`] / [`RgbImage::height`] give its geometry.
+pub fn demosaic<S: CfaSample>(
+    cfa: &ColorFilterArray,
+    pixels: &[S],
+    width: u32,
+    height: u32,
+    algorithm: DebayerAlgorithm,
+) -> RgbImage<S> {
+    match cfa {
+        ColorFilterArray::Bayer(pattern) => {
+            debayer_bayer(pixels, width, height, *pattern, algorithm)
+        }
+        ColorFilterArray::XTrans(pattern) => demosaic_xtrans(pixels, width, height, pattern),
+    }
+}
+
+fn debayer_bayer<S: CfaSample>(
+    raw_data: &[S],
     width: u32,
     height: u32,
     pattern: BayerPattern,
     algorithm: DebayerAlgorithm,
-) -> RgbImage {
+) -> RgbImage<S> {
     match algorithm {
         DebayerAlgorithm::Bilinear => debayer_bilinear(raw_data, width, height, pattern),
         DebayerAlgorithm::VNG => debayer_vng(raw_data, width, height, pattern),
@@ -60,60 +174,45 @@ fn debayer_u16(
     }
 }
 
-fn debayer_bilinear(pixels: &[u16], width: u32, height: u32, pattern: BayerPattern) -> RgbImage {
-    let w = width as usize;
-    let h = height as usize;
-    let len = w * h;
-
-    let mut red = vec![0u16; len];
-    let mut green = vec![0u16; len];
-    let mut blue = vec![0u16; len];
-
-    red.par_chunks_mut(w)
-        .zip(green.par_chunks_mut(w))
-        .zip(blue.par_chunks_mut(w))
-        .enumerate()
-        .for_each(|(y, ((red_row, green_row), blue_row))| {
-            for x in 0..w {
-                let idx = y * w + x;
-                let color = pattern.color_at(x, y);
-
-                match color {
-                    BayerColor::Red => red_row[x] = pixels[idx],
-                    BayerColor::Green => green_row[x] = pixels[idx],
-                    BayerColor::Blue => blue_row[x] = pixels[idx],
-                }
-
-                match color {
-                    BayerColor::Red => {
-                        green_row[x] = interpolate_cross(pixels, w, h, x, y);
-                        blue_row[x] = interpolate_diagonal(pixels, w, h, x, y);
-                    }
-                    BayerColor::Blue => {
-                        green_row[x] = interpolate_cross(pixels, w, h, x, y);
-                        red_row[x] = interpolate_diagonal(pixels, w, h, x, y);
-                    }
-                    BayerColor::Green => {
-                        let horizontal_color = axis_neighbor_color(pattern, x, y, true);
-                        if horizontal_color == BayerColor::Red {
-                            red_row[x] = interpolate_horizontal(pixels, w, h, x, y);
-                            blue_row[x] = interpolate_vertical(pixels, w, h, x, y);
-                        } else {
-                            red_row[x] = interpolate_vertical(pixels, w, h, x, y);
-                            blue_row[x] = interpolate_horizontal(pixels, w, h, x, y);
-                        }
-                    }
+fn debayer_bilinear<S: CfaSample>(
+    pixels: &[S],
+    width: u32,
+    height: u32,
+    pattern: BayerPattern,
+) -> RgbImage<S> {
+    let (w, h) = (width as usize, height as usize);
+    let mut rgb = RgbImage::zeroed(width, height);
+    rgb.fill_rows(|x, y| {
+        let own = pixels[y * w + x];
+        match pattern.color_at(x, y) {
+            BayerColor::Red => (
+                own,
+                interpolate_cross(pixels, w, h, x, y),
+                interpolate_diagonal(pixels, w, h, x, y),
+            ),
+            BayerColor::Blue => (
+                interpolate_diagonal(pixels, w, h, x, y),
+                interpolate_cross(pixels, w, h, x, y),
+                own,
+            ),
+            BayerColor::Green => {
+                if axis_neighbor_color(pattern, x, y, true) == BayerColor::Red {
+                    (
+                        interpolate_horizontal(pixels, w, h, x, y),
+                        own,
+                        interpolate_vertical(pixels, w, h, x, y),
+                    )
+                } else {
+                    (
+                        interpolate_vertical(pixels, w, h, x, y),
+                        own,
+                        interpolate_horizontal(pixels, w, h, x, y),
+                    )
                 }
             }
-        });
-
-    RgbImage {
-        width,
-        height,
-        red,
-        green,
-        blue,
-    }
+        }
+    });
+    rgb
 }
 
 fn axis_neighbor_color(pattern: BayerPattern, x: usize, y: usize, horizontal: bool) -> BayerColor {
@@ -129,237 +228,148 @@ fn axis_neighbor_color(pattern: BayerPattern, x: usize, y: usize, horizontal: bo
     }
 }
 
+/// The mean of the neighbors at `offsets` that lie inside the frame; 0 when
+/// none does.
+fn neighbor_mean<S: CfaSample>(
+    pixels: &[S],
+    w: usize,
+    h: usize,
+    x: usize,
+    y: usize,
+    offsets: &[(isize, isize)],
+) -> S {
+    let (mut sum, mut count) = (S::Sum::default(), 0);
+    for &(dx, dy) in offsets {
+        let (nx, ny) = (x as isize + dx, y as isize + dy);
+        if nx >= 0 && ny >= 0 && (nx as usize) < w && (ny as usize) < h {
+            sum = sum + pixels[ny as usize * w + nx as usize].widen();
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return S::default();
+    }
+    S::narrow(S::quotient(sum, S::count(count)))
+}
+
 /// Interpolate from 4 adjacent pixels (cross pattern)
-fn interpolate_cross(pixels: &[u16], w: usize, h: usize, x: usize, y: usize) -> u16 {
-    let mut sum = 0u32;
-    let mut count = 0u32;
-
-    if x > 0 {
-        sum += pixels[y * w + x - 1] as u32;
-        count += 1;
-    }
-    if x < w - 1 {
-        sum += pixels[y * w + x + 1] as u32;
-        count += 1;
-    }
-    if y > 0 {
-        sum += pixels[(y - 1) * w + x] as u32;
-        count += 1;
-    }
-    if y < h - 1 {
-        sum += pixels[(y + 1) * w + x] as u32;
-        count += 1;
-    }
-
-    sum.checked_div(count).map_or(0, |q| q as u16)
+fn interpolate_cross<S: CfaSample>(pixels: &[S], w: usize, h: usize, x: usize, y: usize) -> S {
+    neighbor_mean(pixels, w, h, x, y, &[(-1, 0), (1, 0), (0, -1), (0, 1)])
 }
 
 /// Interpolate from 4 diagonal pixels
-fn interpolate_diagonal(pixels: &[u16], w: usize, h: usize, x: usize, y: usize) -> u16 {
-    let mut sum = 0u32;
-    let mut count = 0u32;
-
-    if x > 0 && y > 0 {
-        sum += pixels[(y - 1) * w + x - 1] as u32;
-        count += 1;
-    }
-    if x < w - 1 && y > 0 {
-        sum += pixels[(y - 1) * w + x + 1] as u32;
-        count += 1;
-    }
-    if x > 0 && y < h - 1 {
-        sum += pixels[(y + 1) * w + x - 1] as u32;
-        count += 1;
-    }
-    if x < w - 1 && y < h - 1 {
-        sum += pixels[(y + 1) * w + x + 1] as u32;
-        count += 1;
-    }
-
-    sum.checked_div(count).map_or(0, |q| q as u16)
+fn interpolate_diagonal<S: CfaSample>(pixels: &[S], w: usize, h: usize, x: usize, y: usize) -> S {
+    neighbor_mean(pixels, w, h, x, y, &[(-1, -1), (1, -1), (-1, 1), (1, 1)])
 }
 
-fn interpolate_horizontal(pixels: &[u16], w: usize, _h: usize, x: usize, y: usize) -> u16 {
-    let mut sum = 0u32;
-    let mut count = 0u32;
-
-    if x > 0 {
-        sum += pixels[y * w + x - 1] as u32;
-        count += 1;
-    }
-    if x < w - 1 {
-        sum += pixels[y * w + x + 1] as u32;
-        count += 1;
-    }
-
-    sum.checked_div(count).map_or(0, |q| q as u16)
+fn interpolate_horizontal<S: CfaSample>(pixels: &[S], w: usize, h: usize, x: usize, y: usize) -> S {
+    neighbor_mean(pixels, w, h, x, y, &[(-1, 0), (1, 0)])
 }
 
-fn interpolate_vertical(pixels: &[u16], w: usize, h: usize, x: usize, y: usize) -> u16 {
-    let mut sum = 0u32;
-    let mut count = 0u32;
-
-    if y > 0 {
-        sum += pixels[(y - 1) * w + x] as u32;
-        count += 1;
-    }
-    if y < h - 1 {
-        sum += pixels[(y + 1) * w + x] as u32;
-        count += 1;
-    }
-
-    sum.checked_div(count).map_or(0, |q| q as u16)
+fn interpolate_vertical<S: CfaSample>(pixels: &[S], w: usize, h: usize, x: usize, y: usize) -> S {
+    neighbor_mean(pixels, w, h, x, y, &[(0, -1), (0, 1)])
 }
 
 /// VNG (Variable Number of Gradients) debayering
 /// Higher quality but slower than bilinear
-fn debayer_vng(pixels: &[u16], width: u32, height: u32, pattern: BayerPattern) -> RgbImage {
-    let w = width as usize;
-    let h = height as usize;
-    let len = w * h;
-
-    let mut red = vec![0u16; len];
-    let mut green = vec![0u16; len];
-    let mut blue = vec![0u16; len];
-
-    // VNG uses gradients in 8 directions to select best interpolation
-    // Parallel processing for the main image area
-    red.par_chunks_mut(w)
-        .zip(green.par_chunks_mut(w))
-        .zip(blue.par_chunks_mut(w))
-        .enumerate()
-        .for_each(|(y, ((red_row, green_row), blue_row))| {
-            if y >= 2 && y < h - 2 {
-                for x in 2..w - 2 {
-                    let color = pattern.color_at(x, y);
-
-                    let gradients = calculate_gradients(pixels, w, x, y);
-                    // Why: `calculate_gradients` always returns an 8-element
-                    // array of i32 gradients (per direction); .min() is therefore guaranteed
-                    // Some. Zero is the inert placeholder if a future refactor returned
-                    // empty — a zero threshold means "no smooth direction qualifies", which
-                    // is the safe debayer-fallback path.
-                    let min_g = gradients.iter().copied().min().unwrap_or(0);
-                    // Threshold = 1.5 * min_gradient (Chang/Cok VNG criterion):
-                    // directions whose gradient is at or below this are
-                    // considered "smooth" and selected for interpolation,
-                    // preserving edges. The earlier formula
-                    // `min + 1.5 * (max - min)` evaluated to `min + 1.5*range`,
-                    // which was always greater than max — every direction
-                    // passed and VNG degenerated to averaging all 8 directions.
-                    let threshold = (min_g * 3) / 2;
-
-                    // Average values from directions with small gradients
-                    let (r, g, b) =
-                        vng_interpolate(pixels, w, h, x, y, &gradients, threshold, color, pattern);
-
-                    red_row[x] = r;
-                    green_row[x] = g;
-                    blue_row[x] = b;
-                }
-            }
-
-            // Handle borders with simple bilinear (also parallelized now!)
-            // We iterate all pixels in the row, but only process if it's a border pixel
-            if y < 2 || y >= h - 2 {
-                // Entire row is border
-                for x in 0..w {
-                    process_border_pixel(pixels, red_row, green_row, blue_row, w, h, x, y, pattern);
-                }
-            } else {
-                // Just left and right edges
-                for x in 0..2 {
-                    process_border_pixel(pixels, red_row, green_row, blue_row, w, h, x, y, pattern);
-                }
-                for x in w - 2..w {
-                    process_border_pixel(pixels, red_row, green_row, blue_row, w, h, x, y, pattern);
-                }
-            }
-        });
-
-    RgbImage {
-        width,
-        height,
-        red,
-        green,
-        blue,
-    }
+fn debayer_vng<S: CfaSample>(
+    pixels: &[S],
+    width: u32,
+    height: u32,
+    pattern: BayerPattern,
+) -> RgbImage<S> {
+    let (w, h) = (width as usize, height as usize);
+    let mut rgb = RgbImage::zeroed(width, height);
+    rgb.fill_rows(|x, y| {
+        if y < 2 || y + 2 >= h || x < 2 || x + 2 >= w {
+            return border_pixel(pixels, w, h, x, y, pattern);
+        }
+        let gradients = calculate_gradients(pixels, w, x, y);
+        let min_g = gradients
+            .iter()
+            .copied()
+            .fold(gradients[0], |m, g| if g < m { g } else { m });
+        // Chang/Cok VNG criterion: directions whose gradient is at or below
+        // 1.5 x the smallest are smooth and interpolated along.
+        let threshold = S::quotient(min_g + min_g + min_g, S::count(2));
+        vng_interpolate(
+            pixels,
+            w,
+            h,
+            x,
+            y,
+            &gradients,
+            threshold,
+            pattern.color_at(x, y),
+            pattern,
+        )
+    });
+    rgb
 }
 
-#[allow(clippy::too_many_arguments)]
-fn process_border_pixel(
-    pixels: &[u16],
-    red_row: &mut [u16],
-    green_row: &mut [u16],
-    blue_row: &mut [u16],
+fn border_pixel<S: CfaSample>(
+    pixels: &[S],
     w: usize,
     h: usize,
     x: usize,
     y: usize,
     pattern: BayerPattern,
-) {
-    let idx = y * w + x; // Only used for reading from pixels
-    let color = pattern.color_at(x, y);
-
-    match color {
-        BayerColor::Red => {
-            red_row[x] = pixels[idx];
-            green_row[x] = interpolate_cross(pixels, w, h, x, y);
-            blue_row[x] = interpolate_diagonal(pixels, w, h, x, y);
-        }
+) -> (S, S, S) {
+    let own = pixels[y * w + x];
+    match pattern.color_at(x, y) {
+        BayerColor::Red => (
+            own,
+            interpolate_cross(pixels, w, h, x, y),
+            interpolate_diagonal(pixels, w, h, x, y),
+        ),
         BayerColor::Green => {
-            green_row[x] = pixels[idx];
             // A green site has two phases: in a red row its horizontal
             // neighbours are red and its vertical neighbours blue; in a blue
-            // row this is reversed. Choose the axis from the actual colour of a
-            // horizontal neighbour instead of assuming the red-row phase, which
-            // mis-coloured every green pixel sitting in a blue row.
+            // row this is reversed.
             let horiz_neighbor = if x + 1 < w {
                 pattern.color_at(x + 1, y)
             } else {
                 pattern.color_at(x - 1, y)
             };
             if horiz_neighbor == BayerColor::Red {
-                red_row[x] = interpolate_horizontal(pixels, w, h, x, y);
-                blue_row[x] = interpolate_vertical(pixels, w, h, x, y);
+                (
+                    interpolate_horizontal(pixels, w, h, x, y),
+                    own,
+                    interpolate_vertical(pixels, w, h, x, y),
+                )
             } else {
-                red_row[x] = interpolate_vertical(pixels, w, h, x, y);
-                blue_row[x] = interpolate_horizontal(pixels, w, h, x, y);
+                (
+                    interpolate_vertical(pixels, w, h, x, y),
+                    own,
+                    interpolate_horizontal(pixels, w, h, x, y),
+                )
             }
         }
-        BayerColor::Blue => {
-            blue_row[x] = pixels[idx];
-            green_row[x] = interpolate_cross(pixels, w, h, x, y);
-            red_row[x] = interpolate_diagonal(pixels, w, h, x, y);
-        }
+        BayerColor::Blue => (
+            interpolate_diagonal(pixels, w, h, x, y),
+            interpolate_cross(pixels, w, h, x, y),
+            own,
+        ),
     }
 }
 
-fn calculate_gradients(pixels: &[u16], w: usize, x: usize, y: usize) -> [i32; 8] {
-    let idx = |dx: i32, dy: i32| -> u16 {
-        pixels[(y as i32 + dy) as usize * w + (x as i32 + dx) as usize]
+/// Gradients in the order N, NE, E, SE, S, SW, W, NW.
+fn calculate_gradients<S: CfaSample>(pixels: &[S], w: usize, x: usize, y: usize) -> [S::Sum; 8] {
+    let p = |dx: isize, dy: isize| -> S::Sum {
+        pixels[(y as isize + dy) as usize * w + (x as isize + dx) as usize].widen()
     };
-
+    let g = |a: (isize, isize), b: (isize, isize), c: (isize, isize), d: (isize, isize)| {
+        S::magnitude(p(a.0, a.1) - p(b.0, b.1)) + S::magnitude(p(c.0, c.1) - p(d.0, d.1))
+    };
     [
-        // N
-        (idx(0, -2) as i32 - idx(0, 0) as i32).abs() + (idx(0, -1) as i32 - idx(0, 1) as i32).abs(),
-        // NE
-        (idx(2, -2) as i32 - idx(0, 0) as i32).abs()
-            + (idx(1, -1) as i32 - idx(-1, 1) as i32).abs(),
-        // E
-        (idx(2, 0) as i32 - idx(0, 0) as i32).abs() + (idx(1, 0) as i32 - idx(-1, 0) as i32).abs(),
-        // SE
-        (idx(2, 2) as i32 - idx(0, 0) as i32).abs() + (idx(1, 1) as i32 - idx(-1, -1) as i32).abs(),
-        // S
-        (idx(0, 2) as i32 - idx(0, 0) as i32).abs() + (idx(0, 1) as i32 - idx(0, -1) as i32).abs(),
-        // SW
-        (idx(-2, 2) as i32 - idx(0, 0) as i32).abs()
-            + (idx(-1, 1) as i32 - idx(1, -1) as i32).abs(),
-        // W
-        (idx(-2, 0) as i32 - idx(0, 0) as i32).abs() + (idx(-1, 0) as i32 - idx(1, 0) as i32).abs(),
-        // NW
-        (idx(-2, -2) as i32 - idx(0, 0) as i32).abs()
-            + (idx(-1, -1) as i32 - idx(1, 1) as i32).abs(),
+        g((0, -2), (0, 0), (0, -1), (0, 1)),
+        g((2, -2), (0, 0), (1, -1), (-1, 1)),
+        g((2, 0), (0, 0), (1, 0), (-1, 0)),
+        g((2, 2), (0, 0), (1, 1), (-1, -1)),
+        g((0, 2), (0, 0), (0, 1), (0, -1)),
+        g((-2, 2), (0, 0), (-1, 1), (1, -1)),
+        g((-2, 0), (0, 0), (-1, 0), (1, 0)),
+        g((-2, -2), (0, 0), (-1, -1), (1, 1)),
     ]
 }
 
@@ -372,303 +382,187 @@ fn calculate_gradients(pixels: &[u16], w: usize, x: usize, y: usize) -> [i32; 8]
 /// colors from those low-gradient directions. This produces smoother
 /// interpolation along edges while preserving detail.
 #[allow(clippy::too_many_arguments)]
-fn vng_interpolate(
-    pixels: &[u16],
+fn vng_interpolate<S: CfaSample>(
+    pixels: &[S],
     w: usize,
-    _h: usize,
+    h: usize,
     x: usize,
     y: usize,
-    gradients: &[i32; 8],
-    threshold: i32,
+    gradients: &[S::Sum; 8],
+    threshold: S::Sum,
     color: BayerColor,
     pattern: BayerPattern,
-) -> (u16, u16, u16) {
-    let val = pixels[y * w + x] as i32;
-
-    let px = |dx: i32, dy: i32| -> i32 {
-        pixels[(y as i32 + dy) as usize * w + (x as i32 + dx) as usize] as i32
+) -> (S, S, S) {
+    let val = pixels[y * w + x].widen();
+    let px = |dx: isize, dy: isize| -> S::Sum {
+        pixels[(y as isize + dy) as usize * w + (x as isize + dx) as usize].widen()
     };
+    let half = |d: S::Sum| S::quotient(d, S::count(2));
+    let cross = || interpolate_cross(pixels, w, h, x, y).widen();
+    let diagonal = || interpolate_diagonal(pixels, w, h, x, y).widen();
+    let horizontal = || interpolate_horizontal(pixels, w, h, x, y).widen();
+    let vertical = || interpolate_vertical(pixels, w, h, x, y).widen();
 
-    // Direction offsets: N, NE, E, SE, S, SW, W, NW
-    // Each direction provides two sample points at distance 1 and 2 in that direction.
-    let dir_offsets: [(i32, i32); 8] = [
-        (0, -1),  // N
-        (1, -1),  // NE
-        (1, 0),   // E
-        (1, 1),   // SE
-        (0, 1),   // S
-        (-1, 1),  // SW
-        (-1, 0),  // W
-        (-1, -1), // NW
+    const DIRECTIONS: [(isize, isize); 8] = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
     ];
 
-    // For VNG, we estimate color differences (green - red, green - blue) at the
-    // center pixel using neighbors along each selected direction, then average
-    // only the estimates from low-gradient (smooth) directions.
-
-    let mut sum_r = 0i64;
-    let mut sum_g = 0i64;
-    let mut sum_b = 0i64;
-    let mut count = 0i64;
-
-    for (i, &(dx, dy)) in dir_offsets.iter().enumerate() {
+    // Each selected direction estimates the missing colors at the center from
+    // its samples at distance 1 and 2, adjusted by the center's own color.
+    let zero = S::Sum::default();
+    let (mut sum_r, mut sum_g, mut sum_b, mut count) = (zero, zero, zero, 0);
+    for (i, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
         if gradients[i] > threshold {
             continue;
         }
-
-        // Sample at distance 1 and 2 along this direction
         let p1 = px(dx, dy);
         let p2 = px(dx * 2, dy * 2);
-        let c1 = pattern.color_at((x as i32 + dx) as usize, (y as i32 + dy) as usize);
-        let c2 = pattern.color_at((x as i32 + dx * 2) as usize, (y as i32 + dy * 2) as usize);
-
-        // Estimate each channel at the center pixel using this direction.
-        // Strategy: the known channel is val. For missing channels, use the
-        // neighbor of that color and adjust by the green difference to preserve
-        // color ratios (adaptive color plane interpolation).
+        let c1 = pattern.color_at((x as isize + dx) as usize, (y as isize + dy) as usize);
+        let c2 = pattern.color_at(
+            (x as isize + dx * 2) as usize,
+            (y as isize + dy * 2) as usize,
+        );
+        let along = |want: BayerColor, fallback: &dyn Fn() -> S::Sum| {
+            if c1 == want {
+                p1 + half(val - p2)
+            } else if c2 == want {
+                p2 + half(val - p1)
+            } else {
+                fallback()
+            }
+        };
         let (est_r, est_g, est_b) = match color {
             BayerColor::Red => {
-                // We know red = val. Estimate green from nearest green neighbor
-                // along this direction, and blue from nearest blue neighbor.
-                let est_g = if c1 == BayerColor::Green {
-                    // Green neighbor at distance 1: estimate green at center
-                    // as green_neighbor - (red_at_neighbor_estimate - red_at_center)
-                    // Simplified: green = p1 + (val - p2) when p2 is same color as center
-                    if c2 == BayerColor::Red {
-                        p1 + (val - p2) / 2
-                    } else {
-                        p1
-                    }
-                } else if c2 == BayerColor::Green {
-                    p2 + (val - p1) / 2
+                let est_g = if c1 == BayerColor::Green && c2 != BayerColor::Red {
+                    p1
                 } else {
-                    // Both neighbors are non-green; use cross interpolation
-                    interpolate_cross(pixels, w, _h, x, y) as i32
+                    along(BayerColor::Green, &cross)
                 };
-                let est_b = if c1 == BayerColor::Blue {
-                    p1 + (val - p2) / 2
-                } else if c2 == BayerColor::Blue {
-                    p2 + (val - p1) / 2
-                } else {
-                    interpolate_diagonal(pixels, w, _h, x, y) as i32
-                };
-                (val, est_g, est_b)
+                (val, est_g, along(BayerColor::Blue, &diagonal))
             }
             BayerColor::Blue => {
-                let est_g = if c1 == BayerColor::Green {
-                    if c2 == BayerColor::Blue {
-                        p1 + (val - p2) / 2
-                    } else {
-                        p1
-                    }
-                } else if c2 == BayerColor::Green {
-                    p2 + (val - p1) / 2
+                let est_g = if c1 == BayerColor::Green && c2 != BayerColor::Blue {
+                    p1
                 } else {
-                    interpolate_cross(pixels, w, _h, x, y) as i32
+                    along(BayerColor::Green, &cross)
                 };
-                let est_r = if c1 == BayerColor::Red {
-                    p1 + (val - p2) / 2
-                } else if c2 == BayerColor::Red {
-                    p2 + (val - p1) / 2
-                } else {
-                    interpolate_diagonal(pixels, w, _h, x, y) as i32
-                };
-                (est_r, est_g, val)
+                (along(BayerColor::Red, &diagonal), est_g, val)
             }
             BayerColor::Green => {
-                // We know green = val. Estimate red and blue from neighbors.
-                let est_r = if c1 == BayerColor::Red {
-                    if c2 == BayerColor::Green {
-                        p1 + (val - p2) / 2
-                    } else {
-                        p1
-                    }
-                } else if c2 == BayerColor::Red {
-                    p2 + (val - p1) / 2
+                let est_r = if c1 == BayerColor::Red && c2 != BayerColor::Green {
+                    p1
                 } else {
-                    // No red neighbor in this direction; use directional interpolation
-                    interpolate_horizontal(pixels, w, _h, x, y) as i32
+                    along(BayerColor::Red, &horizontal)
                 };
-                let est_b = if c1 == BayerColor::Blue {
-                    if c2 == BayerColor::Green {
-                        p1 + (val - p2) / 2
-                    } else {
-                        p1
-                    }
-                } else if c2 == BayerColor::Blue {
-                    p2 + (val - p1) / 2
+                let est_b = if c1 == BayerColor::Blue && c2 != BayerColor::Green {
+                    p1
                 } else {
-                    interpolate_vertical(pixels, w, _h, x, y) as i32
+                    along(BayerColor::Blue, &vertical)
                 };
                 (est_r, val, est_b)
             }
         };
-
-        sum_r += est_r as i64;
-        sum_g += est_g as i64;
-        sum_b += est_b as i64;
+        sum_r = sum_r + est_r;
+        sum_g = sum_g + est_g;
+        sum_b = sum_b + est_b;
         count += 1;
     }
 
-    // If no directions passed the threshold (shouldn't happen since threshold
-    // is >= min gradient, but guard against it), use all directions.
+    // The threshold is at least the smallest gradient, so some direction
+    // always passes; all eight are used if none did.
     if count == 0 {
-        for &(dx, dy) in &dir_offsets {
+        for &(dx, dy) in &DIRECTIONS {
             let p1 = px(dx, dy);
-            sum_r += p1 as i64;
-            sum_g += p1 as i64;
-            sum_b += p1 as i64;
+            sum_r = sum_r + p1;
+            sum_g = sum_g + p1;
+            sum_b = sum_b + p1;
             count += 1;
         }
     }
 
+    let count = S::count(count);
     (
-        (sum_r / count).clamp(0, 65535) as u16,
-        (sum_g / count).clamp(0, 65535) as u16,
-        (sum_b / count).clamp(0, 65535) as u16,
+        S::narrow(S::quotient(sum_r, count)),
+        S::narrow(S::quotient(sum_g, count)),
+        S::narrow(S::quotient(sum_b, count)),
     )
 }
 
 /// Super-pixel debayering (2x2 binning)
 /// Produces half-resolution image but fastest method
-fn debayer_superpixel(pixels: &[u16], width: u32, height: u32, pattern: BayerPattern) -> RgbImage {
-    let w = width as usize;
-    let h = height as usize;
-    let out_w = w / 2;
-    let out_h = h / 2;
-    let len = out_w * out_h;
-
-    let mut red = vec![0u16; len];
-    let mut green = vec![0u16; len];
-    let mut blue = vec![0u16; len];
-
-    red.par_chunks_mut(out_w)
-        .zip(green.par_chunks_mut(out_w))
-        .zip(blue.par_chunks_mut(out_w))
-        .enumerate()
-        .for_each(|(y, ((red_row, green_row), blue_row))| {
-            for x in 0..out_w {
-                let src_x = x * 2;
-                let src_y = y * 2;
-
-                let p00 = pixels[src_y * w + src_x] as u32;
-                let p10 = pixels[src_y * w + src_x + 1] as u32;
-                let p01 = pixels[(src_y + 1) * w + src_x] as u32;
-                let p11 = pixels[(src_y + 1) * w + src_x + 1] as u32;
-
-                match pattern {
-                    BayerPattern::Rggb => {
-                        red_row[x] = p00 as u16;
-                        green_row[x] = ((p10 + p01) / 2) as u16;
-                        blue_row[x] = p11 as u16;
-                    }
-                    BayerPattern::Bggr => {
-                        blue_row[x] = p00 as u16;
-                        green_row[x] = ((p10 + p01) / 2) as u16;
-                        red_row[x] = p11 as u16;
-                    }
-                    BayerPattern::Grbg => {
-                        green_row[x] = ((p00 + p11) / 2) as u16;
-                        red_row[x] = p10 as u16;
-                        blue_row[x] = p01 as u16;
-                    }
-                    BayerPattern::Gbrg => {
-                        green_row[x] = ((p00 + p11) / 2) as u16;
-                        blue_row[x] = p10 as u16;
-                        red_row[x] = p01 as u16;
-                    }
-                }
-            }
-        });
-
-    RgbImage {
-        width: out_w as u32,
-        height: out_h as u32,
-        red,
-        green,
-        blue,
-    }
-}
-
-/// Demosaic a mosaic to RGB. X-Trans has one method (same-color
-/// neighbor averaging); `algorithm` chooses among the Bayer methods.
-pub fn demosaic(
-    cfa: &ColorFilterArray,
-    pixels: &[u16],
+fn debayer_superpixel<S: CfaSample>(
+    pixels: &[S],
     width: u32,
     height: u32,
-    algorithm: DebayerAlgorithm,
-) -> RgbImage {
-    match cfa {
-        ColorFilterArray::Bayer(pattern) => debayer_u16(pixels, width, height, *pattern, algorithm),
-        ColorFilterArray::XTrans(pattern) => demosaic_xtrans(pixels, width, height, pattern),
-    }
+    pattern: BayerPattern,
+) -> RgbImage<S> {
+    let w = width as usize;
+    let mut rgb = RgbImage::zeroed(width / 2, height / 2);
+    rgb.fill_rows(|x, y| {
+        let at = |dx: usize, dy: usize| pixels[(y * 2 + dy) * w + x * 2 + dx];
+        let mean = |a: S, b: S| S::narrow(S::quotient(a.widen() + b.widen(), S::count(2)));
+        let (p00, p10, p01, p11) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
+        match pattern {
+            BayerPattern::Rggb => (p00, mean(p10, p01), p11),
+            BayerPattern::Bggr => (p11, mean(p10, p01), p00),
+            BayerPattern::Grbg => (p10, mean(p00, p11), p01),
+            BayerPattern::Gbrg => (p01, mean(p00, p11), p10),
+        }
+    });
+    rgb
 }
 
 /// X-Trans demosaic: each missing color is the mean of the same-color samples
 /// in the 3×3 neighborhood, or the 5×5 one where the 3×3 has none (X-Trans
 /// leaves some 3×3 windows without red or blue). A linear method, so the output
 /// stays linear in the sensor signal.
-fn demosaic_xtrans(pixels: &[u16], width: u32, height: u32, pattern: &XTransPattern) -> RgbImage {
-    let w = width as usize;
-    let h = height as usize;
-    let len = w * h;
-    let mut red = vec![0u16; len];
-    let mut green = vec![0u16; len];
-    let mut blue = vec![0u16; len];
-    if len == 0 {
-        return RgbImage {
-            width,
-            height,
-            red,
-            green,
-            blue,
-        };
+fn demosaic_xtrans<S: CfaSample>(
+    pixels: &[S],
+    width: u32,
+    height: u32,
+    pattern: &XTransPattern,
+) -> RgbImage<S> {
+    let (w, h) = (width as usize, height as usize);
+    let mut rgb = RgbImage::zeroed(width, height);
+    if w == 0 || h == 0 {
+        return rgb;
     }
-
-    let neighbor_mean = |x: usize, y: usize, color: BayerColor, radius: usize| -> Option<u16> {
-        let (mut sum, mut count) = (0u32, 0u32);
+    let neighbor_mean = |x: usize, y: usize, color: BayerColor, radius: usize| -> Option<S> {
+        let (mut sum, mut count) = (S::Sum::default(), 0);
         for yy in y.saturating_sub(radius)..=(y + radius).min(h - 1) {
             for xx in x.saturating_sub(radius)..=(x + radius).min(w - 1) {
                 if pattern.color_at(xx, yy) == color {
-                    sum += pixels[yy * w + xx] as u32;
+                    sum = sum + pixels[yy * w + xx].widen();
                     count += 1;
                 }
             }
         }
-        (count > 0).then(|| ((sum + count / 2) / count) as u16)
+        (count > 0).then(|| S::narrow(S::rounded_mean(sum, S::count(count))))
     };
-
-    red.par_chunks_mut(w)
-        .zip(green.par_chunks_mut(w))
-        .zip(blue.par_chunks_mut(w))
-        .enumerate()
-        .for_each(|(y, ((r_row, g_row), b_row))| {
-            for x in 0..w {
-                let own = pattern.color_at(x, y);
-                for (color, out) in [
-                    (BayerColor::Red, &mut r_row[x]),
-                    (BayerColor::Green, &mut g_row[x]),
-                    (BayerColor::Blue, &mut b_row[x]),
-                ] {
-                    *out = if color == own {
-                        pixels[y * w + x]
-                    } else {
-                        neighbor_mean(x, y, color, 1)
-                            .or_else(|| neighbor_mean(x, y, color, 2))
-                            .unwrap_or(0)
-                    };
-                }
-            }
-        });
-
-    RgbImage {
-        width,
-        height,
-        red,
-        green,
-        blue,
-    }
+    let sample = |x: usize, y: usize, color: BayerColor| -> S {
+        if pattern.color_at(x, y) == color {
+            pixels[y * w + x]
+        } else {
+            neighbor_mean(x, y, color, 1)
+                .or_else(|| neighbor_mean(x, y, color, 2))
+                .unwrap_or_default()
+        }
+    };
+    rgb.fill_rows(|x, y| {
+        (
+            sample(x, y, BayerColor::Red),
+            sample(x, y, BayerColor::Green),
+            sample(x, y, BayerColor::Blue),
+        )
+    });
+    rgb
 }
 
 #[cfg(test)]
@@ -760,7 +654,7 @@ mod tests {
     #[test]
     fn bilinear_green_interpolation_uses_correct_neighbors_for_rggb() {
         let pixels = patterned_raw(BayerPattern::Rggb, 4, 4);
-        let rgb = debayer_u16(
+        let rgb = debayer_bayer(
             &pixels,
             4,
             4,
@@ -777,7 +671,7 @@ mod tests {
     #[test]
     fn bilinear_green_interpolation_uses_correct_neighbors_for_bggr() {
         let pixels = patterned_raw(BayerPattern::Bggr, 4, 4);
-        let rgb = debayer_u16(
+        let rgb = debayer_bayer(
             &pixels,
             4,
             4,
@@ -801,7 +695,8 @@ mod tests {
         // With uniform per-colour values (R=1000, G=500, B=100) the recovered
         // channels must equal the true colours regardless of stencil size.
         let pixels = patterned_raw(BayerPattern::Rggb, 4, 4);
-        let rgb = debayer_u16(&pixels, 4, 4, BayerPattern::Rggb, DebayerAlgorithm::VNG).to_rgb16();
+        let rgb =
+            debayer_bayer(&pixels, 4, 4, BayerPattern::Rggb, DebayerAlgorithm::VNG).to_rgb16();
         // Green site at (x=0, y=1): a blue-row green on the border.
         let (x, y) = (0usize, 1usize);
         let idx = (y * 4 + x) * 3;
@@ -885,7 +780,7 @@ mod tests {
 
         // Finally, run VNG end-to-end and ensure it produces a non-trivial
         // result (no panics, output preserves the bright/dark contrast).
-        let rgb = debayer_u16(
+        let rgb = debayer_bayer(
             &pixels,
             w as u32,
             h as u32,
