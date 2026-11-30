@@ -438,7 +438,7 @@ pub(crate) async fn emit_grade_progress(
             push_forensic_sample(
                 ctx,
                 crate::quality::RecentFrameSample {
-                    unix_secs: chrono::Utc::now().timestamp() as f64,
+                    unix_secs: ctx.run.clock.now_timestamp() as f64,
                     accepted: true,
                     hfr: metrics.hfr,
                     eccentricity: metrics.eccentricity,
@@ -600,7 +600,7 @@ pub(crate) async fn emit_grade_progress(
             push_forensic_sample(
                 ctx,
                 crate::quality::RecentFrameSample {
-                    unix_secs: chrono::Utc::now().timestamp() as f64,
+                    unix_secs: ctx.run.clock.now_timestamp() as f64,
                     accepted: false,
                     hfr: *hfr,
                     eccentricity: *eccentricity,

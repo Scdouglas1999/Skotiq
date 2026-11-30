@@ -50,8 +50,8 @@
 //! see that the adaptive layer is idle for telemetry reasons. The same goes
 //! for stale scores (older than `max_score_age_secs`).
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::time::{Duration, Instant};
 
 use crate::scheduling::TargetScore;
 
@@ -195,8 +195,6 @@ pub struct ConditionsScore {
     /// Mirrored here so a UI tooltip can show the formula.
     pub weights: ConditionsScoreWeights,
     /// Unix epoch seconds at which the Dart side composed this score.
-    /// Distinct from the in-process `Instant` because that is not
-    /// serialisable.
     pub generated_unix_secs: i64,
 }
 
@@ -282,16 +280,15 @@ impl AdaptiveSwapDecision {
 /// * `currently_running` — id of the target the executor is mid-imaging.
 ///   `None` on the very first decision or when the previous target
 ///   completed normally.
-/// * `last_swap_at` — wall-clock `Instant` at which the previous adaptive
-///   swap fired. Used for hysteresis.
+/// * `last_swap_at` — when the previous adaptive swap fired, on the run's
+///   clock. Used for hysteresis.
 /// * `hysteresis_secs` — refuse to swap more often than every N seconds.
 /// * `threshold` — `swap_on_conditions_below`. The decision engine only
 ///   engages when the score is at or below this value; otherwise it
 ///   returns `Defer`.
 /// * `prefs` — per-tier floors.
-/// * `score_now` — used as the reference `Instant` for the hysteresis
-///   calculation. Production callers pass `Instant::now()`; tests pin a
-///   fixed instant for determinism.
+/// * `now` — the run's clock, against which the score's age and the
+///   hysteresis are measured.
 /// * `max_score_age_secs` — score readings older than this are treated
 ///   as stale (returns `ConditionsUnknown`).
 #[allow(clippy::too_many_arguments)]
@@ -299,11 +296,11 @@ pub fn pick_target_for_conditions(
     candidates: &[AdaptiveCandidate<'_>],
     current_conditions: Option<&ConditionsScore>,
     currently_running: Option<&str>,
-    last_swap_at: Option<Instant>,
+    last_swap_at: Option<DateTime<Utc>>,
     hysteresis_secs: f64,
     threshold: f64,
     prefs: &BrightnessTierPreferences,
-    score_now: Instant,
+    now: DateTime<Utc>,
     max_score_age_secs: i64,
 ) -> AdaptiveSwapDecision {
     let Some(score) = current_conditions else {
@@ -316,8 +313,7 @@ pub fn pick_target_for_conditions(
     // score older than `max_score_age_secs` (typical 5 min) is treated as
     // missing data. Without this guard a frozen Dart tracker would leave the
     // scheduler swapping based on hours-old transparency.
-    let now_unix = chrono::Utc::now().timestamp();
-    let score_age = now_unix - score.generated_unix_secs;
+    let score_age = now.timestamp() - score.generated_unix_secs;
     if score_age > max_score_age_secs {
         return AdaptiveSwapDecision::ConditionsUnknown {
             reason: format!(
@@ -380,13 +376,11 @@ pub fn pick_target_for_conditions(
         }
     }
 
-    // Honour hysteresis. We compare against the last swap's `Instant` not
-    // the live conditions score because the operator's intent is "don't
-    // bounce between targets" — even if conditions briefly bobbed back up
-    // and now down again, swapping again inside the cooldown produces
-    // thrashing.
+    // Hysteresis runs from the last swap, not from the conditions score: the
+    // operator's intent is "don't bounce between targets", even when
+    // conditions bob back up and down again inside the cooldown.
     if let Some(last) = last_swap_at {
-        let elapsed = score_now.saturating_duration_since(last).as_secs_f64();
+        let elapsed = (now - last).num_milliseconds().max(0) as f64 / 1000.0;
         if elapsed < hysteresis_secs {
             return AdaptiveSwapDecision::HysteresisCooldown {
                 until_swap_allowed_secs: hysteresis_secs - elapsed,
@@ -407,19 +401,6 @@ pub fn pick_target_for_conditions(
         ),
         conditions_score: score.score,
         tier_floor,
-    }
-}
-
-/// Helper trait — `Instant::saturating_duration_since` exists in 1.39+ but
-/// the rest of the crate uses `checked_duration_since` patterns; this
-/// wrapper makes the math explicit and easy to mock.
-trait InstantExt {
-    fn saturating_duration_since(self, other: Instant) -> Duration;
-}
-
-impl InstantExt for Instant {
-    fn saturating_duration_since(self, other: Instant) -> Duration {
-        self.checked_duration_since(other).unwrap_or_default()
     }
 }
 
@@ -487,7 +468,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         assert!(matches!(
@@ -516,7 +497,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             // Max age = 5 minutes.
             300,
         );
@@ -544,7 +525,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         assert_eq!(dec, AdaptiveSwapDecision::Defer);
@@ -588,7 +569,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         match dec {
@@ -634,7 +615,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         assert!(matches!(dec, AdaptiveSwapDecision::KeepRunning { .. }));
@@ -657,8 +638,8 @@ mod tests {
                 score: &scores[1],
             },
         ];
-        let now = Instant::now();
-        let last_swap = now - Duration::from_secs(30); // 30s ago
+        let now = Utc::now();
+        let last_swap = now - chrono::Duration::seconds(30); // 30s ago
         let dec = pick_target_for_conditions(
             &candidates,
             Some(&cs(45.0)),
@@ -701,8 +682,8 @@ mod tests {
                 score: &scores[1],
             },
         ];
-        let now = Instant::now();
-        let last_swap = now - Duration::from_secs(300); // 5 min ago
+        let now = Utc::now();
+        let last_swap = now - chrono::Duration::seconds(300); // 5 min ago
         let dec = pick_target_for_conditions(
             &candidates,
             Some(&cs(45.0)),
@@ -744,7 +725,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         match dec {
@@ -787,7 +768,7 @@ mod tests {
             180.0,
             60.0,
             &BrightnessTierPreferences::default(),
-            Instant::now(),
+            Utc::now(),
             300,
         );
         assert!(matches!(

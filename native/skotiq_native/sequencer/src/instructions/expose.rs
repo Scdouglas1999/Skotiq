@@ -823,7 +823,7 @@ async fn capture_frame(
         // observation, so it is captured here, immediately before the exposure
         // call — stamping it at header-build time (after readout) makes every
         // frame late by its own exposure time.
-        let exposure_started_at = chrono::Utc::now();
+        let exposure_started_at = ctx.run.clock.now_utc();
 
         // Thread the frame type so shuttered cameras (Moravian, FLI, some
         // CCDs) keep the shutter CLOSED for dark/bias frames.
