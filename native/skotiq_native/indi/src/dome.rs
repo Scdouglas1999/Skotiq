@@ -238,11 +238,21 @@ impl IndiDome {
             .await
     }
 
+    /// Parks through the standard `DOME_PARK`/`PARK`, or `DOME_GOTO`/
+    /// `DOME_PARK` when the driver defines only that.
     pub async fn park(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
-        client
-            .set_switch(&self.device_name, DOME_GOTO, DOME_PARK, true)
-            .await
+        let goto_only = !client.has_property(&self.device_name, DOME_PARK).await
+            && client.has_property(&self.device_name, DOME_GOTO).await;
+        if goto_only {
+            client
+                .set_switch(&self.device_name, DOME_GOTO, DOME_PARK, true)
+                .await
+        } else {
+            client
+                .set_switch(&self.device_name, DOME_PARK, PARK, true)
+                .await
+        }
     }
 
     pub async fn unpark(&self) -> IndiResult<()> {
@@ -460,10 +470,7 @@ impl skotiq_device::DomeDriver for IndiDome {
     }
 
     async fn park(&self) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, DOME_PARK, PARK, true)
-            .await?)
+        Ok(IndiDome::park(self).await?)
     }
 
     async fn find_home(&self) -> Result<(), skotiq_device::DriverError> {

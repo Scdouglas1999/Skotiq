@@ -144,7 +144,7 @@ sent: <newSwitchVector device="DOpen" name="DOME_PARK"><oneSwitch name="PARK">On
 
 ## park, DOpen
 result: Ok(())
-sent: <newSwitchVector device="DOpen" name="DOME_GOTO"><oneSwitch name="DOME_PARK">On</oneSwitch></newSwitchVector>
+sent: <newSwitchVector device="DOpen" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch><oneSwitch name="UNPARK">Off</oneSwitch></newSwitchVector>
 
 ## DomeDriver::open_shutter, DGotoOnly
 result: Ok(())
@@ -156,7 +156,7 @@ sent: <newSwitchVector device="DGotoOnly" name="DOME_SHUTTER"><oneSwitch name="S
 
 ## DomeDriver::park, DGotoOnly
 result: Ok(())
-sent: <newSwitchVector device="DGotoOnly" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch></newSwitchVector>
+sent: <newSwitchVector device="DGotoOnly" name="DOME_GOTO"><oneSwitch name="DOME_HOME">Off</oneSwitch><oneSwitch name="DOME_PARK">On</oneSwitch></newSwitchVector>
 
 ## park, DGotoOnly
 result: Ok(())
@@ -176,7 +176,7 @@ sent: <newSwitchVector device="DBare" name="DOME_PARK"><oneSwitch name="PARK">On
 
 ## park, DBare
 result: Ok(())
-sent: <newSwitchVector device="DBare" name="DOME_GOTO"><oneSwitch name="DOME_PARK">On</oneSwitch></newSwitchVector>
+sent: <newSwitchVector device="DBare" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch></newSwitchVector>
 
 ## get_cover_state, KCapClosed
 result: Ok(Closed)
