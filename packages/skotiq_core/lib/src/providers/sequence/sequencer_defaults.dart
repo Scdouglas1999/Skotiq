@@ -6,6 +6,7 @@ import '../../models/sequence/sequence_models.dart'
         LiveStackingMethod,
         LiveStackingThumbnailSize,
         SequenceOverheadConfig;
+import '../../models/sequence/exposure_field_limits.dart';
 import '../../settings/guide_settle.dart';
 import '../../settings/setting.dart';
 import '../../settings/store_settings.dart';
@@ -183,13 +184,24 @@ class SequencerDefaults {
     );
   }
 
-  GuideSettle get guideSettle => GuideSettle(
-    pixels: ditherSettlePixels,
-    seconds: ditherSettleTime,
-    timeoutSeconds: ditherSettleTimeout,
-    ditherPixels: ditherPixels,
-    ditherRaOnly: ditherRaOnly,
-  );
+  /// The stored values held to a Dither step's bounds, which the Guiding
+  /// page edits them within: a guider is never sent a negative settle.
+  GuideSettle get guideSettle {
+    double within(double value, ({double min, double max}) limits) =>
+        value.isFinite
+        ? value.clamp(limits.min, limits.max).toDouble()
+        : limits.min;
+    return GuideSettle(
+      pixels: within(ditherSettlePixels, NodeFieldLimits.settlePixels),
+      seconds: within(ditherSettleTime, NodeFieldLimits.settleSecs),
+      timeoutSeconds: within(
+        ditherSettleTimeout,
+        NodeFieldLimits.settleTimeoutSecs,
+      ),
+      ditherPixels: within(ditherPixels, NodeFieldLimits.ditherPixels),
+      ditherRaOnly: ditherRaOnly,
+    );
+  }
 
   /// Every default as declared, before anything is stored.
   static final SequencerDefaults initial = SequencerDefaults.fromRows(const {});

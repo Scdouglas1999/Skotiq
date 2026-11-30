@@ -584,6 +584,41 @@ void main() {
       },
     );
 
+    test(
+      'a stored settle out of range is held to a Dither step\'s bounds',
+      () async {
+        final events = StreamController<SkotiqEvent>.broadcast();
+        addTearDown(events.close);
+        final backend = _MockBackend();
+        when(() => backend.eventStream).thenAnswer((_) => events.stream);
+        when(
+          () => backend.guiderStartGuiding(
+            settlePixels: any(named: 'settlePixels'),
+            settleTime: any(named: 'settleTime'),
+            settleTimeout: any(named: 'settleTimeout'),
+          ),
+        ).thenAnswer((_) async {});
+        final container = await _storedContainer(
+          backend,
+          rows: const {
+            'sequencer_dither_settle_pixels': '-1.0',
+            'sequencer_dither_settle_time': '-1.0',
+            'sequencer_dither_settle_timeout': '9000.0',
+          },
+        );
+        addTearDown(container.dispose);
+        _markConnected(container);
+        await container.read(phd2ControllerProvider).startGuiding();
+        verify(
+          () => backend.guiderStartGuiding(
+            settlePixels: NodeFieldLimits.settlePixels.min,
+            settleTime: NodeFieldLimits.settleSecs.min,
+            settleTimeout: NodeFieldLimits.settleTimeoutSecs.max,
+          ),
+        ).called(1);
+      },
+    );
+
     test('start normalizes an impossible settleTimeout < settleTime', () async {
       final events = StreamController<SkotiqEvent>.broadcast();
       addTearDown(events.close);
