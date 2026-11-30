@@ -300,6 +300,10 @@ pub struct ExecutionContext {
     /// `PauseAndWaitForClear` and emits an Error explaining the
     /// missing config — per no silent fallbacks).
     pub transparency_backup_plan: Arc<RwLock<Option<TransparencyBackupPlan>>>,
+    /// The step running on this branch is a run again after a device
+    /// recovery; the failures of the steps inside it were reported on its
+    /// first run.
+    pub retrying_after_recovery: bool,
     /// Where each Science Photometry node's burst stands, by node id; a
     /// checkpoint saves it.
     pub science_photometry_states:
@@ -487,6 +491,7 @@ impl ExecutionContext {
             // starts unset; the photometry timing map starts empty.
             current_transparency: Arc::new(RwLock::new(None)),
             transparency_backup_plan: Arc::new(RwLock::new(None)),
+            retrying_after_recovery: false,
             science_photometry_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             // adaptive sky-conditions swap. Both slots start empty;
             // Dart pushes the first ConditionsScore once the AdaptiveSwapService

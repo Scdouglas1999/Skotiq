@@ -144,7 +144,8 @@ pub(crate) async fn run_instruction(
 }
 
 /// Run `node_type` as a step inside another node (a Smart Exposure's filter
-/// change, a photometry frame), settled and reported under its own name. The
+/// change, a photometry frame), settled under its own name and reported
+/// unless the node around it is a run again after a recovery. The
 /// result is the settled one: it carries no message of its own to report
 /// again, says whether the step lost a device, so the node around it is
 /// retried after the recovery, and keeps the frames the step saved.
@@ -153,7 +154,8 @@ pub(crate) async fn run_sub_step(
     node_type: &NodeType,
     context: &mut ExecutionContext,
 ) -> InstructionResult {
-    let settled = run_once(node_id, node_type, context, true).await;
+    let report_failure = !context.retrying_after_recovery;
+    let settled = run_once(node_id, node_type, context, report_failure).await;
     InstructionResult {
         setback: settled.lost_a_device.then_some(Setback::Disconnected),
         frames: settled.frames,
@@ -180,6 +182,17 @@ async fn execute_instruction_with_disconnect_retry(
     node_type: &NodeType,
     context: &mut ExecutionContext,
 ) -> NodeStatus {
+    let outer = context.retrying_after_recovery;
+    let status = retry_after_disconnects(node_id, node_type, context).await;
+    context.retrying_after_recovery = outer;
+    status
+}
+
+async fn retry_after_disconnects(
+    node_id: &NodeId,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> NodeStatus {
     let mut attempt: u32 = 0;
     loop {
         // Snapshot BEFORE executing: any recovery cycle that completes from here
@@ -189,6 +202,7 @@ async fn execute_instruction_with_disconnect_retry(
             .recovery_generation
             .load(std::sync::atomic::Ordering::Acquire);
 
+        context.retrying_after_recovery = attempt > 0;
         let settled = run_once(node_id, node_type, context, attempt == 0).await;
         if settled.status != NodeStatus::Failure || !settled.lost_a_device {
             return settled.status;

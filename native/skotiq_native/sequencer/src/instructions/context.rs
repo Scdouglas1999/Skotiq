@@ -99,11 +99,14 @@ impl InstructionResult {
     /// This failure came from `error`. A device that is not connected makes
     /// it a disconnect whatever the instruction was doing: a device that
     /// dropped is reconnected before anything else is judged. An operation
-    /// stopped on request makes it a cancellation.
+    /// stopped on request makes a failure with no other setback a
+    /// cancellation.
     pub fn caused_by(self, error: &crate::device_ops::DeviceError) -> Self {
         let setback = match error {
             crate::device_ops::DeviceError::NotConnected { .. } => Setback::Disconnected,
-            crate::device_ops::DeviceError::Cancelled(_) => Setback::Cancelled,
+            crate::device_ops::DeviceError::Cancelled(_) if self.setback.is_none() => {
+                Setback::Cancelled
+            }
             _ => return self,
         };
         Self {

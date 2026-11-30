@@ -38,7 +38,9 @@ and a lost device's recovery and retry. A leaf never settles itself.
 
 A node that runs other steps inside itself (Smart Exposure's filter changes,
 dithers and bursts; a photometry frame) runs each through
-`runtime::run_instruction`, which settles that step under its own name.
+`runtime::run_sub_step`, which settles that step under its own name and hands
+back what the node needs: the step's status, whether it lost a device (so the
+node is retried after the recovery) and the frames it saved.
 
 ### `ExecutionContext` (`node/context.rs`)
 
