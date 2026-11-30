@@ -79,6 +79,10 @@ struct ScriptedDomeRotatorOps {
     /// The (RA degrees, Dec) hint of every plate solve.
     plate_solve_hints: Mutex<Vec<(Option<f64>, Option<f64>)>>,
     camera_exposure_calls: AtomicU32,
+    /// A flat panel lit at this many ADU a second: every frame reads
+    /// `rate * duration` (at most 65535), and each duration is recorded.
+    linear_flat_panel: Option<f64>,
+    camera_exposure_durations: Mutex<Vec<f64>>,
     /// For each `guider_dither`, how many exposures had been started when it
     /// was issued, so a test can tell which frames a dither followed.
     dithers_after_frame: Mutex<Vec<u32>>,
@@ -280,6 +284,8 @@ impl ScriptedDomeRotatorOps {
             mount_sync_calls: AtomicUsize::new(0),
             plate_solve_hints: Mutex::new(Vec::new()),
             camera_exposure_calls: AtomicU32::new(0),
+            linear_flat_panel: None,
+            camera_exposure_durations: Mutex::new(Vec::new()),
             dithers_after_frame: Mutex::new(Vec::new()),
             camera_abort_calls: AtomicU32::new(0),
             hang_camera_exposure: false,
@@ -448,6 +454,11 @@ impl ScriptedDomeRotatorOps {
     /// Park the mount at these coordinates so a completed slew passes
     /// `validate_slew_position` instead of tripping over NullDeviceOps'
     /// fixed answer.
+    fn with_linear_flat_panel(mut self, adu_per_second: f64) -> Self {
+        self.linear_flat_panel = Some(adu_per_second);
+        self
+    }
+
     /// After each slew command the pointing drifts 0.01° a second in
     /// declination for `swing`, as a mount still swinging in after it
     /// reports the slew done.
@@ -908,6 +919,16 @@ impl CameraOps for ScriptedDomeRotatorOps {
         if let Some((position, frame)) = &self.focus_model {
             let at = *position.lock().unwrap();
             return Ok(frame(at));
+        }
+        if let Some(rate) = self.linear_flat_panel {
+            self.camera_exposure_durations.lock().unwrap().push(d);
+            return Ok(ImageData {
+                width: 16,
+                height: 16,
+                data: vec![(rate * d).clamp(0.0, 65535.0) as u16; 16 * 16],
+                bits_per_pixel: 16,
+                ..Default::default()
+            });
         }
         // A scripted report decouples what the driver CLAIMS from what was
         // commanded — that split is the whole point — so the double also
@@ -1746,6 +1767,7 @@ mod disconnect;
 mod dome;
 mod expose;
 mod filter_identity;
+mod flat_search;
 mod focuser_backlash;
 mod frame_capture;
 mod frame_metadata;

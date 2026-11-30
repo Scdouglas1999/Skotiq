@@ -4,7 +4,7 @@
 //! each step in a plan: do work, emit progress, check cancellation, optionally
 //! record resumable state, repeat." The three production wizards today are:
 //!
-//! * `FlatWizard` — iterates exposure trials in a binary search to converge
+//! * `FlatWizard` — iterates test exposures to converge
 //!   on a target ADU.
 //! * `PolarAlignment` — measures three sky positions, then enters an
 //!   adjustment refinement loop.
@@ -16,7 +16,7 @@
 //! * The [`Wizard`] trait — wizards plug in by listing their steps and
 //!   describing how to execute one step. Wizards may run a fixed plan
 //!   (polar alignment) or extend the plan dynamically based on
-//!   step results (flat wizard's binary search, all-sky polar's
+//!   step results (flat wizard's exposure search, all-sky polar's
 //!   adjustment loop).
 //! * The [`WizardExecutor`] — drives a `Wizard` through its plan,
 //!   handling cancellation and step-level checkpointing.
@@ -76,7 +76,7 @@ pub trait Wizard: Send {
     fn checkpoint_key(&self) -> &'static str;
 
     /// Initial ordered list of steps to execute. Wizards with dynamic
-    /// plans (binary search, adjustment loops) return a seed plan here
+    /// plans (exposure search, adjustment loops) return a seed plan here
     /// and extend it via [`WizardStepOutcome::ContinueWithNext`].
     ///
     /// Default implementation ignores `resume_idx`; wizards with
@@ -143,7 +143,7 @@ pub enum WizardStepOutcome<K> {
     /// Step completed; proceed to the next step in the plan.
     Completed,
     /// Step completed; append `next` to the plan and proceed to it.
-    /// Used by dynamic-plan wizards (binary search, adjustment loop).
+    /// Used by dynamic-plan wizards (exposure search, adjustment loop).
     ContinueWithNext(K),
     /// Step completed and the wizard is done — skip any remaining
     /// planned steps and finalize.
@@ -441,7 +441,7 @@ impl<'a> WizardExecutor<'a> {
     fn persist_checkpoint(&self, key: &'static str, completed_steps: usize) {
         let cp = WizardCheckpoint {
             checkpoint_key: key.to_string(),
-            // Why: realistic plan sizes (mosaic <= ~hundreds, binary search <= 10)
+            // Why: realistic plan sizes (mosaic <= ~hundreds, exposure search <= 100)
             // are far below u32::MAX; usize → u32 saturation is acceptable for
             // the pathological overflow case (saturate to u32::MAX so the next
             // load triggers a re-run from start, the conservative fallback).
@@ -495,7 +495,7 @@ mod tests {
     }
 
     /// Wizard that dynamically extends its plan up to a target count
-    /// (mirrors flat wizard's binary-search loop).
+    /// (mirrors the flat wizard's exposure search).
     struct DynamicWizard {
         max: u32,
         visited: Vec<u32>,

@@ -1,0 +1,182 @@
+{
+  "comment": "The flat-exposure search, shared by the sequencer's Flat Wizard (sequencer/src/flat_wizard/search.rs) and the flat-wizard screen (skotiq_core FlatWizardService.calculateNextExposure); both tests read this file. start: the first test exposure, the geometric middle of the range. steps: the next test exposure after one measured ADU. A step that cannot change the exposure (within max(1e-9, exposure * 1e-6)) ends the search at the limit. searches: a linear panel (ADU = adu_per_second * exposure, at most 65535, truncated to a whole ADU) searched from start; ends is converged, too_dark, too_bright or not_converged.",
+  "start": [
+    {
+      "min": 0.01,
+      "max": 10.0,
+      "start": 0.31622776601683794
+    },
+    {
+      "min": 0.001,
+      "max": 30.0,
+      "start": 0.17320508075688773
+    },
+    {
+      "min": 1.0,
+      "max": 1.0,
+      "start": 1.0
+    },
+    {
+      "min": 0.5,
+      "max": 8.0,
+      "start": 2.0
+    }
+  ],
+  "steps": [
+    {
+      "current": 1.0,
+      "adu": 15000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 2.0
+    },
+    {
+      "current": 1.0,
+      "adu": 5000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 2.4
+    },
+    {
+      "current": 1.0,
+      "adu": 60000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 0.5
+    },
+    {
+      "current": 1.0,
+      "adu": 65000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 0.6230769230769231
+    },
+    {
+      "current": 1.0,
+      "adu": 0,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 5.005
+    },
+    {
+      "current": 8.0,
+      "adu": 10000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 10.0
+    },
+    {
+      "current": 0.02,
+      "adu": 65000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 0.012461538461538461
+    },
+    {
+      "current": 0.01,
+      "adu": 65000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 0.01
+    },
+    {
+      "current": 10.0,
+      "adu": 29000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 10.0
+    },
+    {
+      "current": 0.004,
+      "adu": 12000,
+      "target": 20000,
+      "min": 0.001,
+      "max": 30.0,
+      "next": 0.006666666666666667
+    },
+    {
+      "current": 2.5,
+      "adu": 31000,
+      "target": 30000,
+      "min": 0.01,
+      "max": 10.0,
+      "next": 2.4193548387096775
+    }
+  ],
+  "searches": [
+    {
+      "adu_per_second": 10000,
+      "target": 30000,
+      "tolerance_percent": 5.0,
+      "min": 0.01,
+      "max": 10.0,
+      "attempts": 20,
+      "exposures": [
+        0.31622776601683794,
+        0.758946638440411,
+        1.8214719322569863,
+        3.0001184785170523
+      ],
+      "ends": "converged"
+    },
+    {
+      "adu_per_second": 200,
+      "target": 30000,
+      "tolerance_percent": 5.0,
+      "min": 0.01,
+      "max": 10.0,
+      "attempts": 20,
+      "exposures": [
+        0.31622776601683794,
+        0.758946638440411,
+        1.8214719322569863,
+        4.371532637416767,
+        10.0
+      ],
+      "ends": "too_dark"
+    },
+    {
+      "adu_per_second": 5000000.0,
+      "target": 30000,
+      "tolerance_percent": 5.0,
+      "min": 0.01,
+      "max": 10.0,
+      "attempts": 20,
+      "exposures": [
+        0.31622776601683794,
+        0.19620018433093217,
+        0.12173033638495259,
+        0.07552630415168025,
+        0.046859499350871976,
+        0.029073482465188524,
+        0.018038335756096712,
+        0.01119169529275609,
+        0.01
+      ],
+      "ends": "too_bright"
+    },
+    {
+      "adu_per_second": 1000,
+      "target": 25000,
+      "tolerance_percent": 2.0,
+      "min": 0.01,
+      "max": 60.0,
+      "attempts": 3,
+      "exposures": [
+        0.7745966692414834,
+        1.85903200617956,
+        4.461676814830944
+      ],
+      "ends": "not_converged"
+    }
+  ]
+}

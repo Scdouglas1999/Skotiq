@@ -1293,7 +1293,9 @@ async fn the_flat_wizard_with_a_dropped_panel_goes_to_disconnect_recovery() {
 /// 34, 80, 39 ... and read 100 "complete" for a search that never converged.
 #[tokio::test(start_paused = true)]
 async fn the_flat_wizard_percent_never_goes_back() {
-    let ops = Arc::new(ScriptedDomeRotatorOps::new());
+    // A panel too dim for the target: the search climbs for several frames
+    // and ends at the longest exposure.
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_linear_flat_panel(1_000.0));
     let ctx = ctx_with_ops(ops).await;
     let config = crate::FlatWizardConfig {
         panel_location: crate::PanelLocation::DuskSky,
@@ -1316,7 +1318,7 @@ async fn the_flat_wizard_percent_never_goes_back() {
     assert_eq!(
         result.status,
         NodeStatus::Failure,
-        "dark frames never converge"
+        "a panel too dim never converges"
     );
     assert!(
         reports.iter().all(|(percent, _)| *percent < 100.0),
