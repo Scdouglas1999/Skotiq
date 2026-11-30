@@ -15,7 +15,7 @@ use crate::device_capabilities::types::{
     DomeCapabilities, RotatorCapabilities, SafetyMonitorCapabilities, WeatherCapabilities,
 };
 use crate::device_manager::accessory::{Dome, Rotator, SafetyMonitor, Weather};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::simulator as sim;
 use crate::simulator::cover_calibrator::get_sim_cover_calibrator;
