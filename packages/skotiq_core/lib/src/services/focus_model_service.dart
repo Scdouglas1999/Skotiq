@@ -28,30 +28,22 @@ class FocusModelConfig {
   /// Minimum sample count before [FocusModel.isReliable] returns true.
   final int minDataPointCount;
 
-  /// Minimum filter-offset confidence required to apply the offset during a
-  /// prediction.
-  final double minFilterOffsetConfidence;
-
   const FocusModelConfig({
     this.maxAcceptableSlopeStepsPerC = 500.0,
     this.minRSquared = 0.7,
     this.minDataPointCount = 5,
-    this.minFilterOffsetConfidence = 0.5,
   });
 
   FocusModelConfig copyWith({
     double? maxAcceptableSlopeStepsPerC,
     double? minRSquared,
     int? minDataPointCount,
-    double? minFilterOffsetConfidence,
   }) {
     return FocusModelConfig(
       maxAcceptableSlopeStepsPerC:
           maxAcceptableSlopeStepsPerC ?? this.maxAcceptableSlopeStepsPerC,
       minRSquared: minRSquared ?? this.minRSquared,
       minDataPointCount: minDataPointCount ?? this.minDataPointCount,
-      minFilterOffsetConfidence:
-          minFilterOffsetConfidence ?? this.minFilterOffsetConfidence,
     );
   }
 }
@@ -634,60 +626,6 @@ class FocusModelService {
     return numerator / denominator;
   }
 
-  /// Predict optimal focus position based on current conditions
-  FocusPrediction? predictFocusPosition({
-    required String profileId,
-    required double currentTemperature,
-    String? currentFilter,
-  }) {
-    final data = _profileData[profileId];
-    if (data == null || data.temperatureModel == null) return null;
-
-    final model = data.temperatureModel!;
-    if (!model.isReliableWith(config)) return null;
-
-    int predictedPosition = model.predictPosition(currentTemperature);
-    double confidence = model.rSquared;
-
-    int filterOffset = 0;
-    if (currentFilter != null &&
-        data.filterOffsets.containsKey(currentFilter)) {
-      final offset = data.filterOffsets[currentFilter]!;
-      if (offset.confidence >= config.minFilterOffsetConfidence) {
-        filterOffset = offset.offsetSteps;
-        predictedPosition += filterOffset;
-        confidence *= offset.confidence;
-      }
-    }
-
-    return FocusPrediction(
-      position: predictedPosition,
-      confidence: confidence,
-      basedOnTemperature: currentTemperature,
-      filterOffset: filterOffset,
-      model: model,
-    );
-  }
-
-  /// Check if autofocus should be triggered based on temperature drift
-  bool shouldRefocus({
-    required String profileId,
-    required double currentTemperature,
-    required double lastFocusTemperature,
-    double maxDriftSteps = 50.0,
-  }) {
-    final data = _profileData[profileId];
-    if (data == null || data.temperatureModel == null) return false;
-
-    final model = data.temperatureModel!;
-    if (!model.isReliableWith(config)) return false;
-
-    final tempDelta = (currentTemperature - lastFocusTemperature).abs();
-    final expectedDrift = tempDelta * model.slope.abs();
-
-    return expectedDrift >= maxDriftSteps;
-  }
-
   /// Set the reference filter for offset calculations
   Future<void> setReferenceFilter(String profileId, String filterName) async {
     await initialize();
@@ -891,28 +829,5 @@ class FocusModelService {
         );
       }
     }
-  }
-}
-
-class FocusPrediction {
-  final int position;
-  final double confidence;
-  final double basedOnTemperature;
-  final int filterOffset;
-  final FocusModel model;
-
-  FocusPrediction({
-    required this.position,
-    required this.confidence,
-    required this.basedOnTemperature,
-    required this.filterOffset,
-    required this.model,
-  });
-
-  String get confidenceDescription {
-    if (confidence >= 0.9) return 'High';
-    if (confidence >= 0.7) return 'Good';
-    if (confidence >= 0.5) return 'Moderate';
-    return 'Low';
   }
 }
