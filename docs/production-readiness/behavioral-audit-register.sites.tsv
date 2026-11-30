@@ -1175,7 +1175,7 @@ native/skotiq_native/sequencer/src/executor/start/trigger_monitor/polling.rs	pol
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/polling.rs	publish_environment	rust_let_underscore	1	V0300	let _ = self.events.send(line.into_event());
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/polling.rs	safety_cadence	unwrap_or_literal	1	V0300	.unwrap_or(true),
 native/skotiq_native/sequencer/src/executor/trigger_context.rs	emit_lifecycle_decision	rust_let_underscore	1	V0326	let _ = tx.send(event);
-native/skotiq_native/sequencer/src/expressions/resolver.rs	resolve_variable	unwrap_or_literal	1	R9-082	frame.sensor_temp_c.or(ctx.set_temp_c).unwrap_or(0.0),
+native/skotiq_native/sequencer/src/expressions/catalog.rs	-	unwrap_or_literal	1	R9-082	resolve: |ctx, frame| Ok(VariableValue::Float(frame.sensor_temp_c.or(ctx.set_temp_c).unwrap_or(0.0))),
 native/skotiq_native/sequencer/src/flat_wizard/mod.rs	capture_converged_flats	rust_let_underscore	1	V0328	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/flat_wizard/panel.rs	set_panel_brightness	rust_let_underscore	1	V0075	let _ = wait_for_calibrator_state(
 native/skotiq_native/sequencer/src/frame_naming.rs	free_suffixed_name	unwrap_or_default	1	R9-083	.unwrap_or_default();
@@ -1199,7 +1199,7 @@ native/skotiq_native/sequencer/src/instructions/autofocus.rs	execute_autofocus_s
 native/skotiq_native/sequencer/src/instructions/context.rs	emit_decision	rust_let_underscore	1	V0333	let _ = tx.send(event);
 native/skotiq_native/sequencer/src/instructions/context.rs	log_and_get_status_with_context	rust_let_underscore	1	V0332	let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
 native/skotiq_native/sequencer/src/instructions/context.rs	notify_quality_problem_continuing	rust_let_underscore	1	V0334	let _ = event_tx.send(line.into_event());
-native/skotiq_native/sequencer/src/instructions/context.rs	settle	rust_let_underscore	1	V0327	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
+native/skotiq_native/sequencer/src/instructions/context.rs	settle_reporting	rust_let_underscore	1	V0327	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/instructions/context.rs	a_step_in_progress_keeps_the_settings_it_started_with	simulated_runtime_path	1	R9-084	let mut shared = RunShared::new(Arc::new(crate::device_ops::NullDeviceOps));
 native/skotiq_native/sequencer/src/instructions/context.rs	without_run_settings_a_step_keeps_its_own_values	simulated_runtime_path	1	R9-084	let mut shared = RunShared::new(Arc::new(crate::device_ops::NullDeviceOps));
 native/skotiq_native/sequencer/src/instructions/cooling.rs	execute_warm_camera	rust_drop_result	1	R9-085	.ok();
@@ -1211,13 +1211,13 @@ native/skotiq_native/sequencer/src/instructions/dither.rs	star_held_after_settle
 native/skotiq_native/sequencer/src/instructions/dome.rs	wait_for_dome_shutter_state	rust_let_underscore	1	U2-24	let _ = event_tx.send(crate::executor::ExecutorEvent::StepProblem { message: msg });
 native/skotiq_native/sequencer/src/instructions/expose.rs	dither_in_burst	rust_let_underscore	1	V0346	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/instructions/expose.rs	hold_frame_for_set_point	rust_let_underscore	1	V0340	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
+native/skotiq_native/sequencer/src/instructions/expose.rs	save_frame_or_abort	rust_let_underscore	1	V0345	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/instructions/expose.rs	take_burst	rust_let_underscore	1	V0343	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/instructions/expose.rs	take_burst	rust_let_underscore	1	V0344	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-native/skotiq_native/sequencer/src/instructions/expose.rs	take_burst	rust_let_underscore	1	V0345	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/instructions/expose.rs	take_burst	rust_let_underscore	1	V0347	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/instructions/expose.rs	wait_for_tracking	rust_let_underscore	1	V0348	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/instructions/expose.rs	watch_star_shape	rust_let_underscore	1	V0869	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
-native/skotiq_native/sequencer/src/instructions/expose.rs	take_burst	unwrap_or_literal	1	V0342	guard.as_ref().map(|s| s.save_original).unwrap_or(false)
+native/skotiq_native/sequencer/src/instructions/expose.rs	correct_defects	unwrap_or_literal	1	V0342	guard.as_ref().map(|s| s.save_original).unwrap_or(false)
 native/skotiq_native/sequencer/src/instructions/gating.rs	wait_for_darkness	unwrap_or_literal	1	V0870	.unwrap_or(0);
 native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	rust_let_underscore	1	V0350	let _ = event_tx.send(crate::executor::ExecutorEvent::NodeProgress {
 native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	rust_let_underscore	1	V0352	let _ = event_tx.send(crate::executor::ExecutorEvent::NodeProgress {
@@ -1272,10 +1272,10 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	budget_registry_s
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	budget_registry_skips_rejected_frame_credit	unwrap_or_literal	1	V0079	(state2.completed_by_filter.get("L").copied().unwrap_or(0.0) - 420.0).abs()
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	emit_budget_progress	unwrap_or_literal	1	V0079	.unwrap_or(0.0);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	only_lights_count_toward_the_targets_integration_goal	unwrap_or_literal	1	R9-088	.unwrap_or(0.0);
-native/skotiq_native/sequencer/src/node/instructions/live_stacking.rs	live_stacking_replaces_previous_active_session	rust_let_underscore	2	V0075	let _ = LiveStackingInstruction
+native/skotiq_native/sequencer/src/node/instructions/live_stacking.rs	live_stacking_replaces_previous_active_session	rust_let_underscore	2	V0075	let _ =
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	-	rust_let_underscore	1	V0075	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	execute	rust_let_underscore	1	V0075	let _ = context.plugin_node_pending.write().await.remove(node_id);
-native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	execute	rust_let_underscore	2	V0075	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
+native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	dispatch	rust_let_underscore	1	V0075	let _ = context.plugin_node_pending.write().await.remove(node_id);
+native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	dispatch	rust_let_underscore	2	V0075	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_reports_failure_when_dart_returns_false	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_times_out_when_no_reply_arrives	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
 native/skotiq_native/sequencer/src/node/instructions/science_photometry.rs	load_or_init_state	unwrap_or_default	1	V0079	states.get(node_id).cloned().unwrap_or_default()
@@ -2458,7 +2458,6 @@ packages/skotiq_core/lib/src/models/science/science_models/session_context.dart	
 packages/skotiq_core/lib/src/models/science/science_models/session_context.dart	PhotometryAnchor.fromJson	literal_null_coalesce	1	V0121	raDegrees: (json['raDegrees'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/models/science/science_models/session_context.dart	ScienceSessionConfig.fromJson	literal_null_coalesce	1	V0121	movingObjectsEnabled: json['movingObjectsEnabled'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/science/science_models/session_context.dart	ScienceSessionConfig.fromJson	literal_null_coalesce	1	V0121	narrowbandEnabled: json['narrowbandEnabled'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/sequence/interpolation_catalog.dart	-	comment_best_effort	1	V0096	/// Best-effort client-side preview renderer.
 packages/skotiq_core/lib/src/models/sequence/sequence_models.g.dart	_$ConditionsScoreWeightsFromJson	literal_null_coalesce	1	V0121	cloudWeight: (json['cloud_weight'] as num?)?.toDouble() ?? 0.25,
 packages/skotiq_core/lib/src/models/sequence/sequence_models.g.dart	_$ConditionsScoreWeightsFromJson	literal_null_coalesce	1	V0121	seeingWeight: (json['seeing_weight'] as num?)?.toDouble() ?? 0.25,
 packages/skotiq_core/lib/src/models/sequence/sequence_models.g.dart	_$ConditionsScoreWeightsFromJson	literal_null_coalesce	1	V0121	transparencyWeight: (json['transparency_weight'] as num?)?.toDouble() ?? 0.40,
