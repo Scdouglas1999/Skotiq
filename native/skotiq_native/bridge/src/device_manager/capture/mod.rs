@@ -1,17 +1,20 @@
-//! Taking a camera frame: the one capture path of the host.
+//! Taking a camera frame: the one capture path of the host, for imaging
+//! frames and built-in guider frames.
 
 pub(crate) mod exposure_wait;
 
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
+use crate::error::SkotiqError;
 use crate::event::equipment::EventSeverity;
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
     claim_camera_acquisition, exposure_abort_generation, exposure_completion_timeout,
-    wait_for_camera_exposure_complete,
+    wait_for_camera_exposure_complete, watch_exposure, Watch,
 };
 use skotiq_sequencer::{DeviceError, DeviceResult, ExposureRequest, ImageData};
+use std::time::Duration;
 
 /// What the sequencer is told about a failed operation on its `device`: the
 /// same kind of failure, in the device layer's words.
@@ -352,6 +355,69 @@ impl DeviceManager {
         );
 
         Ok(frame)
+    }
+}
+
+/// The settings of a built-in guider frame.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GuideExposure {
+    pub(crate) secs: f64,
+    pub(crate) gain: i32,
+    pub(crate) offset: i32,
+    pub(crate) binning: i32,
+}
+
+/// How long after the end of a guide exposure its frame is given up on.
+const GUIDE_COMPLETION_MARGIN: Duration = Duration::from_secs(30);
+
+impl DeviceManager {
+    /// A built-in guider frame from `camera_id`, started, watched and
+    /// downloaded as every frame is, without what [`Self::capture`] adds
+    /// around it. Guide frames run back to back, so the USB guard is not
+    /// held: it would starve the auxiliary devices' heartbeats. The imaging
+    /// events carry no camera id, so the frame is not announced, and it is
+    /// neither validated nor stored as the camera's last frame. An exposure
+    /// that does not complete in time is aborted, so the sensor is left idle.
+    pub(crate) async fn capture_guide_frame(
+        &self,
+        camera_id: &str,
+        exposure: GuideExposure,
+    ) -> Result<skotiq_device::ImageData, SkotiqError> {
+        self.camera_start_exposure(
+            camera_id,
+            exposure.secs,
+            Some(exposure.gain),
+            Some(exposure.offset),
+            exposure.binning,
+            exposure.binning,
+            skotiq_device::FrameType::Light,
+        )
+        .await?;
+
+        let timeout_after =
+            Duration::from_secs_f64(exposure.secs.max(0.0)) + GUIDE_COMPLETION_MARGIN;
+        let watched = watch_exposure(
+            camera_id,
+            exposure.secs,
+            timeout_after,
+            Watch::Guiding,
+            || self.camera_is_exposure_complete(camera_id),
+        )
+        .await;
+        match watched {
+            Ok(()) => {}
+            Err(exposure_wait::WatchEnd::Poll(error)) => return Err(error.into()),
+            Err(exposure_wait::WatchEnd::Deadline | exposure_wait::WatchEnd::PollStalled) => {
+                let _ = self.camera_abort_exposure(camera_id).await;
+                return Err(SkotiqError::operation_failed(format!(
+                    "Guide exposure on {} did not complete within {:.0}s",
+                    camera_id,
+                    exposure.secs + GUIDE_COMPLETION_MARGIN.as_secs_f64()
+                )));
+            }
+        }
+
+        Ok(self.camera_download_image(camera_id).await?)
     }
 }
 

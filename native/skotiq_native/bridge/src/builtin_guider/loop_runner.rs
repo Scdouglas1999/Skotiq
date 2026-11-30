@@ -11,6 +11,7 @@ use crate::builtin_guider::state::{
     BuiltinGuiderState, GuideFrame, SettleSpec,
 };
 use crate::device::DeviceKind;
+use crate::device_manager::capture::GuideExposure;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::event::equipment::EventSeverity;
@@ -190,52 +191,17 @@ pub(crate) async fn capture_guide_frame() -> Result<GuideFrame, SkotiqError> {
             })?;
         (guard.config.clone(), pixel_scale)
     };
-    let device_manager = get_device_manager();
-
-    device_manager
-        .camera_start_exposure(
+    let native_image = get_device_manager()
+        .capture_guide_frame(
             &camera_id,
-            config.exposure_secs,
-            Some(config.gain),
-            Some(config.offset),
-            config.binning,
-            config.binning,
-            // Guide frames are always light frames (shutter open).
-            skotiq_device::FrameType::Light,
+            GuideExposure {
+                secs: config.exposure_secs,
+                gain: config.gain,
+                offset: config.offset,
+                binning: config.binning,
+            },
         )
-        .await
-        .map_err(SkotiqError::from)?;
-
-    // Bound the completion wait. Without a deadline a wedged guide camera
-    // (status never returns "complete" — USB stall, driver hang) spins this
-    // loop forever, and because stop/disconnect join this task they would then
-    // block indefinitely too. On timeout, abort the exposure so the sensor is
-    // left idle and surface a clean error the caller can recover from.
-    let capture_deadline =
-        Instant::now() + Duration::from_secs_f64(config.exposure_secs.max(0.0) + 30.0);
-    loop {
-        if device_manager
-            .camera_is_exposure_complete(&camera_id)
-            .await
-            .map_err(SkotiqError::from)?
-        {
-            break;
-        }
-        if Instant::now() >= capture_deadline {
-            let _ = device_manager.camera_abort_exposure(&camera_id).await;
-            return Err(SkotiqError::operation_failed(format!(
-                "Guide exposure on {} did not complete within {:.0}s",
-                camera_id,
-                config.exposure_secs + 30.0
-            )));
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-
-    let native_image = device_manager
-        .camera_download_image(&camera_id)
-        .await
-        .map_err(SkotiqError::from)?;
+        .await?;
     let image = ImageData::from_u16(
         native_image.width,
         native_image.height,
