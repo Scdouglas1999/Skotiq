@@ -4,7 +4,7 @@
 use skotiq_imaging::atomic_file::{replace_file, Replace, ReplaceError};
 use skotiq_imaging::{
     apply_stretch, apply_stretch_rgb_per_channel, auto_stretch_rgb_with_mode, auto_stretch_stf,
-    write_raster, ImageData, PixelType, RasterFormat, RgbStretchMode, SampleRange,
+    write_raster, ImageData, PixelType, RasterFormat, RgbStretchMode,
 };
 use std::path::Path;
 
