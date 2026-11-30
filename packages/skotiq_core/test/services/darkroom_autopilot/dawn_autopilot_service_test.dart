@@ -63,6 +63,10 @@ class _ScriptedDarkroom implements DarkroomSeam {
   /// way `color_calibrate@1` reports the balance it fitted.
   Map<int, List<double>> channelScales = {};
 
+  /// Whether a step that measured scales also reports the parameters that
+  /// replay them (`pinnedParams`), as the engine does for `color_calibrate@1`.
+  bool reportPinned = true;
+
   /// The auto stretch parameters a `screen`-encoded preview reports having
   /// applied for display. The draft reads them as the measurement over the
   /// prefix it just rendered.
@@ -177,12 +181,13 @@ class _ScriptedDarkroom implements DarkroomSeam {
                     'source': 'solved',
                     'channelScale': channelScales[i],
                   },
-                  'pinnedParams': {
-                    ...Map<String, dynamic>.from(
-                      (steps[i] as Map)['params'] as Map? ?? const {},
-                    ),
-                    'channelScale': channelScales[i],
-                  },
+                  if (reportPinned)
+                    'pinnedParams': {
+                      ...Map<String, dynamic>.from(
+                        (steps[i] as Map)['params'] as Map? ?? const {},
+                      ),
+                      'channelScale': channelScales[i],
+                    },
                 },
               },
           ],
@@ -747,6 +752,66 @@ void main() {
       );
     },
   );
+
+  test('a measured balance the engine states no parameters for is not '
+      'pinned', () async {
+    darkroom.draftSteps = [
+      {
+        'opId': 'background_extract',
+        'opVersion': 1,
+        'params': <String, dynamic>{},
+        'enabled': true,
+      },
+      {
+        'opId': 'color_calibrate',
+        'opVersion': 1,
+        'params': <String, dynamic>{},
+        'enabled': true,
+      },
+      {
+        'opId': 'stretch',
+        'opVersion': 1,
+        'params': {'blackPoint': 0.0, 'whitePoint': 1.0},
+        'enabled': true,
+      },
+    ];
+    darkroom.channelScales = {
+      1: [1.25, 1.0, 0.8125],
+    };
+    darkroom.screenTransfer = {
+      'blackPoint': 812.5,
+      'whitePoint': 4200.0,
+      'd': 2.75,
+      'b': 0.0,
+      'symmetryPoint': 0.0,
+    };
+    darkroom.reportPinned = false;
+    final sessionId = await insertSession();
+    final imageId = await insertSub(sessionId: sessionId);
+    await insertMaster(imageIds: [imageId], channels: 3, solved: true);
+
+    final outcome = await buildService(
+      catalog: [
+        const Star(
+          id: 'a',
+          name: 'a',
+          coordinates: CelestialCoordinate(ra: 83.8 / 15.0, dec: -5.4),
+          magnitude: 9.0,
+          colorIndex: 0.6,
+        ),
+      ],
+    ).runDawnForSession(sessionId);
+
+    final draft = outcome.report!.masters.single.draft!;
+    expect(
+      (draft.steps[1]['params'] as Map).containsKey('channelScale'),
+      isFalse,
+    );
+    expect(
+      draft.notes.firstWhere((n) => n.opId == 'color_calibrate').reason,
+      contains('no fitted channel scales'),
+    );
+  });
 
   test('the draft pins the channel scales the proof render fitted', () async {
     darkroom.draftSteps = [
