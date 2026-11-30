@@ -1,4 +1,4 @@
-/// The durable dawn-job record — one unit of overnight Darkroom work whose
+/// The durable Darkroom job record: one unit of overnight Darkroom work whose
 /// state survives a crash, a force quit, or safing mid-run.
 ///
 /// A [DarkroomJob] maps 1:1 to a row of the `darkroom_jobs` table (see
@@ -116,7 +116,12 @@ enum DarkroomJobKind {
   dawn,
 
   /// Queued by an operator ("process tonight now").
-  manual;
+  manual,
+
+  /// The delivery of a finished guided build. It carries no session and runs
+  /// no draft pass; it keys the delivery journal so the retry sweep can finish
+  /// an interrupted copy.
+  delivery;
 
   /// The lowercase wire string stored in the DB.
   String get wire => name;
@@ -129,6 +134,8 @@ enum DarkroomJobKind {
         return DarkroomJobKind.dawn;
       case 'manual':
         return DarkroomJobKind.manual;
+      case 'delivery':
+        return DarkroomJobKind.delivery;
       default:
         throw DarkroomWireFormatException('darkroom_jobs.kind', value);
     }
@@ -183,7 +190,7 @@ class DarkroomJobMissingException implements Exception {
   String toString() => 'Darkroom job $jobId does not exist';
 }
 
-/// One durable dawn job: what to process, how far it got, and how it ended.
+/// One durable Darkroom job: what to process, how far it got, and how it ended.
 class DarkroomJob {
   /// DB primary key (`darkroom_jobs.id`). Null for an unsaved record.
   final int? id;

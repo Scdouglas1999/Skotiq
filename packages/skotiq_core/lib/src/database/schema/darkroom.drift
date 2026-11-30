@@ -53,8 +53,8 @@ CREATE INDEX IF NOT EXISTS idx_recipes_parent ON recipes (parent_recipe_id);
 CREATE INDEX IF NOT EXISTS idx_recipes_base_master ON recipes (base_master_path);
 CREATE INDEX IF NOT EXISTS idx_recipes_created ON recipes (created_at);
 
--- The durable dawn-job queue; it is what survives safing, a force quit and a
--- power cut.
+-- The durable Darkroom job queue (dawn and manual passes, and the deliveries
+-- of guided builds); it is what survives safing, a force quit and a power cut.
 --
 -- A row is 'running' only while a live executor in this process holds it, so a
 -- 'running' row found at start-up belongs to a process that died. Start-up
@@ -72,7 +72,7 @@ CREATE TABLE darkroom_jobs (
   created_at INTEGER NOT NULL,
   started_at INTEGER,
   finished_at INTEGER,
-  CHECK (kind IN ('dawn', 'manual')),
+  CHECK (kind IN ('dawn', 'manual', 'delivery')),
   CHECK (state IN ('queued', 'running', 'cancelled', 'done', 'failed')),
   CHECK (progress >= 0.0 AND progress <= 1.0),
   CHECK (attempts >= 0)

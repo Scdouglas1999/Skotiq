@@ -44,9 +44,9 @@ class GuidedBuildDeliveryOutcome {
 /// The guided build already writes the stretched previews and the color
 /// composites, so the dawn pass's draft recipes are not run over its masters.
 ///
-/// The job row carries no session: it exists to key the delivery journal (so
-/// the retry sweep can finish an interrupted copy), and a row without a
-/// session is never re-run as a dawn draft pass.
+/// The job row is a [DarkroomJobKind.delivery] row with no session: it exists
+/// to key the delivery journal, so the retry sweep can finish an interrupted
+/// copy.
 class GuidedBuildDelivery {
   GuidedBuildDelivery({
     required DarkroomJobsDao jobs,
@@ -77,7 +77,7 @@ class GuidedBuildDelivery {
     }
     final summary = summarizeGuidedBuild(job);
     final jobId = await _jobs.enqueue(
-      kind: DarkroomJobKind.dawn,
+      kind: DarkroomJobKind.delivery,
       note: 'Guided master build delivery: ${job.target}',
     );
     await _jobs.markRunning(jobId);
