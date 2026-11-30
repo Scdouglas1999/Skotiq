@@ -287,17 +287,14 @@ final coverCalibratorCapabilityFetcherProvider =
         final caps = await bridge_diag.apiGetCoverCalibratorCapabilities(
           deviceId: deviceId,
         );
-        final status = await bridge_diag.apiCoverCalibratorGetStatus(
-          deviceId: deviceId,
-        );
         return CoverCalibratorCapabilitySnapshot(
           coverPresent: caps.coverPresent,
           calibratorPresent: caps.calibratorPresent,
-          coverStatus: _coverStatusFromWire(status.coverState.name),
+          coverStatus: _coverStatusFromWire(caps.coverState?.name),
           calibratorStatus: _calibratorStatusFromWire(
-            status.calibratorState.name,
+            caps.calibratorState?.name,
           ),
-          brightness: status.brightness,
+          brightness: caps.brightness,
           maxBrightness: caps.maxBrightness,
         );
       },

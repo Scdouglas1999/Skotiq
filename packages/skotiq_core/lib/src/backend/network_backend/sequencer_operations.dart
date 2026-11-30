@@ -627,7 +627,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
       _requireRemoteCapabilityFields(
         response,
         'equipment/filter-wheel/capabilities',
-        const ['positionCount', 'filterNames', 'focusOffsets'],
+        const ['positionCount', 'focusOffsets'],
       );
       return FilterWheelCapabilities.fromJson(response);
     } on ServerError catch (error) {
