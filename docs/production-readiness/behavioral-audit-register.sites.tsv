@@ -938,7 +938,6 @@ native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	lo
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_add_per_call_timing	unwrap_or_literal	1	V0632	.unwrap_or(3);
 native/skotiq_native/processing/src/post_session/darkroom_regression_tests.rs	full_size_build_timing	unwrap_or_literal	1	V0632	.unwrap_or(4);
 native/skotiq_native/processing/src/post_session/helpers.rs	choose_reference	unwrap_or_literal	1	V0677	let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
-native/skotiq_native/processing/src/post_session/integrate.rs	run_integration	rust_let_underscore	1	V0687	let _ = ref_reg_pos; // reference normalizes to identity; kept for clarity.
 native/skotiq_native/processing/src/post_session/integrate.rs	run_integration	unwrap_or_literal	1	V0688	let weight = weight_by_index.get(&i).copied().unwrap_or(0.0);
 native/skotiq_native/processing/src/post_session/light_calibration_tests.rs	drop	rust_let_underscore	1	V0654	let _ = std::fs::remove_dir_all(&self.0);
 native/skotiq_native/processing/src/post_session/masters.rs	forget_open_master	rust_let_underscore	1	V0636	let _ = std::fs::remove_file(journal_path(sidecar));
@@ -1279,7 +1278,6 @@ native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	dispatch	rus
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_reports_failure_when_dart_returns_false	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_times_out_when_no_reply_arrives	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
 native/skotiq_native/sequencer/src/node/instructions/science_photometry.rs	load_or_init_state	unwrap_or_default	1	V0079	states.get(node_id).cloned().unwrap_or_default()
-native/skotiq_native/sequencer/src/node/instructions/science_photometry.rs	now_unix_secs	unwrap_or_literal	1	V0079	.unwrap_or(0.0)
 native/skotiq_native/sequencer/src/node/instructions/smart_exposure.rs	refresh_depth_completions	rust_let_underscore	1	V0080	let _ = event_tx.send(ExecutorEvent::DepthGoalCompleted {
 native/skotiq_native/sequencer/src/node/instructions/smart_exposure.rs	warn_depth_unavailable	rust_let_underscore	1	V0080	let _ = event_tx.send(ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/node/instructions/smart_exposure.rs	load_or_init_checkpoint	unwrap_or_default	1	V0080	states.get(node_id).cloned().unwrap_or_default()
@@ -1325,11 +1323,9 @@ native/skotiq_native/sequencer/src/polar_align/mod.rs	-	unwrap_or_literal	1	V007
 native/skotiq_native/sequencer/src/polar_align/mod.rs	do_adjustment_loop	unwrap_or_literal	2	V0077	self.config.binning.unwrap_or(1),
 native/skotiq_native/sequencer/src/polar_align/mod.rs	do_measure_point	unwrap_or_literal	2	V0077	self.config.binning.unwrap_or(1),
 native/skotiq_native/sequencer/src/quality/forensics.rs	ForensicVerdict	nonconvergence_best_guess	1	V0084	/// `None` when the classifier could not muster a single best guess
+native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	current.hfr.unwrap_or(0.0),
 native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	env.cloud_cover_percent.unwrap_or(0.0) - spike,
-native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	inputs.hfr.unwrap_or(0.0),
-native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	let ecc_elevated = inputs.eccentricity.map(|e| e >= 0.7).unwrap_or(false);
-native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	let now_unix = recent.last().map(|s| s.unix_secs).unwrap_or(0.0);
-native/skotiq_native/sequencer/src/scheduling/adaptive_swap.rs	saturating_duration_since	unwrap_or_default	1	V0083	self.checked_duration_since(other).unwrap_or_default()
+native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	let ecc_elevated = current.eccentricity.map(|e| e >= 0.7).unwrap_or(false);
 native/skotiq_native/sequencer/src/scheduling/integration_budget.rs	accepted_frames	unwrap_or_literal	1	V0077	let done = self.completed_by_filter.get(filter).copied().unwrap_or(0.0);
 native/skotiq_native/sequencer/src/scheduling/integration_budget.rs	evaluate	unwrap_or_literal	1	V0077	let done = self.completed_by_filter.get(filter).copied().unwrap_or(0.0);
 native/skotiq_native/sequencer/src/scheduling/target_trigger.rs	is_satisfied	unwrap_or_literal	1	O7-05	TargetTrigger::AboveAltitudeFloor => ctx.is_above_altitude_floor().unwrap_or(true),
