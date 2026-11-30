@@ -120,7 +120,9 @@ impl SimConfig {
     fn read(var: impl Fn(&str) -> Option<OsString>) -> Self {
         let text = |name: &str| var(name).and_then(|value| value.into_string().ok());
         Self {
-            camera_traits: SimCameraTraits::parse(&text(CAMERA_TRAITS).unwrap_or_default()),
+            camera_traits: text(CAMERA_TRAITS)
+                .as_deref()
+                .map_or_else(SimCameraTraits::default, SimCameraTraits::parse),
             night_cooling_c_per_hour: text(NIGHT_COOLING).and_then(|raw| {
                 match raw.trim().parse::<f64>() {
                     Ok(rate) if rate.is_finite() => Some(rate),

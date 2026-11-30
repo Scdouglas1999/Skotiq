@@ -114,7 +114,7 @@ impl SimCameraDriver {
         Ok(())
     }
 
-    async fn download(&self) -> Result<ImageData, DeviceOpError> {
+    async fn read_frame(&self) -> Result<ImageData, DeviceOpError> {
         let device_id = self.device_id.as_str();
         let sim = self.read_status().await?;
         faults::check(&self.fault_key("download")).await?;
@@ -310,7 +310,7 @@ impl CameraDriver for SimCameraDriver {
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
-        self.download().await.map_err(refuse)
+        self.read_frame().await.map_err(refuse)
     }
 
     async fn set_cooler(

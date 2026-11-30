@@ -48,7 +48,11 @@ impl Observed for DeviceOpError {
             skotiq_sequencer::DeviceKind::Camera,
         )(self.clone());
         let run = format!("{run:?}");
-        let run = run.split(['(', ' ']).next().unwrap_or_default().to_string();
+        let run = run
+            .split(['(', ' '])
+            .next()
+            .expect("a split has a first piece")
+            .to_string();
         format!("{:?} run={run}", SkotiqError::from(self))
     }
 }
