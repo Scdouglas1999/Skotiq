@@ -129,24 +129,7 @@ pub(super) fn collect_required_devices(
 /// was never configured. No amount of waiting can populate an id, so the retry
 /// is futile by construction — refuse at Start instead.
 ///
-/// Reproduced against the Linux appliance (release bundle, headless, no
-/// devices connected). Each of these answers
-/// `POST /api/sequencer/start -> 200 {"status":"started"}` and then dies
-/// mid-run at `{"state":"failed","message":"Cancelled: Target"}`, with the
-/// real reason visible only in the log:
-///
-/// ```text
-/// ERROR Change Filter failed: No filter wheel connected
-/// WARN  [RECOVERY] Change Filter promoted device disconnect to recovery: No filter wheel connected
-/// ERROR Slew failed: No mount connected
-/// ERROR Park failed: No mount connected
-/// ERROR Cool Camera failed: No camera connected
-/// ERROR Autofocus failed: No camera connected
-/// ERROR Center Target failed: No mount connected
-/// ERROR Move Rotator failed: No rotator connected
-/// ```
-///
-/// Gating only `TakeExposure` refuses only `TakeExposure` up front.
+/// Every step that needs a role is checked, not only Take Exposure.
 pub(super) fn validate_required_devices(
     required: &std::collections::BTreeMap<RequiredDevice, DeviceRequirement>,
     assigned: impl Fn(RequiredDevice) -> Option<String>,
@@ -217,11 +200,8 @@ pub(super) fn device_refusal(role: RequiredDevice, requirement: &DeviceRequireme
 ///
 /// A node parented under a LEAF instruction is stored and drawn but never
 /// executed: the leaf's instruction returns a status and the tree walk stops
-/// there. Run 70 of the 6.0.0 sweep was exactly this — `Target → Unpark →
-/// SlewToTarget → TakeExposure` nested one inside the next, so the executor
-/// ran `Unpark`, returned Success, and reported the run `completed` with 0
-/// frames and an empty `errorMessages` while the header still advertised
-/// "3 frames".
+/// there, so a `Target → Unpark → SlewToTarget → TakeExposure` chain nested
+/// one inside the next runs only `Unpark` and completes with no frames.
 ///
 /// Disabled steps are left out: the operator switched them off, so they are not
 /// work the run skipped.

@@ -29,7 +29,8 @@
 //! A `tokio::time::timeout` wraps the receiver. On expiry the instruction
 //! fails loudly, removes the pending entry (so a late reply doesn't get
 //! lost on a closed sender), and surfaces an `ExecutorEvent::Error` so the
-//! dashboard sees the cause.
+//! dashboard sees the cause. Stop or Skip ends the wait at once: the step
+//! returns Cancelled and its pending entry is removed.
 //!
 //! ## Why oneshots and not a broadcast
 //!
@@ -155,10 +156,8 @@ async fn dispatch(
         display_name: display_name.clone(),
         timeout_secs: effective_timeout_secs,
     });
-    // Replay Debug — log the plugin invocation so the
-    // replay timeline carries a row for it. Plugins can run
-    // arbitrary external scripts so this is an important audit
-    // breadcrumb.
+    // The replay timeline carries a row for every plugin step, since a plugin
+    // can run any external program.
     context.run.emit_decision(
         crate::decision::DecisionEvent::new(
             crate::decision::DecisionCategory::PluginNodeInvoked,
