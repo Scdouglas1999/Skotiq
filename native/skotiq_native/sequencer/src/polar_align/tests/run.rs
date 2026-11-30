@@ -1,10 +1,12 @@
 //! The three-point run against a scripted rig whose polar axis is off the
 //! pole by a known amount: the run must report that amount.
 
-use super::{perform_polar_alignment, PolarAlignConfig, PolarAlignReport, PolarAlignResult};
-use super::{PolarAlignStatus, PolarAlignmentImageData};
 use crate::device_ops::*;
 use crate::instructions::{InstructionContext, RunShared};
+use crate::polar_align::{
+    perform_polar_alignment, PolarAlignConfig, PolarAlignReport, PolarAlignResult,
+};
+use crate::polar_align::{PolarAlignStatus, PolarAlignmentImageData};
 use crate::NodeStatus;
 use async_trait::async_trait;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

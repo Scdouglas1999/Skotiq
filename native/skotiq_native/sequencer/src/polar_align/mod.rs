@@ -11,9 +11,9 @@ mod math;
 mod motion;
 mod preview;
 mod run;
-#[cfg(test)]
-mod run_tests;
 mod solve;
+#[cfg(test)]
+mod tests;
 
 pub use math::{
     calculate_alignment_error_arcmin, fit_mount_axis, fit_rotation_axis,

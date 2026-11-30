@@ -82,6 +82,8 @@ mod safety;
 mod site;
 mod solve_diagnostics;
 #[cfg(test)]
+mod solve_frame_tests;
+#[cfg(test)]
 mod tests;
 
 /// Where the run's device `device_id` is now. A run keeps the ids it started

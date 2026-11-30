@@ -19,7 +19,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
 import '../../harness/pump_app_screen.dart';
 

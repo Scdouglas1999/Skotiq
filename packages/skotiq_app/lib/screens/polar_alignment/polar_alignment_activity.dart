@@ -1,4 +1,4 @@
-import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 import 'package:skotiq_core/models.dart';
 
 import 'polar_alignment_error_format.dart';

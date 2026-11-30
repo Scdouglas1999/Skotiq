@@ -15,7 +15,7 @@ import 'package:skotiq_core/providers.dart'
         polarAlignmentStateProvider;
 import 'package:skotiq_app/screens/night_control/center/manual_action_bar.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
-import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
 import '../fixtures/night_fixtures.dart';
 import 'center_test_support.dart';

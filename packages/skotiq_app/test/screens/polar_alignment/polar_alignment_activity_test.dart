@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 import 'package:skotiq_app/screens/polar_alignment/polar_alignment_activity.dart';
 
 typedef _Row = (PolarAlignStep?, String, int, String, int);
