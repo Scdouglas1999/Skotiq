@@ -61,6 +61,7 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
       omitSettings: const {
         BackupService.backupDirectorySettingKey,
         BackupService.restoredSolverRowsSettingKey,
+        ...kRetiredSettingKeys,
       },
       report: report,
     );

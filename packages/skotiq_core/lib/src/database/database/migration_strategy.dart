@@ -48,14 +48,6 @@ extension _SkotiqDatabaseMigration on SkotiqDatabase {
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
 
-        // Retired settings are pruned here, not in onCreate/onUpgrade:
-        // those only fire on a fresh database or a schema-version bump,
-        // and the profiles that still carry an orphaned row are exactly
-        // the ones already sitting at the current version.
-        await _pruneRetiredSettings();
-        await _migrateSkyAtlasToOptIn();
-        await _migrateGradingToRelative();
-
         // A solved row's scalar rotation must agree with its own CD matrix;
         // rows written before the parser handled mirrored frames do not.
         // Skip on freshly created databases (no rows exist yet).
@@ -170,6 +162,7 @@ extension _SkotiqDatabaseMigration on SkotiqDatabase {
       keepGoingPastIndexFailures: true,
     );
     await _ensureDefaultSettings();
+    if (from < 74) await _applySettingsRulesV74();
   }
 
   /// A fresh install's schema: everything drift declares, then the settings
@@ -180,5 +173,6 @@ extension _SkotiqDatabaseMigration on SkotiqDatabase {
   Future<void> _createSchema(Migrator m) async {
     await m.createAll();
     await _ensureDefaultSettings();
+    await _applySettingsRulesV74();
   }
 }

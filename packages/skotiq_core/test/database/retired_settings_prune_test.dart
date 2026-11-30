@@ -12,7 +12,7 @@ import 'package:skotiq_core/database.dart';
 /// `AutoSaveService` obeys.
 ///
 /// Dropping a key from the seed map only helps profiles that do not exist yet,
-/// so the row is removed when the database is opened.
+/// so the upgrade to schema 74 removes the row.
 void main() {
   late Directory tempDir;
   late File dbFile;
@@ -39,7 +39,7 @@ void main() {
   });
 
   test(
-    'a profile written by an older build has the row removed on open',
+    'a profile written by an older build has the row removed on upgrade',
     () async {
       // An existing profile carrying the retired seed row.
       final first = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
@@ -50,6 +50,7 @@ void main() {
         'true',
         reason: 'precondition: the stale row is really there',
       );
+      await first.customStatement('PRAGMA user_version = 73');
       await first.close();
 
       // Next launch.
@@ -76,20 +77,24 @@ void main() {
     expect(all.containsKey('cooling_behavior'), isFalse);
   });
 
-  test('cooling_behavior left by an older build is removed on open', () async {
-    final first = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
-    await first.settingsDao.setSetting('cooling_behavior', 'On Connect');
-    expect(
-      await first.settingsDao.getSetting('cooling_behavior'),
-      'On Connect',
-      reason: 'precondition: the stale row is really there',
-    );
-    await first.close();
+  test(
+    'cooling_behavior left by an older build is removed on upgrade',
+    () async {
+      final first = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
+      await first.settingsDao.setSetting('cooling_behavior', 'On Connect');
+      expect(
+        await first.settingsDao.getSetting('cooling_behavior'),
+        'On Connect',
+        reason: 'precondition: the stale row is really there',
+      );
+      await first.customStatement('PRAGMA user_version = 73');
+      await first.close();
 
-    final second = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
-    addTearDown(second.close);
-    final all = await second.settingsDao.getAllSettings();
+      final second = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
+      addTearDown(second.close);
+      final all = await second.settingsDao.getAllSettings();
 
-    expect(all.containsKey('cooling_behavior'), isFalse);
-  });
+      expect(all.containsKey('cooling_behavior'), isFalse);
+    },
+  );
 }

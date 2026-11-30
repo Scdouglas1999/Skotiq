@@ -43,7 +43,8 @@ void main() {
     }
   }
 
-  /// A profile from before the rule: these rows stored, never migrated.
+  /// A schema-73 profile from before the rule: these rows stored, never
+  /// migrated.
   Future<void> olderProfile(Map<String, String> rows) => open((db) async {
     final dao = SettingsDao(db);
     for (final MapEntry(:key, :value) in rows.entries) {
@@ -52,6 +53,7 @@ void main() {
     await db.customStatement('DELETE FROM app_settings WHERE key = ?', [
       marker,
     ]);
+    await db.customStatement('PRAGMA user_version = 73');
   });
 
   test('the old absolute defaults are turned off', () async {
