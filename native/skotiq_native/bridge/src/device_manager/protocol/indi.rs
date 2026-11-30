@@ -80,7 +80,7 @@ fn handle(
 
 impl DeviceManager {
     pub(crate) fn parse_indi_device_id(device_id: &str) -> Result<(String, u16, String), String> {
-        let parsed = crate::device_id::cache::parse_device_id_cached(device_id)
+        let parsed = crate::device_id::ParsedDeviceId::parse(device_id)
             .map_err(|e| format!("Invalid INDI device ID format: {}", e))?;
         match parsed.connection_info {
             crate::device_id::ConnectionInfo::Indi {

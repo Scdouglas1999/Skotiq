@@ -10,15 +10,14 @@ use std::sync::Arc;
 
 impl DeviceManager {
     pub(crate) async fn connect_alpaca(&self, info: &DeviceInfo) -> Result<(), String> {
-        use crate::device_id::cache::parse_device_id_cached;
-        use crate::device_id::ConnectionInfo;
+        use crate::device_id::{ConnectionInfo, ParsedDeviceId};
         use skotiq_alpaca::{
             AlpacaCamera, AlpacaCoverCalibrator, AlpacaDome, AlpacaFilterWheel, AlpacaFocuser,
             AlpacaObservingConditions, AlpacaRotator, AlpacaSafetyMonitor, AlpacaSwitch,
             AlpacaTelescope,
         };
 
-        let parsed = parse_device_id_cached(&info.id)
+        let parsed = ParsedDeviceId::parse(&info.id)
             .map_err(|e| format!("Invalid Alpaca device ID '{}': {}", info.id, e))?;
 
         let (base_url, device_number) = match parsed.connection_info {

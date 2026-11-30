@@ -1,5 +1,4 @@
 use super::*;
-use crate::device_id::cache::parse_device_id_cached;
 
 /// Readers of a parse that only these tests need; the app reads `connection_info`.
 impl ParsedDeviceId {
@@ -604,23 +603,7 @@ fn native_supported_vendors_constant_is_exhaustive() {
 }
 
 #[test]
-fn test_cached_parse_returns_same_result() {
-    // First call should be a cache miss
-    let parsed1 = parse_device_id_cached("ascom:ASCOM.Telescope.Simulator").unwrap();
-
-    // Second call should be a cache hit with identical result
-    let parsed2 = parse_device_id_cached("ascom:ASCOM.Telescope.Simulator").unwrap();
-
-    assert_eq!(parsed1.raw_id, parsed2.raw_id);
-    assert_eq!(parsed1.driver_type, parsed2.driver_type);
-}
-
-#[test]
-fn test_cache_handles_invalid_ids() {
-    // Invalid IDs should not be cached (they return errors)
-    let result = parse_device_id_cached("");
-    assert!(result.is_err());
-
-    let result = parse_device_id_cached("invalid:format");
-    assert!(result.is_err());
+fn an_empty_or_unknown_id_does_not_parse() {
+    assert!(ParsedDeviceId::parse("").is_err());
+    assert!(ParsedDeviceId::parse("invalid:format").is_err());
 }
