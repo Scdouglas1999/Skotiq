@@ -289,7 +289,10 @@ void main() {
   ) async {
     final linked = await pumpLinked(tester, adminAccess: false);
 
-    expect(find.text('Email, webhook and Telegram'), findsOneWidget);
+    expect(
+      find.text('Email, webhook, Telegram, Discord and Pushover'),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('adminOnly.notice')), findsWidgets);
     expect(find.text('SMTP host'), findsNothing);
     expect(find.text('Send alerts'), findsNothing);

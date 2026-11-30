@@ -175,11 +175,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Send alerts'), findsNothing);
-    // The line does not send the operator away for what this page edits.
+    // Every transport, Discord and Pushover too, is the host's to set.
     expect(
-      find.textContaining('Discord and Pushover are above'),
+      find.textContaining('Telegram, Discord and Pushover'),
       findsOneWidget,
     );
+    expect(find.text('Webhook URL'), findsNothing);
   });
 
   // A headless host has no screen: a linked phone edits which events the host

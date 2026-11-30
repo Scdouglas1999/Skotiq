@@ -19,11 +19,11 @@
 //   * `notification_legacy_credentials_carried_v1` -> 'true' once the
 //     pre-router Discord/Pushover credentials have been carried over.
 //
-// The transport configs are the only credentials anything sends with. The
-// `discordWebhook` / `pushoverKey` / `pushoverUser` app settings are what the
-// app sent with before the router existed; they stay as the wire a linked
-// client edits the host's Discord/Pushover config through (app settings sync
-// to the host, the keyring does not), and this file keeps the two in step.
+// The transport configs are the one store of every credential anything sends
+// with; a linked client edits the host's through the host's transport routes.
+// The `discordWebhook` / `pushoverKey` / `pushoverUser` app settings are what
+// the app sent with before the router existed: they are read once, by the
+// carry-over below, and never written.
 //
 // We deliberately keep one key per transport so a corrupt blob in one
 // (say, the user pasted invalid JSON into a webhook header field) only
@@ -233,28 +233,6 @@ final legacyNotificationCredentialsProvider = FutureProvider<void>((ref) async {
   }
 });
 
-/// Keeps the app-settings copy of a credential in step after a transport
-/// save, but only where one already exists: a secret is never copied out of
-/// the keyring into app settings (which ride export and backup) for the first
-/// time.
-Future<void> _mirrorToAppSettings(
-  List<({String current, String value, Future<void> Function(String) set})>
-  fields,
-) async {
-  if (fields.every((f) => f.current.isEmpty)) return;
-  try {
-    for (final field in fields) {
-      if (field.current != field.value) await field.set(field.value);
-    }
-  } catch (e) {
-    Log.warning(
-      '[NotificationProviders] Could not update the app-settings copy of a '
-      'transport credential: $e',
-      source: 'NotificationProviders',
-    );
-  }
-}
-
 // Per-transport config notifiers
 
 /// What sets one transport's stored config apart from the others: its row,
@@ -272,7 +250,6 @@ class TransportStorage<C extends NotificationTransportConfig> {
     required this.withSecrets,
     required this.withHiddenSecrets,
     this.carriesLegacyCredentials = false,
-    this.afterSave,
   });
 
   final NotificationTransportKind kind;
@@ -304,8 +281,6 @@ class TransportStorage<C extends NotificationTransportConfig> {
 
   /// Waits for the pre-router Discord/Pushover carry-over before loading.
   final bool carriesLegacyCredentials;
-
-  final Future<void> Function(Ref ref, C config)? afterSave;
 
   OptionalTextSetting get row => StoreSettings.notificationTransport(kind);
 
@@ -356,7 +331,6 @@ class TransportConfigNotifier<C extends NotificationTransportConfig>
       final configs = ref.read(notificationTransportConfigsProvider);
       final saved = await configs.save(storage, config, loaded: loaded);
       state = AsyncData(saved);
-      await configs.afterPublished(storage, saved);
     });
   }
 
@@ -415,12 +389,6 @@ abstract interface class NotificationTransportConfigs {
     C config, {
     required C loaded,
   });
-
-  /// Runs once the notifier shows [saved].
-  Future<void> afterPublished<C extends NotificationTransportConfig>(
-    TransportStorage<C> storage,
-    C saved,
-  );
 
   /// Sends a test message through the [kind] transport as it is saved.
   Future<NotificationResult> sendTest(NotificationTransportKind kind);
@@ -501,12 +469,6 @@ final class _LocalTransportConfigs implements NotificationTransportConfigs {
     _verifyPersistenceIdentity(dao: dao, secrets: secrets, storage: storage);
     return config;
   }
-
-  @override
-  Future<void> afterPublished<C extends NotificationTransportConfig>(
-    TransportStorage<C> storage,
-    C saved,
-  ) async => storage.afterSave?.call(_ref, saved);
 
   /// Post-write identity guard. If the active [SettingsDao] or [SecretsStore]
   /// changed identity while the awaited persistence ran (e.g. the container
@@ -599,13 +561,6 @@ final class _LinkedTransportConfigs implements NotificationTransportConfigs {
     );
     return _shown(storage, saved);
   }
-
-  /// The host ran its own afterwards when it saved.
-  @override
-  Future<void> afterPublished<C extends NotificationTransportConfig>(
-    TransportStorage<C> storage,
-    C saved,
-  ) async {}
 
   @override
   Future<NotificationResult> sendTest(NotificationTransportKind kind) =>
@@ -724,23 +679,6 @@ final _pushoverStorage = TransportStorage<PushoverTransportConfig>(
     userKey: _hidden(set, SecretField.pushoverUserKey),
   ),
   carriesLegacyCredentials: true,
-  afterSave: (ref, config) async {
-    final legacy = ref.read(appSettingsProvider).valueOrNull;
-    if (legacy == null) return;
-    final settings = ref.read(appSettingsProvider.notifier);
-    await _mirrorToAppSettings([
-      (
-        current: legacy.pushoverKey,
-        value: config.apiToken,
-        set: settings.setPushoverKey,
-      ),
-      (
-        current: legacy.pushoverUser,
-        value: config.userKey,
-        set: settings.setPushoverUser,
-      ),
-    ]);
-  },
 );
 
 final _telegramStorage = TransportStorage<TelegramTransportConfig>(
@@ -774,17 +712,6 @@ final _discordStorage = TransportStorage<DiscordTransportConfig>(
   withHiddenSecrets: (base, set) =>
       base.copyWith(webhookUrl: _hidden(set, SecretField.discordWebhookUrl)),
   carriesLegacyCredentials: true,
-  afterSave: (ref, config) async {
-    final legacy = ref.read(appSettingsProvider).valueOrNull;
-    if (legacy == null) return;
-    await _mirrorToAppSettings([
-      (
-        current: legacy.discordWebhook,
-        value: config.webhookUrl,
-        set: ref.read(appSettingsProvider.notifier).setDiscordWebhook,
-      ),
-    ]);
-  },
 );
 
 final _mqttStorage = TransportStorage<MqttTransportConfig>(
@@ -1064,45 +991,6 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
     next.whenData(router.updateMatrix);
   });
 
-  // A linked client has no access to this host's keyring; it edits Discord
-  // and Pushover through the three app settings that sync here. Whatever it
-  // changes becomes the transport config.
-  ref.listen(appSettingsProvider, (prev, next) {
-    // On a linked client these settings mirror the host's, as markers when
-    // the link has no admin access; they are not this computer's credentials.
-    // This listener belongs to the local-mode router and can fire once more
-    // while the switch to a link rebuilds it, when this provider may no
-    // longer read through `ref`; ask the container for the current mode.
-    if (ref.container.read(isRemoteModeProvider)) return;
-    final before = prev?.valueOrNull;
-    final after = next.valueOrNull;
-    if (before == null || after == null) return;
-    if (before.discordWebhook != after.discordWebhook) {
-      final webhook = after.discordWebhook.trim();
-      final cfg = ref.read(discordTransportConfigProvider).valueOrNull;
-      if (cfg != null && cfg.webhookUrl != webhook) {
-        _saveFromAppSettings(
-          ref
-              .read(discordTransportConfigProvider.notifier)
-              .save(cfg.copyWith(webhookUrl: webhook)),
-        );
-      }
-    }
-    if (before.pushoverKey != after.pushoverKey ||
-        before.pushoverUser != after.pushoverUser) {
-      final token = after.pushoverKey.trim();
-      final user = after.pushoverUser.trim();
-      final cfg = ref.read(pushoverTransportConfigProvider).valueOrNull;
-      if (cfg != null && (cfg.apiToken != token || cfg.userKey != user)) {
-        _saveFromAppSettings(
-          ref
-              .read(pushoverTransportConfigProvider.notifier)
-              .save(cfg.copyWith(apiToken: token, userKey: user)),
-        );
-      }
-    }
-  });
-
   ref.onDispose(() {
     // Don't await — provider disposal is synchronous.
     unawaited(router.dispose());
@@ -1110,18 +998,6 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
 
   return router;
 });
-
-void _saveFromAppSettings(Future<void> save) {
-  unawaited(
-    save.catchError((Object e) {
-      Log.error(
-        '[NotificationProviders] Could not apply a credential edited from a '
-        'linked client: $e',
-        source: 'NotificationProviders',
-      );
-    }),
-  );
-}
 
 /// Sends one test message through a transport built from credentials that
 /// are not the stored config (what a linked client has typed, before the host

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -71,9 +70,6 @@ class NotificationSettings extends ConsumerStatefulWidget {
 }
 
 class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
-  final _discordController = TextEditingController();
-  final _pushoverKeyController = TextEditingController();
-  final _pushoverUserController = TextEditingController();
   _NotificationTest? _activeTest;
   int _testGeneration = 0;
   ProviderSubscription<SkotiqBackend>? _backendSubscription;
@@ -97,119 +93,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   void dispose() {
     _testGeneration++;
     _backendSubscription?.close();
-    _discordController.dispose();
-    _pushoverKeyController.dispose();
-    _pushoverUserController.dispose();
     super.dispose();
-  }
-
-  Future<void> _testDiscord() async {
-    if (_activeTest != null) return;
-    final webhook = _discordController.text.trim();
-    if (webhook.isEmpty) {
-      context.showWarningSnackBar('Please enter a Discord webhook URL');
-      return;
-    }
-
-    final authority = ref.read(backendProvider);
-    final generation = ++_testGeneration;
-    setState(() => _activeTest = _NotificationTest.discord);
-    try {
-      final result = await ref.read(notificationTransportProbeProvider)(
-        DiscordTransport(config: DiscordTransportConfig(webhookUrl: webhook)),
-      );
-      final success = result.success;
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.discord,
-          )) {
-        if (success) {
-          context.showSuccessSnackBar(
-              'Discord test notification sent successfully!');
-        } else {
-          context.showErrorSnackBar(
-              'Failed to send Discord notification. Check your webhook URL.');
-        }
-      }
-    } catch (e) {
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.discord,
-          )) {
-        context.showErrorSnackBar(
-          'Failed to test Discord notification: ${userFacingError(e)}',
-        );
-      }
-    } finally {
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.discord,
-          )) {
-        setState(() => _activeTest = null);
-      }
-    }
-  }
-
-  Future<void> _testPushover() async {
-    if (_activeTest != null) return;
-    final key = _pushoverKeyController.text.trim();
-    final user = _pushoverUserController.text.trim();
-    if (key.isEmpty || user.isEmpty) {
-      context.showWarningSnackBar('Please enter both API key and User key');
-      return;
-    }
-
-    final authority = ref.read(backendProvider);
-    final generation = ++_testGeneration;
-    setState(() => _activeTest = _NotificationTest.pushover);
-    try {
-      final result = await ref.read(notificationTransportProbeProvider)(
-        PushoverTransport(
-          config: PushoverTransportConfig(apiToken: key, userKey: user),
-        ),
-      );
-      final success = result.success;
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.pushover,
-          )) {
-        if (success) {
-          context.showSuccessSnackBar(
-              'Pushover test notification sent successfully!');
-        } else {
-          context.showErrorSnackBar(
-              'Failed to send Pushover notification. Check your API and User keys.');
-        }
-      }
-    } catch (e) {
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.pushover,
-          )) {
-        context.showErrorSnackBar(
-          'Failed to test Pushover notification: ${userFacingError(e)}',
-        );
-      }
-    } finally {
-      if (mounted &&
-          _isCurrentTest(
-            authority,
-            generation,
-            _NotificationTest.pushover,
-          )) {
-        setState(() => _activeTest = null);
-      }
-    }
   }
 
   Future<void> _testPushToMobile() async {
@@ -253,7 +137,6 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(appSettingsProvider);
-    final authority = ref.watch(backendProvider);
     final isRemoteController = ref.watch(isRemoteClientProvider);
     final credentialsHidden = hostRefusesAdminOnly(ref);
     // The push config is a row of the imaging host's store. A client edits
@@ -623,109 +506,6 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ],
               ),
-            // A linked client cannot reach the host's keyring, so it edits
-            // the host's Discord and Pushover credentials through the three
-            // app settings that sync to the host; the host turns each edit
-            // into its transport config. On the host itself the sections
-            // inside NotificationRoutingSettings below are the only form.
-            if (isRemoteController)
-              SettingsSection(
-                title: 'Discord',
-                children: [
-                  SettingRow(
-                    title: 'Webhook URL',
-                    subtitle: 'The Discord channel alerts are posted to.',
-                    trailing: AdminOnlyControl(
-                      text: adminOnlyCredentialAdvice(settings.discordWebhook),
-                      child: settingsTrailingTextInput(
-                        context: context,
-                        controller: _discordController,
-                        authoritativeValue: settings.discordWebhook,
-                        authorityKey: authority,
-                        hint: 'https://discord.com/api/webhooks/...',
-                        obscure: true,
-                        onChanged: (value) {
-                          return ref
-                              .read(appSettingsProvider.notifier)
-                              .setDiscordWebhook(value);
-                        },
-                      ),
-                    ),
-                  ),
-                  // The test sends from this computer with the typed URL,
-                  // which a link without admin access never has.
-                  if (!credentialsHidden)
-                    SettingRow(
-                      title: 'Test Discord',
-                      subtitle: 'Post a test message to the channel.',
-                      trailing: SkotiqButton(
-                        label: 'Send test',
-                        variant: ButtonVariant.secondary,
-                        size: ButtonSize.small,
-                        isLoading: _activeTest == _NotificationTest.discord,
-                        onPressed: _activeTest == null ? _testDiscord : null,
-                      ),
-                    ),
-                ],
-              ),
-            if (isRemoteController)
-              SettingsSection(
-                title: 'Pushover',
-                children: [
-                  SettingRow(
-                    title: 'API key',
-                    subtitle: 'The key of your Pushover application.',
-                    trailing: AdminOnlyControl(
-                      text: adminOnlyCredentialAdvice(settings.pushoverKey),
-                      child: SettingsTextInput(
-                        controller: _pushoverKeyController,
-                        authoritativeValue: settings.pushoverKey,
-                        authorityKey: authority,
-                        hint: 'API key',
-                        width: 200,
-                        obscure: true,
-                        onChanged: (value) {
-                          return ref
-                              .read(appSettingsProvider.notifier)
-                              .setPushoverKey(value);
-                        },
-                      ),
-                    ),
-                  ),
-                  SettingRow(
-                    title: 'User key',
-                    subtitle: 'Your Pushover user or group key.',
-                    trailing: AdminOnlyControl(
-                      text: adminOnlyCredentialAdvice(settings.pushoverUser),
-                      child: SettingsTextInput(
-                        controller: _pushoverUserController,
-                        authoritativeValue: settings.pushoverUser,
-                        authorityKey: authority,
-                        hint: 'User key',
-                        width: 200,
-                        obscure: true,
-                        onChanged: (value) {
-                          return ref
-                              .read(appSettingsProvider.notifier)
-                              .setPushoverUser(value);
-                        },
-                      ),
-                    ),
-                  ),
-                  if (!credentialsHidden)
-                    SettingRow(
-                      title: 'Test Pushover',
-                      subtitle: 'Send a test to your phone.',
-                      trailing: SkotiqButton(
-                        label: 'Send test',
-                        variant: ButtonVariant.secondary,
-                        size: ButtonSize.small,
-                        isLoading: _activeTest == _NotificationTest.pushover,
-                        onPressed: _activeTest == null ? _testPushover : null,
-                      ),
-                    ),
-                ],
-              ),
             // The per-event routing matrix and every transport's credentials,
             // on the same page so there is one place for every transport.
             const NotificationRoutingSettings(),
@@ -736,4 +516,4 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   }
 }
 
-enum _NotificationTest { discord, pushover, push }
+enum _NotificationTest { push }

@@ -436,7 +436,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'notifications': [
     'Alarm sound',
     'Allow control from Home Assistant',
-    'API key',
     'API token',
     'At most per hour',
     'Auto-discover this observatory over host-side MQTT',
@@ -457,8 +456,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Discord',
     'Discovery prefix',
     'Email (SMTP)',
-    'Email, webhook and Telegram',
-    'Email, webhook and Telegram, and which events go',
+    'Email, webhook, Telegram, Discord and Pushover',
+    'Email, webhook, Telegram, Discord and Pushover,',
     'End of the night',
     'Equipment disconnected',
     'Errors',
@@ -486,7 +485,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Password (optional)',
     'Permit pause, resume, and abort commands',
     'Play a short sound in the app with each of them.',
-    'Post a test message to the channel.',
     'POST target (Home Assistant, n8n, etc.)',
     'Publish to Home Assistant',
     'Push to phones',
@@ -507,7 +505,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Save webhook config',
     'Send a test',
     'Send a test email through the configured SMTP server',
-    'Send a test to your phone.',
     'Send alerts',
     'Send these alerts',
     'SEND TO',
@@ -530,9 +527,7 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Test Pushover',
     'Test Telegram',
     'Test webhook',
-    'The Discord channel alerts are posted to.',
     'The end of the night, errors and meridian flips,',
-    'The key of your Pushover application.',
     'The phone settings appear once they have',
     'The URL itself authenticates the request, so it is stored securely.',
     'These settings apply to every phone linked',
@@ -559,7 +554,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Where the imaging computer sends alerts, and',
     'Which events reach phones is set on the',
     'Write-only secret stored on the imaging host.',
-    'Your Pushover user or group key.',
   ],
   'observation-log': [
     'Observation log',
@@ -1040,7 +1034,7 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
         'Publish to Home Assistant',
     'Blank = "Skotiq Observatory <profile>"': 'Device name',
     'Blank = Skotiq Observatory and active profile': 'Device name',
-    'Email, webhook and Telegram, and which events go':
+    'Email, webhook, Telegram, Discord and Pushover,':
         'Set up on the imaging computer',
     'Its alert settings show here once it answers.':
         'Could not read the imaging computer',
@@ -1051,19 +1045,15 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'Permit pause, resume, and abort commands':
         'Allow control from Home Assistant',
     'Play a short sound in the app with each of them.': 'Sound',
-    'Post a test message to the channel.': 'Test Discord',
     'POST target (Home Assistant, n8n, etc.)': 'URL',
     'Recommended for ports 25/587': 'Use STARTTLS',
     'Reconnect to the imaging host and try again.':
         'Host configuration unavailable',
     'Send a test email through the configured SMTP server': 'Test email',
-    'Send a test to your phone.': 'Test Pushover',
     'Sends a test to paired phones. If it does not': 'Send a test',
     'Sound an alarm here when a run hits a critical': 'Ring on this computer',
     'Stored securely in the OS keyring.': 'Password',
-    'The Discord channel alerts are posted to.': 'Webhook URL',
     'The end of the night, errors and meridian flips,': 'Send these alerts',
-    'The key of your Pushover application.': 'API key',
     'The phone settings appear once they have': 'Loading',
     'The URL itself authenticates the request, so it is stored securely.':
         'Webhook URL',
@@ -1082,10 +1072,9 @@ const Map<String, Map<String, String>> kSettingsSearchRowTitles = {
     'When the mount flips.': 'Meridian flip',
     'When the weather turns unsafe.': 'Weather unsafe',
     'Where the imaging computer sends alerts, and':
-        'Email, webhook and Telegram',
+        'Email, webhook, Telegram, Discord and Pushover',
     'Which events reach phones is set on the': 'Set on the imaging computer',
     'Write-only secret stored on the imaging host.': 'Broker password',
-    'Your Pushover user or group key.': 'User key',
   },
   'phd2-guiding': {
     'PHD2 server hostname or IP address': 'Host',
