@@ -11,6 +11,7 @@ use crate::device::{
     mount_status_field, FieldAvailability, MountSite, MountSiteCapabilities, MountStatus,
     MountTimeInfo,
 };
+use crate::device_capabilities::driver::mount_capabilities;
 use crate::device_capabilities::types::DeviceCapabilities;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_to_ole};
@@ -487,16 +488,12 @@ impl Mount for ComMount {
         })
     }
 
-    async fn capabilities(&self, device_id: &str) -> Result<DeviceCapabilities, SkotiqError> {
-        let ascom_caps = self
-            .mount
-            .read()
-            .await
-            .get_capabilities()
-            .await
-            .map_err(|e| SkotiqError::hardware_error(device_id, format!("{:?}", e)))?;
-        Ok(DeviceCapabilities::Mount(
-            crate::device_capabilities::ascom::mount_capabilities_from_ascom(ascom_caps),
-        ))
+    async fn capabilities(&self, _device_id: &str) -> Result<DeviceCapabilities, SkotiqError> {
+        let mount = self.mount.read().await;
+        let tracking = mount.get_tracking().await.ok();
+        Ok(DeviceCapabilities::Mount(mount_capabilities(
+            mount.describe().await,
+            tracking,
+        )))
     }
 }

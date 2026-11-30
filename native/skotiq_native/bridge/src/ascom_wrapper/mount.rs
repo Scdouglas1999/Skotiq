@@ -9,7 +9,9 @@ use crate::ascom_wrapper::com::{Com, MountCom};
 use crate::ascom_wrapper::sta_device::{QueueWait, StaDevice};
 use crate::dispatch::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
-use skotiq_device::{DeviceDriver, DriverError, GuideDirection, MountDriver, TrackingRate, Vendor};
+use skotiq_device::{
+    DeviceDriver, DriverError, GuideDirection, MountDescription, MountDriver, TrackingRate, Vendor,
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -466,6 +468,35 @@ impl MountDriver for AscomMountWrapper {
         self.read("get_tracking_rate", |m| m.tracking_rate())
             .await
             .map(TrackingRate::from)
+    }
+
+    /// The capability batch. A batch the worker cannot run describes a mount
+    /// that offers nothing but the mandatory `AbortSlew`.
+    async fn describe(&self) -> MountDescription {
+        let caps = self.get_capabilities().await.unwrap_or_else(|e| {
+            tracing::warn!(
+                "Failed to read the ASCOM mount capabilities of {}: {}",
+                self.id,
+                e
+            );
+            AscomMountCapabilities::default()
+        });
+        MountDescription {
+            can_slew: caps.can_slew,
+            can_slew_async: caps.can_slew_async,
+            can_sync: caps.can_sync,
+            can_park: caps.can_park,
+            can_unpark: caps.can_unpark,
+            can_set_park: caps.can_set_park,
+            can_find_home: caps.can_find_home,
+            can_pulse_guide: caps.can_pulse_guide,
+            can_set_tracking: caps.can_set_tracking,
+            is_equatorial: caps.is_equatorial,
+            can_abort_slew: true,
+            can_move_axis: caps.can_move_axis_primary || caps.can_move_axis_secondary,
+            axis_count: if caps.can_move_axis_secondary { 2 } else { 1 },
+            ..MountDescription::default()
+        }
     }
 
     async fn can_slew(&self) -> bool {
