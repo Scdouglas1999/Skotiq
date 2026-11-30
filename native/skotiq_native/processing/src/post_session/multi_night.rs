@@ -40,6 +40,7 @@ use skotiq_imaging::integration::{
 };
 use skotiq_imaging::normalization::{
     apply_normalization, estimate_normalization, CoverageMask, NormalizationCoeffs,
+    NormalizationConfig,
 };
 use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
 use skotiq_imaging::robust_stats::median_and_sigma_upper;
@@ -368,7 +369,7 @@ impl ReferenceSignal {
 
 /// Memory, in bytes, the batch integration may hold for one band of rows
 /// across every sub. Registered subs that do not fit are kept on disk.
-const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
+pub(crate) const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
 
 /// Read a light and apply its night's calibration.
 fn calibrated_light(
@@ -442,6 +443,109 @@ impl OnGrid {
     ) -> ImageData {
         sixteen_bit_levels(&self.pixels, (width, height, channels), pedestal)
     }
+}
+
+/// The planes every sub of a build is normalized to: the normalization
+/// reference placed on the grid.
+pub(crate) struct NormalizationReference {
+    config: NormalizationConfig,
+    planes: Vec<Vec<f64>>,
+    covered: Vec<bool>,
+    width: usize,
+    height: usize,
+}
+
+/// What normalizing one sub found: the scale of its last channel, every
+/// channel's coefficients and any warnings.
+pub(crate) struct Normalized {
+    pub(crate) scale: f64,
+    pub(crate) coefficients: Vec<NormalizationCoeffs>,
+    pub(crate) warning: Option<String>,
+}
+
+impl NormalizationReference {
+    pub(crate) fn new(
+        config: NormalizationConfig,
+        reference: &OnGrid,
+        width: u32,
+        height: u32,
+        channels: u32,
+    ) -> Self {
+        let (width, height, chan) = (width as usize, height as usize, channels as usize);
+        let locations = width * height;
+        Self {
+            config,
+            planes: (0..chan)
+                .map(|ch| extract_channel(&reference.pixels, locations, chan, ch))
+                .collect(),
+            covered: reference.covered.clone(),
+            width,
+            height,
+        }
+    }
+
+    /// Normalize `on_grid` in place, channel by channel, over the pixels both
+    /// it and the reference cover. A channel whose fit fails fails the sub.
+    pub(crate) fn normalize(&self, on_grid: &mut OnGrid) -> Result<Normalized, String> {
+        let (width, height) = (self.width, self.height);
+        let locations = width * height;
+        let chan = self.planes.len();
+        let shared = CoverageMask::new(
+            width,
+            height,
+            (0..locations)
+                .map(|i| self.covered[i] && on_grid.covered[i])
+                .collect(),
+        )
+        .expect("the mask has one entry per pixel");
+        let mut normalized = Normalized {
+            scale: 1.0,
+            coefficients: vec![NormalizationCoeffs::identity(); chan],
+            warning: None,
+        };
+        let mut failed = None;
+        for (ch, ref_plane) in self.planes.iter().enumerate() {
+            let mut plane = extract_channel(&on_grid.pixels, locations, chan, ch);
+            match estimate_normalization(&plane, ref_plane, &shared, width, height, &self.config) {
+                Ok(coeffs) => {
+                    normalized.scale = coeffs.scale;
+                    if let Some(warning) = &coeffs.warning {
+                        let message = format!("Channel {}: {}", ch + 1, warning.as_str());
+                        normalized
+                            .warning
+                            .get_or_insert_with(String::new)
+                            .push_str(&format!("{message}; "));
+                    }
+                    normalized.coefficients[ch] = coeffs.clone();
+                    apply_normalization(&mut plane, &coeffs, width, height);
+                    write_channel(&mut on_grid.pixels, locations, chan, ch, &plane);
+                }
+                Err(e) => failed = Some(e.to_string()),
+            }
+        }
+        match failed {
+            Some(reason) => Err(reason),
+            None => Ok(normalized),
+        }
+    }
+}
+
+/// Where a build spools its registered subs: the folder asked for, else a
+/// `.subs` folder beside the master.
+pub(crate) fn spool_dir_for(spool_dir: Option<&str>, master_fits_path: &str) -> std::path::PathBuf {
+    spool_dir
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            let mut dir = std::path::PathBuf::from(master_fits_path.trim());
+            let name = dir
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            dir.set_file_name(format!("{name}.subs"));
+            dir
+        })
 }
 
 /// A light calibrated as a build calibrates it, for one accumulating fold.
@@ -593,7 +697,6 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
     );
     let (gw, gh, gc) = (grid.image.width, grid.image.height, grid.image.channels);
     let (width, height, chan) = (gw as usize, gh as usize, gc as usize);
-    let locations = width * height;
     let (ow, oh) = (
         gw.checked_mul(scale).ok_or("Drizzle width overflows")?,
         gh.checked_mul(scale).ok_or("Drizzle height overflows")?,
@@ -691,14 +794,8 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
         );
         fallback
     });
-    let norm_planes: Option<(Vec<Vec<f64>>, Vec<bool>)> = norm_cfg.as_ref().map(|_| {
-        (
-            (0..chan)
-                .map(|ch| extract_channel(&reference_on_grid.pixels, locations, chan, ch))
-                .collect(),
-            reference_on_grid.covered.clone(),
-        )
-    });
+    let normalization =
+        norm_cfg.map(|cfg| NormalizationReference::new(cfg, &reference_on_grid, gw, gh, gc));
     let formula = args.settings.weighting.formula.trim();
     let weighting = if !args.settings.weighting.enabled {
         Weighting::None
@@ -722,21 +819,7 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
         .memory_budget_mb
         .map(|mb| (mb as usize) << 20)
         .unwrap_or(DEFAULT_MEMORY_BUDGET);
-    let spool_dir = args
-        .spool_dir
-        .as_deref()
-        .map(str::trim)
-        .filter(|d| !d.is_empty())
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| {
-            let mut dir = std::path::PathBuf::from(args.master_fits_path.trim());
-            let name = dir
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
-            dir.set_file_name(format!("{name}.subs"));
-            dir
-        });
+    let spool_dir = spool_dir_for(args.spool_dir.as_deref(), &args.master_fits_path);
     let spool_budget = if drizzle.is_some() {
         budget / 2
     } else {
@@ -895,43 +978,22 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
                     continue;
                 }
             }
-            let mut scale = 1.0;
-            let mut coefficients = vec![NormalizationCoeffs::identity(); chan];
-            let mut normalization_warning = None;
-            if let (Some(cfg), Some((planes, covered))) = (norm_cfg.as_ref(), norm_planes.as_ref())
-            {
-                let shared = CoverageMask::new(
-                    width,
-                    height,
-                    (0..locations)
-                        .map(|i| covered[i] && on_grid.covered[i])
-                        .collect(),
-                )
-                .expect("the mask has one entry per pixel");
-                let mut failed = None;
-                for (ch, ref_plane) in planes.iter().enumerate() {
-                    let mut plane = extract_channel(&on_grid.pixels, locations, chan, ch);
-                    match estimate_normalization(&plane, ref_plane, &shared, width, height, cfg) {
-                        Ok(coeffs) => {
-                            scale = coeffs.scale;
-                            if let Some(warning) = &coeffs.warning {
-                                let message = format!("Channel {}: {}", ch + 1, warning.as_str());
-                                normalization_warning
-                                    .get_or_insert_with(String::new)
-                                    .push_str(&format!("{message}; "));
-                            }
-                            coefficients[ch] = coeffs.clone();
-                            apply_normalization(&mut plane, &coeffs, width, height);
-                            write_channel(&mut on_grid.pixels, locations, chan, ch, &plane);
-                        }
-                        Err(e) => failed = Some(e.to_string()),
-                    }
-                }
-                if let Some(reason) = failed {
+            let Normalized {
+                scale,
+                coefficients,
+                warning: normalization_warning,
+            } = match normalization.as_ref().map(|n| n.normalize(&mut on_grid)) {
+                None => Normalized {
+                    scale: 1.0,
+                    coefficients: vec![NormalizationCoeffs::identity(); chan],
+                    warning: None,
+                },
+                Some(Ok(normalized)) => normalized,
+                Some(Err(reason)) => {
                     skip("normalization", reason);
                     continue;
                 }
-            }
+            };
             let weight = match &weighting {
                 Weighting::StarSignal(_) => signal.map(|s| s.weight).unwrap_or(0.0),
                 Weighting::Noise => match noise {
@@ -1036,11 +1098,19 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
     }
 
     let reject = build_rejection(args.rejection.as_deref(), spool.len())?;
+    let config = IntegrationConfig {
+        combine: Combine::Mean,
+        reject,
+        output_type: PixelType::F32,
+        generate_rejection_map: false,
+        generate_weight_map: false,
+        min_coverage: 1,
+    };
     let integrated = integrate_spool(
         &spool,
         overlap_spool.as_ref(),
         &weights,
-        reject,
+        &config,
         budget,
         &cancel,
         (done, total),
@@ -1210,22 +1280,25 @@ pub(crate) struct NoSubsIntegrated {
     pub(crate) skipped: Vec<SkippedSub>,
 }
 
-/// The integrated master on the grid, its per-pixel coverage and the
-/// rejection totals.
-struct Integrated {
-    master: Vec<f32>,
-    coverage: Vec<f32>,
-    rejected: u64,
-    samples: u64,
+/// The integrated master on the grid, its per-pixel coverage, the rejection
+/// map when asked for and the totals.
+pub(crate) struct Integrated {
+    pub(crate) master: Vec<f32>,
+    pub(crate) coverage: Vec<f32>,
+    pub(crate) rejection_map: Option<Vec<f32>>,
+    pub(crate) rejected: u64,
+    pub(crate) samples: u64,
+    pub(crate) uncovered: u64,
+    pub(crate) frames_integrated: usize,
 }
 
-/// Integrate every spooled sub, reading the same band of rows from each, with
-/// `reject` and a weighted mean. Pixels no sub covers are 0.
-fn integrate_spool(
+/// Integrate every spooled sub by `config`, reading the same band of rows
+/// from each, into a float master. Pixels no sub covers are 0.
+pub(crate) fn integrate_spool(
     spool: &super::spool::FrameSpool,
     overlap_spool: Option<&super::spool::FrameSpool>,
     weights: &[f64],
-    reject: Reject,
+    config: &IntegrationConfig,
     budget: usize,
     cancel: &CancelToken,
     progress: (u32, usize),
@@ -1235,16 +1308,17 @@ fn integrate_spool(
     let row_bytes = width * (channels + usize::from(overlap_spool.is_some())) * 8 * n;
     let rows = (budget / row_bytes.max(1)).clamp(1, height);
     let config = IntegrationConfig {
-        combine: Combine::Mean,
-        reject,
         output_type: PixelType::F32,
-        generate_rejection_map: false,
         generate_weight_map: false,
-        min_coverage: 1,
+        ..config.clone()
     };
     let mut master = Vec::with_capacity(width * height * channels);
     let mut coverage = Vec::with_capacity(width * height * channels);
-    let (mut rejected, mut samples) = (0u64, 0u64);
+    let mut rejection_map = config
+        .generate_rejection_map
+        .then(|| Vec::with_capacity(width * height * channels));
+    let (mut rejected, mut samples, mut uncovered) = (0u64, 0u64, 0u64);
+    let mut frames_integrated = 0;
     let mut buffers: Vec<Vec<f64>> = vec![Vec::new(); n];
     let mut overlaps: Vec<Vec<f64>> = if overlap_spool.is_some() {
         vec![Vec::new(); n]
@@ -1296,6 +1370,16 @@ fn integrate_spool(
         .map_err(|e| format!("integration failed: {e}"))?;
         rejected += out.stats.total_rejected;
         samples += out.stats.total_samples;
+        uncovered += out.stats.uncovered_pixels;
+        frames_integrated = out.stats.frames_integrated;
+        if let Some(map) = rejection_map.as_mut() {
+            map.extend(
+                out.rejection_map
+                    .as_ref()
+                    .and_then(ImageData::as_f32)
+                    .ok_or("integration returned no rejection map")?,
+            );
+        }
         let values = out
             .master
             .as_f32()
@@ -1322,8 +1406,11 @@ fn integrate_spool(
     Ok(Integrated {
         master,
         coverage,
+        rejection_map,
         rejected,
         samples,
+        uncovered,
+        frames_integrated,
     })
 }
 
