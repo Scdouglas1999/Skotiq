@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/backend/backend_types.dart';
 import '../../models/sequence/sequence_models.dart'
     show AdaptiveSwapSnapshot, ConditionsScore;
+import 'backend_role.dart';
 
 /// Backend-agnostic adapter for pushing the composed score into the
 /// Rust executor and reading the dashboard snapshot back. Implemented
@@ -60,7 +61,7 @@ class RunStillPaused implements Exception {
   String toString() => 'The run is still paused: $pausedBy.';
 }
 
-abstract class SequencerBackend implements AdaptiveSwapBackend {
+abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   Future<void> sequencerStart();
 
   /// Stop the sequencer

@@ -186,7 +186,7 @@ class AutofocusPreviewFeeder {
 /// so this does nothing there.
 final autofocusPreviewFeederProvider = Provider<void>((ref) {
   final backend = ref.watch(backendProvider);
-  if (!backend.ownsDeviceBridge) return;
+  if (!backend.hostPlace.rigIsHere) return;
   var disposed = false;
   ref.onDispose(() => disposed = true);
 

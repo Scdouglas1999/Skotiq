@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../models/backend/backend_types.dart';
 import '../../models/site/location_settings.dart' show LocationSettings;
+import 'backend_role.dart';
 
 /// Cross-cutting backend concerns that every implementation must answer.
 ///
@@ -27,7 +28,7 @@ import '../../models/site/location_settings.dart' show LocationSettings;
 /// [SkotiqBackend] composes it; future role-only consumers that just need
 /// the event stream (e.g., log viewer, status banner) can depend on
 /// [DiagnosticsBackend] directly.
-abstract class DiagnosticsBackend {
+abstract class DiagnosticsBackend implements BackendRole {
   Stream<SkotiqEvent> get eventStream;
 
   /// Whether this process should execute PluginNode requests from the event

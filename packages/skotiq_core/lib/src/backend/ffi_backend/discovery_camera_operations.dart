@@ -11,6 +11,18 @@ String _sanitizeDeviceText(String value) => value
     .trim();
 
 mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
+  void stateCameraFrameDefaults(
+    String deviceId, {
+    int? gain,
+    int? offset,
+    String? readoutMode,
+  }) => bridge.apiCameraStateFrameDefaults(
+    deviceId: deviceId,
+    gain: gain,
+    offset: offset,
+    readoutMode: readoutMode,
+  );
+
   @override
   Future<List<DeviceInfo>> discoverDevices(DeviceType deviceType) async {
     final bridgeType = _toBridgeDeviceType(deviceType);

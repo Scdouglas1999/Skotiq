@@ -197,7 +197,7 @@ typedef FrameSolveCd = ({
 final savedFrameSolutionProvider =
     Provider<Future<SavedFrameSolution?> Function(String filePath)>((ref) {
       final backend = ref.watch(backendProvider);
-      if (!backend.ownsDeviceBridge) return (_) async => null;
+      if (!backend.hostPlace.rigIsHere) return (_) async => null;
       final dao = ref.watch(imagesDaoProvider);
       return (filePath) async {
         final row = await dao.getImageByFilePath(filePath);

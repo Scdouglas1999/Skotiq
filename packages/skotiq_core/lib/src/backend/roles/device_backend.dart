@@ -16,6 +16,7 @@ import '../../models/equipment/equipment_models.dart'
 import '../../models/equipment/guider_for_move.dart';
 import '../../models/imaging/autofocus_request.dart';
 import '../../models/imaging/imaging_models.dart' show FrameType;
+import 'backend_role.dart';
 
 /// Typed environmental telemetry shared by local FFI and remote HTTP
 /// backends. Null fields mean the driver does not expose that sensor.
@@ -290,6 +291,19 @@ abstract interface class DeviceQuirksBackend {
   Future<List<DeviceQuirk>> deviceQuirks(String deviceId);
 }
 
+/// Backends whose camera drivers take each frame at the gain, offset and
+/// read mode the frame names, else at the defaults stated here.
+abstract interface class CameraFrameDefaultsBackend {
+  /// What camera [deviceId] takes a frame at when the frame does not name
+  /// it. Null leaves the camera's own value.
+  void stateCameraFrameDefaults(
+    String deviceId, {
+    int? gain,
+    int? offset,
+    String? readoutMode,
+  });
+}
+
 /// Backends that run the vendor camera SDKs in this process.
 abstract interface class VendorSdkBackend {
   /// Whether the QHY SDK library loaded on this computer.
@@ -323,7 +337,7 @@ abstract interface class VendorSdkBackend {
 /// it is initiated against a focuser device id, the autofocus loop is
 /// owned by the focuser/camera drivers in Rust, and the orchestration is
 /// stateless from the Dart side.
-abstract class DeviceBackend {
+abstract class DeviceBackend implements BackendRole {
   Future<List<DeviceInfo>> discoverDevices(DeviceType deviceType);
 
   Future<List<DeviceInfo>> discoverIndiAtAddress(String host, int port);

@@ -39,7 +39,7 @@ import 'ui_notification_provider.dart';
 /// their own providers and are not events of the night.
 final skotiqEventsProvider = StreamProvider<SkotiqEvent>((ref) {
   final backend = ref.watch(backendProvider);
-  final events = backend.ownsDeviceBridge
+  final events = backend.hostPlace.rigIsHere
       ? _mergeEventStreams(
           backend.eventStream,
           ref.watch(hostMutationEventStreamProvider),

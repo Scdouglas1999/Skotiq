@@ -6,6 +6,7 @@
 // smallest role that satisfies them; existing consumers can continue to
 // depend on SkotiqBackend without change because the marker
 // interface composes every role here.
+export 'backend_role.dart';
 export 'depthlock_backend.dart';
 export 'device_backend.dart';
 export 'diagnostics_backend.dart';

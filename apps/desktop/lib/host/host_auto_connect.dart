@@ -47,7 +47,7 @@ Future<void> hostAutoConnect({
 
   try {
     final backend = container.read(backendProvider);
-    if (!backend.ownsDeviceBridge) {
+    if (!backend.hostPlace.rigIsHere) {
       // A host always owns local hardware; if it somehow does not, skip
       // rather than drive someone else's rig.
       logger.warning(

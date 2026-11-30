@@ -10,6 +10,7 @@ import '../../models/imaging/imaging_models.dart' show CapturedImage;
 import '../../models/imaging/fits_keyword_write.dart';
 import '../../models/plate_solver.dart'
     show PlateSolverDetection, PlateSolverInfo, PlateSolverPreference;
+import 'backend_role.dart';
 
 /// Role interface covering image-data operations.
 ///
@@ -29,7 +30,7 @@ import '../../models/plate_solver.dart'
 ///   * Capturing exposures — see [DeviceBackend.cameraStartExposure].
 ///   * Sequencer image grading / quality config — see [SequencerBackend].
 ///   * Profile / settings — see [ProfileSettingsBackend].
-abstract class ImagingBackend {
+abstract class ImagingBackend implements BackendRole {
   /// Set cards in the metadata of a frame file on this host, FITS or XISF,
   /// keeping its pixels and everything else it holds.
   Future<void> updateFrameCards(String filePath, List<FitsKeywordWrite> cards);

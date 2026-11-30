@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../models/equipment_profile.dart';
 import '../../models/settings/app_settings.dart' as models;
+import 'backend_role.dart';
 
 /// Role interface covering persistent user/equipment data.
 ///
@@ -23,7 +24,7 @@ import '../../models/settings/app_settings.dart' as models;
 ///   * Internet-based location lookup — see
 ///     [DiagnosticsBackend.getLocationFromInternet], which is a network
 ///     fetch, not a persistence operation.
-abstract class ProfileSettingsBackend {
+abstract class ProfileSettingsBackend implements BackendRole {
   Future<List<EquipmentProfile>> getProfiles();
 
   Future<void> saveProfile(EquipmentProfile profile);

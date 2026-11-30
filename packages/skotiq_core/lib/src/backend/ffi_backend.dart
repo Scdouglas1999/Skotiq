@@ -291,6 +291,7 @@ class FfiBackend extends _FfiBackendBase
         DomeStatusBackend,
         DeviceQuirksBackend,
         VendorSdkBackend,
+        CameraFrameDefaultsBackend,
         MountGuardBackend,
         ScratchFrameRecords {
   /// [thumbnailSidecars] is a seam for tests that need to observe or stub

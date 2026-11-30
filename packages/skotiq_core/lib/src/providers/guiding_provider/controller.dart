@@ -574,7 +574,7 @@ class Phd2Controller {
     _userDisconnectRequested = false;
     _linkLossHandled = false;
 
-    if (backend.ownsDeviceBridge) {
+    if (backend.hostPlace.rigIsHere) {
       // Desktop owns launch + socket connect via DeviceService (polls port,
       // launches the configured binary). The requested endpoint is honoured
       // rather than silently discarded — for a local host DeviceService still

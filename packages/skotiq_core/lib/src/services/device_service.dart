@@ -295,13 +295,12 @@ class DeviceService {
       hostLink: hostLink,
     );
     _warmupController = CameraWarmupController(ref: _ref, backend: _backend);
-    // The host states the frame defaults; a linked client's host does it
-    // there.
-    if (_backend.ownsDeviceBridge) {
+    // A linked client's host states the frame defaults there.
+    if (_backend case final CameraFrameDefaultsBackend camera) {
       _frameDefaultsOwner = CameraFrameDefaultsOwner(
         ref: _ref,
-        state: (deviceId, defaults) => bridge.apiCameraStateFrameDefaults(
-          deviceId: deviceId,
+        state: (deviceId, defaults) => camera.stateCameraFrameDefaults(
+          deviceId,
           gain: defaults.gain,
           offset: defaults.offset,
           readoutMode: defaults.readoutMode,

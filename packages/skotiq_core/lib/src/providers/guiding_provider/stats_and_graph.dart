@@ -81,7 +81,7 @@ final starLostEventProvider = StateProvider<DateTime?>((ref) => null);
 /// both publish, whether or not a guiding screen is built (a headless host
 /// builds none). A linked client is given it by the host's guider channel.
 final guidingStopReasonProvider = StateProvider<String?>((ref) {
-  if (ref.watch(backendProvider.select((b) => b.ownsDeviceBridge))) {
+  if (ref.watch(backendProvider.select((b) => b.hostPlace.rigIsHere))) {
     final events = ref.read(backendProvider).eventStream.listen((event) {
       switch (guidingEventOf(event)) {
         case GuidingEvent_StopReason(:final reason):

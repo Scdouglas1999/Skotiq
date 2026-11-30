@@ -145,7 +145,7 @@ final hostRuntimeMirrorProvider = Provider<void>((ref) {
 
   void bind() {
     teardown();
-    if (!ref.read(backendProvider).ownsDeviceBridge) return;
+    if (!ref.read(backendProvider).hostPlace.rigIsHere) return;
     final store = ref.read(hostRuntimeStateStoreProvider);
     for (final channel in ref.read(runtimeMirrorChannelsProvider)) {
       final throttle = throttles[channel.key] = _ChannelThrottle(

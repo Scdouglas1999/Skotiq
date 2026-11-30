@@ -33,7 +33,7 @@ final hostLocalSyncProvider = Provider<void>((ref) {
 
   void bindIfNeeded(DiagnosticsBackend backend) {
     teardown();
-    if (!backend.ownsDeviceBridge) {
+    if (!backend.hostPlace.rigIsHere) {
       return;
     }
 
@@ -70,7 +70,7 @@ final hostLocalSyncProvider = Provider<void>((ref) {
 /// tells its clients ([ExposureChannel]) is what a host window shows.
 final hostExposureFollowProvider = Provider<void>((ref) {
   final backend = ref.watch(diagnosticsBackendProvider);
-  if (!backend.ownsDeviceBridge) return;
+  if (!backend.hostPlace.rigIsHere) return;
   final events = backend.eventStream.listen((event) {
     if (event.category != EventCategory.imaging) return;
     followHostCameraExposure(ref.container, event);
