@@ -519,15 +519,14 @@ pub fn arm_from_env() {
 }
 
 fn arm_from_env_now() {
-    let Ok(raw) = std::env::var("SKOTIQ_SIM_FAULTS") else {
+    let config = crate::simulator::config::config();
+    let Some(raw) = config.faults.as_deref() else {
         return;
     };
-    match parse_spec_list(&raw) {
+    match parse_spec_list(raw) {
         Ok(specs) => {
-            if let Ok(seed) = std::env::var("SKOTIQ_SIM_FAULT_SEED") {
-                if let Ok(seed) = seed.parse::<u64>() {
-                    seed_prng(seed);
-                }
+            if let Some(seed) = config.fault_seed {
+                seed_prng(seed);
             }
             for (key, spec) in specs {
                 tracing::warn!(?key, ?spec, "arming simulator fault from environment");

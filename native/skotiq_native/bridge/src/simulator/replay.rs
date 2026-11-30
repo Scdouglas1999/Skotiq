@@ -27,7 +27,7 @@
 
 use crate::simulator::capture::{SimCaptureFrame, SimCaptureRequest};
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 /// Exposures this long or longer are matched against the recorded lights.
@@ -232,7 +232,7 @@ pub(crate) fn armed() -> Option<&'static Replay> {
     static REPLAY: OnceLock<Option<Replay>> = OnceLock::new();
     REPLAY
         .get_or_init(|| {
-            let dir = PathBuf::from(std::env::var_os("SKOTIQ_SIM_REPLAY")?);
+            let dir = crate::simulator::config::config().replay.clone()?;
             match Replay::load(&dir) {
                 Ok(replay) => {
                     tracing::warn!(

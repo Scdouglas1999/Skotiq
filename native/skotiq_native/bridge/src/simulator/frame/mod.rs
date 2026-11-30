@@ -234,73 +234,11 @@ const SIM_DONUT_MIN_SIGMA: f64 = 3.5;
 /// Half-width of a spider vane's shadow across the ring, as |sin 2θ|.
 const SIM_DONUT_VANE_HALF_WIDTH: f64 = 0.08;
 
-/// The central obstruction armed by `SKOTIQ_SIM_OBSTRUCTION` (a diameter
-/// ratio, such as 0.35 for a Newtonian's secondary). Unset means an
-/// unobstructed telescope whose defocused stars stay Gaussian.
-///
-/// It exists because the owner's 10" f/4 Newtonian turns defocused stars into
-/// donuts that the star detector misses: those frames find a few specks and
-/// report a falsely low HFR, which no Gaussian simulator ever produced.
-fn sim_obstruction() -> Option<f64> {
-    static OBSTRUCTION: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
-    *OBSTRUCTION.get_or_init(|| {
-        let raw = std::env::var("SKOTIQ_SIM_OBSTRUCTION").ok()?;
-        match raw.trim().parse::<f64>() {
-            Ok(ratio) if ratio.is_finite() && (0.05..=0.9).contains(&ratio) => Some(ratio),
-            _ => {
-                tracing::error!(
-                    "SKOTIQ_SIM_OBSTRUCTION={raw:?} is not a ratio between 0.05 and 0.9; \
-                     simulated stars stay Gaussian"
-                );
-                None
-            }
-        }
-    })
-}
-
-/// Scale on every simulated star's flux, armed by
-/// `SKOTIQ_SIM_STAR_FLUX_SCALE`. A narrowband filter passes a few percent of
-/// a star's broadband light, and that is what turns a defocused field into
-/// donuts too faint to detect; 1 (unset) keeps the broadband field.
-fn sim_star_flux_scale() -> f64 {
-    static SCALE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *SCALE.get_or_init(|| {
-        let Ok(raw) = std::env::var("SKOTIQ_SIM_STAR_FLUX_SCALE") else {
-            return 1.0;
-        };
-        match raw.trim().parse::<f64>() {
-            Ok(scale) if scale.is_finite() && scale > 0.0 && scale <= 10.0 => scale,
-            _ => {
-                tracing::error!(
-                    "SKOTIQ_SIM_STAR_FLUX_SCALE={raw:?} is not a scale above 0 and at most 10; \
-                     simulated stars keep their flux"
-                );
-                1.0
-            }
-        }
-    })
-}
-
-/// Twilight for sky flats, armed by `SKOTIQ_SIM_SKY_FLAT_HALF_LIFE_S`: the
-/// flat illumination halves every that many seconds (dusk), or doubles for a
-/// negative value (dawn), counted from the first flat frame. Unset keeps the
-/// constant panel-like illumination.
+/// Twilight for sky flats, armed by `SKOTIQ_SIM_SKY_FLAT_HALF_LIFE_S`, as a
+/// scale on the flat illumination now.
 fn sim_sky_flat_scale() -> f64 {
-    static HALF_LIFE: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
     static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let half_life = *HALF_LIFE.get_or_init(|| {
-        let raw = std::env::var("SKOTIQ_SIM_SKY_FLAT_HALF_LIFE_S").ok()?;
-        match raw.trim().parse::<f64>() {
-            Ok(value) if value.is_finite() && value.abs() >= 1.0 => Some(value),
-            _ => {
-                tracing::error!(
-                    "SKOTIQ_SIM_SKY_FLAT_HALF_LIFE_S={raw:?} is not a number of seconds \
-                     (at least 1 either way); simulated flats stay constant"
-                );
-                None
-            }
-        }
-    });
+    let half_life = crate::simulator::config::config().sky_flat_half_life_s;
     let Some(half_life) = half_life else {
         return 1.0;
     };
@@ -358,7 +296,7 @@ impl SimPsf {
     pub(crate) fn for_focus(focus_position: Option<i32>, reach_sigmas: f64) -> Self {
         Self::new(
             sim_star_sigma(focus_position),
-            sim_obstruction(),
+            crate::simulator::config::config().obstruction,
             reach_sigmas,
         )
     }
@@ -550,7 +488,7 @@ fn add_stars(
     exposure: f64,
 ) {
     let psf = SimPsf::for_focus(request.focus_position, 3.0);
-    let flux_e = SIM_STAR_E_PER_SEC * sim_star_flux_scale() * exposure;
+    let flux_e = SIM_STAR_E_PER_SEC * crate::simulator::config::config().star_flux_scale * exposure;
     if flux_e <= 0.0 {
         return;
     }
@@ -724,7 +662,8 @@ fn add_sky_stars(
         .iter()
         .map(|(_, _, mag)| *mag)
         .fold(f64::MIN, f64::max);
-    let faint_flux_e = SIM_SKY_FAINT_E_PER_SEC * sim_star_flux_scale() * exposure;
+    let faint_flux_e =
+        SIM_SKY_FAINT_E_PER_SEC * crate::simulator::config::config().star_flux_scale * exposure;
 
     let width = region_w as isize;
     let height = region_h as isize;

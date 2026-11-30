@@ -19,17 +19,7 @@ pub const SIM_GUIDE_PIXEL_UM: f64 = 3.75;
 /// Focal length of the simulated guide scope, in millimeters (a 60 mm f/4).
 pub const SIM_GUIDE_FOCAL_LENGTH_MM: f64 = 240.0;
 
-/// `SKOTIQ_SIM_CAMERA_TRAITS` gives the simulated imaging camera limits of real
-/// cameras the default simulator does not have, as a comma-separated list:
-/// `no-gain` (no gain or offset control, as FLI and Atik CCDs), `no-cooler`,
-/// `cooler-unreported` (a cooler that cannot say whether it is on until
-/// Skotiq sets it, as FLI and Moravian), and `dslr` (a DSLR: its sensitivity
-/// is the ISO speeds below, with no cooler and no offset, so every DSLR screen
-/// can be driven without a body on the desk; like a real body it reports no
-/// sensor temperature).
-pub(crate) const SIM_CAMERA_TRAITS_ENV: &str = "SKOTIQ_SIM_CAMERA_TRAITS";
-
-/// The limits `SKOTIQ_SIM_CAMERA_TRAITS` names.
+/// The limits `SKOTIQ_SIM_CAMERA_TRAITS` names; see [`crate::simulator::config`].
 #[flutter_rust_bridge::frb(ignore)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct SimCameraTraits {
@@ -40,7 +30,7 @@ pub(crate) struct SimCameraTraits {
 }
 
 impl SimCameraTraits {
-    fn parse(text: &str) -> Self {
+    pub(crate) fn parse(text: &str) -> Self {
         let mut traits = Self::default();
         for token in text.split(',').map(str::trim).filter(|t| !t.is_empty()) {
             match token.to_ascii_lowercase().as_str() {
@@ -48,19 +38,19 @@ impl SimCameraTraits {
                 "no-cooler" => traits.no_cooler = true,
                 "cooler-unreported" => traits.cooler_unreported = true,
                 "dslr" => traits.dslr = true,
-                other => tracing::warn!("{SIM_CAMERA_TRAITS_ENV}: unknown trait '{other}' ignored"),
+                other => tracing::warn!(
+                    "{}: unknown trait '{other}' ignored",
+                    crate::simulator::config::CAMERA_TRAITS
+                ),
             }
         }
         traits
     }
 }
 
-/// The simulated imaging camera's traits, read once per process.
+/// The simulated imaging camera's traits.
 pub(crate) fn sim_imaging_camera_traits() -> SimCameraTraits {
-    static TRAITS: OnceLock<SimCameraTraits> = OnceLock::new();
-    *TRAITS.get_or_init(|| {
-        SimCameraTraits::parse(&std::env::var(SIM_CAMERA_TRAITS_ENV).unwrap_or_default())
-    })
+    crate::simulator::config::config().camera_traits
 }
 
 /// The simulated DSLR's ISO speeds: a Canon EOS list, extended speeds

@@ -13,6 +13,7 @@ use tokio::sync::Mutex;
 
 pub(crate) mod capabilities;
 pub(crate) mod capture;
+pub(crate) mod config;
 pub(crate) mod driver;
 pub(crate) mod faults;
 pub(crate) mod frame;

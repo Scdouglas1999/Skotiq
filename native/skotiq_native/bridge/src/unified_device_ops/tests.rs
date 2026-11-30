@@ -583,14 +583,14 @@ async fn slew_targets_are_compared_in_the_frame_each_mount_reports() {
     let (sim_of_date, sim_j2000) = {
         let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
         let of_date = {
-            let _frame = crate::device_manager::epoch::SimFrameGuard::pin(
-                crate::device_manager::epoch::SimMountFrame::OfDate,
+            let _frame = crate::simulator::config::SimFrameGuard::pin(
+                crate::simulator::config::SimMountFrame::OfDate,
             );
             ops.mount_readback_frame(sim_id, ra, dec).await
         };
         let j2000 = {
-            let _frame = crate::device_manager::epoch::SimFrameGuard::pin(
-                crate::device_manager::epoch::SimMountFrame::J2000,
+            let _frame = crate::simulator::config::SimFrameGuard::pin(
+                crate::simulator::config::SimMountFrame::J2000,
             );
             ops.mount_readback_frame(sim_id, ra, dec).await
         };
