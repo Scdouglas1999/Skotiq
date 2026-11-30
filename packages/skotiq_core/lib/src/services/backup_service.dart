@@ -68,6 +68,20 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
       report: report,
     );
 
+/// Whether the backup whose head is [sections] was made before saved
+/// sequences' quality stops became notices (schema 61, Skotiq 8.0.0). A 3.1
+/// backup names its schema; an older one is dated by the app that made it.
+/// One that says neither is treated as older: a stop it held comes back as a
+/// notice, and the night is never ended for a frame's quality.
+bool backupPredatesQualityNotices(Map<String, Object?> sections) {
+  if (sections['schemaVersion'] case final int schema) return schema < 61;
+  final made = RegExp(
+    r'^(\d+)\.',
+  ).firstMatch((sections['appVersion'] as String?)?.trim() ?? '');
+  if (made == null) return true;
+  return int.parse(made.group(1)!) < 8;
+}
+
 class BackupService {
   final SkotiqDatabase database;
   final LoggingService _logger;
@@ -351,6 +365,9 @@ class BackupService {
     db = SkotiqDatabase.onFile(staged);
     try {
       await db.applySettingsRulesToRestored(contents.settingKeys);
+      if (backupPredatesQualityNotices(contents.sections)) {
+        await db.moveQualityStopsOfRestored();
+      }
     } finally {
       await db.close();
     }
