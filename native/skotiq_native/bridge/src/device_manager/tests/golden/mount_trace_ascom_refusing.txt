@@ -186,7 +186,7 @@
 < err Failed to call method AbortSlew: the mount is busy
 > slew_alt_az 50 120
   call SlewToAltAzAsync 120.0000 50.0000
-< err Operation failed: Failed to call method SlewToAltAzAsync: the mount is busy
+< err Failed to call method SlewToAltAzAsync: the mount is busy
 > find_home
   get CanSlew
   get CanSlewAsync

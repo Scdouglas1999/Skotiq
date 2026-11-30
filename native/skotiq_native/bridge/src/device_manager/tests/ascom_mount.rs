@@ -74,3 +74,18 @@ async fn a_capability_probe_the_driver_lacks_is_an_answer() {
         Some(&FieldAvailability::Available)
     );
 }
+
+/// A failed alt-az goto is reported in the driver's words and of its kind,
+/// as every other mount command is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_alt_az_slew_keeps_the_drivers_words() {
+    let (manager, _) = mount_over(telescope(&["SlewToAltAzAsync"])).await;
+    let error = manager
+        .mount_slew_alt_az(ID, 50.0, 120.0)
+        .await
+        .expect_err("a refused alt-az slew");
+    assert_eq!(
+        error.to_string(),
+        "Failed to call method SlewToAltAzAsync: the mount is busy"
+    );
+}

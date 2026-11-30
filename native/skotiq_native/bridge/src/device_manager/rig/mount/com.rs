@@ -18,7 +18,7 @@ use crate::device_manager::rig::{Exclusive, RigDriver};
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
-use crate::timeout_ops::{mount_slew_with_timeout, with_timeout_str, Timeouts};
+use crate::timeout_ops::{mount_slew_with_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::ascom::telescope::wait_for_pulse_end;
 use skotiq_device::{DeviceDriver, DriverError, MountDriver};
@@ -87,23 +87,24 @@ impl Mount for ComMount {
 
     async fn slew_alt_az(&self, altitude: f64, azimuth: f64) -> Result<(), DeviceOpError> {
         let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mount = mount.write().await;
-        with_timeout_str(
-            async {
-                mount
-                    .slew_to_alt_az(altitude, azimuth)
-                    .await
-                    .map_err(|e| e.to_string())
-            },
+        let mount = self.mount.write().await;
+        let slew = tokio::time::timeout(
             Timeouts::long_slew(),
-            device_id,
-            "slew_to_alt_az",
+            mount.slew_to_alt_az(altitude, azimuth),
         )
-        .await
+        .await;
+        match slew {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(e)) => Err(DeviceOpError::from(e)),
+            Err(_) => Err(DeviceOpError::from(SkotiqError::device_timeout(
+                device_id,
+                "slew_to_alt_az",
+                Timeouts::long_slew().as_secs_f64(),
+            ))),
+        }
         .map_err(|e| {
             tracing::error!("mount_slew_alt_az ASCOM error: {}", e);
-            DeviceOpError::from(e)
+            e
         })
     }
 

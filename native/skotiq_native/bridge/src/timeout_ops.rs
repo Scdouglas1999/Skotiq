@@ -123,29 +123,6 @@ where
     }
 }
 
-/// Execute a future with a timeout, mapping string errors to SkotiqError
-///
-/// This variant is useful for operations that return `Result<T, String>`
-#[cfg(windows)]
-pub async fn with_timeout_str<T, F>(
-    future: F,
-    timeout_duration: Duration,
-    device_id: &str,
-    operation: &str,
-) -> Result<T, SkotiqError>
-where
-    F: Future<Output = Result<T, String>>,
-{
-    match timeout(timeout_duration, future).await {
-        Ok(result) => result.map_err(|e| SkotiqError::operation_failed(e)),
-        Err(_elapsed) => Err(SkotiqError::device_timeout(
-            device_id,
-            operation,
-            timeout_duration.as_secs_f64(),
-        )),
-    }
-}
-
 // Specialized timeout operations
 
 /// Mount slew under the long-slew timeout.
