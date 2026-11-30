@@ -41,28 +41,31 @@ impl IndiCoverCalibrator {
     }
 
     pub async fn open_cover(&self) -> IndiResult<()> {
-        self.move_cover(|row| row.write.map(|(open, _)| open)).await
+        self.move_cover(|row| row.open).await
     }
 
     pub async fn close_cover(&self) -> IndiResult<()> {
-        self.move_cover(|row| row.write.map(|(_, close)| close))
-            .await
+        self.move_cover(|row| row.closed).await
     }
 
-    /// Turns on `element(row)` of the first cover row the driver defines.
+    /// Turns on, in the first written cover row the driver defines, the
+    /// first of `elements(row)` the driver advertises.
     async fn move_cover(
         &self,
-        element: impl Fn(&CoverRow) -> Option<&'static str>,
+        elements: impl Fn(&CoverRow) -> &'static [&'static str],
     ) -> IndiResult<()> {
         let mut client = self.client.write().await;
-        for row in COVER_ROWS {
-            let Some(element) = element(row) else {
+        for row in COVER_ROWS.iter().filter(|row| row.written) {
+            let Some(property) = client.get_property(&self.device_name, row.property).await else {
                 continue;
             };
-            if set_switch_when_defined(&mut client, &self.device_name, row.property, element)
-                .await?
-            {
-                return Ok(());
+            let advertised = elements(row)
+                .iter()
+                .find(|element| property.elements.iter().any(|name| name == *element));
+            if let Some(element) = advertised {
+                return client
+                    .set_switch(&self.device_name, row.property, element, true)
+                    .await;
             }
         }
         Err(IndiError::Unavailable(
@@ -389,8 +392,8 @@ impl IndiCoverCalibrator {
 }
 
 /// One switch vector a driver may report its cover through, with the
-/// elements that say closed, open, moving or in error, and the elements open
-/// and close write when it is written at all.
+/// elements that say closed, open, moving or in error. Open and close write
+/// the first open or closed element the driver advertises in a written row.
 struct CoverRow {
     property: &'static str,
     closed: &'static [&'static str],
@@ -399,7 +402,7 @@ struct CoverRow {
     error: &'static [&'static str],
     /// Closed and open count only when the other is off.
     exclusive: bool,
-    write: Option<(&'static str, &'static str)>,
+    written: bool,
 }
 
 const DUST_CAP_CLOSED_ELEMENTS: &[&str] = &[
@@ -421,7 +424,7 @@ const COVER_ROWS: &[CoverRow] = &[
         moving: &[],
         error: &[],
         exclusive: true,
-        write: Some((UNPARK, PARK)),
+        written: true,
     },
     CoverRow {
         property: DUST_CAP,
@@ -430,7 +433,7 @@ const COVER_ROWS: &[CoverRow] = &[
         moving: &[],
         error: &[],
         exclusive: false,
-        write: Some((CAP_UNPARK, CAP_PARK)),
+        written: true,
     },
     CoverRow {
         property: DUSTCAP_CONTROL,
@@ -439,7 +442,7 @@ const COVER_ROWS: &[CoverRow] = &[
         moving: &[],
         error: &[],
         exclusive: false,
-        write: Some((OPEN, CLOSE)),
+        written: true,
     },
     CoverRow {
         property: FLAT_COVER_STATE,
@@ -448,7 +451,7 @@ const COVER_ROWS: &[CoverRow] = &[
         moving: &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
         error: &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
         exclusive: false,
-        write: None,
+        written: false,
     },
     CoverRow {
         property: LIGHTBOX_CONTROL,
@@ -457,7 +460,7 @@ const COVER_ROWS: &[CoverRow] = &[
         moving: &[],
         error: &[],
         exclusive: true,
-        write: Some((OPEN, CLOSE)),
+        written: true,
     },
 ];
 

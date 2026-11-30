@@ -307,20 +307,20 @@ result: Ok(CoverCalibratorState { cover: NotPresent, calibrator: NotPresent, bri
 sent: (nothing)
 
 ## open_cover, KDustCloseName
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_UNPARK' not found on device 'KDustCloseName')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="KDustCloseName" name="DUST_CAP"><oneSwitch name="DUST_CAP_OPEN">On</oneSwitch><oneSwitch name="DUST_CAP_CLOSE">Off</oneSwitch></newSwitchVector>
 
 ## close_cover, KDustCloseName
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_PARK' not found on device 'KDustCloseName')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="KDustCloseName" name="DUST_CAP"><oneSwitch name="DUST_CAP_OPEN">Off</oneSwitch><oneSwitch name="DUST_CAP_CLOSE">On</oneSwitch></newSwitchVector>
 
 ## open_cover, KDustOpenClose
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_UNPARK' not found on device 'KDustOpenClose')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="KDustOpenClose" name="DUST_CAP"><oneSwitch name="OPEN">On</oneSwitch><oneSwitch name="CLOSE">Off</oneSwitch></newSwitchVector>
 
 ## close_cover, KDustOpenClose
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_PARK' not found on device 'KDustOpenClose')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="KDustOpenClose" name="DUST_CAP"><oneSwitch name="OPEN">Off</oneSwitch><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
 
 ## open_cover, KDustcap
 result: Ok(())
