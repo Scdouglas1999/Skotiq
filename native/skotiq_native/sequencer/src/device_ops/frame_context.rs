@@ -168,6 +168,11 @@ pub struct FrameContext {
     /// sensors.
     pub bayer_pattern: Option<String>,
 
+    /// What a DSLR or mirrorless body's raw file recorded beside the pixels:
+    /// `FOCRATIO`, `LENS`, `BLKLEVEL` and what `CCD-TEMP` measures.
+    #[serde(default)]
+    pub raw_record: Option<skotiq_frame::RawCameraRecord>,
+
     // Mosaic panel (custom SK-MOSNM / SK-PIDX / SK-PROW / SK-PCOL)
     /// Mosaic panel information when this target is one panel of a
     /// multi-panel mosaic.

@@ -461,6 +461,7 @@ impl CameraDriver for FujifilmCamera {
         }
         self.refresh_raw_depth();
 
+        let raw_record = frame.camera_record();
         let mut image = self.core.frame(
             frame.width,
             frame.height,
@@ -472,6 +473,7 @@ impl CameraDriver for FujifilmCamera {
                 ..FrameRead::default()
             },
         );
+        image.metadata.raw_record = Some(raw_record);
         image.metadata.camera_file = Some(skotiq_device::CameraFile {
             file_name: "frame.RAF".to_string(),
             bytes: std::sync::Arc::new(buffer),

@@ -148,6 +148,7 @@ pub async fn sample_frame_context(
     // pattern starts; a monochrome frame has none, whatever an earlier
     // camera left configured.
     frame_ctx.bayer_pattern = image_data.bayer_pattern.map(|pattern| pattern.letters());
+    frame_ctx.raw_record = image_data.metadata.raw_record.clone();
 
     frame_ctx.observer_name = identity.observer_name.clone();
     frame_ctx.site_latitude_deg = rig.latitude;

@@ -532,6 +532,113 @@ const MANUAL_NO_RIG: &[&str] = &[
     "END",
 ];
 
+/// A manual capture from a DSLR or mirrorless body: beside the cards every
+/// frame carries, its raw file's lens, f-number and black level, and what its
+/// temperature measures, as a raw file read from disk records them.
+#[tokio::test]
+async fn a_manual_frame_from_a_raw_camera_writes_these_cards() {
+    let device_id = "golden_last_capture_raw_camera";
+    crate::last_frame::store(
+        device_id,
+        skotiq_device::ImageData {
+            width: 8,
+            height: 8,
+            data: vec![1000; 64],
+            bits_per_pixel: 14,
+            bayer_pattern: Some(skotiq_device::BayerPattern::Rggb.into()),
+            metadata: skotiq_device::ImageMetadata {
+                exposure_time: 120.0,
+                gain: Some(800),
+                temperature: Some(32.0),
+                timestamp: at("2026-03-14T03:21:09.250Z"),
+                raw_record: Some(skotiq_frame::RawCameraRecord {
+                    lens: Some("XF16-80mmF4 R OIS WR".to_string()),
+                    f_number: Some(4.0),
+                    black_level: Some(1024),
+                    temperature_source: Some(skotiq_frame::TemperatureSource::CameraBody),
+                }),
+                ..Default::default()
+            },
+        },
+        120.0,
+    )
+    .await
+    .expect("store frame");
+    let scratch = Scratch::new("manual_raw_camera");
+    let path = scratch.file("frame.fits");
+    let saved = crate::api::imaging::frame_save::api_save_fits_from_last_capture(
+        device_id.to_string(),
+        path.clone(),
+        crate::api::imaging::frame_save::FitsWriteHeader {
+            object_name: Some("M31".to_string()),
+            exposure_time: 120.0,
+            frame_type: "Light".to_string(),
+            filter: None,
+            gain: None,
+            offset: None,
+            bin_x: 1,
+            bin_y: 1,
+            telescope: None,
+            instrument: Some("FUJIFILM X-T5".to_string()),
+            observer: None,
+            focal_length: Some(16.0),
+            aperture: None,
+            site_latitude: None,
+            site_longitude: None,
+            site_elevation: None,
+            mount_id: None,
+            focuser_id: None,
+            filter_wheel_id: None,
+            rotator_id: None,
+        },
+        false,
+    )
+    .await;
+    crate::last_frame::clear(device_id).await;
+    saved.expect("save from last capture");
+
+    let actual = header_cards(&path);
+    assert_eq!(
+        actual,
+        MANUAL_RAW_CAMERA,
+        "header cards differ.\n--- actual\n{}",
+        actual.join("\n")
+    );
+    let header = skotiq_imaging::read_fits_header(std::path::Path::new(&path)).unwrap();
+    let acquisition = skotiq_imaging::acquisition(&header);
+    assert_eq!(acquisition.gain, Some(800.0));
+    assert_eq!(acquisition.exposure_s, Some(120.0));
+    assert_eq!(acquisition.sensor_temp_c, Some(32.0));
+    assert_eq!(acquisition.bin_x, Some(1.0));
+}
+
+const MANUAL_RAW_CAMERA: &[&str] = &[
+    "SIMPLE  =                    T",
+    "BITPIX  =                   16",
+    "NAXIS   =                    2",
+    "NAXIS1  =                    8",
+    "NAXIS2  =                    8",
+    "BZERO   =                32768",
+    "BSCALE  =                    1",
+    "EXPTIME =                120.0",
+    "DATE-OBS= '2026-03-14T03:21:09.250'",
+    "DATE-END= '2026-03-14T03:23:09.250'",
+    "MJD-OBS =       6.1113139690E4",
+    "IMAGETYP= 'Light   '",
+    "OBJECT  = 'M31     '",
+    "GAIN    =                  800",
+    "CCD-TEMP=                 32.0 / camera body temperature (C)",
+    "XBINNING=                    1",
+    "YBINNING=                    1",
+    "BAYERPAT= 'RGGB    '",
+    "FOCALLEN=                 16.0",
+    "INSTRUME= 'FUJIFILM X-T5'",
+    "FOCRATIO=                  4.0",
+    "LENS    = 'XF16-80mmF4 R OIS WR'",
+    "BLKLEVEL=                 1024 / camera black level (ADU), not subtracted",
+    "END",
+];
+
 /// A frame from a camera that delivers its own file (a DSLR's raw file) is
 /// saved as the camera-file setting says. With "both" the FITS file's header
 /// is card for card the one a FITS-only save writes, and the camera's file

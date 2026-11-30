@@ -385,6 +385,9 @@ pub struct ImageMetadata {
     /// `None` for a camera with one mode or one that does not say.
     pub readout_mode: Option<String>,
     pub vendor_data: VendorFeatures,
+    /// What a DSLR or mirrorless body's raw file recorded beside the pixels;
+    /// `None` for a camera that delivers no raw file.
+    pub raw_record: Option<skotiq_frame::RawCameraRecord>,
     /// The camera's own file for this frame, when it delivers one.
     #[serde(skip)]
     pub camera_file: Option<CameraFile>,
