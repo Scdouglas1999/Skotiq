@@ -21,11 +21,11 @@ SkotiqError skotiqErrorFromBridge(bridge.SkotiqError error) {
   final (:core, :shown, sentence: _) = _bridgeErrorTexts(error);
   return SkotiqError(
     category: core.category,
+    kind: core.kind,
     message: core.message,
     userMessage: shown,
     isRecoverable: core.isRecoverable,
     shouldReconnect: core.shouldReconnect,
-    isTimeout: core.isTimeout,
     deviceId: core.deviceId,
     reason: core.reason,
   );
@@ -69,7 +69,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     BackendErrorCategory category,
     String text, {
     bool shouldReconnect = false,
-    bool isTimeout = false,
     bool withDevice = false,
     String? reason,
   }) => SkotiqError(
@@ -77,7 +76,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
     message: text,
     isRecoverable: retryable,
     shouldReconnect: shouldReconnect,
-    isTimeout: isTimeout,
     deviceId: withDevice ? error.deviceId : null,
     reason: reason,
   );
@@ -145,7 +143,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         BackendErrorCategory.timeout,
         'Operation timed out: $message',
-        isTimeout: true,
         withDevice: true,
       ),
       message,
@@ -154,7 +151,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         BackendErrorCategory.timeout,
         'Operation timed out: $message',
-        isTimeout: true,
         reason: message,
       ),
       message,

@@ -12,7 +12,6 @@ class SkotiqException extends SkotiqError {
     required String super.userMessage,
     super.isRecoverable,
     super.shouldReconnect,
-    super.isTimeout,
     super.deviceId,
     super.errorCode,
   });
@@ -29,7 +28,7 @@ class ConnectionException extends SkotiqException {
     super.isRecoverable = true,
     super.shouldReconnect = true,
     super.deviceId,
-  }) : super(category: BackendErrorCategory.connection, isTimeout: false);
+  }) : super(category: BackendErrorCategory.connection);
 
   factory ConnectionException.notFound(String deviceId) {
     return ConnectionException(
@@ -59,7 +58,6 @@ class ValidationException extends SkotiqException {
          category: BackendErrorCategory.validation,
          isRecoverable: false,
          shouldReconnect: false,
-         isTimeout: false,
        );
 
   factory ValidationException.outOfRange(
@@ -89,7 +87,6 @@ class DeviceBusyException extends SkotiqException {
          category: BackendErrorCategory.busy,
          isRecoverable: true,
          shouldReconnect: false,
-         isTimeout: false,
        );
 }
 
@@ -99,11 +96,7 @@ class ImagingException extends SkotiqException {
     required super.userMessage,
     super.isRecoverable = false,
     super.deviceId,
-  }) : super(
-         category: BackendErrorCategory.imaging,
-         shouldReconnect: false,
-         isTimeout: false,
-       );
+  }) : super(category: BackendErrorCategory.imaging, shouldReconnect: false);
 
   /// Exposure cancelled (not really an error)
   factory ImagingException.cancelled() {
@@ -128,6 +121,5 @@ class IoException extends SkotiqException {
         category: BackendErrorCategory.io,
         isRecoverable: false,
         shouldReconnect: false,
-        isTimeout: false,
       );
 }

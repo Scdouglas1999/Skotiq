@@ -3,8 +3,8 @@ import 'package:equatable/equatable.dart';
 import '../backend/device_capabilities.dart' show TrackingRate;
 import '../../errors/device_connect_exception.dart';
 import '../../errors/error_text.dart';
-import '../../errors/error_text_kind.dart';
 import '../../errors/skotiq_error.dart';
+import '../../errors/skotiq_error_kind.dart';
 import '../../errors/skotiq_exception.dart';
 
 // Re-export TrackingRate from device_capabilities as the canonical source
@@ -91,13 +91,13 @@ class DeviceError extends Equatable {
     this.recoverable = true,
   });
 
-  /// [error] as a device error. A typed error is read by its category; one
-  /// with no category of its own is classified from its text by
-  /// [classifyErrorText]. The message is the sentence a person reads.
+  /// [error] as a device error. A typed error is read by its kind; one with
+  /// no kind of its own is classified from its text by
+  /// [SkotiqError.fromString]. The message is the sentence a person reads.
   ///
   /// An error Skotiq's Dart code raised ([SkotiqException]) takes its type
-  /// from its category but whether it is recoverable from its text, as a
-  /// device slot has always read it.
+  /// from its kind but whether it is recoverable from its text, as a device
+  /// slot has always read it.
   factory DeviceError.fromException(
     Object error, {
     String? deviceId,
@@ -125,29 +125,14 @@ class DeviceError extends Equatable {
       );
     }
     final message = userFacingError(error);
-    final kind = classifyErrorText(message);
-    final type = error is SkotiqException
-        ? _typeOfCategory(error.category)
-        : switch (kind) {
-            ErrorTextKind.timeout => DeviceErrorType.timeout,
-            ErrorTextKind.notFound => DeviceErrorType.deviceNotFound,
-            ErrorTextKind.connection => DeviceErrorType.connectionFailed,
-            ErrorTextKind.permission => DeviceErrorType.permissionDenied,
-            ErrorTextKind.busy => DeviceErrorType.busy,
-            ErrorTextKind.hardware => DeviceErrorType.communicationError,
-            ErrorTextKind.invalid ||
-            ErrorTextKind.unsupported => DeviceErrorType.invalidParameter,
-            ErrorTextKind.imaging ||
-            ErrorTextKind.driver => DeviceErrorType.driverError,
-            ErrorTextKind.unknown => DeviceErrorType.unknown,
-          };
+    final read = SkotiqError.fromString(message);
     return DeviceError(
-      type: type,
+      type: _typeOf(error is SkotiqError ? error.kind : read.kind),
       message: message,
       timestamp: DateTime.now(),
       deviceId: deviceId ?? (error is SkotiqError ? error.deviceId : null),
       retryAttempts: retryAttempts,
-      recoverable: kind.recoverable,
+      recoverable: read.isRecoverable,
     );
   }
 
@@ -158,7 +143,7 @@ class DeviceError extends Equatable {
     String? message,
   }) {
     return DeviceError(
-      type: _typeOfCategory(error.category),
+      type: _typeOf(SkotiqErrorKind.of(error.category)),
       message: message ?? error.userMessage,
       code: error.errorCode?.toString(),
       timestamp: DateTime.now(),
@@ -168,21 +153,22 @@ class DeviceError extends Equatable {
     );
   }
 
-  static DeviceErrorType _typeOfCategory(BackendErrorCategory category) =>
-      switch (category) {
-        BackendErrorCategory.connection => DeviceErrorType.connectionFailed,
-        BackendErrorCategory.hardware => DeviceErrorType.communicationError,
-        BackendErrorCategory.timeout => DeviceErrorType.timeout,
-        BackendErrorCategory.validation ||
-        BackendErrorCategory.unsupported => DeviceErrorType.invalidParameter,
-        BackendErrorCategory.busy => DeviceErrorType.busy,
-        BackendErrorCategory.imaging ||
-        BackendErrorCategory.io ||
-        BackendErrorCategory.sequence ||
-        BackendErrorCategory.driver => DeviceErrorType.driverError,
-        BackendErrorCategory.system ||
-        BackendErrorCategory.unknown => DeviceErrorType.unknown,
-      };
+  static DeviceErrorType _typeOf(SkotiqErrorKind kind) => switch (kind) {
+    SkotiqErrorKind.timeout => DeviceErrorType.timeout,
+    SkotiqErrorKind.notFound => DeviceErrorType.deviceNotFound,
+    SkotiqErrorKind.connection => DeviceErrorType.connectionFailed,
+    SkotiqErrorKind.permission => DeviceErrorType.permissionDenied,
+    SkotiqErrorKind.busy => DeviceErrorType.busy,
+    SkotiqErrorKind.hardware => DeviceErrorType.communicationError,
+    SkotiqErrorKind.invalid ||
+    SkotiqErrorKind.unsupported => DeviceErrorType.invalidParameter,
+    SkotiqErrorKind.imaging ||
+    SkotiqErrorKind.io ||
+    SkotiqErrorKind.sequence ||
+    SkotiqErrorKind.driver => DeviceErrorType.driverError,
+    SkotiqErrorKind.system ||
+    SkotiqErrorKind.unknown => DeviceErrorType.unknown,
+  };
 
   String get userMessage {
     switch (type) {
