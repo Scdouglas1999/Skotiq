@@ -91,7 +91,6 @@ pub(crate) fn run_integration(
         }),
     );
 
-    // Load + calibrate every light.
     let total_lights = args.light_paths.len() as u32;
     emit_integration_progress(
         "calibrating",
@@ -113,7 +112,6 @@ pub(crate) fn run_integration(
         if (k - 1.0).abs() > 1e-9 && !dark_scales.iter().any(|s| (s - k).abs() < 1e-9) {
             dark_scales.push(k);
         }
-        // `exposures_per_light` guaranteed one entry per light, so `i` is in range.
         loaded.push(LoadedLight {
             path: path.clone(),
             image: calibrated.image,
@@ -139,9 +137,7 @@ pub(crate) fn run_integration(
         );
     }
 
-    // Choose the reference frame.
-    // The registration config is built first: reference choice must consult the
-    // same star detector the registration will use.
+    // Reference choice consults the star detector the registration uses.
     check_stage(&cancel, "reference", None, None)?;
     let reg_cfg = build_registration_config(&args.settings.align)?;
     let q_cfg = FrameQualityConfig::default();
@@ -167,8 +163,6 @@ pub(crate) fn run_integration(
         }),
     );
 
-    // Register every light onto the reference.
-    // Per-frame outputs, aligned to `loaded`.
     struct Registered {
         path: String,
         // f64 channel-interleaved aligned pixels on the reference grid, NaN
@@ -327,7 +321,6 @@ pub(crate) fn run_integration(
         );
     }
 
-    // Weight the accepted subs.
     let accepted_idx: Vec<usize> = registered
         .iter()
         .enumerate()
@@ -365,12 +358,9 @@ pub(crate) fn run_integration(
         }),
     );
 
-    // Reference luminance for normalization (the anchor).
-    // Use the *registered* reference buffer (already on the grid).
-    let ref_reg_pos = accepted_idx
-        .iter()
-        .position(|&i| i == ref_index)
-        .ok_or_else(|| "reference frame was dropped during registration".to_string())?;
+    if !accepted_idx.contains(&ref_index) {
+        return Err("reference frame was dropped during registration".to_string());
+    }
     let ref_pixels = registered[ref_index].pixels.clone();
 
     // Normalize each accepted sub to the reference, per channel.
@@ -378,7 +368,6 @@ pub(crate) fn run_integration(
     emit_integration_progress("normalizing", FRACTION_NORMALIZE, Some(0), Some(norm_total));
     if args.settings.normalization.enabled {
         let norm_cfg = build_normalization_config(&args.settings.normalization)?;
-        // Per-channel reference planes (borrowed once).
         let ref_planes: Vec<Vec<f64>> = (0..chan)
             .map(|ch| extract_channel(&ref_pixels, locations, chan, ch))
             .collect();
@@ -449,9 +438,7 @@ pub(crate) fn run_integration(
             );
         }
     }
-    let _ = ref_reg_pos; // reference normalizes to identity; kept for clarity.
 
-    // Integrate.
     let sub_count = accepted_idx.len();
     let int_cfg = build_integration_config(&args.settings.integration, sub_count)?;
     let frames: Vec<IntegrationFrame<'_>> = accepted_idx
