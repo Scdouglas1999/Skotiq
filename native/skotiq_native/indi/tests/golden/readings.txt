@@ -359,15 +359,15 @@ result: Ok(true)
 sent: (nothing)
 
 ## get_angle, RLegacy
-result: Err(Angle not available)
+result: Ok(34.0)
 sent: (nothing)
 
 ## RotatorDriver::position, RLegacy
-result: Err(Device not connected)
+result: Ok(34.0)
 sent: (nothing)
 
 ## RotatorDriver::is_moving, RLegacy
-result: Ok(false)
+result: Ok(true)
 sent: (nothing)
 
 ## get_angle, RBare

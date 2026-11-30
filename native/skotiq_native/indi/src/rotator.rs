@@ -61,13 +61,9 @@ impl IndiRotator {
 
     pub async fn get_angle(&self) -> IndiResult<f64> {
         let client = self.client.read().await;
+        let property = angle_property(&client, &self.device_name).await;
         client
-            .require_number(
-                &self.device_name,
-                ABS_ROTATOR_ANGLE,
-                ANGLE,
-                "Angle not available",
-            )
+            .require_number(&self.device_name, property, ANGLE, "Angle not available")
             .await
     }
 
@@ -80,9 +76,8 @@ impl IndiRotator {
 
     pub async fn is_moving(&self) -> bool {
         let client = self.client.read().await;
-        client
-            .is_property_busy(&self.device_name, ABS_ROTATOR_ANGLE)
-            .await
+        let property = angle_property(&client, &self.device_name).await;
+        client.is_property_busy(&self.device_name, property).await
     }
 
     /// Sync reported sky angle to `angle` without moving (INDI `SYNC_ROTATOR_ANGLE`).
@@ -127,12 +122,10 @@ impl IndiRotator {
     }
 }
 
-/// The angle an INDI rotator publishes: the standard `ABS_ROTATOR_ANGLE`,
-/// or the legacy `ROTATOR_ANGLE` when only that is defined; both carry it in
-/// `ANGLE`.
+/// The angle an INDI rotator publishes and its range, from the property
+/// `angle_property` picks.
 #[derive(Debug, Clone, Default)]
 pub struct IndiRotatorReading {
-    pub angle_property: Option<&'static str>,
     pub angle: Option<f64>,
     pub limits: Option<crate::NumberLimits>,
 }
@@ -140,23 +133,29 @@ pub struct IndiRotatorReading {
 impl IndiRotator {
     pub async fn reading(&self) -> IndiRotatorReading {
         let client = self.client.read().await;
-        let mut angle_property = None;
-        for property in [ABS_ROTATOR_ANGLE, ROTATOR_ANGLE] {
-            if client.has_property(&self.device_name, property).await {
-                angle_property = Some(property);
-                break;
-            }
-        }
-        let Some(property) = angle_property else {
+        let property = angle_property(&client, &self.device_name).await;
+        if !client.has_property(&self.device_name, property).await {
             return IndiRotatorReading::default();
-        };
+        }
         IndiRotatorReading {
-            angle_property,
             angle: client.get_number(&self.device_name, property, ANGLE).await,
             limits: client
                 .get_number_limits(&self.device_name, property, ANGLE)
                 .await,
         }
+    }
+}
+
+/// The property the rotator's angle is read from: the standard
+/// `ABS_ROTATOR_ANGLE` unless the driver defines only the legacy
+/// `ROTATOR_ANGLE`. Moves always write the standard one.
+async fn angle_property(client: &IndiClient, device: &str) -> &'static str {
+    if !client.has_property(device, ABS_ROTATOR_ANGLE).await
+        && client.has_property(device, ROTATOR_ANGLE).await
+    {
+        ROTATOR_ANGLE
+    } else {
+        ABS_ROTATOR_ANGLE
     }
 }
 
@@ -171,8 +170,9 @@ impl skotiq_device::RotatorDriver for IndiRotator {
     /// A rotator that has not published its angle answers as not connected.
     async fn position(&self) -> Result<f64, skotiq_device::DriverError> {
         let client = self.client.read().await;
+        let property = angle_property(&client, &self.device_name).await;
         client
-            .get_number(&self.device_name, ABS_ROTATOR_ANGLE, ANGLE)
+            .get_number(&self.device_name, property, ANGLE)
             .await
             .ok_or(skotiq_device::DriverError::NotConnected)
     }
