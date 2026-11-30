@@ -170,40 +170,10 @@ pub(crate) fn display_levels(image: &ImageData) -> Option<Vec<u16>> {
 /// them from their own range: as many as an 8-bit image has.
 const MIN_DISPLAY_LEVELS: f64 = 256.0;
 
-/// Apply stretch to RGB image (3 channels), returning 8-bit RGB output for display
-/// Input: RGB16 data (width * height * 3 u16 values)
-/// Output: RGB8 data (width * height * 3 u8 values)
-pub fn apply_stretch_rgb(
-    rgb_data: &[u16],
-    width: u32,
-    height: u32,
-    params: &StretchParams,
-) -> Vec<u8> {
-    let Some(table) = StretchTable::new(params) else {
-        return vec![0u8; (width * height * 3) as usize];
-    };
-    rgb_data.par_iter().map(|&val| table.at(val)).collect()
-}
-
-/// Apply per-channel stretch to RGB image, returning 8-bit interleaved RGB.
-///
-/// Companion to [`auto_stretch_rgb_with_mode`] when used in `Unlinked` mode:
-/// each channel uses its own `StretchParams`. `Linked` mode callers can pass
-/// the same `StretchParams` for all three channels (the resulting image is
-/// identical to `apply_stretch_rgb` with that single param set).
-///
-/// Layout: input is interleaved RGB16 (`R0,G0,B0,R1,G1,B1,...`); output is
-/// interleaved RGB8 of the same length / 2.
-///
-/// # Degenerate channels
-///
-/// If any channel's `StretchParams` has `range <= 0.0` (which only happens
-/// when `highlights == shadows` — e.g. constant input), that channel is
-/// emitted as zeros. The other channels are stretched normally. This mirrors
-/// the single-channel [`apply_stretch_rgb`] behavior. Default [`StretchParams`]
-/// (the identity transform) has `range = 1.0` and produces a passthrough
-/// stretch — so the documented "fall back to identity on degenerate STF"
-/// contract is honored when callers pass `StretchParams::default()`.
+/// Interleaved RGB16 through one stretch per channel, as interleaved RGB8.
+/// A linked stretch passes the same parameters three times. A channel whose
+/// stretch has no range (shadows == highlights) comes out black; a buffer of
+/// the wrong length gives all zeros.
 pub fn apply_stretch_rgb_per_channel(
     rgb_data: &[u16],
     width: u32,
@@ -214,10 +184,6 @@ pub fn apply_stretch_rgb_per_channel(
 ) -> Vec<u8> {
     let pixel_count = (width as usize) * (height as usize);
 
-    // Why: explicit length check up-front so the unchecked per-pixel
-    // indexing inside the parallel loop never escapes the slice — and so a
-    // mismatched buffer fails fast at the FFI boundary instead of producing
-    // a partial output.
     if rgb_data.len() != pixel_count * 3 {
         return vec![0u8; pixel_count * 3];
     }

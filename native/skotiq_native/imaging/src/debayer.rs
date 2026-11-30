@@ -24,35 +24,6 @@ pub struct RgbImage {
 }
 
 impl RgbImage {
-    /// Convert to interleaved RGB bytes (8-bit per channel for display)
-    pub fn to_rgb8(&self) -> Vec<u8> {
-        let len = self.width as usize * self.height as usize;
-        let mut output = Vec::with_capacity(len * 3);
-
-        for i in 0..len {
-            output.push((self.red[i] >> 8) as u8);
-            output.push((self.green[i] >> 8) as u8);
-            output.push((self.blue[i] >> 8) as u8);
-        }
-
-        output
-    }
-
-    /// Convert to RGBA bytes (8-bit per channel for display)
-    pub fn to_rgba8(&self) -> Vec<u8> {
-        let len = self.width as usize * self.height as usize;
-        let mut output = Vec::with_capacity(len * 4);
-
-        for i in 0..len {
-            output.push((self.red[i] >> 8) as u8);
-            output.push((self.green[i] >> 8) as u8);
-            output.push((self.blue[i] >> 8) as u8);
-            output.push(255); // Alpha
-        }
-
-        output
-    }
-
     /// Convert to interleaved RGB16 (for stretching before display)
     pub fn to_rgb16(&self) -> Vec<u16> {
         let len = self.width as usize * self.height as usize;
@@ -65,28 +36,6 @@ impl RgbImage {
         }
 
         output
-    }
-}
-
-/// Debayer a raw 16-bit image
-pub fn debayer(
-    raw_data: &[u8],
-    width: u32,
-    height: u32,
-    pattern: BayerPattern,
-    algorithm: DebayerAlgorithm,
-) -> RgbImage {
-    let pixels: Vec<u16> = raw_data
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
-        .collect();
-
-    match algorithm {
-        DebayerAlgorithm::Bilinear => debayer_bilinear(&pixels, width, height, pattern),
-        DebayerAlgorithm::VNG => debayer_vng(&pixels, width, height, pattern),
-        DebayerAlgorithm::SuperPixel => debayer_superpixel(&pixels, width, height, pattern),
     }
 }
 
