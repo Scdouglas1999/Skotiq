@@ -160,6 +160,9 @@ pub(crate) async fn run_sequencer_event_loop(
     rx: &mut tokio::sync::broadcast::Receiver<ExecutorEvent>,
     state: &SharedAppState,
 ) {
+    // A pause not yet followed by the run going on. A recovery the pause
+    // waits behind keeps it; the run turning Running after it is the resume.
+    let mut pause_outstanding = false;
     loop {
         let event = match rx.recv().await {
             Ok(ev) => ev,
@@ -188,7 +191,13 @@ pub(crate) async fn run_sequencer_event_loop(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
                     EventPayload::Sequencer(match s {
+                        ExecutorState::Recovering => continue,
+                        ExecutorState::Running if pause_outstanding => {
+                            pause_outstanding = false;
+                            SequencerEvent::Resumed
+                        }
                         ExecutorState::Paused => {
+                            pause_outstanding = true;
                             let cause = skotiq_sequencer::executor_handle().pause_cause();
                             let (pause_cause, pause_detail) =
                                 cause.as_ref().map(SequencerPauseCause::of).unzip();
@@ -197,11 +206,17 @@ pub(crate) async fn run_sequencer_event_loop(
                                 pause_detail: pause_detail.flatten(),
                             }
                         }
-                        ExecutorState::Cancelled => SequencerEvent::Stopped {
-                            sequence_run_id: skotiq_sequencer::executor_handle()
-                                .active_sequence_run_id(),
-                        },
-                        _ => continue,
+                        ExecutorState::Cancelled => {
+                            pause_outstanding = false;
+                            SequencerEvent::Stopped {
+                                sequence_run_id: skotiq_sequencer::executor_handle()
+                                    .active_sequence_run_id(),
+                            }
+                        }
+                        _ => {
+                            pause_outstanding = false;
+                            continue;
+                        }
                     }),
                 )),
                 ExecutorEvent::ActionHoldChanged { held } => Some(SkotiqEvent::new(
@@ -923,6 +938,7 @@ mod terminal_announcement_tests {
                 e @ (SequencerEvent::Completed
                 | SequencerEvent::Failed { .. }
                 | SequencerEvent::Paused { .. }
+                | SequencerEvent::Resumed
                 | SequencerEvent::Stopped { .. }
                 | SequencerEvent::RunEnding { .. }),
             ) = event.payload
@@ -994,10 +1010,48 @@ mod terminal_announcement_tests {
                 published.as_slice(),
                 [
                     SequencerEvent::Paused { .. },
+                    SequencerEvent::Resumed,
                     SequencerEvent::Stopped { .. }
                 ]
             ),
             "{published:?}"
+        );
+    }
+
+    fn states(states: &[ExecutorState]) -> Vec<ExecutorEvent> {
+        states
+            .iter()
+            .copied()
+            .map(ExecutorEvent::StateChanged)
+            .collect()
+    }
+
+    /// A run that starts, or comes back from a recovery nobody paused, was
+    /// never paused and is not resumed.
+    #[tokio::test]
+    async fn running_without_a_pause_announces_no_resume() {
+        use ExecutorState::{Recovering, Running};
+        let published = published_for(states(&[Running, Recovering, Running])).await;
+        assert!(published.is_empty(), "{published:?}");
+    }
+
+    /// A resume while a recovery holds the run leaves it recovering: the run
+    /// resumes when the recovery ends, and is announced then.
+    #[tokio::test]
+    async fn a_resume_behind_a_recovery_is_announced_when_the_run_goes_on() {
+        use ExecutorState::{Paused, Recovering, Running};
+        let held = published_for(states(&[Paused, Recovering])).await;
+        assert!(
+            matches!(held.as_slice(), [SequencerEvent::Paused { .. }]),
+            "{held:?}"
+        );
+        let resumed = published_for(states(&[Paused, Recovering, Running])).await;
+        assert!(
+            matches!(
+                resumed.as_slice(),
+                [SequencerEvent::Paused { .. }, SequencerEvent::Resumed]
+            ),
+            "{resumed:?}"
         );
     }
 }
