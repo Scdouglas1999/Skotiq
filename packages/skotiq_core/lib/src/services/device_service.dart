@@ -93,12 +93,6 @@ class DeviceService {
   final Ref _ref;
   final SkotiqBackend _backend;
 
-  // Per-channel switch refresh + write logic lives on [SwitchChannelService]
-  // (god-class split follow-up). The four `switchBridge*`
-  // static hooks and the `switchBridgeBypassBackendCheck` flag now live
-  // on that class; tests bind directly via
-  // `SwitchChannelService.switchBridge* = ...` and reset with
-  // `SwitchChannelService.resetHooks()` in `tearDown`.
   StreamSubscription? _eventSubscription;
   late final CameraTemperaturePoller _temperaturePoller;
   CameraFrameDefaultsOwner? _frameDefaultsOwner;

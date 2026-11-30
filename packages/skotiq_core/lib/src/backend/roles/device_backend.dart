@@ -247,6 +247,12 @@ abstract interface class AccessoryDeviceBackend {
   /// How many channels the switch has.
   Future<int> switchChannelCount(String deviceId);
 
+  /// The name the driver gives channel [switchId].
+  Future<String> switchChannelName(String deviceId, int switchId);
+
+  /// Whether boolean channel [switchId] is on.
+  Future<bool> readSwitchState(String deviceId, int switchId);
+
   Future<void> writeSwitchState(String deviceId, int switchId, bool state);
 
   Future<void> writeSwitchValue(String deviceId, int switchId, double value);
