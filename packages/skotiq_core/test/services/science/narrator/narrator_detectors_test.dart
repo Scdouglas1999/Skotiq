@@ -1141,12 +1141,9 @@ void main() {
     );
 
     test('per-eventType cooldown suppresses a re-fire inside the window', () {
-      // best_seeing has a 30-min cooldown in the default map. Use a custom
-      // single-detector engine so we control the inputs precisely.
-      final engine = NarratorEngine(
-        detectors: [BestSeeingDetector()],
-        cooldowns: const {'milestone.best_seeing': Duration(minutes: 30)},
-      );
+      // best_seeing has a 30-min cooldown. Use a single-detector engine so
+      // we control the inputs precisely.
+      final engine = NarratorEngine(detectors: [BestSeeingDetector()]);
 
       List<NarratorImageStats> seeingSeries(double latestFwhm, Duration at) {
         final stats = <NarratorImageStats>[];

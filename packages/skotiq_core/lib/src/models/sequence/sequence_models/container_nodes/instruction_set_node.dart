@@ -38,3 +38,16 @@ class InstructionSetNode extends SequenceNode {
     );
   }
 }
+
+final _instructionSetKind = NodeKind<InstructionSetNode>(
+  wireName: 'InstructionSet',
+  legacyNames: const ['instructionSet'],
+  icon: 'list',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: InstructionSetNode.new,
+  fields: const [],
+  build: (v) => InstructionSetNode(),
+  describe: (n) => n.name,
+);

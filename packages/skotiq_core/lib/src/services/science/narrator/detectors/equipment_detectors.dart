@@ -20,7 +20,7 @@ class TiltDetector extends NarratorDetector {
   bool _firedCritical = false;
 
   @override
-  String get id => 'equipment.tilt';
+  NarratorEventType get type => NarratorEventType.tilt;
 
   @override
   void reset() {
@@ -65,8 +65,7 @@ class TiltDetector extends NarratorDetector {
     // tiltScore is an abstract asymmetry index, not a percentage of anything —
     // report the score itself rather than fabricating a "% softer" figure.
     return NarratorEventDraft(
-      eventType: id,
-      category: NarratorCategory.equipment,
+      type: type,
       severity: severity,
       headline:
           'Stars toward $dirLabel are noticeably softer. Tilt score '
@@ -135,7 +134,7 @@ class FocusDriftDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'equipment.focus_drift';
+  NarratorEventType get type => NarratorEventType.focusDrift;
 
   @override
   void reset() {
@@ -216,8 +215,7 @@ class FocusDriftDetector extends NarratorDetector {
     }
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.equipment,
+        type: type,
         severity: NarratorSeverity.warning,
         headline:
             'HFR up $risePct% since the last autofocus$tempNote. '
@@ -257,7 +255,7 @@ class GradientDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'equipment.gradient';
+  NarratorEventType get type => NarratorEventType.gradient;
 
   @override
   void reset() => _open = false;
@@ -295,8 +293,7 @@ class GradientDetector extends NarratorDetector {
 
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.equipment,
+        type: type,
         severity: NarratorSeverity.warning,
         headline:
             'Persistent $edge gradient: check for stray light or a light-'
@@ -350,7 +347,7 @@ class GuidingDegradedDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'equipment.guiding_degraded';
+  NarratorEventType get type => NarratorEventType.guidingDegraded;
 
   @override
   void reset() => _open = false;
@@ -406,8 +403,7 @@ class GuidingDegradedDetector extends NarratorDetector {
 
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.equipment,
+        type: type,
         severity: NarratorSeverity.warning,
         headline:
             'Guiding RMS rose to ${fmt(current)} from ${fmt(median)} '

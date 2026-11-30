@@ -184,10 +184,11 @@ class _HardwarePresetPickerDialogState
 
   /// e.g. `3.76µm · IMX571 mono · 6248×4176`.
   static String _cameraSpecLine(CameraDefaultsPreset preset) {
-    final pixel =
-        preset.pixelSizeMicrons == preset.pixelSizeMicrons.roundToDouble()
-            ? preset.pixelSizeMicrons.round().toString()
-            : preset.pixelSizeMicrons.toString();
+    // Two decimals at most: a pitch derived from an image area (36 mm over
+    // 6720 px) has no published precision beyond that.
+    final pixel = preset.pixelSizeMicrons
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
     // Braces kept deliberately: the following 'µ' (micro sign) is a non-ASCII
     // glyph and brace-delimiting the identifier avoids any ambiguity for
     // readers, even though the analyzer parses the bare form unambiguously.

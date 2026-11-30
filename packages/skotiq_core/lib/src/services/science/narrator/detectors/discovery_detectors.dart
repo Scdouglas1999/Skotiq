@@ -16,8 +16,8 @@ import '../../../../utils/sample_stats.dart';
 /// across frames is announced once.
 ///
 /// Spam guard: on a satellite-rich tick this caps emissions to the top
-/// [maxPerTick] candidates by confidence, and `discovery.moving_object` carries
-/// a cooldown in [defaultNarratorCooldowns]. Note the cooldown means any
+/// [maxPerTick] candidates by confidence, and [NarratorEventType.movingObject]
+/// carries a cooldown. Note the cooldown means any
 /// co-detected candidates beyond the first that survive the cap in a single
 /// tick may be suppressed by the engine — acceptable: the highest-confidence
 /// one still surfaces, and the rest remain on the Analytics science tab.
@@ -26,7 +26,7 @@ class MovingObjectDetector extends NarratorDetector {
   static const int maxPerTick = 3;
 
   @override
-  String get id => 'discovery.moving_object';
+  NarratorEventType get type => NarratorEventType.movingObject;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -46,8 +46,7 @@ class MovingObjectDetector extends NarratorDetector {
                 '(${(candidate.confidence * 100).round()}% confidence)';
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.discovery,
+          type: type,
           severity: NarratorSeverity.celebrate,
           headline: headline,
           body:
@@ -91,7 +90,7 @@ class LightCurveEventDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'discovery.lightcurve_event';
+  NarratorEventType get type => NarratorEventType.lightCurveEvent;
 
   @override
   void reset() => _open = false;
@@ -149,8 +148,7 @@ class LightCurveEventDetector extends NarratorDetector {
         _open = false;
         return [
           NarratorEventDraft(
-            eventType: id,
-            category: NarratorCategory.discovery,
+            type: type,
             severity: NarratorSeverity.info,
             headline:
                 'Target brightness back to baseline (within '
@@ -196,8 +194,7 @@ class LightCurveEventDetector extends NarratorDetector {
               'possible outburst or flare';
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.discovery,
+        type: type,
         severity: NarratorSeverity.celebrate,
         headline: headline,
         body:
@@ -228,7 +225,7 @@ class PeriodFoundDetector extends NarratorDetector {
   static const double minSde = 7.0;
 
   @override
-  String get id => 'discovery.period_found';
+  NarratorEventType get type => NarratorEventType.periodFound;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -246,8 +243,7 @@ class PeriodFoundDetector extends NarratorDetector {
           : 'good confidence';
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.discovery,
+          type: type,
           severity: NarratorSeverity.celebrate,
           headline:
               'Periodic signal found: ${result.periodDays.toStringAsFixed(3)} d '

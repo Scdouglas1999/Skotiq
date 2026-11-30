@@ -211,11 +211,8 @@ void main() {
     });
 
     test('first_light.transient + first_light.mover carry a cooldown', () {
-      expect(
-        defaultNarratorCooldowns.containsKey('first_light.transient'),
-        isTrue,
-      );
-      expect(defaultNarratorCooldowns.containsKey('first_light.mover'), isTrue);
+      expect(NarratorEventType.transient.cooldown, isNotNull);
+      expect(NarratorEventType.mover.cooldown, isNotNull);
     });
   });
 }

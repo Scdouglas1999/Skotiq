@@ -380,6 +380,30 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
     );
   }
 
+  /// Words the app writes against a node (an error, a status it does not
+  /// know). They replace the node's line; a reading the node reported last is
+  /// no longer what its line says, so its latest report becomes words too.
+  /// A hold or wait the node reported stays its latest report.
+  void updateNodeWords(String nodeId, double progressPercent, String words) {
+    final progress = state.progress;
+    final latest = progress.nodeLatestReport[nodeId];
+    _setProgress(
+      progress.copyWith(
+        nodeProgressPercent: {
+          ...progress.nodeProgressPercent,
+          nodeId: progressPercent,
+        },
+        nodeProgressDetail: {...progress.nodeProgressDetail, nodeId: words},
+        nodeLatestReport: latest != null && latest.isReading
+            ? {
+                ...progress.nodeLatestReport,
+                nodeId: const InstructionProgressDetail.generic(),
+              }
+            : progress.nodeLatestReport,
+      ),
+    );
+  }
+
   void updateNodeStructuredProgress(
     String nodeId,
     double progressPercent,

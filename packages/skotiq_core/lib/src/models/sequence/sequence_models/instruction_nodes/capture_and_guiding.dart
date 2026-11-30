@@ -620,3 +620,509 @@ class StopGuidingNode extends SequenceNode {
     );
   }
 }
+
+final _slewUseTarget = NodeField<SlewNode, bool>(
+  'useTargetCoords',
+  (n) => n.useTargetCoords,
+  FieldCodec.flag,
+);
+
+final _slewRa = NodeField<SlewNode, double?>(
+  'customRa',
+  (n) => n.customRa,
+  FieldCodec.optionalReal,
+);
+
+final _slewDec = NodeField<SlewNode, double?>(
+  'customDec',
+  (n) => n.customDec,
+  FieldCodec.optionalReal,
+);
+
+final _slewKind = NodeKind<SlewNode>(
+  wireName: 'SlewToTarget',
+  legacyNames: const ['slew'],
+  icon: 'compass',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.mount},
+  stage: NodeStage.aim,
+  activity: NodeActivity.slew,
+  create: SlewNode.new,
+  fields: [_slewUseTarget, _slewRa, _slewDec],
+  build: (v) => SlewNode(
+    useTargetCoords: v(_slewUseTarget),
+    customRa: v(_slewRa),
+    customDec: v(_slewDec),
+  ),
+  describe: (n) => n.useTargetCoords
+      ? 'Slew (target coords)'
+      : 'Slew (RA ${n.customRa}, Dec ${n.customDec})',
+  diff: [
+    NodeDiffLine.of(_slewUseTarget, 'Uses target coords'),
+    NodeDiffLine.of(_slewRa, 'Custom RA', _orNone),
+    NodeDiffLine.of(_slewDec, 'Custom Dec', _orNone),
+  ],
+);
+
+final _centerUseTarget = NodeField<CenterNode, bool>(
+  'useTargetCoords',
+  (n) => n.useTargetCoords,
+  FieldCodec.flag,
+);
+
+final _centerRa = NodeField<CenterNode, double?>(
+  'customRa',
+  (n) => n.customRa,
+  FieldCodec.optionalReal,
+);
+
+final _centerDec = NodeField<CenterNode, double?>(
+  'customDec',
+  (n) => n.customDec,
+  FieldCodec.optionalReal,
+);
+
+final _centerAttempts = NodeField<CenterNode, int>(
+  'maxAttempts',
+  (n) => n.maxAttempts,
+  FieldCodec.integer,
+);
+
+final _centerExposure = NodeField<CenterNode, double>(
+  'exposureDuration',
+  (n) => n.exposureDuration,
+  FieldCodec.real,
+);
+
+final _centerFilter = NodeField<CenterNode, String?>(
+  'filter',
+  (n) => n.filter,
+  FieldCodec.optionalText,
+);
+
+final _centerKind = NodeKind<CenterNode>(
+  wireName: 'CenterTarget',
+  legacyNames: const ['center'],
+  icon: 'crosshair',
+  category: NodeCategory.instruction,
+  timed: true,
+  filters: (node) => [node.filter],
+  renameFilter: (node, rename) =>
+      node.filter == null ? node : node.copyWith(filter: rename(node.filter!)),
+  requiredDevices: const {DeviceType.mount, DeviceType.camera},
+  stage: NodeStage.aim,
+  activity: NodeActivity.center,
+  create: CenterNode.new,
+  fields: [
+    _centerUseTarget,
+    _centerRa,
+    _centerDec,
+    _centerAttempts,
+    _centerExposure,
+    _centerFilter,
+  ],
+  build: (v) => CenterNode(
+    useTargetCoords: v(_centerUseTarget),
+    customRa: v(_centerRa),
+    customDec: v(_centerDec),
+    maxAttempts: v(_centerAttempts),
+    exposureDuration: v(_centerExposure),
+    filter: v(_centerFilter),
+  ),
+  describe: (n) => 'Center (${n.maxAttempts} attempts)',
+  diff: [NodeDiffLine.of(_centerAttempts, 'Max attempts')],
+);
+
+/// The recovery action token: the database spells `continueExecution` as
+/// `continue`, and an unreadable database token has always meant "continue"
+/// (see [RecoveryNode]'s `absentIn`).
+bool _namesFilter(String? filter) => filter != null && filter.trim().isNotEmpty;
+
+final _exposureDuration = NodeField<ExposureNode, double>(
+  'durationSecs',
+  (n) => n.durationSecs,
+  FieldCodec.real,
+);
+
+final _exposureCount = NodeField<ExposureNode, int>(
+  'count',
+  (n) => n.count,
+  FieldCodec.integer,
+);
+
+final _exposureFrameType = NodeField<ExposureNode, FrameType>(
+  'frameType',
+  (n) => n.frameType,
+  FieldCodec.named(FrameType.values),
+);
+
+final _exposureFilter = NodeField<ExposureNode, String?>(
+  'filter',
+  (n) => n.filter,
+  FieldCodec.optionalText,
+);
+
+final _exposureFilterIndex = NodeField<ExposureNode, int?>(
+  'filterIndex',
+  (n) => n.filterIndex,
+  FieldCodec.optionalInteger,
+);
+
+final _exposureGain = NodeField<ExposureNode, int?>(
+  'gain',
+  (n) => n.gain,
+  FieldCodec.optionalInteger,
+);
+
+final _exposureOffset = NodeField<ExposureNode, int?>(
+  'offset',
+  (n) => n.offset,
+  FieldCodec.optionalInteger,
+);
+
+final _exposureReadoutMode = NodeField<ExposureNode, String?>(
+  'readoutMode',
+  (n) => n.readoutMode,
+  FieldCodec.optionalText,
+);
+
+final _exposureBinning = NodeField<ExposureNode, BinningMode>(
+  'binning',
+  (n) => n.binning,
+  FieldCodec.named(BinningMode.values),
+);
+
+final _exposureDitherEvery = NodeField<ExposureNode, int?>(
+  'ditherEvery',
+  (n) => n.ditherEvery,
+  FieldCodec.optionalInteger,
+);
+
+final _exposureTriggers = NodeField<ExposureNode, List<Map<String, dynamic>>>(
+  'triggers',
+  (n) => n.triggers,
+  FieldCodec.objects,
+);
+
+final _exposureAdaptive = NodeField<ExposureNode, AdaptiveExposureConfig?>(
+  'adaptiveExposure',
+  (n) => n.adaptiveExposure,
+  FieldCodec.json((c) => c!.toJson(), AdaptiveExposureConfig.fromJson),
+  alternateKeys: const ['adaptive_exposure'],
+);
+
+final _exposureKind = NodeKind<ExposureNode>(
+  wireName: 'TakeExposure',
+  legacyNames: const ['exposure'],
+  icon: 'camera',
+  category: NodeCategory.instruction,
+  timed: true,
+  filters: (node) => [node.filter],
+  renameFilter: (node, rename) {
+    final filter = node.filter;
+    if (filter == null || rename(filter) == filter) return node;
+    return node.copyWith(clearFilter: true).copyWith(filter: rename(filter));
+  },
+  requiredDevices: const {DeviceType.camera},
+  devicesBySettings: (node) => {
+    if (node.filterIndex != null || _namesFilter(node.filter))
+      DeviceType.filterWheel,
+  },
+  stage: NodeStage.capture,
+  activity: NodeActivity.capture,
+  create: ExposureNode.new,
+  fields: [
+    _exposureDuration,
+    _exposureCount,
+    _exposureFrameType,
+    _exposureFilter,
+    _exposureFilterIndex,
+    _exposureGain,
+    _exposureOffset,
+    _exposureReadoutMode,
+    _exposureBinning,
+    _exposureDitherEvery,
+    _exposureTriggers,
+    _exposureAdaptive,
+  ],
+  build: (v) => ExposureNode(
+    durationSecs: v(_exposureDuration),
+    count: v(_exposureCount),
+    frameType: v(_exposureFrameType),
+    filter: v(_exposureFilter),
+    filterIndex: v(_exposureFilterIndex),
+    gain: v(_exposureGain),
+    offset: v(_exposureOffset),
+    readoutMode: v(_exposureReadoutMode),
+    binning: v(_exposureBinning),
+    ditherEvery: v(_exposureDitherEvery),
+    triggers: v(_exposureTriggers),
+    adaptiveExposure: v(_exposureAdaptive),
+  ),
+  describe: (n) {
+    final filter = (n.filter == null || n.filter!.isEmpty)
+        ? 'Unfiltered'
+        : n.filter!;
+    return 'Exposure ${QuantityFormat.exposure(n.durationSecs, space: false)} '
+        'x${n.count} ($filter)';
+  },
+  diff: [
+    NodeDiffLine.of(_exposureDuration, 'Exposure duration', _storedSeconds),
+    NodeDiffLine.of(_exposureCount, 'Frame count'),
+    NodeDiffLine.of(_exposureFrameType, 'Frame type', (v) => v.name),
+    NodeDiffLine.of(_exposureFilter, 'Filter', _orNone),
+    NodeDiffLine.of(
+      _exposureFilterIndex,
+      'Filter index',
+      (v) => v?.toString() ?? '(auto)',
+    ),
+    NodeDiffLine.of(_exposureGain, exposureGainDiffLabel, _orDefault),
+    NodeDiffLine.of(_exposureOffset, 'Offset', _orDefault),
+    NodeDiffLine.of(
+      _exposureReadoutMode,
+      'Read mode',
+      (v) => v ?? '(profile default)',
+    ),
+    NodeDiffLine.of(_exposureBinning, 'Binning', (v) => v.name),
+    NodeDiffLine.of(
+      _exposureDitherEvery,
+      'Dither every',
+      (v) => v?.toString() ?? '(off)',
+    ),
+    NodeDiffLine.summary('Triggers', (n) => '${n.triggers.length}'),
+  ],
+  captures: (n) => [
+    (filter: n.filter, count: n.count, exposureSecs: n.durationSecs),
+  ],
+);
+
+final FieldCodec<AutofocusMethod> _autofocusMethodCodec = FieldCodec.custom(
+  encode: (method, store) => method.name,
+  decode: (raw, store) => autofocusMethodFromWire(raw),
+);
+
+final _focusMethod = NodeField<AutofocusNode, AutofocusMethod>(
+  'method',
+  (n) => n.method,
+  _autofocusMethodCodec,
+);
+
+final _focusStepSize = NodeField<AutofocusNode, int>(
+  'stepSize',
+  (n) => n.stepSize,
+  FieldCodec.integer,
+);
+
+final _focusStepsOut = NodeField<AutofocusNode, int>(
+  'stepsOut',
+  (n) => n.stepsOut,
+  FieldCodec.integer,
+);
+
+final _focusPerPoint = NodeField<AutofocusNode, int>(
+  'exposuresPerPoint',
+  (n) => n.exposuresPerPoint,
+  FieldCodec.integer,
+);
+
+final _focusExposure = NodeField<AutofocusNode, double>(
+  'exposureDuration',
+  (n) => n.exposureDuration,
+  FieldCodec.real,
+);
+
+final _focusUseSettings = NodeField<AutofocusNode, bool>(
+  'useSettingsDefaults',
+  (n) => n.useSettingsDefaults,
+  FieldCodec.flag,
+);
+
+final _focusMaxSecs = NodeField<AutofocusNode, double>(
+  'maxDurationSecs',
+  (n) => n.maxDurationSecs,
+  FieldCodec.real,
+);
+
+final _autofocusKind = NodeKind<AutofocusNode>(
+  wireName: 'Autofocus',
+  legacyNames: const ['autofocus'],
+  icon: 'focus',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.camera, DeviceType.focuser},
+  stage: NodeStage.prepare,
+  activity: NodeActivity.focus,
+  create: AutofocusNode.new,
+  fields: [
+    _focusMethod,
+    _focusStepSize,
+    _focusStepsOut,
+    _focusPerPoint,
+    _focusExposure,
+    _focusUseSettings,
+    _focusMaxSecs,
+  ],
+  build: (v) => AutofocusNode(
+    method: v(_focusMethod),
+    stepSize: v(_focusStepSize),
+    stepsOut: v(_focusStepsOut),
+    exposuresPerPoint: v(_focusPerPoint),
+    exposureDuration: v(_focusExposure),
+    useSettingsDefaults: v(_focusUseSettings),
+    maxDurationSecs: v(_focusMaxSecs),
+  ),
+  describe: (n) => 'Autofocus (${n.method.name})',
+  diff: [
+    NodeDiffLine.of(_focusMethod, 'Method', (v) => v.name),
+    NodeDiffLine.of(_focusStepSize, 'Step size'),
+    NodeDiffLine.of(_focusExposure, 'Exposure', _storedSeconds),
+  ],
+);
+
+final _ditherPixels = NodeField<DitherNode, double>(
+  'pixels',
+  (n) => n.pixels,
+  FieldCodec.real,
+);
+
+final _ditherSettlePixels = NodeField<DitherNode, double>(
+  'settlePixels',
+  (n) => n.settlePixels,
+  FieldCodec.real,
+);
+
+final _ditherSettleTime = NodeField<DitherNode, double>(
+  'settleTime',
+  (n) => n.settleTime,
+  FieldCodec.real,
+);
+
+final _ditherSettleTimeout = NodeField<DitherNode, double>(
+  'settleTimeout',
+  (n) => n.settleTimeout,
+  FieldCodec.real,
+);
+
+final _ditherRaOnly = NodeField<DitherNode, bool>(
+  'raOnly',
+  (n) => n.raOnly,
+  FieldCodec.flag,
+);
+
+final _ditherPattern = NodeField<DitherNode, DitherPattern>(
+  'pattern',
+  (n) => n.pattern,
+  FieldCodec.named(DitherPattern.values),
+);
+
+final _ditherGridSize = NodeField<DitherNode, int>(
+  'gridSize',
+  (n) => n.gridSize,
+  FieldCodec.integer,
+);
+
+final _ditherKind = NodeKind<DitherNode>(
+  wireName: 'Dither',
+  legacyNames: const ['dither'],
+  icon: 'shuffle',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.guider},
+  activity: NodeActivity.guide,
+  create: DitherNode.new,
+  fields: [
+    _ditherPixels,
+    _ditherSettlePixels,
+    _ditherSettleTime,
+    _ditherSettleTimeout,
+    _ditherRaOnly,
+    _ditherPattern,
+    _ditherGridSize,
+  ],
+  build: (v) => DitherNode(
+    pixels: v(_ditherPixels),
+    settlePixels: v(_ditherSettlePixels),
+    settleTime: v(_ditherSettleTime),
+    settleTimeout: v(_ditherSettleTimeout),
+    raOnly: v(_ditherRaOnly),
+    pattern: v(_ditherPattern),
+    gridSize: v(_ditherGridSize),
+  ),
+  describe: (n) => 'Dither ${n.pixels.toStringAsFixed(1)}px',
+  diff: [
+    NodeDiffLine.of(_ditherPixels, 'Pixels'),
+    NodeDiffLine.of(_ditherSettlePixels, 'Settle pixels'),
+    NodeDiffLine.of(_ditherRaOnly, 'RA only'),
+    NodeDiffLine.of(_ditherPattern, 'Pattern', (v) => v.name),
+    NodeDiffLine.of(_ditherGridSize, 'Grid size', (v) => '${v}x$v'),
+  ],
+);
+
+final _guideSettlePixels = NodeField<StartGuidingNode, double>(
+  'settlePixels',
+  (n) => n.settlePixels,
+  FieldCodec.real,
+);
+
+final _guideSettleTime = NodeField<StartGuidingNode, double>(
+  'settleTime',
+  (n) => n.settleTime,
+  FieldCodec.real,
+);
+
+final _guideSettleTimeout = NodeField<StartGuidingNode, double>(
+  'settleTimeout',
+  (n) => n.settleTimeout,
+  FieldCodec.real,
+);
+
+final _guideAutoSelect = NodeField<StartGuidingNode, bool>(
+  'autoSelectStar',
+  (n) => n.autoSelectStar,
+  FieldCodec.flag,
+);
+
+final _startGuidingKind = NodeKind<StartGuidingNode>(
+  wireName: 'StartGuiding',
+  legacyNames: const ['startGuiding'],
+  icon: 'crosshair',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.guider},
+  stage: NodeStage.prepare,
+  activity: NodeActivity.guide,
+  create: StartGuidingNode.new,
+  fields: [
+    _guideSettlePixels,
+    _guideSettleTime,
+    _guideSettleTimeout,
+    _guideAutoSelect,
+  ],
+  build: (v) => StartGuidingNode(
+    settlePixels: v(_guideSettlePixels),
+    settleTime: v(_guideSettleTime),
+    settleTimeout: v(_guideSettleTimeout),
+    autoSelectStar: v(_guideAutoSelect),
+  ),
+  describe: (n) => 'Start guiding',
+  diff: [
+    NodeDiffLine.of(_guideSettlePixels, 'Settle pixels'),
+    NodeDiffLine.of(_guideSettleTime, 'Settle time', _storedSeconds),
+    NodeDiffLine.of(_guideAutoSelect, 'Auto select star'),
+  ],
+);
+
+final _stopGuidingKind = NodeKind<StopGuidingNode>(
+  wireName: 'StopGuiding',
+  legacyNames: const ['stopGuiding'],
+  icon: 'x-circle',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.guider},
+  activity: NodeActivity.guide,
+  create: StopGuidingNode.new,
+  fields: const [],
+  build: (v) => StopGuidingNode(),
+  describe: (n) => 'Stop guiding',
+);

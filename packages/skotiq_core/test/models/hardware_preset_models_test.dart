@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/hardware_presets/hardware_preset_models.dart';
+import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 
 void main() {
   group('OpticalDesign', () {
@@ -445,9 +446,10 @@ void main() {
       expect(byId('cam.playerone.poseidonm').sensorName, contains('IMX571'));
 
       final canon = byId('cam.canon.eosra');
-      expect(canon.pixelSizeMicrons, 4.3);
-      expect(canon.sensorWidthPx, 6960);
-      expect(canon.sensorHeightPx, 4640);
+      // Canon publishes 6720 x 4480 over a 36 mm wide image area.
+      expect(canon.pixelSizeMicrons, closeTo(5.36, 0.005));
+      expect(canon.sensorWidthPx, 6720);
+      expect(canon.sensorHeightPx, 4480);
       expect(canon.isColor, isTrue);
       expect(canon.recommendedGain, 0);
       expect(canon.recommendedOffset, 0);

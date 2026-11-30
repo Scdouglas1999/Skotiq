@@ -235,7 +235,6 @@ final nightPlanTimingProvider = Provider<NightPlanTiming?>((ref) {
   final frames = exposureNodeFrames(
     tally: tally[nodeId],
     typed: progress.nodeProgressStructuredDetail[nodeId],
-    line: progress.nodeProgressDetail[nodeId],
   );
   if (frames == null) return null;
   return (captured: frames.captured, planned: frames.planned);

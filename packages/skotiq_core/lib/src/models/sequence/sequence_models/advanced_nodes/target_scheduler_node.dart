@@ -366,3 +366,166 @@ BinningMode _rustStringToBinningMode(String? value) {
 /// hand-authored `FilterChange → Loop(N) → TakeExposure` chain and a
 /// SmartExposure with the equivalent plan rows produce indistinguishable
 /// imaging output.
+
+final FieldCodec<HorizonProfile?> _horizonCodec = FieldCodec.custom(
+  encode: (profile, store) => profile == null
+      ? null
+      : {
+          if (profile.id != null) 'id': profile.id,
+          'name': profile.name,
+          'samples': profile.samples.map((s) => s.toJson()).toList(),
+        },
+  decode: (raw, store) {
+    if (raw is! Map) return null;
+    final map = raw.cast<String, dynamic>();
+    final samples = map['samples'] as List<dynamic>? ?? const [];
+    if (samples.isEmpty) return null;
+    return HorizonProfile(
+      id: (map['id'] as num?)?.toInt(),
+      name: map['name'] as String? ?? 'Site horizon',
+      samples: [
+        for (final s in samples)
+          HorizonSample.fromJson((s as Map).cast<String, dynamic>()),
+      ],
+    );
+  },
+);
+
+NodeField<TargetSchedulerNode, double> _schedulerReal(
+  String key,
+  double Function(TargetSchedulerNode n) read,
+) => NodeField(key, read, FieldCodec.real);
+
+final _schedulerAltitude = _schedulerReal(
+  'altitudeWeight',
+  (n) => n.altitudeWeight,
+);
+
+final _schedulerMoon = _schedulerReal(
+  'moonDistanceWeight',
+  (n) => n.moonDistanceWeight,
+);
+
+final _schedulerTransit = _schedulerReal(
+  'transitProximityWeight',
+  (n) => n.transitProximityWeight,
+);
+
+final _schedulerDarkness = _schedulerReal(
+  'darknessWeight',
+  (n) => n.darknessWeight,
+);
+
+final _schedulerAirmass = _schedulerReal(
+  'airmassWeight',
+  (n) => n.airmassWeight,
+);
+
+final _schedulerMinScore = _schedulerReal(
+  'minScoreToRun',
+  (n) => n.minScoreToRun,
+);
+
+final _schedulerRecompute = NodeField<TargetSchedulerNode, int>(
+  'recomputeEveryNExposures',
+  (n) => n.recomputeEveryNExposures,
+  FieldCodec.integer,
+  absentIn: {NodeStore.database: 0, NodeStore.document: 0},
+);
+
+final _schedulerFinishIteration = NodeField<TargetSchedulerNode, bool>(
+  'finishIterationOnSwitch',
+  (n) => n.finishIterationOnSwitch,
+  FieldCodec.flag,
+);
+
+final _schedulerSwapBelow = NodeField<TargetSchedulerNode, double?>(
+  'swapOnConditionsBelow',
+  (n) => n.swapOnConditionsBelow,
+  FieldCodec.optionalReal,
+  alternateKeys: const ['swap_on_conditions_below'],
+);
+
+final _schedulerHysteresis = NodeField<TargetSchedulerNode, double>(
+  'swapHysteresisSecs',
+  (n) => n.swapHysteresisSecs,
+  FieldCodec.real,
+  alternateKeys: const ['swap_hysteresis_secs'],
+);
+
+final _schedulerTiers =
+    NodeField<TargetSchedulerNode, BrightnessTierPreferences>(
+      'brightnessTierPreferences',
+      (n) => n.brightnessTierPreferences,
+      FieldCodec.json((p) => p.toJson(), BrightnessTierPreferences.fromJson),
+      alternateKeys: const ['brightness_tier_preferences'],
+    );
+
+final _schedulerScoreAge = NodeField<TargetSchedulerNode, int>(
+  'maxConditionsScoreAgeSecs',
+  (n) => n.maxConditionsScoreAgeSecs,
+  FieldCodec.integer,
+  alternateKeys: const ['max_conditions_score_age_secs'],
+);
+
+final _schedulerMoonSeparation = NodeField<TargetSchedulerNode, double?>(
+  'minMoonSeparationDeg',
+  (n) => n.minMoonSeparationDeg,
+  FieldCodec.optionalReal,
+  alternateKeys: const ['min_moon_separation_deg'],
+);
+
+final _schedulerHorizon = NodeField<TargetSchedulerNode, HorizonProfile?>(
+  'horizonProfile',
+  (n) => n.horizonProfile,
+  _horizonCodec,
+  alternateKeys: const ['horizon_profile'],
+);
+
+final _targetSchedulerKind = NodeKind<TargetSchedulerNode>(
+  wireName: 'TargetScheduler',
+  legacyNames: const ['targetScheduler', 'target_scheduler'],
+  icon: 'scheduler',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: TargetSchedulerNode.new,
+  fields: [
+    _schedulerAltitude,
+    _schedulerMoon,
+    _schedulerTransit,
+    _schedulerDarkness,
+    _schedulerAirmass,
+    _schedulerMinScore,
+    _schedulerRecompute,
+    _schedulerFinishIteration,
+    _schedulerSwapBelow,
+    _schedulerHysteresis,
+    _schedulerTiers,
+    _schedulerScoreAge,
+    _schedulerMoonSeparation,
+    _schedulerHorizon,
+  ],
+  build: (v) => TargetSchedulerNode(
+    altitudeWeight: v(_schedulerAltitude),
+    moonDistanceWeight: v(_schedulerMoon),
+    transitProximityWeight: v(_schedulerTransit),
+    darknessWeight: v(_schedulerDarkness),
+    airmassWeight: v(_schedulerAirmass),
+    minScoreToRun: v(_schedulerMinScore),
+    recomputeEveryNExposures: v(_schedulerRecompute),
+    finishIterationOnSwitch: v(_schedulerFinishIteration),
+    swapOnConditionsBelow: v(_schedulerSwapBelow),
+    swapHysteresisSecs: v(_schedulerHysteresis),
+    brightnessTierPreferences: v(_schedulerTiers),
+    maxConditionsScoreAgeSecs: v(_schedulerScoreAge),
+    minMoonSeparationDeg: v(_schedulerMoonSeparation),
+    horizonProfile: v(_schedulerHorizon),
+  ),
+  describe: (n) => 'Target scheduler',
+  diff: [
+    NodeDiffLine.of(_schedulerAltitude, 'Altitude weight'),
+    NodeDiffLine.of(_schedulerMoon, 'Moon-distance weight'),
+    NodeDiffLine.of(_schedulerMinScore, 'Min score'),
+  ],
+);

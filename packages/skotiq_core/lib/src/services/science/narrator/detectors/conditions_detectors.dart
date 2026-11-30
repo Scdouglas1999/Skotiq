@@ -26,7 +26,7 @@ class TransparencyTrendDetector extends NarratorDetector {
   int _state = 0;
 
   @override
-  String get id => 'conditions.transparency_trend';
+  NarratorEventType get type => NarratorEventType.transparencyTrend;
 
   @override
   void reset() => _state = 0;
@@ -87,8 +87,7 @@ class TransparencyTrendDetector extends NarratorDetector {
         : '';
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.conditions,
+        type: type,
         severity: improving
             ? NarratorSeverity.success
             : NarratorSeverity.warning,
@@ -135,7 +134,7 @@ class SkyDarknessDetector extends NarratorDetector {
   bool _firedBrightening = false;
 
   @override
-  String get id => 'conditions.sky_darkness';
+  NarratorEventType get type => NarratorEventType.skyDarkness;
 
   @override
   void reset() {
@@ -182,8 +181,7 @@ class SkyDarknessDetector extends NarratorDetector {
       _firedDarkening = true;
       return [
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.conditions,
+          type: type,
           severity: NarratorSeverity.success,
           headline:
               'Sky darkened ${change.toStringAsFixed(1)} mag: '
@@ -206,8 +204,7 @@ class SkyDarknessDetector extends NarratorDetector {
       _firedBrightening = true;
       return [
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.conditions,
+          type: type,
           severity: NarratorSeverity.warning,
           headline:
               'Sky brightened ${change.abs().toStringAsFixed(1)} mag: '
@@ -253,7 +250,7 @@ class CloudsVsFocusDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'conditions.clouds_vs_focus';
+  NarratorEventType get type => NarratorEventType.cloudsVsFocus;
 
   @override
   void reset() => _open = false;
@@ -344,8 +341,7 @@ class CloudsVsFocusDetector extends NarratorDetector {
     NarratorEventDraft draft(String kind, String headline, String body) {
       _open = true;
       return NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.conditions,
+        type: type,
         severity: NarratorSeverity.warning,
         headline: headline,
         body: body,
@@ -437,7 +433,7 @@ class ExcellentTransparencyDetector extends NarratorDetector {
   bool _fired = false;
 
   @override
-  String get id => 'conditions.excellent';
+  NarratorEventType get type => NarratorEventType.excellentTransparency;
 
   @override
   void reset() => _fired = false;
@@ -479,8 +475,7 @@ class ExcellentTransparencyDetector extends NarratorDetector {
     )!;
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.conditions,
+        type: type,
         severity: NarratorSeverity.success,
         headline: 'Transparency is holding near this session’s best',
         body:

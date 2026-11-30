@@ -17,7 +17,7 @@ class ClippingDetector extends NarratorDetector {
   bool _openLow = false;
 
   @override
-  String get id => 'quality.clipping';
+  NarratorEventType get type => NarratorEventType.clipping;
 
   @override
   void reset() {
@@ -40,8 +40,7 @@ class ClippingDetector extends NarratorDetector {
         final last = recent.last.highClipPercent;
         out.add(
           NarratorEventDraft(
-            eventType: id,
-            category: NarratorCategory.quality,
+            type: type,
             severity: NarratorSeverity.warning,
             headline:
                 'Highlights clipping ${last.toStringAsFixed(1)}% for '
@@ -71,8 +70,7 @@ class ClippingDetector extends NarratorDetector {
         final last = recent.last.lowClipPercent;
         out.add(
           NarratorEventDraft(
-            eventType: id,
-            category: NarratorCategory.quality,
+            type: type,
             severity: NarratorSeverity.info,
             headline:
                 'Shadow clipping ${last.toStringAsFixed(1)}% for $consecutive '
@@ -108,7 +106,7 @@ class RejectBurstDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'quality.reject_burst';
+  NarratorEventType get type => NarratorEventType.rejectBurst;
 
   @override
   void reset() => _open = false;
@@ -141,8 +139,7 @@ class RejectBurstDetector extends NarratorDetector {
     final causeNote = cause != null ? ' — all over the $cause' : '';
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.quality,
+        type: type,
         severity: NarratorSeverity.warning,
         headline: '$run frames rejected in a row$causeNote',
         body:
@@ -196,7 +193,7 @@ class SolveDropDetector extends NarratorDetector {
   bool _open = false;
 
   @override
-  String get id => 'quality.solve_drop';
+  NarratorEventType get type => NarratorEventType.solveDrop;
 
   @override
   void reset() {
@@ -229,8 +226,7 @@ class SolveDropDetector extends NarratorDetector {
     final pct = (rate * 100).round();
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.quality,
+        type: type,
         severity: NarratorSeverity.warning,
         headline: 'Plate-solving dropped to $pct% over the last $window frames',
         body:
@@ -249,15 +245,14 @@ class SolveDropDetector extends NarratorDetector {
   }
 }
 
-/// 19. `quality.pipeline_failure` — a science stage fails. Cooldown is applied
-/// per stage type (via the engine's per-eventType cooldown keyed on the
-/// stage-qualified eventType). Deduped on the stage + timestamp so the same
+/// 19. `quality.pipeline_failure` — a science stage fails. The stored event
+/// type names the stage, so the cooldown applies per stage. Deduped on the stage + timestamp so the same
 /// failure isn't re-announced across context rebuilds.
 class PipelineFailureDetector extends NarratorDetector {
   String? _lastReportedKey;
 
   @override
-  String get id => 'quality.pipeline_failure';
+  NarratorEventType get type => NarratorEventType.pipelineFailure;
 
   @override
   void reset() => _lastReportedKey = null;
@@ -279,9 +274,8 @@ class PipelineFailureDetector extends NarratorDetector {
 
     return [
       NarratorEventDraft(
-        // Qualify the eventType by stage so the engine cooldown is per-stage.
-        eventType: '$id.${failure.stage.name}',
-        category: NarratorCategory.quality,
+        type: type,
+        qualifier: failure.stage.name,
         severity: NarratorSeverity.warning,
         headline: '${failure.stage.displayName} failed on the latest frame',
         body:

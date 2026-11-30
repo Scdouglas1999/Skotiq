@@ -32,7 +32,6 @@ import '../../sequence_provider.dart'
         sequenceStopEvidenceProvider;
 import '../../sequence_stats_provider.dart';
 import '../../session_provider.dart';
-import '../../../models/sequence/exposure_progress_vocabulary.dart';
 import '../log_rate_limiter.dart';
 import '../../../models/sequence/run_stop_classification.dart';
 import '../sequencer_defaults.dart';
@@ -295,7 +294,7 @@ class RunEventHandler {
         '$nodeId; treating as failure.',
         source: 'SequenceExecutor',
       );
-      progressNotifier.updateNodeProgress(
+      progressNotifier.updateNodeWords(
         nodeId,
         0.0,
         'Unknown node status: "$status"',
@@ -325,26 +324,13 @@ class RunEventHandler {
     SequencerEvent_ExposureStarted event,
     RunRecordNotifier progressNotifier,
   ) {
-    final frame = event.frame;
-    final total = event.total;
-    final exposureDetail = formatExposureStartedDetail(
-      frame,
-      total,
-      event.filter,
-    );
+    final filter = event.filter;
     progressNotifier.updateProgress(
-      message: 'Exposing $exposureDetail',
-      currentFilter: event.filter,
+      message:
+          'Exposing Frame ${event.frame}/${event.total}'
+          '${filter != null ? ' ($filter)' : ''}',
+      currentFilter: filter,
     );
-    final nodeId = _ref.read(sequenceProgressProvider).currentNodeId;
-    if (nodeId != null && total > 0) {
-      // frame - 1: this frame has only just started.
-      progressNotifier.updateNodeProgress(
-        nodeId,
-        (frame - 1) / total * 100.0,
-        exposureDetail,
-      );
-    }
   }
 
   void _onExposureCompleted(
@@ -352,7 +338,6 @@ class RunEventHandler {
     RunRecordNotifier progressNotifier,
   ) {
     final frame = event.frame;
-    final total = event.total;
     final durationSecs = event.durationSecs;
     // A graded frame was already counted and shown when its verdict arrived
     // (see [RunFrameRecorder]); an ungraded one (no save path, so no grader) is
@@ -368,14 +353,6 @@ class RunEventHandler {
       _eta.recordFrame(durationSecs + defaults.frameDownloadOverheadSecs);
     }
     progressNotifier.updateProgress(completedExposures: frame);
-    final nodeId = _ref.read(sequenceProgressProvider).currentNodeId;
-    if (nodeId != null) {
-      progressNotifier.updateNodeProgress(
-        nodeId,
-        total > 0 ? (frame / total * 100.0) : 100.0,
-        formatExposureCompletedDetail(frame, total),
-      );
-    }
     if (!graded) {
       _frames.showPreview(_frames.previewSettingsFor(null, durationSecs));
     }
@@ -411,7 +388,7 @@ class RunEventHandler {
     progressNotifier.updateProgress(message: 'Error: $message');
     final nodeId = _ref.read(sequenceProgressProvider).currentNodeId;
     if (nodeId != null) {
-      progressNotifier.updateNodeProgress(nodeId, 0.0, 'Error: $message');
+      progressNotifier.updateNodeWords(nodeId, 0.0, 'Error: $message');
     }
     // A run held for the operator is paused, which its own event says.
     if (event.kind != SequencerErrorKind.runHeld) {

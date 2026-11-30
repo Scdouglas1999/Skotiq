@@ -38,7 +38,8 @@ void main() {
     expect(find.text('210'), findsOneWidget);
   });
 
-  testWidgets('exposure progress panel keeps legacy detail fallback',
+  // Frames come from the typed frame report; a line alone is not a count.
+  testWidgets('an exposure panel does not count frames from a line',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: SkotiqTheme.dark,
@@ -56,7 +57,7 @@ void main() {
       ),
     ));
 
-    expect(find.text('3 / 10 frames'), findsOneWidget);
+    expect(find.text('0 / 10 frames'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
   });
 

@@ -65,7 +65,6 @@ Widget getProgressPanelForNode({
     return _ExposureProgressPanel(
       colors: colors,
       progressPercent: progressPercent,
-      detail: detail,
       structuredDetail: structuredProgressDetail,
       node: node,
       isComplete: nodeStatus == NodeStatus.success,

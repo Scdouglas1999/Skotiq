@@ -9,8 +9,8 @@ import 'narrator_explainers.dart';
 /// Opens the Night Narrator detail sheet for [event] as a modal bottom sheet.
 ///
 /// Shows the full headline and body, an enlarged evidence visualization, a
-/// "why this matters" explainer (from [narratorExplainers]), and an optional
-/// action button (from [narratorActions]) that deep-links to Diagnostics,
+/// "why this matters" explainer (from [narratorExplainerFor]), and an optional
+/// action button (from [narratorActionFor]) that deep-links to Diagnostics,
 /// science Analytics, or grader settings. When no explainer/action exists for
 /// the event type the respective block is simply omitted.
 Future<void> showNarratorDetailSheet(
@@ -41,8 +41,8 @@ class _NarratorDetailSheet extends StatelessWidget {
     final colors = SkotiqColors.of(context);
     final accent = NarratorVisuals.accentFor(event.severity, colors);
     final icon = NarratorVisuals.iconFor(event.category);
-    final explainer = narratorExplainerFor(event.eventType);
-    final action = narratorActionFor(event.eventType);
+    final explainer = narratorExplainerFor(event.type);
+    final action = narratorActionFor(event.type);
 
     return SafeArea(
       top: false,

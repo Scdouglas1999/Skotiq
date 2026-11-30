@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 import 'package:skotiq_core/src/services/hardware_presets/hardware_presets_service.dart';
 
 /// End-to-end provider test for the hardware-presets library.
