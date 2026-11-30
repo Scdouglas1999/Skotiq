@@ -10,17 +10,11 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/fixture_codegen.dart';
+
 const String kFixturePath = '../../test_fixtures/node_facts/node_types.json';
 const String kGeneratedPath =
     'lib/src/models/sequence/sequence_models/native_step_facts.g.dart';
-
-String _literal(String value) {
-  final escaped = value
-      .replaceAll(r'\', r'\\')
-      .replaceAll("'", r"\'")
-      .replaceAll(r'$', r'\$');
-  return "'$escaped'";
-}
 
 String generateNodeFacts(String fixtureJson) {
   final fixture = jsonDecode(fixtureJson) as Map<String, dynamic>;
@@ -51,8 +45,10 @@ String generateNodeFacts(String fixtureJson) {
     ..writeln('const Map<String, NativeStepFacts> nativeStepFacts = {');
   for (final kind in (fixture['kinds'] as List).cast<Map<String, dynamic>>()) {
     out
-      ..writeln('  ${_literal(kind['wireName'] as String)}: NativeStepFacts(')
-      ..writeln('    displayName: ${_literal(kind['displayName'] as String)},')
+      ..writeln('  ${dartString(kind['wireName'] as String)}: NativeStepFacts(')
+      ..writeln(
+        '    displayName: ${dartString(kind['displayName'] as String)},',
+      )
       ..writeln('    container: ${kind['container']},')
       ..writeln('    takesFrames: ${kind['takesFrames']},')
       ..writeln('  ),');
@@ -63,13 +59,5 @@ String generateNodeFacts(String fixtureJson) {
 
 void main(List<String> args) {
   final expected = generateNodeFacts(File(kFixturePath).readAsStringSync());
-  if (args.contains('--check')) {
-    final file = File(kGeneratedPath);
-    if (!file.existsSync() || file.readAsStringSync() != expected) {
-      stderr.writeln('$kGeneratedPath is stale; run without --check.');
-      exitCode = 1;
-    }
-    return;
-  }
-  File(kGeneratedPath).writeAsStringSync(expected);
+  writeOrCheck(args, {kGeneratedPath: expected});
 }
