@@ -7,42 +7,42 @@ import 'package:skotiq_core/models.dart';
 void main() {
   const cases = {
     'Operation timed out': (
-      ErrorTextKind.timeout,
+      SkotiqErrorKind.timeout,
       BackendErrorCategory.timeout,
       DeviceErrorType.timeout,
     ),
     'Device not found': (
-      ErrorTextKind.notFound,
+      SkotiqErrorKind.notFound,
       BackendErrorCategory.connection,
       DeviceErrorType.deviceNotFound,
     ),
     'Failed to connect to camera': (
-      ErrorTextKind.connection,
+      SkotiqErrorKind.connection,
       BackendErrorCategory.connection,
       DeviceErrorType.connectionFailed,
     ),
     'Access denied': (
-      ErrorTextKind.permission,
+      SkotiqErrorKind.permission,
       BackendErrorCategory.system,
       DeviceErrorType.permissionDenied,
     ),
     'Filter wheel is busy': (
-      ErrorTextKind.busy,
+      SkotiqErrorKind.busy,
       BackendErrorCategory.busy,
       DeviceErrorType.busy,
     ),
     'Gain out of range': (
-      ErrorTextKind.invalid,
+      SkotiqErrorKind.invalid,
       BackendErrorCategory.validation,
       DeviceErrorType.invalidParameter,
     ),
     'ASCOM driver threw': (
-      ErrorTextKind.driver,
+      SkotiqErrorKind.driver,
       BackendErrorCategory.driver,
       DeviceErrorType.driverError,
     ),
     'Something else': (
-      ErrorTextKind.unknown,
+      SkotiqErrorKind.unknown,
       BackendErrorCategory.unknown,
       DeviceErrorType.unknown,
     ),

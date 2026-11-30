@@ -12,6 +12,7 @@ library;
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
 import 'skotiq_error.dart';
+import 'skotiq_error_kind.dart';
 
 /// [error] as the core error: its category, whether trying again or
 /// reconnecting can help, the technical message, the sentence a person reads
@@ -21,11 +22,11 @@ SkotiqError skotiqErrorFromBridge(bridge.SkotiqError error) {
   final (:core, :shown, sentence: _) = _bridgeErrorTexts(error);
   return SkotiqError(
     category: core.category,
+    kind: core.kind,
     message: core.message,
     userMessage: shown,
     isRecoverable: core.isRecoverable,
     shouldReconnect: core.shouldReconnect,
-    isTimeout: core.isTimeout,
     deviceId: core.deviceId,
     reason: core.reason,
   );
@@ -68,16 +69,16 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   SkotiqError core(
     BackendErrorCategory category,
     String text, {
+    SkotiqErrorKind? kind,
     bool shouldReconnect = false,
-    bool isTimeout = false,
     bool withDevice = false,
     String? reason,
   }) => SkotiqError(
     category: category,
+    kind: kind,
     message: text,
     isRecoverable: retryable,
     shouldReconnect: shouldReconnect,
-    isTimeout: isTimeout,
     deviceId: withDevice ? error.deviceId : null,
     reason: reason,
   );
@@ -95,6 +96,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         connection,
         'Device not found: $message',
+        kind: SkotiqErrorKind.notFound,
         withDevice: true,
         reason: "Device '$message' was not found",
       ),
@@ -145,7 +147,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         BackendErrorCategory.timeout,
         'Operation timed out: $message',
-        isTimeout: true,
         withDevice: true,
       ),
       message,
@@ -154,7 +155,6 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         BackendErrorCategory.timeout,
         'Operation timed out: $message',
-        isTimeout: true,
         reason: message,
       ),
       message,

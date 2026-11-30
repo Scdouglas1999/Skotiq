@@ -1,5 +1,5 @@
-/// The one Dart error type: what failed, in which category, and whether
-/// trying again or reconnecting can help. A native error becomes one in
+/// The one Dart error type: what failed, of which kind, and whether trying
+/// again or reconnecting can help. A native error becomes one in
 /// `skotiqErrorFromBridge`, text with no type of its own in
 /// [SkotiqError.fromString], and Skotiq's own Dart code raises the kinds in
 /// `skotiq_exception.dart`.
@@ -7,65 +7,46 @@ library;
 
 import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
     show LinkVersion, LinkVersionMismatch;
-import 'error_text_kind.dart';
+import 'skotiq_error_kind.dart';
 
-/// Backend error category classifications.
+/// The heading an error is filed under; its [SkotiqErrorKind] can say more.
 enum BackendErrorCategory {
   connection,
-
   hardware,
-
   timeout,
-
   validation,
-
   unsupported,
-
   busy,
-
   imaging,
-
   io,
-
   sequence,
 
-  /// Driver-specific errors (ASCOM, Alpaca, INDI, native)
+  /// A driver's own failure (ASCOM, Alpaca, INDI, a vendor SDK).
   driver,
-
   system,
-
   unknown,
 }
 
-/// Structured error information, from the native library or Dart.
-///
-/// It provides the context needed to:
-/// - Display appropriate error messages to users
-/// - Decide whether to retry operations
-/// - Determine if reconnection is needed
-/// - Log errors with full context
 class SkotiqError implements Exception {
-  /// Error category (timeout, connection, hardware, validation, etc.)
   final BackendErrorCategory category;
 
-  /// Human-readable error message (technical details)
+  final SkotiqErrorKind? _kind;
+
+  /// The technical text, for the log.
   final String message;
 
-  /// User-friendly message for UI display
+  /// The sentence a person reads.
   final String userMessage;
 
-  /// Whether the operation can be retried with the same parameters
+  /// Trying the same thing again can work.
   final bool isRecoverable;
 
-  /// Whether reconnection to the device should be attempted
+  /// Reconnecting the device can help.
   final bool shouldReconnect;
 
-  final bool isTimeout;
-
-  /// Device ID if error is device-related
   final String? deviceId;
 
-  /// Vendor-specific error code if available (ASCOM, Alpaca, native SDK)
+  /// The driver's own error code (ASCOM, Alpaca, a vendor SDK).
   final int? errorCode;
 
   /// The sentence the driver or host authored, when the error carries one
@@ -73,22 +54,25 @@ class SkotiqError implements Exception {
   /// 11111"). Null when the error's meaning is in values only.
   final String? reason;
 
+  /// [kind] says more than [category] where it can; it is one of the
+  /// category's kinds.
   const SkotiqError({
     required this.category,
+    SkotiqErrorKind? kind,
     required this.message,
     String? userMessage,
     this.isRecoverable = false,
     this.shouldReconnect = false,
-    this.isTimeout = false,
     this.deviceId,
     this.errorCode,
     this.reason,
-  }) : userMessage = userMessage ?? message;
+  }) : _kind = kind,
+       userMessage = userMessage ?? message;
 
-  /// An error that carries no category of its own (a Dart exception, a plain
+  /// An error that carries no kind of its own (a Dart exception, a plain
   /// native or host message), classified from its text. The one reading of
   /// error text: `DeviceError.fromException` and the FFI backend's fallback
-  /// both come here. Prefer [fromJson] when structured data is available.
+  /// both come here.
   factory SkotiqError.fromString(String message) {
     final kind = classifyErrorText(message);
     final deviceMatch = RegExp(
@@ -97,15 +81,20 @@ class SkotiqError implements Exception {
     ).firstMatch(message);
     return SkotiqError(
       category: kind.category,
+      kind: kind,
       message: message,
       isRecoverable: kind.recoverable,
       shouldReconnect: kind.reconnect,
-      isTimeout: kind == ErrorTextKind.timeout,
       deviceId: deviceMatch?.group(1),
     );
   }
 
-  /// Whether this is a cancellation (not really an error)
+  /// What went wrong: the kind the error was raised with, else its
+  /// category's.
+  SkotiqErrorKind get kind => _kind ?? SkotiqErrorKind.of(category);
+
+  bool get isTimeout => category == BackendErrorCategory.timeout;
+
   bool get isCancellation => saysCanceled(message);
 
   @override
