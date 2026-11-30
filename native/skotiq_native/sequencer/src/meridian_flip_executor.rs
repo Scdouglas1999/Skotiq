@@ -1640,7 +1640,7 @@ impl MeridianFlipExecutor {
             }
             crate::tracking_check::SettleOutcome::TimedOut { reason } => {
                 tracing::warn!(
-                    "[MERIDIAN] Mount did not settle within {:.0}s ({}); taking the frame anyway",
+                    "[MERIDIAN] Mount did not settle within {:.0}s ({}); going on",
                     max.as_secs_f64(),
                     reason
                 );
@@ -1650,6 +1650,35 @@ impl MeridianFlipExecutor {
                 Err("Abort requested during settle".to_string())
             }
         }
+    }
+
+    /// The sweep the post-flip refocus runs and the instruction it runs in:
+    /// the run's refocus config with its filter, wheel and offsets, or the
+    /// default sweep through whatever filter is in. It is not a sequence node
+    /// and saves no frames.
+    fn refocus_instruction(&self, ctx: &Flip<'_>) -> (AutofocusConfig, InstructionContext) {
+        let af_config = self.refocus.clone().unwrap_or_default();
+        let mut run = ctx.run.clone();
+        let current_filter = if self.refocus.is_some() {
+            ctx.current_filter.clone()
+        } else {
+            run.rig.filterwheel_id = None;
+            run.rig.filter_focus_offsets.clear();
+            None
+        };
+        let instruction = InstructionContext {
+            cursor: crate::instructions::RunCursor {
+                current_binning: af_config.binning,
+                ..crate::instructions::RunCursor::aimed_at(
+                    Some(ctx.target_name.clone()),
+                    Some(ctx.target_ra_hours),
+                    Some(ctx.target_dec_degrees),
+                    current_filter,
+                )
+            },
+            ..InstructionContext::new(run, ctx.cancellation_token.clone())
+        };
+        (af_config, instruction)
     }
 
     async fn run_autofocus(
@@ -1669,29 +1698,8 @@ impl MeridianFlipExecutor {
             return Ok(());
         }
 
-        let default_sweep = AutofocusConfig::default();
-        let af_config = self.refocus.as_ref().unwrap_or(&default_sweep);
-        let mut run = ctx.run.clone();
-        let current_filter = if self.refocus.is_some() {
-            ctx.current_filter.clone()
-        } else {
-            run.rig.filterwheel_id = None;
-            run.rig.filter_focus_offsets.clear();
-            None
-        };
-        // The post-flip refocus is not a sequence node and saves no frames.
-        let instruction_ctx = InstructionContext {
-            cursor: crate::instructions::RunCursor {
-                current_binning: af_config.binning,
-                ..crate::instructions::RunCursor::aimed_at(
-                    Some(ctx.target_name.clone()),
-                    Some(ctx.target_ra_hours),
-                    Some(ctx.target_dec_degrees),
-                    current_filter,
-                )
-            },
-            ..InstructionContext::new(run, ctx.cancellation_token.clone())
-        };
+        let (af_config, instruction_ctx) = self.refocus_instruction(ctx);
+        let af_config = &af_config;
 
         tracing::info!(
             "[MERIDIAN] Starting autofocus ({:?}) with {} steps_out, step_size {}, \
@@ -3960,6 +3968,56 @@ mod tests {
             "Expected tracking to be restored to true on cancel, history was {:?}",
             calls
         );
+    }
+
+    /// The post-flip refocus runs the run's own sweep, through the run's
+    /// filter, wheel and focus offsets, not the default sweep.
+    #[test]
+    fn the_refocus_runs_the_runs_sweep_through_its_filter_and_wheel() {
+        let state = Arc::new(MockDeviceOpsState::default());
+        let mut setup = make_ctx(&state);
+        let user_af = AutofocusConfig {
+            step_size: 250,
+            steps_out: 11,
+            exposure_duration: 8.0,
+            filter: Some("Ha".to_string()),
+            backlash_compensation: 200,
+            outlier_rejection_sigma: 4.5,
+            ..AutofocusConfig::default()
+        };
+        let offsets =
+            std::collections::HashMap::from([("L".to_string(), 0), ("Ha".to_string(), 180)]);
+        setup.autofocus_config = Some(RefocusSetup {
+            config: user_af,
+            current_filter: Some("L".to_string()),
+            filterwheel_id: Some("mock-wheel".to_string()),
+            filter_focus_offsets: offsets.clone(),
+        });
+        let mut executor = TestExecutor::new(
+            MeridianFlipConfig::default(),
+            Arc::new(MockDeviceOps::new(state.clone())),
+        );
+        let (instruction, refocus) = executor.instruction(&setup);
+        executor.arm(refocus);
+        let flip = Flip::of(&instruction).unwrap();
+
+        let (sweep, af) = executor.refocus_instruction(&flip);
+        assert_eq!(sweep.step_size, 250);
+        assert_eq!(sweep.steps_out, 11);
+        assert!((sweep.exposure_duration - 8.0).abs() < 1e-9);
+        assert_eq!(sweep.filter.as_deref(), Some("Ha"));
+        assert_eq!(sweep.backlash_compensation, 200);
+        assert!((sweep.outlier_rejection_sigma - 4.5).abs() < 1e-9);
+        assert_eq!(af.current_filter.as_deref(), Some("L"));
+        assert_eq!(af.run.rig.filterwheel_id.as_deref(), Some("mock-wheel"));
+        assert_eq!(af.run.rig.filter_focus_offsets, offsets);
+        assert_eq!(af.target_name.as_deref(), Some("M42"));
+
+        // The sweep reaches the autofocus engine as tuned.
+        let engine: crate::autofocus::AutofocusConfig = (&sweep).into();
+        assert_eq!(engine.step_size, 250);
+        assert_eq!(engine.steps_out, 11);
+        assert_eq!(engine.backlash_compensation, 200);
     }
 
     /// cover closed → flip refused with a clear error.
