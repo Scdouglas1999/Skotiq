@@ -103,7 +103,7 @@ class FirstLightFlowDialog extends ConsumerWidget {
         ];
       case FirstLightPhase.failed:
         return [
-          if (_isConnectionFailure(state.errorMessage))
+          if (state.failedOnConnection)
             SkotiqButton(
               label: 'Troubleshoot connection',
               variant: ButtonVariant.secondary,
@@ -139,25 +139,6 @@ class FirstLightFlowDialog extends ConsumerWidget {
         // idle has its own inline Start button.
         return null;
     }
-  }
-
-  /// A failure is treatable by the connection troubleshooter when it is a
-  /// device-connectivity problem rather than a downstream pipeline error
-  /// (capture/stretch/solve/annotate). The orchestrator's
-  /// `_requireCameraConnected` stage emits the canonical "No camera connected"
-  /// message; we also recognise the generic connection markers the device
-  /// error pipeline surfaces so a mid-flow disconnect routes to the same place.
-  static bool _isConnectionFailure(String? message) {
-    if (message == null || message.isEmpty) return false;
-    final m = message.toLowerCase();
-    return m.contains('no camera connected') ||
-        m.contains('camera disconnected') ||
-        m.contains('not connected') ||
-        m.contains('connection refused') ||
-        m.contains('connection reset') ||
-        m.contains('timed out') ||
-        m.contains('unreachable') ||
-        m.contains('rpc server unavailable');
   }
 
   /// Opens the connection troubleshooter (C12) over the first-light dialog,
@@ -780,7 +761,7 @@ class _FailurePanel extends StatelessWidget {
         ),
         const SizedBox(height: SkotiqTokens.spaceMd),
         Text(
-          FirstLightFlowDialog._isConnectionFailure(state.errorMessage)
+          state.failedOnConnection
               ? 'This looks like a connection problem. Troubleshoot the '
                   'connection, then try again.'
               : 'You can fix the issue and run first light again from the top.',

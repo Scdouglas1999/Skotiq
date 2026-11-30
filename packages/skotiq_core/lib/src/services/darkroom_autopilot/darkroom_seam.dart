@@ -28,6 +28,28 @@ import '../../errors/bridge_error_message.dart';
 /// cancelled render and a cancelled integration run.
 const String kDarkroomCancelledKind = 'cancelled';
 
+/// The JSON payload of [kind] a native call failed with, or null when
+/// [error] carries none.
+///
+/// The thrown object is whatever the bridge raised: the error string itself
+/// on some paths, an exception whose `toString` embeds it on others, so the
+/// JSON object is located inside the text rather than assumed to be the whole
+/// of it. Braces around prose are an ordinary failure message, not a payload.
+Map<String, dynamic>? nativeErrorPayload(Object error, String kind) {
+  final text = error is String ? error : '$error';
+  final start = text.indexOf('{');
+  final end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text.substring(start, end + 1));
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! Map<String, dynamic> || decoded['kind'] != kind) return null;
+  return decoded;
+}
+
 /// One rendered preview: the RGBA buffer plus the render's own report.
 ///
 /// `rgba` is row-major RGBA8, four bytes per pixel — the buffer
@@ -88,29 +110,11 @@ class DarkroomCancelledOutcome implements Exception {
   });
 
   /// Decode [error] as a cancelled outcome, or return null when it is not one.
-  ///
-  /// The thrown object is whatever the bridge raised — the error string itself
-  /// on some paths, an exception whose `toString` embeds it on others — so the
-  /// JSON object is located inside the text rather than assumed to be the whole
-  /// of it. Only a payload whose `kind` is [kDarkroomCancelledKind] counts:
-  /// every other JSON error payload is a genuine failure wearing the same
-  /// envelope.
+  /// Only a payload whose `kind` is [kDarkroomCancelledKind] counts: every
+  /// other JSON error payload is a genuine failure wearing the same envelope.
   static DarkroomCancelledOutcome? tryDecode(Object error) {
-    final text = error is String ? error : '$error';
-    final start = text.indexOf('{');
-    final end = text.lastIndexOf('}');
-    if (start < 0 || end <= start) return null;
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(text.substring(start, end + 1));
-    } on FormatException {
-      // The braces bounded prose, not JSON. That is an ordinary failure
-      // message and reporting it as a cancellation would invent an operator
-      // action that never happened.
-      return null;
-    }
-    if (decoded is! Map<String, dynamic>) return null;
-    if (decoded['kind'] != kDarkroomCancelledKind) return null;
+    final decoded = nativeErrorPayload(error, kDarkroomCancelledKind);
+    if (decoded == null) return null;
     final renderId = decoded['renderId'];
     final runId = decoded['runId'];
     final phase = decoded['phase'] ?? decoded['stage'];
@@ -156,21 +160,10 @@ class DarkroomFailedStep {
   });
 
   /// Decode [error] as a failed-step payload, or return null when it is not
-  /// one. The JSON object is located inside the text for the same reason as
-  /// in [DarkroomCancelledOutcome.tryDecode].
+  /// one.
   static DarkroomFailedStep? tryDecode(Object error) {
-    final text = error is String ? error : '$error';
-    final start = text.indexOf('{');
-    final end = text.lastIndexOf('}');
-    if (start < 0 || end <= start) return null;
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(text.substring(start, end + 1));
-    } on FormatException {
-      return null;
-    }
-    if (decoded is! Map<String, dynamic>) return null;
-    if (decoded['kind'] != kDarkroomStepFailedKind) return null;
+    final decoded = nativeErrorPayload(error, kDarkroomStepFailedKind);
+    if (decoded == null) return null;
     final index = decoded['index'];
     final opId = decoded['opId'];
     final opVersion = decoded['opVersion'];

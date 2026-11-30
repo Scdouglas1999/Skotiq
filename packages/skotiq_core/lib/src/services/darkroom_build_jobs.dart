@@ -694,8 +694,6 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
     );
   }
 
-  static bool _isStoppedError(Object e) => '$e'.contains('Stopped');
-
   /// Run the registration pre-pass for [plan]. The job then waits for the
   /// crop to be accepted.
   Future<void> checkFraming({
@@ -729,7 +727,7 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
         ),
       );
     } catch (e) {
-      if (_isStoppedError(e)) {
+      if (e is DarkroomBuildStopped) {
         _markStopped(e);
       } else {
         _fail(e);
@@ -965,7 +963,7 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
         );
       }
     } catch (e) {
-      if (_isStoppedError(e)) {
+      if (e is DarkroomBuildStopped) {
         _markStopped(e);
       } else {
         _fail(e);
@@ -1127,7 +1125,7 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
         }
       }
     } catch (e) {
-      if (_isStoppedError(e)) {
+      if (e is DarkroomBuildStopped) {
         lastJob = _markStopped(e) ?? lastJob;
       } else {
         lastJob = _fail(e) ?? lastJob;
@@ -1156,12 +1154,12 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
     }
   }
 
-  DarkroomBuildJob? _markStopped(Object e) {
+  DarkroomBuildJob? _markStopped(DarkroomBuildStopped e) {
     final job = _disposed ? null : state;
     if (job == null) return null;
     final stopped = job.copyWith(
       stage: DarkroomJobStage.stopped,
-      message: '$e',
+      message: e.message,
       clearEta: true,
       finishedAt: DateTime.now(),
     );

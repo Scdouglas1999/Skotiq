@@ -1382,6 +1382,39 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('a failed export step is not given Stack & Share advice', (
+    tester,
+  ) async {
+    final root = await seedRecipe([_step('background_extract')]);
+    await pump(tester, root);
+    await openExport(tester);
+
+    const colorFit = 'step 0 (color_calibrate v1) failed: channel 1 has too '
+        'few positive-flux stars or no color spread to fit; widen magLimit or '
+        'matchRadiusPx';
+    darkroom.exportFailure = const DarkroomSeamException(
+      'renderExport',
+      colorFit,
+      colorFit,
+    );
+    await tester.tap(find.text('Export'));
+    await settle(tester);
+
+    expect(find.text('Export failed'), findsOneWidget);
+    expect(find.textContaining(colorFit), findsOneWidget);
+    expect(find.textContaining('reference frame'), findsNothing);
+    expect(find.textContaining('Apply calibration'), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ErrorDialog),
+        matching: find.text('Close'),
+      ),
+    );
+    await settle(tester);
+    await drain(tester);
+  });
+
   testWidgets('a share sheet that refuses does not fail a written export', (
     tester,
   ) async {

@@ -16,6 +16,8 @@ import 'disk_space_service.dart';
 import 'calibration/calibration_frame_groups.dart';
 import 'calibration/calibration_selection.dart';
 import 'darkroom_autopilot/darkroom_replies.dart' show DarkroomUniformDelivery;
+import 'darkroom_autopilot/darkroom_seam.dart'
+    show DarkroomCancelledOutcome, nativeErrorPayload;
 import 'darkroom_build_plan.dart';
 import 'darkroom_registration_preview.dart';
 import '../database/rows/frame_gain.dart';
@@ -58,25 +60,21 @@ const String darkroomWeightFormula = 'starSignal';
 /// A filter's build error in words. The native side reports a filter with
 /// no integrable light as JSON naming each light's reason.
 String describeFilterFailure(Object error) {
-  final text = error is String ? error : '$error';
-  final start = text.indexOf('{');
-  if (start >= 0) {
-    try {
-      final value = jsonDecode(text.substring(start));
-      if (value is Map && value['kind'] == 'noSubsIntegrated') {
-        final skipped = (value['skipped'] as List? ?? const []).cast<Map>();
-        final reasons = skipped
-            .take(3)
-            .map((s) => '${p.basename('${s['path']}')}: ${s['reason']}')
-            .join('; ');
-        return 'None of its ${value['offered']} lights could be integrated'
-            '${reasons.isEmpty ? '.' : ' ($reasons).'}';
-      }
-    } on FormatException {
-      // Not the structured report; the text is shown as it is.
-    }
-  }
-  return text;
+  final value = nativeErrorPayload(error, 'noSubsIntegrated');
+  if (value == null) return error is String ? error : '$error';
+  final skipped = (value['skipped'] as List? ?? const []).cast<Map>();
+  final reasons = skipped
+      .take(3)
+      .map((s) => '${p.basename('${s['path']}')}: ${s['reason']}')
+      .join('; ');
+  return 'None of its ${value['offered']} lights could be integrated'
+      '${reasons.isEmpty ? '.' : ' ($reasons).'}';
+}
+
+/// A build that ended because the operator stopped it. The completed filters
+/// stay in the build folder, so the build can be resumed.
+class DarkroomBuildStopped extends StateError {
+  DarkroomBuildStopped(super.message);
 }
 
 /// The color role a filter name plays in an RGB or LRGB composite (`L`, `R`,
@@ -551,6 +549,11 @@ class DarkroomBuildService {
         'minRetainedArea': buildPlan.minRetainedArea,
       });
       return DarkroomRegistrationPreview.fromJson(result);
+    } catch (e) {
+      if (DarkroomCancelledOutcome.tryDecode(e) != null) {
+        throw DarkroomBuildStopped('Stopped during the framing check.');
+      }
+      rethrow;
     } finally {
       _runId = null;
     }
@@ -741,7 +744,7 @@ class DarkroomBuildService {
       List<Map<String, dynamic>> finished() => [...results, ...failures];
       for (var i = 0; i < filters.length; i++) {
         if (_stop) {
-          throw StateError(
+          throw DarkroomBuildStopped(
             'Stopped. Resume this folder to keep completed filters.',
           );
         }
@@ -813,8 +816,8 @@ class DarkroomBuildService {
           await _write(receipt, result);
           results.add(result);
         } catch (e) {
-          if (_stop || '$e'.contains('"kind":"cancelled"')) {
-            throw StateError(
+          if (_stop || DarkroomCancelledOutcome.tryDecode(e) != null) {
+            throw DarkroomBuildStopped(
               'Stopped. Resume this folder to keep completed filters.',
             );
           }
@@ -824,7 +827,7 @@ class DarkroomBuildService {
         }
       }
       if (_stop) {
-        throw StateError(
+        throw DarkroomBuildStopped(
           'Stopped before export. Resume to export completed filters.',
         );
       }
