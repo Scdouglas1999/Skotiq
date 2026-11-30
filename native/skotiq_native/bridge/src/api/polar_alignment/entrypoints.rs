@@ -5,11 +5,11 @@ use crate::api::polar_alignment::run_control::{
     POLAR_STOP_ABORT_GRACE_SECS, POLAR_STOP_CLEAN_GRACE_SECS,
 };
 use crate::device_manager::get_device_manager;
-use crate::device_manager::roles::RigRole;
 use crate::error::SkotiqError;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::PolarAlignmentImageEvent;
+use crate::roles::RigRole;
 use crate::state::get_state;
 use crate::unified_device_ops::create_unified_device_ops;
 

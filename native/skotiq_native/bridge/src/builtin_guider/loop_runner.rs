@@ -12,12 +12,12 @@ use crate::builtin_guider::state::{
 };
 use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
-use crate::device_manager::roles::RigRole;
 use crate::error::SkotiqError;
 use crate::event::equipment::EventSeverity;
 use crate::event::guiding::GuidingEvent;
 use crate::event::system::SystemEvent;
 use crate::guider::GuiderActivity;
+use crate::roles::RigRole;
 use crate::state::get_state;
 use skotiq_imaging::{detect_stars_with_stats, DetectedStar, ImageData, StarDetectionConfig};
 use std::sync::atomic::{AtomicUsize, Ordering};

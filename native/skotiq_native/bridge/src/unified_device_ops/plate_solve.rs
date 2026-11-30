@@ -57,10 +57,7 @@ impl PlateSolveOps for UnifiedDeviceOps {
         .map_err(|e| format!("Failed to save temp FITS for plate solve: {}", e))?;
 
         let mount_id = get_device_manager()
-            .rig_device(
-                crate::device_manager::roles::RigRole::SolveDiagnosticsMount,
-                None,
-            )
+            .rig_device(crate::roles::RigRole::SolveDiagnosticsMount, None)
             .await;
         let mount_before_solve = if let Some(id) = mount_id.as_ref() {
             match tokio::time::timeout(

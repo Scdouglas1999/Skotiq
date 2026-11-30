@@ -41,7 +41,7 @@ use crate::unified_device_ops::pointing::{altitude_degrees, MountPointing};
 // Julian Day and local sidereal time come from the sequencer; this file keeps
 // no copy of either.
 pub(crate) use crate::device_manager::capture::sequencer_error;
-use crate::device_manager::roles::RigRole;
+use crate::roles::RigRole;
 use skotiq_sequencer::{DeviceError, DeviceResult, SiteOps};
 use std::sync::Arc;
 

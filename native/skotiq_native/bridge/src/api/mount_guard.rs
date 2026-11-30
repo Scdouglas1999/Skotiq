@@ -1,8 +1,9 @@
 //! The mount motion guard, for the app: its state, its settings and the
 //! operator's recovery actions. See `device_manager::motion_guard`.
 
-use crate::device_manager::motion_guard::{self as guard, response, GuardConfig};
+use crate::device_manager::motion_guard::{self as guard, GuardConfig};
 use crate::error::SkotiqError;
+use crate::mount_recovery as response;
 
 /// A motion fault: the mount moved with no command from Skotiq.
 #[derive(Debug, Clone)]

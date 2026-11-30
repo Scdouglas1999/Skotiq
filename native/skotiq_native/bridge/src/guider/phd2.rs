@@ -243,7 +243,7 @@ async fn reconnect_server(client_epoch: u64) {
             break;
         }
         attempt += 1;
-        let launch = reconnect_launch(crate::device_manager::motion_guard::run_is_active(), &host);
+        let launch = reconnect_launch(crate::sequence_run::run_is_active(), &host);
         match bring_back(launch, Some((host.clone(), port))).await {
             Ok(()) => {
                 tracing::info!("[GUIDING] Reconnected to PHD2 after {attempt} attempt(s)");

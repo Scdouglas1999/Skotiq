@@ -35,7 +35,6 @@ pub(crate) mod policy;
 pub(crate) mod protocol;
 pub(crate) mod read_health;
 pub(crate) mod rig;
-pub(crate) mod roles;
 
 use crate::device::{ConnectionState, DeviceInfo, DeviceKind};
 use crate::state::SharedAppState;

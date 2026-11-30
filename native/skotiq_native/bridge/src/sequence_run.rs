@@ -7,6 +7,16 @@ use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::SequencerEvent;
 use crate::state::get_state;
 
+/// Whether a run is going: running, paused or recovering.
+pub(crate) fn run_is_active() -> bool {
+    matches!(
+        skotiq_sequencer::executor_handle().state(),
+        skotiq_sequencer::ExecutorState::Running
+            | skotiq_sequencer::ExecutorState::Paused
+            | skotiq_sequencer::ExecutorState::Recovering
+    )
+}
+
 /// Resume a paused run and announce it.
 ///
 /// A run held for a mount fault resumes only once the mount is recovered: its

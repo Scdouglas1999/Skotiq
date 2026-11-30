@@ -18,14 +18,14 @@
 //! least every second during a run and every five seconds otherwise, reusing
 //! the reads the UI already makes. The detector ([`detector`]) compares the
 //! readings with the commands and reports uncommanded motion or a lost
-//! position. The response ([`response`]) tries to stop the mount, stops
+//! position. The run side answers each finding ([`Response`], attached at
+//! host start: `crate::mount_recovery`): it tries to stop the mount, stops
 //! guiding, pauses the run, and tells the operator. While a fault is open or
 //! the position is unknown, slews, parks and homes are refused
 //! ([`block_reason`]).
 
 pub(crate) mod detector;
 pub(crate) mod ledger;
-pub(crate) mod response;
 
 #[cfg(test)]
 mod tests;
@@ -180,13 +180,49 @@ pub fn set_config(config: GuardConfig) {
     with_registry(|r| r.config = Some(config));
 }
 
+/// A boxed future, for the [`Response`] methods: the response sends mount
+/// commands, whose status reads feed the guard again.
+pub(crate) type Answer = std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>;
+
+/// What answers the guard's findings: the run side, which knows whether a
+/// run is active and what to stop, hold and recover.
+pub(crate) trait Response: Send + Sync {
+    fn run_is_active(&self) -> bool;
+    fn handle_finding(&self, device_id: String, finding: Finding, run_active: bool) -> Answer;
+    /// Remind the operator of faults still open.
+    fn remind_open_faults(&self) -> Answer;
+}
+
+static RESPONSE: OnceLock<&'static dyn Response> = OnceLock::new();
+
+/// Attach the run side. The first attach holds.
+pub(crate) fn attach(response: &'static dyn Response) {
+    let _ = RESPONSE.set(response);
+}
+
+#[cfg(test)]
+pub(crate) fn is_attached() -> bool {
+    RESPONSE.get().is_some()
+}
+
+/// Whether a run is active, as the run side says; no run without one.
 pub(crate) fn run_is_active() -> bool {
-    matches!(
-        skotiq_sequencer::executor_handle().state(),
-        skotiq_sequencer::ExecutorState::Running
-            | skotiq_sequencer::ExecutorState::Paused
-            | skotiq_sequencer::ExecutorState::Recovering
-    )
+    RESPONSE
+        .get()
+        .is_some_and(|response| response.run_is_active())
+}
+
+async fn handle_finding(device_id: String, finding: Finding, run_active: bool) {
+    match RESPONSE.get() {
+        Some(response) => {
+            response
+                .handle_finding(device_id, finding, run_active)
+                .await
+        }
+        None => tracing::error!(
+            "[MOTION GUARD] {device_id}: {finding:?} found, and nothing is attached to answer it"
+        ),
+    }
 }
 
 /// Declination of the home pose for the configured site.
@@ -285,7 +321,7 @@ pub(crate) async fn observe_status<E>(device_id: &str, result: &Result<MountStat
     });
     for finding in findings {
         tracing::debug!(device_id, ?finding, run_active, "motion guard finding");
-        response::handle_finding(device_id.to_string(), finding, run_active).await;
+        handle_finding(device_id.to_string(), finding, run_active).await;
     }
 }
 
@@ -343,7 +379,7 @@ pub(crate) async fn check_sync(
     let reason = LostReason::SolveDisagrees { degrees };
     let message = reason.describe();
     let run_active = run_is_active();
-    response::handle_finding(
+    handle_finding(
         device_id.to_string(),
         Finding::PositionLost(reason),
         run_active,
@@ -431,7 +467,9 @@ async fn sampler_round() {
             observe_status::<String>(&device_id, &Err("not connected".to_string())).await;
         }
     }
-    response::remind_open_faults().await;
+    if let Some(response) = RESPONSE.get() {
+        response.remind_open_faults().await;
+    }
 }
 
 /// Forget everything about a mount, for tests.
