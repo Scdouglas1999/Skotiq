@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/backend.dart' show DomeStatusReading;
+import 'package:skotiq_core/models.dart' show ShutterStatus;
 import 'package:skotiq_core/src/backend/network_backend.dart';
 
 import '../fakes/fakes.dart';
@@ -47,8 +49,25 @@ void main() {
     test(
       'status and capabilities are scoped and capabilities are typed',
       () async {
+        const reading = DomeStatusReading(
+          connected: true,
+          azimuth: 212.5,
+          altitude: null,
+          shutter: ShutterStatus.opening,
+          slewing: true,
+          atHome: false,
+          atPark: false,
+          canSetAltitude: false,
+          canSetAzimuth: true,
+          canSetShutter: true,
+          canSlave: true,
+          isSlaved: true,
+        );
         final fake = FakeNetworkClient()
-          ..setResponse('/api/dome/status', body: '{"connected":true}')
+          ..setResponse(
+            '/api/dome/status',
+            body: jsonEncode({...reading.toJson(), 'deviceId': 'dome-2'}),
+          )
           ..setResponse(
             '/api/dome/capabilities',
             body: '{"canSetShutter":true,"canPark":true,"canSlave":true}',
@@ -56,10 +75,14 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final status = await backend.getDomeStatus('dome-2');
+        final status = await backend.getHardwareDomeStatus('dome-2');
         final capabilities = await backend.getDomeCapabilities('dome-2');
 
-        expect(status['connected'], isTrue);
+        expect(status.azimuth, 212.5);
+        expect(status.altitude, isNull);
+        expect(status.shutterStatus, 2);
+        expect(status.isSlewing, isTrue);
+        expect(status.isSlaved, isTrue);
         expect(capabilities, isNotNull);
         expect(capabilities!.canSetShutter, isTrue);
         expect(capabilities.canPark, isTrue);

@@ -105,7 +105,7 @@ class HostAdvertRead {
     return HostAdvertRead._(
       name: text('name'),
       hostName: filled('hostName'),
-      hostMode: filled('hostMode'),
+      hostMode: SkotiqHostMode.fromWire(filled('hostMode')),
       version: text('version'),
       mode: text('mode'),
       scheme: scheme == 'http' || scheme == 'https' ? scheme : null,
@@ -129,9 +129,9 @@ class HostAdvertRead {
   /// The computer's name, trimmed; null when blank.
   final String? hostName;
 
-  /// `gui` or `headless` on hosts that say (trimmed; null when blank). Kept
-  /// as sent, so a mode a later release adds still reads.
-  final String? hostMode;
+  /// Null when the host does not say or names a mode this build does not
+  /// know.
+  final SkotiqHostMode? hostMode;
   final String? version;
 
   /// The older `mode` key.
@@ -199,7 +199,7 @@ class HostTxt {
           pairing != null &&
           (pairing.toLowerCase() == 'true' || pairing == '1'),
       hostName: filled('hostName'),
-      hostMode: filled('hostMode'),
+      hostMode: SkotiqHostMode.fromWire(filled('hostMode')),
       signalingPort: signaling == null ? null : int.tryParse(signaling),
     );
   }
@@ -214,8 +214,8 @@ class HostTxt {
   /// False when the record does not say `true`.
   final bool pairingSupported;
 
-  /// The computer's name and `gui`/`headless`, trimmed; null when blank.
+  /// The computer's name, trimmed; null when blank.
   final String? hostName;
-  final String? hostMode;
+  final SkotiqHostMode? hostMode;
   final int? signalingPort;
 }

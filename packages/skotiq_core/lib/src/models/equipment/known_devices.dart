@@ -44,11 +44,8 @@ class KnownDevice extends Equatable {
   Map<String, Object?> toJson() {
     final info = device.activeDevice;
     return {
-      'id': info.id,
+      ...info.toJson(),
       'name': device.displayName,
-      'deviceType': info.deviceType.name,
-      'driverType': info.driverType.name,
-      'description': info.description,
       'state': state.name,
       'error': error,
       'inProfile': inProfile,

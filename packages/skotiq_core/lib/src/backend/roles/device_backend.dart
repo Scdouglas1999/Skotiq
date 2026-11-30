@@ -8,6 +8,8 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         MountSiteCapabilities,
         MountTimeInfo;
 
+import 'package:skotiq_remote_protocol/codec.dart';
+
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart'
     show CalibratorStatus, CoverStatus, ShutterStatus;
@@ -81,6 +83,30 @@ class HardwareDomeStatus {
     this.isParked = false,
     this.isSlaved = false,
   });
+
+  /// The card's view of [reading]. A driver with no shutter
+  /// (`canSetShutter` false) leaves the shutter unknown rather than closed.
+  factory HardwareDomeStatus.fromReading(DomeStatusReading reading) =>
+      HardwareDomeStatus(
+        azimuth: reading.azimuth,
+        altitude: reading.altitude,
+        shutterStatus: reading.canSetShutter
+            ? _shutterCode(reading.shutter)
+            : null,
+        isSlewing: reading.slewing,
+        isAtHome: reading.atHome,
+        isParked: reading.atPark,
+        isSlaved: reading.isSlaved,
+      );
+
+  static int? _shutterCode(ShutterStatus state) => switch (state) {
+    ShutterStatus.open => 0,
+    ShutterStatus.closed => 1,
+    ShutterStatus.opening => 2,
+    ShutterStatus.closing => 3,
+    ShutterStatus.error => 4,
+    ShutterStatus.unknown => null,
+  };
 }
 
 /// Optional capability implemented by backends that can read live dome state.
@@ -126,6 +152,42 @@ class DomeStatusReading {
     required this.canSlave,
     required this.isSlaved,
   });
+
+  /// The body of `GET /api/dome/status` (the host adds `deviceId`). The web
+  /// dashboard reads the same keys: slaving is `canSyncToMount` and
+  /// `syncEnabled` there.
+  factory DomeStatusReading.fromJson(Map<String, dynamic> json) {
+    const row = 'dome status';
+    return DomeStatusReading(
+      connected: requiredBool(json, 'connected', row),
+      azimuth: requiredDouble(json, 'azimuth', row),
+      altitude: optionalDouble(json, 'altitude', row),
+      shutter: requiredEnum(json, 'shutterState', row, ShutterStatus.values),
+      slewing: requiredBool(json, 'slewing', row),
+      atHome: requiredBool(json, 'atHome', row),
+      atPark: requiredBool(json, 'atPark', row),
+      canSetAltitude: requiredBool(json, 'canSetAltitude', row),
+      canSetAzimuth: requiredBool(json, 'canSetAzimuth', row),
+      canSetShutter: requiredBool(json, 'canSetShutter', row),
+      canSlave: requiredBool(json, 'canSyncToMount', row),
+      isSlaved: requiredBool(json, 'syncEnabled', row),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'connected': connected,
+    'shutterState': shutter.name,
+    'azimuth': azimuth,
+    'altitude': altitude,
+    'slewing': slewing,
+    'atHome': atHome,
+    'atPark': atPark,
+    'canSetAltitude': canSetAltitude,
+    'canSetAzimuth': canSetAzimuth,
+    'canSetShutter': canSetShutter,
+    'canSyncToMount': canSlave,
+    'syncEnabled': isSlaved,
+  };
 }
 
 /// One channel of a switch device as the driver describes it.

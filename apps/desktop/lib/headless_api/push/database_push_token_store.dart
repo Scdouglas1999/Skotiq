@@ -8,6 +8,7 @@
 library;
 
 import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// Reads registered push tokens + per-device preferences out of a
 /// [PairingDatabase] for the FCM/APNs/mock deliveries to fan out over.
@@ -26,8 +27,10 @@ class DatabasePushTokenStore implements PushTokenStore, StalePushTokenSink {
       database.deletePushToken(token);
 
   @override
-  Future<List<RegisteredPushToken>> tokensForPlatform(String platform) async {
-    final rows = await database.getPushTokensByPlatform(platform);
+  Future<List<RegisteredPushToken>> tokensForPlatform(
+    PushPlatform platform,
+  ) async {
+    final rows = await database.getPushTokensByPlatform(platform.wire);
     return rows
         .map(
           (r) => RegisteredPushToken(

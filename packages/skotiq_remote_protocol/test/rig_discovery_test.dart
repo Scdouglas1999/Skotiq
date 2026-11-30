@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 
 void main() {
   group('RigDiscovery helpers', () {
@@ -69,7 +70,7 @@ void main() {
         'fingerprint': 'abc',
       });
       expect(merged.hostName, 'DESKTOP-OBS01');
-      expect(merged.hostMode, 'gui');
+      expect(merged.hostMode, SkotiqHostMode.gui);
       expect(merged.platform, 'windows');
       expect(merged.lanPairing, isTrue);
       expect(merged.fingerprint, 'abc');
@@ -82,7 +83,7 @@ void main() {
       '10.0.0.5',
     );
     expect(server!.hostName, 'rig');
-    expect(server.hostMode, 'headless');
+    expect(server.hostMode, SkotiqHostMode.headless);
   });
 
   group('DiscoveryPortMux', () {

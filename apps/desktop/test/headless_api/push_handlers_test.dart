@@ -8,6 +8,7 @@ import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'handler_test_helpers.dart';
 
@@ -73,6 +74,29 @@ void main() {
       await server.stop();
       await pairingService.close();
       container.dispose();
+    });
+
+    test('the phone\'s register body is what the host stores', () async {
+      for (final platform in PushPlatform.values) {
+        final registration = PushTokenRegistration(
+          deviceId: deviceId,
+          platform: platform,
+          token: 'tok-${platform.wire}',
+        );
+        final response = await _request(
+          client,
+          baseUri,
+          PushApi.registerToken.route.path,
+          method: 'POST',
+          token: controlToken,
+          body: registration.toJson(),
+        );
+        expect(response.statusCode, HttpStatus.ok);
+        expect(response.body['platform'], platform.wire);
+        final rows = await database.getPushTokensByPlatform(platform.wire);
+        expect(rows.single.token, registration.token);
+        expect(rows.single.deviceId, deviceId);
+      }
     });
 
     test(

@@ -15,6 +15,7 @@ import 'network_uri.dart';
 import 'ports.dart';
 import 'link_version.dart';
 import 'rig_discovery.dart' show skotiqMdnsServiceType;
+import 'server_identity.dart';
 import 'tailnet_detector.dart';
 import 'wire/routes/system_api.dart';
 
@@ -156,7 +157,7 @@ class QrConnectionData {
   /// Codes printed before these keys existed carry neither; [serverName] and
   /// [mode] keep the values every release printed.
   final String? hostName;
-  final String? hostMode;
+  final SkotiqHostMode? hostMode;
 
   QrConnectionData({
     this.service = kQrServiceMarker,
@@ -201,7 +202,7 @@ class QrConnectionData {
     if (pairingCode != null && pairingCode!.isNotEmpty)
       'pairingCode': pairingCode,
     if (hostName != null) 'hostName': hostName,
-    if (hostMode != null) 'hostMode': hostMode,
+    if (hostMode != null) 'hostMode': hostMode!.wire,
   };
 
   String toQrString() => jsonEncode(toJson());
@@ -1031,7 +1032,7 @@ class EnhancedSkotiqDiscovery {
       pairingCode: pairingCode,
       scheme: scheme,
       hostName: advert.hostName,
-      hostMode: advert.hostMode.wire,
+      hostMode: advert.hostMode,
     );
     return data.toQrString();
   }

@@ -8,29 +8,8 @@ mixin _FfiAccessoryOperations on _FfiBackendBase
     if (!status.connected) {
       throw StateError('Dome $deviceId reported disconnected');
     }
-    return HardwareDomeStatus(
-      azimuth: status.azimuth,
-      altitude: status.altitude,
-      // `canSetShutter: false` means the driver has no shutter property at all;
-      // reporting `closed` there would be a fabrication, so leave it unknown.
-      shutterStatus: status.canSetShutter
-          ? _shutterStateCode(status.shutter)
-          : null,
-      isSlewing: status.slewing,
-      isAtHome: status.atHome,
-      isParked: status.atPark,
-      isSlaved: status.isSlaved,
-    );
+    return HardwareDomeStatus.fromReading(status);
   }
-
-  static int? _shutterStateCode(ShutterStatus state) => switch (state) {
-    ShutterStatus.open => 0,
-    ShutterStatus.closed => 1,
-    ShutterStatus.opening => 2,
-    ShutterStatus.closing => 3,
-    ShutterStatus.error => 4,
-    ShutterStatus.unknown => null,
-  };
 
   @override
   Future<DomeStatusReading> readDomeStatus(String deviceId) async {

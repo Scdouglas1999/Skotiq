@@ -46,6 +46,7 @@ import '../display_buffer_jpeg.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
 import 'frame_measurement_headers.dart';
+import 'sequencer_status_body.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
@@ -125,10 +126,6 @@ class RunWatchHandlers implements RouteSource {
   /// degrade gracefully per-section — a failing weather service must
   /// not blank out the rest of the dashboard.
   Future<Response> handleSnapshot(Request request) async {
-    // A-12: legitimately multi-role — snapshot aggregates sequencer status,
-    // guider status, device list, and recovery context for the
-    // run-watch dashboard. Stays on backendProvider rather than threading
-    // four role refs through one method.
     final backend = container.read(backendProvider);
 
     // Sequencer status (FFI call). We pull from the backend (always
@@ -138,16 +135,13 @@ class RunWatchHandlers implements RouteSource {
     Map<String, Object?> sequencerStatus;
     try {
       final status = await backend.sequencerGetStatus();
-      sequencerStatus = {
-        'state': status.state,
-        'currentNodeId': status.currentNodeId,
-        'currentNodeName': status.currentNodeName,
-        'progress': status.progress,
-        'message': status.message,
-        // A manual action holds the run paused: Resume and Skip are refused
-        // until the action releases it.
-        'heldByAction': status.heldByAction,
-      };
+      try {
+        sequencerStatus = sequencerStatusBody(container, status);
+      } catch (e) {
+        // The host's own records failed; the native state still stands.
+        _logWarning('snapshot: sequencer status facts read failed: $e');
+        sequencerStatus = status.toJson();
+      }
     } catch (e) {
       _logWarning('snapshot: sequencer status fetch failed: $e');
       sequencerStatus = {

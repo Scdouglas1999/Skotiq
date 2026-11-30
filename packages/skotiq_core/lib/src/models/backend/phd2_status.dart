@@ -1,5 +1,5 @@
 // Guider status types.
-import 'dart:convert';
+import 'package:skotiq_remote_protocol/codec.dart';
 
 /// One reference star the built-in multi-star guider tracks (up to 8), as
 /// the guider status carries it.
@@ -42,20 +42,18 @@ class GuideStar {
     this.weight = 0.0,
   });
 
-  /// Decode one star from the status JSON a host serves. Takes snake_case
-  /// or camelCase keys.
+  /// One star of a host's guider status ([toJson]).
   factory GuideStar.fromJson(Map<String, dynamic> json) {
-    final isLock = json['is_lock'] ?? json['isLock'] ?? false;
-    final residual = json['residual'];
+    const row = 'tracked guide star';
     return GuideStar(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      x: (json['x'] as num?)?.toDouble() ?? 0.0,
-      y: (json['y'] as num?)?.toDouble() ?? 0.0,
-      flux: (json['flux'] as num?)?.toDouble() ?? 0.0,
-      snr: (json['snr'] as num?)?.toDouble() ?? 0.0,
-      isLock: isLock is bool ? isLock : isLock == true,
-      residual: residual == null ? null : (residual as num).toDouble(),
-      weight: (json['weight'] as num?)?.toDouble() ?? 0.0,
+      id: requiredInt(json, 'id', row, min: 0),
+      x: requiredDouble(json, 'x', row),
+      y: requiredDouble(json, 'y', row),
+      flux: requiredDouble(json, 'flux', row),
+      snr: requiredDouble(json, 'snr', row),
+      isLock: requiredBool(json, 'is_lock', row),
+      residual: optionalDouble(json, 'residual', row),
+      weight: requiredDouble(json, 'weight', row),
     );
   }
 
@@ -85,31 +83,6 @@ class GuideStar {
   @override
   int get hashCode =>
       Object.hash(id, x, y, flux, snr, isLock, residual, weight);
-}
-
-/// Decode the tracked-star list a host serves: a list of star maps, a map
-/// with a `stars` list, or a JSON string of either; anything else is none.
-List<GuideStar> decodeTrackedStars(Object? raw) {
-  if (raw == null) return const [];
-  Object? value = raw;
-  if (value is String) {
-    if (value.isEmpty) return const [];
-    try {
-      value = jsonDecode(value);
-    } catch (_) {
-      return const [];
-    }
-  }
-  if (value is Map) {
-    value = value['stars'];
-  }
-  if (value is List) {
-    return value
-        .whereType<Map>()
-        .map((e) => GuideStar.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-  }
-  return const [];
 }
 
 /// Why the guider is stopped or held, as the guider status names it
@@ -223,21 +196,38 @@ class Phd2Status {
     this.stopReason,
   });
 
+  /// A host's `GET /api/guider/status` body ([toJson]).
   factory Phd2Status.fromJson(Map<String, dynamic> json) {
+    const row = 'guider status';
     return Phd2Status(
-      deviceId: json['deviceId'] as String?,
-      state: json['state'] as String,
-      connected: json['connected'] as bool,
-      rmsRa: (json['rmsRa'] as num?)?.toDouble() ?? 0.0,
-      rmsDec: (json['rmsDec'] as num?)?.toDouble() ?? 0.0,
-      rmsTotal: (json['rmsTotal'] as num?)?.toDouble() ?? 0.0,
-      snr: (json['snr'] as num?)?.toDouble() ?? 0.0,
-      starMass: (json['starMass'] as num?)?.toDouble() ?? 0.0,
-      avgDistance: (json['avgDistance'] as num?)?.toDouble() ?? 0.0,
+      deviceId: optionalString(json, 'deviceId', row, allowEmpty: true),
+      state: requiredString(json, 'state', row, allowEmpty: true),
+      connected: requiredBool(json, 'connected', row),
+      rmsRa: requiredDouble(json, 'rmsRa', row),
+      rmsDec: requiredDouble(json, 'rmsDec', row),
+      rmsTotal: requiredDouble(json, 'rmsTotal', row),
+      snr: requiredDouble(json, 'snr', row),
+      starMass: requiredDouble(json, 'starMass', row),
+      avgDistance: requiredDouble(json, 'avgDistance', row),
       pixelScale: _positiveOrNull(json['pixelScale']),
-      trackedStars: decodeTrackedStars(json['trackedStars']),
-      stopReason: json['stopReason'] as String?,
+      trackedStars: _trackedStars(json['trackedStars'], row),
+      stopReason: optionalString(json, 'stopReason', row, allowEmpty: true),
     );
+  }
+
+  /// PHD2 and external guiders report one lock star and send no list.
+  static List<GuideStar> _trackedStars(Object? raw, String row) {
+    if (raw == null) return const [];
+    if (raw is! List) {
+      throw FormatException('$row.trackedStars must be a list');
+    }
+    return [
+      for (final star in raw)
+        if (star is Map)
+          GuideStar.fromJson(Map<String, dynamic>.from(star))
+        else
+          throw FormatException('$row.trackedStars holds a non-object star'),
+    ];
   }
 
   Map<String, dynamic> toJson() => {

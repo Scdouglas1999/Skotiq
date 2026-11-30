@@ -250,17 +250,7 @@ class DomeHandlers implements RouteSource {
     return jsonOk({
       'connected': status.connected,
       'deviceId': deviceId,
-      'shutterState': status.shutter.name,
-      'azimuth': status.azimuth,
-      'altitude': status.altitude,
-      'slewing': status.slewing,
-      'atHome': status.atHome,
-      'atPark': status.atPark,
-      'canSetAltitude': status.canSetAltitude,
-      'canSetAzimuth': status.canSetAzimuth,
-      'canSetShutter': status.canSetShutter,
-      'canSyncToMount': status.canSlave,
-      'syncEnabled': status.isSlaved,
+      ...status.toJson(),
     });
   }
 

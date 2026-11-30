@@ -129,21 +129,11 @@ void main() {
   });
 
   test('Phd2Status carries the scale over the network as null or positive', () {
-    expect(
-      Phd2Status.fromJson({
-        'state': 'Guiding',
-        'connected': true,
-        'pixelScale': 1.5,
-      }).pixelScale,
-      1.5,
-    );
+    final body = _status(connected: true).toJson();
+    expect(Phd2Status.fromJson({...body, 'pixelScale': 1.5}).pixelScale, 1.5);
     for (final value in [null, 0, -1]) {
       expect(
-        Phd2Status.fromJson({
-          'state': 'Guiding',
-          'connected': true,
-          'pixelScale': value,
-        }).pixelScale,
+        Phd2Status.fromJson({...body, 'pixelScale': value}).pixelScale,
         isNull,
       );
     }

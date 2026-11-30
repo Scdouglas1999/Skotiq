@@ -10,6 +10,7 @@ export 'autofocus_result.dart';
 export 'builtin_guider_config.dart';
 export 'device_capabilities.dart';
 export 'device_info.dart';
+export 'device_route_bodies.dart';
 export 'device_status.dart';
 export 'device_types.dart';
 export 'event_types.dart';

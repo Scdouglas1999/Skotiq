@@ -63,52 +63,18 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
     await _post(DomeApi.halt, body: {'deviceId': deviceId});
   }
 
-  Future<Map<String, dynamic>> getDomeStatus(String deviceId) async {
-    return await _get(DomeApi.status, query: {'deviceId': deviceId});
-  }
-
-  /// Typed dome telemetry for the equipment card's live readouts.
-  ///
-  /// Fails loudly when the host reports the dome disconnected rather than
-  /// returning a default-valued status the card would render as real hardware
-  /// state (azimuth 0, shutter closed).
+  /// Typed dome telemetry for the equipment card's live readouts. Fails
+  /// loudly when the host reports the dome disconnected rather than returning
+  /// a default-valued status the card would render as real hardware state.
   @override
   Future<HardwareDomeStatus> getHardwareDomeStatus(String deviceId) async {
-    final json = await getDomeStatus(deviceId);
-    if (json['connected'] != true) {
+    final reading = DomeStatusReading.fromJson(
+      await _get(DomeApi.status, query: {'deviceId': deviceId}),
+    );
+    if (!reading.connected) {
       throw StateError('Dome $deviceId is not connected on the host');
     }
-    double? number(String key) => (json[key] as num?)?.toDouble();
-    bool flag(String key) => json[key] == true;
-    return HardwareDomeStatus(
-      azimuth: number('azimuth'),
-      altitude: number('altitude'),
-      // canSetShutter false => the driver exposes no shutter; stay unknown.
-      shutterStatus: flag('canSetShutter')
-          ? _shutterCodeFromName(json['shutterState'])
-          : null,
-      isSlewing: flag('slewing'),
-      isAtHome: flag('atHome'),
-      isParked: flag('atPark'),
-      isSlaved: flag('syncEnabled'),
-    );
-  }
-
-  static int? _shutterCodeFromName(Object? name) {
-    switch (name) {
-      case 'open':
-        return 0;
-      case 'closed':
-        return 1;
-      case 'opening':
-        return 2;
-      case 'closing':
-        return 3;
-      case 'error':
-        return 4;
-      default:
-        return null;
-    }
+    return HardwareDomeStatus.fromReading(reading);
   }
 
   @override

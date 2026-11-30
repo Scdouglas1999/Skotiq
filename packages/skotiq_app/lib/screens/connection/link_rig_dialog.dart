@@ -846,7 +846,7 @@ String describeDiscoveredHost(DiscoveredServer host) {
     _ => null,
   };
   if (os != null) parts.add(os);
-  if (host.hostMode == 'headless') parts.add('headless');
+  if (host.hostMode == SkotiqHostMode.headless) parts.add('headless');
   if (host.version case final version?) parts.add('Skotiq $version');
   parts.add('${host.host}:${host.webPort}');
   return parts.join(' · ');

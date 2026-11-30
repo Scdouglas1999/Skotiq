@@ -103,7 +103,7 @@ final _headless = DiscoveredServer(
   name: 'observatory-pi',
   hostName: 'observatory-pi',
   platform: 'linux',
-  hostMode: 'headless',
+  hostMode: SkotiqHostMode.headless,
   version: skotiqRelease,
   fingerprint:
       'ab12261109b13423267823392fce64406b21767a95928a2e13eebef17fa85016',
@@ -618,7 +618,7 @@ void main() {
           webPort: 8080,
           name: 'pi',
           platform: 'linux',
-          hostMode: 'headless',
+          hostMode: SkotiqHostMode.headless,
         ),
       ),
       'Linux · headless · 10.0.0.2:8080',

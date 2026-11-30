@@ -16,6 +16,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_desktop/headless_api/handlers/run_watch_handlers.dart';
+import 'package:skotiq_desktop/headless_api/handlers/sequencer_status_body.dart';
 import 'package:skotiq_desktop/headless_api/validation.dart';
 import 'package:shelf/shelf.dart';
 
@@ -96,6 +97,53 @@ void main() {
       expect(guiding['rmsTotal'], 0.62);
     });
 
+    test('the sequencer block is the sequencer status block', () async {
+      final held = ProviderContainer(
+        overrides: [
+          backendProvider.overrideWith(
+            (ref) => _FixedBackendNotifier(ref, _PausedForFlipBackend()),
+          ),
+          guidingStopReasonProvider.overrideWith(
+            (ref) => GuidingStopReason.meridianFlip.wire,
+          ),
+        ],
+      );
+      addTearDown(held.dispose);
+      final heldHandlers = RunWatchHandlers(
+        container: held,
+        eventBroadcast: ctrl.stream,
+      );
+      addTearDown(heldHandlers.dispose);
+
+      final response = await translateHandlerErrors(
+        heldHandlers.handleSnapshot(
+          Request('GET', Uri.parse('http://localhost/api/run-watch/snapshot')),
+        ),
+      );
+
+      final body = jsonDecode(await response.readAsString()) as Map;
+      final sequencer = body['sequencer'] as Map;
+      final status = sequencerStatusBody(
+        held,
+        await _PausedForFlipBackend().sequencerGetStatus(),
+      );
+      expect(sequencer['guidingStopReason'], 'meridian_flip');
+      expect(
+        sequencer['guidingStopReasonText'],
+        GuidingStopReason.meridianFlip.text,
+      );
+      for (final key in status.keys.where((k) => k != 'progress')) {
+        expect(sequencer[key], status[key], reason: key);
+      }
+      expect(sequencer['progress'], isA<Map>());
+
+      final decoded = SequencerStatus.fromJson(status.cast<String, dynamic>());
+      expect(decoded.state, 'paused');
+      expect(decoded.currentNodeName, 'Meridian Flip');
+      expect(decoded.guidingStopReason, 'meridian_flip');
+      expect(decoded.heldByAction, isFalse);
+    });
+
     test('a failed progress read reports unknown, not idle', () async {
       final failing = ProviderContainer(
         overrides: [
@@ -129,6 +177,45 @@ void main() {
       expect(progress['elapsedSecs'], isNull);
       expect(progress['progressPercent'], isNull);
     });
+
+    test(
+      'a failed host read keeps the native state the backend gave',
+      () async {
+        final failing = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _FixedBackendNotifier(ref, _PausedForFlipBackend()),
+            ),
+            runRecordProvider.overrideWith(
+              (ref) => throw StateError('provider not wired'),
+            ),
+          ],
+        );
+        addTearDown(failing.dispose);
+        final failingHandlers = RunWatchHandlers(
+          container: failing,
+          eventBroadcast: ctrl.stream,
+        );
+        addTearDown(failingHandlers.dispose);
+
+        final response = await translateHandlerErrors(
+          failingHandlers.handleSnapshot(
+            Request(
+              'GET',
+              Uri.parse('http://localhost/api/run-watch/snapshot'),
+            ),
+          ),
+        );
+
+        final sequencer =
+            (jsonDecode(await response.readAsString()) as Map)['sequencer']
+                as Map;
+        expect(sequencer['state'], 'paused');
+        expect(sequencer['currentNodeName'], 'Meridian Flip');
+        expect(sequencer['heldByAction'], isFalse);
+        expect((sequencer['progress'] as Map)['state'], 'unknown');
+      },
+    );
 
     // A fresh install has no profile, no devices and no run in its history.
     // Every other block on the phone renders that absence as `--`; the
@@ -567,6 +654,18 @@ class _BuiltinGuidingBackend extends DisconnectedBackend {
     rmsRa: 0.41,
     rmsDec: 0.47,
     rmsTotal: 0.62,
+  );
+}
+
+/// A host whose run is paused while the mount flips.
+class _PausedForFlipBackend extends DisconnectedBackend {
+  @override
+  Future<SequencerStatus> sequencerGetStatus() async => const SequencerStatus(
+    state: 'paused',
+    currentNodeId: 'flip-1',
+    currentNodeName: 'Meridian Flip',
+    progress: 0.4,
+    message: 'Flipping',
   );
 }
 

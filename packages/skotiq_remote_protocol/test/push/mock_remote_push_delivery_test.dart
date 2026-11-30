@@ -153,7 +153,7 @@ void main() {
     // the Android token.
     final fcmOnly = MockRemotePushDelivery(
       store: store,
-      platforms: const ['fcm'],
+      platforms: const [PushPlatform.fcm],
     );
 
     await fcmOnly.deliver(frame(eventType: 'weatherUnsafe'));

@@ -8,6 +8,7 @@ import 'host_advert.dart';
 import 'link_version.dart';
 import 'network_uri.dart';
 import 'ports.dart';
+import 'server_identity.dart';
 import 'update_push_probe.dart';
 
 final _skotiqDiscoveryLog = Logger('skotiq.SkotiqDiscovery');
@@ -73,10 +74,9 @@ class DiscoveredServer {
   /// `windows`, `macos`). Null until enrichment.
   final String? platform;
 
-  /// `gui` when the desktop app with its window serves the API, `headless`
-  /// for the daemon. Read from `/api/info` `hostMode` (hosts newer than 8.2.1);
-  /// older hosts said `mode: headless` for both.
-  final String? hostMode;
+  /// Whether the desktop app with its window or the daemon serves the API,
+  /// as `/api/info` `hostMode` says.
+  final SkotiqHostMode? hostMode;
 
   DiscoveredServer({
     required this.host,
@@ -158,7 +158,7 @@ class DiscoveredServer {
     String? relayApplianceId,
     String? hostName,
     String? platform,
-    String? hostMode,
+    SkotiqHostMode? hostMode,
     // A token the host refused: drop it so the next connect pairs.
     bool clearAuthToken = false,
   }) {
