@@ -68,8 +68,9 @@ pub(crate) fn file_name(path: &str) -> &str {
 }
 
 /// The luminance of channel-interleaved `pixels` binned by `factor`, with the
-/// binned width and height. Zero pixels (outside a registered frame's
-/// coverage) are left out of their bin's mean.
+/// binned width and height. Pixels outside a registered frame's coverage
+/// (`NaN`, or zero in a frame filled with zeros there) are left out of their
+/// bin's mean.
 pub(crate) fn binned_luma(
     pixels: &[f64],
     width: usize,
@@ -90,7 +91,7 @@ pub(crate) fn binned_luma(
             for c in 0..channels {
                 v += pixels[base + c];
             }
-            if v == 0.0 {
+            if v == 0.0 || !v.is_finite() {
                 continue;
             }
             let bin = by * bw + x / factor;

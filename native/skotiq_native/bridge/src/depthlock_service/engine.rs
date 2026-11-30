@@ -762,7 +762,7 @@ fn read_master(
         )
     })?;
     input::validate_master(kind, &header, &image, acquisition, reference)?;
-    let digest = fnv1a64(image.data.iter().copied());
+    let digest = fnv1a64(image.bytes().iter().copied());
     Ok((image, digest))
 }
 

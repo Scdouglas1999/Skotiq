@@ -36,7 +36,7 @@ pub struct ImageStats {
 /// zero.
 pub fn calculate_stats(image: &ImageData) -> ImageStats {
     if image.pixel_type == crate::PixelType::U16 {
-        return stats_from_levels(&LevelCounts::of_le_bytes(&image.data));
+        return stats_from_levels(&LevelCounts::of_le_bytes(image.bytes()));
     }
     let mut samples = image.samples_f64();
     samples.retain(|v| v.is_finite());
@@ -443,7 +443,7 @@ pub fn calculate_histogram(image: &ImageData, bins: usize) -> Vec<u32> {
         let pixel_type = image.pixel_type;
         let (low, gain) = image.adu_mapping().unwrap_or((0.0, 1.0));
         return image
-            .data
+            .bytes()
             .par_chunks_exact(size)
             .fold(
                 || vec![0u32; bins],
@@ -470,7 +470,7 @@ pub fn calculate_histogram(image: &ImageData, bins: usize) -> Vec<u32> {
     // Parallel histogram calculation
     // Each thread calculates a local histogram, then they are reduced
     image
-        .data
+        .bytes()
         .par_chunks_exact(2)
         .fold(
             || vec![0u32; bins],
@@ -751,16 +751,16 @@ fn extract_star_crop(image: &ImageData, star: &DetectedStar, crop_size: u32) -> 
     let crop_width = (x_end - x_start) as u32;
     let crop_height = (y_end - y_start) as u32;
 
-    // Extract pixels from the raw byte array (2 bytes per pixel, little-endian u16)
-    let mut crop_pixels: Vec<u16> = Vec::with_capacity((crop_width * crop_height) as usize);
-    let mut min_val = u16::MAX;
-    let mut max_val = u16::MIN;
+    let samples = image.sample_reader();
+    let mut crop_pixels: Vec<f64> = Vec::with_capacity((crop_width * crop_height) as usize);
+    let mut min_val = f64::INFINITY;
+    let mut max_val = f64::NEG_INFINITY;
 
     for y in y_start..y_end {
         for x in x_start..x_end {
-            let idx = ((y * width + x) * 2) as usize; // 2 bytes per pixel
-            if idx + 1 < image.data.len() {
-                let val = u16::from_le_bytes([image.data[idx], image.data[idx + 1]]);
+            let idx = (y * width + x) as usize;
+            if idx < samples.len() {
+                let val = samples.get(idx);
                 crop_pixels.push(val);
                 min_val = min_val.min(val);
                 max_val = max_val.max(val);
@@ -769,10 +769,10 @@ fn extract_star_crop(image: &ImageData, star: &DetectedStar, crop_size: u32) -> 
     }
 
     // Normalize to 0-255 with auto-stretch
-    let range = (max_val - min_val).max(1) as f64;
+    let range = (max_val - min_val).max(1.0);
     let normalized: Vec<u8> = crop_pixels
         .iter()
-        .map(|&val| ((val - min_val) as f64 / range * 255.0) as u8)
+        .map(|&val| ((val - min_val) / range * 255.0) as u8)
         .collect();
 
     StarCropData {
@@ -853,16 +853,43 @@ mod tests {
         assert_eq!(stats.mad, 2.0);
     }
 
+    /// A float frame's star crop is the one its 16-bit twin gives.
+    #[test]
+    fn a_float_frames_star_crop_matches_its_sixteen_bit_twin() {
+        let levels: Vec<u16> = (0..32 * 32)
+            .map(|i| {
+                let (x, y) = ((i % 32) as f64 - 15.0, (i / 32) as f64 - 16.0);
+                (500.0 + 9000.0 * (-(x * x + y * y) / 8.0).exp()).round() as u16
+            })
+            .collect();
+        let frame = ImageData::from_u16(32, 32, 1, &levels);
+        let adu: Vec<f32> = levels.iter().map(|&v| f32::from(v)).collect();
+        let float = ImageData::from_f32(32, 32, 1, &adu);
+        let star = DetectedStar {
+            x: 15.0,
+            y: 16.0,
+            flux: 1.0,
+            hfr: 2.0,
+            fwhm: 4.0,
+            peak: 9000.0,
+            background: 500.0,
+            snr: 30.0,
+            eccentricity: 0.0,
+            sharpness: 0.1,
+            elongation_angle_deg: 0.0,
+        };
+        let twin = extract_top_star_crops(&frame, std::slice::from_ref(&star), 1, 20);
+        let crop = extract_top_star_crops(&float, std::slice::from_ref(&star), 1, 20);
+        assert_eq!(crop[0].pixels, twin[0].pixels);
+        assert_eq!(
+            (crop[0].width, crop[0].height),
+            (twin[0].width, twin[0].height)
+        );
+    }
+
     #[test]
     fn calculate_stats_ignores_trailing_odd_byte() {
-        let image = ImageData {
-            width: 1,
-            height: 1,
-            channels: 1,
-            pixel_type: crate::PixelType::U16,
-            data: vec![0x34, 0x12, 0xFF],
-            range: crate::SampleRange::of(crate::PixelType::U16),
-        };
+        let image = ImageData::from_bytes(1, 1, 1, crate::PixelType::U16, vec![0x34, 0x12, 0xFF]);
         let stats = calculate_stats(&image);
         assert_eq!(stats.min, 0x1234 as f64);
         assert_eq!(stats.max, 0x1234 as f64);

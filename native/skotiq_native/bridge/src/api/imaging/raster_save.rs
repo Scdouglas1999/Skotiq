@@ -88,21 +88,20 @@ pub async fn api_save_rgba_jpeg_file(
 }
 
 /// An 8-bit RGBA buffer written as `format`.
-fn write_rgba(
+pub(crate) fn write_rgba(
     file_path: &str,
     width: u32,
     height: u32,
     rgba: Vec<u8>,
     format: skotiq_imaging::RasterFormat,
 ) -> Result<(), SkotiqError> {
-    let image = skotiq_imaging::ImageData {
+    let image = skotiq_imaging::ImageData::from_bytes(
         width,
         height,
-        channels: 4,
-        pixel_type: skotiq_imaging::PixelType::U8,
-        data: rgba,
-        range: skotiq_imaging::SampleRange::of(skotiq_imaging::PixelType::U8),
-    };
+        4,
+        skotiq_imaging::PixelType::U8,
+        rgba,
+    );
     skotiq_imaging::write_raster(std::path::Path::new(file_path), &image, format)
         .map_err(|e| SkotiqError::image_error(format!("Failed to write {file_path}: {e}")))
 }

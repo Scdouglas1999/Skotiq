@@ -33,5 +33,4 @@ export 'src/backend/roles/host_data/photometric_transforms.dart';
 export 'src/backend/phd2_probe.dart'
     show Phd2ProbeOutcome, Phd2ProbeResult, normalizePhd2ProbeHost, probePhd2;
 export 'src/backend/phd2_status_poll.dart';
-export 'src/backend/stretch_pipeline_service.dart';
 export 'src/backend/thumbnail_sidecar_service.dart';

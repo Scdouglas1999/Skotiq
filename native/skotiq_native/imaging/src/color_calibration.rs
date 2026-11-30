@@ -451,37 +451,43 @@ pub fn apply_color_calibration(image: &mut ImageData, cal: &ColorCalibration) {
             let stride = channels * bytes_per_pixel;
             // Each chunk is one interleaved pixel (all channels). Scale channel
             // by channel, round, and clamp into the u16 range.
-            image.data.par_chunks_exact_mut(stride).for_each(|pixel| {
-                for (c, scale) in cal.channel_scale.iter().enumerate() {
-                    let off = c * bytes_per_pixel;
-                    let v = u16::from_le_bytes([pixel[off], pixel[off + 1]]) as f64;
-                    let scaled = (v * scale).round().clamp(0.0, 65535.0) as u16;
-                    let b = scaled.to_le_bytes();
-                    pixel[off] = b[0];
-                    pixel[off + 1] = b[1];
-                }
-            });
+            image
+                .bytes_mut()
+                .par_chunks_exact_mut(stride)
+                .for_each(|pixel| {
+                    for (c, scale) in cal.channel_scale.iter().enumerate() {
+                        let off = c * bytes_per_pixel;
+                        let v = u16::from_le_bytes([pixel[off], pixel[off + 1]]) as f64;
+                        let scaled = (v * scale).round().clamp(0.0, 65535.0) as u16;
+                        let b = scaled.to_le_bytes();
+                        pixel[off] = b[0];
+                        pixel[off + 1] = b[1];
+                    }
+                });
         }
         PixelType::F32 => {
             let bytes_per_pixel = 4;
             let stride = channels * bytes_per_pixel;
-            image.data.par_chunks_exact_mut(stride).for_each(|pixel| {
-                for (c, scale) in cal.channel_scale.iter().enumerate() {
-                    let off = c * bytes_per_pixel;
-                    let v = f32::from_le_bytes([
-                        pixel[off],
-                        pixel[off + 1],
-                        pixel[off + 2],
-                        pixel[off + 3],
-                    ]) as f64;
-                    let scaled = (v * scale) as f32;
-                    let b = scaled.to_le_bytes();
-                    pixel[off] = b[0];
-                    pixel[off + 1] = b[1];
-                    pixel[off + 2] = b[2];
-                    pixel[off + 3] = b[3];
-                }
-            });
+            image
+                .bytes_mut()
+                .par_chunks_exact_mut(stride)
+                .for_each(|pixel| {
+                    for (c, scale) in cal.channel_scale.iter().enumerate() {
+                        let off = c * bytes_per_pixel;
+                        let v = f32::from_le_bytes([
+                            pixel[off],
+                            pixel[off + 1],
+                            pixel[off + 2],
+                            pixel[off + 3],
+                        ]) as f64;
+                        let scaled = (v * scale) as f32;
+                        let b = scaled.to_le_bytes();
+                        pixel[off] = b[0];
+                        pixel[off + 1] = b[1];
+                        pixel[off + 2] = b[2];
+                        pixel[off + 3] = b[3];
+                    }
+                });
         }
         // Other pixel types are not part of the colour-calibration path; leave
         // the image untouched rather than guessing a conversion.
@@ -819,7 +825,7 @@ mod tests {
         // the apply must leave the buffer untouched, not corrupt it.
         let data: Vec<u16> = vec![100, 200, 300, 400];
         let mut image = ImageData::from_u16(2, 2, 1, &data);
-        let before = image.data.clone();
+        let before = image.bytes().to_vec();
 
         let cal = ColorCalibration {
             channel_scale: vec![2.0, 1.0, 0.5],
@@ -828,7 +834,7 @@ mod tests {
             residual: 0.0,
         };
         apply_color_calibration(&mut image, &cal);
-        assert_eq!(image.data, before, "mismatched apply must be a no-op");
+        assert_eq!(image.bytes(), before, "mismatched apply must be a no-op");
     }
 
     #[test]

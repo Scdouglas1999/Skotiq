@@ -354,14 +354,7 @@ fn overflowing_score_is_unreliable_not_achieved() {
 #[test]
 fn malformed_calibration_dimensions_do_not_panic() {
     use skotiq_imaging::{depthlock::input::calibrate_signed, ImageData, PixelType};
-    let image = ImageData {
-        width: u32::MAX,
-        height: u32::MAX,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data: Vec::new(),
-        range: skotiq_imaging::SampleRange::of(PixelType::U16),
-    };
+    let image = ImageData::from_bytes(u32::MAX, u32::MAX, 1, PixelType::U16, Vec::new());
     assert!(calibrate_signed(&image, &image, &image).is_err());
 }
 
@@ -488,19 +481,20 @@ fn signed_calibration_preserves_negative_samples() {
     use skotiq_imaging::{depthlock::input::calibrate_signed, ImageData, PixelType};
     // 16x16 is the smallest frame the input layer accepts; the first four
     // pixels carry the values under test and the rest are flat sky.
-    let image = |values: &[u16], fill: u16| ImageData {
-        width: 16,
-        height: 16,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data: values
-            .iter()
-            .copied()
-            .chain(std::iter::repeat(fill))
-            .take(256)
-            .flat_map(|v| v.to_le_bytes())
-            .collect(),
-        range: skotiq_imaging::SampleRange::of(PixelType::U16),
+    let image = |values: &[u16], fill: u16| {
+        ImageData::from_bytes(
+            16,
+            16,
+            1,
+            PixelType::U16,
+            values
+                .iter()
+                .copied()
+                .chain(std::iter::repeat(fill))
+                .take(256)
+                .flat_map(|v| v.to_le_bytes())
+                .collect(),
+        )
     };
     let light = image(&[10, 30, 40, 50], 25);
     let dark = image(&[], 20);

@@ -70,9 +70,9 @@ pub fn write_raster(
         return Err(RasterError::Channels(channels));
     }
     let needed = image.pixel_count() * image.bytes_per_pixel();
-    if image.data.len() != needed {
+    if image.bytes().len() != needed {
         return Err(RasterError::Size {
-            held: image.data.len(),
+            held: image.bytes().len(),
             needed,
         });
     }
@@ -82,12 +82,12 @@ pub fn write_raster(
         RasterFormat::Tiff | RasterFormat::Png => {
             let (bytes, color) = if image.pixel_type == PixelType::U8 {
                 let color = [ColorType::L8, ColorType::Rgb8, ColorType::Rgba8];
-                (std::borrow::Cow::Borrowed(&image.data), color)
+                (std::borrow::Cow::Borrowed(image.bytes()), color)
             } else {
                 // The image crate takes 16-bit samples in native order.
                 let levels: Vec<u8> = image
                     .converted_to(PixelType::U16, SampleRange::ADU)
-                    .data
+                    .bytes()
                     .as_chunks::<2>()
                     .0
                     .iter()
@@ -109,7 +109,7 @@ pub fn write_raster(
         }
         RasterFormat::Jpeg { quality } => {
             let display = if image.pixel_type == PixelType::U8 {
-                std::borrow::Cow::Borrowed(&image.data)
+                std::borrow::Cow::Borrowed(image.bytes())
             } else {
                 std::borrow::Cow::Owned(image.to_display_u8())
             };
@@ -177,8 +177,7 @@ mod tests {
 
     #[test]
     fn rgba_keeps_its_alpha_and_a_jpeg_composites_it_over_black() {
-        let mut rgba = ImageData::new(1, 1, 4, PixelType::U8);
-        rgba.data = vec![255, 255, 255, 128];
+        let rgba = ImageData::from_bytes(1, 1, 4, PixelType::U8, vec![255, 255, 255, 128]);
         let png = written(&rgba, RasterFormat::Png, "c.png");
         assert_eq!(png.to_rgba8().as_raw(), &[255, 255, 255, 128]);
         let jpeg = written(&rgba, RasterFormat::Jpeg { quality: 95 }, "c.jpg");
@@ -189,8 +188,7 @@ mod tests {
 
     #[test]
     fn a_buffer_that_does_not_fit_its_size_is_refused() {
-        let mut short = ImageData::new(2, 2, 4, PixelType::U8);
-        short.data.truncate(12);
+        let short = ImageData::from_bytes(2, 2, 4, PixelType::U8, vec![0; 12]);
         let path = std::env::temp_dir().join(format!("raster-short-{}.png", std::process::id()));
         assert!(matches!(
             write_raster(&path, &short, RasterFormat::Png),

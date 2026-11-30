@@ -79,14 +79,15 @@ impl FrameTrail {
 /// rig measured above 4.
 pub const TRAIL_MIN_AXIS_RATIO: f64 = 3.0;
 
-/// Measure trailing on a mono 16-bit frame. `None` when the frame is not mono
-/// 16-bit or has too few bright pixels to measure.
+/// Measure trailing on a mono frame, in 16-bit ADU. `None` when the frame is
+/// not mono or has too few bright pixels to measure.
 pub fn measure_frame_trail(image: &ImageData) -> Option<FrameTrail> {
     let width = image.width as usize;
     let height = image.height as usize;
-    if image.channels != 1 || width == 0 || height == 0 || image.data.len() < width * height * 2 {
+    if image.channels != 1 || width == 0 || height == 0 || !image.holds_all_samples() {
         return None;
     }
+    let samples = image.sample_reader();
     let cw = width.min(CROP);
     let ch = height.min(CROP);
     let x0 = (width - cw) / 2;
@@ -95,8 +96,7 @@ pub fn measure_frame_trail(image: &ImageData) -> Option<FrameTrail> {
     for y in 0..ch {
         let row = (y0 + y) * width + x0;
         for x in 0..cw {
-            let i = (row + x) * 2;
-            crop[y * cw + x] = f64::from(u16::from_le_bytes([image.data[i], image.data[i + 1]]));
+            crop[y * cw + x] = samples.get(row + x);
         }
     }
     let signal = thresholded_signal(&crop, cw, ch)?;
@@ -319,6 +319,31 @@ mod tests {
         }
         let data: Vec<u16> = px.iter().map(|v| v.clamp(0.0, 65535.0) as u16).collect();
         ImageData::from_u16(w as u32, h as u32, 1, &data)
+    }
+
+    /// A float frame is measured as the 16-bit frame it holds, whether its
+    /// samples are ADU or PixInsight's `[0, 1]`.
+    #[test]
+    fn a_float_frame_is_measured_like_its_sixteen_bit_twin() {
+        let frame = field(20.0, 30.0);
+        let twin = measure_frame_trail(&frame).unwrap();
+        let adu = frame.samples_f32();
+        let unit: Vec<f32> = adu.iter().map(|v| v / 65535.0).collect();
+        for float in [
+            ImageData::from_f32(frame.width, frame.height, 1, &adu),
+            ImageData::from_f32(frame.width, frame.height, 1, &unit)
+                .with_range(crate::SampleRange::UNIT),
+        ] {
+            let trail = measure_frame_trail(&float).expect("a float frame is measured");
+            assert!(
+                (trail.axis_ratio() - twin.axis_ratio()).abs() < 1e-3,
+                "{trail:?} vs {twin:?}"
+            );
+            assert!(
+                (trail.angle_deg - twin.angle_deg).abs() < 0.1,
+                "{trail:?} vs {twin:?}"
+            );
+        }
     }
 
     #[test]

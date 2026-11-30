@@ -248,7 +248,7 @@ fn geometry_ok(image: &ImageData, bytes_per_pixel: usize) -> bool {
         && (image.width as usize)
             .checked_mul(image.height as usize)
             .and_then(|n| n.checked_mul(bytes_per_pixel))
-            == Some(image.data.len())
+            == Some(image.bytes().len())
 }
 
 /// A camera-native monochrome light as f64 ADU.
@@ -256,13 +256,7 @@ pub fn light_pixels(image: &ImageData) -> Result<Vec<f64>, String> {
     if image.pixel_type != PixelType::U16 || !geometry_ok(image, 2) {
         return Err("DepthLock lights must be unprocessed monochrome 16-bit frames".into());
     }
-    Ok(image
-        .data
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|v| f64::from(u16::from_le_bytes(*v)))
-        .collect())
+    Ok(image.stored_f64())
 }
 
 /// A master frame as f64 ADU, in whichever of Skotiq's two master encodings
@@ -438,7 +432,7 @@ pub fn light_identity(header: &FitsHeader, light: &ImageData) -> Result<LightIde
             format!("sk:{}:{}", session.trim(), index)
         }
         _ => {
-            let digest = fnv1a64(light.data.iter().copied().chain(date_obs.bytes()));
+            let digest = fnv1a64(light.bytes().iter().copied().chain(date_obs.bytes()));
             format!("px:{digest:016x}")
         }
     };

@@ -31,14 +31,7 @@ fn mono_ramp(width: u32, height: u32) -> ImageData {
             data.extend_from_slice(&value.to_le_bytes());
         }
     }
-    ImageData {
-        width,
-        height,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data,
-        range: skotiq_imaging::SampleRange::of(PixelType::U16),
-    }
+    ImageData::from_bytes(width, height, 1, PixelType::U16, data)
 }
 
 fn decode_jpeg(bytes: &[u8]) -> (u32, u32) {
@@ -109,18 +102,13 @@ fn every_pixel_type_produces_the_same_thumbnail_for_the_same_physical_values() {
 
     let mut thumbnails = Vec::new();
     for (name, pixel_type, data) in frames {
-        let image = ImageData {
-            width,
-            height,
-            channels: 1,
-            pixel_type,
-            data,
-            range: if pixel_type == PixelType::F32 {
+        let image = ImageData::from_bytes(width, height, 1, pixel_type, data).with_range(
+            if pixel_type == PixelType::F32 {
                 skotiq_imaging::SampleRange::UNIT
             } else {
                 skotiq_imaging::SampleRange::of(pixel_type)
             },
-        };
+        );
         let path = write_frame(&dir, name, &image);
         thumbnails.push((
             name,
@@ -151,14 +139,7 @@ fn a_three_channel_frame_is_reduced_by_luminance_not_by_its_first_channel() {
             data.extend_from_slice(&value.to_le_bytes());
         }
     }
-    let image = ImageData {
-        width,
-        height,
-        channels: 3,
-        pixel_type: PixelType::U16,
-        data,
-        range: skotiq_imaging::SampleRange::of(PixelType::U16),
-    };
+    let image = ImageData::from_bytes(width, height, 3, PixelType::U16, data);
     let path = write_frame(&dir, "rgb.fits", &image);
 
     let jpeg = generate_fits_thumbnail_jpeg(&path, 16).expect("thumbnail");
@@ -229,7 +210,7 @@ async fn concurrent_requests_are_all_served() {
         .map(|i| {
             let mut image = mono_ramp(96, 96);
             // Make each frame distinct so a crossed answer is detectable.
-            image.data[0] = i as u8;
+            image.bytes_mut()[0] = i as u8;
             write_frame(&dir, &format!("frame_{i}.fits"), &image)
         })
         .collect();

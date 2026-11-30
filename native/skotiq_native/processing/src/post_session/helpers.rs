@@ -113,7 +113,7 @@ pub(crate) fn choose_reference(
             // An explicitly chosen reference is honoured, but not silently: if
             // it cannot be registered against, say so instead of failing every
             // other sub one by one with a confusing per-frame reason.
-            let stars = registrable_star_count(&loaded[idx].image, reg_cfg);
+            let stars = registrable_star_count(&loaded[idx].detection(), reg_cfg);
             if stars < min_stars {
                 return Err(format!(
                     "reference '{r}' has only {stars} detectable stars (need >= {min_stars}); \
@@ -129,7 +129,7 @@ pub(crate) fn choose_reference(
         .iter()
         .enumerate()
         .map(|(i, l)| {
-            let score = match aligned_quality(&l.image, q_cfg) {
+            let score = match aligned_quality(&l.detection(), q_cfg) {
                 Some(q) => {
                     let round = q.eccentricity.map(|e| (1.0 - e).max(0.0)).unwrap_or(1.0);
                     let sharp = if q.fwhm > 0.0 { 1.0 / q.fwhm } else { 0.0 };
@@ -153,7 +153,7 @@ pub(crate) fn choose_reference(
 
     let mut best_star_count = 0usize;
     for (i, _) in &candidates {
-        let stars = registrable_star_count(&loaded[*i].image, reg_cfg);
+        let stars = registrable_star_count(&loaded[*i].detection(), reg_cfg);
         if stars >= min_stars {
             return Ok(*i);
         }
@@ -214,23 +214,6 @@ pub(crate) fn image_to_f64(image: &ImageData) -> Vec<f64> {
         PixelType::U16 | PixelType::F32 => image.samples_f64(),
         _ => Vec::new(),
     }
-}
-
-/// Derive a per-location luminance buffer (mean of channels) from a
-/// channel-interleaved f64 buffer — used to build the zero-fill coverage mask.
-pub(crate) fn derive_luma_f64(pixels: &[f64], locations: usize, channels: usize) -> Vec<f64> {
-    if channels == 1 {
-        return pixels.to_vec();
-    }
-    let mut luma = vec![0.0f64; locations];
-    for (loc, out) in luma.iter_mut().enumerate() {
-        let mut sum = 0.0;
-        for ch in 0..channels {
-            sum += pixels[loc * channels + ch];
-        }
-        *out = sum / channels as f64;
-    }
-    luma
 }
 
 /// Extract one channel plane from a channel-interleaved f64 buffer.

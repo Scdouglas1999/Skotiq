@@ -259,11 +259,11 @@ fn combine_master_frames_banded(
     let pixel_count = row_samples * (height as usize);
     let sample_bytes = pixel_type.byte_size();
     for (i, frame) in frames.iter().enumerate() {
-        if frame.data.len() < pixel_count * sample_bytes {
+        if frame.bytes().len() < pixel_count * sample_bytes {
             return Err(format!(
                 "combine_master_frames: frame {} holds {} bytes but {}x{}x{} {:?} needs {}",
                 i,
-                frame.data.len(),
+                frame.bytes().len(),
                 width,
                 height,
                 channels,
@@ -697,7 +697,7 @@ pub fn build_defect_map_from_master_dark(
     if pixels.len() != expected {
         return Err(MasterCalibrationError::BufferLengthMismatch {
             expected: expected * 2,
-            actual: master_dark.data.len(),
+            actual: master_dark.bytes().len(),
         });
     }
     if pixels.is_empty() {
@@ -835,7 +835,7 @@ pub fn cosmetic_correct_transient(
     if values.len() != expected {
         return Err(MasterCalibrationError::BufferLengthMismatch {
             expected: expected * frame.pixel_type.byte_size(),
-            actual: frame.data.len(),
+            actual: frame.bytes().len(),
         });
     }
     let classification = classify_transients(&values, width, height, channels, &config);
@@ -1455,11 +1455,11 @@ mod master_parity_tests {
                     .iter()
                     .map(|&v| v.round().clamp(0.0, 65535.0) as u16)
                     .collect();
-                ImageData::from_u16(width, height, channels, &u16_data).data
+                ImageData::from_u16(width, height, channels, &u16_data).into_bytes()
             }
             MasterOutputType::F32 => {
                 let f32_data: Vec<f32> = final_pixels.iter().map(|&v| v as f32).collect();
-                ImageData::from_f32(width, height, channels, &f32_data).data
+                ImageData::from_f32(width, height, channels, &f32_data).into_bytes()
             }
         };
         (data, input_mean, output_mean)
@@ -1534,7 +1534,8 @@ mod master_parity_tests {
         let got = combine_master_frames(frames, kind, method, output_type).expect(label);
 
         assert_eq!(
-            got.image.data, expected_data,
+            got.image.bytes(),
+            expected_data,
             "{label}: pixel data diverged"
         );
         assert_eq!(
@@ -1632,7 +1633,7 @@ mod master_parity_tests {
                 band,
             )
             .expect("banded combine");
-            assert_eq!(got.image.data, expected, "band height {band} diverged");
+            assert_eq!(got.image.bytes(), expected, "band height {band} diverged");
         }
     }
 
@@ -1693,7 +1694,7 @@ mod master_parity_tests {
         )
         .expect("combine");
         assert_eq!(
-            f32::from_le_bytes(got.image.data[..4].try_into().unwrap()),
+            f32::from_le_bytes(got.image.bytes()[..4].try_into().unwrap()),
             2.0
         );
 

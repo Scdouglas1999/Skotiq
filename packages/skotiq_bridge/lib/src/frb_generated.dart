@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 482843204;
+  int get rustContentHash => -1205467440;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -146,11 +146,6 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 abstract class RustLibApi extends BaseApi {
   Future<String> crateApiFinishingAnalyzeApiAnalyzeNight({
     required String argsJson,
-  });
-
-  Future<Uint8List> crateApiImagingStretchApiApplyStretch({
-    required String filePath,
-    required StretchParamsApi params,
   });
 
   Uint8List crateApiImagingStretchApiAutoStretchColorImage({
@@ -205,10 +200,6 @@ abstract class RustLibApi extends BaseApi {
     required double latitude,
     required double longitude,
     required PlatformInt64 timeUnixMillis,
-  });
-
-  Future<StretchParamsApi> crateApiImagingStretchApiCalculateAutoStretch({
-    required String filePath,
   });
 
   Future<void> crateApiImagingCalibrationApiCalibrateImageFile({
@@ -1267,6 +1258,11 @@ abstract class RustLibApi extends BaseApi {
     required List<FrameCardUpdate> cards,
   });
 
+  Future<void> crateApiFrameFileApiWriteFramePreviewPng({
+    required String framePath,
+    required String pngPath,
+  });
+
   Future<void> crateApiFrameFileApiWriteFrameWcs({
     required String filePath,
     required FrameWcs wcs,
@@ -1386,39 +1382,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_analyze_night",
         argNames: ["argsJson"],
-      );
-
-  @override
-  Future<Uint8List> crateApiImagingStretchApiApplyStretch({
-    required String filePath,
-    required StretchParamsApi params,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filePath);
-          var arg1 = cst_encode_box_autoadd_stretch_params_api(params);
-          return wire.wire__crate__api__imaging__stretch__api_apply_stretch(
-            port_,
-            arg0,
-            arg1,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_list_prim_u_8_strict,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiImagingStretchApiApplyStretchConstMeta,
-        argValues: [filePath, params],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiImagingStretchApiApplyStretchConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_apply_stretch",
-        argNames: ["filePath", "params"],
       );
 
   @override
@@ -1790,37 +1753,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "longitude",
           "timeUnixMillis",
         ],
-      );
-
-  @override
-  Future<StretchParamsApi> crateApiImagingStretchApiCalculateAutoStretch({
-    required String filePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filePath);
-          return wire
-              .wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_stretch_params_api,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiImagingStretchApiCalculateAutoStretchConstMeta,
-        argValues: [filePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiImagingStretchApiCalculateAutoStretchConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_calculate_auto_stretch",
-        argNames: ["filePath"],
       );
 
   @override
@@ -9882,6 +9814,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiFrameFileApiWriteFramePreviewPng({
+    required String framePath,
+    required String pngPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(framePath);
+          var arg1 = cst_encode_String(pngPath);
+          return wire.wire__crate__api__frame_file__api_write_frame_preview_png(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiFrameFileApiWriteFramePreviewPngConstMeta,
+        argValues: [framePath, pngPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFrameFileApiWriteFramePreviewPngConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_write_frame_preview_png",
+        argNames: ["framePath", "pngPath"],
+      );
+
+  @override
   Future<void> crateApiFrameFileApiWriteFrameWcs({
     required String filePath,
     required FrameWcs wcs,
@@ -11535,12 +11500,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_star_detection_config_api(raw);
-  }
-
-  @protected
-  StretchParamsApi dco_decode_box_autoadd_stretch_params_api(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_stretch_params_api(raw);
   }
 
   @protected
@@ -14549,19 +14508,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  StretchParamsApi dco_decode_stretch_params_api(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return StretchParamsApi(
-      shadows: dco_decode_f_64(arr[0]),
-      highlights: dco_decode_f_64(arr[1]),
-      midtones: dco_decode_f_64(arr[2]),
-    );
-  }
-
-  @protected
   SwitchCapabilities dco_decode_switch_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -16110,14 +16056,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_star_detection_config_api(deserializer));
-  }
-
-  @protected
-  StretchParamsApi sse_decode_box_autoadd_stretch_params_api(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_stretch_params_api(deserializer));
   }
 
   @protected
@@ -20358,19 +20296,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  StretchParamsApi sse_decode_stretch_params_api(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_shadows = sse_decode_f_64(deserializer);
-    var var_highlights = sse_decode_f_64(deserializer);
-    var var_midtones = sse_decode_f_64(deserializer);
-    return StretchParamsApi(
-      shadows: var_shadows,
-      highlights: var_highlights,
-      midtones: var_midtones,
-    );
-  }
-
-  @protected
   SwitchCapabilities sse_decode_switch_capabilities(
     SseDeserializer deserializer,
   ) {
@@ -21933,15 +21858,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_star_detection_config_api(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_stretch_params_api(
-    StretchParamsApi self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_stretch_params_api(self, serializer);
   }
 
   @protected
@@ -25439,17 +25355,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.medianEccentricity, serializer);
     sse_encode_f_64(self.background, serializer);
     sse_encode_f_64(self.noise, serializer);
-  }
-
-  @protected
-  void sse_encode_stretch_params_api(
-    StretchParamsApi self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_64(self.shadows, serializer);
-    sse_encode_f_64(self.highlights, serializer);
-    sse_encode_f_64(self.midtones, serializer);
   }
 
   @protected

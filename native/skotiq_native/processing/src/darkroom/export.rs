@@ -452,14 +452,13 @@ fn write_raster(
                 .iter()
                 .map(|value| quantise_unit(*value, 255.0, &mut clamped) as u8)
                 .collect();
-            let data = ImageData {
-                width: image.width(),
-                height: image.height(),
+            let data = ImageData::from_bytes(
+                image.width(),
+                image.height(),
                 channels,
-                pixel_type: PixelType::U8,
-                data: samples,
-                range: skotiq_imaging::SampleRange::of(PixelType::U8),
-            };
+                PixelType::U8,
+                samples,
+            );
             skotiq_imaging::write_raster(temp, &data, RasterFormat::Jpeg { quality })
                 .map_err(|e| e.to_string())
         }

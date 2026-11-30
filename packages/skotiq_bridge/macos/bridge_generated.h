@@ -93,12 +93,6 @@ typedef struct wire_cst_list_prim_u_8_strict {
   int32_t len;
 } wire_cst_list_prim_u_8_strict;
 
-typedef struct wire_cst_stretch_params_api {
-  double shadows;
-  double highlights;
-  double midtones;
-} wire_cst_stretch_params_api;
-
 typedef struct wire_cst_list_prim_u_16_loose {
   uint16_t *ptr;
   int32_t len;
@@ -2650,10 +2644,6 @@ typedef struct wire_cst_weather_conditions {
 void frbgen_skotiq_bridge_wire__crate__api__finishing_analyze__api_analyze_night(int64_t port_,
                                                                                  struct wire_cst_list_prim_u_8_strict *args_json);
 
-void frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch(int64_t port_,
-                                                                                struct wire_cst_list_prim_u_8_strict *file_path,
-                                                                                struct wire_cst_stretch_params_api *params);
-
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image(uint32_t width,
                                                                                                            uint32_t height,
                                                                                                            struct wire_cst_list_prim_u_16_loose *data);
@@ -2696,9 +2686,6 @@ WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__astronomy__api_calcu
                                                                                               double latitude,
                                                                                               double longitude,
                                                                                               int64_t time_unix_millis);
-
-void frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch(int64_t port_,
-                                                                                         struct wire_cst_list_prim_u_8_strict *file_path);
 
 void frbgen_skotiq_bridge_wire__crate__api__imaging__calibration__api_calibrate_image_file(int64_t port_,
                                                                                            struct wire_cst_list_prim_u_8_strict *light_path,
@@ -3583,6 +3570,10 @@ void frbgen_skotiq_bridge_wire__crate__api__frame_file__api_update_frame_cards(i
                                                                                struct wire_cst_list_prim_u_8_strict *file_path,
                                                                                struct wire_cst_list_frame_card_update *cards);
 
+void frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_preview_png(int64_t port_,
+                                                                                    struct wire_cst_list_prim_u_8_strict *frame_path,
+                                                                                    struct wire_cst_list_prim_u_8_strict *png_path);
+
 void frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_wcs(int64_t port_,
                                                                             struct wire_cst_list_prim_u_8_strict *file_path,
                                                                             struct wire_cst_frame_wcs *wcs);
@@ -3763,8 +3754,6 @@ struct wire_cst_sequencer_stop *frbgen_skotiq_bridge_cst_new_box_autoadd_sequenc
 
 struct wire_cst_star_detection_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_star_detection_config_api(void);
 
-struct wire_cst_stretch_params_api *frbgen_skotiq_bridge_cst_new_box_autoadd_stretch_params_api(void);
-
 struct wire_cst_switch_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_switch_capabilities(void);
 
 struct wire_cst_system_event *frbgen_skotiq_bridge_cst_new_box_autoadd_system_event(void);
@@ -3910,7 +3899,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_star_detection_config_api);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_stretch_params_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_switch_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_system_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_tracking_rate);
@@ -4078,6 +4066,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__finishing_enhance__api_reduce_stars_preview);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_read_frame_header);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_update_frame_cards);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_preview_png);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_wcs);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__guiding__api_builtin_guider_get_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__guiding__api_builtin_guider_set_config);
@@ -4120,10 +4109,8 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_detect_stars_in_file);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__api_get_star_crops_from_last_image);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stars__star_detection_config_api_default);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_image);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__imaging__thumbnail__api_generate_fits_thumbnail);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_current_log_file);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__init__api_get_version);

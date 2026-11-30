@@ -220,10 +220,23 @@ fn light_exposure(stated: Option<f64>, header: &FitsHeader) -> Option<f64> {
 }
 
 /// The calibrated samples plus `pedestal`, rounded into 16 bits.
-fn sixteen_bit_copy(image: &ImageData, pedestal: f32) -> ImageData {
+pub(crate) fn sixteen_bit_copy(image: &ImageData, pedestal: f32) -> ImageData {
+    sixteen_bit_levels(
+        &image.samples_f64(),
+        (image.width, image.height, image.channels),
+        pedestal,
+    )
+}
+
+/// Channel-interleaved `samples` of a `(width, height, channels)` frame plus
+/// `pedestal`, rounded into 16 bits; a sample that is not finite becomes 0.
+pub(crate) fn sixteen_bit_levels(
+    samples: &[f64],
+    (width, height, channels): (u32, u32, u32),
+    pedestal: f32,
+) -> ImageData {
     let pedestal = f64::from(pedestal);
-    let data: Vec<u16> = image
-        .samples_f64()
+    let data: Vec<u16> = samples
         .iter()
         .map(|v| {
             if v.is_finite() {
@@ -233,7 +246,7 @@ fn sixteen_bit_copy(image: &ImageData, pedestal: f32) -> ImageData {
             }
         })
         .collect();
-    ImageData::from_u16(image.width, image.height, image.channels, &data)
+    ImageData::from_u16(width, height, channels, &data)
 }
 
 /// Calibration masters read once and shared by every group that names them.

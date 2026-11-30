@@ -39,14 +39,7 @@ fn split_header_and_data(bytes: &[u8]) -> (&[u8], &[u8]) {
 }
 
 fn image_of(pixel_type: PixelType, width: u32, height: u32, data: Vec<u8>) -> ImageData {
-    ImageData {
-        width,
-        height,
-        channels: 1,
-        pixel_type,
-        data,
-        range: skotiq_frame_codec::SampleRange::of(pixel_type),
-    }
+    ImageData::from_bytes(width, height, 1, pixel_type, data)
 }
 
 fn assert_data_section_matches(image: &ImageData, expected: &[u8], tag: &str) {

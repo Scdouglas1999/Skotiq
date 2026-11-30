@@ -59,7 +59,7 @@ pub fn read_frame_cutouts(
             for col in x..x + side {
                 let at = (row as usize * image.width as usize + col as usize) * size;
                 out.push(crate::samples::sample_from_le(
-                    &image.data[at..at + size],
+                    &image.bytes()[at..at + size],
                     image.pixel_type,
                 ));
             }
@@ -76,10 +76,15 @@ mod tests {
     #[test]
     fn cutouts_keep_float_precision_and_row_order_in_fits_and_xisf() {
         let dir = tempfile::tempdir().unwrap();
-        let mut image = ImageData::new(9, 7, 1, PixelType::F64);
-        image.data = (0..63)
-            .flat_map(|i| (i as f64 - 10.125).to_le_bytes())
-            .collect();
+        let image = ImageData::from_bytes(
+            9,
+            7,
+            1,
+            PixelType::F64,
+            (0..63)
+                .flat_map(|i| (i as f64 - 10.125).to_le_bytes())
+                .collect(),
+        );
         let expected: Vec<f64> = [
             11, 12, 13, 20, 21, 22, 29, 30, 31, 40, 41, 42, 49, 50, 51, 58, 59, 60,
         ]

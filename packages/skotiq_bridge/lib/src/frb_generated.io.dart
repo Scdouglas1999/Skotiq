@@ -431,9 +431,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  StretchParamsApi dco_decode_box_autoadd_stretch_params_api(dynamic raw);
-
-  @protected
   SwitchCapabilities dco_decode_box_autoadd_switch_capabilities(dynamic raw);
 
   @protected
@@ -1041,9 +1038,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StarDetectionResultApi dco_decode_star_detection_result_api(dynamic raw);
 
   @protected
-  StretchParamsApi dco_decode_stretch_params_api(dynamic raw);
-
-  @protected
   SwitchCapabilities dco_decode_switch_capabilities(dynamic raw);
 
   @protected
@@ -1533,11 +1527,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StarDetectionConfigApi sse_decode_box_autoadd_star_detection_config_api(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  StretchParamsApi sse_decode_box_autoadd_stretch_params_api(
     SseDeserializer deserializer,
   );
 
@@ -2289,9 +2278,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  StretchParamsApi sse_decode_stretch_params_api(SseDeserializer deserializer);
-
-  @protected
   SwitchCapabilities sse_decode_switch_capabilities(
     SseDeserializer deserializer,
   );
@@ -2937,15 +2923,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ptr = wire.cst_new_box_autoadd_star_detection_config_api();
     cst_api_fill_to_wire_star_detection_config_api(raw, ptr.ref);
-    return ptr;
-  }
-
-  @protected
-  ffi.Pointer<wire_cst_stretch_params_api>
-  cst_encode_box_autoadd_stretch_params_api(StretchParamsApi raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ptr = wire.cst_new_box_autoadd_stretch_params_api();
-    cst_api_fill_to_wire_stretch_params_api(raw, ptr.ref);
     return ptr;
   }
 
@@ -4714,14 +4691,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ffi.Pointer<wire_cst_star_detection_config_api> wireObj,
   ) {
     cst_api_fill_to_wire_star_detection_config_api(apiObj, wireObj.ref);
-  }
-
-  @protected
-  void cst_api_fill_to_wire_box_autoadd_stretch_params_api(
-    StretchParamsApi apiObj,
-    ffi.Pointer<wire_cst_stretch_params_api> wireObj,
-  ) {
-    cst_api_fill_to_wire_stretch_params_api(apiObj, wireObj.ref);
   }
 
   @protected
@@ -7728,16 +7697,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_stretch_params_api(
-    StretchParamsApi apiObj,
-    wire_cst_stretch_params_api wireObj,
-  ) {
-    wireObj.shadows = cst_encode_f_64(apiObj.shadows);
-    wireObj.highlights = cst_encode_f_64(apiObj.highlights);
-    wireObj.midtones = cst_encode_f_64(apiObj.midtones);
-  }
-
-  @protected
   void cst_api_fill_to_wire_switch_capabilities(
     SwitchCapabilities apiObj,
     wire_cst_switch_capabilities wireObj,
@@ -8529,12 +8488,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_star_detection_config_api(
     StarDetectionConfigApi self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_stretch_params_api(
-    StretchParamsApi self,
     SseSerializer serializer,
   );
 
@@ -9517,12 +9470,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_stretch_params_api(
-    StretchParamsApi self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_switch_capabilities(
     SwitchCapabilities self,
     SseSerializer serializer,
@@ -9633,40 +9580,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__finishing_analyze__api_analyze_nightPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void wire__crate__api__imaging__stretch__api_apply_stretch(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
-    ffi.Pointer<wire_cst_stretch_params_api> params,
-  ) {
-    return _wire__crate__api__imaging__stretch__api_apply_stretch(
-      port_,
-      file_path,
-      params,
-    );
-  }
-
-  late final _wire__crate__api__imaging__stretch__api_apply_stretchPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_stretch_params_api>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch',
-      );
-  late final _wire__crate__api__imaging__stretch__api_apply_stretch =
-      _wire__crate__api__imaging__stretch__api_apply_stretchPtr
-          .asFunction<
-            void Function(
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_stretch_params_api>,
-            )
           >();
 
   WireSyncRust2DartDco
@@ -9960,33 +9873,6 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__astronomy__api_calculate_altitudePtr
           .asFunction<
             WireSyncRust2DartDco Function(double, double, double, double, int)
-          >();
-
-  void wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
-  ) {
-    return _wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
-      port_,
-      file_path,
-    );
-  }
-
-  late final _wire__crate__api__imaging__stretch__api_calculate_auto_stretchPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch',
-      );
-  late final _wire__crate__api__imaging__stretch__api_calculate_auto_stretch =
-      _wire__crate__api__imaging__stretch__api_calculate_auto_stretchPtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__imaging__calibration__api_calibrate_image_file(
@@ -16710,6 +16596,40 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__frame_file__api_write_frame_preview_png(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> frame_path,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> png_path,
+  ) {
+    return _wire__crate__api__frame_file__api_write_frame_preview_png(
+      port_,
+      frame_path,
+      png_path,
+    );
+  }
+
+  late final _wire__crate__api__frame_file__api_write_frame_preview_pngPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_preview_png',
+      );
+  late final _wire__crate__api__frame_file__api_write_frame_preview_png =
+      _wire__crate__api__frame_file__api_write_frame_preview_pngPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__frame_file__api_write_frame_wcs(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
@@ -18027,19 +17947,6 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_star_detection_config_api> Function()
           >();
 
-  ffi.Pointer<wire_cst_stretch_params_api>
-  cst_new_box_autoadd_stretch_params_api() {
-    return _cst_new_box_autoadd_stretch_params_api();
-  }
-
-  late final _cst_new_box_autoadd_stretch_params_apiPtr =
-      _lookup<
-        ffi.NativeFunction<ffi.Pointer<wire_cst_stretch_params_api> Function()>
-      >('frbgen_skotiq_bridge_cst_new_box_autoadd_stretch_params_api');
-  late final _cst_new_box_autoadd_stretch_params_api =
-      _cst_new_box_autoadd_stretch_params_apiPtr
-          .asFunction<ffi.Pointer<wire_cst_stretch_params_api> Function()>();
-
   ffi.Pointer<wire_cst_switch_capabilities>
   cst_new_box_autoadd_switch_capabilities() {
     return _cst_new_box_autoadd_switch_capabilities();
@@ -18739,17 +18646,6 @@ final class wire_cst_list_prim_u_8_strict extends ffi.Struct {
 
   @ffi.Int32()
   external int len;
-}
-
-final class wire_cst_stretch_params_api extends ffi.Struct {
-  @ffi.Double()
-  external double shadows;
-
-  @ffi.Double()
-  external double highlights;
-
-  @ffi.Double()
-  external double midtones;
 }
 
 final class wire_cst_list_prim_u_16_loose extends ffi.Struct {
