@@ -97,6 +97,23 @@ pub fn interpolate_with(
     frame: &EvaluationFrame,
     value_text: impl Fn(String) -> String,
 ) -> Result<String, InterpolationError> {
+    render(
+        template,
+        |name, offset| resolve_variable(name, offset, ctx, frame),
+        value_text,
+    )
+}
+
+/// The template grammar over any source of values: parse, look each name up
+/// with `value_of`, apply its format spec. The app's Dart renderer
+/// (`interpolation_catalog.dart` `renderInterpolation`) reads the same
+/// grammar; `test_fixtures/interpolation_catalog/render_cases.json` holds both
+/// to it.
+pub(crate) fn render(
+    template: &str,
+    value_of: impl Fn(&str, usize) -> Result<VariableValue, InterpolationError>,
+    value_text: impl Fn(String) -> String,
+) -> Result<String, InterpolationError> {
     let parts = parse_template(template)?;
     let mut out = String::with_capacity(template.len());
     for part in parts {
@@ -107,7 +124,7 @@ pub fn interpolate_with(
                 format_spec,
                 offset,
             } => {
-                let value = resolve_variable(&name, offset, ctx, frame)?;
+                let value = value_of(&name, offset)?;
                 let rendered = apply_format_spec(&name, offset, &value, format_spec.as_deref())?;
                 out.push_str(&value_text(rendered));
             }
@@ -713,4 +730,75 @@ fn target_name_uses_the_real_name_when_set() {
     };
     let rendered = interpolate("${target.name}_${filter}_${frame:04}.fits", &ctx, &frame).unwrap();
     assert_eq!(rendered, "M31_nofilter_0007.fits");
+}
+
+#[cfg(test)]
+mod render_case_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[derive(serde::Deserialize)]
+    struct Cases {
+        values: BTreeMap<String, String>,
+        cases: Vec<Case>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Case {
+        template: String,
+        expected: Option<String>,
+        sequencer: Option<String>,
+    }
+
+    /// A value arrives as text, as the app holds it; it is a number when it
+    /// reads as one.
+    fn typed(text: &str) -> VariableValue {
+        if let Ok(i) = text.parse::<i64>() {
+            VariableValue::Int(i)
+        } else if let Ok(f) = text.parse::<f64>() {
+            VariableValue::Float(f)
+        } else {
+            VariableValue::Str(text.to_string())
+        }
+    }
+
+    #[test]
+    fn the_sequencer_renders_the_shared_template_cases() {
+        let fixture: Cases =
+            skotiq_wire_fixtures::fixture_json("interpolation_catalog/render_cases.json");
+        for case in fixture.cases {
+            let rendered = render(
+                &case.template,
+                |name, offset| {
+                    fixture.values.get(name).map(|v| typed(v)).ok_or_else(|| {
+                        InterpolationError::UnknownVariable {
+                            name: name.to_string(),
+                            offset,
+                        }
+                    })
+                },
+                |text| text,
+            );
+            match (&case.expected, case.sequencer.as_deref()) {
+                (Some(expected), None) => assert_eq!(
+                    rendered.as_ref().ok(),
+                    Some(expected),
+                    "template {:?}",
+                    case.template
+                ),
+                (None, Some("error")) => assert!(
+                    rendered.is_err(),
+                    "template {:?} must be refused, rendered {rendered:?}",
+                    case.template
+                ),
+                (None, Some(expected)) => assert_eq!(
+                    rendered.as_deref().ok(),
+                    Some(expected),
+                    "template {:?}",
+                    case.template
+                ),
+                _ => panic!("case {:?} names no sequencer outcome", case.template),
+            }
+        }
+    }
 }
