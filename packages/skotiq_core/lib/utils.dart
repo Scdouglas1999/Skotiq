@@ -24,6 +24,7 @@ export 'src/utils/device_id.dart'
         kPhd2DisplayName;
 export 'src/utils/coordinate_parser.dart';
 export 'src/utils/sample_stats.dart';
+export 'src/utils/atomic_file.dart';
 export 'src/utils/resilient_poll_stream.dart';
 export 'src/utils/poll_pace.dart';
 export 'src/utils/dither_settle_presets.dart';

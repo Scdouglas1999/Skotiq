@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../../utils/skotiq_data_directory.dart';
 import '../notification/secrets_store.dart' show SecureKeyValueStore;
 import '../../utils/logging_service.dart';
+import '../../utils/atomic_file.dart';
 
 /// The imaging computer this desktop links to, as remembered between launches.
 ///
@@ -258,12 +259,11 @@ class LinkedRigStore {
     await file.parent.create(recursive: true);
     // Changes are serialized within this store; the process id keeps another
     // process on the same data directory off this temporary file.
-    final temp = File('${file.path}.$pid.tmp');
-    await temp.writeAsString(
+    await writeStringAtomically(
+      file,
       const JsonEncoder.withIndent('  ').convert(rig.toJson()),
-      flush: true,
+      temporaryPath: '${file.path}.$pid.tmp',
     );
-    await temp.rename(file.path);
   }
 
   /// Keep the pairing but stop (or start) launching as its client.

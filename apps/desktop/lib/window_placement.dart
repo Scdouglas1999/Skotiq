@@ -8,7 +8,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:screen_retriever/screen_retriever.dart';
-import 'package:skotiq_core/utils.dart' show resolveSkotiqDataDirectory;
+import 'package:skotiq_core/utils.dart'
+    show resolveSkotiqDataDirectory, writeStringAtomically;
 import 'package:window_manager/window_manager.dart';
 
 /// The main window's last normal (not maximized) bounds, in logical pixels
@@ -126,9 +127,7 @@ class WindowPlacementStore {
 
   Future<void> write(WindowPlacement placement) async {
     await file.parent.create(recursive: true);
-    final temp = File('${file.path}.tmp');
-    await temp.writeAsString(jsonEncode(placement.toJson()), flush: true);
-    await temp.rename(file.path);
+    await writeStringAtomically(file, jsonEncode(placement.toJson()));
   }
 }
 
