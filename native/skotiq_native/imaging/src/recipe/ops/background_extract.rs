@@ -60,6 +60,7 @@ use crate::recipe::{
 };
 use crate::robust_stats::{median_and_sigma, median_in_place, percentile_nearest_rank};
 use crate::{detect_stars_in_plane, StarDetectionConfig};
+use crate::{FitsHeader, ImageData};
 
 /// Tightest sample spacing the fit accepts, in pixels.
 const SAMPLE_SPACING_MIN: f64 = 8.0;
@@ -220,63 +221,12 @@ impl DarkroomOp for BackgroundExtractV1 {
         ctx: &OpContext,
     ) -> Result<OpApplied, OpError> {
         let settings = self.read_settings(params)?;
-        ctx.check_cancel()?;
-
-        let width = image.width() as usize;
-        let height = image.height() as usize;
-        let channels = image.channels() as usize;
-
-        let terms = poly_terms(settings.model_order);
-        let stars = star_disks(image, ctx)?;
-
-        let mut coefficients = Vec::with_capacity(channels);
-        let mut pedestals = Vec::with_capacity(channels);
-        let mut residual_sigmas = Vec::with_capacity(channels);
-        let mut sample_counts = Vec::with_capacity(channels);
-        for channel in 0..channels {
-            ctx.check_cancel()?;
-            let plane = channel_plane(image, channel);
-            let fit = fit_plane(
-                &plane,
-                width,
-                height,
-                &settings,
-                &stars,
-                &format!("channel {channel}"),
-                ctx,
-            )?
-            .map_err(|reason| OpError::Failed {
-                op_id: self.id(),
-                op_version: self.version(),
-                reason,
-            })?;
-            pedestals.push(fit.pedestal);
-            residual_sigmas.push(fit.residual_sigma);
-            sample_counts.push(fit.samples_used);
-            coefficients.push(fit.coefficients);
-        }
-
-        let row_len = width * channels;
-        let source = image.data();
-        let mut out = vec![0.0_f32; image.len()];
-        out.par_chunks_exact_mut(row_len)
-            .enumerate()
-            .for_each(|(y, row)| {
-                if ctx.cancel_requested() {
-                    return;
-                }
-                let source_row = &source[y * row_len..y * row_len + row_len];
-                for x in 0..width {
-                    let (nx, ny) = normalise_xy(x as f64, y as f64, width as u32, height as u32);
-                    for channel in 0..channels {
-                        let correction =
-                            eval_poly(&coefficients[channel], &terms, nx, ny) - pedestals[channel];
-                        let index = x * channels + channel;
-                        row[index] = (source_row[index] as f64 - correction) as f32;
-                    }
-                }
-            });
-        ctx.check_cancel()?;
+        let Subtracted {
+            data: out,
+            pedestals: _,
+            residual_sigmas,
+            sample_counts,
+        } = self.subtract(image, &settings, ctx)?;
 
         let measurement = json!({
             "modelOrder": settings.model_order,
@@ -315,7 +265,114 @@ pub fn measured_fewest_samples(measurement: &Value) -> Option<u64> {
         .and_then(|values| values.iter().filter_map(Value::as_u64).min())
 }
 
+/// One channel-interleaved frame with its fitted surfaces subtracted.
+struct Subtracted {
+    data: Vec<f32>,
+    /// Per channel: the surface's median level, which the output keeps.
+    pedestals: Vec<f64>,
+    residual_sigmas: Vec<f64>,
+    sample_counts: Vec<usize>,
+}
+
+/// The step at its default spacing and exclusion with a `model_order`
+/// surface, on a whole frame outside a recipe. With `keep_pedestal` false the
+/// surface's median level is subtracted as well, so the sky sits at zero.
+/// Returns the frame as `F32` and each channel's median surface level.
+pub fn extract_background_in_frame(
+    image: &ImageData,
+    model_order: usize,
+    keep_pedestal: bool,
+) -> Result<(ImageData, Vec<f64>), OpError> {
+    let input = OpImage::from_image_data(image, FitsHeader::new())?;
+    let op = BackgroundExtractV1;
+    let settings = op.read_settings(&json!({ "modelOrder": model_order }))?;
+    let mut subtracted = op.subtract(&input, &settings, &OpContext::new())?;
+    if !keep_pedestal {
+        let channels = subtracted.pedestals.len();
+        for (i, v) in subtracted.data.iter_mut().enumerate() {
+            *v = (f64::from(*v) - subtracted.pedestals[i % channels]) as f32;
+        }
+    }
+    Ok((
+        input.with_data(subtracted.data)?.to_image_data(),
+        subtracted.pedestals,
+    ))
+}
+
 impl BackgroundExtractV1 {
+    /// Fit each channel's sky surface and subtract it, keeping the surface's
+    /// median level.
+    fn subtract(
+        &self,
+        image: &OpImage,
+        settings: &Settings,
+        ctx: &OpContext,
+    ) -> Result<Subtracted, OpError> {
+        ctx.check_cancel()?;
+
+        let width = image.width() as usize;
+        let height = image.height() as usize;
+        let channels = image.channels() as usize;
+
+        let terms = poly_terms(settings.model_order);
+        let stars = star_disks(image, ctx)?;
+
+        let mut coefficients = Vec::with_capacity(channels);
+        let mut pedestals = Vec::with_capacity(channels);
+        let mut residual_sigmas = Vec::with_capacity(channels);
+        let mut sample_counts = Vec::with_capacity(channels);
+        for channel in 0..channels {
+            ctx.check_cancel()?;
+            let plane = channel_plane(image, channel);
+            let fit = fit_plane(
+                &plane,
+                width,
+                height,
+                settings,
+                &stars,
+                &format!("channel {channel}"),
+                ctx,
+            )?
+            .map_err(|reason| OpError::Failed {
+                op_id: self.id(),
+                op_version: self.version(),
+                reason,
+            })?;
+            pedestals.push(fit.pedestal);
+            residual_sigmas.push(fit.residual_sigma);
+            sample_counts.push(fit.samples_used);
+            coefficients.push(fit.coefficients);
+        }
+
+        let row_len = width * channels;
+        let source = image.data();
+        let mut out = vec![0.0_f32; image.len()];
+        out.par_chunks_exact_mut(row_len)
+            .enumerate()
+            .for_each(|(y, row)| {
+                if ctx.cancel_requested() {
+                    return;
+                }
+                let source_row = &source[y * row_len..y * row_len + row_len];
+                for x in 0..width {
+                    let (nx, ny) = normalise_xy(x as f64, y as f64, width as u32, height as u32);
+                    for channel in 0..channels {
+                        let correction =
+                            eval_poly(&coefficients[channel], &terms, nx, ny) - pedestals[channel];
+                        let index = x * channels + channel;
+                        row[index] = (source_row[index] as f64 - correction) as f32;
+                    }
+                }
+            });
+        ctx.check_cancel()?;
+        Ok(Subtracted {
+            data: out,
+            pedestals,
+            residual_sigmas,
+            sample_counts,
+        })
+    }
+
     /// Read and range-check one step's payload. `validate_params` and `apply`
     /// share this, so the two can never disagree about a default.
     fn read_settings(&self, params: &Value) -> Result<Settings, OpError> {

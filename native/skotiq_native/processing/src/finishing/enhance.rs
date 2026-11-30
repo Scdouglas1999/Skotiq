@@ -3,8 +3,9 @@
 //!
 //! This module is the JSON-in / JSON-out bridge for the committed native
 //! "finishing" passes that run *after* a master is integrated:
-//! `skotiq_imaging::{background_extraction, deconvolution}` and the Darkroom
-//! recipe's star reduction (`recipe::ops::star_reduce`).
+//! the Darkroom recipe's background extraction and star reduction
+//! (`recipe::ops::{background_extract, star_reduce}`) and
+//! `skotiq_imaging::deconvolution`.
 //! It mirrors [`crate::post_session`] exactly — the same **minimal**
 //! `String -> Result<String, String>` boundary, the same serde DTOs that ride
 //! *inside* the JSON payload so new knobs never trigger another FRB regen, and
@@ -14,8 +15,8 @@
 //!
 //! The boundary is exactly three `pub fn`:
 //!
-//! * [`extract_background`] — fit a star-masked low-order polynomial
-//!   background model and write the flattened linear frame.
+//! * [`extract_background`] — the Darkroom recipe's background extraction
+//!   over the master, writing the flattened linear frame.
 //! * [`deconvolve_preview`] — estimate (or accept) a PSF and run bounded,
 //!   regularized Richardson–Lucy, writing the restored frame.
 //! * [`reduce_stars_preview`] — the Darkroom recipe's mask-confined star
@@ -30,14 +31,12 @@
 use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use serde::{Deserialize, Serialize};
-use skotiq_imaging::background_extraction::{self, BackgroundConfig};
 use skotiq_imaging::deconvolution::{self, DeconvConfig, PsfEstimateConfig, PsfKind, PsfModel};
 use skotiq_imaging::numeric::FWHM_PER_SIGMA;
+use skotiq_imaging::recipe::ops::background_extract::extract_background_in_frame;
 use skotiq_imaging::recipe::ops::star_reduce::reduce_stars_in_frame;
 use skotiq_imaging::ProductCards;
-use skotiq_imaging::{
-    carry_source_header, read_frame, write_fits, FitsHeader, ImageData, PixelType,
-};
+use skotiq_imaging::{carry_source_header, read_frame, write_fits, FitsHeader};
 use std::path::Path;
 
 // Public FFI entry points
@@ -72,23 +71,21 @@ pub fn reduce_stars_preview(args_json: String) -> Result<String, JsonCallError> 
     )
 }
 
-/// Tunables for [`extract_background`] (subset of [`BackgroundConfig`]).
-/// Each unset field keeps the production [`BackgroundConfig::default`] value.
+/// The background polynomial degree when the request gives none: the
+/// function degree PixInsight's AutomaticBackgroundExtractor starts from.
+const BACKGROUND_DEGREE: usize = 4;
+/// Whether the sky level is kept when the request does not say: the step
+/// removes the gradient only.
+const KEEP_SKY_LEVEL: bool = true;
+
+/// Tunables for [`extract_background`]; the rest are the Darkroom
+/// `background_extract` step's defaults.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct BackgroundConfigArgs {
-    /// Sample boxes per axis (`grid × grid`). `None`/0 ⇒ default (24).
-    grid: Option<usize>,
-    /// Fitted polynomial degree (`0..=6`). `None` ⇒ default (4).
+    /// Fitted polynomial degree (`0..=6`). `None` ⇒ 4.
     poly_degree: Option<usize>,
-    /// Square sample-box side in px. `None`/0 ⇒ default (15).
-    sample_box: Option<usize>,
-    /// Lower sigma-clip threshold. `None` ⇒ default (3.0).
-    sigma_low: Option<f64>,
-    /// Upper sigma-clip threshold. `None` ⇒ default (2.0).
-    sigma_high: Option<f64>,
-    /// Add the model's mean back on subtraction (remove gradient only).
-    /// `None` ⇒ default (true).
+    /// Keep the sky level (remove the gradient only). `None` ⇒ true.
     preserve_mean: Option<bool>,
 }
 
@@ -110,7 +107,7 @@ struct ExtractBackgroundResult {
     /// Fitted polynomial degree.
     degree: usize,
     channels: u32,
-    /// Per-channel mean level of the fitted surface (the preserved pedestal).
+    /// Per-channel median level of the fitted surface (the preserved pedestal).
     mean_level: Vec<f64>,
 }
 
@@ -125,31 +122,19 @@ fn extract_background_impl(args: ExtractBackgroundArgs) -> Result<ExtractBackgro
     let (image, source_header) = read_frame(Path::new(&args.input_fits))
         .map_err(|e| format!("failed to read '{}': {e:?}", args.input_fits))?;
 
-    // Build the config from defaults, overriding only the fields the caller set.
-    let defaults = BackgroundConfig::default();
-    let cfg = BackgroundConfig {
-        grid: args.config.grid.filter(|&v| v > 0).unwrap_or(defaults.grid),
-        poly_degree: args.config.poly_degree.unwrap_or(defaults.poly_degree),
-        sample_box: args
-            .config
-            .sample_box
-            .filter(|&v| v > 0)
-            .unwrap_or(defaults.sample_box),
-        sigma_low: args.config.sigma_low.unwrap_or(defaults.sigma_low),
-        sigma_high: args.config.sigma_high.unwrap_or(defaults.sigma_high),
-        preserve_mean: args.config.preserve_mean.unwrap_or(defaults.preserve_mean),
-    };
+    let degree = args.config.poly_degree.unwrap_or(BACKGROUND_DEGREE);
+    let (out_image, mean_level) = extract_background_in_frame(
+        &image,
+        degree,
+        args.config.preserve_mean.unwrap_or(KEEP_SKY_LEVEL),
+    )
+    .map_err(|e| format!("background extraction failed: {e}"))?;
 
-    let (flattened, model) = background_extraction::extract_and_subtract(&image, &cfg)
-        .map_err(|e| format!("background extraction failed: {e}"))?;
-
-    // The flattened frame is linear: write it as an F32 master.
-    let out_image = to_f32(&flattened);
     let out_path = Path::new(&args.output_fits);
     ensure_parent_dir(out_path)?;
     let mut header = FitsHeader::new();
     ProductCards::product("MASTER_LIGHT", "Skotiq background-extracted").write_to(&mut header);
-    header.set_int("BGDEGREE", model.degree as i64);
+    header.set_int("BGDEGREE", degree as i64);
     // Background extraction rewrites pixel values on the input's own grid, so
     // the input's astrometry describes this output unchanged.
     carry_source_header(&mut header, &source_header);
@@ -158,9 +143,9 @@ fn extract_background_impl(args: ExtractBackgroundArgs) -> Result<ExtractBackgro
 
     Ok(ExtractBackgroundResult {
         output_path: args.output_fits,
-        degree: model.degree,
-        channels: model.channels,
-        mean_level: model.mean_level,
+        degree,
+        channels: out_image.channels,
+        mean_level,
     })
 }
 
@@ -503,27 +488,11 @@ fn reduce_stars_preview_impl(
     })
 }
 
-// Shared helpers
-
-/// Convert an image to `F32` in ADU for an archival linear master, promoting
-/// any supported source pixel type. A frame already `F32` is returned as a
-/// clone, in the range it has.
-fn to_f32(image: &ImageData) -> ImageData {
-    if image.pixel_type == PixelType::F32 {
-        return image.clone();
-    }
-    ImageData::from_f32(
-        image.width,
-        image.height,
-        image.channels,
-        &image.samples_f32(),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use skotiq_imaging::read_frame;
+    use skotiq_imaging::{ImageData, PixelType};
     use std::path::PathBuf;
 
     /// A scratch directory that deletes itself when the test ends. Cleanup runs
@@ -656,6 +625,39 @@ mod tests {
         assert_eq!(img.width, size);
         assert_eq!(img.height, size);
         assert_eq!(img.channels, 1);
+    }
+
+    /// The night-end background extraction flattens a master exactly as the
+    /// Darkroom's background_extract step of the same degree does.
+    #[test]
+    fn night_end_background_extraction_is_the_darkroom_step() {
+        use skotiq_imaging::recipe::ops::background_extract::BackgroundExtractV1;
+        use skotiq_imaging::recipe::{DarkroomOp, OpContext, OpImage};
+
+        let size = 512u32;
+        let field = render_field_f32(size, &field_stars(size as f64), 800.0);
+        let dir = temp_dir("night_end_background_is_the_darkroom_step");
+        let in_path = dir.join("in.fits");
+        let out_path = dir.join("out.fits");
+        write_master(&in_path, &field);
+        let args = serde_json::json!({
+            "inputFits": in_path.to_string_lossy(),
+            "outputFits": out_path.to_string_lossy(),
+            "config": { "polyDegree": 3, "preserveMean": true }
+        });
+        extract_background(args.to_string()).expect("extract background");
+        let (night_end, _) = read_frame(out_path.as_path()).unwrap();
+
+        let (input, _) = read_frame(in_path.as_path()).unwrap();
+        let step = BackgroundExtractV1
+            .apply(
+                &OpImage::from_image_data(&input, FitsHeader::new()).unwrap(),
+                &serde_json::json!({ "modelOrder": 3 }),
+                &OpContext::new(),
+            )
+            .unwrap()
+            .to_image_data();
+        assert_eq!(night_end.samples_f32(), step.samples_f32());
     }
 
     // deconvolve_preview

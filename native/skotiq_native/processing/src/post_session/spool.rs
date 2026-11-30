@@ -100,24 +100,11 @@ impl FrameSpool {
                 }
                 frames[self.count].extend_from_slice(pixels);
             }
-            Store::Disk(dir) => {
-                let path = Self::file(dir, self.count);
-                let file = if self.partial_samples == 0 {
-                    std::fs::File::create(&path)
-                } else {
-                    std::fs::OpenOptions::new().append(true).open(&path)
-                }
-                .map_err(|e| format!("Cannot open spool '{}': {e}", path.display()))?;
-                let mut writer = std::io::BufWriter::new(file);
-                for value in pixels {
-                    writer
-                        .write_all(&value.to_le_bytes())
-                        .map_err(|e| format!("Cannot write spool '{}': {e}", path.display()))?;
-                }
-                writer
-                    .flush()
-                    .map_err(|e| format!("Cannot flush spool '{}': {e}", path.display()))?;
-            }
+            Store::Disk(dir) => write_samples(
+                &Self::file(dir, self.count),
+                pixels,
+                self.partial_samples != 0,
+            )?,
         }
         self.partial_samples += pixels.len();
         if self.partial_samples == expected {
@@ -128,6 +115,18 @@ impl FrameSpool {
     }
 
     /// Rows `y0 .. y0 + rows` of frame `index`, as `f64`, into `out`.
+    /// Put `pixels` in place of the stored frame `index`.
+    pub(crate) fn replace(&mut self, index: usize, pixels: &[f32]) -> Result<(), String> {
+        if index >= self.count || pixels.len() != self.width * self.height * self.channels {
+            return Err("a registered sub does not match the grid".into());
+        }
+        match &mut self.store {
+            Store::Memory(frames) => frames[index].copy_from_slice(pixels),
+            Store::Disk(dir) => write_samples(&Self::file(dir, index), pixels, false)?,
+        }
+        Ok(())
+    }
+
     pub(crate) fn read_rows(
         &self,
         index: usize,
@@ -164,6 +163,24 @@ impl FrameSpool {
         }
         Ok(())
     }
+}
+
+fn write_samples(path: &Path, pixels: &[f32], append: bool) -> Result<(), String> {
+    let file = if append {
+        std::fs::OpenOptions::new().append(true).open(path)
+    } else {
+        std::fs::File::create(path)
+    }
+    .map_err(|e| format!("Cannot open spool '{}': {e}", path.display()))?;
+    let mut writer = std::io::BufWriter::new(file);
+    for value in pixels {
+        writer
+            .write_all(&value.to_le_bytes())
+            .map_err(|e| format!("Cannot write spool '{}': {e}", path.display()))?;
+    }
+    writer
+        .flush()
+        .map_err(|e| format!("Cannot flush spool '{}': {e}", path.display()))
 }
 
 impl Drop for FrameSpool {
@@ -226,5 +243,35 @@ mod tests {
         assert_eq!(a.len(), 16);
         drop(disk);
         assert!(!dir.exists(), "the disk spool removes its folder");
+    }
+
+    #[test]
+    fn a_replaced_frame_reads_back_in_memory_and_on_disk() {
+        let dir = std::env::temp_dir().join(format!("sk_spool_replace_{}", std::process::id()));
+        let frame: Vec<f32> = (0..4 * 3).map(|v| v as f32).collect();
+        let doubled: Vec<f32> = frame.iter().map(|v| v * 2.0).collect();
+        let mut memory = FrameSpool::new(4, 3, 1, 2, usize::MAX, &dir).unwrap();
+        let mut disk = FrameSpool::new(4, 3, 1, 2, 0, &dir).unwrap();
+        for spool in [&mut memory, &mut disk] {
+            spool.push(&frame).unwrap();
+            spool.push(&frame).unwrap();
+            spool.replace(0, &doubled).unwrap();
+            assert!(spool.replace(2, &doubled).is_err(), "no such frame");
+            assert!(
+                spool.replace(1, &doubled[..6]).is_err(),
+                "not a whole frame"
+            );
+            let (mut first, mut second) = (Vec::new(), Vec::new());
+            spool.read_rows(0, 0, 3, &mut first).unwrap();
+            spool.read_rows(1, 0, 3, &mut second).unwrap();
+            assert_eq!(
+                first,
+                doubled.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()
+            );
+            assert_eq!(
+                second,
+                frame.iter().map(|&v| f64::from(v)).collect::<Vec<_>>()
+            );
+        }
     }
 }

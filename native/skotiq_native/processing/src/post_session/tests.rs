@@ -241,6 +241,151 @@ fn integrate_session_produces_master_and_preview() {
     assert_eq!(rejection_preview.height(), size);
 }
 
+/// A light that cannot be read is left out of the single-night master with
+/// its reason, as the multi-night build leaves it out, instead of costing the
+/// night its master.
+#[test]
+fn an_unreadable_light_is_left_out_of_the_night_with_its_reason() {
+    let dir = temp_dir("an_unreadable_light_is_left_out");
+    let size = 256u32;
+    let stars = base_stars(size as f64);
+    let mut light_paths = Vec::new();
+    for (i, (dx, dy)) in [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)].iter().enumerate() {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0);
+        let p = dir.join(format!("light{i}.fits"));
+        write_field_fits(&p, &field);
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let broken = dir.join("broken.fits");
+    std::fs::write(&broken, b"SIMPLE  = T but not a FITS file").unwrap();
+    light_paths.insert(1, broken.to_string_lossy().to_string());
+    let master_path = dir.join("master.fits");
+    let args = serde_json::json!({
+        "lightPaths": light_paths,
+        "exposuresSec": [60.0, 60.0, 60.0, 60.0],
+        "settings": { "align": synthetic_align() },
+        "output": { "masterFitsPath": master_path.to_string_lossy() }
+    });
+
+    let resp = integrate_session(args.to_string()).expect("the other subs still integrate");
+    let result: IntegrateSessionResult = serde_json::from_str(&resp).unwrap();
+
+    assert_eq!(result.frames_integrated, 3);
+    assert_eq!(result.frames_rejected, 1);
+    assert!((result.total_integration_sec - 180.0).abs() < 1e-6);
+    let record = &result.per_frame_stats[1];
+    assert!(!record.accepted);
+    assert!(record.transform.is_none());
+    assert!(
+        record
+            .reason
+            .as_deref()
+            .is_some_and(|r| r.contains("cannot be read")),
+        "the record says why: {:?}",
+        record.reason
+    );
+    assert!(master_path.exists());
+}
+
+/// A night whose subs do not fit the memory budget waits on disk and
+/// integrates to the same master, a row at a time, as one held in memory.
+#[test]
+fn a_night_spooled_on_disk_integrates_to_the_master_held_in_memory() {
+    let dir = temp_dir("a_night_spooled_on_disk");
+    let size = 192u32;
+    let stars = base_stars(size as f64);
+    let mut light_paths = Vec::new();
+    for (i, (dx, dy)) in [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0), (1.5, 2.5)]
+        .iter()
+        .enumerate()
+    {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0 + i as f64 * 9.0);
+        let p = dir.join(format!("light{i}.fits"));
+        write_field_fits(&p, &field);
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let run = |name: &str, budget: usize| {
+        let master = dir.join(format!("{name}.fits"));
+        let args: crate::post_session::args::IntegrateSessionArgs =
+            serde_json::from_value(serde_json::json!({
+                "lightPaths": light_paths,
+                "exposuresSec": [60.0, 60.0, 60.0, 60.0],
+                "settings": {
+                    "align": synthetic_align(),
+                    "weighting": { "enabled": true },
+                    "normalization": { "enabled": true }
+                },
+                "output": {
+                    "masterFitsPath": master.to_string_lossy(),
+                    "rejectionMapPath": dir.join(format!("{name}_rej.fits")).to_string_lossy()
+                }
+            }))
+            .unwrap();
+        let result = crate::post_session::integrate::run_integration_within(args, budget)
+            .expect("integration succeeds");
+        let (image, _) = read_frame(&master).unwrap();
+        let (rejection, _) = read_frame(&dir.join(format!("{name}_rej.fits"))).unwrap();
+        assert!(
+            !dir.join(format!("{name}.fits.subs")).exists(),
+            "the spool folder is removed"
+        );
+        (result, image.samples_f32(), rejection.samples_f32())
+    };
+
+    let (memory, memory_master, memory_rejection) = run("memory", usize::MAX);
+    let (disk, disk_master, disk_rejection) = run("disk", 0);
+
+    assert_eq!(memory.frames_integrated, 4);
+    assert_eq!(disk_master, memory_master);
+    assert_eq!(disk_rejection, memory_rejection);
+    let weights = |r: &IntegrateSessionResult| {
+        r.per_frame_stats
+            .iter()
+            .map(|f| f.weight)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(weights(&disk), weights(&memory));
+}
+
+/// The first light of the night being unreadable leaves it out like any other
+/// sub; the calibration report is anchored on a light that was read.
+#[test]
+fn an_unreadable_first_light_is_left_out_too() {
+    let dir = temp_dir("an_unreadable_first_light");
+    let size = 256u32;
+    let stars = base_stars(size as f64);
+    let broken = dir.join("broken.fits");
+    std::fs::write(&broken, b"not a frame").unwrap();
+    let mut light_paths = vec![broken.to_string_lossy().to_string()];
+    for (i, (dx, dy)) in [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)].iter().enumerate() {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0);
+        let p = dir.join(format!("light{i}.fits"));
+        write_field_fits(&p, &field);
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let readable = light_paths[1..].to_vec();
+    let run = |lights: &[String], name: &str| -> IntegrateSessionResult {
+        let args = serde_json::json!({
+            "lightPaths": lights,
+            "exposuresSec": vec![60.0; lights.len()],
+            "settings": { "align": synthetic_align() },
+            "output": { "masterFitsPath": dir.join(name).to_string_lossy() }
+        });
+        serde_json::from_str(&integrate_session(args.to_string()).expect("integrates")).unwrap()
+    };
+
+    let with_broken = run(&light_paths, "with_broken.fits");
+    let without = run(&readable, "without.fits");
+
+    assert_eq!(with_broken.frames_integrated, 3);
+    assert!(!with_broken.per_frame_stats[0].accepted);
+    assert_eq!(
+        serde_json::to_value(&with_broken.calibration).unwrap(),
+        serde_json::to_value(&without.calibration).unwrap(),
+        "the report describes the lights that were read"
+    );
+}
+
 /// Write a synthetic light whose FITS header carries a plate-solved WCS
 /// (CRVAL/CRPIX + an explicit CD matrix), so the reference-WCS carry-over can
 /// be exercised end-to-end.

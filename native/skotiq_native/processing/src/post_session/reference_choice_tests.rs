@@ -1,10 +1,11 @@
-use crate::post_session::helpers::{aligned_quality, choose_reference};
-use crate::post_session::integrate::LoadedLight;
+use crate::post_session::helpers::{
+    aligned_quality, choose_reference, reference_score, ReferenceCandidate,
+};
 use skotiq_imaging::frame_weighting::FrameQualityConfig;
 use skotiq_imaging::registration::{
     min_registration_stars, registrable_star_count, RegistrationConfig, TransformKind,
 };
-use skotiq_imaging::{detect_stars, FitsHeader, ImageData, StarDetectionConfig};
+use skotiq_imaging::{detect_stars, ImageData, StarDetectionConfig};
 
 /// Synthetic 256×256 mono frame: a noisy background plus Gaussian blobs
 /// `(cx, cy, amplitude, sigma)`.
@@ -62,15 +63,34 @@ fn ordinary_star_field(seed: u64) -> ImageData {
     frame(&blobs, seed)
 }
 
-fn light(path: &str, image: ImageData) -> LoadedLight {
-    LoadedLight {
+struct Light {
+    path: String,
+    image: ImageData,
+}
+
+fn light(path: &str, image: ImageData) -> Light {
+    Light {
         path: path.to_string(),
         image,
-        pedestal: 0.0,
-        exposure_sec: 300.0,
-        // Reference choice never consults the source header.
-        header: FitsHeader::new(),
     }
+}
+
+/// The reference the integration picks among `lights`, each scored as the
+/// measuring pass scores it.
+fn choose(reference: &Option<String>, lights: &[Light]) -> Result<usize, String> {
+    let candidates: Vec<ReferenceCandidate> = lights
+        .iter()
+        .map(|l| ReferenceCandidate {
+            path: l.path.clone(),
+            score: reference_score(&l.image, &FrameQualityConfig::default()),
+        })
+        .collect();
+    choose_reference(
+        reference,
+        &candidates,
+        |i| Ok(lights[i].image.clone()),
+        &RegistrationConfig::default(),
+    )
 }
 
 fn quality_score(image: &ImageData) -> f64 {
@@ -109,13 +129,7 @@ fn auto_skips_the_top_scoring_frame_when_it_cannot_be_registered_against() {
         light("/lights/a.fits", ordinary_star_field(999)),
         light("/lights/b.fits", ordinary_star_field(4242)),
     ];
-    let idx = choose_reference(
-        &Some("auto".to_string()),
-        &loaded,
-        &FrameQualityConfig::default(),
-        &RegistrationConfig::default(),
-    )
-    .expect("a usable reference exists");
+    let idx = choose(&Some("auto".to_string()), &loaded).expect("a usable reference exists");
 
     assert_ne!(
         idx, 0,
@@ -135,13 +149,7 @@ fn auto_reports_when_no_frame_can_serve_as_a_reference() {
         light("/lights/trap1.fits", unregistrable_but_top_scoring()),
         light("/lights/trap2.fits", unregistrable_but_top_scoring()),
     ];
-    let err = choose_reference(
-        &None,
-        &loaded,
-        &FrameQualityConfig::default(),
-        &RegistrationConfig::default(),
-    )
-    .expect_err("nothing here can be a reference");
+    let err = choose(&None, &loaded).expect_err("nothing here can be a reference");
 
     assert!(
         err.contains("could not find a usable reference frame"),
@@ -159,13 +167,8 @@ fn an_explicit_unregistrable_reference_fails_loudly_instead_of_per_frame() {
         light("/lights/trap.fits", unregistrable_but_top_scoring()),
         light("/lights/a.fits", ordinary_star_field(999)),
     ];
-    let err = choose_reference(
-        &Some("/lights/trap.fits".to_string()),
-        &loaded,
-        &FrameQualityConfig::default(),
-        &RegistrationConfig::default(),
-    )
-    .expect_err("an unusable explicit reference must be rejected up front");
+    let err = choose(&Some("/lights/trap.fits".to_string()), &loaded)
+        .expect_err("an unusable explicit reference must be rejected up front");
 
     assert!(
         err.contains("only 2 detectable stars"),
@@ -179,13 +182,7 @@ fn an_explicit_usable_reference_is_still_honoured() {
         light("/lights/a.fits", ordinary_star_field(999)),
         light("/lights/b.fits", ordinary_star_field(4242)),
     ];
-    let idx = choose_reference(
-        &Some("/lights/b.fits".to_string()),
-        &loaded,
-        &FrameQualityConfig::default(),
-        &RegistrationConfig::default(),
-    )
-    .unwrap();
+    let idx = choose(&Some("/lights/b.fits".to_string()), &loaded).unwrap();
     assert_eq!(idx, 1);
 }
 
@@ -212,12 +209,6 @@ fn a_starless_frame_whose_score_is_nan_never_wins() {
         light("/lights/flat.fits", flat),
         light("/lights/a.fits", ordinary_star_field(999)),
     ];
-    let idx = choose_reference(
-        &None,
-        &loaded,
-        &FrameQualityConfig::default(),
-        &RegistrationConfig::default(),
-    )
-    .unwrap();
+    let idx = choose(&None, &loaded).unwrap();
     assert_eq!(idx, 1);
 }
