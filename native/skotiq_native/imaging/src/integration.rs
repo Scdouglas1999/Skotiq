@@ -17,7 +17,7 @@
 //! frame reaches here it must already be:
 //!
 //! 1. **Aligned** onto the common reference grid (see
-//!    [`crate::registration::register_frame`]) — every input frame has the same
+//!    [`crate::registration::warp_to_grid`]) — every input frame has the same
 //!    `width × height × channels`.
 //! 2. **Normalized** onto the reference's photometric scale (see
 //!    [`crate::normalization::apply_normalization`]) — otherwise sigma rejection

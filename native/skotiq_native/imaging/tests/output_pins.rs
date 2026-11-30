@@ -333,17 +333,24 @@ fn pin_registration(pins: &mut Pins) {
             interpolator: interp,
             ..RegistrationConfig::default()
         };
-        match register_frame(&reference, &frame, &cfg) {
-            Ok(r) => {
+        match solve_registration(&reference, &frame, &cfg) {
+            Ok((transform, stats)) => {
                 pins.add_debug(
                     &format!("registration/{name}.transform"),
-                    &(r.transform, &r.stats),
+                    &(transform, &stats),
+                );
+                let aligned = warp_to_grid(
+                    &frame,
+                    reference.width,
+                    reference.height,
+                    &transform,
+                    interp,
                 );
                 pins.add(
                     &format!("registration/{name}.aligned"),
-                    f32_digest(&r.aligned.pixels) ^ debug_digest(&r.aligned.covered),
+                    f32_digest(&aligned.pixels) ^ debug_digest(&aligned.covered),
                 );
-                let warped = warp_to_grid(&frame, frame.width, frame.height, &r.transform, interp);
+                let warped = warp_to_grid(&frame, frame.width, frame.height, &transform, interp);
                 pins.add(
                     &format!("registration/{name}.warp_to_grid"),
                     f32_digest(&warped.pixels) ^ debug_digest(&warped.covered),
@@ -355,12 +362,20 @@ fn pin_registration(pins: &mut Pins) {
 
     let rgb_ref = as_rgb(&reference, [0.8, 1.0, 0.65]);
     let rgb_frame = as_rgb(&frame, [0.8, 1.0, 0.65]);
-    match register_frame(&rgb_ref, &rgb_frame, &RegistrationConfig::default()) {
-        Ok(r) => {
-            pins.add_debug("registration/rgb.transform", &(r.transform, &r.stats));
+    let rgb_cfg = RegistrationConfig::default();
+    match solve_registration(&rgb_ref, &rgb_frame, &rgb_cfg) {
+        Ok((transform, stats)) => {
+            pins.add_debug("registration/rgb.transform", &(transform, &stats));
+            let aligned = warp_to_grid(
+                &rgb_frame,
+                rgb_ref.width,
+                rgb_ref.height,
+                &transform,
+                rgb_cfg.interpolator,
+            );
             pins.add(
                 "registration/rgb.aligned",
-                f32_digest(&r.aligned.pixels) ^ debug_digest(&r.aligned.covered),
+                f32_digest(&aligned.pixels) ^ debug_digest(&aligned.covered),
             );
         }
         Err(e) => pins.add("registration/rgb.error", debug_digest(&e)),

@@ -31,7 +31,7 @@
 //! [`add_frames`](IntegratedMaster::add_frames) consumes frames that are already
 //!
 //! 1. **Aligned** onto the frozen geometric reference grid
-//!    ([`crate::registration::register_frame`]) — every frame must match the
+//!    ([`crate::registration::warp_to_grid`]) — every frame must match the
 //!    master's `width × height × channels`.
 //! 2. **Normalized** onto the *frozen* photometric reference stored in the
 //!    master at creation (see [`SignalReference`]). Freezing the

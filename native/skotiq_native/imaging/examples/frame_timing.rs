@@ -151,18 +151,22 @@ fn main() {
         }),
     );
     line("samples_f64", best_of(5, || frame.samples_f64()));
+    let register = |reference: &ImageData, frame: &ImageData| {
+        let config = RegistrationConfig::default();
+        let (transform, _) = solve_registration(reference, frame, &config).unwrap();
+        warp_to_grid(
+            frame,
+            reference.width,
+            reference.height,
+            &transform,
+            config.interpolator,
+        )
+    };
     line(
-        "register_frame (similarity, lanczos3)",
-        best_of(3, || {
-            register_frame(&frame, &shifted, &RegistrationConfig::default()).unwrap()
-        }),
+        "register + warp (similarity, lanczos3)",
+        best_of(3, || register(&frame, &shifted)),
     );
-    line(
-        "register_frame rgb",
-        best_of(3, || {
-            register_frame(&rgb, &rgb, &RegistrationConfig::default()).unwrap()
-        }),
-    );
+    line("register + warp rgb", best_of(3, || register(&rgb, &rgb)));
     let turned = {
         let (s, c) = 0.3f64.to_radians().sin_cos();
         TransformModel {
