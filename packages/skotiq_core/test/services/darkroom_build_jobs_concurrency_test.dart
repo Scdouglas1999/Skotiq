@@ -166,7 +166,7 @@ DarkroomRegistrationPreview _previewFor(DarkroomBuildPlan plan) =>
       frames: [
         for (final light in plan.lights)
           DarkroomFramePreview(
-            path: light['path'] as String,
+            path: light.path,
             group: 'L-1',
             included: true,
             corners: const [
@@ -287,7 +287,7 @@ void main() {
         await excludeFuture;
 
         final after = container.read(darkroomBuildJobsProvider)!;
-        expect(after.plan!.lights.map((l) => l['path']), ['/lights/l1.fits']);
+        expect(after.plan!.lights.map((l) => l.path), ['/lights/l1.fits']);
         expect(
           after.plan!.processing,
           edited,
@@ -518,7 +518,7 @@ void main() {
               .read(darkroomBuildJobsProvider)!
               .plan!
               .lights
-              .map((light) => light['path']),
+              .map((light) => light.path),
           ['/lights/l1.fits'],
         );
       },

@@ -636,6 +636,38 @@ void main() {
     );
 
     test(
+      'a journal whose plan keys are in another order resumes the same plan',
+      () async {
+        final output = Directory('${folder.path}/run');
+        await service.run(
+          plan,
+          output,
+          accepted: await service.previewRegistration(plan),
+        );
+        final journal = File('${output.path}/plan.json');
+        final saved = jsonDecode(await journal.readAsString()) as Map;
+        final written = saved['plan'] as Map<String, dynamic>;
+        saved['plan'] = {
+          for (final key in written.keys.toList().reversed)
+            key: key == 'groups'
+                ? [
+                    for (final g in written['groups'] as List)
+                      {
+                        for (final k in (g as Map).keys.toList().reversed)
+                          k: g[k],
+                      },
+                  ]
+                : written[key],
+        };
+        await journal.writeAsString(jsonEncode(saved));
+
+        final built = List.of(native.built);
+        await service.run(plan, output);
+        expect(native.built, built);
+      },
+    );
+
+    test(
       'the RGB and LRGB composites register as color masters, once',
       () async {
         final groups = [

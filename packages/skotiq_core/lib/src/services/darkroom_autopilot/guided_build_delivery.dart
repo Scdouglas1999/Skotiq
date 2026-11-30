@@ -6,7 +6,8 @@ import '../../models/darkroom/darkroom_links.dart';
 import '../../models/darkroom/delivery.dart';
 import '../../models/notification/notification_categories.dart';
 import '../darkroom_build_jobs.dart';
-import '../darkroom_build_service.dart' show describeIntegration;
+import '../darkroom_build_service.dart'
+    show DarkroomBuildPlan, describeIntegration;
 import '../darkroom_delivery/delivery_artifact.dart';
 import '../darkroom_delivery/delivery_failure.dart';
 import '../darkroom_delivery/delivery_service.dart';
@@ -210,19 +211,15 @@ Map<ArtifactContent, List<String>> guidedBuildArtifacts(DarkroomBuildJob job) {
 /// per filter, the retained crop, composites, and the build's warnings.
 String summarizeGuidedBuild(DarkroomBuildJob job) {
   final report = job.report!;
-  final plan = Map<String, dynamic>.from(report['plan'] as Map);
+  final plan = DarkroomBuildPlan.fromJson(
+    Map<String, dynamic>.from(report['plan'] as Map),
+  );
   final results = (report['results'] as List).cast<Map>();
   final failures = (report['failures'] as List? ?? const []).cast<Map>();
   final delivery = Map<String, dynamic>.from(report['delivery'] as Map);
-  final nights = <String>{
-    for (final g in plan['groups'] as List)
-      ((g as Map)['label'] as String).split(' · ').first,
-  };
+  final nights = plan.nights;
   var used = 0;
-  var offered = 0;
-  for (final g in plan['groups'] as List) {
-    offered += ((g as Map)['lights'] as List).length;
-  }
+  final offered = plan.lights.length;
   final perFilter = <String>[];
   for (final r in results) {
     final count = (r['frameCount'] as num).toInt();
@@ -235,8 +232,7 @@ String summarizeGuidedBuild(DarkroomBuildJob job) {
   }
   // Lights offered to the build that no master took, and lights left out
   // before it (capture rejections).
-  final leftOut =
-      offered - used + (plan['excluded'] as List? ?? const []).length;
+  final leftOut = offered - used + plan.excluded.length;
   final retained = delivery['retainedArea'] as num?;
   final width = delivery['width'];
   final height = delivery['height'];

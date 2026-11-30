@@ -482,7 +482,7 @@ void main() {
     expect(find.text('NGC0891_B_0124 left out'), findsOneWidget);
     expect(
       h.jobs.state!.plan!.lights.any(
-        (l) => '${l['path']}'.endsWith('NGC0891_B_0124.fits'),
+        (l) => l.path.endsWith('NGC0891_B_0124.fits'),
       ),
       isFalse,
     );
