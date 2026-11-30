@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import '../database/daos/images_dao.dart';
 import '../database/database.dart';
 import '../models/autofocus_progress.dart';
 import '../models/depthlock/depthlock_models.dart';

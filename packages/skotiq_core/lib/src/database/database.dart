@@ -79,6 +79,19 @@ import 'daos/sequence_decisions_dao.dart';
 import 'daos/conversational_builds_dao.dart';
 import 'daos/darkroom_state_dao.dart';
 import 'daos/frame_forensics_dao.dart';
+import 'daos/calibration_tags_dao.dart';
+import 'daos/campaigns_dao.dart';
+import 'daos/darkroom_jobs_dao.dart';
+import 'daos/delivery_journal_dao.dart';
+import 'daos/delivery_targets_dao.dart';
+import 'daos/flat_library_dao.dart';
+import 'daos/integrated_masters_dao.dart';
+import 'daos/mosaic_panels_dao.dart';
+import 'daos/mosaic_projects_dao.dart';
+import 'daos/narrowband_composites_dao.dart';
+import 'daos/night_reports_dao.dart';
+import 'daos/recipes_dao.dart';
+import 'daos/stacked_results_dao.dart';
 
 part 'database.g.dart';
 part 'database/migration_strategy.dart';
@@ -209,6 +222,19 @@ part 'database/connection.dart';
     ConversationalBuildsDao,
     DarkroomStateDao,
     FrameForensicsDao,
+    CalibrationTagsDao,
+    CampaignsDao,
+    DarkroomJobsDao,
+    DeliveryJournalDao,
+    DeliveryTargetsDao,
+    FlatLibraryDao,
+    IntegratedMastersDao,
+    MosaicPanelsDao,
+    MosaicProjectsDao,
+    NarrowbandCompositesDao,
+    NightReportsDao,
+    RecipesDao,
+    StackedResultsDao,
   ],
 )
 class SkotiqDatabase extends _$SkotiqDatabase {

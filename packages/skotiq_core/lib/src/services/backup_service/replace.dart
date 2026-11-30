@@ -48,7 +48,7 @@ extension _BackupReplace on BackupService {
     }
 
     onProgress('Checking the backup', 0);
-    final settings = SettingsDao(database);
+    final settings = database.settingsDao;
     final mine = <String, String>{
       // Where this machine keeps its backups is not a backup's to say.
       for (final key in const [BackupService.backupDirectorySettingKey])
@@ -91,7 +91,7 @@ extension _BackupReplace on BackupService {
             }
           }
         }
-        final staging = SettingsDao(db);
+        final staging = db.settingsDao;
         for (final MapEntry(:key, :value) in mine.entries) {
           await staging.setSetting(key, value);
         }

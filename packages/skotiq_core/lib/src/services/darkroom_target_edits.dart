@@ -96,7 +96,7 @@ class DarkroomTargetEdits {
   /// The trash, found only when a deletion needs it.
   final Future<FileTrash> Function() _trash;
 
-  IntegratedMastersDao get _masters => IntegratedMastersDao(_db);
+  IntegratedMastersDao get _masters => _db.integratedMastersDao;
 
   /// Lists [key] as [placement] says: a project, hidden, or by the rule.
   Future<TargetEdit> place(String key, TargetPlacement placement) async {

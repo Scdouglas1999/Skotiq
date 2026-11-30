@@ -28066,7 +28066,8 @@ class FlatHistoryEntry extends DataClass
   /// Actual ADU value achieved
   final int actualAdu;
 
-  /// Panel brightness used (0-255, null for sky flats)
+  /// Panel brightness used, on the panel's own scale; null when the wizard
+  /// did not drive a panel
   final int? panelBrightness;
 
   /// For sky flats: ADU change rate (ADU/second)
@@ -54261,6 +54262,40 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
     this as SkotiqDatabase,
   );
   late final FrameForensicsDao frameForensicsDao = FrameForensicsDao(
+    this as SkotiqDatabase,
+  );
+  late final CalibrationTagsDao calibrationTagsDao = CalibrationTagsDao(
+    this as SkotiqDatabase,
+  );
+  late final CampaignsDao campaignsDao = CampaignsDao(this as SkotiqDatabase);
+  late final DarkroomJobsDao darkroomJobsDao = DarkroomJobsDao(
+    this as SkotiqDatabase,
+  );
+  late final DeliveryJournalDao deliveryJournalDao = DeliveryJournalDao(
+    this as SkotiqDatabase,
+  );
+  late final DeliveryTargetsDao deliveryTargetsDao = DeliveryTargetsDao(
+    this as SkotiqDatabase,
+  );
+  late final FlatLibraryDao flatLibraryDao = FlatLibraryDao(
+    this as SkotiqDatabase,
+  );
+  late final IntegratedMastersDao integratedMastersDao = IntegratedMastersDao(
+    this as SkotiqDatabase,
+  );
+  late final MosaicPanelsDao mosaicPanelsDao = MosaicPanelsDao(
+    this as SkotiqDatabase,
+  );
+  late final MosaicProjectsDao mosaicProjectsDao = MosaicProjectsDao(
+    this as SkotiqDatabase,
+  );
+  late final NarrowbandCompositesDao narrowbandCompositesDao =
+      NarrowbandCompositesDao(this as SkotiqDatabase);
+  late final NightReportsDao nightReportsDao = NightReportsDao(
+    this as SkotiqDatabase,
+  );
+  late final RecipesDao recipesDao = RecipesDao(this as SkotiqDatabase);
+  late final StackedResultsDao stackedResultsDao = StackedResultsDao(
     this as SkotiqDatabase,
   );
   @override

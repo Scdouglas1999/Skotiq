@@ -4,7 +4,6 @@ import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../database/integrity_check.dart';
-import '../database/daos/settings_dao.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 import '../models/backup/restore_mode.dart';
 import '../models/sequence/sequence_models.dart';
@@ -544,9 +543,10 @@ class BackupService {
   /// happen.
   Future<void> _recordLastBackupTime(DateTime completedAt) async {
     try {
-      await SettingsDao(
-        database,
-      ).setSetting(lastBackupSettingKey, completedAt.toIso8601String());
+      await database.settingsDao.setSetting(
+        lastBackupSettingKey,
+        completedAt.toIso8601String(),
+      );
     } catch (e) {
       _logger.warning(
         'Backup succeeded but the last-backup time could not be recorded: $e',
@@ -717,9 +717,9 @@ class BackupService {
   /// database. Distinct from [getBackupDirectory], which always answers with a
   /// concrete directory — this one answers "did anyone move it?".
   Future<String?> getConfiguredBackupDirectory() async {
-    final value = await SettingsDao(
-      database,
-    ).getSetting(backupDirectorySettingKey);
+    final value = await database.settingsDao.getSetting(
+      backupDirectorySettingKey,
+    );
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
@@ -739,7 +739,7 @@ class BackupService {
   /// the operator is looking at the picker — instead of at 3am when the
   /// scheduled backup fires.
   Future<void> setBackupDirectory(String? directoryPath) async {
-    final dao = SettingsDao(database);
+    final dao = database.settingsDao;
     final trimmed = directoryPath?.trim() ?? '';
     if (trimmed.isEmpty) {
       await dao.deleteSetting(backupDirectorySettingKey);
