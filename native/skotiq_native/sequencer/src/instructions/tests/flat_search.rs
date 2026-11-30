@@ -58,3 +58,30 @@ async fn the_flat_wizard_searches_exposures_the_way_the_screen_does() {
         }
     }
 }
+
+/// Frames with no light send the search to the middle of the range and
+/// leave it there; the failure says the frames were dark, not that a limit
+/// was reached.
+#[tokio::test(start_paused = true)]
+async fn a_flat_search_on_dark_frames_says_they_read_no_light() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_linear_flat_panel(0.0));
+    let mut ctx = ctx_with_ops(ops.clone()).await;
+    ctx.run.rig.mount_id = None;
+    ctx.run.rig.filterwheel_id = None;
+    let config = crate::FlatWizardConfig {
+        panel_location: crate::PanelLocation::DuskSky,
+        min_exposure: 0.01,
+        max_exposure: 10.0,
+        ..Default::default()
+    };
+
+    let result = crate::flat_wizard::execute_flat_wizard(&config, &ctx, None).await;
+
+    assert_eq!(result.status, NodeStatus::Failure);
+    let message = result.message.expect("a failure message");
+    assert!(message.contains("read no light"), "{message}");
+    assert_eq!(
+        *ops.camera_exposure_durations.lock().unwrap(),
+        vec![0.1_f64.sqrt(), 5.005]
+    );
+}

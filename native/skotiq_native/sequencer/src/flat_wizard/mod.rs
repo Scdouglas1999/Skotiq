@@ -430,15 +430,23 @@ impl<'a> FlatWizardRun<'a> {
                     }
                 }
             }
-            let message = format!(
-                "Flat wizard did not converge: the exposure reached its {} limit of {:.3}s at \
+            let message = if median_adu == 0 {
+                format!(
+                    "Flat wizard did not converge: the test frames read no light (0 ADU at \
+{:.3}s). Check that the panel is on or the sky is bright enough, and that the cover is open.",
+                    test_exposure
+                )
+            } else {
+                format!(
+                    "Flat wizard did not converge: the exposure reached its {} limit of {:.3}s at \
 ADU={} (target={}±{}). Try adjusting panel brightness or widening exposure limits.",
-                if too_dark { "longest" } else { "shortest" },
-                test_exposure,
-                median_adu,
-                target_adu,
-                tolerance
-            );
+                    if too_dark { "longest" } else { "shortest" },
+                    test_exposure,
+                    median_adu,
+                    target_adu,
+                    tolerance
+                )
+            };
             tracing::warn!("{}", message);
             return WizardStepOutcome::Failed(message);
         }
