@@ -5,8 +5,8 @@
 use crate::ascom_wrapper::sta_device::{driver_error, sta_accessory, StaDevice};
 use crate::device_capabilities::types::WeatherCapabilities;
 use crate::device_manager::accessory::{weather_capabilities, Weather};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::device_error;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use crate::timeout_ops::Timeouts;
 use async_trait::async_trait;

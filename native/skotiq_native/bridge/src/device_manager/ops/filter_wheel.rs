@@ -4,9 +4,9 @@
 use crate::adaptive_polling::ConsecutiveFailureBackoff;
 use crate::device::DeviceKind;
 use crate::device_manager::busy::Busy;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::ops::state_events::property;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::EquipmentEvent;
 use std::collections::HashMap;
 use std::sync::{Mutex as StdMutex, OnceLock};

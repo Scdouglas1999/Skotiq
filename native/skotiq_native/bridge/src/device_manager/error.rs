@@ -1,10 +1,9 @@
-//! Structured error type for the internal device-dispatch + device-manager
-//! ops layer.
+//! The error of a device operation.
 //!
 //! The FFI boundary (`crate::api::*`) is typed: every public function returns
 //! `Result<_, SkotiqError>`. `DeviceOpError` carries the same structure
-//! through the internal device plumbing in `crate::dispatch::*` and
-//! `crate::device_manager::ops::*`, where a bare `String` would flatten what
+//! through the device manager (its protocol connect paths and
+//! `crate::device_manager::ops::*`), where a bare `String` would flatten what
 //! callers need for programmatic recovery — *which* device failed, *what
 //! category* of failure it was (not-connected vs. invalid-parameter vs. timeout
 //! vs. unsupported), and whether retrying could plausibly help.
@@ -17,7 +16,7 @@
 use crate::error::SkotiqError;
 use thiserror::Error;
 
-/// Structured failure for an internal device operation (dispatch + ops layer):
+/// Structured failure for an internal device operation:
 /// its kind, its words and, where one is in scope, the device id.
 #[derive(Error, Debug, Clone)]
 pub enum DeviceOpError {

@@ -8,7 +8,7 @@ use crate::device_capabilities::types::RotatorCapabilities;
 use crate::device_manager::accessory::{
     ascom_mechanical_position, ascom_rotator_capabilities, AscomRotatorMembers, Rotator,
 };
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 use skotiq_device::{AccessoryDriver, DriverError, RotatorDriver};

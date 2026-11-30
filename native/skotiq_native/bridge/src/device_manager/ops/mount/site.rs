@@ -10,8 +10,8 @@
 //! can honour so the UI never offers one that will be refused.
 
 use crate::device::{MountSite, MountSiteCapabilities, MountTimeInfo};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 
 /// Days between the OLE Automation epoch (1899-12-30) and the Unix epoch.
 ///

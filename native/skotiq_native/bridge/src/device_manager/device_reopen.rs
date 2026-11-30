@@ -149,7 +149,7 @@ impl DeviceManager {
     pub(crate) fn note_operation_failure(
         &self,
         device_id: &str,
-        error: &crate::dispatch::error::DeviceOpError,
+        error: &crate::device_manager::error::DeviceOpError,
     ) {
         let failure = DeviceFailure::from(error);
         if failure.gone() || failure.session_lost() {
@@ -358,10 +358,10 @@ impl DeviceManager {
         &self,
         device_id: &str,
         op: F,
-    ) -> Result<T, crate::dispatch::error::DeviceOpError>
+    ) -> Result<T, crate::device_manager::error::DeviceOpError>
     where
         F: Fn() -> Fut,
-        Fut: std::future::Future<Output = Result<T, crate::dispatch::error::DeviceOpError>>,
+        Fut: std::future::Future<Output = Result<T, crate::device_manager::error::DeviceOpError>>,
     {
         let error = match op().await {
             Ok(value) => return Ok(value),

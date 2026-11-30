@@ -4,9 +4,9 @@
 //! in the driver's words), which the Alpaca client names busy.
 
 use super::*;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::DeviceHandle;
 use crate::device_manager::rig::focuser::DriverFocuser;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use skotiq_device::DriverError;
 

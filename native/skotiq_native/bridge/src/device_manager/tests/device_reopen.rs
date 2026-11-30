@@ -61,7 +61,7 @@ async fn the_cooler_set_point_survives_a_reopen() {
     let reopened = manager
         .reopen_after(
             id,
-            &DeviceFailure::from(&crate::dispatch::error::DeviceOpError::caused_by(
+            &DeviceFailure::from(&crate::device_manager::error::DeviceOpError::caused_by(
                 Some(id.to_string()),
                 "Failed to check exposure status: SDK error: the exposure failed".to_string(),
                 skotiq_device::DriverError::SessionLost("the exposure failed".to_string()),
@@ -677,7 +677,7 @@ async fn operations_that_fail_as_gone_count_against_the_devices_health() {
         .await;
     manager.connect_device(id).await.expect("connect");
     let gone = || async {
-        Err::<(), _>(crate::dispatch::error::DeviceOpError::not_connected(
+        Err::<(), _>(crate::device_manager::error::DeviceOpError::not_connected(
             None,
             "Device disconnected".to_string(),
         ))
@@ -734,7 +734,7 @@ async fn a_not_connected_kind_without_the_words_is_gone_at_every_recovery_site()
         .register_device(build_sim_info(focuser, DeviceKind::Focuser), false)
         .await;
     manager.connect_device(focuser).await.expect("connect");
-    let lost = || crate::dispatch::error::DeviceOpError::not_connected(None, "EAF gone");
+    let lost = || crate::device_manager::error::DeviceOpError::not_connected(None, "EAF gone");
     assert!(!DeviceFailure::from(&lost()).says_gone());
 
     crate::hotplug::note_bus_change();

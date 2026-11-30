@@ -228,7 +228,7 @@ async fn indi_server_devices(servers: Vec<skotiq_indi::IndiServer>) -> Vec<Devic
         let serials = query_indi_serials_for_server(&server.host, server.port, &device_names).await;
         for device in server.devices {
             let serial_number = serials.get(&device.name).cloned();
-            all_devices.push(crate::dispatch::indi::indi_device_info(
+            all_devices.push(crate::device_manager::protocol::indi::indi_device_info(
                 &server.host,
                 server.port,
                 device,

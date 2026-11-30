@@ -1,8 +1,5 @@
-//! INDI driver dispatch helpers.
-//!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! provide INDI-only logic: the shared server connections, device discovery,
-//! connection and the per-device health check.
+//! INDI: the shared server connections, device discovery, the connect path
+//! and the health check of a device that has no handle.
 
 use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::handle::DeviceHandle;

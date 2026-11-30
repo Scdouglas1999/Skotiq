@@ -1,9 +1,8 @@
 //! The device registry and the per-device state that goes with it.
 //!
 //! `DeviceManager` is split over sibling modules: `connection` (register,
-//! connect, disconnect, reconnect), `heartbeat`, and `ops/*` (one module per
-//! device type). The per-protocol connect and health-check helpers live in
-//! `crate::dispatch`.
+//! connect, disconnect, reconnect), `protocol/*` (each protocol's connect
+//! path), `heartbeat`, and `ops/*` (one module per device type).
 
 /// One `pub(crate) const NAME: &str` per word, and (in tests) `ALL`, every
 /// `(NAME, word)` pair in declaration order, so the fixture the app's tests
@@ -23,6 +22,7 @@ pub(crate) mod connect_check;
 pub(crate) mod connection;
 pub(crate) mod device_reopen;
 pub(crate) mod epoch;
+pub(crate) mod error;
 pub(crate) mod failure;
 pub(crate) mod follow;
 pub(crate) mod handle;
@@ -32,6 +32,7 @@ pub(crate) mod keep_state;
 pub(crate) mod motion_guard;
 pub(crate) mod ops;
 pub(crate) mod policy;
+pub(crate) mod protocol;
 pub(crate) mod read_health;
 pub(crate) mod rig;
 pub(crate) mod roles;

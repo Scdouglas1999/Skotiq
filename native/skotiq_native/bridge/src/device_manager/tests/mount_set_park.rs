@@ -4,11 +4,11 @@
 
 use super::*;
 use crate::device::DriverType;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::tests::mount_home::{
     connect_sim_mount_away_from_home, disconnect_sim_mount, register_mount, wait_until_idle,
     with_site_latitude,
 };
-use crate::dispatch::error::DeviceOpError;
 
 /// Set park stores where the mount is pointing; a later park goes there, not
 /// to the default pole pose, and home stays on the pole.

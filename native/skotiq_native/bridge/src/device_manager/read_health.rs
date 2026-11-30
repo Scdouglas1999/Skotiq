@@ -17,9 +17,9 @@
 //! driver's own reason, then the reconnection loop, which keeps trying until
 //! reads succeed again.
 
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};

@@ -17,7 +17,7 @@
 
 use super::*;
 use crate::device::DriverType;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

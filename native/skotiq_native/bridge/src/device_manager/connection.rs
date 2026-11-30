@@ -1,16 +1,13 @@
 //! Device connection lifecycle: register, connect, disconnect, auto-reconnect.
 //!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! contain the cross-driver lifecycle logic. Driver-specific `connect_*`
-//! helpers continue to live in `crate::dispatch::{ascom,alpaca,indi,native}`
-//! (also split-impl-block) and are invoked from `connect_device_internal`
-//! below.
+//! The lifecycle is the same for every protocol; `connect_device_internal`
+//! calls each protocol's own connect path (`protocol::*`).
 
 use crate::device::{ConnectionState, DeviceInfo, DeviceKind, DriverType};
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::identity::{DeviceIdentity, IDENTITY_CONFLICT_MARKER};
 use crate::device_manager::policy::policy;
 use crate::device_manager::{DeviceManager, ManagedDevice};
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -287,8 +284,8 @@ impl DeviceManager {
     /// The normal lifecycle is `register_device` (as `Disconnected`) then
     /// `connect_device`, which dispatches to a driver and flips the state. A
     /// backend that owns its own out-of-band transport — PHD2 talks JSON-RPC
-    /// over its own TCP socket, opened by `guider::phd2::connect`, not by any driver
-    /// in `dispatch/` — has nothing for `connect_device` to dispatch to, so it
+    /// over its own TCP socket, opened by `guider::phd2::connect`, not by any
+    /// protocol connect path — has nothing for `connect_device` to dispatch to, so it
     /// records the already-live connection here instead. A backend that skips
     /// this is invisible to `is_device_connected` /
     /// `get_connected_device_infos`, so the app reports "no guider connected"

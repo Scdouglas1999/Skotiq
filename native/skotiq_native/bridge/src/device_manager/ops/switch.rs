@@ -8,9 +8,9 @@
 
 use crate::device::DeviceKind;
 use crate::device_manager::accessory::switch_value_on_step;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 
 use crate::device_manager::ops::state_events::property;
 

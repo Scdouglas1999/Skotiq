@@ -5,8 +5,8 @@
 use crate::device_manager::busy::Busy;
 use std::time::{Duration, Instant};
 
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::EquipmentEvent;
 use crate::timeout_ops::Timeouts;
 

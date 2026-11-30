@@ -3,7 +3,7 @@
 //! same as for an Alpaca one.
 
 use crate::ascom_wrapper::sta_device::{driver_error, sta_accessory, StaDevice};
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use async_trait::async_trait;
 use skotiq_ascom::{AscomCoverCalibrator, AscomResult};

@@ -1,7 +1,7 @@
 use crate::device::DeviceKind;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::ops::state_events::property;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::EquipmentEvent;
 
 /// What a camera takes its frames at when a frame does not name it: its

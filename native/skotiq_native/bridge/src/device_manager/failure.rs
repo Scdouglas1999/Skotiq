@@ -7,7 +7,7 @@
 //! without a kind (an INDI or native health check's sentence, a helper's
 //! `String`) is read for the words "disconnected" and "not connected".
 
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FailureKind {

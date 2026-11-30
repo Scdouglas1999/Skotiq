@@ -7,11 +7,11 @@
 
 use super::{no_preview, Camera, ExposureAborts};
 use crate::device::DriverType;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::rig::{RigDriver, Slot};
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 use skotiq_device::{

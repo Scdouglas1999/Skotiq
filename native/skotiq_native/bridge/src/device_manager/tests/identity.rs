@@ -94,7 +94,9 @@ async fn reconnecting_the_same_camera_is_not_treated_as_a_swap() {
 /// nothing at all about the swap on the one path the check exists for.
 #[tokio::test]
 async fn a_swap_found_during_auto_reconnect_is_not_reported_as_a_user_cancel() {
-    use crate::simulator::camera::{reset_sim_camera_bus, unplug_sim_camera, SIM_IMAGING_CAMERA_ID};
+    use crate::simulator::camera::{
+        reset_sim_camera_bus, unplug_sim_camera, SIM_IMAGING_CAMERA_ID,
+    };
 
     let _guard = simulator_singleton_test_lock().lock().await;
     reset_sim_camera_bus();

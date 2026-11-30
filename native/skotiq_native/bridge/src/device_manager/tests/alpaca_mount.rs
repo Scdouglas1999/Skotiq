@@ -5,7 +5,7 @@
 use super::*;
 use crate::device::DriverType;
 use crate::device_manager::epoch::MountFrame;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use std::sync::Mutex as StdMutex;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};

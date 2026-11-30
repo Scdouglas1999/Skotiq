@@ -9,8 +9,8 @@
 //! read of the sensor is answered from its cache without the lock.
 
 use crate::ascom_wrapper::camera::AscomCameraWrapper;
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::rig::Exclusive;
-use crate::dispatch::error::DeviceOpError;
 use async_trait::async_trait;
 use skotiq_device::{
     CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraStatus, DeviceDriver,

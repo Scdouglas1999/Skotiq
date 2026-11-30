@@ -1,5 +1,5 @@
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::{rig, DeviceManager};
-use crate::dispatch::error::DeviceOpError;
 use skotiq_device::ImageData;
 
 impl DeviceManager {

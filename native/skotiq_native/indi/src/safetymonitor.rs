@@ -21,7 +21,7 @@
 //! `is_safe()` (line 124) **fails CLOSED with `Ok(false)`** when no
 //! safety indicators resolve at all — i.e. an entirely-silent driver
 //! produces *unsafe*, never *safe*. This matches the
-//! `bridge/src/dispatch/alpaca.rs` `IsSafe` propagation precedent.
+//! `bridge/src/device_manager/protocol/alpaca.rs` `IsSafe` propagation precedent.
 //!
 //! Current aggregate behavior is stricter: `is_safe()` returns `Err` when no
 //! safety indicator resolves at all, so the sequencer's `SafetyFailMode` makes

@@ -1,8 +1,4 @@
-//! Native (vendor SDK) driver dispatch helpers.
-//!
-//! Methods in this module are additional impl blocks on `DeviceManager` and
-//! provide native-SDK-only connect logic. Invoked from the dispatcher methods
-//! in `crate::device_manager`.
+//! The vendor SDK connect path.
 
 use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::handle::DeviceHandle;

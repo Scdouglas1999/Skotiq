@@ -2,8 +2,8 @@
 
 pub(crate) mod exposure_wait;
 
+use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::DeviceManager;
-use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::EventSeverity;
 use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;

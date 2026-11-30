@@ -17,7 +17,7 @@ pub(crate) mod driver;
 use super::RigDriver;
 use crate::device::{MountSite, MountSiteCapabilities, MountStatus, MountTimeInfo};
 use crate::device_capabilities::types::DeviceCapabilities;
-use crate::dispatch::error::DeviceOpError;
+use crate::device_manager::error::DeviceOpError;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 

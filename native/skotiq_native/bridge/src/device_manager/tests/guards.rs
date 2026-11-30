@@ -184,46 +184,66 @@ impl crate::device_manager::rig::camera::Camera for GatedProbe {
         _bin_y: i32,
         _subframe: Option<skotiq_device::SubFrame>,
         _frame_type: skotiq_device::FrameType,
-    ) -> Result<(), crate::dispatch::error::DeviceOpError> {
-        Err(crate::dispatch::error::DeviceOpError::unsupported("unused"))
+    ) -> Result<(), crate::device_manager::error::DeviceOpError> {
+        Err(crate::device_manager::error::DeviceOpError::unsupported(
+            "unused",
+        ))
     }
 
-    async fn is_exposure_complete(&self) -> Result<bool, crate::dispatch::error::DeviceOpError> {
+    async fn is_exposure_complete(
+        &self,
+    ) -> Result<bool, crate::device_manager::error::DeviceOpError> {
         Ok(true)
     }
 
-    async fn stop_exposure(&self) -> Result<(), crate::dispatch::error::DeviceOpError> {
+    async fn stop_exposure(&self) -> Result<(), crate::device_manager::error::DeviceOpError> {
         Ok(())
     }
 
     async fn read_frame(
         &self,
-    ) -> Result<skotiq_device::ImageData, crate::dispatch::error::DeviceOpError> {
-        Err(crate::dispatch::error::DeviceOpError::unsupported("unused"))
+    ) -> Result<skotiq_device::ImageData, crate::device_manager::error::DeviceOpError> {
+        Err(crate::device_manager::error::DeviceOpError::unsupported(
+            "unused",
+        ))
     }
 
-    async fn capture_preview(&self) -> Result<Vec<u8>, crate::dispatch::error::DeviceOpError> {
-        Err(crate::dispatch::error::DeviceOpError::unsupported("unused"))
+    async fn capture_preview(
+        &self,
+    ) -> Result<Vec<u8>, crate::device_manager::error::DeviceOpError> {
+        Err(crate::device_manager::error::DeviceOpError::unsupported(
+            "unused",
+        ))
     }
 
     async fn status(
         &self,
-    ) -> Result<crate::device::CameraStatus, crate::dispatch::error::DeviceOpError> {
-        Err(crate::dispatch::error::DeviceOpError::unsupported("unused"))
+    ) -> Result<crate::device::CameraStatus, crate::device_manager::error::DeviceOpError> {
+        Err(crate::device_manager::error::DeviceOpError::unsupported(
+            "unused",
+        ))
     }
 
     async fn recommended_settings(
         &self,
-    ) -> Result<skotiq_device::CameraRecommendedSettings, crate::dispatch::error::DeviceOpError>
+    ) -> Result<skotiq_device::CameraRecommendedSettings, crate::device_manager::error::DeviceOpError>
     {
-        Err(crate::dispatch::error::DeviceOpError::unsupported("unused"))
+        Err(crate::device_manager::error::DeviceOpError::unsupported(
+            "unused",
+        ))
     }
 
-    async fn set_gain(&self, _gain: i32) -> Result<(), crate::dispatch::error::DeviceOpError> {
+    async fn set_gain(
+        &self,
+        _gain: i32,
+    ) -> Result<(), crate::device_manager::error::DeviceOpError> {
         Ok(())
     }
 
-    async fn set_offset(&self, _offset: i32) -> Result<(), crate::dispatch::error::DeviceOpError> {
+    async fn set_offset(
+        &self,
+        _offset: i32,
+    ) -> Result<(), crate::device_manager::error::DeviceOpError> {
         Ok(())
     }
 
@@ -232,7 +252,7 @@ impl crate::device_manager::rig::camera::Camera for GatedProbe {
         _name: &str,
     ) -> Result<
         crate::device_manager::rig::camera::ReadModeUse,
-        crate::dispatch::error::DeviceOpError,
+        crate::device_manager::error::DeviceOpError,
     > {
         Ok(crate::device_manager::rig::camera::ReadModeUse::NoModes)
     }
@@ -241,7 +261,7 @@ impl crate::device_manager::rig::camera::Camera for GatedProbe {
         &self,
         _enabled: bool,
         _target_temp: Option<f64>,
-    ) -> Result<(), crate::dispatch::error::DeviceOpError> {
+    ) -> Result<(), crate::device_manager::error::DeviceOpError> {
         Ok(())
     }
 
