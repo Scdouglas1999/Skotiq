@@ -37,6 +37,7 @@ import '../../models/backend/device_capabilities_bridge.dart'
     show domeCapabilitiesFromBridge;
 import '../../models/equipment/equipment_models.dart';
 import '../backend_provider.dart';
+import '../logging_service_provider.dart';
 import 'camera_state_provider.dart';
 import 'cover_calibrator_state_provider.dart';
 import 'dome_state_provider.dart';
@@ -283,7 +284,7 @@ typedef CoverCalibratorCapabilityFetcher =
 
 final coverCalibratorCapabilityFetcherProvider =
     hostRoleProvider<CoverCalibratorCapabilityFetcher>(
-      here: (_) => (deviceId) async {
+      here: (ref) => (deviceId) async {
         final caps = await bridge_diag.apiGetCoverCalibratorCapabilities(
           deviceId: deviceId,
         );
@@ -294,7 +295,14 @@ final coverCalibratorCapabilityFetcherProvider =
           status = await bridge_diag.apiCoverCalibratorGetStatus(
             deviceId: deviceId,
           );
-        } catch (_) {
+        } catch (error) {
+          logSafely(
+            ref,
+            (logger) => logger.warning(
+              'Cover calibrator status read failed for $deviceId: $error',
+              source: 'CoverCalibratorCapabilities',
+            ),
+          );
           status = null;
         }
         return CoverCalibratorCapabilitySnapshot(
