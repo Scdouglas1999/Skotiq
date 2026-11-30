@@ -154,8 +154,9 @@ impl MasterProvenance {
 }
 
 /// How a frame was taken, from the cards that state it: `EXPTIME` (else
-/// `EXPOSURE`), `SET-TEMP` (else `SET_TEMP`), `READOUTM`, `INSTRUME`,
-/// `FILTER`, and the numeric `GAIN`, `OFFSET`, `XBINNING`, `YBINNING`.
+/// `EXPOSURE`), `SET-TEMP` (else `SET_TEMP`), `CCD-TEMP` (else `CCD_TEMP`),
+/// `READOUTM`, `INSTRUME`, `FILTER`, and the numeric `GAIN`, `OFFSET`,
+/// `XBINNING`, `YBINNING`.
 pub fn acquisition(header: &FitsHeader) -> Acquisition {
     let text = |key: &str| header.get_string(key).map(str::to_string);
     let first_number = |keys: &[&str]| keys.iter().find_map(|key| header.get_float(key));
@@ -169,7 +170,7 @@ pub fn acquisition(header: &FitsHeader) -> Acquisition {
         offset: header.get_float("OFFSET"),
         bin_x: header.get_float("XBINNING"),
         bin_y: header.get_float("YBINNING"),
-        sensor_temp_c: header.get_float("CCD-TEMP"),
+        sensor_temp_c: first_number(&["CCD-TEMP", "CCD_TEMP"]),
     }
 }
 
@@ -235,6 +236,15 @@ mod tests {
         assert!(read.any_card_says_integrated());
         assert!(read.says_master());
         assert_eq!(read.kind().map(|kind| kind.base), Some(FrameType::Dark));
+    }
+
+    #[test]
+    fn the_sensor_temperature_reads_under_either_spelling() {
+        let mut header = FitsHeader::new();
+        header.set_float("CCD_TEMP", -9.6);
+        assert_eq!(acquisition(&header).sensor_temp_c, Some(-9.6));
+        header.set_float("CCD-TEMP", -10.1);
+        assert_eq!(acquisition(&header).sensor_temp_c, Some(-10.1));
     }
 
     #[test]

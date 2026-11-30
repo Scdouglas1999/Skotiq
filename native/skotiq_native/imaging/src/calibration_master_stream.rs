@@ -374,10 +374,6 @@ fn measure_level(source: &mut BandSource) -> Result<FrameLevel, String> {
     })
 }
 
-fn card_f64(header: &FitsHeader, keys: &[&str]) -> Option<f64> {
-    keys.iter().find_map(|k| header.get_float(k))
-}
-
 /// How closely the frames of one dark or bias master must agree.
 const STREAMED_AGREEMENT: AgreementPolicy = AgreementPolicy {
     instrument: false,
@@ -601,7 +597,7 @@ fn build_with_free_space(
     let first = kept[0].header();
     let temps: Vec<f64> = kept
         .iter()
-        .filter_map(|s| card_f64(s.header(), &["CCD-TEMP", "CCD_TEMP"]))
+        .filter_map(|s| crate::acquisition(s.header()).sensor_temp_c)
         .collect();
     let ccd_temp_mean = (!temps.is_empty()).then(|| temps.iter().sum::<f64>() / temps.len() as f64);
     let taken = crate::acquisition(first);

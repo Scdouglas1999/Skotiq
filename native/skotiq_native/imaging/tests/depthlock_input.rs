@@ -867,6 +867,14 @@ fn a_light_acquisition_is_read_card_by_card() {
     assert_eq!(
         read(&|h| {
             h.keywords.remove("CCD-TEMP");
+            h.set_float("CCD_TEMP", -10.2);
+        }),
+        Ok(goal.clone()),
+        "CCD_TEMP stands in for a missing CCD-TEMP"
+    );
+    assert_eq!(
+        read(&|h| {
+            h.keywords.remove("CCD-TEMP");
             h.set_float("SET-TEMP", -10.0);
             h.set_string("READOUTM", " High Gain ");
         }),
