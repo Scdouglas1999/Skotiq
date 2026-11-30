@@ -1,6 +1,7 @@
 // The app's variable catalog is the sequencer's: test_fixtures/interpolation_catalog/catalog.json
 // is written from `variable_catalog` (sequencer/src/expressions/catalog.rs) by
-// `the_catalog_fixture_matches_the_catalog`.
+// `the_catalog_fixture_matches_the_catalog`, and interpolation_catalog.g.dart
+// is generated from it by tool/generate_interpolation_catalog.dart.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
