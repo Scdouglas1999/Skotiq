@@ -179,12 +179,14 @@ extension _DeviceServiceFocuserRotatorControls on DeviceService {
           'Relative move would pass position 0',
         );
       }
-      if (currentStatus.maxPosition > 0 &&
-          targetPosition > currentStatus.maxPosition) {
+      final maxPosition = currentStatus.maxPosition;
+      if (maxPosition != null &&
+          maxPosition > 0 &&
+          targetPosition > maxPosition) {
         throw RangeError.range(
           targetPosition,
           0,
-          currentStatus.maxPosition,
+          maxPosition,
           'targetPosition',
         );
       }

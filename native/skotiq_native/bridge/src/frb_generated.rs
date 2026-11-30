@@ -10086,8 +10086,8 @@ impl SseDecode for crate::device::FocuserStatus {
         let mut var_position = <i32>::sse_decode(deserializer);
         let mut var_moving = <bool>::sse_decode(deserializer);
         let mut var_temperature = <Option<f64>>::sse_decode(deserializer);
-        let mut var_maxPosition = <i32>::sse_decode(deserializer);
-        let mut var_stepSize = <f64>::sse_decode(deserializer);
+        let mut var_maxPosition = <Option<i32>>::sse_decode(deserializer);
+        let mut var_stepSize = <Option<f64>>::sse_decode(deserializer);
         let mut var_isAbsolute = <bool>::sse_decode(deserializer);
         let mut var_hasTemperature = <bool>::sse_decode(deserializer);
         return crate::device::FocuserStatus {
@@ -20248,8 +20248,8 @@ impl SseEncode for crate::device::FocuserStatus {
         <i32>::sse_encode(self.position, serializer);
         <bool>::sse_encode(self.moving, serializer);
         <Option<f64>>::sse_encode(self.temperature, serializer);
-        <i32>::sse_encode(self.max_position, serializer);
-        <f64>::sse_encode(self.step_size, serializer);
+        <Option<i32>>::sse_encode(self.max_position, serializer);
+        <Option<f64>>::sse_encode(self.step_size, serializer);
         <bool>::sse_encode(self.is_absolute, serializer);
         <bool>::sse_encode(self.has_temperature, serializer);
     }
@@ -28179,8 +28179,8 @@ mod io {
                 position: Default::default(),
                 moving: Default::default(),
                 temperature: core::ptr::null_mut(),
-                max_position: Default::default(),
-                step_size: Default::default(),
+                max_position: core::ptr::null_mut(),
+                step_size: core::ptr::null_mut(),
                 is_absolute: Default::default(),
                 has_temperature: Default::default(),
             }
@@ -34422,8 +34422,8 @@ mod io {
         position: i32,
         moving: bool,
         temperature: *mut f64,
-        max_position: i32,
-        step_size: f64,
+        max_position: *mut i32,
+        step_size: *mut f64,
         is_absolute: bool,
         has_temperature: bool,
     }

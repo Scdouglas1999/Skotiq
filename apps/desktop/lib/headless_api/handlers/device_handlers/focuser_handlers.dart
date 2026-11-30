@@ -29,7 +29,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
   }) {
     if (status == null) return;
     final maxPosition = status.maxPosition;
-    if (maxPosition <= 0) return;
+    if (maxPosition == null || maxPosition <= 0) return;
     if (target >= 0 && target <= maxPosition) return;
 
     throw BadRequestError(

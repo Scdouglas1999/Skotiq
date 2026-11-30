@@ -5775,8 +5775,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.position = cst_encode_i_32(apiObj.position);
     wireObj.moving = cst_encode_bool(apiObj.moving);
     wireObj.temperature = cst_encode_opt_box_autoadd_f_64(apiObj.temperature);
-    wireObj.max_position = cst_encode_i_32(apiObj.maxPosition);
-    wireObj.step_size = cst_encode_f_64(apiObj.stepSize);
+    wireObj.max_position = cst_encode_opt_box_autoadd_i_32(apiObj.maxPosition);
+    wireObj.step_size = cst_encode_opt_box_autoadd_f_64(apiObj.stepSize);
     wireObj.is_absolute = cst_encode_bool(apiObj.isAbsolute);
     wireObj.has_temperature = cst_encode_bool(apiObj.hasTemperature);
   }
@@ -22954,11 +22954,9 @@ final class wire_cst_focuser_status extends ffi.Struct {
 
   external ffi.Pointer<ffi.Double> temperature;
 
-  @ffi.Int32()
-  external int max_position;
+  external ffi.Pointer<ffi.Int32> max_position;
 
-  @ffi.Double()
-  external double step_size;
+  external ffi.Pointer<ffi.Double> step_size;
 
   @ffi.Bool()
   external bool is_absolute;

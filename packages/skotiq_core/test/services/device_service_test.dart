@@ -283,6 +283,36 @@ void main() {
       expect(state.isMoving, isFalse);
     });
 
+    test('a focuser that does not report its travel connects with the travel '
+        'unknown', () async {
+      const deviceId = TestFixtures.focuserId;
+
+      when(() => mockBackend.discoverDevices(DeviceType.focuser)).thenAnswer(
+        (_) async => [deviceInfo(DeviceType.focuser, deviceId, 'Test Focuser')],
+      );
+      when(
+        () => mockBackend.connectDevice(DeviceType.focuser, deviceId),
+      ).thenAnswer((_) async {});
+      when(() => mockBackend.getFocuserStatus(deviceId)).thenAnswer(
+        (_) async => FocuserStatus.fromJson(const {
+          'connected': true,
+          'position': 15000,
+          'moving': false,
+          'maxPosition': null,
+          'stepSize': null,
+          'isAbsolute': true,
+        }),
+      );
+
+      final service = container.read(deviceServiceProvider);
+      await service.connect(DeviceType.focuser, deviceId);
+
+      final state = container.read(focuserStateProvider);
+      expect(state.connectionState, DeviceConnectionState.connected);
+      expect(state.maxPosition, isNull);
+      expect(state.stepSize, isNull);
+    });
+
     test('disconnectFocuser resets state', () async {
       const deviceId = TestFixtures.focuserId;
 

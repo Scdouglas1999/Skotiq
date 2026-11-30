@@ -12785,8 +12785,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       position: dco_decode_i_32(arr[1]),
       moving: dco_decode_bool(arr[2]),
       temperature: dco_decode_opt_box_autoadd_f_64(arr[3]),
-      maxPosition: dco_decode_i_32(arr[4]),
-      stepSize: dco_decode_f_64(arr[5]),
+      maxPosition: dco_decode_opt_box_autoadd_i_32(arr[4]),
+      stepSize: dco_decode_opt_box_autoadd_f_64(arr[5]),
       isAbsolute: dco_decode_bool(arr[6]),
       hasTemperature: dco_decode_bool(arr[7]),
     );
@@ -17655,8 +17655,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_position = sse_decode_i_32(deserializer);
     var var_moving = sse_decode_bool(deserializer);
     var var_temperature = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_maxPosition = sse_decode_i_32(deserializer);
-    var var_stepSize = sse_decode_f_64(deserializer);
+    var var_maxPosition = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_stepSize = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_isAbsolute = sse_decode_bool(deserializer);
     var var_hasTemperature = sse_decode_bool(deserializer);
     return FocuserStatus(
@@ -23189,8 +23189,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.position, serializer);
     sse_encode_bool(self.moving, serializer);
     sse_encode_opt_box_autoadd_f_64(self.temperature, serializer);
-    sse_encode_i_32(self.maxPosition, serializer);
-    sse_encode_f_64(self.stepSize, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.maxPosition, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.stepSize, serializer);
     sse_encode_bool(self.isAbsolute, serializer);
     sse_encode_bool(self.hasTemperature, serializer);
   }

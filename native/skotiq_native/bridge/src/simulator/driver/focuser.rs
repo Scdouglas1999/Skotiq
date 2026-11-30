@@ -112,7 +112,12 @@ impl Focuser for SimFocuser {
 
     async fn travel(&self) -> Result<(i32, f64), DeviceOpError> {
         let sim = gate::read_focuser_status().await?;
-        Ok((sim.max_position, sim.step_size))
+        match (sim.max_position, sim.step_size) {
+            (Some(max), Some(step)) => Ok((max, step)),
+            _ => Err(DeviceOpError::Unsupported {
+                detail: "the simulated focuser has no travel set".into(),
+            }),
+        }
     }
 
     /// The travel and step the simulated focuser moves within; the position,
@@ -121,9 +126,11 @@ impl Focuser for SimFocuser {
     async fn capabilities(&self, _device_id: &str) -> Result<FocuserCapabilities, SkotiqError> {
         let sim = get_sim_focuser().read().await.status.clone();
         Ok(FocuserCapabilities {
-            max_position: sim.max_position,
+            max_position: sim.max_position.ok_or_else(|| {
+                SkotiqError::not_supported("", "the simulated focuser has no travel set")
+            })?,
             max_increment: 50000,
-            step_size: Some(sim.step_size),
+            step_size: sim.step_size,
             absolute: sim.is_absolute,
             temp_comp_available: true,
             can_halt: true,

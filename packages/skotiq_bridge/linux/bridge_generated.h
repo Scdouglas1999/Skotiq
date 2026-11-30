@@ -2338,8 +2338,8 @@ typedef struct wire_cst_focuser_status {
   int32_t position;
   bool moving;
   double *temperature;
-  int32_t max_position;
-  double step_size;
+  int32_t *max_position;
+  double *step_size;
   bool is_absolute;
   bool has_temperature;
 } wire_cst_focuser_status;
