@@ -112,4 +112,22 @@ void main() {
       expect(bridgeErrorMessage(Exception('write failed')), isNull);
     });
   });
+
+  test(
+    'a JSON entry point fails with the words it answered with before',
+    () async {
+      const words = '{"kind":"cancelled","runId":"r1","phase":"stack"}';
+      await expectLater(
+        bridgeJsonReply(
+          () async => throw const bridge.SkotiqError(
+            kind: bridge.ErrorKind.operationFailed,
+            message: words,
+            retryable: true,
+          ),
+        ),
+        throwsA(words),
+      );
+      expect(await bridgeJsonReply(() async => '{}'), '{}');
+    },
+  );
 }

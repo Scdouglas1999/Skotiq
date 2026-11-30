@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// The `fold` action for one frame given at the top level of `args_json`.
-fn fold_one(args_json: String) -> Result<String, String> {
+fn fold_one(args_json: String) -> Result<String, crate::json_call::JsonCallError> {
     let mut args: serde_json::Value = serde_json::from_str(&args_json).unwrap();
     let fields = args.as_object_mut().unwrap();
     let mut frame = serde_json::Map::new();

@@ -18,6 +18,7 @@
 //! geometry mismatch, bad parameters, write failure) surfaces as `Err(String)`
 //! — never a silent partial result.
 
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use crate::post_session::args::CalibrationArgs;
 use crate::post_session::LightCalibration;
@@ -124,11 +125,8 @@ struct DrizzleIntegrateResult {
 
 /// The work behind the bridge's `api_drizzle_integrate`, which describes the request
 /// and the reply.
-pub fn drizzle_integrate(args_json: String) -> Result<String, String> {
-    let args: DrizzleIntegrateArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid drizzle args: {e}"))?;
-    let result = drizzle_integrate_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn drizzle_integrate(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<DrizzleIntegrateArgs, _>("drizzle", &args_json, drizzle_integrate_impl)
 }
 
 // drizzle_integrate implementation

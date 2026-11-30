@@ -1415,7 +1415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingAnalyzeApiAnalyzeNightConstMeta,
         argValues: [argsJson],
@@ -1676,7 +1676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPostSessionEntrypointsApiBuildMasterFlatConstMeta,
         argValues: [argsJson],
@@ -2397,7 +2397,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingAnalyzeApiColorCalibrateConstMeta,
         argValues: [argsJson],
@@ -2801,7 +2801,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDarkroomEntrypointsApiDarkroomCancelConstMeta,
         argValues: [argsJson],
@@ -2832,7 +2832,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDarkroomEntrypointsApiDarkroomRegistryConstMeta,
         argValues: [argsJson],
@@ -2866,7 +2866,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDarkroomEntrypointsApiDarkroomRenderExportConstMeta,
         argValues: [recipeJson, argsJson],
@@ -2937,7 +2937,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDarkroomEntrypointsApiDarkroomValidateConstMeta,
         argValues: [recipeJson, contextJson],
@@ -2968,7 +2968,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingEnhanceApiDeconvolvePreviewConstMeta,
         argValues: [argsJson],
@@ -3685,7 +3685,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingAnalyzeApiDetectStarsPhotometryConstMeta,
         argValues: [argsJson],
@@ -3716,7 +3716,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDifferenceImageApiDifferenceImageConstMeta,
         argValues: [argsJson],
@@ -3747,7 +3747,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDifferenceImageApiDifferenceTileCenterConstMeta,
         argValues: [argsJson],
@@ -4191,7 +4191,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingCombineApiDrizzleIntegrateConstMeta,
         argValues: [argsJson],
@@ -4251,7 +4251,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingEnhanceApiExtractBackgroundConstMeta,
         argValues: [argsJson],
@@ -5635,7 +5635,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPostSessionEntrypointsApiIntegrateSessionConstMeta,
         argValues: [argsJson],
@@ -5713,7 +5713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPostSessionEntrypointsApiMasterAccumulateConstMeta,
         argValues: [argsJson],
@@ -6773,7 +6773,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPostSessionEntrypointsApiPostSessionCancelConstMeta,
         argValues: [argsJson],
@@ -6995,7 +6995,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiFinishingEnhanceApiReduceStarsPreviewConstMeta,
         argValues: [argsJson],
@@ -7329,7 +7329,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiPostSessionEntrypointsApiSaveFitsMasterConstMeta,
         argValues: [argsJson],
@@ -8892,7 +8892,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiSkyAtlasApiSkyAtlasConstMeta,
         argValues: [argsJson],
@@ -8920,7 +8920,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiSkyAtlasRegionsApiSkyAtlasGrowthConstMeta,
         argValues: [argsJson],
@@ -8951,7 +8951,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiSkyAtlasRegionsApiSkyAtlasMergeDeltaConstMeta,
         argValues: [argsJson],
@@ -8982,7 +8982,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiSkyAtlasFramesApiSkyAtlasQueryCutoutConstMeta,
         argValues: [argsJson],
@@ -9013,7 +9013,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiSkyAtlasRegionsApiSkyAtlasRegionInfoConstMeta,
         argValues: [argsJson],
@@ -9938,7 +9938,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
-          decodeErrorData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiMosaicApiStitchMosaicConstMeta,
         argValues: [argsJson],

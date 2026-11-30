@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -19,7 +20,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// recipe that decodes and fails validation is `ok: false` with the engine's own
 /// message plus a per-step diagnosis, so an editor can mark every bad step at
 /// once instead of the first one. A payload that is not a recipe at all surfaces
-/// as `Err(String)`.
+/// as an error.
 ///
 /// # Findings
 ///

@@ -19,6 +19,7 @@ mod args_fixtures;
 pub mod darkroom;
 pub mod difference_image;
 pub mod finishing;
+pub mod json_call;
 pub mod mosaic;
 mod output;
 pub mod post_session;

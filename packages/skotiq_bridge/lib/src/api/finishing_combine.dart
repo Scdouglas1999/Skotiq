@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -17,7 +18,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// per-pixel drizzle-weight map is written there too.
 ///
 /// `args_json` is a [`DrizzleIntegrateArgs`]; the result is a
-/// [`DrizzleIntegrateResult`]. Every failure surfaces as `Err(String)` rather
+/// [`DrizzleIntegrateResult`]. Every failure surfaces as an error rather
 /// than a partial stack.
 Future<String> apiDrizzleIntegrate({required String argsJson}) => RustLib
     .instance

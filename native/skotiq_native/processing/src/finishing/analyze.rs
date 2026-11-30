@@ -23,6 +23,7 @@
 //! another regen. All failure modes surface as `Err(String)`; nothing is ever
 //! silently best-effort'd.
 
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use crate::post_session::helpers::image_to_f64;
 use serde::{Deserialize, Serialize};
@@ -111,11 +112,8 @@ struct AnalyzeNightResult {
 
 /// The work behind the bridge's `api_analyze_night`, which describes the request
 /// and the reply.
-pub fn analyze_night(args_json: String) -> Result<String, String> {
-    let args: AnalyzeNightArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid analyze args: {e}"))?;
-    let result = analyze_night_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn analyze_night(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<AnalyzeNightArgs, _>("analyze", &args_json, analyze_night_impl)
 }
 
 fn analyze_night_impl(args: AnalyzeNightArgs) -> Result<AnalyzeNightResult, String> {
@@ -250,11 +248,12 @@ struct DetectStarsPhotometryResult {
 
 /// The work behind the bridge's `api_detect_stars_photometry`, which describes the request
 /// and the reply.
-pub fn detect_stars_photometry(args_json: String) -> Result<String, String> {
-    let args: DetectStarsPhotometryArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid photometry args: {e}"))?;
-    let result = detect_stars_photometry_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn detect_stars_photometry(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<DetectStarsPhotometryArgs, _>(
+        "photometry",
+        &args_json,
+        detect_stars_photometry_impl,
+    )
 }
 
 fn detect_stars_photometry_impl(
@@ -388,11 +387,12 @@ struct ColorCalibrateResult {
 
 /// The work behind the bridge's `api_color_calibrate`, which describes the request
 /// and the reply.
-pub fn color_calibrate(args_json: String) -> Result<String, String> {
-    let args: ColorCalibrateArgs = serde_json::from_str(&args_json)
-        .map_err(|e| format!("invalid color-calibrate args: {e}"))?;
-    let result = color_calibrate_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn color_calibrate(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<ColorCalibrateArgs, _>(
+        "color-calibrate",
+        &args_json,
+        color_calibrate_impl,
+    )
 }
 
 fn color_calibrate_impl(args: ColorCalibrateArgs) -> Result<ColorCalibrateResult, String> {

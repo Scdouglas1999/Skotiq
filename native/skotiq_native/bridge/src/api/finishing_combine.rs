@@ -2,6 +2,8 @@
 //!
 //! The work is in [`skotiq_processing::finishing::combine`].
 
+use crate::error::SkotiqError;
+
 /// Drizzle (variable-pixel linear reconstruction) a population of registered
 /// frames onto a `scale`× output grid.
 ///
@@ -13,8 +15,8 @@
 /// per-pixel drizzle-weight map is written there too.
 ///
 /// `args_json` is a [`DrizzleIntegrateArgs`]; the result is a
-/// [`DrizzleIntegrateResult`]. Every failure surfaces as `Err(String)` rather
+/// [`DrizzleIntegrateResult`]. Every failure surfaces as an error rather
 /// than a partial stack.
-pub fn api_drizzle_integrate(args_json: String) -> Result<String, String> {
-    skotiq_processing::finishing::combine::drizzle_integrate(args_json)
+pub fn api_drizzle_integrate(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::finishing::combine::drizzle_integrate(args_json).map_err(SkotiqError::from)
 }

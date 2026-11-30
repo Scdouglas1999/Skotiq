@@ -21,6 +21,7 @@
 //! degenerate solve, a canvas blow-up, a write failure) surfaces as
 //! `Err(String)` — never a silent partial mosaic.
 
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::mosaic_stitch::{
@@ -138,11 +139,8 @@ struct StitchMosaicResult {
 
 /// The work behind the bridge's `api_stitch_mosaic`, which describes the request
 /// and the reply.
-pub fn stitch_mosaic(args_json: String) -> Result<String, String> {
-    let args: StitchMosaicArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid stitch args: {e}"))?;
-    let result = stitch_mosaic_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn stitch_mosaic(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<StitchMosaicArgs, _>("stitch", &args_json, stitch_mosaic_impl)
 }
 
 fn stitch_mosaic_impl(args: StitchMosaicArgs) -> Result<StitchMosaicResult, String> {

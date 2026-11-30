@@ -269,3 +269,14 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
 /// timeout): the caller renders those itself.
 String? bridgeErrorMessage(Object error) =>
     error is bridge.SkotiqError ? skotiqErrorFromBridge(error).reason : null;
+
+/// The reply of a bridge JSON entry point. A failure is thrown as its words
+/// alone, the String these entry points failed with before they carried a
+/// kind, so the readers of those words keep reading them.
+Future<String> bridgeJsonReply(Future<String> Function() call) async {
+  try {
+    return await call();
+  } on bridge.SkotiqError catch (e, stack) {
+    Error.throwWithStackTrace(e.message, stack);
+  }
+}

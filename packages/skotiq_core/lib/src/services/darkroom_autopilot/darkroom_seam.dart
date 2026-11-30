@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import '../../errors/bridge_error_message.dart';
 
 /// The `kind` discriminator every cancelled Darkroom or post-session call
 /// carries in its error payload.
@@ -261,9 +262,11 @@ class BridgeDarkroomSeam implements DarkroomSeam {
     required Map<String, dynamic> context,
   }) async {
     return _guard('validate', () async {
-      final out = await bridge.apiDarkroomValidate(
-        recipeJson: recipeJson,
-        contextJson: jsonEncode(context),
+      final out = await bridgeJsonReply(
+        () => bridge.apiDarkroomValidate(
+          recipeJson: recipeJson,
+          contextJson: jsonEncode(context),
+        ),
       );
       return _decodeObject('validate', out);
     });
@@ -295,9 +298,11 @@ class BridgeDarkroomSeam implements DarkroomSeam {
     required Map<String, dynamic> args,
   }) async {
     return _guard('renderExport', () async {
-      final out = await bridge.apiDarkroomRenderExport(
-        recipeJson: recipeJson,
-        argsJson: jsonEncode(args),
+      final out = await bridgeJsonReply(
+        () => bridge.apiDarkroomRenderExport(
+          recipeJson: recipeJson,
+          argsJson: jsonEncode(args),
+        ),
       );
       return _decodeObject('renderExport', out);
     });
@@ -306,7 +311,9 @@ class BridgeDarkroomSeam implements DarkroomSeam {
   @override
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args) async {
     return _guard('registry', () async {
-      final out = await bridge.apiDarkroomRegistry(argsJson: jsonEncode(args));
+      final out = await bridgeJsonReply(
+        () => bridge.apiDarkroomRegistry(argsJson: jsonEncode(args)),
+      );
       return _decodeObject('registry', out);
     });
   }
@@ -314,7 +321,9 @@ class BridgeDarkroomSeam implements DarkroomSeam {
   @override
   Future<Map<String, dynamic>> cancel(Map<String, dynamic> args) async {
     return _guard('cancel', () async {
-      final out = await bridge.apiDarkroomCancel(argsJson: jsonEncode(args));
+      final out = await bridgeJsonReply(
+        () => bridge.apiDarkroomCancel(argsJson: jsonEncode(args)),
+      );
       return _decodeObject('cancel', out);
     });
   }

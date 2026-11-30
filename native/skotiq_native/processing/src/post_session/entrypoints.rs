@@ -1,3 +1,4 @@
+use crate::json_call::{self, JsonCallError};
 use crate::post_session::args::IntegrateSessionArgs;
 use crate::post_session::calibration_master::{
     build_calibration_master_impl, BuildCalibrationMasterArgs,
@@ -13,9 +14,8 @@ use crate::post_session::telemetry::emit_pass_telemetry;
 
 /// The work behind the bridge's `api_integrate_session`, which describes the request
 /// and the reply.
-pub fn integrate_session(args_json: String) -> Result<String, String> {
-    let args: IntegrateSessionArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid integrate args: {e}"))?;
+pub fn integrate_session(args_json: String) -> Result<String, JsonCallError> {
+    let args: IntegrateSessionArgs = json_call::decode("integrate", &args_json)?;
     let run_id = args.run_id.clone();
     let lane = args.telemetry.lane.clone();
     let result = run_integration(args);
@@ -37,14 +37,13 @@ pub fn integrate_session(args_json: String) -> Result<String, String> {
         }),
     );
     let result = result?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&result)
 }
 
 /// The work behind the bridge's `api_master_accumulate`, which describes the request
 /// and the reply.
-pub fn master_accumulate(args_json: String) -> Result<String, String> {
-    let op: MasterOp =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid accumulate args: {e}"))?;
+pub fn master_accumulate(args_json: String) -> Result<String, JsonCallError> {
+    let op: MasterOp = json_call::decode("accumulate", &args_json)?;
     let started = std::time::Instant::now();
     let result = master_accumulate_op(&op.op, &args_json);
     match &result {
@@ -62,7 +61,7 @@ pub fn master_accumulate(args_json: String) -> Result<String, String> {
     result
 }
 
-fn master_accumulate_op(op: &str, args_json: &str) -> Result<String, String> {
+fn master_accumulate_op(op: &str, args_json: &str) -> Result<String, JsonCallError> {
     let encoded = match op {
         "create" => serde_json::to_string(&master_create(args_json)?),
         "add" => serde_json::to_string(&master_add(args_json)?),
@@ -75,19 +74,18 @@ fn master_accumulate_op(op: &str, args_json: &str) -> Result<String, String> {
             &super::registration_preview::registration_preview(args_json)?,
         ),
         other => {
-            return Err(format!(
+            return Err(JsonCallError::Args(format!(
                 "unknown master op '{other}'; expected create/add/finalize/info/build/checkCalibration/deliverUniform/registrationPreview"
-            ))
+            )))
         }
     };
-    encoded.map_err(|e| format!("failed to encode result: {e}"))
+    encoded.map_err(|e| JsonCallError::Encode(format!("failed to encode result: {e}")))
 }
 
 /// The work behind the bridge's `api_build_master_flat`, which describes the request
 /// and the reply.
-pub fn build_master_flat(args_json: String) -> Result<String, String> {
-    let args: BuildMasterFlatArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid flat args: {e}"))?;
+pub fn build_master_flat(args_json: String) -> Result<String, JsonCallError> {
+    let args: BuildMasterFlatArgs = json_call::decode("flat", &args_json)?;
     let output = args.output_path.clone();
     let result = build_master_flat_impl(args).inspect_err(|e| {
         tracing::warn!("master flat '{output}' failed: {e}");
@@ -97,7 +95,7 @@ pub fn build_master_flat(args_json: String) -> Result<String, String> {
         result.frame_count,
         result.excluded.len()
     );
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&result)
 }
 
 /// The work behind the bridge's `api_build_calibration_master`, which describes the request
@@ -116,18 +114,12 @@ pub fn build_calibration_master(
 
 /// The work behind the bridge's `api_save_fits_master`, which describes the request
 /// and the reply.
-pub fn save_fits_master(args_json: String) -> Result<String, String> {
-    let args: SaveFitsMasterArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid save args: {e}"))?;
-    let result = save_fits_master_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn save_fits_master(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<SaveFitsMasterArgs, _>("save", &args_json, save_fits_master_impl)
 }
 
 /// The work behind the bridge's `api_post_session_cancel`, which describes the request
 /// and the reply.
-pub fn post_session_cancel(args_json: String) -> Result<String, String> {
-    let args: PostSessionCancelArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid cancel args: {e}"))?;
-    let result = cancel_op(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn post_session_cancel(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<PostSessionCancelArgs, _>("cancel", &args_json, cancel_op)
 }

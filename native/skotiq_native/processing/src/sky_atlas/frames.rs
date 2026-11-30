@@ -1,4 +1,5 @@
 use super::{describe_atlas_error, open_atlas, parse_interp};
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use crate::output::write_preview_png;
 use crate::sky_atlas::fold::default_order;
@@ -10,11 +11,8 @@ use std::path::Path;
 
 /// The work behind the bridge's `api_sky_atlas_query_cutout`, which describes the request
 /// and the reply.
-pub fn sky_atlas_query_cutout(args_json: String) -> Result<String, String> {
-    let args: QueryCutoutArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid queryCutout args: {e}"))?;
-    let result = query_cutout_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn sky_atlas_query_cutout(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<QueryCutoutArgs, _>("queryCutout", &args_json, query_cutout_impl)
 }
 
 #[derive(Debug, Clone, Deserialize)]

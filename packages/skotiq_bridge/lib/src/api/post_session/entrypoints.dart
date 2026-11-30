@@ -18,7 +18,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 ///
 /// `args_json` is an [`IntegrateSessionArgs`]; the result is an
 /// [`IntegrateSessionResult`]. All failure modes (no subs, unreadable frame,
-/// no consistent geometry, write failure) surface as `Err(String)` — never a
+/// no consistent geometry, write failure) surface as an error — never a
 /// silent partial stack.
 ///
 /// Passing a non-empty `runId` makes the run cancellable through
@@ -116,7 +116,7 @@ Future<String> apiSaveFitsMaster({required String argsJson}) => RustLib
 ///
 /// `args_json` is a [`PostSessionCancelArgs`]; the result is a
 /// [`PostSessionCancelResult`]. A blank `runId`, an unknown `op`, or clearing a
-/// live run surface as `Err(String)`.
+/// live run surface as an error.
 Future<String> apiPostSessionCancel({required String argsJson}) => RustLib
     .instance
     .api

@@ -1,5 +1,7 @@
 //! The Darkroom FFI entry points.
 
+use crate::error::SkotiqError;
+
 /// A rendered preview in the shape the viewer already takes.
 ///
 /// `rgba` is row-major RGBA8, four bytes per pixel — the same buffer
@@ -32,7 +34,7 @@ pub struct DarkroomPreview {
 /// recipe that decodes and fails validation is `ok: false` with the engine's own
 /// message plus a per-step diagnosis, so an editor can mark every bad step at
 /// once instead of the first one. A payload that is not a recipe at all surfaces
-/// as `Err(String)`.
+/// as an error.
 ///
 /// # Findings
 ///
@@ -43,8 +45,12 @@ pub struct DarkroomPreview {
 /// silently frames something else. `geometryChecked` says whether that question
 /// was asked at all, so an empty `findings` never has to stand in for "no
 /// master was supplied".
-pub fn api_darkroom_validate(recipe_json: String, context_json: String) -> Result<String, String> {
+pub fn api_darkroom_validate(
+    recipe_json: String,
+    context_json: String,
+) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_validate(recipe_json, context_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Render a recipe over a master at one pyramid level and return the RGBA buffer
@@ -92,8 +98,9 @@ pub fn api_darkroom_render_preview(
 pub fn api_darkroom_render_export(
     recipe_json: String,
     args_json: String,
-) -> Result<String, String> {
+) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_render_export(recipe_json, args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// The operations this build renders, and the first-draft parameters for a
@@ -106,8 +113,9 @@ pub fn api_darkroom_render_export(
 /// the auto crop rectangle, the auto stretch parameters, and the documented
 /// defaults for the operations that need no measurement — so the autopilot and
 /// the editor build a draft from the operations' own numbers.
-pub fn api_darkroom_registry(args_json: String) -> Result<String, String> {
+pub fn api_darkroom_registry(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_registry(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Set, read, or drop the cancellation flag for a Darkroom render.
@@ -129,6 +137,6 @@ pub fn api_darkroom_registry(args_json: String) -> Result<String, String> {
 /// The render ids here are the Darkroom's own; a post-session run id is
 /// cancelled through `api_post_session_cancel`. Both report the same
 /// `{"kind":"cancelled", …}` shape from the call they stop.
-pub fn api_darkroom_cancel(args_json: String) -> Result<String, String> {
-    skotiq_processing::darkroom::entrypoints::darkroom_cancel(args_json)
+pub fn api_darkroom_cancel(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::darkroom::entrypoints::darkroom_cancel(args_json).map_err(SkotiqError::from)
 }

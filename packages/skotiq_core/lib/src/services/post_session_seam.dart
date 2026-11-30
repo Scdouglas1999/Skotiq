@@ -9,6 +9,7 @@ import '../models/imaging/integration_curve.dart';
 import '../models/imaging/mosaic_stitch_result.dart';
 import '../models/imaging/star_photometry.dart';
 import '../backend/network_backend.dart';
+import '../errors/bridge_error_message.dart';
 
 /// Injectable seam over the four post-session batch-processing FFI functions
 /// (`apiIntegrateSession`, `apiMasterAccumulate`, `apiBuildMasterFlat`,
@@ -156,38 +157,42 @@ class PostSessionPipeline {
 
   /// The native answer to [op], as the JSON text it returned.
   Future<String> call(PostSessionOp op, String argsJson) => switch (op) {
-    PostSessionOp.integrateSession => bridge.apiIntegrateSession(
-      argsJson: argsJson,
+    PostSessionOp.integrateSession => bridgeJsonReply(
+      () => bridge.apiIntegrateSession(argsJson: argsJson),
     ),
-    PostSessionOp.masterAccumulate => bridge.apiMasterAccumulate(
-      argsJson: argsJson,
+    PostSessionOp.masterAccumulate => bridgeJsonReply(
+      () => bridge.apiMasterAccumulate(argsJson: argsJson),
     ),
-    PostSessionOp.buildMasterFlat => bridge.apiBuildMasterFlat(
-      argsJson: argsJson,
+    PostSessionOp.buildMasterFlat => bridgeJsonReply(
+      () => bridge.apiBuildMasterFlat(argsJson: argsJson),
     ),
-    PostSessionOp.saveFitsMaster => bridge.apiSaveFitsMaster(
-      argsJson: argsJson,
+    PostSessionOp.saveFitsMaster => bridgeJsonReply(
+      () => bridge.apiSaveFitsMaster(argsJson: argsJson),
     ),
-    PostSessionOp.analyzeNight => bridge.apiAnalyzeNight(argsJson: argsJson),
-    PostSessionOp.detectStarsPhotometry => bridge.apiDetectStarsPhotometry(
-      argsJson: argsJson,
+    PostSessionOp.analyzeNight => bridgeJsonReply(
+      () => bridge.apiAnalyzeNight(argsJson: argsJson),
     ),
-    PostSessionOp.colorCalibrate => bridge.apiColorCalibrate(
-      argsJson: argsJson,
+    PostSessionOp.detectStarsPhotometry => bridgeJsonReply(
+      () => bridge.apiDetectStarsPhotometry(argsJson: argsJson),
     ),
-    PostSessionOp.extractBackground => bridge.apiExtractBackground(
-      argsJson: argsJson,
+    PostSessionOp.colorCalibrate => bridgeJsonReply(
+      () => bridge.apiColorCalibrate(argsJson: argsJson),
     ),
-    PostSessionOp.deconvolvePreview => bridge.apiDeconvolvePreview(
-      argsJson: argsJson,
+    PostSessionOp.extractBackground => bridgeJsonReply(
+      () => bridge.apiExtractBackground(argsJson: argsJson),
     ),
-    PostSessionOp.reduceStarsPreview => bridge.apiReduceStarsPreview(
-      argsJson: argsJson,
+    PostSessionOp.deconvolvePreview => bridgeJsonReply(
+      () => bridge.apiDeconvolvePreview(argsJson: argsJson),
     ),
-    PostSessionOp.drizzleIntegrate => bridge.apiDrizzleIntegrate(
-      argsJson: argsJson,
+    PostSessionOp.reduceStarsPreview => bridgeJsonReply(
+      () => bridge.apiReduceStarsPreview(argsJson: argsJson),
     ),
-    PostSessionOp.stitchMosaic => bridge.apiStitchMosaic(argsJson: argsJson),
+    PostSessionOp.drizzleIntegrate => bridgeJsonReply(
+      () => bridge.apiDrizzleIntegrate(argsJson: argsJson),
+    ),
+    PostSessionOp.stitchMosaic => bridgeJsonReply(
+      () => bridge.apiStitchMosaic(argsJson: argsJson),
+    ),
   };
 
   /// The native answer to [op], decoded. Throws a [FormatException] when it

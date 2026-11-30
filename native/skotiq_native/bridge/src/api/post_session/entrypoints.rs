@@ -9,15 +9,16 @@ use crate::error::{ErrorKind, SkotiqError};
 ///
 /// `args_json` is an [`IntegrateSessionArgs`]; the result is an
 /// [`IntegrateSessionResult`]. All failure modes (no subs, unreadable frame,
-/// no consistent geometry, write failure) surface as `Err(String)` — never a
+/// no consistent geometry, write failure) surface as an error — never a
 /// silent partial stack.
 ///
 /// Passing a non-empty `runId` makes the run cancellable through
 /// [`api_post_session_cancel`]. A cancelled run returns `Err` carrying the JSON
 /// encoding of a [`CancelledOutcome`] (`{"kind":"cancelled", …}`) and writes no
 /// master — cancellation is never reported as a partial success.
-pub fn api_integrate_session(args_json: String) -> Result<String, String> {
+pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::integrate_session(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Multi-night accumulating master. `op` selects the operation:
@@ -44,8 +45,9 @@ pub fn api_integrate_session(args_json: String) -> Result<String, String> {
 /// `add` accepts a `runId` and honours [`api_post_session_cancel`] the same way
 /// [`api_integrate_session`] does: a cancelled fold returns the encoded
 /// [`CancelledOutcome`] and leaves the sidecar untouched.
-pub fn api_master_accumulate(args_json: String) -> Result<String, String> {
+pub fn api_master_accumulate(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::master_accumulate(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Build a unit-mean master flat from raw flats (+ optional bias / dark-flat
@@ -54,8 +56,9 @@ pub fn api_master_accumulate(args_json: String) -> Result<String, String> {
 ///
 /// `args_json` is a [`BuildMasterFlatArgs`]; the result is a
 /// [`BuildMasterFlatResult`].
-pub fn api_build_master_flat(args_json: String) -> Result<String, String> {
+pub fn api_build_master_flat(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::build_master_flat(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Build a dark or bias master from raw frames on disk: a winsorized
@@ -91,8 +94,9 @@ fn master_build_failed(
 ///
 /// `args_json` is a [`SaveFitsMasterArgs`]; the result is a
 /// [`SaveFitsMasterResult`].
-pub fn api_save_fits_master(args_json: String) -> Result<String, String> {
+pub fn api_save_fits_master(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::save_fits_master(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Set, read, or drop the cancellation flag for a post-session run.
@@ -112,9 +116,10 @@ pub fn api_save_fits_master(args_json: String) -> Result<String, String> {
 ///
 /// `args_json` is a [`PostSessionCancelArgs`]; the result is a
 /// [`PostSessionCancelResult`]. A blank `runId`, an unknown `op`, or clearing a
-/// live run surface as `Err(String)`.
-pub fn api_post_session_cancel(args_json: String) -> Result<String, String> {
+/// live run surface as an error.
+pub fn api_post_session_cancel(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::post_session_cancel(args_json)
+        .map_err(SkotiqError::from)
 }
 
 #[cfg(test)]

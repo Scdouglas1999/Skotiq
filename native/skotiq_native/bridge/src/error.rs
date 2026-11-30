@@ -367,6 +367,17 @@ impl From<&str> for SkotiqError {
     }
 }
 
+impl From<skotiq_processing::json_call::JsonCallError> for SkotiqError {
+    fn from(e: skotiq_processing::json_call::JsonCallError) -> Self {
+        use skotiq_processing::json_call::JsonCallError;
+        match e {
+            JsonCallError::Args(m) => SkotiqError::invalid_input(m),
+            JsonCallError::Failed(m) => SkotiqError::operation_failed(m),
+            JsonCallError::Encode(m) => SkotiqError::serialization_error(m),
+        }
+    }
+}
+
 impl From<SkotiqError> for String {
     fn from(e: SkotiqError) -> Self {
         e.to_string()

@@ -9,6 +9,7 @@ import '../../services/darkroom_pass/pass_recorder.dart';
 import '../../services/darkroom_pass/pass_timeline.dart';
 import '../../services/output_locations.dart';
 import '../output_locations_provider.dart';
+import '../../errors/bridge_error_message.dart';
 
 /// The one recorder of Darkroom passes, listening for as long as the app runs.
 ///
@@ -74,14 +75,17 @@ class PassRunCanceller {
 
   /// Stop [runId] at its next stage boundary or sub; a run that has not
   /// reached the native side yet stops at its first check.
-  Future<void> cancel(String runId) =>
-      bridge.apiPostSessionCancel(argsJson: jsonEncode({'runId': runId}));
+  Future<void> cancel(String runId) => bridgeJsonReply(
+    () => bridge.apiPostSessionCancel(argsJson: jsonEncode({'runId': runId})),
+  );
 
   /// Drop a stop that was requested after the run's last check, so the next
   /// run under the same id is not stopped by it. Refused, harmlessly, while a
   /// run is in flight.
-  Future<void> clear(String runId) => bridge.apiPostSessionCancel(
-    argsJson: jsonEncode({'op': 'clear', 'runId': runId}),
+  Future<void> clear(String runId) => bridgeJsonReply(
+    () => bridge.apiPostSessionCancel(
+      argsJson: jsonEncode({'op': 'clear', 'runId': runId}),
+    ),
   );
 }
 

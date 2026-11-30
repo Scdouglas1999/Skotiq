@@ -4,12 +4,15 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'database_provider.dart';
 import '../services/darkroom_build_service.dart';
 import 'calibration_library_service_providers.dart';
+import '../errors/bridge_error_message.dart';
 
 final darkroomBuildServiceProvider = Provider(
   (ref) => DarkroomBuildService(
     operation: (request) async => Map<String, dynamic>.from(
       jsonDecode(
-            await bridge.apiMasterAccumulate(argsJson: jsonEncode(request)),
+            await bridgeJsonReply(
+              () => bridge.apiMasterAccumulate(argsJson: jsonEncode(request)),
+            ),
           )
           as Map,
     ),

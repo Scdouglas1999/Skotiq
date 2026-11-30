@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -16,7 +17,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// [`background_extraction::extract_and_subtract`]. Every failure — unreadable
 /// input, an empty frame, an unsupported polynomial degree, too few clean
 /// background samples, a singular fit, or a write error — surfaces as
-/// `Err(String)`.
+/// an error.
 Future<String> apiExtractBackground({required String argsJson}) => RustLib
     .instance
     .api
@@ -33,7 +34,7 @@ Future<String> apiExtractBackground({required String argsJson}) => RustLib
 /// Wraps [`deconvolution::richardson_lucy`]. The output preserves the input
 /// pixel type. Every failure — unreadable input, an empty frame, too few usable
 /// stars for estimation, a malformed PSF, or a write error — surfaces as
-/// `Err(String)`.
+/// an error.
 Future<String> apiDeconvolvePreview({required String argsJson}) => RustLib
     .instance
     .api
@@ -47,7 +48,7 @@ Future<String> apiDeconvolvePreview({required String argsJson}) => RustLib
 /// residual, confined to a soft star mask that leaves the background
 /// byte-identical). The output preserves the input pixel type. Every failure —
 /// unreadable input, an empty frame, an out-of-range strength, or a write
-/// error — surfaces as `Err(String)`.
+/// error — surfaces as an error.
 Future<String> apiReduceStarsPreview({required String argsJson}) => RustLib
     .instance
     .api

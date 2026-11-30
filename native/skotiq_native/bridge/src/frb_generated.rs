@@ -58,7 +58,7 @@ fn wire__crate__api__finishing_analyze__api_analyze_night_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_analyze::api_analyze_night(api_args_json)?;
                     Ok(output_ok)
@@ -253,7 +253,7 @@ fn wire__crate__api__post_session__entrypoints__api_build_master_flat_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::post_session::entrypoints::api_build_master_flat(
                         api_args_json,
                     )?;
@@ -801,7 +801,7 @@ fn wire__crate__api__finishing_analyze__api_color_calibrate_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_analyze::api_color_calibrate(api_args_json)?;
                     Ok(output_ok)
@@ -1081,7 +1081,7 @@ fn wire__crate__api__darkroom__entrypoints__api_darkroom_cancel_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::darkroom::entrypoints::api_darkroom_cancel(api_args_json)?;
                     Ok(output_ok)
@@ -1103,7 +1103,7 @@ fn wire__crate__api__darkroom__entrypoints__api_darkroom_registry_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::darkroom::entrypoints::api_darkroom_registry(api_args_json)?;
                     Ok(output_ok)
@@ -1127,7 +1127,7 @@ fn wire__crate__api__darkroom__entrypoints__api_darkroom_render_export_impl(
             let api_recipe_json = recipe_json.cst_decode();
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::darkroom::entrypoints::api_darkroom_render_export(
                         api_recipe_json,
                         api_args_json,
@@ -1179,7 +1179,7 @@ fn wire__crate__api__darkroom__entrypoints__api_darkroom_validate_impl(
             let api_recipe_json = recipe_json.cst_decode();
             let api_context_json = context_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::darkroom::entrypoints::api_darkroom_validate(
                         api_recipe_json,
                         api_context_json,
@@ -1203,7 +1203,7 @@ fn wire__crate__api__finishing_enhance__api_deconvolve_preview_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_enhance::api_deconvolve_preview(api_args_json)?;
                     Ok(output_ok)
@@ -1758,7 +1758,7 @@ fn wire__crate__api__finishing_analyze__api_detect_stars_photometry_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_analyze::api_detect_stars_photometry(api_args_json)?;
                     Ok(output_ok)
@@ -1780,7 +1780,7 @@ fn wire__crate__api__difference_image__api_difference_image_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::difference_image::api_difference_image(api_args_json)?;
                     Ok(output_ok)
@@ -1802,7 +1802,7 @@ fn wire__crate__api__difference_image__api_difference_tile_center_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::difference_image::api_difference_tile_center(api_args_json)?;
                     Ok(output_ok)
@@ -2190,7 +2190,7 @@ fn wire__crate__api__finishing_combine__api_drizzle_integrate_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_combine::api_drizzle_integrate(api_args_json)?;
                     Ok(output_ok)
@@ -2239,7 +2239,7 @@ fn wire__crate__api__finishing_enhance__api_extract_background_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_enhance::api_extract_background(api_args_json)?;
                     Ok(output_ok)
@@ -3431,7 +3431,7 @@ fn wire__crate__api__post_session__entrypoints__api_integrate_session_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::post_session::entrypoints::api_integrate_session(
                         api_args_json,
                     )?;
@@ -3490,7 +3490,7 @@ fn wire__crate__api__post_session__entrypoints__api_master_accumulate_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::post_session::entrypoints::api_master_accumulate(
                         api_args_json,
                     )?;
@@ -4353,7 +4353,7 @@ fn wire__crate__api__post_session__entrypoints__api_post_session_cancel_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::post_session::entrypoints::api_post_session_cancel(
                         api_args_json,
                     )?;
@@ -4525,7 +4525,7 @@ fn wire__crate__api__finishing_enhance__api_reduce_stars_preview_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::finishing_enhance::api_reduce_stars_preview(api_args_json)?;
                     Ok(output_ok)
@@ -4798,7 +4798,7 @@ fn wire__crate__api__post_session__entrypoints__api_save_fits_master_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::post_session::entrypoints::api_save_fits_master(api_args_json)?;
                     Ok(output_ok)
@@ -5872,7 +5872,7 @@ fn wire__crate__api__sky_atlas__api_sky_atlas_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::sky_atlas::api_sky_atlas(api_args_json)?;
                     Ok(output_ok)
                 })())
@@ -5893,7 +5893,7 @@ fn wire__crate__api__sky_atlas__regions__api_sky_atlas_growth_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::sky_atlas::regions::api_sky_atlas_growth(api_args_json)?;
                     Ok(output_ok)
@@ -5915,7 +5915,7 @@ fn wire__crate__api__sky_atlas__regions__api_sky_atlas_merge_delta_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::sky_atlas::regions::api_sky_atlas_merge_delta(api_args_json)?;
                     Ok(output_ok)
@@ -5937,7 +5937,7 @@ fn wire__crate__api__sky_atlas__frames__api_sky_atlas_query_cutout_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::sky_atlas::frames::api_sky_atlas_query_cutout(api_args_json)?;
                     Ok(output_ok)
@@ -5959,7 +5959,7 @@ fn wire__crate__api__sky_atlas__regions__api_sky_atlas_region_info_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok =
                         crate::api::sky_atlas::regions::api_sky_atlas_region_info(api_args_json)?;
                     Ok(output_ok)
@@ -6631,7 +6631,7 @@ fn wire__crate__api__mosaic__api_stitch_mosaic_impl(
         move || {
             let api_args_json = args_json.cst_decode();
             move |context| {
-                transform_result_dco::<_, _, String>((move || {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
                     let output_ok = crate::api::mosaic::api_stitch_mosaic(api_args_json)?;
                     Ok(output_ok)
                 })())

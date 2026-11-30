@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -51,7 +52,7 @@ Future<String> apiDetectStarsPhotometry({required String argsJson}) => RustLib
 /// (Theil–Sen + Tukey-biweight robust per-channel colour-vs-flux fit) then
 /// [`apply_color_calibration`](skotiq_imaging::color_calibration::apply_color_calibration).
 /// All solver errors (too few stars, channel mismatch, degenerate fit) surface
-/// as `Err(String)` — a confidently-wrong white balance is never silently
+/// as an error — a confidently-wrong white balance is never silently
 /// applied, since it would tint every downstream frame.
 ///
 /// `args_json` is a [`ColorCalibrateArgs`]; the result is a

@@ -1,3 +1,4 @@
+use crate::error::SkotiqError;
 /// Co-add a cone of the atlas into a finalized, sharable cutout (FITS + optional
 /// PNG) and report its statistics:
 ///
@@ -10,6 +11,7 @@
 /// //      "channels": …, "coveredFraction": 0.97, "meanCoverage": 11.3,
 /// //      "maxCoverage": 30.0, "tilesUsed": 7 }
 /// ```
-pub fn api_sky_atlas_query_cutout(args_json: String) -> Result<String, String> {
+pub fn api_sky_atlas_query_cutout(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::sky_atlas::frames::sky_atlas_query_cutout(args_json)
+        .map_err(SkotiqError::from)
 }

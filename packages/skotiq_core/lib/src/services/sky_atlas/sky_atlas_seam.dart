@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import '../../errors/bridge_error_message.dart';
 
 /// Injectable seam over the `api_sky_atlas*` FFI surface.
 ///
@@ -44,31 +45,41 @@ class BridgeSkyAtlasSeam implements SkyAtlasSeam {
 
   @override
   Future<Map<String, dynamic>> dispatch(Map<String, dynamic> args) async {
-    final raw = await bridge.apiSkyAtlas(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiSkyAtlas(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, args['action']?.toString() ?? 'atlas');
   }
 
   @override
   Future<Map<String, dynamic>> queryCutout(Map<String, dynamic> args) async {
-    final raw = await bridge.apiSkyAtlasQueryCutout(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiSkyAtlasQueryCutout(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, 'queryCutout');
   }
 
   @override
   Future<Map<String, dynamic>> regionInfo(Map<String, dynamic> args) async {
-    final raw = await bridge.apiSkyAtlasRegionInfo(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiSkyAtlasRegionInfo(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, 'regionInfo');
   }
 
   @override
   Future<Map<String, dynamic>> growth(Map<String, dynamic> args) async {
-    final raw = await bridge.apiSkyAtlasGrowth(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiSkyAtlasGrowth(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, 'growth');
   }
 
   @override
   Future<Map<String, dynamic>> mergeDelta(Map<String, dynamic> args) async {
-    final raw = await bridge.apiSkyAtlasMergeDelta(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiSkyAtlasMergeDelta(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, 'mergeDelta');
   }
 
