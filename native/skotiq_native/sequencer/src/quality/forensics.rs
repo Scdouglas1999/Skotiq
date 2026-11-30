@@ -199,10 +199,13 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     // How far the sky got brighter (a smaller mag/arcsec² number) and the
     // cloud cover rose, from the earliest frame in the history with a
     // reading to the rejected frame.
-    let brightness_drop_mag: Option<f64> =
-        change_to_current(recent, current, |s| s.sky_brightness_mag).map(|d| -d);
+    let brightness_drop =
+        change_to_current(recent, current, |s| s.sky_brightness_mag).map(|change| Change {
+            amount: -change.amount,
+            ..change
+        });
     let cloud_spike_pct: Option<f64> =
-        change_to_current(recent, current, |s| s.cloud_cover_percent);
+        change_to_current(recent, current, |s| s.cloud_cover_percent).map(|c| c.amount);
     // The medians the rejected frame's guide RMS and wind are compared with.
     let prior_guide_rms_median = median_of_finite(
         recent
@@ -218,12 +221,13 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     //    star-count-floor reject with concurrent cluster.
     let cloud_signals = {
         let mut score = 0;
-        if let Some(drop) = brightness_drop_mag {
-            if drop >= 0.5 {
+        if let Some(drop) = brightness_drop {
+            if drop.amount >= 0.5 {
                 score += 1;
                 evidence.push(format!(
-                    "Sky brightness dropped {:.2} mag in last 60s",
-                    drop
+                    "Sky brightness dropped {:.2} mag over {}",
+                    drop.amount,
+                    span_text(drop.over_secs)
                 ));
             }
         }
@@ -495,8 +499,8 @@ impl EnvironmentSnapshot {
     }
 }
 
-/// `current`'s reading minus the earliest reading in `history`, or `None`
-/// when either has none.
+/// `current`'s reading minus the earliest reading in `history`, and the time
+/// between the two frames, or `None` when either has no reading.
 ///
 /// The earliest reading is taken however old it is (the history is
 /// [`FORENSIC_HISTORY_LEN`] frames): a slow-onset cloud passage looks like
@@ -506,10 +510,32 @@ fn change_to_current(
     history: &[RecentFrameSample],
     current: &RecentFrameSample,
     extract: impl Fn(&RecentFrameSample) -> Option<f64>,
-) -> Option<f64> {
+) -> Option<Change> {
     let now = extract(current)?;
-    let earliest = history.iter().find_map(&extract)?;
-    Some(now - earliest)
+    let (earliest, value) = history
+        .iter()
+        .find_map(|s| extract(s).map(|value| (s, value)))?;
+    Some(Change {
+        amount: now - value,
+        over_secs: current.unix_secs - earliest.unix_secs,
+    })
+}
+
+/// A metric's change between two frames and the time between them.
+#[derive(Debug, Clone, Copy)]
+struct Change {
+    amount: f64,
+    over_secs: f64,
+}
+
+/// "45 s" under two minutes, whole minutes above.
+fn span_text(secs: f64) -> String {
+    let secs = secs.max(0.0);
+    if secs < 120.0 {
+        format!("{secs:.0} s")
+    } else {
+        format!("{:.0} min", secs / 60.0)
+    }
 }
 
 /// Compute a simple median over an iterator of finite f64 values. Used
@@ -1071,6 +1097,46 @@ mod tests {
                 "@Default({WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH:.1}) double maxWindSpeedKph"
             )),
             "the app's default maxWindSpeedKph changed; update WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH"
+        );
+    }
+
+    /// The brightness bullet names the time the change was measured over,
+    /// not a fixed window.
+    #[test]
+    fn the_brightness_evidence_names_the_span_it_was_measured_over() {
+        let now = 1_700_000_000.0;
+        let history: Vec<RecentFrameSample> = (0..5)
+            .map(|i| {
+                let mut s = sample(now - 300.0 + i as f64 * 60.0, true);
+                s.sky_brightness_mag = Some(21.2);
+                s.cloud_cover_percent = Some(12.0);
+                s
+            })
+            .collect();
+        let verdict = analyze_rejection(&ForensicInputs {
+            history: &history,
+            current: frame(
+                None,
+                None,
+                Some(15),
+                EnvironmentSnapshot {
+                    sky_brightness_mag: Some(20.5),
+                    cloud_cover_percent: Some(78.0),
+                    ..Default::default()
+                },
+            ),
+            hfr_baseline: Some(2.5),
+            reason: RejectReason::StarCountBelowMinimum {
+                count: 15,
+                minimum: 80,
+            },
+        });
+        assert!(
+            verdict
+                .evidence
+                .contains(&"Sky brightness dropped 0.70 mag over 5 min".to_string()),
+            "{:?}",
+            verdict.evidence
         );
     }
 }
