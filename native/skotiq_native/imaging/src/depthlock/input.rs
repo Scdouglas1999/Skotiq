@@ -742,20 +742,15 @@ pub fn validate_master(
         ));
     }
     master_pixels(image)?;
-    let card_text = |key: &str| header.get_string(key).map(|v| v.trim().to_string());
-    let card_number = |key: &str| header.get_int(key).map(|v| v as f64);
     let taken = crate::acquisition(header);
+    let trimmed = |card: Option<String>| card.map(|value| value.trim().to_string());
     let master = Acquisition {
-        instrument: card_text("INSTRUME"),
-        filter: card_text("FILTER"),
+        instrument: trimmed(taken.instrument),
+        filter: trimmed(taken.filter),
         exposure_s: header.get_float("EXPTIME"),
-        gain: card_number("GAIN"),
-        offset: card_number("OFFSET"),
-        bin_x: card_number("XBINNING"),
-        bin_y: card_number("YBINNING"),
-        set_point_c: taken.set_point_c,
-        read_mode: taken.read_mode.map(|mode| mode.trim().to_string()),
-        ..Acquisition::default()
+        read_mode: trimmed(taken.read_mode),
+        sensor_temp_c: None,
+        ..taken
     };
     // A master dark is held to the goal's exposure, a master flat to its filter.
     let agreement = AgreementPolicy {

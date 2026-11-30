@@ -378,14 +378,6 @@ fn card_f64(header: &FitsHeader, keys: &[&str]) -> Option<f64> {
     keys.iter().find_map(|k| header.get_float(k))
 }
 
-fn card_i64(header: &FitsHeader, keys: &[&str]) -> Option<i64> {
-    keys.iter().find_map(|k| {
-        header
-            .get_int(k)
-            .or_else(|| header.get_float(k).map(|f| f.round() as i64))
-    })
-}
-
 /// How closely the frames of one dark or bias master must agree.
 const STREAMED_AGREEMENT: AgreementPolicy = AgreementPolicy {
     instrument: false,
@@ -612,12 +604,12 @@ fn build_with_free_space(
         .filter_map(|s| card_f64(s.header(), &["CCD-TEMP", "CCD_TEMP"]))
         .collect();
     let ccd_temp_mean = (!temps.is_empty()).then(|| temps.iter().sum::<f64>() / temps.len() as f64);
-    let exposure_secs = card_f64(first, &["EXPTIME", "EXPOSURE"]);
-    let gain = card_i64(first, &["GAIN"]);
-    let offset = card_i64(first, &["OFFSET"]);
-    let bin_x = card_i64(first, &["XBINNING"]);
-    let bin_y = card_i64(first, &["YBINNING"]);
-    let set_temp = card_f64(first, &["SET-TEMP", "SET_TEMP"]);
+    let taken = crate::acquisition(first);
+    let whole = |value: Option<f64>| value.map(|v| v as i64);
+    let exposure_secs = taken.exposure_s;
+    let (gain, offset) = (whole(taken.gain), whole(taken.offset));
+    let (bin_x, bin_y) = (whole(taken.bin_x), whole(taken.bin_y));
+    let set_temp = taken.set_point_c;
     let master_mean = sum / (width * height) as f64;
     let rejection_fraction = if considered > 0 {
         rejected as f64 / considered as f64
@@ -636,17 +628,15 @@ fn build_with_free_space(
         header.set_float("EXPTIME", v);
         header.set_float("EXPOSURE", v);
     }
-    if let Some(v) = gain {
-        header.set_int("GAIN", v);
-    }
-    if let Some(v) = offset {
-        header.set_int("OFFSET", v);
-    }
-    if let Some(v) = bin_x {
-        header.set_int("XBINNING", v);
-    }
-    if let Some(v) = bin_y {
-        header.set_int("YBINNING", v);
+    for (card, value) in [
+        ("GAIN", gain),
+        ("OFFSET", offset),
+        ("XBINNING", bin_x),
+        ("YBINNING", bin_y),
+    ] {
+        if let Some(v) = value {
+            header.set_int(card, v);
+        }
     }
     if let Some(v) = ccd_temp_mean {
         header.set_float("CCD-TEMP", (v * 100.0).round() / 100.0);
