@@ -379,7 +379,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
       );
     }
 
-    notifier.setConnected(
+    notifier.setConnectedReporting(
       maxPosition: status.maxPosition,
       stepSize: status.stepSize,
       isAbsolute: status.isAbsolute,

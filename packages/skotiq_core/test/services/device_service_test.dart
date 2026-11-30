@@ -284,8 +284,11 @@ void main() {
     });
 
     test('a focuser that does not report its travel connects with the travel '
-        'unknown', () async {
+        'unknown, not the travel the slot last held', () async {
       const deviceId = TestFixtures.focuserId;
+      container
+          .read(focuserStateProvider.notifier)
+          .setConnected(maxPosition: 50000, stepSize: 1.0);
 
       when(() => mockBackend.discoverDevices(DeviceType.focuser)).thenAnswer(
         (_) async => [deviceInfo(DeviceType.focuser, deviceId, 'Test Focuser')],
