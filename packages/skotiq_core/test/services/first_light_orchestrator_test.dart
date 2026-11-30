@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
 import 'package:skotiq_core/src/errors/skotiq_error.dart';
@@ -499,6 +500,61 @@ void main() {
       expect(state.failureKind, SkotiqErrorKind.timeout);
       expect(state.solveResult, isNull);
     });
+
+    test(
+      'a native not-connected capture error reads as a connection failure',
+      () async {
+        final container = _container(
+          cameraConnected: true,
+          imaging: (ref) => _FakeImagingService(
+            ref,
+            error: const bridge.SkotiqError(
+              kind: bridge.ErrorKind.notConnected,
+              message: 'sim_camera_1',
+              deviceId: 'sim_camera_1',
+              retryable: false,
+            ),
+          ),
+          plateSolve: (ref) => _FakePlateSolveService(
+            ref,
+            detection: _readyDetection,
+            solveResult: _makeSolve(),
+          ),
+        );
+
+        await container
+            .read(firstLightControllerProvider.notifier)
+            .run(exposureSeconds: 5);
+
+        final state = container.read(firstLightControllerProvider);
+        expect(state.failedStage, FirstLightStage.capture);
+        expect(state.failureKind, SkotiqErrorKind.connection);
+        expect(state.failedOnConnection, isTrue);
+      },
+    );
+
+    test(
+      'a capture that returned no image offers the connection help',
+      () async {
+        final container = _container(
+          cameraConnected: true,
+          imaging: (ref) => _FakeImagingService(ref),
+          plateSolve: (ref) => _FakePlateSolveService(
+            ref,
+            detection: _readyDetection,
+            solveResult: _makeSolve(),
+          ),
+        );
+
+        await container
+            .read(firstLightControllerProvider.notifier)
+            .run(exposureSeconds: 5);
+
+        final state = container.read(firstLightControllerProvider);
+        expect(state.errorMessage, contains('returned no image'));
+        expect(state.failedOnConnection, isTrue);
+      },
+    );
 
     test('a capture that lost the camera fails with the error kind', () async {
       final container = _container(

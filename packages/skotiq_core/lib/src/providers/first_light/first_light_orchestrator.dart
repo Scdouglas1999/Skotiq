@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
+import '../../errors/bridge_error_message.dart';
 import '../../errors/skotiq_error.dart';
 import '../../errors/skotiq_error_kind.dart';
 import '../../models/annotation_data.dart';
@@ -236,14 +238,25 @@ class _FirstLightStageError implements Exception {
   /// The error the stage caught, when it caught one.
   final Object? cause;
 
-  const _FirstLightStageError(this.stage, this.message, {this.cause});
+  /// The kind of the failure when the stage itself names one.
+  final SkotiqErrorKind? kind;
+
+  const _FirstLightStageError(
+    this.stage,
+    this.message, {
+    this.cause,
+    this.kind,
+  });
   @override
   String toString() => message;
 }
 
 /// The kind of [error]: its own, or read from its text when it has none.
-SkotiqErrorKind _kindOf(Object error) =>
-    error is SkotiqError ? error.kind : SkotiqError.fromString('$error').kind;
+SkotiqErrorKind _kindOf(Object error) => switch (error) {
+  SkotiqError() => error.kind,
+  bridge.SkotiqError() => skotiqErrorFromBridge(error).kind,
+  _ => SkotiqError.fromString('$error').kind,
+};
 
 /// Thrown internally when [FirstLightOrchestrator.cancel] latches mid-run.
 ///
@@ -427,7 +440,7 @@ class FirstLightOrchestrator {
           failedStage: e.stage,
           failureKind: switch (e.cause) {
             final Object cause => _kindOf(cause),
-            null => null,
+            null => e.kind,
           },
         ),
       );
@@ -493,6 +506,7 @@ class FirstLightOrchestrator {
     if (captured == null) {
       throw const _FirstLightStageError(
         FirstLightStage.capture,
+        kind: SkotiqErrorKind.connection,
         'Capture failed: the camera returned no image. The exposure may have '
         'been canceled or the camera disconnected mid-frame.',
       );
