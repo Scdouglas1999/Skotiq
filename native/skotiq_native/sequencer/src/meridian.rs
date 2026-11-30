@@ -6,7 +6,8 @@ use chrono::{DateTime, Utc};
 
 pub use skotiq_astro_math::{
     alt_az_from_hour_angle, alt_az_to_ra_dec, calculate_alt_az, calculate_altitude, hour_angle,
-    julian_day, local_sidereal_time, target_of_date, wrap_hours, SIDEREAL_PER_SOLAR,
+    julian_day, local_sidereal_time, target_hour_angle, target_of_date, target_sky_state,
+    wrap_hours, TargetSkyState, SIDEREAL_PER_SOLAR,
 };
 pub use skotiq_device::PierSide;
 

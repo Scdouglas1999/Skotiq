@@ -366,23 +366,15 @@ async fn wait_for_overdue_flip_to_start(
     }
 }
 
-/// Hour angle of the ACTIVE TARGET right now, in hours, normalized to
-/// [-12, +12]. Negative is east of the meridian.
-///
-/// Recomputed from this instruction's own target RA and observer longitude
-/// rather than read off `TriggerState::current_hour_angle`, which the
-/// executor's monitor loop writes only while a sequence is running and does
-/// not invalidate between runs. This is fresh by construction. Falls back to
-/// the published value when the target or the site is unknown here — the two
-/// are the same quantity, computed from the same target coordinates.
+/// Hour angle of this instruction's target now, in hours; `None` without a
+/// target or a site. Taken from the target rather than read off
+/// `TriggerState::current_hour_angle`, which the monitor writes only while a
+/// run executes and does not clear between runs.
 pub(crate) fn current_target_hour_angle(ctx: &InstructionContext) -> Option<f64> {
-    let longitude = ctx.run.rig.longitude?;
-    let now = ctx.run.clock.now_utc();
-    // J2000 target, of-date LST: precess first, as the trigger monitor does.
-    // Without a declination, fall back to the trigger monitor's published
-    // value, which is computed that way.
-    let (ra_hours, _) = crate::meridian::target_of_date(ctx.target_ra?, ctx.target_dec?, now);
-    let jd = crate::meridian::julian_day(&now);
-    let lst = crate::meridian::local_sidereal_time(jd, longitude);
-    Some(crate::meridian::hour_angle(ra_hours, lst))
+    Some(crate::meridian::target_hour_angle(
+        ctx.target_ra?,
+        ctx.target_dec?,
+        ctx.run.rig.longitude?,
+        ctx.run.clock.now_utc(),
+    ))
 }

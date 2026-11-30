@@ -26,7 +26,7 @@ use tokio::sync::RwLock;
 use crate::device_ops::SharedDeviceOps;
 use crate::executor::ExecutorEvent;
 use crate::instructions::{execute_autofocus, InstructionContext, RunShared};
-use crate::meridian::{self, julian_day, local_sidereal_time};
+use crate::meridian;
 use crate::meridian_events::{FlipEventEmitter, FlipStep, MeridianFlipEvent, PierSide};
 use crate::triggers::TriggerState;
 use crate::{AutofocusConfig, FlipFailureAction, MeridianFlipConfig};
@@ -2072,12 +2072,8 @@ impl MeridianFlipExecutor {
         Ok(self.run.device_ops.mount_side_of_pier(mount_id).await?)
     }
 
-    /// Hour angle of the J2000 target `ra_hours`/`dec_degrees`, taken against
-    /// its RA of date like every other hour angle in the crate.
+    /// Hour angle of the J2000 target `ra_hours`/`dec_degrees` now.
     fn calculate_hour_angle(&self, ra_hours: f64, dec_degrees: f64) -> f64 {
-        let now = chrono::Utc::now();
-        let jd = julian_day(&now);
-
         // Without a site the flip still keys off the mount's pier side; the
         // hour angle is only logged, so Greenwich stands in and says so.
         let longitude_deg = self.run.rig.longitude.unwrap_or_else(|| {
@@ -2086,21 +2082,12 @@ impl MeridianFlipExecutor {
             );
             0.0
         });
-        let lst = local_sidereal_time(jd, longitude_deg);
-        let (ra_of_date, _) = meridian::target_of_date(ra_hours, dec_degrees, now);
-        let ha = lst - ra_of_date;
-
-        // HA is canonically reported in [-12, +12) h so consumers can use
-        // sign alone to determine east-vs-west of meridian; raw mod-24 would
-        // emit values in [0, 24) and flip the sign interpretation.
-        let mut ha_norm = ha % 24.0;
-        if ha_norm > 12.0 {
-            ha_norm -= 24.0;
-        } else if ha_norm < -12.0 {
-            ha_norm += 24.0;
-        }
-
-        ha_norm
+        meridian::target_hour_angle(
+            ra_hours,
+            dec_degrees,
+            longitude_deg,
+            self.run.clock.now_utc(),
+        )
     }
 
     /// Returns true if either the executor's internal abort flag or the
@@ -2402,6 +2389,7 @@ fn format_failure_action(action: FlipFailureAction) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::meridian::{julian_day, local_sidereal_time};
     use tokio::sync::broadcast;
 
     /// A flip in a run whose event feed is `events`.
@@ -2500,21 +2488,6 @@ mod tests {
         steps.push(FlipStep::Settling);
 
         steps
-    }
-
-    /// verify the unified executor reuses meridian::julian_day rather
-    /// than carrying its own duplicate.
-    #[test]
-    fn test_calculate_hour_angle_uses_meridian_julian_day() {
-        // The function we're testing is now MeridianFlipExecutor::calculate_hour_angle.
-        // It calls crate::meridian::julian_day; if that import is gone the file
-        // won't compile. Verify the math path: at LST==RA, HA==0.
-        // We rely on meridian::julian_day being correct (covered by its own
-        // tests in meridian.rs).
-        let jd = julian_day(&chrono::Utc::now());
-        let lst = local_sidereal_time(jd, 0.0);
-        let ha = lst - lst; // Trivially 0
-        assert!((ha).abs() < 1e-9);
     }
 
     // Mock device for the flip / cover / retry behavioural tests

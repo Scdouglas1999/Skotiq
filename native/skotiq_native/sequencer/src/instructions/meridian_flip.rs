@@ -70,22 +70,13 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     };
 
-    let now = ctx.run.clock.now_utc();
-    // The target is J2000 and LST is of date: precess before asking about the
-    // meridian, or a flip inside the ~1.3 min precession window (2026) slews
-    // without changing pier side. The flip itself still gets the J2000 target
-    // below; the device layer precesses what it sends.
-    let (target_ra_of_date, _) = crate::meridian::target_of_date(target_ra, target_dec, now);
-    let should_flip =
-        crate::meridian::should_flip_now(target_ra_of_date, lon, now, config.minutes_past_meridian);
-    if !should_flip {
-        let ha = crate::meridian::hour_angle(
-            target_ra_of_date,
-            crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), lon),
-        );
+    let hour_angle =
+        crate::meridian::target_hour_angle(target_ra, target_dec, lon, ctx.run.clock.now_utc());
+    let due = hour_angle >= config.minutes_past_meridian / 60.0;
+    if !due {
         tracing::info!(
             "Meridian flip not yet required (HA={:.4}h, threshold={:.2} min)",
-            ha,
+            hour_angle,
             config.minutes_past_meridian
         );
         if let Some(cb) = progress_callback {
@@ -94,8 +85,7 @@ pub async fn execute_meridian_flip_with_autofocus(
         return InstructionResult::success_with_message("Meridian flip not yet required");
     }
 
-    if let Some(reason) = flip_not_for_this_mount(ctx, &mount_id, target_ra_of_date, lon, now).await
-    {
+    if let Some(reason) = flip_not_for_this_mount(ctx, &mount_id, hour_angle).await {
         tracing::info!("[MERIDIAN] Meridian flip step not run: {reason}");
         if let Some(cb) = progress_callback {
             cb(100.0, format!("Flip not needed: {reason}"));
@@ -164,9 +154,7 @@ pub async fn execute_meridian_flip_with_autofocus(
 async fn flip_not_for_this_mount(
     ctx: &InstructionContext,
     mount_id: &str,
-    target_ra_of_date: f64,
-    longitude: f64,
-    now: chrono::DateTime<chrono::Utc>,
+    hour_angle: f64,
 ) -> Option<String> {
     if matches!(ctx.run.device_ops.mount_is_parked(mount_id).await, Ok(true)) {
         return Some("the mount is parked".to_string());
@@ -182,10 +170,6 @@ async fn flip_not_for_this_mount(
             return Some("the mount already flipped for this target".to_string());
         }
     }
-    let hour_angle = crate::meridian::hour_angle(
-        target_ra_of_date,
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), longitude),
-    );
     if hour_angle > 0.0
         && matches!(
             ctx.run.device_ops.mount_side_of_pier(mount_id).await,
