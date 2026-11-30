@@ -41,24 +41,19 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, Interpolation
 
     while i < bytes.len() {
         let c = bytes[i];
-        // Escape: `$${` → literal `${`. We consume two `$` characters and one
-        // `{`, emit the two-char literal `${`, then continue scanning.
+        // `$${` is a literal `${`.
         if c == b'$' && i + 2 < bytes.len() && bytes[i + 1] == b'$' && bytes[i + 2] == b'{' {
             buf.push('$');
             buf.push('{');
             i += 3;
             continue;
         }
-        // Interpolation start: `${`. Scan for the matching `}`.
         if c == b'$' && i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            // Flush any accumulated literal before emitting the variable.
             if !buf.is_empty() {
                 parts.push(TemplatePart::Literal(std::mem::take(&mut buf)));
             }
             let start = i;
-            // Skip past `${`.
             let body_start = i + 2;
-            // Find the closing `}` — scan forward, no nesting support.
             let mut j = body_start;
             while j < bytes.len() && bytes[j] != b'}' {
                 // Reject newlines inside a placeholder so a missing `}` on
@@ -77,10 +72,7 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, Interpolation
                     reason: "unterminated `${...}` placeholder".to_string(),
                 });
             }
-            // Body is the slice between `${` and `}`.
-            // Why: the template is UTF-8 and we only scanned past ASCII bytes
-            // (`$`, `{`, `:`, `}`, `\n`, `\r`). The body slice is therefore
-            // guaranteed to start and end on UTF-8 boundaries.
+            // Only ASCII bytes were scanned, so both ends are UTF-8 boundaries.
             let body = &template[body_start..j];
             if body.is_empty() {
                 return Err(InterpolationError::Malformed {
@@ -88,7 +80,6 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, Interpolation
                     reason: "empty `${}` placeholder".to_string(),
                 });
             }
-            // Split into `name` and optional `format_spec` on the first `:`.
             let (name, format_spec) = match body.split_once(':') {
                 Some((n, s)) => (n.trim().to_string(), Some(s.trim().to_string())),
                 None => (body.trim().to_string(), None),
@@ -99,9 +90,6 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, Interpolation
                     reason: "missing variable name before `:`".to_string(),
                 });
             }
-            // Reject names with whitespace — early signal that the user
-            // mistyped the template, instead of silently treating
-            // `${target name}` as a variable lookup of "target name".
             if name.chars().any(char::is_whitespace) {
                 return Err(InterpolationError::Malformed {
                     offset: start,

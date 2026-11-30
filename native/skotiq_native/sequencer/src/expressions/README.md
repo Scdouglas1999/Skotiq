@@ -29,47 +29,9 @@ Bare `$` not followed by `{` is a literal `$`. A trailing `${` without `}` is a 
 
 ## Variable catalog
 
-Single source of truth: [`catalog.rs::variable_catalog`](./catalog.rs).
-Dart mirror: [`interpolation_catalog.dart`](../../../../../packages/skotiq_core/lib/src/models/sequence/interpolation_catalog.dart).
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `target.name` | Name of the active target | `M42` |
-| `target.id` | Stable internal identifier of the active target | `tgt-7c3a` |
-| `target.ra` | Right ascension (hours) | `5.59` |
-| `target.dec` | Declination (degrees) | `-5.39` |
-| `target.rotation` | Position-angle rotation (degrees) | `45.0` |
-| `target.alt` | Current altitude (degrees) | `42.7` |
-| `target.az` | Current azimuth (degrees, 0 = N) | `138.2` |
-| `filter` | Current filter name | `Ha` |
-| `filter.position` | Filter-wheel position (1-based) | `3` |
-| `frame` | Current frame within the burst (in a `save_to` path: the next frame number not yet on disk) | `8` |
-| `frame.total` | Total frames in the burst | `30` |
-| `session.id` | Unique session identifier | `5f9a-…-83b1` |
-| `session.date` | Session UTC date | `2026-01-15` |
-| `session.start` | Session ISO-8601 UTC start | `2026-01-15T22:14:33Z` |
-| `time.now` | Current UTC timestamp | `2026-01-15T22:47:12Z` |
-| `time.local` | Current local timestamp (with offset) | `2026-01-15 17:47:12 -05:00` |
-| `time.date` | Current UTC date | `2026-01-15` |
-| `moon.phase` | Moon illuminated fraction | `0.42` |
-| `moon.separation` | Target-to-moon angular separation (deg) | `67.3` |
-| `weather.temp_c` | Ambient temperature (°C) | `12.4` |
-| `weather.humidity` | Relative humidity (%) | `67` |
-| `sqm` | Sky-quality reading (mag/arcsec²) | `21.2` |
-| `observer.name` | Observer name | `Alice` |
-| `observer.lat` | Observer latitude (deg) | `40.7128` |
-| `observer.lon` | Observer longitude (deg) | `-74.0060` |
-| `observer.elevation` | Observer elevation (m) | `150` |
-| `equipment.camera` | Active camera make + model | `ZWO ASI2600MM` |
-| `equipment.telescope` | Telescope name | `TS-Optics 130/910 APO` |
-| `equipment.focal_length` | Focal length (mm) | `910` |
-| `equipment.aperture` | Aperture (mm) | `130` |
-| `exposure.duration` | Current burst exposure duration (s) | `180` |
-| `exposure.gain` | Current burst gain | `100` |
-| `exposure.offset` | Current burst offset | `10` |
-| `exposure.binning` | Current burst binning | `1x1` |
-| `exposure.temp_c` | Cooler set-point (°C) | `-10` |
-| `exposure.total` | Burst total integration (minutes) | `30` |
+Single source of truth: [`catalog.rs`](./catalog.rs), pinned in
+`test_fixtures/interpolation_catalog/catalog.json`. The app's list
+(`packages/skotiq_core/lib/src/models/sequence/interpolation_variables.g.dart`) is generated from that file.
 
 ## Error handling
 
@@ -79,9 +41,6 @@ For the cosmetic display-name path (Run Dashboard labels), interpolation failure
 
 ## Adding a new variable
 
-1. Append a `VariableEntry { name, description, group, example, supports_format }` to `variable_catalog()` in `catalog.rs`.
-2. Add the matching arm in `resolve_variable()` in `resolver.rs`.
-3. Mirror the entry in `interpolation_catalog.dart` (the Dart picker reads from this list).
-4. Run `cargo test --test interpolation_smoke` and `flutter test` to verify.
-
-The unit test `catalog_and_resolver_agree_for_every_entry` will fail if step 2 is missed — it iterates the catalog and asserts every name resolves (or fails with `Unresolvable`, never with `UnknownVariable`).
+1. Append a `VariableEntry { name, description, group, example, supports_format, resolve }` to the catalog in `catalog.rs`; `resolve` reads the value.
+2. Regenerate `test_fixtures/interpolation_catalog/catalog.json` with `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_sequencer catalog_fixture`.
+3. In `packages/skotiq_core`, run `dart run tool/generate_interpolation_catalog.dart`.

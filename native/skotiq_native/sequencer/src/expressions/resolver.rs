@@ -1,13 +1,8 @@
 //! Resolver — turns parsed [`TemplatePart`]s into a rendered string by
 //! consulting an [`ExecutionContext`] and a per-call [`EvaluationFrame`].
 //!
-//! The resolver is the only piece that knows what `target.alt` actually
-//! means; the parser does not interpret names, and the catalog only declares
-//! that the name exists. Adding a new variable means:
-//! 1. Add the [`VariableEntry`] to `catalog::variable_catalog()`.
-//! 2. Add a match arm in [`resolve_variable`].
-//! 3. Regenerate `test_fixtures/interpolation_catalog/catalog.json` and copy
-//!    the entry into the app's catalog (`interpolation_catalog.dart`).
+//! Each variable's value comes from its catalog entry's `resolve`; this
+//! module looks the name up, applies the format spec and joins the parts.
 
 use super::catalog::variable_catalog;
 use super::errors::InterpolationError;
@@ -83,23 +78,6 @@ pub enum VariableValue {
     Float(f64),
 }
 
-impl VariableValue {
-    /// Human-readable type tag for error reporting. `#[allow(dead_code)]`
-    /// because the field is consumed only by `IncompatibleFormatSpec`
-    /// arms via the manual string we already pass — keeping the helper
-    /// available makes adding new error sites trivial.
-    #[allow(dead_code)]
-    fn type_name(&self) -> &'static str {
-        match self {
-            VariableValue::Str(_) => "string",
-            VariableValue::Int(_) => "integer",
-            VariableValue::Float(_) => "float",
-        }
-    }
-}
-
-/// Interpolate a template that may contain `${...}` placeholders. Returns
-/// the rendered string.
 pub fn interpolate(
     template: &str,
     ctx: &ExecutionContext,
@@ -117,6 +95,23 @@ pub fn interpolate_with(
     frame: &EvaluationFrame,
     value_text: impl Fn(String) -> String,
 ) -> Result<String, InterpolationError> {
+    render(
+        template,
+        |name, offset| resolve_variable(name, offset, ctx, frame),
+        value_text,
+    )
+}
+
+/// The template grammar over any source of values: parse, look each name up
+/// with `value_of`, apply its format spec. The app's Dart renderer
+/// (`interpolation_catalog.dart` `renderInterpolation`) reads the same
+/// grammar; `test_fixtures/interpolation_catalog/render_cases.json` holds both
+/// to it.
+pub(crate) fn render(
+    template: &str,
+    value_of: impl Fn(&str, usize) -> Result<VariableValue, InterpolationError>,
+    value_text: impl Fn(String) -> String,
+) -> Result<String, InterpolationError> {
     let parts = parse_template(template)?;
     let mut out = String::with_capacity(template.len());
     for part in parts {
@@ -127,7 +122,7 @@ pub fn interpolate_with(
                 format_spec,
                 offset,
             } => {
-                let value = resolve_variable(&name, offset, ctx, frame)?;
+                let value = value_of(&name, offset)?;
                 let rendered = apply_format_spec(&name, offset, &value, format_spec.as_deref())?;
                 out.push_str(&value_text(rendered));
             }
@@ -161,340 +156,95 @@ pub fn resolve_variable(
     ctx: &ExecutionContext,
     frame: &EvaluationFrame,
 ) -> Result<VariableValue, InterpolationError> {
-    // Verify against the catalog FIRST so a typo like `${target.naem}` is
-    // reported as UnknownVariable rather than ever-so-helpfully resolving to
-    // empty. We rely on a small linear scan — the catalog is < 50 entries.
-    if !variable_catalog().iter().any(|e| e.name == name) {
-        return Err(InterpolationError::UnknownVariable {
+    let entry = variable_catalog()
+        .iter()
+        .find(|e| e.name == name)
+        .ok_or_else(|| InterpolationError::UnknownVariable {
             name: name.to_string(),
             offset,
-        });
-    }
-    match name {
-        // Target
-        // `${target.name}` is in the DEFAULT save-path template
-        // (`${target.name}_${filter}_${frame:04}.fits`), so making it
-        // unresolvable aborted frame 1 of any run with no TargetHeader in
-        // scope — the same shape of failure the `${filter}` arm below already
-        // fixed for OSC/DSLR rigs.
-        //
-        // `expose.rs::calibration_target_label` covers the calibration case by
-        // stamping `Dark`/`Bias`/`Flat`/`DarkFlat` onto the context before the
-        // render, and deliberately does NOT cover on-sky frames — inventing a
-        // sky target for science data would be worse than not naming the file.
-        // That reasoning is right, but it leaves the LIGHT case landing here,
-        // and what happens here is not "the file goes unnamed": the exposure
-        // has already been taken and the whole run is failed, so real photons
-        // are discarded. Observed verbatim on the live rig running a five-node
-        // sequence (change filter -> 2x2s light -> delay -> change filter ->
-        // 1x4s dark) against a real ZWO ASI1600MM:
-        //   "Save-path template render failed for frame 1/2: Variable
-        //    `${target.name}` cannot be resolved: no active target. Aborting
-        //    exposure ..."
-        // -> zero frames written, run terminal state `failed`.
-        //
-        // `untargeted` is not an invented target — it is the explicit
-        // statement that there wasn't one, and it is exactly what the
-        // non-template filename path in `instructions.rs` already writes (with
-        // a `warn!`) for this case. Resolving to it keeps the data, keeps the
-        // frame auditable in a directory listing, and makes the two filename
-        // paths agree. `target.id` / `target.ra` / `target.dec` stay
-        // unresolvable below: those are load-bearing join keys and
-        // coordinates, not display labels, and none appear in the default
-        // template.
-        "target.name" => Ok(VariableValue::Str(
-            match ctx.target_name.as_deref().filter(|n| !n.is_empty()) {
-                Some(name) => name.to_string(),
-                None => {
-                    tracing::warn!(
-                        "[TEMPLATE] `${{target.name}}` has no active target — using the synthetic \
-                         label \"{}\". The sequence was started without a TargetHeader/TargetGroup; \
-                         review the configuration.",
-                        NO_TARGET_LABEL
-                    );
-                    NO_TARGET_LABEL.to_string()
-                }
-            },
-        )),
-        "target.id" => str_or_unresolvable(
-            name,
-            ctx.target_id.as_deref(),
-            "no active target (id is set by TargetHeader)",
-        ),
-        "target.ra" => float_or_unresolvable(name, ctx.target_ra, "no active target RA"),
-        "target.dec" => float_or_unresolvable(name, ctx.target_dec, "no active target Dec"),
-        "target.rotation" => {
-            float_or_unresolvable(name, ctx.target_rotation, "target has no rotation set")
-        }
-        "target.alt" => float_or_unresolvable(
-            name,
-            ctx.calculate_altitude(),
-            "altitude requires target RA/Dec and observer location",
-        ),
-        "target.az" => float_or_unresolvable(
-            name,
-            ctx.target_alt_az().map(|(_, azimuth)| azimuth),
-            "azimuth requires target RA/Dec and observer location",
-        ),
-        // Filter
-        // A rig with no filter wheel (OSC / DSLR) has no filter, and that is
-        // NORMAL — not an error. `${filter}` appears in the DEFAULT save-path
-        // template (`${target.name}_${filter}_${frame:04}.fits`).
-        "filter" => Ok(VariableValue::Str(
-            ctx.current_filter
-                .as_deref()
-                .filter(|f| !f.is_empty())
-                .unwrap_or(NO_FILTER_LABEL)
-                .to_string(),
-        )),
-        "filter.position" => int_or_unresolvable(
-            name,
-            frame
-                .filter_position
-                .map(i64::from)
-                .or_else(|| ctx.current_filter_index.map(i64::from)),
-            "filter position is unknown (no recent filter change)",
-        ),
-        // Frame counters
-        "frame" => int_or_unresolvable(
-            name,
-            frame.frame.map(i64::from),
-            "frame number is only set inside an exposure burst",
-        ),
-        "frame.total" => int_or_unresolvable(
-            name,
-            frame.frame_total.map(i64::from),
-            "frame total is only set inside an exposure burst",
-        ),
-        "session.id" => Ok(VariableValue::Str(ctx.run.identity.session_id.clone())),
-        "session.date" => {
-            let dt = frame
-                .session_start
-                .unwrap_or_else(|| ctx.run.clock.now_utc());
-            Ok(VariableValue::Str(dt.format("%Y-%m-%d").to_string()))
-        }
-        "session.start" => {
-            let dt = frame
-                .session_start
-                .unwrap_or_else(|| ctx.run.clock.now_utc());
-            Ok(VariableValue::Str(
-                dt.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-            ))
-        }
-        "time.now" => Ok(VariableValue::Str(
-            frame
-                .now_override
-                .unwrap_or_else(|| ctx.run.clock.now_utc())
-                .format("%Y-%m-%dT%H:%M:%SZ")
-                .to_string(),
-        )),
-        "time.local" => Ok(VariableValue::Str(
-            // chrono::Local applies the system local offset.
-            frame
-                .now_override
-                .unwrap_or_else(|| ctx.run.clock.now_utc())
-                .with_timezone(&chrono::Local)
-                .format("%Y-%m-%d %H:%M:%S %:z")
-                .to_string(),
-        )),
-        "time.date" => Ok(VariableValue::Str(
-            frame
-                .now_override
-                .unwrap_or_else(|| ctx.run.clock.now_utc())
-                .format("%Y-%m-%d")
-                .to_string(),
-        )),
-        "time.clock" => Ok(VariableValue::Str(
-            frame
-                .now_override
-                .unwrap_or_else(|| ctx.run.clock.now_utc())
-                .format("%H-%M-%S")
-                .to_string(),
-        )),
-        "time.local_clock" => Ok(VariableValue::Str(
-            frame
-                .now_override
-                .unwrap_or_else(|| ctx.run.clock.now_utc())
-                .with_timezone(&chrono::Local)
-                .format("%H:%M")
-                .to_string(),
-        )),
-        // As the app's `$TEMP` reads a manual capture: the sensor, else what
-        // the cooler holds, else 0.
-        "camera.temp_c" => Ok(VariableValue::Float(
-            frame.sensor_temp_c.or(ctx.set_temp_c).unwrap_or(0.0),
-        )),
-        "moon.phase" => float_or_unresolvable(
-            name,
-            frame.moon_phase.or_else(|| {
-                let now = frame
-                    .now_override
-                    .unwrap_or_else(|| ctx.run.clock.now_utc());
-                Some(crate::scheduling::ephemeris::moon_illumination_percent(&now) / 100.0)
-            }),
-            "moon phase requires a system clock",
-        ),
-        "moon.separation" => float_or_unresolvable(
-            name,
-            ctx.calculate_moon_separation(),
-            "moon separation requires target RA/Dec",
-        ),
-        "weather.temp_c" => float_or_unresolvable(
-            name,
-            frame.weather_temp_c,
-            "no weather temperature available (configure a weather provider)",
-        ),
-        "weather.humidity" => float_or_unresolvable(
-            name,
-            frame.weather_humidity,
-            "no humidity reading available (configure a weather provider)",
-        ),
-        "sqm" => float_or_unresolvable(
-            name,
-            frame.sqm,
-            "no SQM reading available (configure a sky-brightness provider)",
-        ),
-        "observer.name" => str_or_unresolvable(
-            name,
-            ctx.run.identity.observer_name.as_deref(),
-            "observer name is not set in app settings",
-        ),
-        "observer.lat" => {
-            float_or_unresolvable(name, ctx.run.rig.latitude, "observer latitude is unset")
-        }
-        "observer.lon" => {
-            float_or_unresolvable(name, ctx.run.rig.longitude, "observer longitude is unset")
-        }
-        "observer.elevation" => float_or_unresolvable(
-            name,
-            ctx.run.identity.site_elevation_m,
-            "observer elevation is unset",
-        ),
-        "equipment.camera" => {
-            let camera = match (
-                ctx.run.identity.camera_make.as_deref(),
-                ctx.run.identity.camera_model.as_deref(),
-            ) {
-                (Some(make), Some(model)) => Some(format!("{make} {model}")),
-                (None, Some(model)) => Some(model.to_string()),
-                (Some(make), None) => Some(make.to_string()),
-                (None, None) => None,
-            };
-            str_or_unresolvable(
-                name,
-                camera.as_deref(),
-                "no camera identification in profile",
-            )
-        }
-        "equipment.telescope" => str_or_unresolvable(
-            name,
-            ctx.run.identity.telescope_name.as_deref(),
-            "telescope name is unset in equipment profile",
-        ),
-        "equipment.focal_length" => float_or_unresolvable(
-            name,
-            ctx.run.identity.telescope_focal_length_mm,
-            "telescope focal length is unset in equipment profile",
-        ),
-        "equipment.aperture" => float_or_unresolvable(
-            name,
-            ctx.run.identity.telescope_aperture_mm,
-            "telescope aperture is unset in equipment profile",
-        ),
-        "exposure.duration" => float_or_unresolvable(
-            name,
-            frame.exposure_duration_secs,
-            "exposure duration is only set inside an exposure burst",
-        ),
-        "exposure.gain" => int_or_unresolvable(
-            name,
-            frame.exposure_gain.map(i64::from),
-            "exposure gain is only set inside an exposure burst",
-        ),
-        "exposure.offset" => int_or_unresolvable(
-            name,
-            frame.exposure_offset.map(i64::from),
-            "exposure offset is only set inside an exposure burst",
-        ),
-        "exposure.binning" => str_or_unresolvable(
-            name,
-            frame.exposure_binning.as_deref(),
-            "exposure binning is only set inside an exposure burst",
-        ),
-        "exposure.temp_c" => float_or_unresolvable(
-            name,
-            ctx.set_temp_c,
-            "cooler set-point is unset (no CoolCamera in this run)",
-        ),
-        "exposure.total" => {
-            let (Some(dur), Some(count)) = (frame.exposure_duration_secs, frame.frame_total) else {
-                return Err(InterpolationError::Unresolvable {
-                    name: name.to_string(),
-                    reason: "exposure.total needs duration and frame count from the active burst"
-                        .to_string(),
-                });
-            };
-            Ok(VariableValue::Float(dur * f64::from(count) / 60.0))
-        }
-        // Unreachable: the catalog gate above rejects unknown names. Any
-        // entry registered in the catalog but not in this match is a bug.
-        other => {
-            tracing::error!(
-                "Variable `{other}` is in the catalog but has no resolver — this is a bug; \
-                 update expressions/resolver.rs."
+        })?;
+    (entry.resolve)(ctx, frame).map_err(|reason| InterpolationError::Unresolvable {
+        name: name.to_string(),
+        reason: reason.to_string(),
+    })
+}
+
+/// The active target's name, or [`NO_TARGET_LABEL`] when the run has none:
+/// `${target.name}` is in the default save-path template, and a light frame
+/// already exposed must still be saved.
+pub(super) fn target_name_or_untargeted(ctx: &ExecutionContext) -> String {
+    match ctx.target_name.as_deref().filter(|n| !n.is_empty()) {
+        Some(name) => name.to_string(),
+        None => {
+            tracing::warn!(
+                "[TEMPLATE] `${{target.name}}` has no active target — using the synthetic \
+                 label \"{}\". The sequence was started without a TargetHeader/TargetGroup; \
+                 review the configuration.",
+                NO_TARGET_LABEL
             );
-            Err(InterpolationError::Unresolvable {
-                name: other.to_string(),
-                reason: "no resolver registered (engine bug)".to_string(),
-            })
+            NO_TARGET_LABEL.to_string()
         }
     }
 }
 
-fn str_or_unresolvable(
-    name: &str,
+pub(super) fn camera_label(ctx: &ExecutionContext) -> Option<String> {
+    match (
+        ctx.run.identity.camera_make.as_deref(),
+        ctx.run.identity.camera_model.as_deref(),
+    ) {
+        (Some(make), Some(model)) => Some(format!("{make} {model}")),
+        (None, Some(model)) => Some(model.to_string()),
+        (Some(make), None) => Some(make.to_string()),
+        (None, None) => None,
+    }
+}
+
+pub(super) fn now(ctx: &ExecutionContext, frame: &EvaluationFrame) -> DateTime<Utc> {
+    frame
+        .now_override
+        .unwrap_or_else(|| ctx.run.clock.now_utc())
+}
+
+pub(super) fn session_start(ctx: &ExecutionContext, frame: &EvaluationFrame) -> DateTime<Utc> {
+    frame
+        .session_start
+        .unwrap_or_else(|| ctx.run.clock.now_utc())
+}
+
+pub(super) fn utc_text(at: DateTime<Utc>, format: &str) -> VariableValue {
+    VariableValue::Str(at.format(format).to_string())
+}
+
+pub(super) fn local_text(at: DateTime<Utc>, format: &str) -> VariableValue {
+    VariableValue::Str(at.with_timezone(&chrono::Local).format(format).to_string())
+}
+
+pub(super) fn text(
     value: Option<&str>,
-    reason: &str,
-) -> Result<VariableValue, InterpolationError> {
+    missing: &'static str,
+) -> Result<VariableValue, &'static str> {
     match value {
         Some(v) if !v.is_empty() => Ok(VariableValue::Str(v.to_string())),
-        _ => Err(InterpolationError::Unresolvable {
-            name: name.to_string(),
-            reason: reason.to_string(),
-        }),
+        _ => Err(missing),
     }
 }
 
-fn float_or_unresolvable(
-    name: &str,
+pub(super) fn number(
     value: Option<f64>,
-    reason: &str,
-) -> Result<VariableValue, InterpolationError> {
+    missing: &'static str,
+) -> Result<VariableValue, &'static str> {
     match value {
         Some(v) if v.is_finite() => Ok(VariableValue::Float(v)),
-        Some(_) => Err(InterpolationError::Unresolvable {
-            name: name.to_string(),
-            reason: "value is not finite".to_string(),
-        }),
-        None => Err(InterpolationError::Unresolvable {
-            name: name.to_string(),
-            reason: reason.to_string(),
-        }),
+        Some(_) => Err("value is not finite"),
+        None => Err(missing),
     }
 }
 
-fn int_or_unresolvable(
-    name: &str,
+pub(super) fn count(
     value: Option<i64>,
-    reason: &str,
-) -> Result<VariableValue, InterpolationError> {
-    match value {
-        Some(v) => Ok(VariableValue::Int(v)),
-        None => Err(InterpolationError::Unresolvable {
-            name: name.to_string(),
-            reason: reason.to_string(),
-        }),
-    }
+    missing: &'static str,
+) -> Result<VariableValue, &'static str> {
+    value.map(VariableValue::Int).ok_or(missing)
 }
 
 /// Apply a Python-style format spec to a resolved value.
@@ -516,10 +266,7 @@ fn apply_format_spec(
         return Ok(default_render(value));
     }
 
-    // Integer zero-pad: "04", "06", ...
     if let Some(width_str) = spec.strip_prefix('0') {
-        // The remainder must be all ASCII digits, e.g. `0` (width 0),
-        // `04`, `06`. Reject malformed specs like `0x4`.
         if width_str.chars().all(|c| c.is_ascii_digit()) {
             let width: usize =
                 format!("0{width_str}")
@@ -536,7 +283,6 @@ fn apply_format_spec(
         }
     }
 
-    // fixed-point: ".1f", ".0f", ".2f", ...
     if let Some(rest) = spec.strip_prefix('.') {
         if let Some(digits) = rest.strip_suffix('f') {
             if digits.chars().all(|c| c.is_ascii_digit()) && !digits.is_empty() {
@@ -566,10 +312,7 @@ fn default_render(value: &VariableValue) -> String {
     match value {
         VariableValue::Str(s) => s.clone(),
         VariableValue::Int(i) => i.to_string(),
-        // Float default render: trim trailing zeroes so 3.0 renders as "3"
-        // and 3.14 as "3.14". Matches the behaviour the existing
-        // `format!("{}", f)` calls produce, with the exception that
-        // integers render without a trailing ".0".
+        // An integer-valued float renders without ".0".
         VariableValue::Float(f) => {
             if f.fract() == 0.0 && f.abs() < 1.0e16 {
                 format!("{}", *f as i64)
@@ -596,9 +339,6 @@ fn zero_pad(
             }
         }
         VariableValue::Float(f) => {
-            // Allow zero-padding a float only if it's integer-valued. A
-            // template `${target.alt:04}` against a value of `42.7` is
-            // ambiguous and almost certainly a user bug.
             if f.fract() == 0.0 && f.abs() < 1.0e16 {
                 let i = *f as i64;
                 Ok(format!("{i:0width$}", width = width))
@@ -632,8 +372,6 @@ fn fixed_point(
     match value {
         VariableValue::Float(f) => Ok(format!("{f:.precision$}", precision = precision)),
         VariableValue::Int(i) => {
-            // Promote integers to float for fixed-point — a template like
-            // `${exposure.gain:.1f}` is unusual but well-defined.
             let f = *i as f64;
             Ok(format!("{f:.precision$}", precision = precision))
         }
@@ -880,25 +618,6 @@ mod tests {
     }
 
     #[test]
-    fn catalog_and_resolver_agree_for_every_entry() {
-        // Every catalog entry must either resolve or report Unresolvable
-        // (never UnknownVariable) when we throw an empty context+frame at
-        // it. This catches the "added entry to catalog but forgot the
-        // resolver arm" bug.
-        let ctx = ExecutionContext::new_for_test("root".to_string());
-        let frame = EvaluationFrame::empty();
-        for entry in variable_catalog() {
-            let err = resolve_variable(entry.name, 0, &ctx, &frame).err();
-            if let Some(InterpolationError::UnknownVariable { .. }) = err {
-                panic!(
-                    "Catalog declares `{}` but resolver does not handle it",
-                    entry.name
-                );
-            }
-        }
-    }
-
-    #[test]
     fn round_trip_template_remains_unchanged() {
         // Saving a template should NOT pre-render. The parser is the only
         // thing that touches the string before resolve-time. This test
@@ -997,4 +716,75 @@ fn target_name_uses_the_real_name_when_set() {
     };
     let rendered = interpolate("${target.name}_${filter}_${frame:04}.fits", &ctx, &frame).unwrap();
     assert_eq!(rendered, "M31_nofilter_0007.fits");
+}
+
+#[cfg(test)]
+mod render_case_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[derive(serde::Deserialize)]
+    struct Cases {
+        values: BTreeMap<String, String>,
+        cases: Vec<Case>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Case {
+        template: String,
+        expected: Option<String>,
+        sequencer: Option<String>,
+    }
+
+    /// A value arrives as text, as the app holds it; it is a number when it
+    /// reads as one.
+    fn typed(text: &str) -> VariableValue {
+        if let Ok(i) = text.parse::<i64>() {
+            VariableValue::Int(i)
+        } else if let Ok(f) = text.parse::<f64>() {
+            VariableValue::Float(f)
+        } else {
+            VariableValue::Str(text.to_string())
+        }
+    }
+
+    #[test]
+    fn the_sequencer_renders_the_shared_template_cases() {
+        let fixture: Cases =
+            skotiq_wire_fixtures::fixture_json("interpolation_catalog/render_cases.json");
+        for case in fixture.cases {
+            let rendered = render(
+                &case.template,
+                |name, offset| {
+                    fixture.values.get(name).map(|v| typed(v)).ok_or_else(|| {
+                        InterpolationError::UnknownVariable {
+                            name: name.to_string(),
+                            offset,
+                        }
+                    })
+                },
+                |text| text,
+            );
+            match (&case.expected, case.sequencer.as_deref()) {
+                (Some(expected), None) => assert_eq!(
+                    rendered.as_ref().ok(),
+                    Some(expected),
+                    "template {:?}",
+                    case.template
+                ),
+                (None, Some("error")) => assert!(
+                    rendered.is_err(),
+                    "template {:?} must be refused, rendered {rendered:?}",
+                    case.template
+                ),
+                (None, Some(expected)) => assert_eq!(
+                    rendered.as_deref().ok(),
+                    Some(expected),
+                    "template {:?}",
+                    case.template
+                ),
+                _ => panic!("case {:?} names no sequencer outcome", case.template),
+            }
+        }
+    }
 }
