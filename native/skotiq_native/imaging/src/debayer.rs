@@ -456,15 +456,23 @@ fn vng_interpolate<S: CfaSample>(
                 (along(BayerColor::Red, &diagonal), est_g, val)
             }
             BayerColor::Green => {
+                // Red lies along the row in a red row and along the column in
+                // a blue row; blue the other way.
+                let (red_axis, blue_axis): (&dyn Fn() -> S::Sum, &dyn Fn() -> S::Sum) =
+                    if axis_neighbor_color(pattern, x, y, true) == BayerColor::Red {
+                        (&horizontal, &vertical)
+                    } else {
+                        (&vertical, &horizontal)
+                    };
                 let est_r = if c1 == BayerColor::Red && c2 != BayerColor::Green {
                     p1
                 } else {
-                    along(BayerColor::Red, &horizontal)
+                    along(BayerColor::Red, red_axis)
                 };
                 let est_b = if c1 == BayerColor::Blue && c2 != BayerColor::Green {
                     p1
                 } else {
-                    along(BayerColor::Blue, &vertical)
+                    along(BayerColor::Blue, blue_axis)
                 };
                 (est_r, val, est_b)
             }
@@ -710,6 +718,37 @@ mod tests {
             100,
             "blue must come from the horizontal blue neighbours"
         );
+    }
+
+    /// On a flat field every color keeps its level under VNG, at the green
+    /// sites of both rows (a green site in a blue row has blue neighbors
+    /// horizontally and red ones vertically), for 16-bit and float samples.
+    #[test]
+    fn vng_keeps_a_flat_colored_field_flat() {
+        for pattern in [
+            BayerPattern::Rggb,
+            BayerPattern::Bggr,
+            BayerPattern::Grbg,
+            BayerPattern::Gbrg,
+        ] {
+            let pixels = patterned_raw(pattern, 12, 12);
+            let rgb = debayer_bayer(&pixels, 12, 12, pattern, DebayerAlgorithm::VNG);
+            assert!(rgb.red.iter().all(|&v| v == 1000), "{pattern:?} red");
+            assert!(rgb.green.iter().all(|&v| v == 500), "{pattern:?} green");
+            assert!(rgb.blue.iter().all(|&v| v == 100), "{pattern:?} blue");
+
+            let float: Vec<f32> = pixels.iter().map(|&v| f32::from(v) - 300.5).collect();
+            let rgb = debayer_bayer(&float, 12, 12, pattern, DebayerAlgorithm::VNG);
+            assert!(rgb.red.iter().all(|&v| v == 699.5), "{pattern:?} float red");
+            assert!(
+                rgb.green.iter().all(|&v| v == 199.5),
+                "{pattern:?} float green"
+            );
+            assert!(
+                rgb.blue.iter().all(|&v| v == -200.5),
+                "{pattern:?} float blue"
+            );
+        }
     }
 
     #[test]
