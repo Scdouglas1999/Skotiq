@@ -29,9 +29,8 @@ mod panel;
 use crate::device_ops::DeviceError;
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
-    change_filter, execute_exposure, resolve_frame_filter, BurstControl, FilterChange,
-    FilterChangeError, InstructionContext, InstructionResult, Setback, WheelArrival, WheelRetries,
-    WheelTarget,
+    burst_filter_change, change_filter, execute_exposure, resolve_frame_filter, BurstControl,
+    FilterChangeError, InstructionContext, InstructionResult, Setback,
 };
 use crate::wizard::{
     BorrowedProgressReporter, Wizard, WizardExecutor, WizardProgressReporter, WizardRunStatus,
@@ -248,14 +247,19 @@ impl<'a> FlatWizardRun<'a> {
         }
     }
 
+    /// The filter change a burst makes: retried under the run's budget, with
+    /// the filter's focus offset, so the test exposures and the flats are
+    /// taken at the focus the lights use.
     async fn do_filter_change(
         &self,
         ctx: &InstructionContext,
         progress: &dyn WizardProgressReporter,
     ) -> Result<(), DeviceError> {
-        if self.config.filter.is_none() && self.config.filter_index.is_none() {
+        let Some(change) =
+            burst_filter_change(self.config.filter.as_deref(), self.config.filter_index)
+        else {
             return Ok(());
-        }
+        };
         let fw_id = match &ctx.run.rig.filterwheel_id {
             Some(id) => id,
             None => return Ok(()),
@@ -267,25 +271,11 @@ impl<'a> FlatWizardRun<'a> {
                 None => "Changing filter".to_string(),
             },
         );
-        let target = match (self.config.filter_index, &self.config.filter) {
-            (Some(index), _) => {
-                tracing::info!(
-                    "Changing to filter position: {} (name: {:?})",
-                    index,
-                    self.config.filter
-                );
-                WheelTarget::Position(index)
-            }
-            (None, Some(name)) => {
-                tracing::info!("Changing to filter by name: {}", name);
-                WheelTarget::Name(name)
-            }
-            (None, None) => return Ok(()),
-        };
-        let change = FilterChange {
-            retries: WheelRetries::Once,
-            ..FilterChange::new(target, WheelArrival::Accepted)
-        };
+        tracing::info!(
+            "Changing to filter {:?} (position {:?})",
+            self.config.filter,
+            self.config.filter_index
+        );
         change_filter(ctx, fw_id, change)
             .await
             .map(|_| ())
@@ -293,7 +283,13 @@ impl<'a> FlatWizardRun<'a> {
                 FilterChangeError::Move(failure) => {
                     failure.into_error().context("Failed to change filter")
                 }
-                other => DeviceError::Failed(other.to_string()),
+                FilterChangeError::Offset { filter, error } => {
+                    error.context(&format!("Focus offset failed for filter \"{filter}\""))
+                }
+                other => match other.device_error() {
+                    Some(cause) => cause.clone().reworded(|_| other.to_string()),
+                    None => DeviceError::Failed(other.to_string()),
+                },
             })
     }
 

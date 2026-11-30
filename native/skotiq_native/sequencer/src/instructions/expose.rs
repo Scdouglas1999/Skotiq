@@ -1629,7 +1629,7 @@ async fn apply_burst_filter(
     config: &ExposureConfig,
     ctx: &InstructionContext,
 ) -> Result<(), InstructionResult> {
-    let Some(change) = burst_filter_change(config) else {
+    let Some(change) = burst_filter_change(config.filter.as_deref(), config.filter_index) else {
         return Ok(());
     };
     let Some(fw_id) = &ctx.run.rig.filterwheel_id else {
@@ -1649,19 +1649,20 @@ async fn apply_burst_filter(
         .map_err(|error| error.into_failure("Filter change failed"))
 }
 
-/// The filter change a burst makes before its frames: the position when the
+/// The filter change a burst (and the Flat Wizard) makes before its frames:
+/// the position when the
 /// plan gives one (names are user-editable and drift between profile and
 /// device; the position is the wheel's own addressing), else the name. The
 /// command's acceptance is the move, and the frames' filter is read back from
 /// the wheel afterwards (`resolve_frame_filter`). A burst with neither
 /// changes nothing.
-pub(crate) fn burst_filter_change(config: &ExposureConfig) -> Option<FilterChange<'_>> {
-    let name = config
-        .filter
-        .as_deref()
-        .filter(|name| !name.trim().is_empty());
-    let named = config.filter.as_deref().filter(|name| !name.is_empty());
-    let change = match (config.filter_index, name) {
+pub(crate) fn burst_filter_change(
+    filter: Option<&str>,
+    filter_index: Option<i32>,
+) -> Option<FilterChange<'_>> {
+    let name = filter.filter(|name| !name.trim().is_empty());
+    let named = filter.filter(|name| !name.is_empty());
+    let change = match (filter_index, name) {
         (Some(index), _) => FilterChange::new(WheelTarget::Position(index), WheelArrival::Accepted)
             .with_offset(named.map_or(OffsetFilter::WheelSlotName, OffsetFilter::Named)),
         (None, Some(filter)) => {

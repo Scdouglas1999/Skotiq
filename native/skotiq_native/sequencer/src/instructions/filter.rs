@@ -137,14 +137,6 @@ pub(crate) enum OffsetFailure {
     Logged,
 }
 
-/// How many attempts the wheel command gets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum WheelRetries {
-    /// Transient faults are retried under the run's filter wheel retry budget.
-    RunBudget,
-    Once,
-}
-
 /// One filter change: where to, how arrival is known, and whose focus offset
 /// follows.
 #[derive(Clone, Copy)]
@@ -153,19 +145,17 @@ pub(crate) struct FilterChange<'a> {
     pub(crate) arrival: WheelArrival,
     pub(crate) offset: OffsetFilter<'a>,
     pub(crate) offset_failure: OffsetFailure,
-    pub(crate) retries: WheelRetries,
     pub(crate) progress: Option<&'a (dyn Fn(f64, String) + Send + Sync)>,
 }
 
 impl<'a> FilterChange<'a> {
-    /// A move retried under the run's budget with no focus offset.
+    /// A move with no focus offset.
     pub(crate) fn new(target: WheelTarget<'a>, arrival: WheelArrival) -> Self {
         Self {
             target,
             arrival,
             offset: OffsetFilter::None,
             offset_failure: OffsetFailure::Fails,
-            retries: WheelRetries::RunBudget,
             progress: None,
         }
     }
@@ -235,8 +225,9 @@ impl std::fmt::Display for FilterChangeError {
     }
 }
 
-/// Move the filter wheel and apply the focus offset that follows, as
-/// `change` says. Returns the slot the wheel was sent to.
+/// Move the filter wheel, retrying transient faults under the run's filter
+/// wheel retry budget, and apply the focus offset that follows, as `change`
+/// says. Returns the slot the wheel was sent to.
 pub(crate) async fn change_filter(
     ctx: &InstructionContext,
     fw_id: &str,
@@ -246,14 +237,9 @@ pub(crate) async fn change_filter(
         WheelArrival::EachAttempt(timeout) => Some(timeout),
         WheelArrival::Accepted | WheelArrival::VerifiedAfter(_) => None,
     };
-    let position = match change.retries {
-        WheelRetries::RunBudget => move_filter_wheel(ctx, fw_id, change.target, each_attempt)
-            .await
-            .map_err(FilterChangeError::Move)?,
-        WheelRetries::Once => command_wheel(ctx, fw_id, change.target, each_attempt)
-            .await
-            .map_err(|error| FilterChangeError::Move(DeviceFailure { error, retries: 0 }))?,
-    };
+    let position = move_filter_wheel(ctx, fw_id, change.target, each_attempt)
+        .await
+        .map_err(FilterChangeError::Move)?;
     if let WheelArrival::VerifiedAfter(timeout) = change.arrival {
         verify_wheel_position(ctx, fw_id, position, timeout)
             .await
