@@ -701,6 +701,7 @@ extension _SequencerLifecycle on SequencerHandlers {
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerPluginNodeFinished(
       nodeId: requireString(payload, 'nodeId'),
+      requestId: requireString(payload, 'requestId'),
       success: requireBool(payload, 'success'),
       message: optionalString(payload, 'message'),
       structuredDetailJson: optionalString(payload, 'structuredDetailJson'),

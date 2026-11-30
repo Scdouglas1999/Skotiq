@@ -2164,7 +2164,10 @@ pub(crate) async fn wait_for_state(
 /// does. Nothing in it needs a camera.
 async fn start_long_run_on_scripted_mount(ops: Arc<ScriptedDeviceOps>) -> super::SequenceExecutor {
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     start_long_run(executor, ops).await
 }
 
@@ -2313,14 +2316,20 @@ async fn stopping_during_recovery_is_a_stop_not_a_give_up() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     ops.guider_start_fails.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
         .update_run_config(|config| config.stop_on_quality_problems = true)
         .await
         .unwrap();
-    executor.set_dome(Some("dome-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        dome_id: Some("dome-1".to_string()),
+        ..executor.devices()
+    });
     executor
         .handle()
         .update_run_config(|config| {
@@ -2408,7 +2417,10 @@ async fn weather_turning_unsafe_during_recovery_is_still_acted_on() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     ops.guider_start_fails.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
@@ -2491,7 +2503,10 @@ pub(crate) async fn start_run_in_guide_star_recovery(
 ) -> super::SequenceExecutor {
     ops.guider_start_fails.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // A lost guide star holds the run for its recovery only when the operator
     // asked quality problems to stop the run.
     executor
@@ -2540,7 +2555,10 @@ pub(crate) async fn start_run_in_guide_star_recovery(
 async fn a_lost_guide_star_notifies_and_the_run_keeps_imaging() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
@@ -2608,7 +2626,10 @@ async fn a_lost_guide_star_notifies_and_the_run_keeps_imaging() {
 async fn a_transparency_drop_with_no_backup_plan_notifies_and_keeps_imaging() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.shared.trigger_manager.write().await.add_trigger(
         crate::triggers::Trigger::new(
             "transparency_dropped",
@@ -2721,7 +2742,10 @@ async fn a_guide_star_give_up_leaves_tracking_on_and_says_nothing_about_it() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     ops.guider_start_fails.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor
         .handle()
         .update_run_config(|config| config.stop_on_quality_problems = true)
@@ -2787,7 +2811,10 @@ async fn a_guide_star_never_reacquired_images_on_with_tracking_back_on() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     ops.guider_start_fails.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
@@ -2829,9 +2856,12 @@ async fn start_park_policy_run(
     policy: Option<super::ParkPolicy>,
 ) -> super::SequenceExecutor {
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     if let Some(policy) = policy {
         executor
             .handle()
@@ -2918,9 +2948,12 @@ async fn unsafe_weather_holds_without_parking_when_the_operator_turned_parking_o
         .update_run_config(|config| config.park_policy = WEATHER_OFF)
         .await
         .unwrap();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
 
@@ -2986,14 +3019,20 @@ async fn unsafe_weather_during_recovery_does_not_park_when_parking_is_off() {
         .update_run_config(|config| config.park_policy = WEATHER_OFF)
         .await
         .unwrap();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
         .update_run_config(|config| config.stop_on_quality_problems = true)
         .await
         .unwrap();
-    executor.set_dome(Some("dome-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        dome_id: Some("dome-1".to_string()),
+        ..executor.devices()
+    });
     executor
         .handle()
         .update_run_config(|config| {
@@ -3086,9 +3125,12 @@ async fn dawn_ends_the_run_without_parking_when_the_operator_turned_parking_off(
         .update_run_config(|config| config.park_policy = DAWN_OFF)
         .await
         .unwrap();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     let mut executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
 
@@ -3148,7 +3190,10 @@ async fn start_capture_run(
     let dir = std::env::temp_dir().join(format!("sk-retry-run-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
     executor.set_save_path(Some(dir.clone()));
     if let Some(policy) = policy {
         executor
@@ -3318,7 +3363,10 @@ async fn guide_star_lost_fires(
 async fn a_star_lost_during_the_runs_own_move_is_not_a_lost_star() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     let mut executor = start_long_run(executor, ops.clone()).await;
 
@@ -3354,7 +3402,10 @@ async fn a_guider_stop_someone_asked_for_is_not_a_lost_star() {
     ] {
         let ops = Arc::new(ScriptedDeviceOps::new());
         let mut executor = super::SequenceExecutor::new();
-        executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+        executor.set_devices(crate::executor::AssignedDevices {
+            mount_id: Some("mount-1".to_string()),
+            ..Default::default()
+        });
         let mut events = executor.handle().subscribe();
         let mut executor = start_long_run(executor, ops.clone()).await;
 
@@ -3394,7 +3445,10 @@ async fn a_guider_stop_someone_asked_for_is_not_a_lost_star() {
 async fn recovery_leaves_tracking_on_while_the_mount_slews() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
@@ -3457,9 +3511,12 @@ async fn start_weather_run(
         .update_run_config(|config| config.weather_resume_after_safe_secs = Some(resume_after_secs))
         .await
         .unwrap();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
-    executor.set_dome(Some("dome-1".to_string()));
-    executor.set_cover_calibrator(Some("cover-1".to_string()));
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        dome_id: Some("dome-1".to_string()),
+        cover_calibrator_id: Some("cover-1".to_string()),
+        ..Default::default()
+    });
     let executor = start_long_run(executor, ops.clone()).await;
     wait_for_monitor(&ops).await;
     executor
@@ -3576,7 +3633,10 @@ async fn a_weather_hold_never_runs_out_and_fails_the_run() {
         .update_run_config(|config| config.safety_fail_mode = crate::SafetyFailMode::FailOpen)
         .await
         .unwrap();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor
         .handle()
         .update_run_config(|config| {
@@ -3700,7 +3760,10 @@ async fn a_cloud_that_loses_the_guide_star_holds_tracking_and_resumes_when_stars
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
     let mut events = executor.handle().subscribe();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     // The recovery holds the run only when quality problems stop it.
     executor
         .handle()
@@ -3780,13 +3843,12 @@ async fn a_calibration_run_is_not_parked_dithered_or_ended_by_the_standard_trigg
     std::fs::create_dir_all(&dir).expect("temp dir");
     let mut executor = super::SequenceExecutor::new();
     let mut events = executor.handle().subscribe();
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        Some("mount-1".to_string()),
-        Some("focuser-1".to_string()),
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        focuser_id: Some("focuser-1".to_string()),
+        ..Default::default()
+    });
     executor.set_save_path(Some(dir.clone()));
     executor.set_device_ops(ops.clone() as SharedDeviceOps);
     let mut sequence = SequenceDefinition::new("End of night calibration".to_string());
@@ -3999,7 +4061,10 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
     std::fs::create_dir_all(&dir).expect("checkpoint dir");
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.set_checkpoint_dir(&dir);
     let mut executor = start_long_run(executor, ops).await;
     let state = wait_for_state(&executor, std::time::Duration::from_secs(5), |s| {
@@ -4066,7 +4131,10 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
 async fn a_run_with_a_target_and_no_site_says_so_once_as_a_notice() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(None, Some("mount-1".to_string()), None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     let mut decisions = executor.handle().subscribe_decisions();
     let mut executor = start_long_run(executor, ops.clone()).await;

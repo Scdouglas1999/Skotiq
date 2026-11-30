@@ -525,23 +525,19 @@ fn emit_photometry_summary(
 }
 
 async fn load_or_init_state(node_id: &str, context: &ExecutionContext) -> PhotometryCheckpoint {
-    let states = context.science_photometry_states.read().await;
+    let states = context.nodes.photometry.read().await;
     states.get(node_id).cloned().unwrap_or_default()
 }
 
 async fn save_state(node_id: &str, context: &ExecutionContext, state: &PhotometryCheckpoint) {
     let key: NodeId = node_id.to_string();
-    let mut states = context.science_photometry_states.write().await;
+    let mut states = context.nodes.photometry.write().await;
     states.insert(key, state.clone());
 }
 
 /// The burst ended other than by a stop; nothing of it is left to continue.
 async fn burst_ended(node_id: &str, context: &ExecutionContext) {
-    context
-        .science_photometry_states
-        .write()
-        .await
-        .remove(node_id);
+    context.nodes.photometry.write().await.remove(node_id);
 }
 
 #[cfg(test)]

@@ -294,13 +294,11 @@ async fn run(
     executor.set_depth_goal_ops(depth_ops.map(|d| d as crate::depth_goal::SharedDepthGoalOps));
     executor.load_sequence(sequence).expect("sequence loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        None,
-        None,
-        Some("fw-1".to_string()),
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        filterwheel_id: Some("fw-1".to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
 
     executor.start().await.expect("run starts");
@@ -921,13 +919,11 @@ async fn resume_or_fresh(
         executor.load_sequence(sequence).expect("sequence loads");
     }
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        None,
-        None,
-        Some("fw-1".to_string()),
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        filterwheel_id: Some("fw-1".to_string()),
+        ..Default::default()
+    });
 
     executor.start().await.expect("run starts");
     let mut state = executor.get_state().await;

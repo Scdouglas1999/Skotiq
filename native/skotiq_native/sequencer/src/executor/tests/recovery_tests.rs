@@ -804,6 +804,7 @@ async fn plugin_node_e2e_completes_via_executor_round_trip() {
             match tokio::time::timeout(std::time::Duration::from_secs(5), events.recv()).await {
                 Ok(Ok(ExecutorEvent::PluginNodeRequested {
                     node_id,
+                    request_id,
                     plugin_id,
                     node_type_id,
                     config_json,
@@ -823,6 +824,7 @@ async fn plugin_node_e2e_completes_via_executor_round_trip() {
                         .handle()
                         .plugin_node_finished(
                             node_id,
+                            request_id,
                             true,
                             Some("delivered".to_string()),
                             Some(r#"{"phase":"finished","delivery_id":"e2e-1"}"#.to_string()),

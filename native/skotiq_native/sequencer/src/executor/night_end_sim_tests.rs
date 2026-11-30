@@ -64,13 +64,11 @@ async fn start_night(
     plan: SequenceDefinition,
 ) -> super::SequenceExecutor {
     ops.cooler_idle.store(true, Ordering::SeqCst);
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.set_device_ops(ops as SharedDeviceOps);
     executor.load_sequence(plan).expect("sequence loads");
     executor.start().await.expect("executor starts");
@@ -839,13 +837,11 @@ async fn a_plan_with_nothing_left_to_image_refuses_to_start() {
     let ops = Arc::new(ScriptedDeviceOps::new());
     ops.cooler_idle.store(true, Ordering::SeqCst);
     let mut executor = super::SequenceExecutor::new();
-    executor.set_devices(
-        Some("cam-1".to_string()),
-        Some("mount-1".to_string()),
-        None,
-        None,
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
     executor.set_device_ops(ops.clone() as SharedDeviceOps);
     let an_hour_ago = chrono::Utc::now().timestamp() - 3600;
     executor

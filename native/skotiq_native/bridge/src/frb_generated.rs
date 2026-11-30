@@ -5344,6 +5344,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_pause_impl(
 fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     node_id: impl CstDecode<String>,
+    request_id: impl CstDecode<String>,
     success: impl CstDecode<bool>,
     message: impl CstDecode<Option<String>>,
     structured_detail_json: impl CstDecode<Option<String>>,
@@ -5356,6 +5357,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_im
         },
         move || {
             let api_node_id = node_id.cst_decode();
+            let api_request_id = request_id.cst_decode();
             let api_success = success.cst_decode();
             let api_message = message.cst_decode();
             let api_structured_detail_json = structured_detail_json.cst_decode();
@@ -5365,6 +5367,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_im
                         let output_ok =
                             crate::api::sequencer::lifecycle::api_sequencer_plugin_node_finished(
                                 api_node_id,
+                                api_request_id,
                                 api_success,
                                 api_message,
                                 api_structured_detail_json,
@@ -5610,11 +5613,7 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_set_checkpoint_dir_impl
 }
 fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    camera_id: impl CstDecode<Option<String>>,
-    mount_id: impl CstDecode<Option<String>>,
-    focuser_id: impl CstDecode<Option<String>>,
-    filterwheel_id: impl CstDecode<Option<String>>,
-    rotator_id: impl CstDecode<Option<String>>,
+    devices: impl CstDecode<crate::api::sequencer::runtime_config::AssignedDevices>,
     filter_names: impl CstDecode<Option<Vec<String>>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -5624,22 +5623,14 @@ fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_camera_id = camera_id.cst_decode();
-            let api_mount_id = mount_id.cst_decode();
-            let api_focuser_id = focuser_id.cst_decode();
-            let api_filterwheel_id = filterwheel_id.cst_decode();
-            let api_rotator_id = rotator_id.cst_decode();
+            let api_devices = devices.cst_decode();
             let api_filter_names = filter_names.cst_decode();
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
                         let output_ok =
                             crate::api::sequencer::runtime_config::api_sequencer_set_devices(
-                                api_camera_id,
-                                api_mount_id,
-                                api_focuser_id,
-                                api_filterwheel_id,
-                                api_rotator_id,
+                                api_devices,
                                 api_filter_names,
                             )
                             .await?;
@@ -7247,6 +7238,20 @@ fn wire__crate__api__imaging__stars__star_detection_config_api_default_impl(
     )
 }
 
+// Section: static_checks
+
+#[allow(clippy::unnecessary_literal_unwrap)]
+const _: fn() = || {
+    let AssignedDevices = None::<crate::api::sequencer::runtime_config::AssignedDevices>.unwrap();
+    let _: Option<String> = AssignedDevices.camera_id;
+    let _: Option<String> = AssignedDevices.mount_id;
+    let _: Option<String> = AssignedDevices.focuser_id;
+    let _: Option<String> = AssignedDevices.filterwheel_id;
+    let _: Option<String> = AssignedDevices.rotator_id;
+    let _: Option<String> = AssignedDevices.dome_id;
+    let _: Option<String> = AssignedDevices.cover_calibrator_id;
+};
+
 // Section: dart2rust
 
 impl CstDecode<crate::api::imaging::autofocus::AutofocusMethod> for i32 {
@@ -8498,6 +8503,28 @@ impl SseDecode for crate::api::target_scoring::ApiTargetScoreNow {
             moon_distance_deg: var_moonDistanceDeg,
             runnable: var_runnable,
             skip_reason: var_skipReason,
+        };
+    }
+}
+
+impl SseDecode for crate::api::sequencer::runtime_config::AssignedDevices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cameraId = <Option<String>>::sse_decode(deserializer);
+        let mut var_mountId = <Option<String>>::sse_decode(deserializer);
+        let mut var_focuserId = <Option<String>>::sse_decode(deserializer);
+        let mut var_filterwheelId = <Option<String>>::sse_decode(deserializer);
+        let mut var_rotatorId = <Option<String>>::sse_decode(deserializer);
+        let mut var_domeId = <Option<String>>::sse_decode(deserializer);
+        let mut var_coverCalibratorId = <Option<String>>::sse_decode(deserializer);
+        return crate::api::sequencer::runtime_config::AssignedDevices {
+            camera_id: var_cameraId,
+            mount_id: var_mountId,
+            focuser_id: var_focuserId,
+            filterwheel_id: var_filterwheelId,
+            rotator_id: var_rotatorId,
+            dome_id: var_domeId,
+            cover_calibrator_id: var_coverCalibratorId,
         };
     }
 }
@@ -12866,6 +12893,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
             }
             31 => {
                 let mut var_nodeId = <String>::sse_decode(deserializer);
+                let mut var_requestId = <String>::sse_decode(deserializer);
                 let mut var_pluginId = <String>::sse_decode(deserializer);
                 let mut var_nodeTypeId = <String>::sse_decode(deserializer);
                 let mut var_configJson = <String>::sse_decode(deserializer);
@@ -12873,6 +12901,7 @@ impl SseDecode for crate::event::sequencer::SequencerEvent {
                 let mut var_timeoutSecs = <u32>::sse_decode(deserializer);
                 return crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                     node_id: var_nodeId,
+                    request_id: var_requestId,
                     plugin_id: var_pluginId,
                     node_type_id: var_nodeTypeId,
                     config_json: var_configJson,
@@ -14321,6 +14350,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiTargetScor
 {
     fn into_into_dart(self) -> crate::api::target_scoring::ApiTargetScoreNow {
         self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for FrbWrapper<crate::api::sequencer::runtime_config::AssignedDevices>
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.camera_id.into_into_dart().into_dart(),
+            self.0.mount_id.into_into_dart().into_dart(),
+            self.0.focuser_id.into_into_dart().into_dart(),
+            self.0.filterwheel_id.into_into_dart().into_dart(),
+            self.0.rotator_id.into_into_dart().into_dart(),
+            self.0.dome_id.into_into_dart().into_dart(),
+            self.0.cover_calibrator_id.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::sequencer::runtime_config::AssignedDevices>
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        FrbWrapper<crate::api::sequencer::runtime_config::AssignedDevices>,
+    > for crate::api::sequencer::runtime_config::AssignedDevices
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::sequencer::runtime_config::AssignedDevices> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -17966,6 +18025,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             .into_dart(),
             crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                 node_id,
+                request_id,
                 plugin_id,
                 node_type_id,
                 config_json,
@@ -17974,6 +18034,7 @@ impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerEvent {
             } => [
                 31.into_dart(),
                 node_id.into_into_dart().into_dart(),
+                request_id.into_into_dart().into_dart(),
                 plugin_id.into_into_dart().into_dart(),
                 node_type_id.into_into_dart().into_dart(),
                 config_json.into_into_dart().into_dart(),
@@ -19136,6 +19197,19 @@ impl SseEncode for crate::api::target_scoring::ApiTargetScoreNow {
         <f64>::sse_encode(self.moon_distance_deg, serializer);
         <bool>::sse_encode(self.runnable, serializer);
         <Option<String>>::sse_encode(self.skip_reason, serializer);
+    }
+}
+
+impl SseEncode for crate::api::sequencer::runtime_config::AssignedDevices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.camera_id, serializer);
+        <Option<String>>::sse_encode(self.mount_id, serializer);
+        <Option<String>>::sse_encode(self.focuser_id, serializer);
+        <Option<String>>::sse_encode(self.filterwheel_id, serializer);
+        <Option<String>>::sse_encode(self.rotator_id, serializer);
+        <Option<String>>::sse_encode(self.dome_id, serializer);
+        <Option<String>>::sse_encode(self.cover_calibrator_id, serializer);
     }
 }
 
@@ -22587,6 +22661,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             }
             crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                 node_id,
+                request_id,
                 plugin_id,
                 node_type_id,
                 config_json,
@@ -22595,6 +22670,7 @@ impl SseEncode for crate::event::sequencer::SequencerEvent {
             } => {
                 <i32>::sse_encode(31, serializer);
                 <String>::sse_encode(node_id, serializer);
+                <String>::sse_encode(request_id, serializer);
                 <String>::sse_encode(plugin_id, serializer);
                 <String>::sse_encode(node_type_id, serializer);
                 <String>::sse_encode(config_json, serializer);
@@ -23672,6 +23748,22 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::sequencer::runtime_config::AssignedDevices>
+        for wire_cst_assigned_devices
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sequencer::runtime_config::AssignedDevices {
+            crate::api::sequencer::runtime_config::AssignedDevices {
+                camera_id: self.camera_id.cst_decode(),
+                mount_id: self.mount_id.cst_decode(),
+                focuser_id: self.focuser_id.cst_decode(),
+                filterwheel_id: self.filterwheel_id.cst_decode(),
+                rotator_id: self.rotator_id.cst_decode(),
+                dome_id: self.dome_id.cst_decode(),
+                cover_calibrator_id: self.cover_calibrator_id.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::imaging::autofocus::AutofocusConfigApi>
         for wire_cst_autofocus_config_api
     {
@@ -23811,6 +23903,16 @@ mod io {
         fn cst_decode(self) -> crate::api::target_scoring::ApiScoringWeights {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::api::target_scoring::ApiScoringWeights>::cst_decode(*wrap).into()
+        }
+    }
+    impl CstDecode<crate::api::sequencer::runtime_config::AssignedDevices>
+        for *mut wire_cst_assigned_devices
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sequencer::runtime_config::AssignedDevices {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::api::sequencer::runtime_config::AssignedDevices>::cst_decode(*wrap)
+                .into()
         }
     }
     impl CstDecode<crate::api::imaging::autofocus::AutofocusConfigApi>
@@ -26825,6 +26927,7 @@ mod io {
                     let ans = unsafe { self.kind.PluginNodeRequested };
                     crate::event::sequencer::SequencerEvent::PluginNodeRequested {
                         node_id: ans.node_id.cst_decode(),
+                        request_id: ans.request_id.cst_decode(),
                         plugin_id: ans.plugin_id.cst_decode(),
                         node_type_id: ans.node_type_id.cst_decode(),
                         config_json: ans.config_json.cst_decode(),
@@ -27702,6 +27805,24 @@ mod io {
         }
     }
     impl Default for wire_cst_api_target_score_now {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_assigned_devices {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                camera_id: core::ptr::null_mut(),
+                mount_id: core::ptr::null_mut(),
+                focuser_id: core::ptr::null_mut(),
+                filterwheel_id: core::ptr::null_mut(),
+                rotator_id: core::ptr::null_mut(),
+                dome_id: core::ptr::null_mut(),
+                cover_calibrator_id: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_assigned_devices {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -31498,6 +31619,7 @@ mod io {
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(
         port_: i64,
         node_id: *mut wire_cst_list_prim_u_8_strict,
+        request_id: *mut wire_cst_list_prim_u_8_strict,
         success: bool,
         message: *mut wire_cst_list_prim_u_8_strict,
         structured_detail_json: *mut wire_cst_list_prim_u_8_strict,
@@ -31505,6 +31627,7 @@ mod io {
         wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished_impl(
             port_,
             node_id,
+            request_id,
             success,
             message,
             structured_detail_json,
@@ -31592,20 +31715,12 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices(
         port_: i64,
-        camera_id: *mut wire_cst_list_prim_u_8_strict,
-        mount_id: *mut wire_cst_list_prim_u_8_strict,
-        focuser_id: *mut wire_cst_list_prim_u_8_strict,
-        filterwheel_id: *mut wire_cst_list_prim_u_8_strict,
-        rotator_id: *mut wire_cst_list_prim_u_8_strict,
+        devices: *mut wire_cst_assigned_devices,
         filter_names: *mut wire_cst_list_String,
     ) {
         wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices_impl(
             port_,
-            camera_id,
-            mount_id,
-            focuser_id,
-            filterwheel_id,
-            rotator_id,
+            devices,
             filter_names,
         )
     }
@@ -32362,6 +32477,14 @@ mod io {
     ) -> *mut wire_cst_api_scoring_weights {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_api_scoring_weights::new_with_null_ptr(),
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices(
+    ) -> *mut wire_cst_assigned_devices {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(
+            wire_cst_assigned_devices::new_with_null_ptr(),
         )
     }
 
@@ -33635,6 +33758,17 @@ mod io {
         moon_distance_deg: f64,
         runnable: bool,
         skip_reason: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_assigned_devices {
+        camera_id: *mut wire_cst_list_prim_u_8_strict,
+        mount_id: *mut wire_cst_list_prim_u_8_strict,
+        focuser_id: *mut wire_cst_list_prim_u_8_strict,
+        filterwheel_id: *mut wire_cst_list_prim_u_8_strict,
+        rotator_id: *mut wire_cst_list_prim_u_8_strict,
+        dome_id: *mut wire_cst_list_prim_u_8_strict,
+        cover_calibrator_id: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -35881,6 +36015,7 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_SequencerEvent_PluginNodeRequested {
         node_id: *mut wire_cst_list_prim_u_8_strict,
+        request_id: *mut wire_cst_list_prim_u_8_strict,
         plugin_id: *mut wire_cst_list_prim_u_8_strict,
         node_type_id: *mut wire_cst_list_prim_u_8_strict,
         config_json: *mut wire_cst_list_prim_u_8_strict,

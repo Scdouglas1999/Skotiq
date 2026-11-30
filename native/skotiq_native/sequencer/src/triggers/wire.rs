@@ -264,7 +264,7 @@ pub enum RecoveryAction {
     SlewToGapAndContinue,
     /// Transparency-adaptive sequence swap, paired with
     /// [`TriggerType::TransparencyDropped`]. The runtime reads
-    /// `ExecutionContext::transparency_backup_plan` (populated by the Dart layer
+    /// `SkyFeed::transparency_backup` (populated by the Dart layer
     /// at sequence start) and:
     ///   1. If a `backup_filter` is set, issues a single ChangeFilter to
     ///      that filter (the user typically picks Lum/Clear here because

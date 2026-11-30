@@ -352,6 +352,16 @@ typedef struct wire_cst_secondary_rig_config_api {
   double *site_elevation_m;
 } wire_cst_secondary_rig_config_api;
 
+typedef struct wire_cst_assigned_devices {
+  struct wire_cst_list_prim_u_8_strict *camera_id;
+  struct wire_cst_list_prim_u_8_strict *mount_id;
+  struct wire_cst_list_prim_u_8_strict *focuser_id;
+  struct wire_cst_list_prim_u_8_strict *filterwheel_id;
+  struct wire_cst_list_prim_u_8_strict *rotator_id;
+  struct wire_cst_list_prim_u_8_strict *dome_id;
+  struct wire_cst_list_prim_u_8_strict *cover_calibrator_id;
+} wire_cst_assigned_devices;
+
 typedef struct wire_cst_record_string_f_64 {
   struct wire_cst_list_prim_u_8_strict *field0;
   double field1;
@@ -1555,6 +1565,7 @@ typedef struct wire_cst_SequencerEvent_Recovery {
 
 typedef struct wire_cst_SequencerEvent_PluginNodeRequested {
   struct wire_cst_list_prim_u_8_strict *node_id;
+  struct wire_cst_list_prim_u_8_strict *request_id;
   struct wire_cst_list_prim_u_8_strict *plugin_id;
   struct wire_cst_list_prim_u_8_strict *node_type_id;
   struct wire_cst_list_prim_u_8_strict *config_json;
@@ -3370,6 +3381,7 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_plugin_node_finished(int64_t port_,
                                                                                                      struct wire_cst_list_prim_u_8_strict *node_id,
+                                                                                                     struct wire_cst_list_prim_u_8_strict *request_id,
                                                                                                      bool success,
                                                                                                      struct wire_cst_list_prim_u_8_strict *message,
                                                                                                      struct wire_cst_list_prim_u_8_strict *structured_detail_json);
@@ -3398,11 +3410,7 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_
                                                                                                    struct wire_cst_list_prim_u_8_strict *path);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_devices(int64_t port_,
-                                                                                                 struct wire_cst_list_prim_u_8_strict *camera_id,
-                                                                                                 struct wire_cst_list_prim_u_8_strict *mount_id,
-                                                                                                 struct wire_cst_list_prim_u_8_strict *focuser_id,
-                                                                                                 struct wire_cst_list_prim_u_8_strict *filterwheel_id,
-                                                                                                 struct wire_cst_list_prim_u_8_strict *rotator_id,
+                                                                                                 struct wire_cst_assigned_devices *devices,
                                                                                                  struct wire_cst_list_String *filter_names);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_save_path(int64_t port_,
@@ -3681,6 +3689,8 @@ struct wire_cst_api_reference_geometry *frbgen_skotiq_bridge_cst_new_box_autoadd
 
 struct wire_cst_api_scoring_weights *frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights(void);
 
+struct wire_cst_assigned_devices *frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices(void);
+
 struct wire_cst_autofocus_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_autofocus_config_api(void);
 
 bool *frbgen_skotiq_bridge_cst_new_box_autoadd_bool(bool value);
@@ -3870,6 +3880,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_night_sky);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_reference_geometry);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_autofocus_config_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_bool);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities);

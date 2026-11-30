@@ -96,7 +96,10 @@ fn executor_for(dir: &std::path::Path) -> SequenceExecutor {
     executor.set_checkpoint_dir(dir.join("checkpoint"));
     executor.set_device_ops(Arc::new(NullDeviceOps));
     executor.set_save_path(Some(dir.to_path_buf()));
-    executor.set_devices(Some("cam-1".to_string()), None, None, None, None);
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some("cam-1".to_string()),
+        ..Default::default()
+    });
     executor
 }
 

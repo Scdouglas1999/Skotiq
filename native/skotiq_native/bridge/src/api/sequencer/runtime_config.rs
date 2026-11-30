@@ -1,27 +1,36 @@
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
-/// Set connected devices for the sequencer
+pub use skotiq_sequencer::AssignedDevices;
+
+/// The devices the sequencer's runs drive, by role.
+#[flutter_rust_bridge::frb(mirror(AssignedDevices))]
+pub struct _AssignedDevices {
+    pub camera_id: Option<String>,
+    pub mount_id: Option<String>,
+    pub focuser_id: Option<String>,
+    pub filterwheel_id: Option<String>,
+    pub rotator_id: Option<String>,
+    pub dome_id: Option<String>,
+    pub cover_calibrator_id: Option<String>,
+}
+
+/// Assign the sequencer's devices, every role at once, and the wheel's filter
+/// names when given.
 pub async fn api_sequencer_set_devices(
-    camera_id: Option<String>,
-    mount_id: Option<String>,
-    focuser_id: Option<String>,
-    filterwheel_id: Option<String>,
-    rotator_id: Option<String>,
+    devices: AssignedDevices,
     filter_names: Option<Vec<String>>,
 ) -> Result<(), SkotiqError> {
     tracing::info!(
-        "Setting sequencer devices: camera={:?}, mount={:?}, focuser={:?}, filterwheel={:?}, rotator={:?}, filter_names={:?}",
-        camera_id, mount_id, focuser_id, filterwheel_id, rotator_id, filter_names
+        "Setting sequencer devices: {:?}, filter_names={:?}",
+        devices,
+        filter_names
     );
-    let filterwheel_for_names = filterwheel_id.clone();
-    skotiq_sequencer::get_executor().write().await.set_devices(
-        camera_id,
-        mount_id,
-        focuser_id,
-        filterwheel_id,
-        rotator_id,
-    );
+    let filterwheel_for_names = devices.filterwheel_id.clone();
+    skotiq_sequencer::get_executor()
+        .write()
+        .await
+        .set_devices(devices);
 
     if let Some(names) = filter_names {
         if names.is_empty() {

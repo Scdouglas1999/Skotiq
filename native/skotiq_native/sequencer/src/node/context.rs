@@ -8,7 +8,7 @@
 #[cfg(test)]
 use crate::device_ops::NullDeviceOps;
 use crate::device_ops::SharedDeviceOps;
-use crate::instructions::{InstructionContext, RunShared};
+use crate::instructions::{CursorMove, InstructionContext, RunCursor, RunShared};
 use crate::node::progress::ProgressUpdate;
 use crate::scheduling::BudgetRegistry;
 use crate::{NodeId, SafetyFailMode};
@@ -142,6 +142,26 @@ pub struct ExposureTriggerMemory {
     pub last_acted: std::collections::HashMap<String, chrono::DateTime<chrono::Utc>>,
 }
 
+/// What the run keeps for one node across its visits, by node id. Every
+/// clone of the context shares it.
+pub type NodeStateMap<T> = Arc<RwLock<std::collections::HashMap<NodeId, T>>>;
+
+/// The run's state of the nodes that keep their own, each by node id.
+#[derive(Clone, Default)]
+pub struct NodeStates {
+    /// Where each Smart Exposure node stands; a checkpoint saves it.
+    pub smart_exposure: NodeStateMap<crate::SmartExposureCheckpoint>,
+    /// Where each Science Photometry node's burst stands; a checkpoint saves
+    /// it.
+    pub photometry: NodeStateMap<crate::PhotometryCheckpoint>,
+    /// The reply each Plugin node is waiting for; the command handler
+    /// resolves it.
+    pub plugin_replies: NodeStateMap<PendingPluginReply>,
+    /// What each Take Exposures node's triggers did, keyed by node id and
+    /// trigger position.
+    pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
+}
+
 /// Context passed to nodes during execution.
 ///
 /// Cloning is cheap: every field is either `Copy`, `Arc`, or already
@@ -158,16 +178,10 @@ pub struct ExecutionContext {
     /// not answer "which node is running now"; instruction code takes its own id
     /// as an argument (see [`Self::to_instruction_context`]).
     pub node_id: NodeId,
-    /// Current target information (propagated from TargetGroup)
-    pub target_ra: Option<f64>,
-    pub target_dec: Option<f64>,
-    pub target_name: Option<String>,
-    pub target_rotation: Option<f64>,
-    /// The light filters the current target's exposures use, first use first;
-    /// stamped by the TargetHeader, empty outside a target.
-    pub target_light_filters: Vec<crate::instructions::PlannedLightFilter>,
-    pub current_filter: Option<String>,
-    pub current_binning: crate::Binning,
+    /// Where the run stands; its fields read as the context's own.
+    pub cursor: RunCursor,
+    /// What the run keeps for each node across its visits.
+    pub nodes: NodeStates,
     pub is_cancelled: Arc<AtomicBool>,
     /// Pause flag - set by recovery nodes, cleared by executor on resume
     pub is_paused: Arc<AtomicBool>,
@@ -217,16 +231,6 @@ pub struct ExecutionContext {
     pub device_locks: Arc<DeviceLockRegistry>,
     /// Safety fail mode - determines behavior when safety devices fail or are unavailable
     pub safety_fail_mode: Arc<parking_lot::RwLock<SafetyFailMode>>,
-    /// in-memory SmartExposure per-node resume state,
-    /// keyed by NodeId. Survives pause/resume within a single process run.
-    /// Cross-process resume requires the executor to additionally plumb a
-    /// `CheckpointManager` and serialize this map into
-    /// `SessionCheckpoint::wizard_states` — wired through the wizard-checkpoint
-    /// abstraction so a single map covers every kind of step-level resume
-    /// state. `Arc<RwLock<...>>` so `ExecutionContext::clone` shares the
-    /// allocation (matches the rest of this struct's shared-state pattern).
-    pub smart_exposure_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, crate::SmartExposureCheckpoint>>>,
     /// Where the run stands inside its loops and bursts, kept current by the
     /// nodes so a checkpoint saved while the tree runs can record it.
     pub resume: crate::node::resume::ResumeRecord,
@@ -244,26 +248,6 @@ pub struct ExecutionContext {
     /// Internally an `Arc<RwLock<...>>` so `ExecutionContext::clone` shares
     /// A single registry across parallel branches.
     pub budget_registry: BudgetRegistry,
-    /// Stable identifier of the currently-active target (propagated from
-    /// TargetHeader). Distinct from `target_name` because targets can be
-    /// renamed mid-session — the id is the join key for the database row.
-    pub target_id: Option<String>,
-    /// Mosaic panel info for the active target. None unless the current
-    /// TargetHeader carries a `mosaic_panel`. Carried here so `expose.rs`
-    /// can populate the FITS header without re-walking the tree.
-    pub mosaic_panel: Option<crate::MosaicPanelInfo>,
-    /// Current filter index (1-based). Set by `execute_exposure` after a
-    /// filter change, stamped into FITS as `FILTPOS`.
-    pub current_filter_index: Option<i32>,
-    /// Cooler target temperature in °C, set by CoolCamera. None when the
-    /// cooler is off or has never been commanded.
-    pub set_temp_c: Option<f64>,
-    /// When the time CoolCamera gave the cooler to reach `set_temp_c` runs
-    /// out.
-    pub set_point_settle_by: Option<tokio::time::Instant>,
-    /// What the run's exposure triggers did, keyed by node id and trigger
-    /// position.
-    pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
     /// global default adaptive-exposure config, seeded
     /// from `RunConfig::default_adaptive_exposure` at start time and
     /// kept in sync by the `UpdateDefaultAdaptiveExposure` command. Per-
@@ -274,17 +258,6 @@ pub struct ExecutionContext {
     /// Held behind `Arc<RwLock<...>>` so the executor's command handler — which
     /// holds a shared `&context` — can update it mid-run.
     pub default_adaptive_exposure: Arc<RwLock<Option<crate::scheduling::AdaptiveExposureConfig>>>,
-    /// pending plugin-node oneshots, keyed by node id.
-    ///
-    /// When `PluginNodeInstruction::execute` runs it inserts a oneshot
-    /// sender keyed by `node_id` and awaits the receiver. The executor's
-    /// command-handler observes `ExecutorCommand::PluginNodeFinished` and
-    /// resolves the matching sender. `Arc<RwLock<...>>` so cloned
-    /// ExecutionContexts share the same map (parallel branches don't
-    /// fork the registration; one plugin invocation = one entry).
-    pub plugin_node_pending: Arc<
-        RwLock<std::collections::HashMap<NodeId, tokio::sync::oneshot::Sender<PluginNodeReply>>>,
-    >,
     /// Science — latest sky transparency reading (0.0..=1.0 as a
     /// fraction of clear-sky reference; 1.0 = perfectly clear, 0.0 =
     /// totally opaque). Pushed from the Dart science pipeline via
@@ -293,21 +266,10 @@ pub struct ExecutionContext {
     /// node's per-frame quality gates. `Arc<RwLock<...>>` so cloned
     /// ExecutionContexts share the same allocation.
     pub current_transparency: Arc<RwLock<Option<f64>>>,
-    /// Science — operator-configured backup plan that
-    /// `RecoveryAction::SwitchTargetOrFilter` consults. Pushed by Dart
-    /// at sequence start via `SequenceExecutor::update_transparency_backup`.
-    /// `None` => no fallback configured (recovery falls back to
-    /// `PauseAndWaitForClear` and emits an Error explaining the
-    /// missing config — per no silent fallbacks).
-    pub transparency_backup_plan: Arc<RwLock<Option<TransparencyBackupPlan>>>,
     /// The step running on this branch is a run again after a device
     /// recovery; the failures of the steps inside it were reported on its
     /// first run.
     pub retrying_after_recovery: bool,
-    /// Where each Science Photometry node's burst stands, by node id; a
-    /// checkpoint saves it.
-    pub science_photometry_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     /// latest composite sky-conditions score pushed from Dart
     /// via `ExecutorCommand::UpdateConditionsScore`. Consumed by the
     /// `TargetScheduler` adaptive-swap logic and surfaced to the run
@@ -351,6 +313,20 @@ pub struct ExecutionContext {
     /// [`Self::scheduler_filter_cycle_override`].
     pub active_target_end_trigger:
         Arc<parking_lot::RwLock<Option<crate::scheduling::TargetTrigger>>>,
+}
+
+impl std::ops::Deref for ExecutionContext {
+    type Target = RunCursor;
+
+    fn deref(&self) -> &RunCursor {
+        &self.cursor
+    }
+}
+
+impl std::ops::DerefMut for ExecutionContext {
+    fn deref_mut(&mut self) -> &mut RunCursor {
+        &mut self.cursor
+    }
 }
 
 /// runtime adaptive-swap accounting. Hot-mutated by the
@@ -414,6 +390,14 @@ pub struct TransparencyBackupPlan {
     pub description: Option<String>,
 }
 
+/// A Plugin node's visit waiting for its reply: only a reply that names this
+/// request completes it.
+#[derive(Debug)]
+pub struct PendingPluginReply {
+    pub request_id: String,
+    pub reply: tokio::sync::oneshot::Sender<PluginNodeReply>,
+}
+
 /// payload threaded from the executor's command handler
 /// back to the `PluginNodeInstruction` that emitted the request. Kept
 /// outside the public bridge / FRB surface because the oneshot is purely
@@ -443,13 +427,8 @@ impl ExecutionContext {
         Self {
             run,
             node_id,
-            target_ra: None,
-            target_dec: None,
-            target_name: None,
-            target_rotation: None,
-            target_light_filters: Vec::new(),
-            current_filter: None,
-            current_binning: crate::Binning::One,
+            cursor: RunCursor::default(),
+            nodes: NodeStates::default(),
             is_cancelled: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
             run_control: None,
@@ -466,7 +445,6 @@ impl ExecutionContext {
             polar_align_image_callback: None,
             device_locks: Arc::new(DeviceLockRegistry::default()),
             safety_fail_mode: Arc::new(parking_lot::RwLock::new(SafetyFailMode::default())),
-            smart_exposure_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             resume: crate::node::resume::ResumeRecord::default(),
             integration_loops: Vec::new(),
             // No checkpoint manager outside a session: wizard step state
@@ -474,25 +452,9 @@ impl ExecutionContext {
             // executor installs its own Arc at start().
             depth_goal_ops: None,
             budget_registry: BudgetRegistry::new(),
-            target_id: None,
-            mosaic_panel: None,
-            current_filter_index: None,
-            set_temp_c: None,
-            set_point_settle_by: None,
-            exposure_triggers: Arc::default(),
             default_adaptive_exposure: Arc::new(RwLock::new(None)),
-            // empty pending-plugin map; entries are added
-            // and removed by `PluginNodeInstruction` + the executor's
-            // command handler.
-            plugin_node_pending: Arc::new(RwLock::new(std::collections::HashMap::new())),
-            // Science — transparency reading starts unknown; the
-            // Dart science pipeline pushes the first sample via
-            // `SequenceExecutor::update_transparency`. The backup plan
-            // starts unset; the photometry timing map starts empty.
             current_transparency: Arc::new(RwLock::new(None)),
-            transparency_backup_plan: Arc::new(RwLock::new(None)),
             retrying_after_recovery: false,
-            science_photometry_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             // adaptive sky-conditions swap. Both slots start empty;
             // Dart pushes the first ConditionsScore once the AdaptiveSwapService
             // has composed it, and the TargetScheduler populates the runtime
@@ -544,10 +506,10 @@ impl ExecutionContext {
     }
 
     pub fn with_target(mut self, name: String, ra: f64, dec: f64, rotation: Option<f64>) -> Self {
-        self.target_name = Some(name);
-        self.target_ra = Some(ra);
-        self.target_dec = Some(dec);
-        self.target_rotation = rotation;
+        self.cursor.target_name = Some(name);
+        self.cursor.target_ra = Some(ra);
+        self.cursor.target_dec = Some(dec);
+        self.cursor.target_rotation = rotation;
         self
     }
 
@@ -888,6 +850,24 @@ impl ExecutionContext {
         Some(sun_alt < -18.0)
     }
 
+    /// Take what a step moved into the run's cursor and the run's triggers:
+    /// the filter in the wheel is one fact for both.
+    pub async fn apply_cursor_move(&mut self, change: &CursorMove) {
+        self.cursor.apply(change);
+        let Some(trigger_state) = &self.run.trigger_state else {
+            return;
+        };
+        match change {
+            CursorMove::FilterChanged { name, .. } => {
+                trigger_state.write().await.set_filter(name.clone());
+            }
+            CursorMove::BurstFilter {
+                name: Some(name), ..
+            } => trigger_state.write().await.follow_filter(name.clone()),
+            _ => {}
+        }
+    }
+
     /// Build an InstructionContext from this ExecutionContext.
     ///
     /// `node_id` is the node being executed, which the caller must supply — an
@@ -901,18 +881,7 @@ impl ExecutionContext {
         InstructionContext {
             run: self.run.clone(),
             node_id: node_id.to_string(),
-            target_ra: self.target_ra,
-            target_dec: self.target_dec,
-            target_rotation: self.target_rotation,
-            target_name: self.target_name.clone(),
-            target_id: self.target_id.clone(),
-            mosaic_panel: self.mosaic_panel.clone(),
-            target_light_filters: self.target_light_filters.clone(),
-            current_filter: self.current_filter.clone(),
-            current_filter_index: self.current_filter_index,
-            current_binning: self.current_binning,
-            set_temp_c: self.set_temp_c,
-            set_point_settle_by: self.set_point_settle_by,
+            cursor: self.cursor.clone(),
             cancellation_token: self.is_cancelled.clone(),
         }
     }

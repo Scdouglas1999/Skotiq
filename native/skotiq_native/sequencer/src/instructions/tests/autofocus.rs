@@ -972,7 +972,9 @@ fn the_two_autofocus_failure_costs_are_distinguishable() {
         "a plain failure is a focus failure: continue on last-good focus"
     );
     let restored = InstructionResult {
-        data: Some(serde_json::json!({ "autofocus_origin_restored": true })),
+        data: Some(Box::new(
+            serde_json::json!({ "autofocus_origin_restored": true }),
+        )),
         ..InstructionResult::failure("Autofocus did not converge")
     };
     assert_eq!(
@@ -981,7 +983,9 @@ fn the_two_autofocus_failure_costs_are_distinguishable() {
         "a restored focuser with a guider back is still just soft frames"
     );
     let unguided = InstructionResult {
-        data: Some(serde_json::json!({ "autofocus_origin_restored": true })),
+        data: Some(Box::new(
+            serde_json::json!({ "autofocus_origin_restored": true }),
+        )),
         ..InstructionResult::failure_because(
             "Autofocus did not converge",
             Setback::GuidingNotRestored,

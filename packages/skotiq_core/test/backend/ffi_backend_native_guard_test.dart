@@ -17,8 +17,11 @@ Map<String, Future<void> Function()> _sequencerOperations(FfiBackend b) => {
       b.sequencerUpdatePendingIntegrationCarryOver(const {}),
   'sequencerSkip': b.sequencerSkip,
   'sequencerSkipToNode': () => b.sequencerSkipToNode('n1'),
-  'sequencerPluginNodeFinished': () =>
-      b.sequencerPluginNodeFinished(nodeId: 'n1', success: true),
+  'sequencerPluginNodeFinished': () => b.sequencerPluginNodeFinished(
+    nodeId: 'n1',
+    requestId: 'r1',
+    success: true,
+  ),
   'sequencerSetCheckpointDir': () => b.sequencerSetCheckpointDir('/tmp/ckpt'),
   'sequencerHasCheckpoint': b.hasCheckpoint,
   'performMeridianFlip': () => b.performMeridianFlip(

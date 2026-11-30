@@ -879,6 +879,9 @@ sealed class SequencerEvent with _$SequencerEvent {
     /// Executor-side node identifier. The reply MUST echo this.
     required String nodeId,
 
+    /// Names this visit of the node. The reply MUST echo this.
+    required String requestId,
+
     /// Stable plugin identifier (e.g. `com.example.pushover`).
     required String pluginId,
 

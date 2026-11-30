@@ -8,7 +8,7 @@
 //! 1. The Rust executor reaches a `NodeType::PluginNode` and the registry
 //!    routes execution into [`PluginNodeInstruction::execute`].
 //! 2. The instruction inserts a fresh `tokio::sync::oneshot::Sender` into
-//!    `ExecutionContext::plugin_node_pending`, keyed by `node_id`. The
+//!    `ExecutionContext::nodes.plugin_replies`, keyed by `node_id`. The
 //!    matching receiver stays on the stack of the awaiting future.
 //! 3. The instruction emits `ExecutorEvent::PluginNodeRequested` carrying
 //!    the plugin id / node-type id / config blob / effective timeout. The
@@ -41,7 +41,7 @@
 //! the cheapest correct primitive.
 
 use crate::instructions::InstructionResult;
-use crate::node::context::{ExecutionContext, PluginNodeReply};
+use crate::node::context::{ExecutionContext, PendingPluginReply, PluginNodeReply};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
 use crate::NodeStatus;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -99,9 +99,14 @@ async fn dispatch(
     // Set up the reply channel. We register BEFORE we emit the
     // request event so a fast Dart-side reply cannot lose the race.
     let (tx, rx) = oneshot::channel::<PluginNodeReply>();
+    let request_id = uuid::Uuid::new_v4().to_string();
     {
-        let mut pending = context.plugin_node_pending.write().await;
-        if pending.insert(node_id.to_string(), tx).is_some() {
+        let mut pending = context.nodes.plugin_replies.write().await;
+        let visit = PendingPluginReply {
+            request_id: request_id.clone(),
+            reply: tx,
+        };
+        if pending.insert(node_id.to_string(), visit).is_some() {
             // A stale registration for the same node id should not
             // exist — every PluginNode invocation gets a unique
             // executor visit. If it does, the previous oneshot is
@@ -144,12 +149,13 @@ async fn dispatch(
         );
         // Drop the pending registration so a future executor restart
         // doesn't see a stale entry.
-        context.plugin_node_pending.write().await.remove(node_id);
+        context.nodes.plugin_replies.write().await.remove(node_id);
         return NodeStatus::Failure;
     };
 
     let send_result = event_tx.send(crate::executor::ExecutorEvent::PluginNodeRequested {
         node_id: node_id.to_string(),
+        request_id,
         plugin_id: plugin_id.clone(),
         node_type_id: node_type_id.clone(),
         config_json: config_json.clone(),
@@ -190,7 +196,7 @@ async fn dispatch(
             node_type_id,
             e
         );
-        context.plugin_node_pending.write().await.remove(node_id);
+        context.nodes.plugin_replies.write().await.remove(node_id);
         return NodeStatus::Failure;
     }
 
@@ -212,7 +218,7 @@ async fn dispatch(
         () = until_cancelled(&cancel) => None,
     };
 
-    let _ = context.plugin_node_pending.write().await.remove(node_id);
+    context.nodes.plugin_replies.write().await.remove(node_id);
 
     let Some(reply_result) = reply_result else {
         tracing::info!(
@@ -321,6 +327,42 @@ async fn dispatch(
     }
 }
 
+/// What became of a Plugin node's reply.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum PluginReplyDelivery {
+    Delivered,
+    /// The visit that asked had already ended (stop, skip or timeout).
+    TooLate,
+    /// No visit of the node is waiting.
+    NoneWaiting,
+    /// A later visit of the node is waiting; the reply answers an earlier
+    /// one and is dropped.
+    EarlierVisit,
+}
+
+/// Hand `reply` to the visit of `node_id` that asked as `request_id`.
+pub(crate) async fn deliver_plugin_reply(
+    replies: &crate::node::context::NodeStateMap<PendingPluginReply>,
+    node_id: &str,
+    request_id: &str,
+    reply: PluginNodeReply,
+) -> PluginReplyDelivery {
+    let waiting = {
+        let mut pending = replies.write().await;
+        match pending.get(node_id) {
+            None => return PluginReplyDelivery::NoneWaiting,
+            Some(visit) if visit.request_id != request_id => {
+                return PluginReplyDelivery::EarlierVisit
+            }
+            Some(_) => pending.remove(node_id),
+        }
+    };
+    match waiting.map(|visit| visit.reply.send(reply)) {
+        Some(Ok(())) => PluginReplyDelivery::Delivered,
+        _ => PluginReplyDelivery::TooLate,
+    }
+}
+
 async fn until_cancelled(cancel: &AtomicBool) {
     while !cancel.load(Ordering::Relaxed) {
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -344,7 +386,7 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(16);
         let mut ctx = ExecutionContext::new_for_test("plugin_node_1".to_string());
         ctx.run.event_tx = Some(event_tx);
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.pushover".to_string(),
             node_type_id: "pushover.notify".to_string(),
@@ -392,9 +434,10 @@ mod tests {
         let sender = {
             let mut map = pending.write().await;
             map.remove("plugin_node_1")
-                .expect("plugin_node_pending must hold the oneshot sender")
+                .expect("nodes.plugin_replies must hold the oneshot sender")
         };
         sender
+            .reply
             .send(PluginNodeReply {
                 success: true,
                 message: Some("delivered".to_string()),
@@ -419,7 +462,7 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(16);
         let mut ctx = ExecutionContext::new_for_test("plugin_node_fail".to_string());
         ctx.run.event_tx = Some(event_tx);
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.failing".to_string(),
             node_type_id: "failing.always".to_string(),
@@ -444,9 +487,10 @@ mod tests {
         let sender = {
             let mut map = pending.write().await;
             map.remove("plugin_node_fail")
-                .expect("plugin_node_pending must hold the oneshot sender")
+                .expect("nodes.plugin_replies must hold the oneshot sender")
         };
         sender
+            .reply
             .send(PluginNodeReply {
                 success: false,
                 message: Some("HTTP 500".to_string()),
@@ -527,7 +571,7 @@ mod tests {
         let mut ctx = ExecutionContext::new_for_test("plugin_node_stop".to_string());
         ctx.run.event_tx = Some(event_tx);
         let cancel = ctx.is_cancelled.clone();
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.hang".to_string(),
             node_type_id: "hanger".to_string(),
@@ -573,5 +617,65 @@ mod tests {
             };
             assert_eq!(effective, expected, "input {:?}", input);
         }
+    }
+
+    /// A reply to a visit that ended (here by Skip) never completes the
+    /// node's next visit: a Plugin node inside a Loop waits for the reply
+    /// to its own request.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_late_reply_does_not_complete_the_next_visit() {
+        let (event_tx, mut event_rx) = broadcast::channel(16);
+        let mut ctx = ExecutionContext::new_for_test("loop".to_string());
+        ctx.run.event_tx = Some(event_tx);
+        let replies = ctx.nodes.plugin_replies.clone();
+        let node_type = NodeType::PluginNode {
+            plugin_id: "com.example.slow".to_string(),
+            node_type_id: "slow.step".to_string(),
+            config_json: String::new(),
+            display_name: None,
+            timeout_secs: Some(5),
+        };
+        let request_of = |event| match event {
+            crate::executor::ExecutorEvent::PluginNodeRequested { request_id, .. } => request_id,
+            other => panic!("expected PluginNodeRequested, got {other:?}"),
+        };
+        let reply = || PluginNodeReply {
+            success: true,
+            message: None,
+            structured_detail: None,
+        };
+
+        let mut first_ctx = ctx.clone();
+        first_ctx.is_cancelled = std::sync::Arc::new(AtomicBool::new(false));
+        let first_cancel = first_ctx.is_cancelled.clone();
+        let node = node_type.clone();
+        let first = tokio::spawn(async move {
+            crate::node::runtime::run_instruction("plugin", &node, &mut first_ctx).await
+        });
+        let first_request = request_of(event_rx.recv().await.expect("first request"));
+        first_cancel.store(true, Ordering::Relaxed);
+        assert_eq!(first.await.expect("first visit"), NodeStatus::Cancelled);
+
+        let mut second_ctx = ctx.clone();
+        let node = node_type.clone();
+        let second = tokio::spawn(async move {
+            crate::node::runtime::run_instruction("plugin", &node, &mut second_ctx).await
+        });
+        let second_request = request_of(event_rx.recv().await.expect("second request"));
+
+        assert_eq!(
+            deliver_plugin_reply(&replies, "plugin", &first_request, reply()).await,
+            PluginReplyDelivery::EarlierVisit
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            !second.is_finished(),
+            "the late reply completed the next visit"
+        );
+        assert_eq!(
+            deliver_plugin_reply(&replies, "plugin", &second_request, reply()).await,
+            PluginReplyDelivery::Delivered
+        );
+        assert_eq!(second.await.expect("second visit"), NodeStatus::Success);
     }
 }

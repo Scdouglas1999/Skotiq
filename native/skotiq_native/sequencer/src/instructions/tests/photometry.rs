@@ -176,7 +176,7 @@ async fn a_frame_held_before_it_starts_is_dated_from_its_exposure() {
 #[tokio::test]
 async fn a_resumed_burst_continues_with_its_next_frame() {
     let (status, frames) = run_photometry(1.5, 80.0, photometry(5), |ec| {
-        ec.science_photometry_states.try_write().unwrap().insert(
+        ec.nodes.photometry.try_write().unwrap().insert(
             "photometry".to_string(),
             crate::PhotometryCheckpoint {
                 last_frame_start_unix_secs: None,
@@ -199,7 +199,7 @@ async fn a_finished_burst_leaves_nothing_to_continue() {
     let states = Arc::new(std::sync::Mutex::new(None));
     let seen = states.clone();
     let (status, _) = run_photometry(1.5, 80.0, photometry(2), move |ec| {
-        *seen.lock().unwrap() = Some(ec.science_photometry_states.clone());
+        *seen.lock().unwrap() = Some(ec.nodes.photometry.clone());
     })
     .await;
 

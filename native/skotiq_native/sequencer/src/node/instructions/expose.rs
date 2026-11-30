@@ -9,7 +9,7 @@ pub(crate) mod wire;
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
     execute_autofocus, execute_exposure, notify_autofocus_failed_continuing, resolve_burst_filter,
-    AutofocusProgress, BurstFilter, InstructionResult, Setback,
+    AutofocusProgress, BurstFilter, CursorMove, InstructionResult, Setback,
 };
 use crate::node::context::ExecutionContext;
 use crate::node::instructions::autofocus::autofocus_detail;
@@ -32,36 +32,19 @@ pub(crate) async fn execute(
     let previous_binning = context.current_binning;
     context.current_binning = config.binning;
     let mut ctx = context.to_instruction_context(node_id).await;
-    ctx.current_binning = config.binning;
 
-    // Settle WHICH FILTER these frames are taken through before anything
-    // that records it runs: the save-path renderer below snapshots the
-    // context, and `build_frame_context_for_save` stamps the FITS header
-    // and the `captured_images` row from it. Until this ran, all three
-    // read `ExecutionContext.current_filter`, which only a Change Filter
-    // node or a Smart Exposure plan ever wrote — so a plain Take Exposures
-    // burst on a rig with a filter wheel produced `..._nofilter_0001.fits`
-    // and a FITS header with no FILTER card while the wheel sat on a
-    // known slot. Resolving it once, here, is also what stops the
-    // filename, the header and the database row from being able to
-    // disagree about the same frame.
+    // The filter these frames are taken through is settled before anything
+    // records it: the save-path renderer, the FITS header and the
+    // `captured_images` row all read it from the cursor, so they agree.
     if let BurstFilter::Resolved { name, index } = resolve_burst_filter(config, &ctx).await {
-        context.current_filter = name.clone();
-        context.current_filter_index = index;
-        ctx.current_filter = name.clone();
-        ctx.current_filter_index = index;
-        // Publish the resolved identity, because the recording surfaces on
-        // the OTHER side of the bridge cannot see `context.current_filter`.
-        //
-        // `ProgressDetail::Filter` is the only thing that ever told Dart
-        // which filter is in use, and only a Change Filter node emitted it.
-        // Dart writes `captured_images.filter` and the run-stats bucket
-        // from that published value, so a burst that addresses the wheel
-        // itself — by `filter_index` alone, or by inheriting the slot the
-        // wheel is parked on — stamped its resolved name into the FITS
-        // FILTER card and the filename here while the database row kept
-        // whatever an earlier Change Filter had left behind. One frame,
-        // two different filters recorded for it.
+        let change = CursorMove::BurstFilter {
+            name: name.clone(),
+            index,
+        };
+        context.apply_cursor_move(&change).await;
+        ctx.cursor = context.cursor.clone();
+        // The app records a frame's filter from this event, not from the
+        // context it cannot see.
         if let (Some(resolved), Some(cb)) = (name.as_deref(), context.progress_callback.as_ref()) {
             cb(ProgressUpdate::instruction_progress(
                 node_id.to_string(),
@@ -728,6 +711,7 @@ pub(crate) async fn check_exposure_triggers(
         let episode_key = format!("{node_id}#{index}");
         if !should_fire {
             context
+                .nodes
                 .exposure_triggers
                 .lock()
                 .holding
@@ -736,7 +720,7 @@ pub(crate) async fn check_exposure_triggers(
         }
         let now = context.run.clock.now_utc();
         {
-            let mut memory = context.exposure_triggers.lock();
+            let mut memory = context.nodes.exposure_triggers.lock();
             let new_episode = memory.holding.insert(episode_key.clone());
             // The trigger's debounce: after it acts, it stays quiet for
             // `debounce_secs`, whatever the condition does meanwhile.
@@ -1332,6 +1316,52 @@ mod tests {
         );
         assert_eq!(after_calibration, 0);
         assert_eq!(after_light, 2);
+    }
+
+    /// A burst that carries its own filter is the run's filter from its
+    /// first frame: the HFR-triggered autofocus judges its frames against
+    /// that filter's focused HFR, not the previous filter's. Moving the
+    /// filter this way is not a Change Filter step, so it raises no filter
+    /// change for the triggers.
+    #[tokio::test]
+    async fn a_burst_with_its_own_filter_is_the_triggers_filter() {
+        let dir = std::env::temp_dir().join(format!("sk-expose-filter-{}", uuid::Uuid::new_v4()));
+        let mut ctx = ExecutionContext::new_for_test("expose-filter".to_string());
+        ctx.run.rig.camera_id = Some("sim_camera_1".to_string());
+        ctx.run.rig.filterwheel_id = Some("sim_wheel_1".to_string());
+        ctx.run.rig.save_path = Some(dir.clone());
+        let mut state = crate::triggers::TriggerState::default();
+        state.set_filter("L".to_string());
+        state.clear_filter_changed();
+        state
+            .latches
+            .focused_hfr_by_filter
+            .insert("L".to_string(), 2.0);
+        state
+            .latches
+            .focused_hfr_by_filter
+            .insert("R".to_string(), 3.1);
+        state.latches.baseline_hfr = Some(2.0);
+        let trigger_state = std::sync::Arc::new(tokio::sync::RwLock::new(state));
+        ctx.run.trigger_state = Some(trigger_state.clone());
+
+        let red = NodeType::TakeExposure(crate::ExposureConfig {
+            count: 1,
+            duration_secs: 0.01,
+            filter: Some("R".to_string()),
+            filter_index: Some(2),
+            ..Default::default()
+        });
+        let status = crate::node::runtime::run_instruction("expose-red", &red, &mut ctx).await;
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).expect("the test's save folder removes");
+        }
+
+        assert_eq!(status, NodeStatus::Success);
+        let state = trigger_state.read().await;
+        assert_eq!(state.latches.current_filter.as_deref(), Some("R"));
+        assert_eq!(state.latches.baseline_hfr, Some(3.1));
+        assert!(!state.latches.filter_changed);
     }
 
     /// Two `Parallel` branches exposing on the SAME camera must not overlap.

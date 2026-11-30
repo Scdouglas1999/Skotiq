@@ -1047,6 +1047,7 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
     'PluginNodeRequested',
     <String, Object?>{
       'node_id': event.nodeId,
+      'request_id': event.requestId,
       'plugin_id': event.pluginId,
       'node_type_id': event.nodeTypeId,
       'config_json': event.configJson,
@@ -1299,6 +1300,7 @@ SequencerEvent? _decodeSequencerEvent(
     case 'PluginNodeRequested':
       return SequencerEvent.pluginNodeRequested(
         nodeId: wireString(d, 'node_id'),
+        requestId: wireString(d, 'request_id'),
         pluginId: wireString(d, 'plugin_id'),
         nodeTypeId: wireString(d, 'node_type_id'),
         configJson: wireString(d, 'config_json'),

@@ -72,8 +72,16 @@ pub(crate) async fn execute_instruction(
         NodeType::ChangeFilter(config) => {
             node::change_filter::execute(node_id, config, context).await
         }
-        NodeType::CoolCamera(config) => node::cool_camera::execute(node_id, config, context).await,
-        NodeType::WarmCamera(config) => node::warm_camera::execute(node_id, config, context).await,
+        NodeType::CoolCamera(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<run::ThermalReading>(progress, node_id, "Cool Camera");
+            run::execute_cool_camera(config, &ctx, Some(&report)).await
+        }
+        NodeType::WarmCamera(config) => {
+            let ctx = context.to_instruction_context(node_id).await;
+            let report = step_progress::<run::ThermalReading>(progress, node_id, "Warm Camera");
+            run::execute_warm_camera(config, &ctx, Some(&report)).await
+        }
         NodeType::MoveRotator(config) => {
             let ctx = context.to_instruction_context(node_id).await;
             let report = step_progress::<String>(progress, node_id, "Move Rotator");

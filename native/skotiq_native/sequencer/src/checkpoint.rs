@@ -272,19 +272,30 @@ impl SessionCheckpoint {
         self.timestamp = Utc::now();
     }
 
-    pub fn set_devices(
-        &mut self,
-        camera: Option<String>,
-        mount: Option<String>,
-        focuser: Option<String>,
-        filterwheel: Option<String>,
-        rotator: Option<String>,
-    ) {
-        self.camera_id = camera;
-        self.mount_id = mount;
-        self.focuser_id = focuser;
-        self.filterwheel_id = filterwheel;
-        self.rotator_id = rotator;
+    /// Record the run's devices. A checkpoint keeps the five imaging roles;
+    /// dome and cover are not resumed from it.
+    pub fn set_devices(&mut self, devices: &crate::instructions::AssignedDevices) {
+        self.camera_id = devices.camera_id.clone();
+        self.mount_id = devices.mount_id.clone();
+        self.focuser_id = devices.focuser_id.clone();
+        self.filterwheel_id = devices.filterwheel_id.clone();
+        self.rotator_id = devices.rotator_id.clone();
+    }
+
+    /// The devices a resumed run drives: the five this checkpoint recorded,
+    /// with dome and cover as `current` has them.
+    pub fn resumed_devices(
+        &self,
+        current: crate::instructions::AssignedDevices,
+    ) -> crate::instructions::AssignedDevices {
+        crate::instructions::AssignedDevices {
+            camera_id: self.camera_id.clone(),
+            mount_id: self.mount_id.clone(),
+            focuser_id: self.focuser_id.clone(),
+            filterwheel_id: self.filterwheel_id.clone(),
+            rotator_id: self.rotator_id.clone(),
+            ..current
+        }
     }
 
     pub fn set_save_path(&mut self, path: Option<PathBuf>) {

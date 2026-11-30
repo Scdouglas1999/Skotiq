@@ -809,10 +809,12 @@ async fn prepare_imaging_after_weather_hold(exit: WeatherHoldExit<'_>) {
         let mut claim =
             TriggerCameraClaim::acquire(&state, exit.is_cancelled, &RecoveryAction::Recenter).await;
         let ctx = crate::instructions::InstructionContext {
-            target_ra: target_ra_hours,
-            target_dec,
-            target_name,
-            current_filter,
+            cursor: crate::instructions::RunCursor::aimed_at(
+                target_name,
+                target_ra_hours,
+                target_dec,
+                current_filter,
+            ),
             ..crate::instructions::InstructionContext::new(
                 exit.shared.for_step(),
                 exit.is_cancelled.clone(),

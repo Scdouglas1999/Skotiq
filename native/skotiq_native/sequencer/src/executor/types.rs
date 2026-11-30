@@ -163,6 +163,9 @@ pub enum ExecutorCommand {
     /// is logged and dropped.
     PluginNodeFinished {
         node_id: NodeId,
+        /// The `request_id` of the `PluginNodeRequested` this answers; a
+        /// reply to an earlier visit of the node is dropped.
+        request_id: String,
         success: bool,
         /// Shown in logs and on the node's final progress event.
         message: Option<String>,
@@ -679,12 +682,14 @@ pub enum ExecutorEvent {
     /// and send back the result; non-plugin subscribers ignore this
     /// variant.
     ///
-    /// `node_id` is the executor-side identifier the reply MUST echo back.
+    /// `node_id` and `request_id` are what the reply MUST echo back.
     /// `plugin_id` + `node_type_id` identify the plugin node in the
     /// `PluginNodeRegistry`. `config_json` is the opaque JSON payload the
     /// Rust side never inspects.
     PluginNodeRequested {
         node_id: NodeId,
+        /// Names this visit of the node; the reply echoes it.
+        request_id: String,
         plugin_id: String,
         node_type_id: String,
         config_json: String,

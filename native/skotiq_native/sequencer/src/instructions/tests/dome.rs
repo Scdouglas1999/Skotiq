@@ -169,7 +169,7 @@ async fn test_close_dome_confirmed_reports_plain_success() {
 // Dome / cover-calibrator role resolution
 //
 // Nothing in the Dart→FFI runtime-config path calls
-// `SequenceExecutor::set_dome` / `set_cover_calibrator`, so
+// `SequenceExecutor::set_devices` with a dome or cover, so
 // `InstructionContext::dome_id` / `cover_calibrator_id` are `None` on
 // every real run and all seven dome/cover node types failed with
 // "No dome connected" while the device sat connected in the Equipment

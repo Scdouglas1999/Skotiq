@@ -9,7 +9,7 @@ use crate::checkpoint::{CheckpointManager, RunEnd, SessionCheckpoint, TriggerSta
 use crate::node::resume::ResumeRecord;
 use crate::scheduling::integration_budget::BudgetRegistry;
 use crate::triggers::TriggerManager;
-use crate::{NodeId, NodeStatus, SequenceDefinition, SmartExposureCheckpoint};
+use crate::{NodeId, NodeStatus, SequenceDefinition};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -25,8 +25,7 @@ pub(crate) struct CheckpointSources {
     pub settings: RunConfigStore,
     pub trigger_manager: Arc<RwLock<TriggerManager>>,
     pub budget_registry: BudgetRegistry,
-    pub smart_exposure_states: Arc<RwLock<HashMap<NodeId, SmartExposureCheckpoint>>>,
-    pub science_photometry_states: Arc<RwLock<HashMap<NodeId, crate::PhotometryCheckpoint>>>,
+    pub nodes: crate::node::context::NodeStates,
     pub resume: ResumeRecord,
 }
 
@@ -70,13 +69,7 @@ impl CheckpointWriter {
         checkpoint.node_statuses = node_statuses;
 
         let rig = &sources.rig;
-        checkpoint.set_devices(
-            rig.camera_id.clone(),
-            rig.mount_id.clone(),
-            rig.focuser_id.clone(),
-            rig.filterwheel_id.clone(),
-            rig.rotator_id.clone(),
-        );
+        checkpoint.set_devices(&rig.devices());
         checkpoint.set_save_path(rig.save_path.clone());
         let config = sources.settings.snapshot();
         checkpoint.altitude_floor = config.altitude_floor;
@@ -93,9 +86,8 @@ impl CheckpointWriter {
         checkpoint.exposure_frames_done = resume.frames.in_plan;
         checkpoint.loop_integration_secs = resume.frames.loop_integration;
         checkpoint.budget_states = sources.budget_registry.snapshot().await;
-        checkpoint.smart_exposure_states = sources.smart_exposure_states.read().await.clone();
-        checkpoint.science_photometry_states =
-            sources.science_photometry_states.read().await.clone();
+        checkpoint.smart_exposure_states = sources.nodes.smart_exposure.read().await.clone();
+        checkpoint.science_photometry_states = sources.nodes.photometry.read().await.clone();
         checkpoint
     }
 

@@ -351,6 +351,7 @@ impl ExecutorHandle {
     pub async fn plugin_node_finished(
         &self,
         node_id: NodeId,
+        request_id: String,
         success: bool,
         message: Option<String>,
         structured_detail_json: Option<String>,
@@ -358,6 +359,7 @@ impl ExecutorHandle {
         if let Some(tx) = self.shared.commands.sender() {
             tx.send(ExecutorCommand::PluginNodeFinished {
                 node_id,
+                request_id,
                 success,
                 message,
                 structured_detail_json,

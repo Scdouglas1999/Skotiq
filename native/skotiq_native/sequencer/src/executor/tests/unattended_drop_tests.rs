@@ -448,13 +448,13 @@ async fn run_unattended(ops: Arc<DroppingOps>) {
         .load_sequence(dropping_run_sequence())
         .expect("loads");
     executor.set_save_path(Some(dir.clone()));
-    executor.set_devices(
-        Some(CAMERA.to_string()),
-        Some(MOUNT.to_string()),
-        Some(FOCUSER.to_string()),
-        Some(WHEEL.to_string()),
-        None,
-    );
+    executor.set_devices(crate::executor::AssignedDevices {
+        camera_id: Some(CAMERA.to_string()),
+        mount_id: Some(MOUNT.to_string()),
+        focuser_id: Some(FOCUSER.to_string()),
+        filterwheel_id: Some(WHEEL.to_string()),
+        ..Default::default()
+    });
     let mut events = executor.handle().subscribe();
     executor.start().await.expect("starts");
 

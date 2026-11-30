@@ -541,12 +541,13 @@ async fn take_burst(
 
     InstructionResult {
         setback: None,
+        cursor: None,
         status: NodeStatus::Success,
         message: Some(format!("Completed {} exposures", completed_exposures)),
-        data: Some(serde_json::json!({
+        data: Some(Box::new(serde_json::json!({
             "completed": completed_exposures,
             "total": config.count,
-        })),
+        }))),
         hfr_values,
         frames,
     }

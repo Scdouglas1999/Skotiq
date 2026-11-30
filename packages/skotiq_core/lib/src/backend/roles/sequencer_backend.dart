@@ -115,6 +115,7 @@ abstract class SequencerBackend implements AdaptiveSwapBackend {
   /// the run was cancelled between dispatch and reply).
   Future<void> sequencerPluginNodeFinished({
     required String nodeId,
+    required String requestId,
     required bool success,
     String? message,
     String? structuredDetailJson,

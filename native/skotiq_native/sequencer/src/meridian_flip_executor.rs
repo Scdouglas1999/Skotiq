@@ -1814,11 +1814,15 @@ impl MeridianFlipExecutor {
         run.trigger_state = ctx.trigger_state.clone();
         // The post-flip refocus is not a sequence node and saves no frames.
         let instruction_ctx = InstructionContext {
-            target_ra: Some(ctx.target_ra_hours),
-            target_dec: Some(ctx.target_dec_degrees),
-            target_name: Some(ctx.target_name.clone()),
-            current_filter: autofocus.current_filter.clone(),
-            current_binning: af_config.binning,
+            cursor: crate::instructions::RunCursor {
+                current_binning: af_config.binning,
+                ..crate::instructions::RunCursor::aimed_at(
+                    Some(ctx.target_name.clone()),
+                    Some(ctx.target_ra_hours),
+                    Some(ctx.target_dec_degrees),
+                    autofocus.current_filter.clone(),
+                )
+            },
             ..InstructionContext::new(run, cancel_token)
         };
 

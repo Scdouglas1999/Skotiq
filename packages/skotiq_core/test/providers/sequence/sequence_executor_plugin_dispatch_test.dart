@@ -89,6 +89,7 @@ void main() {
       when(
         () => backend.sequencerPluginNodeFinished(
           nodeId: any(named: 'nodeId'),
+          requestId: any(named: 'requestId'),
           success: any(named: 'success'),
           message: any(named: 'message'),
           structuredDetailJson: any(named: 'structuredDetailJson'),
@@ -103,6 +104,7 @@ void main() {
           eventType: 'PluginNodeRequested',
           data: const {
             'node_id': 'plugin-node-1',
+            'request_id': 'request-plugin-node-1',
             'plugin_id': 'com.example.pushover',
             'node_type_id': 'pushover.notify',
             'config_json': '{"title":"E2E","message":"Hello"}',
@@ -120,6 +122,7 @@ void main() {
           verify(
             () => backend.sequencerPluginNodeFinished(
               nodeId: 'plugin-node-1',
+              requestId: 'request-plugin-node-1',
               success: true,
               message: 'delivered',
               structuredDetailJson:
@@ -164,6 +167,7 @@ void main() {
       when(
         () => backend.sequencerPluginNodeFinished(
           nodeId: any(named: 'nodeId'),
+          requestId: any(named: 'requestId'),
           success: any(named: 'success'),
           message: any(named: 'message'),
           structuredDetailJson: any(named: 'structuredDetailJson'),
@@ -178,6 +182,7 @@ void main() {
           eventType: 'PluginNodeRequested',
           data: const {
             'node_id': 'plugin-node-fail',
+            'request_id': 'request-plugin-node-fail',
             'plugin_id': 'com.example.failing',
             'node_type_id': 'failing.always',
             'config_json': '',
@@ -193,6 +198,7 @@ void main() {
           verify(
             () => backend.sequencerPluginNodeFinished(
               nodeId: 'plugin-node-fail',
+              requestId: 'request-plugin-node-fail',
               success: false,
               message: 'HTTP 500',
               structuredDetailJson: null,
@@ -220,6 +226,7 @@ void main() {
       when(
         () => backend.sequencerPluginNodeFinished(
           nodeId: any(named: 'nodeId'),
+          requestId: any(named: 'requestId'),
           success: any(named: 'success'),
           message: any(named: 'message'),
           structuredDetailJson: any(named: 'structuredDetailJson'),
@@ -234,6 +241,7 @@ void main() {
           eventType: 'PluginNodeRequested',
           data: const {
             'node_id': 'plugin-node-throws',
+            'request_id': 'request-plugin-node-throws',
             'plugin_id': 'com.example.broken',
             'node_type_id': 'broken.kaboom',
             'config_json': '',
@@ -249,6 +257,7 @@ void main() {
           verify(
             () => backend.sequencerPluginNodeFinished(
               nodeId: 'plugin-node-throws',
+              requestId: 'request-plugin-node-throws',
               success: false,
               message: any(named: 'message', that: contains('boom')),
               structuredDetailJson: any(named: 'structuredDetailJson'),
@@ -279,6 +288,7 @@ void main() {
     when(
       () => backend.sequencerPluginNodeFinished(
         nodeId: any(named: 'nodeId'),
+        requestId: any(named: 'requestId'),
         success: any(named: 'success'),
         message: any(named: 'message'),
         structuredDetailJson: any(named: 'structuredDetailJson'),
@@ -293,6 +303,7 @@ void main() {
         eventType: 'PluginNodeRequested',
         data: const {
           'node_id': 'plugin-node-remote',
+          'request_id': 'request-plugin-node-remote',
           'plugin_id': 'com.example.remote',
           'node_type_id': 'remote.noop',
           'config_json': '{}',
@@ -307,6 +318,7 @@ void main() {
     verifyNever(
       () => backend.sequencerPluginNodeFinished(
         nodeId: any(named: 'nodeId'),
+        requestId: any(named: 'requestId'),
         success: any(named: 'success'),
         message: any(named: 'message'),
         structuredDetailJson: any(named: 'structuredDetailJson'),

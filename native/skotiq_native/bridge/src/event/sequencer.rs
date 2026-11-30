@@ -709,6 +709,8 @@ pub enum SequencerEvent {
     PluginNodeRequested {
         /// Executor-side node identifier. The reply MUST echo this.
         node_id: String,
+        /// Names this visit of the node. The reply MUST echo this.
+        request_id: String,
         /// Stable plugin identifier (e.g. `com.example.pushover`).
         plugin_id: String,
         /// Stable per-plugin node type identifier (e.g. `pushover.notify`).

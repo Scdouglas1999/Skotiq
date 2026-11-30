@@ -897,7 +897,7 @@ async fn load_or_init_checkpoint(
     node_id: &str,
     context: &ExecutionContext,
 ) -> SmartExposureCheckpoint {
-    let states = context.smart_exposure_states.read().await;
+    let states = context.nodes.smart_exposure.read().await;
     states.get(node_id).cloned().unwrap_or_default()
 }
 
@@ -906,13 +906,13 @@ async fn save_checkpoint(
     context: &ExecutionContext,
     state: &SmartExposureCheckpoint,
 ) {
-    let mut states = context.smart_exposure_states.write().await;
+    let mut states = context.nodes.smart_exposure.write().await;
     states.insert(node_id.to_string(), state.clone());
     drop(states);
 }
 
 async fn clear_checkpoint(node_id: &str, context: &ExecutionContext) {
-    let mut states = context.smart_exposure_states.write().await;
+    let mut states = context.nodes.smart_exposure.write().await;
     states.remove(node_id);
 }
 

@@ -408,13 +408,10 @@ mod tests {
             // The run's monitor must not read the null mount's tracking and
             // clear the stop before it is checked.
             let devices = executor.devices();
-            executor.set_devices(
-                devices.camera_id,
-                None,
-                devices.focuser_id,
-                devices.filterwheel_id,
-                devices.rotator_id,
-            );
+            executor.set_devices(skotiq_sequencer::AssignedDevices {
+                mount_id: None,
+                ..devices
+            });
             executor.load_sequence(sequence).expect("sequence loads");
         }
         api_sequencer_start().await.expect("run starts");

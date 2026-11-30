@@ -7,20 +7,13 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Set connected devices for the sequencer
+/// Assign the sequencer's devices, every role at once, and the wheel's filter
+/// names when given.
 Future<void> apiSequencerSetDevices({
-  String? cameraId,
-  String? mountId,
-  String? focuserId,
-  String? filterwheelId,
-  String? rotatorId,
+  required AssignedDevices devices,
   List<String>? filterNames,
 }) => RustLib.instance.api.crateApiSequencerRuntimeConfigApiSequencerSetDevices(
-  cameraId: cameraId,
-  mountId: mountId,
-  focuserId: focuserId,
-  filterwheelId: filterwheelId,
-  rotatorId: rotatorId,
+  devices: devices,
   filterNames: filterNames,
 );
 
@@ -222,3 +215,47 @@ Future<void> apiSequencerUpdateConditionsScore({
 /// Returns `Ok(None)` when no telemetry has been pushed since startup.
 Future<String?> apiSequencerGetAdaptiveSwapJson() => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerGetAdaptiveSwapJson();
+
+/// The devices the sequencer's runs drive, by role.
+class AssignedDevices {
+  final String? cameraId;
+  final String? mountId;
+  final String? focuserId;
+  final String? filterwheelId;
+  final String? rotatorId;
+  final String? domeId;
+  final String? coverCalibratorId;
+
+  const AssignedDevices({
+    this.cameraId,
+    this.mountId,
+    this.focuserId,
+    this.filterwheelId,
+    this.rotatorId,
+    this.domeId,
+    this.coverCalibratorId,
+  });
+
+  @override
+  int get hashCode =>
+      cameraId.hashCode ^
+      mountId.hashCode ^
+      focuserId.hashCode ^
+      filterwheelId.hashCode ^
+      rotatorId.hashCode ^
+      domeId.hashCode ^
+      coverCalibratorId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AssignedDevices &&
+          runtimeType == other.runtimeType &&
+          cameraId == other.cameraId &&
+          mountId == other.mountId &&
+          focuserId == other.focuserId &&
+          filterwheelId == other.filterwheelId &&
+          rotatorId == other.rotatorId &&
+          domeId == other.domeId &&
+          coverCalibratorId == other.coverCalibratorId;
+}

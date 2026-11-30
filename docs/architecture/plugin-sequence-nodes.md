@@ -150,10 +150,11 @@ Rust executor reaches NodeType::PluginNode { plugin_id, node_type_id,
    │
    ▼
 PluginNodeInstruction::execute (sequencer/src/node/instructions/plugin_node.rs)
-   ├── Insert tokio::oneshot::Sender into context.plugin_node_pending
-   │   keyed by node_id
+   ├── Insert the reply sender and a fresh request_id into
+   │   context.nodes.plugin_replies, keyed by node_id
    ├── Emit synthetic "started" ProgressDetail::PluginNode tick
-   └── Publish ExecutorEvent::PluginNodeRequested { node_id, plugin_id,
+   └── Publish ExecutorEvent::PluginNodeRequested { node_id, request_id,
+                                                    plugin_id,
                                                     node_type_id,
                                                     config_json,
                                                     display_name,
@@ -178,15 +179,17 @@ PluginNodeExecutor.run (skotiq_plugins)
    │
    ▼  Dart→Rust command (typed FRB API)
    │
-backend.sequencerPluginNodeFinished(node_id, success, message,
-                                     structured_detail_json)
+backend.sequencerPluginNodeFinished(node_id, request_id, success,
+                                     message, structured_detail_json)
    │
    ▼
 api_sequencer_plugin_node_finished (bridge/src/api/sequencer.rs)
    │
    ▼
 ExecutorCommand::PluginNodeFinished consumed by executor command
-handler; pending oneshot resolved with PluginNodeReply
+handler; the pending sender is resolved with PluginNodeReply only when
+request_id names the visit still waiting (a late reply to a skipped or
+timed-out visit is dropped)
    │
    ▼
 PluginNodeInstruction::execute returns NodeStatus::Success / Failure
