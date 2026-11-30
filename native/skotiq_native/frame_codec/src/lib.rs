@@ -69,7 +69,7 @@ pub struct ImageData {
     pub height: u32,
     pub channels: u32,
     pub pixel_type: PixelType,
-    pub data: Vec<u8>,
+    data: Vec<u8>,
     /// The sample values of black and full scale. [`SampleRange::of`] the
     /// pixel type unless the image's source or producer says otherwise.
     pub range: SampleRange,

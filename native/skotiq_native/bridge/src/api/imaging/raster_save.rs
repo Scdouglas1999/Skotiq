@@ -95,14 +95,13 @@ fn write_rgba(
     rgba: Vec<u8>,
     format: skotiq_imaging::RasterFormat,
 ) -> Result<(), SkotiqError> {
-    let image = skotiq_imaging::ImageData {
+    let image = skotiq_imaging::ImageData::from_bytes(
         width,
         height,
-        channels: 4,
-        pixel_type: skotiq_imaging::PixelType::U8,
-        data: rgba,
-        range: skotiq_imaging::SampleRange::of(skotiq_imaging::PixelType::U8),
-    };
+        4,
+        skotiq_imaging::PixelType::U8,
+        rgba,
+    );
     skotiq_imaging::write_raster(std::path::Path::new(file_path), &image, format)
         .map_err(|e| SkotiqError::image_error(format!("Failed to write {file_path}: {e}")))
 }

@@ -103,11 +103,12 @@ pub fn measure_frame_shape_from(
 ) -> Option<FrameShape> {
     let width = image.width as usize;
     let height = image.height as usize;
-    if image.channels != 1 || width == 0 || height == 0 || image.data.len() < width * height * 2 {
+    if image.channels != 1 || width == 0 || height == 0 || image.bytes().len() < width * height * 2
+    {
         return None;
     }
     let frame = Frame {
-        samples: &image.data.as_chunks::<2>().0[..width * height],
+        samples: &image.bytes().as_chunks::<2>().0[..width * height],
         width,
         height,
     };

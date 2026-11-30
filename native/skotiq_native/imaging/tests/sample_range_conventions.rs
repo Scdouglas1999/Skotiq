@@ -177,9 +177,9 @@ fn stretch_and_thumbnail_agree_across_conventions() {
         );
         let twin_preview = thumbnail(&twin, 1, 200);
         let worst = twin_preview
-            .data
+            .bytes()
             .iter()
-            .zip(&preview.data)
+            .zip(preview.bytes())
             .map(|(a, b)| a.abs_diff(*b))
             .max()
             .unwrap();
@@ -271,7 +271,7 @@ fn a_file_keeps_its_range_through_the_app() {
         write_frame(&path, &unit, &FitsHeader::new()).unwrap();
         let (back, header) = read_frame(&path).unwrap();
         assert_eq!(back.range, SampleRange::UNIT, "{extension}");
-        assert_eq!(back.data, unit.data, "{extension}: samples changed");
+        assert_eq!(back.bytes(), unit.bytes(), "{extension}: samples changed");
         assert!(
             header.get("RANGELOW").is_none() && header.get("RANGEHI").is_none(),
             "{extension}: the range cards describe the encoding and stay out of the header"
@@ -290,7 +290,7 @@ fn a_file_keeps_its_range_through_the_app() {
         write_frame(&path, &master, &FitsHeader::new()).unwrap();
         let back = read_frame(&path).unwrap().0;
         assert_eq!(back.range, SampleRange::ADU, "{extension}");
-        assert_eq!(back.data, master.data, "{extension}");
+        assert_eq!(back.bytes(), master.bytes(), "{extension}");
     }
     let unit = skotiq_imaging::read_xisf_unit(&scratch("master_out_of_range.xisf")).unwrap();
     assert_eq!(unit.image(0).unwrap().bounds, Some((-250.0, 70_000.0)));

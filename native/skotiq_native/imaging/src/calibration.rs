@@ -172,10 +172,10 @@ fn validate_buffer_length(frame: &ImageData, frame_name: &str) -> Result<(), Cal
     let pixel_count = frame.width as usize * frame.height as usize * frame.channels as usize;
     let bytes_per_pixel = frame.pixel_type.byte_size();
     let expected_len = pixel_count * bytes_per_pixel;
-    if frame.data.len() != expected_len {
+    if frame.bytes().len() != expected_len {
         return Err(CalibrationError::BufferLengthMismatch {
             expected_bytes: expected_len,
-            actual_bytes: frame.data.len(),
+            actual_bytes: frame.bytes().len(),
             frame_name: frame_name.to_string(),
         });
     }

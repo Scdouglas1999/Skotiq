@@ -861,7 +861,7 @@ mod tests {
             let out = dir.path().join("Masters").join(name);
             let result = build_streamed_master(paths, &out, &config).unwrap();
             assert_eq!(result.gain, Some(76), "{name}");
-            read_fits(&out).unwrap().0.data
+            read_fits(&out).unwrap().0.into_bytes()
         };
         let from_fits = master(&fits, "fits.fits");
         assert_eq!(master(&xisf, "xisf.fits"), from_fits);
@@ -1035,7 +1035,7 @@ mod tests {
         build_streamed_master(&paths, &dir.path().join("many.fits"), &many).unwrap();
         let a = read_fits(&dir.path().join("one.fits")).unwrap().0;
         let b = read_fits(&dir.path().join("many.fits")).unwrap().0;
-        assert_eq!(a.data, b.data);
+        assert_eq!(a.bytes(), b.bytes());
     }
 
     #[test]

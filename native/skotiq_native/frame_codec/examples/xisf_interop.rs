@@ -30,7 +30,7 @@ fn image(w: u32, h: u32, channels: u32, pixel_type: PixelType) -> ImageData {
             PixelType::F32 | PixelType::F64 => (x as f64 / w as f64) * 0.5 + (i % 13) as f64 * 1e-3,
         };
         skotiq_frame_codec::samples::sample_to_le(
-            &mut image.data[i * size..(i + 1) * size],
+            &mut image.bytes_mut()[i * size..(i + 1) * size],
             pixel_type,
             v,
         );
@@ -85,7 +85,7 @@ fn summary(image: &ImageData, header: &FitsHeader) -> String {
         image.height,
         image.channels,
         image.pixel_type,
-        Sha256::digest(&image.data),
+        Sha256::digest(image.bytes()),
         cards_json(header),
         header.history
     )
@@ -127,7 +127,7 @@ fn write(dir: &Path) {
                     },
                 };
                 write_frame_with(&path, &img, &header, &options).unwrap();
-                std::fs::write(dir.join(format!("{stem}.raw")), &img.data).unwrap();
+                std::fs::write(dir.join(format!("{stem}.raw")), img.bytes()).unwrap();
                 std::fs::write(dir.join(format!("{stem}.json")), summary(&img, &header)).unwrap();
             }
         }
@@ -174,20 +174,22 @@ fn tile_to(img: ImageData, pixels: u64) -> ImageData {
     while (img.width as u64) * (img.height as u64) < pixels {
         let size = img.pixel_type.byte_size() * img.channels as usize;
         let row = img.width as usize * size;
-        let rows: Vec<&[u8]> = img.data.chunks_exact(row).collect();
-        let mut data = Vec::with_capacity(img.data.len() * 4);
+        let rows: Vec<&[u8]> = img.bytes().chunks_exact(row).collect();
+        let mut data = Vec::with_capacity(img.bytes().len() * 4);
         for r in rows.iter().chain(rows.iter().rev()) {
             data.extend_from_slice(r);
             for pixel in r.chunks_exact(size).rev() {
                 data.extend_from_slice(pixel);
             }
         }
-        img = ImageData {
-            width: img.width * 2,
-            height: img.height * 2,
+        img = ImageData::from_bytes(
+            img.width * 2,
+            img.height * 2,
+            img.channels,
+            img.pixel_type,
             data,
-            ..img
-        };
+        )
+        .with_range(img.range);
     }
     img
 }
@@ -203,7 +205,7 @@ fn bench(source: &Path, min_pixels: u64) {
         img.height,
         img.channels,
         img.pixel_type,
-        img.data.len() >> 20
+        img.bytes().len() >> 20
     );
     let fits = dir.join("bench.fits");
     let (_, w) = time(|| skotiq_frame_codec::write_frame(&fits, &img, &header).unwrap());
@@ -235,7 +237,7 @@ fn bench(source: &Path, min_pixels: u64) {
         };
         let (_, w) = time(|| write_frame_with(&path, &img, &header, &options).unwrap());
         let ((back, _), r) = time(|| read_frame(&path).unwrap());
-        assert_eq!(back.data, img.data, "{name}");
+        assert_eq!(back.bytes(), img.bytes(), "{name}");
         let size = std::fs::metadata(&path).unwrap().len();
         println!("| {name} | {w:.0} | {r:.0} | {} |", size >> 20);
     }

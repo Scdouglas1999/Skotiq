@@ -36,7 +36,7 @@ pub struct ImageStats {
 /// zero.
 pub fn calculate_stats(image: &ImageData) -> ImageStats {
     if image.pixel_type == crate::PixelType::U16 {
-        return stats_from_levels(&LevelCounts::of_le_bytes(&image.data));
+        return stats_from_levels(&LevelCounts::of_le_bytes(image.bytes()));
     }
     let mut samples = image.samples_f64();
     samples.retain(|v| v.is_finite());
@@ -443,7 +443,7 @@ pub fn calculate_histogram(image: &ImageData, bins: usize) -> Vec<u32> {
         let pixel_type = image.pixel_type;
         let (low, gain) = image.adu_mapping().unwrap_or((0.0, 1.0));
         return image
-            .data
+            .bytes()
             .par_chunks_exact(size)
             .fold(
                 || vec![0u32; bins],
@@ -470,7 +470,7 @@ pub fn calculate_histogram(image: &ImageData, bins: usize) -> Vec<u32> {
     // Parallel histogram calculation
     // Each thread calculates a local histogram, then they are reduced
     image
-        .data
+        .bytes()
         .par_chunks_exact(2)
         .fold(
             || vec![0u32; bins],
@@ -759,8 +759,8 @@ fn extract_star_crop(image: &ImageData, star: &DetectedStar, crop_size: u32) -> 
     for y in y_start..y_end {
         for x in x_start..x_end {
             let idx = ((y * width + x) * 2) as usize; // 2 bytes per pixel
-            if idx + 1 < image.data.len() {
-                let val = u16::from_le_bytes([image.data[idx], image.data[idx + 1]]);
+            if idx + 1 < image.bytes().len() {
+                let val = u16::from_le_bytes([image.bytes()[idx], image.bytes()[idx + 1]]);
                 crop_pixels.push(val);
                 min_val = min_val.min(val);
                 max_val = max_val.max(val);
@@ -855,14 +855,7 @@ mod tests {
 
     #[test]
     fn calculate_stats_ignores_trailing_odd_byte() {
-        let image = ImageData {
-            width: 1,
-            height: 1,
-            channels: 1,
-            pixel_type: crate::PixelType::U16,
-            data: vec![0x34, 0x12, 0xFF],
-            range: crate::SampleRange::of(crate::PixelType::U16),
-        };
+        let image = ImageData::from_bytes(1, 1, 1, crate::PixelType::U16, vec![0x34, 0x12, 0xFF]);
         let stats = calculate_stats(&image);
         assert_eq!(stats.min, 0x1234 as f64);
         assert_eq!(stats.max, 0x1234 as f64);

@@ -44,14 +44,7 @@ pub(crate) fn write_preview_png_with_mode(
     } else {
         return Err(format!("unsupported channel count {channels} for preview"));
     };
-    let preview = ImageData {
-        width,
-        height,
-        channels,
-        pixel_type: PixelType::U8,
-        data: eight,
-        range: SampleRange::of(PixelType::U8),
-    };
+    let preview = ImageData::from_bytes(width, height, channels, PixelType::U8, eight);
     write_raster(path, &preview, RasterFormat::Png)
         .map_err(|e| format!("failed to write preview PNG: {e}"))
 }
@@ -151,14 +144,7 @@ mod tests {
             .iter()
             .flat_map(|v| f64::from(*v).to_le_bytes())
             .collect();
-        let f64_master = ImageData {
-            width: 2,
-            height: 2,
-            channels: 1,
-            pixel_type: PixelType::F64,
-            data: wide,
-            range: SampleRange::of(PixelType::F64),
-        };
+        let f64_master = ImageData::from_bytes(2, 2, 1, PixelType::F64, wide);
         let f32_master = ImageData::from_f32(2, 2, 1, &values);
         let preview = to_u16_for_preview(&f64_master);
         assert_eq!(preview.as_u16(), to_u16_for_preview(&f32_master).as_u16());

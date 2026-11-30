@@ -38,14 +38,7 @@ fn field(sigma_major: f64, sigma_minor: f64) -> ImageData {
         let value = (p + 20.0 * u).round().clamp(0.0, 65535.0) as u16;
         data.extend_from_slice(&value.to_le_bytes());
     }
-    ImageData {
-        width,
-        height,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data,
-        range: skotiq_imaging::SampleRange::of(PixelType::U16),
-    }
+    ImageData::from_bytes(width, height, 1, PixelType::U16, data)
 }
 
 fn write(dir: &tempfile::TempDir, image: &ImageData) -> String {

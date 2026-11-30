@@ -58,7 +58,7 @@ fn encode_preview_jpeg(
         for x in 0..w {
             let at =
                 ((y * scale) as usize * preview.width as usize + (x * scale) as usize) * channels;
-            let pixel = &preview.data[at..at + channels];
+            let pixel = &preview.bytes()[at..at + channels];
             gray.push(if channels >= 3 {
                 ((77 * u32::from(pixel[0])
                     + 150 * u32::from(pixel[1])
@@ -114,7 +114,7 @@ pub(super) fn generate_fits_thumbnail_jpeg(
     if !image_data.holds_all_samples() {
         return Err(SkotiqError::image_error(format!(
             "Invalid FITS buffer length: {} bytes for a {}x{} image with {} channels",
-            image_data.data.len(),
+            image_data.bytes().len(),
             image_data.width,
             image_data.height,
             image_data.channels

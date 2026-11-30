@@ -750,11 +750,11 @@ pub(crate) fn crop_raw_u16_image(
     // Validate that the raw data buffer has even length (required for U16 pixel pairs)
     // and is large enough for the image dimensions claimed.
     let expected_data_len = (image.width as usize) * (image.height as usize) * 2;
-    if image.data.len() < expected_data_len || image.data.len() % 2 != 0 {
+    if image.bytes().len() < expected_data_len || image.bytes().len() % 2 != 0 {
         tracing::warn!(
             "crop_raw_u16_image: image data length {} does not match expected {} ({}x{} U16), \
              returning empty crop",
-            image.data.len(),
+            image.bytes().len(),
             expected_data_len,
             image.width,
             image.height,
@@ -777,8 +777,8 @@ pub(crate) fn crop_raw_u16_image(
             let index = ((y as u32 * image.width + x as u32) * 2) as usize;
             // Safe: we validated data length covers width*height*2 above,
             // and x/y are clamped within [0, width) / [0, height).
-            pixels.push(image.data[index]);
-            pixels.push(image.data[index + 1]);
+            pixels.push(image.bytes()[index]);
+            pixels.push(image.bytes()[index + 1]);
         }
     }
 

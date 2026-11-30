@@ -52,7 +52,7 @@ fn image_digest(image: &ImageData) -> u64 {
         image.width, image.height, image.channels, image.pixel_type
     )
     .into_bytes();
-    bytes.extend_from_slice(&image.data);
+    bytes.extend_from_slice(image.bytes());
     fnv(&bytes)
 }
 

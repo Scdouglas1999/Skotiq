@@ -84,7 +84,8 @@ pub const TRAIL_MIN_AXIS_RATIO: f64 = 3.0;
 pub fn measure_frame_trail(image: &ImageData) -> Option<FrameTrail> {
     let width = image.width as usize;
     let height = image.height as usize;
-    if image.channels != 1 || width == 0 || height == 0 || image.data.len() < width * height * 2 {
+    if image.channels != 1 || width == 0 || height == 0 || image.bytes().len() < width * height * 2
+    {
         return None;
     }
     let cw = width.min(CROP);
@@ -96,7 +97,8 @@ pub fn measure_frame_trail(image: &ImageData) -> Option<FrameTrail> {
         let row = (y0 + y) * width + x0;
         for x in 0..cw {
             let i = (row + x) * 2;
-            crop[y * cw + x] = f64::from(u16::from_le_bytes([image.data[i], image.data[i + 1]]));
+            crop[y * cw + x] =
+                f64::from(u16::from_le_bytes([image.bytes()[i], image.bytes()[i + 1]]));
         }
     }
     let signal = thresholded_signal(&crop, cw, ch)?;
