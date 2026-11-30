@@ -231,13 +231,19 @@ impl Lx200Mount {
     /// The product name, when the mount answers one. A mount that answers
     /// none must at least answer `:GR#`, or it is not talking to us.
     fn handshake(&self) -> Result<Option<String>, DriverError> {
-        let name = self.send_command(commands::GET_PRODUCT_NAME).ok();
-        if let Some(name) = &name {
-            *self
-                .product_name
-                .lock()
-                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
-        }
+        let name = match self.send_command(commands::GET_PRODUCT_NAME) {
+            Ok(name) => {
+                *self
+                    .product_name
+                    .lock()
+                    .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
+                Some(name)
+            }
+            Err(e) => {
+                tracing::debug!("LX200 {}: no product name ({e})", self.port_name);
+                None
+            }
+        };
         let ra_reply = self.send_command(commands::GET_RA)?;
         self.settle_precision(&ra_reply)?;
         Ok(name)
