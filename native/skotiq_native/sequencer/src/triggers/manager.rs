@@ -258,12 +258,9 @@ impl TriggerManager {
         fired
     }
 
-    /// copy configurable runtime values from each trigger's
-    /// config into the shared `TriggerState`. Currently only
-    /// `GuidingFailed::rms_retention_secs` requires propagation; new
-    /// configurable retention windows added in future audits should be
-    /// wired here so the trigger evaluator never needs to mutate state
-    /// behind an immutable borrow.
+    /// Copy configurable runtime values from each trigger's config into the
+    /// shared `TriggerState` (today `GuidingFailed::rms_retention_secs`), so
+    /// the trigger evaluator never mutates state behind an immutable borrow.
     pub async fn sync_state_from_config(&self) {
         let mut retention: Option<u64> = None;
         let mut meridian_method: Option<crate::MeridianTriggerMethod> = None;

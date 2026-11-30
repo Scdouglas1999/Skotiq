@@ -1724,9 +1724,8 @@ impl MeridianFlipExecutor {
 
         // The flip itself is done: the mount is on its new pier side and
         // tracking. A refocus that did not converge is reported and the run
-        // goes on at the previous focus. Failing the step instead sent it down
-        // the flip's retry ladder and then its failure action, which parks the
-        // mount (owner decision 2026-10-06: a failed autofocus never parks).
+        // goes on at the previous focus; a failed autofocus never fails the
+        // step, which would send the flip to its failure action and park.
         if let Some(crate::instructions::Setback::FocusNotFound { focuser_before }) =
             result.setback()
         {
