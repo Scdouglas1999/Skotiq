@@ -4,7 +4,7 @@
 //! [`variable_catalog`] is the one list: the resolver refuses a name that is
 //! not on it. A test here writes it to
 //! `test_fixtures/interpolation_catalog/catalog.json`, and the app's catalog
-//! (`packages/skotiq_core/lib/src/models/sequence/interpolation_catalog.g.dart`)
+//! (`packages/skotiq_core/lib/src/models/sequence/interpolation_variables.g.dart`)
 //! is generated from that file by
 //! `packages/skotiq_core/tool/generate_interpolation_catalog.dart`.
 //!

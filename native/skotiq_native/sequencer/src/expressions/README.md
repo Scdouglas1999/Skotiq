@@ -31,7 +31,7 @@ Bare `$` not followed by `{` is a literal `$`. A trailing `${` without `}` is a 
 
 Single source of truth: [`catalog.rs`](./catalog.rs), pinned in
 `test_fixtures/interpolation_catalog/catalog.json`. The app's list
-(`packages/skotiq_core/lib/src/models/sequence/interpolation_catalog.g.dart`) is generated from that file.
+(`packages/skotiq_core/lib/src/models/sequence/interpolation_variables.g.dart`) is generated from that file.
 
 ## Error handling
 

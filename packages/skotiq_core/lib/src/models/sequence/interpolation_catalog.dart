@@ -7,7 +7,7 @@
 
 import 'package:flutter/foundation.dart';
 
-part 'interpolation_catalog.g.dart';
+part 'interpolation_variables.g.dart';
 
 /// Top-level grouping for the variable picker UI.
 enum InterpolationVariableGroup {

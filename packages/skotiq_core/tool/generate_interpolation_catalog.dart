@@ -1,4 +1,4 @@
-/// Writes `lib/src/models/sequence/interpolation_catalog.g.dart` from the
+/// Writes `lib/src/models/sequence/interpolation_variables.g.dart` from the
 /// sequencer's variable catalog as pinned in
 /// `test_fixtures/interpolation_catalog/catalog.json`. From
 /// `packages/skotiq_core`:
@@ -14,7 +14,7 @@ import 'dart:io';
 const String kFixturePath =
     '../../test_fixtures/interpolation_catalog/catalog.json';
 const String kGeneratedPath =
-    'lib/src/models/sequence/interpolation_catalog.g.dart';
+    'lib/src/models/sequence/interpolation_variables.g.dart';
 
 String _literal(String value) {
   final escaped = value
