@@ -2305,6 +2305,46 @@ fn integrate_session_takes_a_light_pedestal_out_before_calibration() {
     );
 }
 
+/// A raw flat or dark-flat that states its exposure only as `EXPOSURE` is held
+/// to the same exposure rules as one stating `EXPTIME`.
+#[test]
+fn flat_exposures_read_under_either_spelling() {
+    let dir = temp_dir("flat_exposure_spelling");
+    let image = ImageData::from_u16(48, 48, 1, &vec![20000; 48 * 48]);
+    let mut header = FitsHeader::new();
+    header.set_string("IMAGETYP", "FLAT");
+    header.set_float("EXPOSURE", 1.0);
+    let first = dir.join("flat1.fits");
+    let second = dir.join("flat2.fits");
+    let out = dir.join("master.fits");
+    write_fits(&first, &image, &header).unwrap();
+    let mut longer = header.clone();
+    longer.set_float("EXPOSURE", 2.0);
+    write_fits(&second, &image, &longer).unwrap();
+    let args = serde_json::json!({"flatPaths":[first,second],"outputPath":out});
+    assert_eq!(
+        build_master_flat(args.to_string()).unwrap_err(),
+        "Raw flats have different exposures; select a master bias or dark-flat so each flat can be scaled to its own level"
+    );
+
+    write_fits(&second, &image, &header).unwrap();
+    let dark_flat = dir.join("dark_flat.fits");
+    let mut dark_flat_header = FitsHeader::new();
+    dark_flat_header.set_string("IMAGETYP", "DARKFLAT");
+    dark_flat_header.set_float("EXPOSURE", 30.0);
+    let pedestal = ImageData::from_u16(48, 48, 1, &vec![100; 48 * 48]);
+    write_fits(&dark_flat, &pedestal, &dark_flat_header).unwrap();
+    let args = serde_json::json!({
+        "flatPaths":[first,second],
+        "outputPath":out,
+        "biasOrDarkFlat":dark_flat,
+    });
+    assert_eq!(
+        build_master_flat(args.to_string()).unwrap_err(),
+        "Dark-flat exposure 30 s does not match a raw flat's 1 s; select a matching dark-flat or a master bias"
+    );
+}
+
 /// Raw flats agree on camera, filter, read mode, gain, offset and binning
 /// (within 1e-6); the set-point is not compared (flats are short and often
 /// uncooled). A bias or dark-flat agrees with each flat on camera, gain,

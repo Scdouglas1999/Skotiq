@@ -34,7 +34,7 @@ const DATE_OBS_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%.3f";
 /// means "unknown", never "zero".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FrameProvenance {
-    /// The frame's `EXPTIME` in seconds.
+    /// The frame's `EXPTIME` (else `EXPOSURE`) in seconds.
     pub exposure_secs: Option<f64>,
     /// The frame's `DATE-OBS`, verbatim as the header carried it.
     pub date_obs: Option<String>,
@@ -64,6 +64,7 @@ impl FrameProvenance {
         let exposure_secs = header
             .get_float("EXPTIME")
             .or_else(|| text("EXPTIME").and_then(|v| v.parse::<f64>().ok()))
+            .or_else(|| crate::acquisition(header).exposure_s)
             .filter(|v| v.is_finite() && *v > 0.0);
         Self {
             exposure_secs,
@@ -310,6 +311,21 @@ mod tests {
 
         assert_eq!(provenance.total_integration_secs(), 30.0);
         assert_eq!(provenance.stacked_frames(), 2);
+    }
+
+    #[test]
+    fn a_frame_stating_only_exposure_contributes_it() {
+        let mut header = FitsHeader::new();
+        header.set_float("EXPOSURE", 60.0);
+        assert_eq!(
+            FrameProvenance::from_header(&header).exposure_secs,
+            Some(60.0)
+        );
+        header.set_string("EXPTIME", "30");
+        assert_eq!(
+            FrameProvenance::from_header(&header).exposure_secs,
+            Some(30.0)
+        );
     }
 
     #[test]

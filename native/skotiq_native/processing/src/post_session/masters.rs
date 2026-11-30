@@ -870,7 +870,10 @@ fn validate_flat_pedestal(flat: &FitsHeader, pedestal: &FitsHeader) -> Result<()
         .and_then(skotiq_imaging::FrameKind::from_imagetyp)
         .is_some_and(|kind| kind.base == skotiq_imaging::FrameType::Bias);
     if !is_bias {
-        if let (Some(a), Some(b)) = (flat.get_float("EXPTIME"), pedestal.get_float("EXPTIME")) {
+        if let (Some(a), Some(b)) = (
+            acquisition(flat).exposure_s,
+            acquisition(pedestal).exposure_s,
+        ) {
             // Dark current in a dark-flat of 0.1 s or less is negligible, so it
             // stands in for a bias. A longer one must match within 10%.
             if b > 0.1 && (a - b).abs() > 0.1 * b {
@@ -959,7 +962,7 @@ pub(crate) fn build_master_flat_impl(
     }
     let exposures: Vec<f64> = source_headers
         .iter()
-        .filter_map(|h| h.get_float("EXPTIME"))
+        .filter_map(|h| acquisition(h).exposure_s)
         .collect();
     let varied = exposures
         .iter()
