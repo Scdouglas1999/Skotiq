@@ -15,7 +15,7 @@ class LimitingMagDetector extends NarratorDetector {
   bool _announcedFirst = false;
 
   @override
-  String get id => 'milestone.limiting_mag';
+  NarratorEventType get type => NarratorEventType.limitingMag;
 
   @override
   void reset() {
@@ -43,8 +43,7 @@ class LimitingMagDetector extends NarratorDetector {
       _sessionBest[key] = mag;
       return [
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.milestone,
+          type: type,
           severity: NarratorSeverity.success,
           headline:
               "You're reaching magnitude ${mag.toStringAsFixed(1)} stars ($label, 5σ)",
@@ -67,8 +66,7 @@ class LimitingMagDetector extends NarratorDetector {
       _sessionBest[key] = mag;
       return [
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.milestone,
+          type: type,
           severity: NarratorSeverity.success,
           headline:
               'New $label depth record. Magnitude ${mag.toStringAsFixed(1)} stars (5σ)',
@@ -102,7 +100,7 @@ class CalibrationLockedDetector extends NarratorDetector {
   bool _locked = false;
 
   @override
-  String get id => 'milestone.calibration_locked';
+  NarratorEventType get type => NarratorEventType.calibrationLocked;
 
   @override
   void reset() => _locked = false;
@@ -123,8 +121,7 @@ class CalibrationLockedDetector extends NarratorDetector {
     _locked = true;
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.milestone,
+        type: type,
         severity: NarratorSeverity.success,
         headline:
             'Photometric calibration locked: ZP stable to ±${std.toStringAsFixed(2)}',
@@ -154,7 +151,7 @@ class BestSeeingDetector extends NarratorDetector {
   double? _bestSoFar;
 
   @override
-  String get id => 'milestone.best_seeing';
+  NarratorEventType get type => NarratorEventType.bestSeeing;
 
   @override
   void reset() => _bestSoFar = null;
@@ -186,8 +183,7 @@ class BestSeeingDetector extends NarratorDetector {
 
     return [
       NarratorEventDraft(
-        eventType: id,
-        category: NarratorCategory.milestone,
+        type: type,
         severity: NarratorSeverity.success,
         headline:
             'Best seeing of the night. FWHM ${latest.toStringAsFixed(1)} px',
@@ -210,7 +206,7 @@ class BestSeeingDetector extends NarratorDetector {
 /// whole-hour mark. Deduped per (filter, hour), so each hour is announced once.
 class IntegrationMilestoneDetector extends NarratorDetector {
   @override
-  String get id => 'milestone.integration';
+  NarratorEventType get type => NarratorEventType.integration;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -223,8 +219,7 @@ class IntegrationMilestoneDetector extends NarratorDetector {
       final onTarget = target != null ? ' on $target' : '';
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.milestone,
+          type: type,
           severity: NarratorSeverity.success,
           headline:
               '$hours ${hours == 1 ? 'hour' : 'hours'} of ${entry.filter}'

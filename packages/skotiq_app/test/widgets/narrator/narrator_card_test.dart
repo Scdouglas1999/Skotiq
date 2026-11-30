@@ -201,7 +201,8 @@ void main() {
 
       // The explainer text for this event type appears in the sheet.
       expect(find.text('WHY THIS MATTERS'), findsOneWidget);
-      final explainer = narratorExplainers[eventType]!;
+      final explainer =
+          narratorExplainerFor(NarratorEventType.fromWire(eventType))!;
       // Match a distinctive fragment of the explainer copy.
       expect(
         find.textContaining(explainer.substring(0, 24)),
@@ -254,14 +255,15 @@ void main() {
     // helper the detail sheet uses, so no card loses its explainer/action.
     final engine = buildDefaultNarratorEngine();
     final eventTypes = <String>{
-      for (final d in engine.detectors) d.id,
+      for (final d in engine.detectors) d.type.wire,
       for (final stage in ScienceStage.values)
         'quality.pipeline_failure.${stage.name}',
     };
 
     test('every emitted event type resolves an explainer via the helper', () {
       for (final type in eventTypes) {
-        final explainer = narratorExplainerFor(type);
+        final explainer =
+            narratorExplainerFor(NarratorEventType.fromWire(type));
         expect(explainer, isNotNull,
             reason: '$type must resolve a "why this matters" explainer.');
         expect(explainer, isNotEmpty,
@@ -272,7 +274,7 @@ void main() {
     test('per-stage pipeline failures resolve the pipeline action', () {
       for (final stage in ScienceStage.values) {
         final type = 'quality.pipeline_failure.${stage.name}';
-        final action = narratorActionFor(type);
+        final action = narratorActionFor(NarratorEventType.fromWire(type));
         expect(action, isNotNull,
             reason: '$type must resolve the pipeline-failure action button.');
         expect(action!.route, '/analytics?tab=session&view=optics');

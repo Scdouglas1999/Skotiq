@@ -4,7 +4,7 @@
 /// detector owns whatever hysteresis / record-keeping state it needs (so a
 /// trend event fires once on crossing and closes once on recovery, without
 /// flapping). The engine ([NarratorEngine]) owns cross-detector concerns —
-/// dedupe and per-eventType cooldowns — so detectors never have to.
+/// dedupe and each event type's cooldown — so detectors never have to.
 ///
 /// Detectors MUST read `ctx.now` rather than `DateTime.now()`; that injected
 /// clock is what makes their trend maths deterministic under test.
@@ -18,8 +18,8 @@ import 'narrator_event.dart';
 /// One change/event/record detector. Stateful: `evaluate` may mutate fields on
 /// the instance to remember what it has already reported.
 abstract class NarratorDetector {
-  /// Stable id (matches the `eventType` prefix family it emits).
-  String get id;
+  /// The type of the events this detector emits.
+  NarratorEventType get type;
 
   /// Evaluate the current context. Returns zero or more drafts; the engine
   /// applies dedupe + cooldown before persisting. Never throws on missing

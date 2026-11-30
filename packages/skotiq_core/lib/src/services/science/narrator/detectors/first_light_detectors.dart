@@ -15,8 +15,8 @@
 ///     moving streak.
 ///
 /// Each is deduped per candidate position so a residual that persists across the
-/// night's frames is announced once; `first_light.transient` additionally carries
-/// a cooldown in `defaultNarratorCooldowns`.
+/// night's frames is announced once; [NarratorEventType.transient] and
+/// [NarratorEventType.mover] additionally carry a cooldown.
 library;
 
 import 'package:skotiq_astro/format.dart';
@@ -41,7 +41,7 @@ class TransientDiscoveryDetector extends NarratorDetector {
   static const int maxPerTick = 3;
 
   @override
-  String get id => 'first_light.transient';
+  NarratorEventType get type => NarratorEventType.transient;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -60,8 +60,7 @@ class TransientDiscoveryDetector extends NarratorDetector {
     for (final c in candidates.take(maxPerTick)) {
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.discovery,
+          type: type,
           severity: NarratorSeverity.celebrate,
           headline:
               'Possible new source at '
@@ -97,7 +96,7 @@ class BrighteningDetector extends NarratorDetector {
   static const int maxPerTick = 3;
 
   @override
-  String get id => 'first_light.brightening';
+  NarratorEventType get type => NarratorEventType.brightening;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -116,8 +115,7 @@ class BrighteningDetector extends NarratorDetector {
       final subject = c.catalogMatch ?? 'an uncataloged star';
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.discovery,
+          type: type,
           severity: NarratorSeverity.celebrate,
           headline:
               '${_capitalize(subject)} measured '
@@ -157,7 +155,7 @@ class MoverDetector extends NarratorDetector {
   static const double _minEccentricityForDirection = 0.5;
 
   @override
-  String get id => 'first_light.mover';
+  NarratorEventType get type => NarratorEventType.mover;
 
   @override
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
@@ -171,8 +169,7 @@ class MoverDetector extends NarratorDetector {
     for (final c in candidates.take(maxPerTick)) {
       out.add(
         NarratorEventDraft(
-          eventType: id,
-          category: NarratorCategory.discovery,
+          type: type,
           severity: NarratorSeverity.success,
           headline:
               'Moving streak in the difference at '

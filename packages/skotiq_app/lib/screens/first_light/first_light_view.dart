@@ -215,7 +215,7 @@ class _CelebrateBanner extends ConsumerWidget {
     // success-severity mover.
     NarratorEvent? best;
     for (final e in feed) {
-      if (!e.eventType.startsWith('first_light.')) continue;
+      if (e.type?.family != NarratorFamily.firstLight) continue;
       if (best == null) {
         best = e;
       } else if (e.severity == NarratorSeverity.celebrate &&

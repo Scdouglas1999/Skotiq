@@ -18,6 +18,9 @@ library;
 
 import 'dart:convert';
 
+import '../../../database/integration_stage_marker.dart'
+    show kInterruptedPassEventType;
+
 /// Top-level grouping for an event. Drives the category icon at the UI layer
 /// (discovery `sparkles`, milestone `trophy`, conditions `cloudMoon`,
 /// equipment `wrench`, quality `gauge`).
@@ -26,6 +29,117 @@ enum NarratorCategory { discovery, milestone, conditions, equipment, quality }
 /// Severity tier. Drives the subtle left-edge accent colour and, for
 /// [NarratorSeverity.celebrate], a distinct emphasised treatment.
 enum NarratorSeverity { celebrate, success, info, warning, critical }
+
+/// The group an event type's stored name starts with. First Light finds are
+/// discoveries made by difference imaging, so they share the discovery
+/// category.
+enum NarratorFamily {
+  discovery('discovery', NarratorCategory.discovery),
+  firstLight('first_light', NarratorCategory.discovery),
+  milestone('milestone', NarratorCategory.milestone),
+  conditions('conditions', NarratorCategory.conditions),
+  equipment('equipment', NarratorCategory.equipment),
+  quality('quality', NarratorCategory.quality);
+
+  const NarratorFamily(this.wire, this.category);
+
+  final String wire;
+  final NarratorCategory category;
+}
+
+/// Every kind of event the Narrator feed stores. [wire] is the
+/// `narrator_events.event_type` value, so it never changes. [cooldown] is how
+/// long the engine waits before accepting another event of the same stored
+/// type; null means only the dedupe key gates it.
+enum NarratorEventType {
+  movingObject(
+    'discovery.moving_object',
+    NarratorFamily.discovery,
+    cooldown: Duration(minutes: 15),
+  ),
+  lightCurveEvent('discovery.lightcurve_event', NarratorFamily.discovery),
+  periodFound('discovery.period_found', NarratorFamily.discovery),
+  transient(
+    'first_light.transient',
+    NarratorFamily.firstLight,
+    cooldown: Duration(minutes: 30),
+  ),
+  brightening('first_light.brightening', NarratorFamily.firstLight),
+  mover(
+    'first_light.mover',
+    NarratorFamily.firstLight,
+    cooldown: Duration(minutes: 15),
+  ),
+  limitingMag('milestone.limiting_mag', NarratorFamily.milestone),
+  calibrationLocked('milestone.calibration_locked', NarratorFamily.milestone),
+  bestSeeing(
+    'milestone.best_seeing',
+    NarratorFamily.milestone,
+    cooldown: Duration(minutes: 30),
+  ),
+  integration('milestone.integration', NarratorFamily.milestone),
+  transparencyTrend(
+    'conditions.transparency_trend',
+    NarratorFamily.conditions,
+    cooldown: Duration(minutes: 15),
+  ),
+  skyDarkness('conditions.sky_darkness', NarratorFamily.conditions),
+  cloudsVsFocus('conditions.clouds_vs_focus', NarratorFamily.conditions),
+  excellentTransparency('conditions.excellent', NarratorFamily.conditions),
+  tilt(
+    'equipment.tilt',
+    NarratorFamily.equipment,
+    cooldown: Duration(hours: 6),
+  ),
+  focusDrift(
+    'equipment.focus_drift',
+    NarratorFamily.equipment,
+    cooldown: Duration(minutes: 20),
+  ),
+  gradient('equipment.gradient', NarratorFamily.equipment),
+  guidingDegraded(
+    'equipment.guiding_degraded',
+    NarratorFamily.equipment,
+    cooldown: Duration(minutes: 15),
+  ),
+  clipping('quality.clipping', NarratorFamily.quality),
+  rejectBurst('quality.reject_burst', NarratorFamily.quality),
+  solveDrop(
+    'quality.solve_drop',
+    NarratorFamily.quality,
+    cooldown: Duration(minutes: 15),
+  ),
+
+  /// Stored as `quality.pipeline_failure.<stage>`; each stage has its own
+  /// cooldown.
+  pipelineFailure(
+    'quality.pipeline_failure',
+    NarratorFamily.quality,
+    cooldown: Duration(minutes: 10),
+  ),
+
+  /// Written by the database's open-time report, not by a detector.
+  integrationInterrupted(kInterruptedPassEventType, NarratorFamily.quality);
+
+  const NarratorEventType(this.wire, this.family, {this.cooldown});
+
+  final String wire;
+  final NarratorFamily family;
+  final Duration? cooldown;
+
+  NarratorCategory get category => family.category;
+
+  /// The type a stored event type names: the exact name, or a type's name
+  /// followed by a qualifier (`quality.pipeline_failure.<stage>`). Null for a
+  /// name this build does not know.
+  static NarratorEventType? fromWire(String eventType) {
+    for (final type in values) {
+      final wire = type.wire;
+      if (eventType == wire || eventType.startsWith('$wire.')) return type;
+    }
+    return null;
+  }
+}
 
 /// Parse a [NarratorCategory] from its stable wire string; falls back to
 /// [NarratorCategory.quality] for forward-compatibility with unknown values.
@@ -286,11 +400,12 @@ class NarratorEvidence {
 /// DB-assigned identity ([NarratorEvent.id]) and the persisted timestamp,
 /// which the engine/service stamp from the injected clock.
 class NarratorEventDraft {
-  /// Stable id, e.g. `discovery.moving_object`. Used for per-eventType
-  /// cooldowns and explainer lookup at the UI layer.
-  final String eventType;
+  final NarratorEventType type;
 
-  final NarratorCategory category;
+  /// What follows the type's name in the stored event type, for a type that
+  /// is stored per qualifier (a pipeline failure's stage).
+  final String? qualifier;
+
   final NarratorSeverity severity;
 
   /// One sentence, plain language, with concrete numbers from the data.
@@ -313,8 +428,8 @@ class NarratorEventDraft {
   final int? capturedImageId;
 
   const NarratorEventDraft({
-    required this.eventType,
-    required this.category,
+    required this.type,
+    this.qualifier,
     required this.severity,
     required this.headline,
     required this.dedupeKey,
@@ -323,6 +438,13 @@ class NarratorEventDraft {
     this.pinned = false,
     this.capturedImageId,
   });
+
+  /// The stored `narrator_events.event_type`, which the engine's cooldown is
+  /// also kept per.
+  String get eventType =>
+      qualifier == null ? type.wire : '${type.wire}.$qualifier';
+
+  NarratorCategory get category => type.category;
 }
 
 /// A persisted, surfaced Narrator event — a draft plus DB identity and the
@@ -355,4 +477,7 @@ class NarratorEvent {
     this.evidence,
     this.pinned = false,
   });
+
+  /// The type [eventType] names, or null for one this build does not know.
+  NarratorEventType? get type => NarratorEventType.fromWire(eventType);
 }
