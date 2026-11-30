@@ -484,11 +484,15 @@ pub(crate) fn quality_trigger_notice(
         _ => "its condition holds".to_string(),
     };
     format!(
-        "{trigger_name}: {detail}. Imaging continues; you will hear about this again only after \
-         it clears and comes back. To have it stop the run instead, turn on Stop the run for \
-         quality problems in Settings > Sequencer."
+        "{trigger_name}: {detail}. {NOTIFY_GOES_ON} To have it stop the run instead, turn on Stop \
+         the run for quality problems in Settings > Sequencer."
     )
 }
+
+/// What the run does after a trigger that only tells: a run trigger the
+/// quality setting holds to notify, or an exposure trigger set to Notify.
+pub(crate) const NOTIFY_GOES_ON: &str =
+    "Imaging continues; you will hear about this again only after it clears and comes back.";
 
 /// The Warning a notify-only Dome Shutter Not Open firing puts in the run's
 /// feed. A closed shutter is not a quality problem, so the quality setting is
