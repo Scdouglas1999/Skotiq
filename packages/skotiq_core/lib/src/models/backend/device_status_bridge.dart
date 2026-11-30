@@ -1,6 +1,7 @@
-/// Device status as the FFI backend reads it from the bridge. The bridge
-/// contract test (`test/models/backend/device_bridge_contract_test.dart`)
-/// constructs every FRB status type here with named arguments.
+/// Device status as the FFI backend reads it from the bridge. The mappers
+/// are generated (`device_status_bridge.g.dart`); the bridge contract test
+/// (`test/models/backend/device_bridge_contract_test.dart`) constructs every
+/// FRB status type here with named arguments.
 library;
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
@@ -9,29 +10,7 @@ import 'device_capabilities.dart' show TrackingRate;
 import 'device_status.dart';
 import 'device_types.dart' show CameraState, PierSide;
 
-CameraStatus cameraStatusFromBridge(bridge.CameraStatus s) {
-  return CameraStatus(
-    connected: s.connected,
-    state: cameraStateFromBridge(s.state),
-    sensorTemp: s.sensorTemp,
-    coolerPower: s.coolerPower,
-    targetTemp: s.targetTemp,
-    coolerOn: s.coolerOn,
-    gain: s.gain,
-    offset: s.offset,
-    binX: s.binX,
-    binY: s.binY,
-    sensorWidth: s.sensorWidth,
-    sensorHeight: s.sensorHeight,
-    pixelSizeX: s.pixelSizeX,
-    pixelSizeY: s.pixelSizeY,
-    maxAdu: s.maxAdu,
-    saturationAdu: s.saturationAdu,
-    canCool: s.canCool,
-    canSetGain: s.canSetGain,
-    canSetOffset: s.canSetOffset,
-  );
-}
+part 'device_status_bridge.g.dart';
 
 CameraState cameraStateFromBridge(bridge.CameraState s) {
   switch (s) {
@@ -48,38 +27,6 @@ CameraState cameraStateFromBridge(bridge.CameraState s) {
     case bridge.CameraState.error:
       return CameraState.error;
   }
-}
-
-MountStatus mountStatusFromBridge(bridge.MountStatus s) {
-  return MountStatus(
-    connected: s.connected,
-    tracking: s.tracking,
-    slewing: s.slewing,
-    parked: s.parked,
-    atHome: s.atHome ?? false,
-    sideOfPier: s.sideOfPier == null
-        ? PierSide.unknown
-        : pierSideFromBridge(s.sideOfPier!),
-    rightAscension: s.rightAscension,
-    declination: s.declination,
-    // The horizon frame as the native side reported it: null is "this mount
-    // cannot say" (what `sim_gate::apply_derived_mount_telemetry` returns
-    // when no observing site is configured), which the panels show as `--`.
-    altitude: s.altitude,
-    azimuth: s.azimuth,
-    siderealTime: s.siderealTime,
-    trackingRate: s.trackingRate == null
-        ? null
-        : trackingRateFromBridge(s.trackingRate!),
-    canPark: s.canPark,
-    canSlew: s.canSlew,
-    canSync: s.canSync,
-    canPulseGuide: s.canPulseGuide,
-    canSetTrackingRate: s.canSetTrackingRate,
-    availability: s.availability.map(
-      (key, value) => MapEntry(key, fieldAvailabilityToWire(value)),
-    ),
-  );
 }
 
 /// Serialize a flutter_rust_bridge [FieldAvailability] to the stable wire
@@ -118,38 +65,4 @@ TrackingRate trackingRateFromBridge(bridge.TrackingRate r) {
     case bridge.TrackingRate.custom:
       return TrackingRate.custom;
   }
-}
-
-FocuserStatus focuserStatusFromBridge(bridge.FocuserStatus s) {
-  return FocuserStatus(
-    connected: s.connected,
-    position: s.position,
-    moving: s.moving,
-    temperature: s.temperature,
-    maxPosition: s.maxPosition,
-    stepSize: s.stepSize,
-    isAbsolute: s.isAbsolute,
-    hasTemperature: s.hasTemperature,
-  );
-}
-
-FilterWheelStatus filterWheelStatusFromBridge(bridge.FilterWheelStatus s) {
-  return FilterWheelStatus(
-    connected: s.connected,
-    position: s.position,
-    moving: s.moving,
-    filterCount: s.filterCount,
-    filterNames: s.filterNames,
-  );
-}
-
-RotatorStatus rotatorStatusFromBridge(bridge.RotatorStatus s) {
-  return RotatorStatus(
-    connected: s.connected,
-    position: s.position,
-    moving: s.moving,
-    mechanicalPosition: s.mechanicalPosition,
-    isMoving: s.isMoving,
-    canReverse: s.canReverse,
-  );
 }

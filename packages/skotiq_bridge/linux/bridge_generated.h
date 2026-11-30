@@ -413,9 +413,9 @@ typedef struct wire_cst_api_live_stacking_config {
   double max_alignment_residual_px;
   double star_detection_sigma;
   double star_detection_min_snr;
-  struct wire_cst_list_prim_u_8_strict *sensor_mode;
+  int32_t sensor_mode;
   struct wire_cst_list_prim_u_8_strict *bayer_pattern;
-  struct wire_cst_list_prim_u_8_strict *demosaic_quality;
+  int32_t demosaic_quality;
 } wire_cst_api_live_stacking_config;
 
 typedef struct wire_cst_frame_card_update {

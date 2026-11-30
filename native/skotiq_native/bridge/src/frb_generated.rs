@@ -7217,6 +7217,17 @@ impl CstDecode<crate::device::CoverStatus> for i32 {
         }
     }
 }
+impl CstDecode<crate::api::live_stacking::DebayerAlgorithm> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::api::live_stacking::DebayerAlgorithm {
+        match self {
+            0 => crate::api::live_stacking::DebayerAlgorithm::Bilinear,
+            1 => crate::api::live_stacking::DebayerAlgorithm::VNG,
+            2 => crate::api::live_stacking::DebayerAlgorithm::SuperPixel,
+            _ => unreachable!("Invalid variant for DebayerAlgorithm: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::device::DeviceKind> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::device::DeviceKind {
@@ -7398,6 +7409,17 @@ impl CstDecode<crate::device::PierSide> for i32 {
             1 => crate::device::PierSide::West,
             2 => crate::device::PierSide::Unknown,
             _ => unreachable!("Invalid variant for PierSide: {}", self),
+        }
+    }
+}
+impl CstDecode<crate::api::live_stacking::SensorMode> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::api::live_stacking::SensorMode {
+        match self {
+            0 => crate::api::live_stacking::SensorMode::Mono,
+            1 => crate::api::live_stacking::SensorMode::Osc,
+            2 => crate::api::live_stacking::SensorMode::Auto,
+            _ => unreachable!("Invalid variant for SensorMode: {}", self),
         }
     }
 }
@@ -8088,9 +8110,10 @@ impl SseDecode for crate::api::live_stacking::ApiLiveStackingConfig {
         let mut var_maxAlignmentResidualPx = <f64>::sse_decode(deserializer);
         let mut var_starDetectionSigma = <f64>::sse_decode(deserializer);
         let mut var_starDetectionMinSnr = <f64>::sse_decode(deserializer);
-        let mut var_sensorMode = <String>::sse_decode(deserializer);
+        let mut var_sensorMode = <crate::api::live_stacking::SensorMode>::sse_decode(deserializer);
         let mut var_bayerPattern = <Option<String>>::sse_decode(deserializer);
-        let mut var_demosaicQuality = <String>::sse_decode(deserializer);
+        let mut var_demosaicQuality =
+            <crate::api::live_stacking::DebayerAlgorithm>::sse_decode(deserializer);
         return crate::api::live_stacking::ApiLiveStackingConfig {
             sigma_clip_enabled: var_sigmaClipEnabled,
             sigma_clip_threshold: var_sigmaClipThreshold,
@@ -8817,6 +8840,19 @@ impl SseDecode for crate::api::darkroom::entrypoints::DarkroomPreview {
             is_color: var_isColor,
             rgba: var_rgba,
             report_json: var_reportJson,
+        };
+    }
+}
+
+impl SseDecode for crate::api::live_stacking::DebayerAlgorithm {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::live_stacking::DebayerAlgorithm::Bilinear,
+            1 => crate::api::live_stacking::DebayerAlgorithm::VNG,
+            2 => crate::api::live_stacking::DebayerAlgorithm::SuperPixel,
+            _ => unreachable!("Invalid variant for DebayerAlgorithm: {}", inner),
         };
     }
 }
@@ -12210,6 +12246,19 @@ impl SseDecode for crate::api::secondary_rig::SecondaryRigStatusApi {
     }
 }
 
+impl SseDecode for crate::api::live_stacking::SensorMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::live_stacking::SensorMode::Mono,
+            1 => crate::api::live_stacking::SensorMode::Osc,
+            2 => crate::api::live_stacking::SensorMode::Auto,
+            _ => unreachable!("Invalid variant for SensorMode: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::event::sequencer::SequencerErrorKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -14649,6 +14698,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::darkroom::entrypoints::Darkro
 {
     fn into_into_dart(self) -> crate::api::darkroom::entrypoints::DarkroomPreview {
         self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::live_stacking::DebayerAlgorithm> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::live_stacking::DebayerAlgorithm::Bilinear => 0.into_dart(),
+            crate::api::live_stacking::DebayerAlgorithm::VNG => 1.into_dart(),
+            crate::api::live_stacking::DebayerAlgorithm::SuperPixel => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::live_stacking::DebayerAlgorithm>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::live_stacking::DebayerAlgorithm>>
+    for crate::api::live_stacking::DebayerAlgorithm
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::live_stacking::DebayerAlgorithm> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -17219,6 +17290,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::secondary_rig::SecondaryRigSt
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::live_stacking::SensorMode> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::live_stacking::SensorMode::Mono => 0.into_dart(),
+            crate::api::live_stacking::SensorMode::Osc => 1.into_dart(),
+            crate::api::live_stacking::SensorMode::Auto => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::live_stacking::SensorMode>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::live_stacking::SensorMode>>
+    for crate::api::live_stacking::SensorMode
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::live_stacking::SensorMode> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::event::sequencer::SequencerErrorKind {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -18767,9 +18860,12 @@ impl SseEncode for crate::api::live_stacking::ApiLiveStackingConfig {
         <f64>::sse_encode(self.max_alignment_residual_px, serializer);
         <f64>::sse_encode(self.star_detection_sigma, serializer);
         <f64>::sse_encode(self.star_detection_min_snr, serializer);
-        <String>::sse_encode(self.sensor_mode, serializer);
+        <crate::api::live_stacking::SensorMode>::sse_encode(self.sensor_mode, serializer);
         <Option<String>>::sse_encode(self.bayer_pattern, serializer);
-        <String>::sse_encode(self.demosaic_quality, serializer);
+        <crate::api::live_stacking::DebayerAlgorithm>::sse_encode(
+            self.demosaic_quality,
+            serializer,
+        );
     }
 }
 
@@ -19226,6 +19322,23 @@ impl SseEncode for crate::api::darkroom::entrypoints::DarkroomPreview {
         <bool>::sse_encode(self.is_color, serializer);
         <Vec<u8>>::sse_encode(self.rgba, serializer);
         <String>::sse_encode(self.report_json, serializer);
+    }
+}
+
+impl SseEncode for crate::api::live_stacking::DebayerAlgorithm {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::live_stacking::DebayerAlgorithm::Bilinear => 0,
+                crate::api::live_stacking::DebayerAlgorithm::VNG => 1,
+                crate::api::live_stacking::DebayerAlgorithm::SuperPixel => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -21832,6 +21945,23 @@ impl SseEncode for crate::api::secondary_rig::SecondaryRigStatusApi {
         <bool>::sse_encode(self.dither_pending, serializer);
         <u32>::sse_encode(self.forced_proceeds, serializer);
         <Option<String>>::sse_encode(self.last_error, serializer);
+    }
+}
+
+impl SseEncode for crate::api::live_stacking::SensorMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::live_stacking::SensorMode::Mono => 0,
+                crate::api::live_stacking::SensorMode::Osc => 1,
+                crate::api::live_stacking::SensorMode::Auto => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -27217,9 +27347,9 @@ mod io {
                 max_alignment_residual_px: Default::default(),
                 star_detection_sigma: Default::default(),
                 star_detection_min_snr: Default::default(),
-                sensor_mode: core::ptr::null_mut(),
+                sensor_mode: Default::default(),
                 bayer_pattern: core::ptr::null_mut(),
-                demosaic_quality: core::ptr::null_mut(),
+                demosaic_quality: Default::default(),
             }
         }
     }
@@ -33223,9 +33353,9 @@ mod io {
         max_alignment_residual_px: f64,
         star_detection_sigma: f64,
         star_detection_min_snr: f64,
-        sensor_mode: *mut wire_cst_list_prim_u_8_strict,
+        sensor_mode: i32,
         bayer_pattern: *mut wire_cst_list_prim_u_8_strict,
-        demosaic_quality: *mut wire_cst_list_prim_u_8_strict,
+        demosaic_quality: i32,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

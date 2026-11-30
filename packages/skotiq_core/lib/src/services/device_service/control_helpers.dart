@@ -224,15 +224,6 @@ extension _DeviceServiceControlHelpers on DeviceService {
     }
   }
 
-  /// Derive a human-readable name from a device ID without running discovery.
-  /// e.g. "native:zwo_efw:0" → "ZWO EFW 0"
-  ///      "ascom:ASCOM.EFWmini.FilterWheel" → "EFWmini FilterWheel"
-  ///
-  /// Delegates to the single source of truth in `utils/device_id.dart` so the
-  /// id-pattern fallback lives in exactly one place.
-  String _friendlyNameFromId(String deviceId) =>
-      friendlyNameFromDeviceId(deviceId);
-
   /// Verify focuser reached target position with polling and timeout.
   ///
   /// Polls the focuser position every 500ms until it reaches the target

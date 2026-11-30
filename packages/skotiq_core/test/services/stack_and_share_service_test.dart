@@ -207,24 +207,21 @@ class _NativeContractStackingEngine implements StackingEngineSeam {
     required String? framePattern,
   }) {
     lastStartConfig = config;
-    final mode = config.sensorMode.trim().toLowerCase();
     final resolved = config.bayerPattern ?? framePattern;
-    switch (mode) {
-      case 'mono':
+    switch (config.sensorMode) {
+      case SensorMode.mono:
         startedColor = false;
         return;
-      case 'osc':
+      case SensorMode.osc:
         if (resolved == null) {
           // Exactly the native error surface for OSC without a pattern.
           throw StateError('OSC declared but no Bayer pattern resolvable');
         }
         startedColor = true;
         return;
-      case 'auto':
+      case SensorMode.auto:
         startedColor = resolved != null;
         return;
-      default:
-        throw StateError("Unknown sensor mode '$mode'");
     }
   }
 
@@ -1196,7 +1193,7 @@ void main() {
         config: const StackAndShareConfig(
           applyCalibration: false,
           autoStretch: true,
-          sensorMode: 'mono',
+          sensorMode: SensorMode.mono,
         ),
       );
 
@@ -1239,7 +1236,7 @@ void main() {
         config: const StackAndShareConfig(
           applyCalibration: false,
           autoStretch: true,
-          sensorMode: 'auto',
+          sensorMode: SensorMode.auto,
         ),
       );
 
@@ -1257,7 +1254,7 @@ void main() {
       // (a) the resolved Bayer pattern from the FITS geometry reached the
       // engine config at start.
       expect(engine.lastStartConfig, isNotNull);
-      expect(engine.lastStartConfig!.sensorMode, 'auto');
+      expect(engine.lastStartConfig!.sensorMode, SensorMode.auto);
       expect(engine.lastStartConfig!.bayerPattern, 'RGGB');
 
       // The persisted row carries the colour provenance.
@@ -1306,7 +1303,7 @@ void main() {
         config: const StackAndShareConfig(
           applyCalibration: false,
           autoStretch: false,
-          sensorMode: 'auto',
+          sensorMode: SensorMode.auto,
         ),
       );
 
@@ -1341,7 +1338,7 @@ void main() {
           config: const StackAndShareConfig(
             applyCalibration: false,
             autoStretch: false,
-            sensorMode: 'osc',
+            sensorMode: SensorMode.osc,
             bayerPatternOverride: 'GRBG',
           ),
         );
@@ -1378,7 +1375,7 @@ void main() {
           config: const StackAndShareConfig(
             applyCalibration: false,
             autoStretch: false,
-            sensorMode: 'osc',
+            sensorMode: SensorMode.osc,
           ),
         ),
         throwsA(isA<StateError>()),
@@ -1414,7 +1411,7 @@ void main() {
           config: const StackAndShareConfig(
             applyCalibration: false,
             autoStretch: false,
-            sensorMode: 'auto',
+            sensorMode: SensorMode.auto,
           ),
         );
 
@@ -1422,7 +1419,7 @@ void main() {
         expect(result.channels, 1);
         // No explicit pattern was pinned (left null → engine decides per-frame).
         expect(engine.lastStartConfig!.bayerPattern, isNull);
-        expect(engine.lastStartConfig!.sensorMode, 'auto');
+        expect(engine.lastStartConfig!.sensorMode, SensorMode.auto);
       },
     );
   });
@@ -1468,7 +1465,7 @@ void main() {
         isFalse,
         reason: 'auto + mono frame must NOT debayer',
       );
-      expect(engine.lastStartConfig!.sensorMode, 'auto');
+      expect(engine.lastStartConfig!.sensorMode, SensorMode.auto);
     });
 
     test('auto on a frame that declares a Bayer pattern starts in color '
@@ -1505,7 +1502,7 @@ void main() {
         isTrue,
         reason: 'auto + CFA frame must debayer',
       );
-      expect(engine.lastStartConfig!.sensorMode, 'auto');
+      expect(engine.lastStartConfig!.sensorMode, SensorMode.auto);
     });
 
     test(
@@ -1536,7 +1533,7 @@ void main() {
             config: const StackAndShareConfig(
               applyCalibration: false,
               autoStretch: false,
-              sensorMode: 'osc',
+              sensorMode: SensorMode.osc,
             ),
           ),
           throwsA(isA<StateError>()),

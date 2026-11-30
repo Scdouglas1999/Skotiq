@@ -36,16 +36,11 @@ class StackAndShareConfig {
   /// be rejected from the stack.
   final bool rejectUnaccepted;
 
-  /// Sensor acquisition mode for the run: `"auto"`, `"mono"`, or `"osc"`.
-  ///
-  /// This is the Stack-and-Share-level OSC knob; it is folded into the
-  /// underlying [LiveStackingConfig.sensorMode] by [resolvedStackingConfig].
-  /// Unlike the live engine, which defaults to `"mono"`, this path defaults to
-  /// `"auto"` so a colour camera's frames are debayered when they carry Bayer
-  /// geometry without the user having to opt in. The three cases are defined
-  /// on `ApiLiveStackingConfig.sensorMode`
-  /// (skotiq_bridge/lib/src/api/live_stacking.dart).
-  final String sensorMode;
+  /// How the run reads its frames, folded into [LiveStackingConfig.sensorMode]
+  /// by [resolvedStackingConfig]. Defaults to `auto` (the live engine defaults
+  /// to `mono`), so a color camera's frames are debayered when they carry Bayer
+  /// geometry without the user having to opt in.
+  final SensorMode sensorMode;
 
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`), or
   /// `null` to let an OSC/auto run fall back to the pattern the reference frame
@@ -54,16 +49,10 @@ class StackAndShareConfig {
   /// native-side rather than a silent best-guess.
   final String? bayerPatternOverride;
 
-  /// Demosaic quality for the OSC path: `"bilinear"`, `"vng"`, or
-  /// `"superpixel"`. Folded into [LiveStackingConfig.demosaicQuality].
-  ///
-  /// Defaults to `"vng"` here — the Stack-and-Share path is the
-  /// quality-oriented, post-capture integration, so it favours the
-  /// higher-fidelity VNG demosaic over the live engine's `"bilinear"` default
-  /// (which trades quality for the throughput a real-time EAA preview needs).
-  /// An unrecognised value is a hard error native-side rather than a silent
-  /// best-guess.
-  final String demosaicQuality;
+  /// The OSC path's demosaic, folded into [LiveStackingConfig.demosaicQuality].
+  /// Defaults to VNG: this is the post-capture integration, so it takes the
+  /// higher-fidelity demosaic over the live engine's bilinear default.
+  final DebayerAlgorithm demosaicQuality;
 
   const StackAndShareConfig({
     this.stackingConfig = const LiveStackingConfig(),
@@ -71,9 +60,9 @@ class StackAndShareConfig {
     this.autoStretch = true,
     this.minQualityScore = 0,
     this.rejectUnaccepted = true,
-    this.sensorMode = 'auto',
+    this.sensorMode = SensorMode.auto,
     this.bayerPatternOverride,
-    this.demosaicQuality = 'vng',
+    this.demosaicQuality = DebayerAlgorithm.vng,
   });
 
   /// Default configuration for a typical Stack-and-Share run.
@@ -97,9 +86,9 @@ class StackAndShareConfig {
     bool? autoStretch,
     double? minQualityScore,
     bool? rejectUnaccepted,
-    String? sensorMode,
+    SensorMode? sensorMode,
     String? bayerPatternOverride,
-    String? demosaicQuality,
+    DebayerAlgorithm? demosaicQuality,
   }) {
     return StackAndShareConfig(
       stackingConfig: stackingConfig ?? this.stackingConfig,

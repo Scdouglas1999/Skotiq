@@ -18,23 +18,23 @@ void main() {
     test('defaults preserve historic mono behavior', () {
       const config = LiveStackingConfig();
 
-      expect(config.sensorMode, 'mono');
+      expect(config.sensorMode, SensorMode.mono);
       expect(config.bayerPattern, isNull);
-      expect(config.demosaicQuality, 'bilinear');
+      expect(config.demosaicQuality, DebayerAlgorithm.bilinear);
     });
 
     test('copyWith round-trips the color fields', () {
       const base = LiveStackingConfig();
 
       final osc = base.copyWith(
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'RGGB',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       );
 
-      expect(osc.sensorMode, 'osc');
+      expect(osc.sensorMode, SensorMode.osc);
       expect(osc.bayerPattern, 'RGGB');
-      expect(osc.demosaicQuality, 'vng');
+      expect(osc.demosaicQuality, DebayerAlgorithm.vng);
 
       // Non-colour fields are untouched.
       expect(osc.sigmaClipEnabled, base.sigmaClipEnabled);
@@ -47,51 +47,51 @@ void main() {
 
     test('copyWith with no color args keeps existing color values', () {
       const colour = LiveStackingConfig(
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'BGGR',
-        demosaicQuality: 'superpixel',
+        demosaicQuality: DebayerAlgorithm.superPixel,
       );
 
       final tweaked = colour.copyWith(maxMatchStars: 250);
 
       expect(tweaked.maxMatchStars, 250);
-      expect(tweaked.sensorMode, 'osc');
+      expect(tweaked.sensorMode, SensorMode.osc);
       expect(tweaked.bayerPattern, 'BGGR');
-      expect(tweaked.demosaicQuality, 'superpixel');
+      expect(tweaked.demosaicQuality, DebayerAlgorithm.superPixel);
     });
 
     test('copyWith can explicitly clear a Bayer-pattern override', () {
       const colour = LiveStackingConfig(
-        sensorMode: 'auto',
+        sensorMode: SensorMode.auto,
         bayerPattern: 'BGGR',
       );
 
       final automatic = colour.copyWith(clearBayerPattern: true);
 
-      expect(automatic.sensorMode, 'auto');
+      expect(automatic.sensorMode, SensorMode.auto);
       expect(automatic.bayerPattern, isNull);
     });
 
     test('value equality and hashCode account for color fields', () {
       const a = LiveStackingConfig(
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'GRBG',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       );
       const b = LiveStackingConfig(
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'GRBG',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       );
       const differentPattern = LiveStackingConfig(
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'GBRG',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       );
       const differentMode = LiveStackingConfig(
-        sensorMode: 'mono',
+        sensorMode: SensorMode.mono,
         bayerPattern: 'GRBG',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       );
 
       expect(a, equals(b));
@@ -104,8 +104,8 @@ void main() {
     test('default config equals an explicitly mono config', () {
       const defaulted = LiveStackingConfig();
       const explicitMono = LiveStackingConfig(
-        sensorMode: 'mono',
-        demosaicQuality: 'bilinear',
+        sensorMode: SensorMode.mono,
+        demosaicQuality: DebayerAlgorithm.bilinear,
       );
 
       expect(defaulted, equals(explicitMono));

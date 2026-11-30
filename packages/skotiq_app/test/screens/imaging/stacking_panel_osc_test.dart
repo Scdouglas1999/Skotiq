@@ -140,7 +140,7 @@ void main() {
       // Default config is mono.
       expect(
         container.read(liveStackingProvider).config.sensorMode,
-        'mono',
+        SensorMode.mono,
       );
 
       // Flip the OSC switch ON.
@@ -154,7 +154,7 @@ void main() {
       // Sensor mode left mono → resolves to auto.
       expect(
         container.read(liveStackingProvider).config.sensorMode,
-        'auto',
+        SensorMode.auto,
       );
       expect(find.text('Bayer pattern'), findsOneWidget);
       expect(find.text('Demosaic quality'), findsOneWidget);
@@ -223,7 +223,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
 
       // Seeded to auto with RGGB preselected (null override + auto sensor mode).
-      expect(container.read(liveStackingProvider).config.sensorMode, 'auto');
+      expect(container.read(liveStackingProvider).config.sensorMode,
+          SensorMode.auto);
       expect(container.read(liveStackingProvider).config.bayerPattern, isNull);
 
       // Open the Bayer dropdown and pick an explicit BGGR.

@@ -7,7 +7,7 @@ import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `parse_demosaic_quality`, `parse_sensor_mode`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `sync_atomic_counters`, `write_meta`
+// These functions are ignored because they are not marked as `pub`: `acquire_registry`, `add_to_slot`, `bump_revision`, `color_ingest`, `frame_refused`, `get_handle`, `ingest`, `install_slot`, `live_stack_identity`, `live_stack_op_image`, `lock_preview_cache`, `lock_stacker`, `new`, `normalize_filter_key`, `not_started`, `parse_bayer_pattern`, `read_meta`, `record_frame_event`, `register_darkroom_live_stack_resolver`, `resolve_existing_key`, `resolve_key`, `save_master_fits_for_filter`, `source_label_from_path`, `stack_not_started`, `stacker_config`, `stats_api_from_stacker`, `stretch_live_stack_f32_preview`, `sync_atomic_counters`, `write_meta`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Admission`, `CachedRgbaPreview`, `ColorIngest`, `SlotHandle`, `SlotMeta`, `StackerRegistry`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -288,17 +288,12 @@ class ApiLiveStackingConfig {
 
   /// Minimum star SNR for alignment detection (default 8.0).
   final double starDetectionMinSnr;
-
-  /// Sensor acquisition mode: `"mono"`, `"osc"`, or `"auto"` (case-insensitive).
-  final String sensorMode;
+  final SensorMode sensorMode;
 
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`,
   /// case-insensitive).
   final String? bayerPattern;
-
-  /// Demosaic quality: `"bilinear"`, `"vng"`, or `"superpixel"`
-  /// (case-insensitive).
-  final String demosaicQuality;
+  final DebayerAlgorithm demosaicQuality;
 
   const ApiLiveStackingConfig({
     required this.sigmaClipEnabled,
@@ -527,3 +522,9 @@ class ApiStretchedPreview {
           channels == other.channels &&
           rgba == other.rgba;
 }
+
+/// How a one-shot-color frame is demosaiced (`skotiq_imaging::DebayerAlgorithm`).
+enum DebayerAlgorithm { bilinear, vng, superPixel }
+
+/// How the stacker reads a frame's channels (`skotiq_imaging::stacking::SensorMode`).
+enum SensorMode { mono, osc, auto }

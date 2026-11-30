@@ -19,15 +19,32 @@ use skotiq_imaging::recipe::OpImage;
 use skotiq_imaging::stack_master::{write_stack_master, FrameProvenance};
 use skotiq_imaging::stacking::{
     debayer_cfa_to_rgb, FrameRefusal, FrameRefusalKind, FrameTelemetry, LiveStackConfig,
-    LiveStacker, SensorMode, StackerStartError, StackingStats,
+    LiveStacker, StackerStartError, StackingStats,
 };
-use skotiq_imaging::{
-    read_image, BayerPattern, ColorFilterArray, DebayerAlgorithm, ImageData, StarDetectionConfig,
-};
+use skotiq_imaging::{read_image, BayerPattern, ColorFilterArray, ImageData, StarDetectionConfig};
 
 use crate::error::{ErrorKind, SkotiqError};
 
 pub mod broadcast;
+
+pub use skotiq_imaging::stacking::SensorMode;
+pub use skotiq_imaging::DebayerAlgorithm;
+
+/// How the stacker reads a frame's channels (`skotiq_imaging::stacking::SensorMode`).
+#[flutter_rust_bridge::frb(mirror(SensorMode))]
+pub enum _SensorMode {
+    Mono,
+    Osc,
+    Auto,
+}
+
+/// How a one-shot-color frame is demosaiced (`skotiq_imaging::DebayerAlgorithm`).
+#[flutter_rust_bridge::frb(mirror(DebayerAlgorithm))]
+pub enum _DebayerAlgorithm {
+    Bilinear,
+    VNG,
+    SuperPixel,
+}
 
 /// Default filter slot key when no filter is declared.
 pub(crate) const DEFAULT_FILTER_KEY: &str = "Unfiltered";
@@ -55,14 +72,11 @@ pub struct ApiLiveStackingConfig {
     pub star_detection_sigma: f64,
     /// Minimum star SNR for alignment detection (default 8.0).
     pub star_detection_min_snr: f64,
-    /// Sensor acquisition mode: `"mono"`, `"osc"`, or `"auto"` (case-insensitive).
-    pub sensor_mode: String,
+    pub sensor_mode: SensorMode,
     /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`,
     /// case-insensitive).
     pub bayer_pattern: Option<String>,
-    /// Demosaic quality: `"bilinear"`, `"vng"`, or `"superpixel"`
-    /// (case-insensitive).
-    pub demosaic_quality: String,
+    pub demosaic_quality: DebayerAlgorithm,
 }
 
 /// The stacker's running tally.
@@ -372,18 +386,6 @@ fn source_label_from_path(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-fn parse_demosaic_quality(quality: &str) -> Result<DebayerAlgorithm, String> {
-    match quality.trim().to_ascii_lowercase().as_str() {
-        "bilinear" => Ok(DebayerAlgorithm::Bilinear),
-        "vng" => Ok(DebayerAlgorithm::VNG),
-        "superpixel" | "super_pixel" | "super pixel" => Ok(DebayerAlgorithm::SuperPixel),
-        other => Err(format!(
-            "Unknown demosaic quality '{}' (expected one of: bilinear, vng, superpixel)",
-            other
-        )),
-    }
-}
-
 fn parse_bayer_pattern(pattern: &Option<String>) -> Result<Option<BayerPattern>, String> {
     match pattern.as_deref().map(str::trim) {
         None | Some("") => Ok(None),
@@ -399,18 +401,6 @@ fn parse_bayer_pattern(pattern: &Option<String>) -> Result<Option<BayerPattern>,
                     s
                 )
             }),
-    }
-}
-
-fn parse_sensor_mode(mode: &str) -> Result<SensorMode, String> {
-    match mode.trim().to_ascii_lowercase().as_str() {
-        "mono" => Ok(SensorMode::Mono),
-        "osc" => Ok(SensorMode::Osc),
-        "auto" => Ok(SensorMode::Auto),
-        other => Err(format!(
-            "Unknown sensor mode '{}' (expected one of: mono, osc, auto)",
-            other
-        )),
     }
 }
 
@@ -449,8 +439,8 @@ fn stacker_config(config: &ApiLiveStackingConfig) -> Result<LiveStackConfig, Sko
                 ..StarDetectionConfig::default()
             },
             bayer_pattern: parse_bayer_pattern(&config.bayer_pattern)?,
-            sensor_mode: parse_sensor_mode(&config.sensor_mode)?,
-            demosaic_algorithm: parse_demosaic_quality(&config.demosaic_quality)?,
+            sensor_mode: config.sensor_mode,
+            demosaic_algorithm: config.demosaic_quality,
         })
     };
     parsed().map_err(SkotiqError::image_error)

@@ -1,15 +1,9 @@
 part of '../stacking_panel.dart';
 
-// OSC / color stacking controls
-//
-// The OSC dropdown vocabulary (Bayer / demosaic values + labels) and the
-// labelled dropdown widget are shared with the Stack-and-Share dialog via
-// `osc_stacking_controls.dart` so the two surfaces never drift.
-
 /// The 'Color (OSC)' section of the live-stacking panel.
 ///
 /// Toggling the switch flips [LiveStackingConfig.sensorMode] between `mono` and
-/// a colour mode; when ON it reveals the Bayer-pattern and demosaic-quality
+/// a color mode; when ON it reveals the Bayer-pattern and demosaic-quality
 /// dropdowns. Defaults are camera-aware: when a colour camera is connected, the
 /// switch defaults ON, the colour mode resolves to `auto` (honour the frame's
 /// declared geometry), and the Bayer dropdown's Auto entry is labelled with the
@@ -28,7 +22,7 @@ class _OscStackingSection extends StatelessWidget {
   });
 
   /// Whether OSC/colour stacking is enabled (any non-mono sensor mode).
-  bool get _enabled => config.sensorMode.toLowerCase() != 'mono';
+  bool get _enabled => config.sensorMode != SensorMode.mono;
 
   /// The camera's detected Bayer pattern (upper-cased) when it reports one,
   /// else null.
@@ -42,7 +36,7 @@ class _OscStackingSection extends StatelessWidget {
 
   void _setEnabled(bool value) {
     if (!value) {
-      onConfigChanged(config.copyWith(sensorMode: 'mono'));
+      onConfigChanged(config.copyWith(sensorMode: SensorMode.mono));
       return;
     }
     // Turning colour ON: prefer `auto` so a frame that declares its own Bayer
@@ -50,7 +44,7 @@ class _OscStackingSection extends StatelessWidget {
     // pinning a pattern the user did not choose. With no camera-derived hint we
     // still use `auto` — the engine debayers only when the frame actually
     // carries CFA geometry, never guessing.
-    onConfigChanged(config.copyWith(sensorMode: 'auto'));
+    onConfigChanged(config.copyWith(sensorMode: SensorMode.auto));
   }
 
   void _setBayerPattern(String? value) {
@@ -62,8 +56,7 @@ class _OscStackingSection extends StatelessWidget {
     );
   }
 
-  void _setDemosaicQuality(String? value) {
-    if (value == null) return;
+  void _setDemosaicQuality(DebayerAlgorithm value) {
     onConfigChanged(config.copyWith(demosaicQuality: value));
   }
 
@@ -72,7 +65,6 @@ class _OscStackingSection extends StatelessWidget {
     // The current Bayer selection: an explicit override pins the dropdown, else
     // the Auto sentinel (which still resolves the detected pattern at runtime).
     final bayerValue = config.bayerPattern?.toUpperCase() ?? oscBayerAutoValue;
-    final demosaicValue = config.demosaicQuality.toLowerCase();
 
     return SkotiqPanel(
       head: const PanelHead(label: 'Color (OSC)'),
@@ -97,13 +89,8 @@ class _OscStackingSection extends StatelessWidget {
               onChanged: _setBayerPattern,
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
-            OscDropdownField(
-              label: 'Demosaic quality',
-              value: demosaicValue,
-              items: oscDemosaicQualityValues,
-              itemLabels: oscDemosaicQualityValues
-                  .map((v) => oscDemosaicQualityLabels[v] ?? v)
-                  .toList(growable: false),
+            OscDemosaicField(
+              value: config.demosaicQuality,
               onChanged: _setDemosaicQuality,
             ),
           ],

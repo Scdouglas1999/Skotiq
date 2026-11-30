@@ -366,12 +366,12 @@ void main() {
 
         final notifier = container.read(liveStackingProvider.notifier);
         const base = LiveStackingConfig(
-          sensorMode: 'osc',
+          sensorMode: SensorMode.osc,
           bayerPattern: 'RGGB',
           separateByFilter: false,
         );
         final strict = LiveStackingPreset.strictQuality.applyTo(base);
-        expect(strict.sensorMode, 'osc');
+        expect(strict.sensorMode, SensorMode.osc);
         expect(strict.bayerPattern, 'RGGB');
         expect(strict.separateByFilter, isFalse);
         expect(strict.maxAlignmentResidualPx, 1.2);

@@ -26,9 +26,9 @@ fn config() -> ApiLiveStackingConfig {
         max_alignment_residual_px: 2.0,
         star_detection_sigma: 4.0,
         star_detection_min_snr: 8.0,
-        sensor_mode: "mono".to_string(),
+        sensor_mode: SensorMode::Mono,
         bayer_pattern: None,
-        demosaic_quality: "bilinear".to_string(),
+        demosaic_quality: DebayerAlgorithm::Bilinear,
     }
 }
 
@@ -95,25 +95,9 @@ fn make_star_plane(width: u32, height: u32) -> Vec<u16> {
 }
 
 #[test]
-fn config_parses_valid_demosaic_qualities() {
-    for (q, expected) in [
-        ("bilinear", DebayerAlgorithm::Bilinear),
-        ("VNG", DebayerAlgorithm::VNG),
-        ("superpixel", DebayerAlgorithm::SuperPixel),
-    ] {
-        let cfg = ApiLiveStackingConfig {
-            demosaic_quality: q.to_string(),
-            ..config()
-        };
-        let native: LiveStackConfig = stacker_config(&cfg).expect("valid quality parses");
-        assert_eq!(native.demosaic_algorithm, expected, "quality {q}");
-    }
-}
-
-#[test]
-fn config_parses_sensor_modes_and_patterns() {
+fn config_keeps_the_sensor_mode_and_parses_the_pattern() {
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "OSC".to_string(),
+        sensor_mode: SensorMode::Osc,
         bayer_pattern: Some("grbg".to_string()),
         ..config()
     };
@@ -124,26 +108,12 @@ fn config_parses_sensor_modes_and_patterns() {
     // "auto" is its own first-class mode (debayer only when a pattern
     // resolves), distinct from OSC (which requires one).
     let auto = ApiLiveStackingConfig {
-        sensor_mode: "auto".to_string(),
+        sensor_mode: SensorMode::Auto,
         ..config()
     };
     let native: LiveStackConfig = stacker_config(&auto).expect("auto parses");
     assert_eq!(native.sensor_mode, SensorMode::Auto);
     assert_eq!(native.bayer_pattern, None);
-}
-
-#[test]
-fn config_invalid_demosaic_quality_is_error() {
-    let cfg = ApiLiveStackingConfig {
-        demosaic_quality: "lanczos".to_string(),
-        ..config()
-    };
-    let err = stacker_config(&cfg).expect_err("invalid quality must error");
-    assert!(err.to_string().contains("demosaic quality"), "got: {err}");
-    assert!(
-        err.to_string().contains("lanczos"),
-        "error names the bad value: {err}"
-    );
 }
 
 #[test]
@@ -156,16 +126,6 @@ fn config_invalid_bayer_pattern_is_error() {
     assert!(err.to_string().contains("Bayer pattern"), "got: {err}");
 }
 
-#[test]
-fn config_invalid_sensor_mode_is_error() {
-    let cfg = ApiLiveStackingConfig {
-        sensor_mode: "rgbw".to_string(),
-        ..config()
-    };
-    let err = stacker_config(&cfg).expect_err("invalid sensor mode must error");
-    assert!(err.to_string().contains("sensor mode"), "got: {err}");
-}
-
 // OSC-without-pattern (in-memory ingest)
 
 #[test]
@@ -174,7 +134,7 @@ fn osc_start_from_data_without_pattern_is_error() {
     let _ = api_stacking_stop(None); // ensure clean slate
 
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "osc".to_string(),
+        sensor_mode: SensorMode::Osc,
         bayer_pattern: None,
         ..base_config()
     };
@@ -219,9 +179,9 @@ fn osc_start_from_data_produces_three_channel_result() {
     let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "osc".to_string(),
+        sensor_mode: SensorMode::Osc,
         bayer_pattern: Some("RGGB".to_string()),
-        demosaic_quality: "bilinear".to_string(),
+        demosaic_quality: DebayerAlgorithm::Bilinear,
         ..base_config()
     };
 
@@ -294,7 +254,7 @@ fn osc_add_frame_from_data_keeps_three_channels() {
     let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "osc".to_string(),
+        sensor_mode: SensorMode::Osc,
         bayer_pattern: Some("RGGB".to_string()),
         ..base_config()
     };
@@ -339,7 +299,7 @@ fn mono_start_from_data_is_single_channel() {
 
 #[test]
 fn auto_start_from_data_without_pattern_is_mono() {
-    // The default Stack-and-Share config is `sensor_mode = "auto"`. On a
+    // The default Stack-and-Share config is `SensorMode::Auto`. On a
     // monochrome session (a raw u16 buffer carries no BAYERPAT and the
     // config has no override) AUTO must stack as MONO, not error. This is
     // the default mono Stack-and-Share path; collapsing auto into osc
@@ -348,7 +308,7 @@ fn auto_start_from_data_without_pattern_is_mono() {
     let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "auto".to_string(),
+        sensor_mode: SensorMode::Auto,
         bayer_pattern: None,
         ..base_config()
     };
@@ -371,7 +331,7 @@ fn auto_start_from_data_with_pattern_debayers_to_color() {
     let _ = api_stacking_stop(None);
 
     let cfg = ApiLiveStackingConfig {
-        sensor_mode: "auto".to_string(),
+        sensor_mode: SensorMode::Auto,
         bayer_pattern: Some("RGGB".to_string()),
         ..base_config()
     };
@@ -393,37 +353,41 @@ fn auto_start_from_data_with_pattern_debayers_to_color() {
 /// algorithm that changes geometry.
 #[test]
 fn every_demosaic_quality_ingests_with_consistent_geometry() {
-    for quality in ["bilinear", "vng", "superpixel"] {
+    for quality in [
+        DebayerAlgorithm::Bilinear,
+        DebayerAlgorithm::VNG,
+        DebayerAlgorithm::SuperPixel,
+    ] {
         let _g = singleton_guard();
         let _ = api_stacking_stop(None);
 
         let cfg = ApiLiveStackingConfig {
-            sensor_mode: "osc".to_string(),
+            sensor_mode: SensorMode::Osc,
             bayer_pattern: Some("RGGB".to_string()),
-            demosaic_quality: quality.to_string(),
+            demosaic_quality: quality,
             ..base_config()
         };
         let cfa = make_star_plane(IMG_W, IMG_H);
         api_stacking_start_from_data(None, IMG_W, IMG_H, cfa, 0.0, cfg)
-            .unwrap_or_else(|e| panic!("osc start with {quality} failed: {e}"));
+            .unwrap_or_else(|e| panic!("osc start with {quality:?} failed: {e}"));
 
         let result = api_stacking_get_result(None).expect("result");
-        assert_eq!(result.channels, 3, "{quality}: OSC result is 3-channel");
+        assert_eq!(result.channels, 3, "{quality:?}: OSC result is 3-channel");
 
         // The declared dims must match the demosaiced output (half for
         // superpixel, full otherwise) and the buffer must be exactly
         // width*height*3.
-        let (expect_w, expect_h) = if quality == "superpixel" {
+        let (expect_w, expect_h) = if quality == DebayerAlgorithm::SuperPixel {
             (IMG_W / 2, IMG_H / 2)
         } else {
             (IMG_W, IMG_H)
         };
-        assert_eq!(result.width, expect_w, "{quality}: width");
-        assert_eq!(result.height, expect_h, "{quality}: height");
+        assert_eq!(result.width, expect_w, "{quality:?}: width");
+        assert_eq!(result.height, expect_h, "{quality:?}: height");
         assert_eq!(
             result.data.len(),
             (result.width * result.height * 3) as usize,
-            "{quality}: buffer length matches declared 3-channel dims"
+            "{quality:?}: buffer length matches declared 3-channel dims"
         );
 
         let _ = api_stacking_stop(None);

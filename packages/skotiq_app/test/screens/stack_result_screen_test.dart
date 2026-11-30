@@ -476,9 +476,9 @@ void main() {
       expect(notifier.lastConfig!.autoStretch, isTrue);
       // OSC defaults: auto sensor mode, no Bayer override (engine resolves from
       // the frame geometry), VNG demosaic.
-      expect(notifier.lastConfig!.sensorMode, 'auto');
+      expect(notifier.lastConfig!.sensorMode, SensorMode.auto);
       expect(notifier.lastConfig!.bayerPatternOverride, isNull);
-      expect(notifier.lastConfig!.demosaicQuality, 'vng');
+      expect(notifier.lastConfig!.demosaicQuality, DebayerAlgorithm.vng);
     });
 
     testWidgets(

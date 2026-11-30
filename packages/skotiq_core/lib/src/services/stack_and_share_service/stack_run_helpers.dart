@@ -127,7 +127,7 @@ extension _StackRunHelpers on StackAndShareService {
   ///    reference frame's FITS `BAYERPAT` geometry exposed on
   ///    [LinearFrameData.bayerPattern] (the file path).
   ///
-  /// For `sensorMode == 'osc'` an unresolvable pattern is a hard [StateError]:
+  /// For [SensorMode.osc] an unresolvable pattern is a hard [StateError]:
   /// debayering with a guessed pattern would scramble the colour mosaic, so the
   /// run refuses rather than silently producing a wrong-colour stack. For
   /// `auto`, leaving the pattern null is fine — the native
@@ -138,10 +138,10 @@ extension _StackRunHelpers on StackAndShareService {
     required StackedFrameSelection reference,
   }) async {
     final resolved = config.resolvedStackingConfig;
-    final mode = config.sensorMode.trim().toLowerCase();
+    final mode = config.sensorMode;
 
     // Mono never debayers; an explicit override already pins the pattern.
-    if (mode == 'mono' || resolved.bayerPattern != null) {
+    if (mode == SensorMode.mono || resolved.bayerPattern != null) {
       return resolved;
     }
 
@@ -151,7 +151,7 @@ extension _StackRunHelpers on StackAndShareService {
     _ensureSameHost();
 
     if (pattern == null) {
-      if (mode == 'osc') {
+      if (mode == SensorMode.osc) {
         throw StateError(
           'Stack-and-Share is configured for OSC (color) stacking but no '
           'Bayer pattern could be resolved for reference frame '

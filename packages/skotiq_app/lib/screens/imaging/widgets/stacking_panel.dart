@@ -121,8 +121,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     if (_oscDefaultsSeeded) return;
 
     // Only seed a pristine config: respect any explicit user choice.
-    final isPristine = config.sensorMode.toLowerCase() == 'mono' &&
-        config.bayerPattern == null;
+    final isPristine =
+        config.sensorMode == SensorMode.mono && config.bayerPattern == null;
     if (!isPristine) {
       _oscDefaultsSeeded = true;
       return;
@@ -154,12 +154,12 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
       // Re-check the live config: if the user toggled something between the
       // build and this callback, do not clobber their choice.
       final current = ref.read(liveStackingProvider).config;
-      if (current.sensorMode.toLowerCase() != 'mono' ||
+      if (current.sensorMode != SensorMode.mono ||
           current.bayerPattern != null) {
         return;
       }
       ref.read(liveStackingProvider.notifier).updateConfig(
-            current.copyWith(sensorMode: 'auto'),
+            current.copyWith(sensorMode: SensorMode.auto),
           );
     });
   }

@@ -105,23 +105,6 @@ enum BayerPattern {
   String get displayName => name.toUpperCase();
 }
 
-enum DebayerAlgorithm {
-  bilinear,
-  vng,
-  superPixel;
-
-  String get displayName {
-    switch (this) {
-      case DebayerAlgorithm.bilinear:
-        return 'Bilinear (Fast)';
-      case DebayerAlgorithm.vng:
-        return 'VNG (Quality)';
-      case DebayerAlgorithm.superPixel:
-        return 'Super Pixel (2x2)';
-    }
-  }
-}
-
 class ImageStats extends Equatable {
   final double? hfr;
   final double? fwhm;
