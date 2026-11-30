@@ -8,8 +8,8 @@
 
 use crate::stack_master::{FrameProvenance, StackProvenance};
 use crate::{
-    detect_stars, BayerPattern, ColorFilterArray, DebayerAlgorithm, DetectedStar, ImageData,
-    PixelType, StarDetectionConfig,
+    detect_stars, ColorFilterArray, DebayerAlgorithm, DetectedStar, ImageData, PixelType,
+    StarDetectionConfig,
 };
 use rayon::prelude::*;
 
@@ -63,12 +63,13 @@ pub struct LiveStackConfig {
     pub max_alignment_residual_px: f64,
     /// Star detection config overrides
     pub star_detection: StarDetectionConfig,
-    /// Bayer pattern of the source CFA frames, when the session is OSC.
+    /// Color filter (Bayer or X-Trans) of the source CFA frames, when the
+    /// session is OSC.
     ///
     /// This is provenance only — the stacker is handed already-debayered
     /// 3-channel RGB frames (the bridge owns the CFA → RGB step via
     /// [`debayer_cfa_to_rgb`]). It is `None` for monochrome sessions.
-    pub bayer_pattern: Option<BayerPattern>,
+    pub bayer_pattern: Option<ColorFilterArray>,
     /// Whether the acquiring sensor is monochrome or one-shot-colour.
     ///
     /// Defaults to [`SensorMode::Mono`] so every existing caller (which never
@@ -109,19 +110,18 @@ impl Default for LiveStackConfig {
     }
 }
 
-/// Debayer a single-channel CFA (Bayer-mosaic) U16 frame into a 3-channel
-/// interleaved RGB U16 [`ImageData`].
+/// Demosaic a single-channel CFA frame into a 3-channel interleaved RGB
+/// [`ImageData`] of the same sample type: `U16` (camera ADU) or `F32` (a
+/// calibrated frame, zero-based; negative sky survives).
 ///
-/// This is the ingest helper the bridge calls before handing OSC frames to
-/// [`LiveStacker`]: the stacker itself is deliberately CFA-agnostic and only
-/// ever sees mono (1-channel) or RGB (3-channel) images. Keeping the demosaic
-/// here — rather than inside the stacker — means the stacker has no notion of
-/// Bayer patterns or file/path concerns.
+/// The live stacker is CFA-agnostic and only ever sees mono (1-channel) or RGB
+/// (3-channel) images; the bridge calls this before handing it an OSC frame,
+/// and the master builds call it on each calibrated light.
 ///
 /// Errors, never silently coerced:
 /// - the input is not single-channel (a real CFA frame is one plane);
-/// - the input is not [`PixelType::U16`] (CFA data is integer ADU);
-/// - the U16 unpacking fails (corrupt/short buffer).
+/// - the input is neither [`PixelType::U16`] nor [`PixelType::F32`];
+/// - the samples cannot be unpacked or do not fill the frame.
 pub fn debayer_cfa_to_rgb(
     cfa: &ImageData,
     filter: ColorFilterArray,
@@ -133,41 +133,52 @@ pub fn debayer_cfa_to_rgb(
             cfa.channels
         ));
     }
-    if cfa.pixel_type != PixelType::U16 {
-        return Err(format!(
-            "debayer_cfa_to_rgb: expected U16 CFA data, got {:?}",
-            cfa.pixel_type
-        ));
-    }
-
-    let raw = cfa.as_u16().ok_or_else(|| {
-        "debayer_cfa_to_rgb: failed to unpack CFA frame as U16 (corrupt or short buffer)"
-            .to_string()
-    })?;
-
     let expected = (cfa.width as usize) * (cfa.height as usize);
-    if raw.len() != expected {
-        return Err(format!(
+    let short = |len: usize| {
+        format!(
             "debayer_cfa_to_rgb: CFA buffer has {} samples but {}x{} requires {}",
-            raw.len(),
-            cfa.width,
-            cfa.height,
-            expected
-        ));
+            len, cfa.width, cfa.height, expected
+        )
+    };
+    // The result's geometry is the demosaiced one: SuperPixel (2x2 binning)
+    // halves the resolution.
+    match cfa.pixel_type {
+        PixelType::U16 => {
+            let raw = cfa.as_u16().ok_or_else(|| {
+                "debayer_cfa_to_rgb: failed to unpack CFA frame as U16 (corrupt or short buffer)"
+                    .to_string()
+            })?;
+            if raw.len() != expected {
+                return Err(short(raw.len()));
+            }
+            let rgb = crate::demosaic(&filter, &raw, cfa.width, cfa.height, algorithm);
+            Ok(ImageData::from_u16(
+                rgb.width,
+                rgb.height,
+                3,
+                &rgb.interleaved(),
+            ))
+        }
+        PixelType::F32 => {
+            let raw = cfa.as_f32().ok_or_else(|| {
+                "debayer_cfa_to_rgb: failed to unpack CFA frame as F32 (corrupt or short buffer)"
+                    .to_string()
+            })?;
+            if raw.len() != expected {
+                return Err(short(raw.len()));
+            }
+            let rgb = crate::demosaic(&filter, &raw, cfa.width, cfa.height, algorithm);
+            Ok(ImageData::from_f32(
+                rgb.width,
+                rgb.height,
+                3,
+                &rgb.interleaved(),
+            ))
+        }
+        other => Err(format!(
+            "debayer_cfa_to_rgb: expected U16 or F32 CFA data, got {other:?}"
+        )),
     }
-
-    // Build the result from the *demosaiced* geometry, not the input CFA size:
-    // SuperPixel (2x2 binning) halves resolution, so assuming the input
-    // dimensions here would declare a (w x h x 3) image backed by only
-    // (w/2)*(h/2)*3 samples — a short buffer that panics or silently corrupts
-    // downstream luminance/detection passes.
-    let rgb = crate::demosaic(&filter, &raw, cfa.width, cfa.height, algorithm);
-    Ok(ImageData::from_u16(
-        rgb.width,
-        rgb.height,
-        3,
-        &rgb.to_rgb16(),
-    ))
 }
 
 /// How a refusal of a frame taken through another filter begins.
@@ -1436,6 +1447,7 @@ fn apply_transform_bilinear(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::BayerPattern;
 
     /// Create a simple test image with a known star pattern.
     /// Background is 1000 ADU with Gaussian noise (sigma ~30 ADU).
@@ -2468,9 +2480,10 @@ mod tests {
         .is_err());
 
         // Wrong pixel type.
-        let f32_in = ImageData::from_f32(2, 2, 1, &[0.0f32; 4]);
+        let mut u8_in = ImageData::from_u16(2, 2, 1, &[0u16; 4]);
+        u8_in.pixel_type = PixelType::U8;
         assert!(debayer_cfa_to_rgb(
-            &f32_in,
+            &u8_in,
             ColorFilterArray::Bayer(BayerPattern::Rggb),
             DebayerAlgorithm::Bilinear
         )

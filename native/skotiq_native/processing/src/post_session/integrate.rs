@@ -15,8 +15,8 @@ use crate::post_session::helpers::{
 use crate::post_session::light_calibration::{CalibratedLight, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::multi_night::{
-    integrate_spool, place, read_calibrated, spool_dir_for, Grid, NormalizationReference, OnGrid,
-    Weighting, DEFAULT_MEMORY_BUDGET,
+    integrate_spool, place, read_calibrated, spool_dir_for, Grid, Mosaic, NormalizationReference,
+    OnGrid, Weighting, DEFAULT_MEMORY_BUDGET,
 };
 use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
@@ -95,10 +95,12 @@ pub(crate) fn run_integration_within(
     // A light that cannot be read or calibrated is left out with the reason,
     // as the multi-night build leaves it out.
     let calibrate = |path: &str, exposure: f64| -> Result<(CalibratedLight, FitsHeader), String> {
-        read_calibrated(path, Some(exposure), &masters).map_err(|(stage, reason)| match stage {
-            "calibration" => format!("calibration failed: {reason}"),
-            _ => reason,
-        })
+        read_calibrated(path, Some(exposure), &masters, Mosaic::Demosaic).map_err(
+            |(stage, reason)| match stage {
+                "calibration" => format!("calibration failed: {reason}"),
+                _ => reason,
+            },
+        )
     };
 
     emit_pass_telemetry(

@@ -21,7 +21,7 @@ use skotiq_imaging::stacking::{
     debayer_cfa_to_rgb, FrameRefusal, FrameRefusalKind, FrameTelemetry, LiveStackConfig,
     LiveStacker, StackerStartError, StackingStats,
 };
-use skotiq_imaging::{read_image, BayerPattern, ColorFilterArray, ImageData, StarDetectionConfig};
+use skotiq_imaging::{read_image, ColorFilterArray, ImageData, StarDetectionConfig};
 
 use crate::error::{ErrorKind, SkotiqError};
 
@@ -386,21 +386,16 @@ fn source_label_from_path(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-fn parse_bayer_pattern(pattern: &Option<String>) -> Result<Option<BayerPattern>, String> {
+fn parse_bayer_pattern(pattern: &Option<String>) -> Result<Option<ColorFilterArray>, String> {
     match pattern.as_deref().map(str::trim) {
         None | Some("") => Ok(None),
-        Some(s) => skotiq_frame::ColorFilterArray::parse(s)
-            .and_then(|cfa| match cfa {
-                skotiq_frame::ColorFilterArray::Bayer(pattern) => Some(pattern),
-                _ => None,
-            })
-            .map(Some)
-            .ok_or_else(|| {
-                format!(
-                    "Unknown Bayer pattern '{}' (expected one of: RGGB, BGGR, GRBG, GBRG)",
-                    s
-                )
-            }),
+        Some(s) => ColorFilterArray::parse(s).map(Some).ok_or_else(|| {
+            format!(
+                "Unknown Bayer pattern '{}' (expected one of: RGGB, BGGR, GRBG, GBRG, or a \
+                 36-letter X-Trans cell)",
+                s
+            )
+        }),
     }
 }
 
@@ -451,10 +446,7 @@ fn color_ingest(
     frame_cfa: Option<ColorFilterArray>,
     missing_pattern: &str,
 ) -> Result<Option<ColorIngest>, SkotiqError> {
-    let pattern = native
-        .bayer_pattern
-        .map(ColorFilterArray::Bayer)
-        .or(frame_cfa);
+    let pattern = native.bayer_pattern.or(frame_cfa);
     let ingest = |pattern| ColorIngest {
         pattern,
         algorithm: native.demosaic_algorithm,

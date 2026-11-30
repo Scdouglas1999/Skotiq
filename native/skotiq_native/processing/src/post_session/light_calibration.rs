@@ -21,7 +21,8 @@ use skotiq_imaging::calibration::{
     FlatPedestal, FloatCalibration,
 };
 use skotiq_imaging::calibration_masters::{cosmetic_correct_transient, CosmeticConfig};
-use skotiq_imaging::{read_image, FitsHeader, ImageData};
+use skotiq_imaging::stacking::debayer_cfa_to_rgb;
+use skotiq_imaging::{read_image, ColorFilterArray, DebayerAlgorithm, FitsHeader, ImageData};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -30,6 +31,11 @@ use std::sync::Arc;
 /// this rule gives: no pedestal reaches it.
 pub(crate) const FLOAT_CALIBRATION_HISTORY: &str =
     "Lights calibrated in 32-bit float; no pedestal in this master";
+
+/// How a master build demosaics a color sensor's light once it is calibrated,
+/// before it is registered: PixInsight's default (VNG) for a Bayer filter. An
+/// X-Trans filter has its own method.
+pub(crate) const LIGHT_DEMOSAIC: DebayerAlgorithm = DebayerAlgorithm::VNG;
 
 /// A master flat and whether its bias pedestal is already removed.
 pub(crate) struct FlatMaster {
@@ -79,6 +85,26 @@ impl CalibratedLight {
             .map(|v| (v + f64::from(self.pedestal)) as f32)
             .collect();
         ImageData::from_f32(image.width, image.height, image.channels, &data)
+    }
+
+    /// A zero-based `F32` frame with its automatic pedestal and 16-bit copy.
+    fn new(image: ImageData, dark_scale: f64, already_calibrated: bool) -> Self {
+        let pedestal = automatic_pedestal(&image.samples_f64()) as f32;
+        let sixteen_bit = sixteen_bit_copy(&image, pedestal);
+        Self {
+            image,
+            pedestal,
+            sixteen_bit,
+            dark_scale,
+            already_calibrated,
+        }
+    }
+
+    /// This calibrated mosaic demosaiced by `cfa` ([`LIGHT_DEMOSAIC`]), its
+    /// pedestal and 16-bit copy taken from the color frame.
+    pub(crate) fn demosaiced(self, cfa: &ColorFilterArray) -> Result<Self, String> {
+        let image = debayer_cfa_to_rgb(&self.image, *cfa, LIGHT_DEMOSAIC)?;
+        Ok(Self::new(image, self.dark_scale, self.already_calibrated))
     }
 }
 
@@ -143,7 +169,7 @@ impl LightCalibration {
                 .map(|v| (v - input_pedestal) as f32)
                 .collect();
             let image = ImageData::from_f32(light.width, light.height, light.channels, &data);
-            return Ok(Self::finished(image, 1.0, true));
+            return Ok(CalibratedLight::new(image, 1.0, true));
         }
         let exposure = light_exposure(stated_exposure, header);
         let dark_scale = self.dark_scale(exposure)?;
@@ -172,20 +198,7 @@ impl LightCalibration {
             cosmetic_correct_transient(&mut image, CosmeticConfig::default())
                 .map_err(|e| format!("cosmetic correction failed: {e}"))?;
         }
-        Ok(Self::finished(image, dark_scale, false))
-    }
-
-    /// A zero-based `F32` frame with its automatic pedestal and 16-bit copy.
-    fn finished(image: ImageData, dark_scale: f64, already_calibrated: bool) -> CalibratedLight {
-        let pedestal = automatic_pedestal(&image.samples_f64()) as f32;
-        let sixteen_bit = sixteen_bit_copy(&image, pedestal);
-        CalibratedLight {
-            image,
-            pedestal,
-            sixteen_bit,
-            dark_scale,
-            already_calibrated,
-        }
+        Ok(CalibratedLight::new(image, dark_scale, false))
     }
 
     /// The dark multiplier for a light of `light_exposure` seconds: the
