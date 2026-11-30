@@ -40,6 +40,7 @@ impl FocusCompensationState {
     /// measures from it, even one that landed where the focuser already was.
     pub fn autofocus_found_focus(&mut self, temperature: Option<f64>) {
         self.compensation_baseline_temperature = temperature;
+        self.baseline_focuser_position = None;
         if let Some(compensation) = self.between_frames.as_mut() {
             compensation.forget_reference();
         }
