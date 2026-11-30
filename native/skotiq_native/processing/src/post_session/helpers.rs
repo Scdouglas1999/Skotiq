@@ -12,8 +12,8 @@ use skotiq_imaging::normalization::{NormMode, NormalizationConfig};
 use skotiq_imaging::registration::{
     min_registration_stars, registrable_star_count, Interpolator, RegistrationConfig, TransformKind,
 };
-use skotiq_imaging::ProductCards;
-use skotiq_imaging::{read_frame_header, read_image, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{read_image, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
 /// Read an optional calibration master by path. Empty / `None` → `Ok(None)`.
@@ -500,41 +500,32 @@ pub(crate) fn build_master_header(
     int_args: &IntegrationArgs,
     resolved_reject: &Reject,
     provenance: &MasterProvenance,
-    reference_wcs: Option<&skotiq_imaging::SipWcs>,
+    reference: Option<&FitsHeader>,
     calibration: &CalibrationReport,
 ) -> FitsHeader {
-    let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq post-session integration")
-        .with_frames(sub_count as i64)
-        .write_to(&mut header);
-    // FITS keywords are capped at 8 chars (see `fits::is_valid_keyword`).
-    header.set_string("COMBMETH", &int_args.combine);
     let reject = reject_label(resolved_reject);
-    header.set_string("REJECTM", &reject);
+    let mut header = MasterHeader {
+        cards: ProductCards::master(MasterFrameKind::Light)
+            .with_calstat("Skotiq post-session integration")
+            .with_frames(sub_count as i64),
+        optics: reference,
+        integration_s: Some(provenance.total_integration_sec),
+        filter: provenance.filter.as_deref(),
+        object: provenance.object.as_deref(),
+        instrument: provenance.instrument.as_deref(),
+        date_obs: provenance.earliest_date_obs.as_deref(),
+        sub_exposure_s: provenance.sub_exposure_sec,
+        rejection: Some(&reject),
+        calibration_warns: Some(calibration.has_warnings()),
+    }
+    .header();
+    header.set_string("COMBMETH", &int_args.combine);
     header.set_comment("REJECTM", "rejection algorithm as resolved and run");
-    header.set_bool("CALWARN", calibration.has_warnings());
-
-    // Observation metadata from the constituent subs.
-    if let Some(f) = &provenance.filter {
-        header.set_string("FILTER", f);
-    }
-    if let Some(o) = &provenance.object {
-        header.set_string("OBJECT", o);
-    }
-    if let Some(i) = &provenance.instrument {
-        header.set_string("INSTRUME", i);
-    }
-    if let Some(d) = &provenance.earliest_date_obs {
-        header.set_string("DATE-OBS", d);
+    header.set_comment("EXPTIME", "total integration seconds over NFRAMES subs");
+    if provenance.earliest_date_obs.is_some() {
         header.set_comment("DATE-OBS", "earliest DATE-OBS of the integrated subs");
     }
-    // EXPTIME is the SUMMED integration, matching the accumulating-master and
-    // live-stack writers; the per-sub exposure is a separate card so neither
-    // reading has to be inferred.
-    header.set_float("EXPTIME", provenance.total_integration_sec);
-    header.set_comment("EXPTIME", "total integration seconds over NFRAMES subs");
-    if let Some(e) = provenance.sub_exposure_sec {
-        header.set_float("SUBEXP", e);
+    if provenance.sub_exposure_sec.is_some() {
         header.set_comment("SUBEXP", "per-sub exposure seconds");
     }
     if provenance.filters_disagree {
@@ -551,29 +542,11 @@ pub(crate) fn build_master_header(
     for line in calibration_history_lines(calibration) {
         header.add_history(&line);
     }
-    // Carry the registration reference's WCS into the master so the mosaic
-    // stitcher's `wcs_from_header` succeeds *without* a post-hoc plate solve. The
-    // integration output lives on the reference's pixel grid (every sub is
-    // resampled onto it), so the reference's whole solution, SIP distortion
-    // included, describes the master 1:1. Absent on the reference → left absent
-    // here; the project-service cluster gates WCS-less panels out of the stitch.
-    if let Some(wcs) = reference_wcs {
+    // Every sub is resampled onto the reference's grid, so the reference's
+    // whole solution, SIP included, describes the master.
+    if let Some(wcs) = reference.and_then(celestial_wcs) {
         wcs.write_to_header(&mut header);
         header.add_history("WCS carried from registration reference frame");
     }
     header
-}
-
-/// The **registration reference** frame's celestial WCS, read from its
-/// header so the integrated master can carry it (see [`build_master_header`]).
-///
-/// A reference that is not a frame file, is unreadable, or holds no celestial
-/// WCS by [`celestial_wcs`] yields `None`: the master is still produced,
-/// without a stamped WCS (the stitcher then gates that panel out).
-pub(crate) fn reference_wcs_from_fits(path: &str) -> Option<skotiq_imaging::SipWcs> {
-    let path = Path::new(path);
-    if !skotiq_imaging::is_frame_path(path) {
-        return None;
-    }
-    celestial_wcs(&read_frame_header(path).ok()?)
 }

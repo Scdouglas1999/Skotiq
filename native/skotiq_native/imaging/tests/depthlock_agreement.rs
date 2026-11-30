@@ -232,9 +232,14 @@ fn reference() -> SipWcs {
 
 fn master_header(kind: &str) -> FitsHeader {
     let mut h = FitsHeader::new();
-    ProductCards::master(kind, &format!("Skotiq master {kind}"))
-        .with_frames(20)
-        .write_to(&mut h);
+    let calstat = format!("Skotiq master {kind}");
+    ProductCards {
+        frame_type: true,
+        calstat: Some(&calstat),
+        frames: Some(20),
+        ..ProductCards::image_type(kind)
+    }
+    .write_to(&mut h);
     h
 }
 
@@ -320,10 +325,16 @@ fn which_masters_calibrate_the_goal() {
             Err("Master dark GAIN is 101, goal is 100"),
         ),
         (
-            "fractional gain read whole",
+            "fractional gain rounds down to the goal",
+            MasterKind::Dark,
+            |h| h.set_float("GAIN", 100.4),
+            Ok(()),
+        ),
+        (
+            "fractional gain rounds up past the goal",
             MasterKind::Dark,
             |h| h.set_float("GAIN", 100.7),
-            Ok(()),
+            Err("Master dark GAIN is 101, goal is 100"),
         ),
         (
             "another offset",

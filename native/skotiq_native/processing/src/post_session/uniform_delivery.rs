@@ -1,9 +1,9 @@
 //! Export masters on one grid, cropped to full exposure support in every lane.
 use crate::output::{write_preview_png, write_preview_png_with_mode};
 use crate::post_session::helpers::image_to_f64;
-use crate::post_session::master_cards::copy_optics_cards;
 use rayon::prelude::*;
 use serde::Deserialize;
+use skotiq_imaging::copy_optics_cards;
 use skotiq_imaging::robust_stats::{median_upper_in_place_f32, MAD_TO_SIGMA};
 use skotiq_imaging::{
     read_frame, read_frame_header, write_fits, FitsHeader, ImageData, RgbStretchMode,

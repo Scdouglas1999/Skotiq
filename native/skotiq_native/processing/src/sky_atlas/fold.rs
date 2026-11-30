@@ -3,8 +3,8 @@ use crate::output::ensure_parent_dir;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::sky_atlas::{tile_center, PreparedFrame, TileId, ATLAS_HEALPIX_ORDER};
 use skotiq_imaging::wcs_sip::SipWcs;
-use skotiq_imaging::ProductCards;
-use skotiq_imaging::{write_fits, FitsHeader};
+use skotiq_imaging::write_fits;
+use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
 // action "fold"
@@ -257,12 +257,23 @@ pub(crate) fn finalize_impl(args: FinalizeArgs) -> Result<FinalizeResult, String
     let image = tile.finalize();
     let path = Path::new(&args.out_path);
     ensure_parent_dir(path)?;
-    let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq sky-atlas tile").write_to(&mut header);
+    let mut header = MasterHeader {
+        cards: ProductCards::master(MasterFrameKind::Light)
+            .with_calstat("Skotiq sky-atlas tile")
+            .with_frames(tile.provenance.total_frames as i64),
+        optics: None,
+        integration_s: Some(tile.provenance.total_integration_seconds),
+        filter: None,
+        object: None,
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: None,
+        calibration_warns: None,
+    }
+    .header();
     header.set_int("TILEID", args.tile_id as i64);
     header.set_int("HPXORDER", args.order as i64);
-    header.set_int("NFRAMES", tile.provenance.total_frames as i64);
-    header.set_float("EXPTIME", tile.provenance.total_integration_seconds);
     tile.wcs.cd_only().write_to_header(&mut header);
     header.add_history(&format!(
         "Sky-atlas tile {} (order {}) finalized from {} frames across {} folds",

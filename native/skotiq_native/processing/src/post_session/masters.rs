@@ -16,6 +16,7 @@ use crate::post_session::multi_night::{calibrate_for_fold, OnGrid};
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::calibration_masters::{build_master_flat, MasterFlatConfig};
+use skotiq_imaging::calibration_masters::{CombineMethod, MasterOutputType};
 use skotiq_imaging::frame_weighting::{accumulation_weights, FrameQuality, FrameQualityConfig};
 use skotiq_imaging::integration::IntegrationFrame;
 use skotiq_imaging::master_accumulation::{
@@ -23,12 +24,11 @@ use skotiq_imaging::master_accumulation::{
 };
 use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
 use skotiq_imaging::registration::RegistrationConfig;
-use skotiq_imaging::stacking::{CombineMethod, MasterOutputType};
-use skotiq_imaging::ProductCards;
 use skotiq_imaging::{
     acquisition, read_frame_header, read_image, write_fits, AgreementPolicy, FitsHeader, ImageData,
     NumberMatch, PixelType, Setting,
 };
+use skotiq_imaging::{MasterFrameKind, MasterHeader, ProductCards};
 use std::path::Path;
 
 /// Turn a sidecar deserialize failure into an operator-honest message.
@@ -64,8 +64,6 @@ fn describe_sidecar_error(e: skotiq_imaging::master_accumulation::MasterError) -
         other => format!("corrupt sidecar: {other}"),
     }
 }
-
-// master_accumulate implementation
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct MasterOp {
@@ -698,32 +696,40 @@ pub(crate) fn master_finalize(args_json: &str) -> Result<MasterAccumulateResult,
     let image = master.finalize();
     let master_path = Path::new(&args.master_fits_path);
     ensure_parent_dir(master_path)?;
-    let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq accumulating master")
-        .with_frames(master.metadata.total_frames as i64)
-        .with_combined(master.metadata.total_frames as i64)
-        .write_to(&mut header);
-    header.set_float("EXPTIME", master.metadata.total_integration_seconds);
-    if let Some(f) = &master.metadata.filter {
-        header.set_string("FILTER", f);
+    let record = match calibration_log.as_ref() {
+        Ok(Some(log)) => FoldCalibrationRecord::Present(log),
+        Ok(None) => FoldCalibrationRecord::Missing,
+        Err(reason) => FoldCalibrationRecord::Unreadable(reason),
+    };
+    let mut calibration_history = FitsHeader::new();
+    let calibration_warns = write_fold_calibration_history(
+        &mut calibration_history,
+        record,
+        master.metadata.folds.len(),
+    );
+    let mut header = MasterHeader {
+        cards: ProductCards::master(MasterFrameKind::Light)
+            .with_calstat("Skotiq accumulating master")
+            .with_frames(master.metadata.total_frames as i64)
+            .with_combined(master.metadata.total_frames as i64),
+        optics: None,
+        integration_s: Some(master.metadata.total_integration_seconds),
+        filter: master.metadata.filter.as_deref(),
+        object: master.metadata.target.as_deref(),
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: None,
+        calibration_warns: Some(calibration_warns),
     }
-    if let Some(t) = &master.metadata.target {
-        header.set_string("OBJECT", t);
-    }
+    .header();
     header.add_history(&format!(
         "Accumulated from {} frames across {} folds",
         master.metadata.total_frames,
         master.metadata.folds.len()
     ));
     header.add_history(FLOAT_CALIBRATION_HISTORY);
-    let record = match calibration_log.as_ref() {
-        Ok(Some(log)) => FoldCalibrationRecord::Present(log),
-        Ok(None) => FoldCalibrationRecord::Missing,
-        Err(reason) => FoldCalibrationRecord::Unreadable(reason),
-    };
-    let calibration_warns =
-        write_fold_calibration_history(&mut header, record, master.metadata.folds.len());
-    header.set_bool("CALWARN", calibration_warns);
+    header.history.extend(calibration_history.history);
     write_fits(master_path, &image, &header)
         .map_err(|e| format!("failed to write master: {e:?}"))?;
 
@@ -772,8 +778,6 @@ pub(crate) fn ensure_u16(image: &ImageData) -> ImageData {
     }
     to_u16_for_preview(image)
 }
-
-// build_master_flat implementation
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -862,7 +866,10 @@ fn validate_flat_pedestal(flat: &FitsHeader, pedestal: &FitsHeader) -> Result<()
         .and_then(skotiq_imaging::FrameKind::from_imagetyp)
         .is_some_and(|kind| kind.base == skotiq_imaging::FrameType::Bias);
     if !is_bias {
-        if let (Some(a), Some(b)) = (flat.get_float("EXPTIME"), pedestal.get_float("EXPTIME")) {
+        if let (Some(a), Some(b)) = (
+            acquisition(flat).exposure_s,
+            acquisition(pedestal).exposure_s,
+        ) {
             // Dark current in a dark-flat of 0.1 s or less is negligible, so it
             // stands in for a bias. A longer one must match within 10%.
             if b > 0.1 && (a - b).abs() > 0.1 * b {
@@ -951,7 +958,7 @@ pub(crate) fn build_master_flat_impl(
     }
     let exposures: Vec<f64> = source_headers
         .iter()
-        .filter_map(|h| h.get_float("EXPTIME"))
+        .filter_map(|h| acquisition(h).exposure_s)
         .collect();
     let varied = exposures
         .iter()
@@ -1039,7 +1046,8 @@ pub(crate) fn build_master_flat_impl(
     let out_path = Path::new(&args.output_path);
     ensure_parent_dir(out_path)?;
     let mut header = source_headers[0].clone();
-    ProductCards::master("FLAT", "Skotiq master flat")
+    ProductCards::master(MasterFrameKind::Flat)
+        .with_calstat("Skotiq master flat")
         .with_frames(master.frame_count as i64)
         .with_combined(master.frame_count as i64)
         .write_to(&mut header);
@@ -1062,7 +1070,6 @@ pub(crate) fn build_master_flat_impl(
     for flat in &excluded {
         header.add_history(&format!("Left out {}: {}", flat.path, flat.reason));
     }
-    // FITS keywords are capped at 8 chars (see `fits::is_valid_keyword`).
     header.set_float("INMEAN", input_mean);
     header.set_float("OUTMEAN", master.output_mean);
     write_fits(out_path, &master.image, &header)
@@ -1083,8 +1090,6 @@ pub(crate) fn build_master_flat_impl(
         excluded,
     })
 }
-
-// save_fits_master implementation
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -1159,20 +1164,22 @@ pub(crate) fn save_fits_master_impl(
 
     let out_path = Path::new(&args.output_path);
     ensure_parent_dir(out_path)?;
-    let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq master (re-export)").write_to(&mut header);
-    if let Some(o) = &args.object {
-        header.set_string("OBJECT", o);
+    let header = MasterHeader {
+        cards: ProductCards {
+            frames: args.frame_count,
+            ..ProductCards::master(MasterFrameKind::Light).with_calstat("Skotiq master (re-export)")
+        },
+        optics: None,
+        integration_s: args.total_integration_sec,
+        filter: args.filter.as_deref(),
+        object: args.object.as_deref(),
+        instrument: None,
+        date_obs: None,
+        sub_exposure_s: None,
+        rejection: None,
+        calibration_warns: None,
     }
-    if let Some(f) = &args.filter {
-        header.set_string("FILTER", f);
-    }
-    if let Some(n) = args.frame_count {
-        header.set_int("NFRAMES", n);
-    }
-    if let Some(s) = args.total_integration_sec {
-        header.set_float("EXPTIME", s);
-    }
+    .header();
     write_fits(out_path, &image, &header)
         .map_err(|e| format!("failed to write FITS master: {e:?}"))?;
 

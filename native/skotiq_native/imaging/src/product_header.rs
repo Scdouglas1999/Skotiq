@@ -6,7 +6,7 @@
 //! its own spelling or reading here so the differences are visible in one
 //! place.
 
-use crate::FitsHeader;
+use crate::{copy_header_cards, is_instrument_keyword, FitsHeader, MasterFrameKind};
 use skotiq_frame::{Acquisition, CardReading, FrameKind};
 
 /// The identification cards of a master or other product, written
@@ -26,10 +26,10 @@ pub struct ProductCards<'a> {
     pub combined: Option<i64>,
 }
 
-impl ProductCards<'_> {
+impl<'a> ProductCards<'a> {
     /// A file named only by its `IMAGETYP` (a coverage or rejection map, a
     /// registration reference).
-    pub fn image_type(image_type: &str) -> ProductCards<'_> {
+    pub fn image_type(image_type: &'a str) -> ProductCards<'a> {
         ProductCards {
             image_type,
             frame_type: false,
@@ -41,7 +41,7 @@ impl ProductCards<'_> {
 
     /// A Skotiq product made from a master (a finishing step, an atlas
     /// cutout): `IMAGETYP` and `CALSTAT`.
-    pub fn product<'a>(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
+    pub fn product(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
         ProductCards {
             image_type,
             frame_type: false,
@@ -51,14 +51,20 @@ impl ProductCards<'_> {
         }
     }
 
-    /// A Skotiq master: `IMAGETYP`, `FRAMETYP = MASTER` and `CALSTAT`.
-    pub fn master<'a>(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
+    /// A Skotiq master of `kind`: `IMAGETYP` in
+    /// [`MasterFrameKind::image_type`]'s spelling and `FRAMETYP = MASTER`.
+    pub fn master(kind: MasterFrameKind) -> Self {
         ProductCards {
-            image_type,
             frame_type: true,
-            calstat: Some(calstat),
-            frames: None,
-            combined: None,
+            ..ProductCards::image_type(kind.image_type())
+        }
+    }
+
+    /// `CALSTAT`, naming the step that made it.
+    pub fn with_calstat(self, label: &'a str) -> Self {
+        Self {
+            calstat: Some(label),
+            ..self
         }
     }
 
@@ -91,6 +97,79 @@ impl ProductCards<'_> {
             header.set_int("NCOMBINE", combined);
         }
     }
+}
+
+/// The header of a Skotiq light master: its identification cards and what the
+/// frames behind it state that stays true of it. Every writer names every
+/// field, so what one master carries and another does not is visible here.
+/// A field left `None` is not written; the writer adds its own cards,
+/// comments, `HISTORY` and WCS afterward.
+#[derive(Debug, Clone, Copy)]
+pub struct MasterHeader<'a> {
+    pub cards: ProductCards<'a>,
+    /// A frame whose camera, telescope, site and field cards
+    /// ([`copy_optics_cards`]) describe the master. They are written first,
+    /// so a field below overrides the frame's own card.
+    pub optics: Option<&'a FitsHeader>,
+    /// `EXPTIME`, the summed integration seconds.
+    pub integration_s: Option<f64>,
+    /// `FILTER`.
+    pub filter: Option<&'a str>,
+    /// `OBJECT`.
+    pub object: Option<&'a str>,
+    /// `INSTRUME`.
+    pub instrument: Option<&'a str>,
+    /// `DATE-OBS`, when the first frame was taken.
+    pub date_obs: Option<&'a str>,
+    /// `SUBEXP`, the exposure of each frame when they all agree.
+    pub sub_exposure_s: Option<f64>,
+    /// `REJECTM`, the rejection that ran.
+    pub rejection: Option<&'a str>,
+    /// `CALWARN`, whether a calibration step was missing or fell back.
+    pub calibration_warns: Option<bool>,
+}
+
+impl MasterHeader<'_> {
+    pub fn header(&self) -> FitsHeader {
+        let mut header = FitsHeader::new();
+        if let Some(source) = self.optics {
+            copy_optics_cards(&mut header, source);
+        }
+        self.cards.write_to(&mut header);
+        if let Some(seconds) = self.integration_s {
+            header.set_float("EXPTIME", seconds);
+        }
+        for (key, value) in [
+            ("FILTER", self.filter),
+            ("OBJECT", self.object),
+            ("INSTRUME", self.instrument),
+            ("DATE-OBS", self.date_obs),
+        ] {
+            if let Some(value) = value {
+                header.set_string(key, value);
+            }
+        }
+        if let Some(seconds) = self.sub_exposure_s {
+            header.set_float("SUBEXP", seconds);
+        }
+        if let Some(rejection) = self.rejection {
+            header.set_string("REJECTM", rejection);
+        }
+        if let Some(warns) = self.calibration_warns {
+            header.set_bool("CALWARN", warns);
+        }
+        header
+    }
+}
+
+/// Copy onto `header` the cards of `source` that stay true of a master or
+/// composite made from it: the instrument and site, where the field is, and
+/// when its first frame was taken.
+pub fn copy_optics_cards(header: &mut FitsHeader, source: &FitsHeader) {
+    copy_header_cards(header, source, |key| {
+        is_instrument_keyword(key)
+            || matches!(key, "OBJCTRA" | "OBJCTDEC" | "RA" | "DEC" | "DATE-OBS")
+    });
 }
 
 /// What a header's master cards say, as read back from any writer.
@@ -156,8 +235,9 @@ impl MasterProvenance {
 /// How a frame was taken, from the cards that state it: `EXPTIME` (else
 /// `EXPOSURE`), `SET-TEMP` (else `SET_TEMP`), `CCD-TEMP` (else `CCD_TEMP`),
 /// `READOUTM`, `INSTRUME`, `FILTER`, and the numeric `GAIN`, `OFFSET`,
-/// `XBINNING`, `YBINNING`. A number reads from an integer or a float card;
-/// text reads trimmed, and a blank card states nothing. Dart's `FrameHeader`
+/// `XBINNING`, `YBINNING`. A number reads from an integer or a float card,
+/// and gain, offset and binning read rounded to the nearest whole number; text
+/// reads trimmed, and a blank card states nothing. Dart's `FrameHeader`
 /// reads them the same way; `test_fixtures/acquisition_cards/` holds the cases
 /// both read.
 pub fn acquisition(header: &FitsHeader) -> Acquisition {
@@ -169,16 +249,17 @@ pub fn acquisition(header: &FitsHeader) -> Acquisition {
             .map(str::to_string)
     };
     let first_number = |keys: &[&str]| keys.iter().find_map(|key| header.get_float(key));
+    let whole = |key: &str| header.get_float(key).map(f64::round);
     Acquisition {
         instrument: text("INSTRUME"),
         filter: text("FILTER"),
         exposure_s: first_number(&["EXPTIME", "EXPOSURE"]),
         set_point_c: first_number(&["SET-TEMP", "SET_TEMP"]),
         read_mode: text("READOUTM"),
-        gain: header.get_float("GAIN"),
-        offset: header.get_float("OFFSET"),
-        bin_x: header.get_float("XBINNING"),
-        bin_y: header.get_float("YBINNING"),
+        gain: whole("GAIN"),
+        offset: whole("OFFSET"),
+        bin_x: whole("XBINNING"),
+        bin_y: whole("YBINNING"),
         sensor_temp_c: first_number(&["CCD-TEMP", "CCD_TEMP"]),
     }
 }
@@ -213,7 +294,8 @@ mod tests {
     #[test]
     fn master_cards_are_written_in_order_and_read_back() {
         let mut header = FitsHeader::new();
-        ProductCards::master("FLAT", "Skotiq master flat")
+        ProductCards::master(MasterFrameKind::Flat)
+            .with_calstat("Skotiq master flat")
             .with_frames(20)
             .with_combined(20)
             .write_to(&mut header);
@@ -234,6 +316,23 @@ mod tests {
         );
         assert!(read.says_master());
         assert_eq!((read.frames, read.combined), (Some(20), Some(20)));
+    }
+
+    #[test]
+    fn every_master_reads_back_as_its_kind_and_as_a_master() {
+        for kind in MasterFrameKind::ALL {
+            let mut header = FitsHeader::new();
+            ProductCards::master(kind).write_to(&mut header);
+            let read = MasterProvenance::from_header(&header);
+            let base = match kind {
+                MasterFrameKind::Light => FrameType::Light,
+                MasterFrameKind::Bias => FrameType::Bias,
+                MasterFrameKind::Dark => FrameType::Dark,
+                MasterFrameKind::Flat => FrameType::Flat,
+            };
+            assert_eq!(read.kind().map(|k| k.base), Some(base), "{kind:?}");
+            assert!(read.says_master(), "{kind:?}");
+        }
     }
 
     #[test]

@@ -440,7 +440,7 @@ pub fn integrate_frames_with_spatial_weights(
 
 /// The integration result before it is quantised into an [`ImageData`].
 ///
-/// Why this exists: [`crate::stacking::combine_master_frames`] normalises a
+/// Why this exists: [`crate::calibration_masters::combine_master_frames`] normalises a
 /// master flat by its own mean and must do that in `f64`, before any rounding.
 /// Handing it the finalised `F32`/`U16` master would make it normalise
 /// already-quantised values.

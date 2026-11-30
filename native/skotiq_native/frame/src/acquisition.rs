@@ -54,7 +54,7 @@ pub struct Acquisition {
 /// How gain, offset and binning are compared.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NumberMatch {
-    /// Equal after dropping the fraction.
+    /// Equal after rounding to the nearest whole number.
     Whole,
     /// Equal within the given amount.
     Within(f64),
@@ -132,7 +132,7 @@ impl Acquisition {
                 _ => None,
             };
         let shown = |v: f64| match policy.numbers {
-            NumberMatch::Whole => (v as i64).to_string(),
+            NumberMatch::Whole => (v.round() as i64).to_string(),
             NumberMatch::Within(_) => v.to_string(),
         };
         let number = |setting, a: Option<f64>, b: Option<f64>| match (a, b) {
@@ -143,7 +143,7 @@ impl Acquisition {
             }),
             (Some(a), Some(b)) => {
                 let differs = match policy.numbers {
-                    NumberMatch::Whole => a as i64 != b as i64,
+                    NumberMatch::Whole => a.round() != b.round(),
                     NumberMatch::Within(limit) => (a - b).abs() > limit,
                 };
                 differs.then(|| Disagreement {
@@ -252,6 +252,18 @@ mod tests {
                 .disagreement(&taken(200.4, "0", -10.0), &STRICT)
                 .map(|d| (d.setting, d.other)),
             Some((Setting::Gain, "200".to_string()))
+        );
+    }
+
+    #[test]
+    fn whole_numbers_compare_rounded_to_nearest() {
+        let first = taken(101.0, "0", -10.0);
+        assert_eq!(first.disagreement(&taken(100.6, "0", -10.0), &STRICT), None);
+        assert_eq!(
+            first
+                .disagreement(&taken(100.4, "0", -10.0), &STRICT)
+                .map(|d| (d.setting, d.first, d.other)),
+            Some((Setting::Gain, "101".to_string(), "100".to_string()))
         );
     }
 

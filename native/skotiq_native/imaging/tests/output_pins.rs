@@ -17,10 +17,10 @@
 
 #![cfg(target_os = "linux")]
 
-use skotiq_imaging::stacking::{
-    combine_master_frames, CombineMethod, LiveStackConfig, LiveStacker, MasterFrameKind,
-    MasterOutputType,
+use skotiq_imaging::calibration_masters::{
+    combine_master_frames, CombineMethod, MasterFrameKind, MasterOutputType,
 };
+use skotiq_imaging::stacking::{LiveStackConfig, LiveStacker};
 use skotiq_imaging::*;
 use std::collections::BTreeMap;
 use std::fmt::Debug;

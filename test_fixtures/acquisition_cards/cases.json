@@ -77,6 +77,21 @@
       }
     },
     {
+      "name": "a fractional gain, offset or binning reads rounded to nearest",
+      "cards": {
+        "GAIN": 100.7,
+        "OFFSET": 15.5,
+        "XBINNING": 1.6,
+        "YBINNING": 2.4
+      },
+      "reads": {
+        "gain": 101,
+        "offset": 16,
+        "binX": 2,
+        "binY": 2
+      }
+    },
+    {
       "name": "text reads trimmed and a blank card states nothing",
       "cards": {
         "INSTRUME": " ZWO ASI294MM ",
