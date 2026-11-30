@@ -25,7 +25,7 @@ async fn wait_for_cover_state(
     poll_ms: u64,
     cancellable: bool,
 ) -> Result<(), DeviceError> {
-    let start = std::time::Instant::now();
+    let start = tokio::time::Instant::now();
     loop {
         if cancellable && ctx.cancellation_token.load(Ordering::Relaxed) {
             return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
@@ -64,7 +64,7 @@ async fn wait_for_calibrator_state(
     poll_ms: u64,
     cancellable: bool,
 ) -> Result<(), DeviceError> {
-    let start = std::time::Instant::now();
+    let start = tokio::time::Instant::now();
     loop {
         if cancellable && ctx.cancellation_token.load(Ordering::Relaxed) {
             return Err(DeviceError::Cancelled("Operation cancelled".to_string()));
@@ -297,7 +297,7 @@ pub(super) async fn position_for_flats(
                         })?;
 
                 let (zenith_ra, zenith_dec) =
-                    crate::meridian::alt_az_to_ra_dec(90.0, 0.0, lat, lon, chrono::Utc::now());
+                    crate::meridian::alt_az_to_ra_dec(90.0, 0.0, lat, lon, ctx.run.clock.now_utc());
 
                 tracing::info!(
                     "Slewing to zenith: RA={:.4}h, Dec={:.4}",
@@ -340,7 +340,7 @@ pub(super) async fn position_for_flats(
                     format!("Slewing for {:?} sky flats", config.panel_location),
                 );
 
-                let now = chrono::Utc::now();
+                let now = ctx.run.clock.now_utc();
                 let (target_altitude, target_azimuth) = sky_flat_alt_az(lat, lon, now);
                 let (ra, dec) = crate::meridian::alt_az_to_ra_dec(
                     target_altitude,
