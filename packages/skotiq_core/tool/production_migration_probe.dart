@@ -18,7 +18,7 @@ const _requiredDefaultSettings = [
   'notifications_enabled',
   'science.feature.photometry',
   'science.feature.frame_quality_maps',
-  'dark_library.auto_subtract',
+  'calibration.auto_calibrate',
   'dark_library.temp_tolerance',
 ];
 
