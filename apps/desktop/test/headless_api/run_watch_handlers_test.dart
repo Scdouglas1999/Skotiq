@@ -136,6 +136,12 @@ void main() {
         expect(sequencer[key], status[key], reason: key);
       }
       expect(sequencer['progress'], isA<Map>());
+
+      final decoded = SequencerStatus.fromJson(status.cast<String, dynamic>());
+      expect(decoded.state, 'paused');
+      expect(decoded.currentNodeName, 'Meridian Flip');
+      expect(decoded.guidingStopReason, 'meridian_flip');
+      expect(decoded.heldByAction, isFalse);
     });
 
     test('a failed progress read reports unknown, not idle', () async {

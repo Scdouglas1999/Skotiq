@@ -65,6 +65,9 @@ MountTimeInfo mountTimeInfoFromJson(Map<String, dynamic> json) {
   );
 }
 
+/// The native gains and offset are `i32`.
+const _i32Min = -0x80000000;
+
 /// `GET /api/camera/recommended-settings`. A value the vendor SDK does not
 /// report is null, never a default.
 extension CameraRecommendedSettingsBody on CameraRecommendedSettings {
@@ -82,9 +85,9 @@ CameraRecommendedSettings cameraRecommendedSettingsFromJson(
 ) {
   const row = 'camera recommended settings';
   return CameraRecommendedSettings(
-    unityGain: optionalInt(json, 'unityGain', row, min: 0),
-    hcgGain: optionalInt(json, 'hcgGain', row, min: 0),
-    defaultOffset: optionalInt(json, 'defaultOffset', row, min: 0),
+    unityGain: optionalInt(json, 'unityGain', row, min: _i32Min),
+    hcgGain: optionalInt(json, 'hcgGain', row, min: _i32Min),
+    defaultOffset: optionalInt(json, 'defaultOffset', row, min: _i32Min),
     recommendedCoolingSetpointC: optionalDouble(
       json,
       'recommendedCoolingSetpointC',

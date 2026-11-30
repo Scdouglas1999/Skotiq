@@ -25,7 +25,7 @@ class DeviceInfo {
     const row = 'device';
     return DeviceInfo(
       id: requiredString(json, 'id', row),
-      name: requiredString(json, 'name', row),
+      name: requiredString(json, 'name', row, allowEmpty: true),
       deviceType: requiredEnum(json, 'deviceType', row, DeviceType.values),
       driverType: requiredEnum(json, 'driverType', row, DriverType.values),
       description: requiredString(json, 'description', row, allowEmpty: true),
