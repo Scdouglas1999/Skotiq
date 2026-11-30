@@ -155,6 +155,11 @@ class _CompositeDarkroom implements DarkroomSeam {
                 'channelOffset': [266.1, -125.0, -141.1],
                 'matchedStars': 3056,
               },
+              'pinnedParams': {
+                'whiteReference': 'averageStar',
+                'channelScale': [0.76, 1.0, 0.57],
+                'channelOffset': [266.1, -125.0, -141.1],
+              },
             },
           ],
         },

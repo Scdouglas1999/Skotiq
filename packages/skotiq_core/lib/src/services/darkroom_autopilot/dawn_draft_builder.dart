@@ -82,9 +82,25 @@ bool isCompositeStepsJson(String stepsJson) {
   }
 }
 
-/// Channels `color_calibrate@1` balances, and the length of the `channelScale`
-/// payload it accepts.
-const int kColorChannelCount = 3;
+/// The parameters that replay what step [index] of a preview measured, as the
+/// render reported them (`pinnedParams`), or null when it reported none.
+///
+/// The engine writes them: the operation that measured something states the
+/// parameters a step needs to apply the same answer again.
+Map<String, dynamic>? darkroomPinnedParams(
+  Map<String, dynamic> report,
+  int index,
+) {
+  final inner = report['report'];
+  final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
+  if (steps is! List) return null;
+  for (final entry in steps) {
+    if (entry is! Map<String, dynamic> || entry['index'] != index) continue;
+    final pinned = entry['pinnedParams'];
+    return pinned is Map<String, dynamic> ? pinned : null;
+  }
+  return null;
+}
 
 /// The `stretch@1` parameters the draft re-measures. Every one of them is
 /// written by the engine's own auto measurement, so a reply missing any of them
@@ -678,8 +694,8 @@ class DawnDraftBuilder {
   /// both detect and cross-match. A step that can only skip belongs in the
   /// report, not in the history stack.
   ///
-  /// The proof render reports the channel scales it fitted, and they are written
-  /// into the step. That is what makes the editor usable: pinned, the step
+  /// The proof render reports the parameters that replay the balance it fitted,
+  /// and they are written into the step. That is what makes the editor usable: pinned, the step
   /// applies the same balance at every pyramid level, where an unpinned step
   /// would try to re-fit a downsampled level that holds too few detectable stars
   /// and record itself as skipped — a colour-wrong preview of a master the draft
@@ -760,8 +776,9 @@ class DawnDraftBuilder {
       return _dropAt(steps, index, notes, opId, skipped);
     }
 
-    final scales = _channelScalesFrom(preview.report, index);
-    if (scales == null) {
+    final pinned = darkroomPinnedParams(preview.report, index);
+    final scales = pinned?['channelScale'];
+    if (pinned == null || scales is! List) {
       notes.add(
         DawnDraftNote(
           opId: opId,
@@ -775,7 +792,6 @@ class DawnDraftBuilder {
       );
       return _DraftStage(steps: proved, movedThePrefix: false);
     }
-    final offsets = _channelVectorFrom(preview.report, index, 'channelOffset');
 
     notes.add(
       DawnDraftNote(
@@ -783,18 +799,15 @@ class DawnDraftBuilder {
         outcome: 'included',
         reason:
             '$how, and the draft carries the balance it fitted '
-            '(${scales.map((s) => s.toStringAsFixed(4)).join(', ')})'
-            '${offsets == null ? '' : ' and the background neutralization it measured'}. Every '
+            '(${scales.map((s) => (s as num).toStringAsFixed(4)).join(', ')})'
+            '${pinned.containsKey('channelOffset') ? ' and the background neutralization it measured' : ''}. Every '
             'later render replays those numbers, so a preview at a reduced level '
             'shows the same color as the full-resolution proof instead of '
             're-measuring a level that holds too few stars.',
       ),
     );
     return _DraftStage(
-      steps: _withParams(proved, index, {
-        'channelScale': scales,
-        if (offsets != null) 'channelOffset': offsets,
-      }),
+      steps: _withParams(proved, index, pinned),
       movedThePrefix: true,
     );
   }
@@ -816,62 +829,6 @@ class DawnDraftBuilder {
     step['params'] = merged;
     out[index] = step;
     return out;
-  }
-
-  /// The three finite numbers the render reported as [key] for step [index],
-  /// or null.
-  static List<double>? _channelVectorFrom(
-    Map<String, dynamic> report,
-    int index,
-    String key,
-  ) {
-    final inner = report['report'];
-    final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-    if (steps is! List) return null;
-    for (final entry in steps) {
-      if (entry is! Map<String, dynamic> || entry['index'] != index) continue;
-      final measured = entry['measured'];
-      final raw = measured is Map<String, dynamic> ? measured[key] : null;
-      if (raw is! List || raw.length != kColorChannelCount) return null;
-      final out = <double>[];
-      for (final value in raw) {
-        if (value is! num || !value.isFinite) return null;
-        out.add(value.toDouble());
-      }
-      return out;
-    }
-    return null;
-  }
-
-  /// The per-channel scales the render reported for step [index], or null when
-  /// it reported none this draft can pin.
-  ///
-  /// Every element must be a finite number and there must be exactly
-  /// [kColorChannelCount] of them, because that is what the operation accepts —
-  /// a payload it would refuse is not a draft, and writing one would leave a
-  /// recipe that fails to validate the first time the editor opens it.
-  static List<double>? _channelScalesFrom(
-    Map<String, dynamic> report,
-    int index,
-  ) {
-    final inner = report['report'];
-    final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-    if (steps is! List) return null;
-    for (final entry in steps) {
-      if (entry is! Map<String, dynamic>) continue;
-      if (entry['index'] != index) continue;
-      final measured = entry['measured'];
-      if (measured is! Map<String, dynamic>) return null;
-      final raw = measured['channelScale'];
-      if (raw is! List || raw.length != kColorChannelCount) return null;
-      final scales = <double>[];
-      for (final value in raw) {
-        if (value is! num || !value.isFinite) return null;
-        scales.add(value.toDouble());
-      }
-      return scales;
-    }
-    return null;
   }
 
   /// Remove the step at [index], recording why.

@@ -171,11 +171,19 @@ class _ScriptedDarkroom implements DarkroomSeam {
                 'opVersion': 1,
                 'outcome': skipReasons.containsKey(i) ? 'skipped' : 'applied',
                 if (skipReasons.containsKey(i)) 'reason': skipReasons[i],
-                if (!skipReasons.containsKey(i) && channelScales.containsKey(i))
+                if (!skipReasons.containsKey(i) &&
+                    channelScales.containsKey(i)) ...{
                   'measured': {
                     'source': 'solved',
                     'channelScale': channelScales[i],
                   },
+                  'pinnedParams': {
+                    ...Map<String, dynamic>.from(
+                      (steps[i] as Map)['params'] as Map? ?? const {},
+                    ),
+                    'channelScale': channelScales[i],
+                  },
+                },
               },
           ],
         },
