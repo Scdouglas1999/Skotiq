@@ -91,7 +91,9 @@ extension _SequenceTimeEstimatorNodeBreakdown on SequenceTimeEstimator {
       PolarAlignmentNode() => const [
         (label: 'Note', value: '3 plate solves + adjustment'),
       ],
-      ScriptNode() => [(label: 'Timeout', value: '${node.timeoutSecs ?? 30}s')],
+      ScriptNode() => [
+        (label: 'Timeout', value: '${node.effectiveTimeoutSecs}s'),
+      ],
       SciencePhotometryNode() => [
         (
           label: 'Frames',

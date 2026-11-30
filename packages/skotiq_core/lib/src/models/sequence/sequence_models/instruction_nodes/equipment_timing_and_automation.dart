@@ -502,6 +502,9 @@ class ScriptNode extends SequenceNode {
     this.timeoutSecs,
   });
 
+  /// The timeout the run applies: the step's own, else the native default.
+  int get effectiveTimeoutSecs => timeoutSecs ?? nativeScriptTimeoutSecs;
+
   @override
   NodeKind<ScriptNode> get kind => NodeKinds.script;
 

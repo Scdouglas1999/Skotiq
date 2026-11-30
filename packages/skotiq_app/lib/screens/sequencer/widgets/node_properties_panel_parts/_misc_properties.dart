@@ -46,7 +46,7 @@ class _ScriptProperties extends ConsumerWidget {
           label: 'Timeout',
           child: NodeNumberInput(
             colors: colors,
-            value: (node.timeoutSecs ?? 300).toDouble(),
+            value: node.effectiveTimeoutSecs.toDouble(),
             suffix: 's',
             min: 1,
             max: 3600,

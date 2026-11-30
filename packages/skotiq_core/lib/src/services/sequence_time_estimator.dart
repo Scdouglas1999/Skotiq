@@ -86,8 +86,6 @@ class SequenceTimeEstimator {
   /// so a custom config flows through to the CoolCamera estimate.
   double get _defaultCoolingMins => overhead.coolingSecs / 60.0;
 
-  static const int _defaultScriptTimeoutSecs = 60;
-
   /// The time [frames] frames of [node] take, each one's download included.
   Duration exposureFramesDuration(ExposureNode node, int frames) => Duration(
     milliseconds:
