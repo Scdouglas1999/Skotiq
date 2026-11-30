@@ -1,4 +1,4 @@
-//! When a target crosses the meridian, when a flip is due and which side of
+//! When a target crosses the meridian and which side of
 //! the pier a German equatorial is on. The sky geometry under them is
 //! `skotiq_astro_math`, re-exported here for the sequencer.
 
@@ -6,7 +6,8 @@ use chrono::{DateTime, Utc};
 
 pub use skotiq_astro_math::{
     alt_az_from_hour_angle, alt_az_to_ra_dec, calculate_alt_az, calculate_altitude, hour_angle,
-    julian_day, local_sidereal_time, target_of_date, wrap_hours, SIDEREAL_PER_SOLAR,
+    julian_day, local_sidereal_time, target_hour_angle, target_of_date, target_sky_state,
+    wrap_hours, TargetSkyState, SIDEREAL_PER_SOLAR,
 };
 pub use skotiq_device::PierSide;
 
@@ -47,17 +48,22 @@ pub fn calculate_flip_time(
     meridian_crossing + chrono::Duration::seconds((minutes_past_meridian * 60.0) as i64)
 }
 
-/// Check whether a mount needs to flip now, given the target, the observer's
-/// longitude (west-negative) and how many minutes past the meridian the flip
-/// waits for.
-pub fn should_flip_now(
-    ra_hours: f64,
-    longitude: f64,
-    current_time: DateTime<Utc>,
-    minutes_past_meridian: f64,
-) -> bool {
-    let lst = local_sidereal_time(julian_day(&current_time), longitude);
-    hour_angle(ra_hours, lst) >= minutes_past_meridian / 60.0
+/// Solar seconds the sky takes to turn through `hour_angle_hours` of hour
+/// angle: how long until a target reaches an hour angle it is short of.
+pub fn solar_secs_for_hour_angle(hour_angle_hours: f64) -> f64 {
+    hour_angle_hours * 3600.0 / SIDEREAL_PER_SOLAR
+}
+
+/// How far the target is from the meridian and on which side, in whole
+/// minutes of hour angle: "33 min before the meridian", "20 min past the
+/// meridian".
+pub(crate) fn meridian_offset_phrase(hour_angle_hours: f64) -> String {
+    let minutes = (hour_angle_hours * 60.0).abs().round();
+    if hour_angle_hours < 0.0 {
+        format!("{minutes:.0} min before the meridian")
+    } else {
+        format!("{minutes:.0} min past the meridian")
+    }
 }
 
 /// Determine which side of the pier a German equatorial should be on for a
@@ -100,21 +106,11 @@ mod tests {
     }
 
     #[test]
-    fn test_should_flip_now() {
-        let test_time = Utc.with_ymd_and_hms(2025, 3, 15, 0, 0, 0).unwrap();
-
-        // For a target at RA = 12h, longitude = -75.0 (Eastern US)
-        let jd = julian_day(&test_time);
-        let lst = local_sidereal_time(jd, -75.0);
-
-        // Set RA slightly behind LST (just past meridian)
-        let ra_hours = lst - 0.1; // 6 minutes past meridian (0.1 hours)
-
-        // Should flip if threshold is less than 6 minutes
-        assert!(should_flip_now(ra_hours, -75.0, test_time, 5.0));
-
-        // Should not flip if threshold is more than 6 minutes
-        assert!(!should_flip_now(ra_hours, -75.0, test_time, 10.0));
+    fn the_offset_phrase_names_the_side_of_the_meridian() {
+        assert_eq!(meridian_offset_phrase(-0.551), "33 min before the meridian");
+        assert_eq!(meridian_offset_phrase(-1.5), "90 min before the meridian");
+        assert_eq!(meridian_offset_phrase(0.25), "15 min past the meridian");
+        assert_eq!(meridian_offset_phrase(0.0), "0 min past the meridian");
     }
 
     #[test]

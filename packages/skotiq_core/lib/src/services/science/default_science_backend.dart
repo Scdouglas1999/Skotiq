@@ -15,6 +15,7 @@ import '../../database/daos/images_dao.dart';
 import '../../database/daos/settings_dao.dart';
 import '../../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../../utils/logging_service.dart';
+import '../../utils/sample_stats.dart';
 import '../plate_solve_service.dart';
 import 'astrometric_residuals.dart';
 import 'moving_object_linker.dart';

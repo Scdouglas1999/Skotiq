@@ -13,6 +13,7 @@ library;
 import 'dart:convert';
 
 import '../../models/darkroom/delivery.dart';
+import '../../utils/file_name_component.dart';
 import 'delivery_failure.dart';
 import 'delivery_naming.dart';
 
@@ -87,7 +88,7 @@ sealed class DeliveryDestinationConfig {
 
   /// This config with the rig named [rigId] (sanitized).
   DeliveryDestinationConfig withRigId(String rigId) =>
-      _with({DeliveryConfigKey.rigId: sanitizeRigId(rigId)});
+      _with({DeliveryConfigKey.rigId: fileNameComponent(rigId)});
 
   DeliveryDestinationConfig _with(
     Map<String, Object?> changes, {

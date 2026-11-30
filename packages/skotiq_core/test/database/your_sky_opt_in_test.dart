@@ -52,7 +52,7 @@ void main() {
 
   test('an upgraded profile on through the old default is turned off once, '
       'with a notice', () async {
-    // Simulate a profile from before the rule: seeded on, never migrated.
+    // A schema-73 profile from before the rule: seeded on, never migrated.
     await open((db) async {
       await db.customStatement(
         "UPDATE app_settings SET value = 'true' "
@@ -61,6 +61,7 @@ void main() {
       await db.customStatement('DELETE FROM app_settings WHERE key = ?', [
         skyAtlasOptInMigratedKey,
       ]);
+      await db.customStatement('PRAGMA user_version = 73');
     });
 
     final after = await open(null);

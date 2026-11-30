@@ -131,20 +131,8 @@ class SciencePsfOverlayPainter extends CustomPainter {
         tightColor != oldDelegate.tightColor;
   }
 
-  double _percentile(List<double> sortedValues, double p) {
-    if (sortedValues.isEmpty) {
-      return 0.0;
-    }
-    final q = p.clamp(0.0, 1.0);
-    final pos = (sortedValues.length - 1) * q;
-    final lo = pos.floor();
-    final hi = pos.ceil();
-    if (lo == hi) {
-      return sortedValues[lo];
-    }
-    final t = pos - lo;
-    return sortedValues[lo] * (1.0 - t) + sortedValues[hi] * t;
-  }
+  double _percentile(List<double> sortedValues, double p) =>
+      SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 }
 
 /// Residual vector field: the shaft.
@@ -331,20 +319,8 @@ class ScienceUniformityOverlayPainter extends CustomPainter {
         flatColor != oldDelegate.flatColor;
   }
 
-  double _percentile(List<double> sortedValues, double p) {
-    if (sortedValues.isEmpty) {
-      return 0.0;
-    }
-    final q = p.clamp(0.0, 1.0);
-    final pos = (sortedValues.length - 1) * q;
-    final lo = pos.floor();
-    final hi = pos.ceil();
-    if (lo == hi) {
-      return sortedValues[lo];
-    }
-    final t = pos - lo;
-    return sortedValues[lo] * (1.0 - t) + sortedValues[hi] * t;
-  }
+  double _percentile(List<double> sortedValues, double p) =>
+      SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 }
 
 /// Clip map: pixels hitting the noise floor.

@@ -297,30 +297,16 @@ class AnnotationService {
   }
 
   /// The overlay group a catalog object type is drawn and filtered as.
-  ObjectType _objectTypeFor(DsoType type) => switch (type) {
-    DsoType.galaxy ||
-    DsoType.galaxyPair ||
-    DsoType.galaxyTriplet ||
-    DsoType.galaxyGroup => ObjectType.galaxy,
-    DsoType.nebula ||
-    DsoType.emissionNebula ||
-    DsoType.reflectionNebula ||
-    DsoType.darkNebula ||
-    DsoType.hiiRegion => ObjectType.nebula,
-    DsoType.planetaryNebula => ObjectType.planetaryNebula,
-    DsoType.openCluster ||
-    DsoType.globularCluster ||
-    DsoType.clusterWithNebulosity ||
-    DsoType.clusterWithEmissionNebula ||
-    DsoType.clusterWithReflectionNebula => ObjectType.starCluster,
-    DsoType.doubleStar => ObjectType.doubleStar,
-    DsoType.association => ObjectType.asterism,
-    DsoType.supernova ||
-    DsoType.star ||
-    DsoType.nova ||
-    DsoType.starCloud ||
-    DsoType.asterism ||
-    DsoType.other => ObjectType.unknown,
+  @visibleForTesting
+  static ObjectType objectTypeFor(DsoType type) => switch (type.kind) {
+    DsoKind.star => ObjectType.star,
+    DsoKind.doubleStar => ObjectType.doubleStar,
+    DsoKind.starGroup => ObjectType.asterism,
+    DsoKind.cluster => ObjectType.starCluster,
+    DsoKind.nebula => ObjectType.nebula,
+    DsoKind.planetaryNebula => ObjectType.planetaryNebula,
+    DsoKind.galaxy => ObjectType.galaxy,
+    DsoKind.other => ObjectType.unknown,
   };
 
   ObjectData _mergeObjectData(ObjectData? base, ObjectData new_) {

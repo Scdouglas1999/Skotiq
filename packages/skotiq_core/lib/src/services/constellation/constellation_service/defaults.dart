@@ -23,8 +23,3 @@ Future<List<SharedTarget>> _defaultBrowser(ConstellationClient client) async {
       .map(SharedTarget.fromJson)
       .toList(growable: false);
 }
-
-/// Map a hub target id to the NEGATIVE `tileId` its join-rehydration row uses,
-/// keeping join rows in a key space disjoint from real (non-negative HEALPix)
-/// tile receipts. The `-1` offset keeps target id 0 strictly negative.
-int _joinRowKey(int targetId) => -targetId - 1;

@@ -8,6 +8,7 @@ import 'package:skotiq_core/src/models/import/import_result.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/import/canonical_node_mapper.dart';
 import 'package:skotiq_core/src/services/import/telescopius_csv_importer.dart';
+import 'package:skotiq_core/src/utils/coordinate_parser.dart';
 
 // Direct-file imports (mirroring canonical_node_mapper_test.dart) keep the
 // transitive compile graph small enough to avoid pulling sibling-agent
@@ -29,64 +30,58 @@ void main() {
     });
   });
 
-  group('TelescopiusCsvImporter RA/Dec parsing', () {
+  group('Telescopius RA/Dec parsing', () {
     test('parses canonical HMS RA', () {
       expect(
-        TelescopiusCsvImporter.parseRaToHours('05h35m17.3s'),
+        CoordinateParser.parseCatalogRa('05h35m17.3s'),
         closeTo(5.5881, 1e-3),
       );
       expect(
-        TelescopiusCsvImporter.parseRaToHours('05h35mZZ'),
+        CoordinateParser.parseCatalogRa('05h35mZZ'),
         closeTo(5.5833, 1e-3),
       );
     });
 
     test('parses negative dec DMS', () {
       expect(
-        TelescopiusCsvImporter.parseDecToDegrees("-05°23'28\""),
+        CoordinateParser.parseCatalogDec("-05°23'28\""),
         closeTo(-5.391, 1e-3),
       );
     });
 
     test('parses positive dec DMS', () {
       expect(
-        TelescopiusCsvImporter.parseDecToDegrees("+41°16'09\""),
+        CoordinateParser.parseCatalogDec("+41°16'09\""),
         closeTo(41.269, 1e-3),
       );
     });
 
     test('parses decimal hours / degrees', () {
-      expect(
-        TelescopiusCsvImporter.parseRaToHours('5.5881'),
-        closeTo(5.5881, 1e-3),
-      );
-      expect(
-        TelescopiusCsvImporter.parseDecToDegrees('-5.391'),
-        closeTo(-5.391, 1e-3),
-      );
+      expect(CoordinateParser.parseCatalogRa('5.5881'), closeTo(5.5881, 1e-3));
+      expect(CoordinateParser.parseCatalogDec('-5.391'), closeTo(-5.391, 1e-3));
     });
 
     test('rejects out-of-range RA instead of redirecting the target', () {
-      expect(TelescopiusCsvImporter.parseRaToHours('-1.0'), isNull);
-      expect(TelescopiusCsvImporter.parseRaToHours('24.1'), isNull);
+      expect(CoordinateParser.parseCatalogRa('-1.0'), isNull);
+      expect(CoordinateParser.parseCatalogRa('24.1'), isNull);
     });
 
     test('rejects invalid Dec instead of clamping it to a pole', () {
-      expect(TelescopiusCsvImporter.parseDecToDegrees('95.0'), isNull);
-      expect(TelescopiusCsvImporter.parseDecToDegrees('-95.0'), isNull);
-      expect(TelescopiusCsvImporter.parseDecToDegrees('+90:00:01'), isNull);
+      expect(CoordinateParser.parseCatalogDec('95.0'), isNull);
+      expect(CoordinateParser.parseCatalogDec('-95.0'), isNull);
+      expect(CoordinateParser.parseCatalogDec('+90:00:01'), isNull);
     });
 
     test('rejects overflowing sexagesimal components', () {
-      expect(TelescopiusCsvImporter.parseRaToHours('12h99m00s'), isNull);
-      expect(TelescopiusCsvImporter.parseRaToHours('12h00m60s'), isNull);
-      expect(TelescopiusCsvImporter.parseDecToDegrees('+12°99\'00"'), isNull);
-      expect(TelescopiusCsvImporter.parseDecToDegrees('+12°00\'60"'), isNull);
+      expect(CoordinateParser.parseCatalogRa('12h99m00s'), isNull);
+      expect(CoordinateParser.parseCatalogRa('12h00m60s'), isNull);
+      expect(CoordinateParser.parseCatalogDec('+12°99\'00"'), isNull);
+      expect(CoordinateParser.parseCatalogDec('+12°00\'60"'), isNull);
     });
 
     test('returns null for unparseable', () {
-      expect(TelescopiusCsvImporter.parseRaToHours('not a coord'), isNull);
-      expect(TelescopiusCsvImporter.parseDecToDegrees('also not'), isNull);
+      expect(CoordinateParser.parseCatalogRa('not a coord'), isNull);
+      expect(CoordinateParser.parseCatalogDec('also not'), isNull);
     });
   });
 

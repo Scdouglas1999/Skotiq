@@ -23,6 +23,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/authority_bound_dialog.dart';
 import '../analytics_screen.dart' show dbSessionImagesProvider;
+import 'package:skotiq_core/utils.dart' show SampleStats;
 
 part 'image_grader_dialog_parts/_threshold_controls.dart';
 
@@ -73,14 +74,7 @@ Future<Map<int, ImageGraderPsfMetric>> loadImageGraderPsfMetrics({
   return result;
 }
 
-double? _imageGraderMedian(List<double> values) {
-  if (values.isEmpty) return null;
-  final sorted = values.toList(growable: false)..sort();
-  final mid = sorted.length ~/ 2;
-  return sorted.length.isOdd
-      ? sorted[mid]
-      : (sorted[mid - 1] + sorted[mid]) / 2.0;
-}
+double? _imageGraderMedian(List<double> values) => SampleStats.median(values);
 
 FrameGradeRules resolveImageGraderRules(
   ScienceSettings settings,

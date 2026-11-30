@@ -16,7 +16,7 @@ import '../utils/async_scope.dart';
 const _observingListNotProvided = Object();
 
 final observingListsDaoProvider = Provider<ObservingListsDao>((ref) {
-  return ObservingListsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).observingListsDao;
 });
 
 /// The observing lists of whichever machine is the imaging host: this

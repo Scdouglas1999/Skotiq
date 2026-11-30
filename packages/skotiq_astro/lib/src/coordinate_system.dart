@@ -19,6 +19,38 @@ extension CelestialSeparation on CelestialCoordinate {
       );
 }
 
+/// The entry of [items] nearest on the sky to ([raDeg], [decDeg]), with its
+/// great-circle separation in degrees.
+///
+/// [raDegOf] and [decDegOf] read an entry's position in degrees. Only entries
+/// at most [maxSeparationDeg] away count; on an exact tie the earlier entry
+/// wins. Null when no entry qualifies.
+({T item, double separationDeg})? nearestOnSky<T>(
+  Iterable<T> items, {
+  required double raDeg,
+  required double decDeg,
+  required double Function(T item) raDegOf,
+  required double Function(T item) decDegOf,
+  double maxSeparationDeg = double.infinity,
+}) {
+  T? best;
+  var bestSep = double.infinity;
+  for (final item in items) {
+    final sep = AstronomyCalculations.angularSeparation(
+      ra1Deg: raDeg,
+      dec1Deg: decDeg,
+      ra2Deg: raDegOf(item),
+      dec2Deg: decDegOf(item),
+    );
+    if (sep <= maxSeparationDeg && sep < bestSep) {
+      bestSep = sep;
+      best = item;
+    }
+  }
+  if (best == null) return null;
+  return (item: best, separationDeg: bestSep);
+}
+
 /// Celestial coordinate in RA/Dec (J2000)
 class CelestialCoordinate {
   /// Right Ascension in hours (0-24)

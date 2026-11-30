@@ -131,8 +131,7 @@ class CoImagingService {
     );
     final sessionId = _generateId();
     final now = _now().toIso8601String();
-    _db.db.execute('BEGIN;');
-    try {
+    _db.transaction(() {
       _db.db.execute(
         'INSERT INTO coimaging_sessions '
         '(id, owner_account_id, target_name, center_ra_deg, center_dec_deg, '
@@ -158,11 +157,7 @@ class CoImagingService {
         slot: 0,
         now: now,
       );
-      _db.db.execute('COMMIT;');
-    } catch (_) {
-      _db.db.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
     return sessionId;
   }
 
@@ -391,8 +386,7 @@ class CoImagingService {
     // shares instead of growing one orphan per sub folded in.
     final priorConsentId = row['consent_id'] as String?;
     final now = _now().toIso8601String();
-    _db.db.execute('BEGIN;');
-    try {
+    _db.transaction(() {
       if (priorConsentId != null &&
           priorConsentId.isNotEmpty &&
           priorConsentId != consentId) {
@@ -431,11 +425,7 @@ class CoImagingService {
         'combined_integration_seconds = ?, updated_at = ? WHERE id = ?;',
         <Object?>[combinedFrames, combinedSeconds, now, sessionId],
       );
-      _db.db.execute('COMMIT;');
-    } catch (_) {
-      _db.db.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
     final updated = getSession(sessionId)!;
     final actor = _participantRowTyped(sessionId, accountId, normRig);
     _broadcast(sessionId, kind: 'combined-preview', actor: actor);

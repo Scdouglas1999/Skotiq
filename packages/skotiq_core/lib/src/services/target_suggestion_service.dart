@@ -225,9 +225,15 @@ class _TonightSuggestionScorer {
       }
 
       if (config.preferredObjectTypes.isNotEmpty) {
-        final objectType = target.objectType?.toLowerCase() ?? '';
+        // A preferred type names an object type ("Galaxy Pair") or a kind
+        // ("Cluster"); either selects every target of that kind. A target
+        // type no catalog names ("Spiral galaxy") matches by its text.
+        final kind = type?.kind;
+        final freeText = target.objectType?.toLowerCase();
         final matches = config.preferredObjectTypes.any(
-          (type) => objectType.contains(type.toLowerCase()),
+          (wanted) => kind == null
+              ? freeText != null && freeText.contains(wanted.toLowerCase())
+              : (DsoType.parse(wanted)?.kind ?? DsoKind.parse(wanted)) == kind,
         );
         if (!matches) {
           continue;

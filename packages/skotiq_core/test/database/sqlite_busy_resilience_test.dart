@@ -6,7 +6,7 @@
 //  - `applySqliteBusyTimeout` is what `_openConnection` hands drift as its
 //    `setup`, so asserting the pragma it leaves on a real drift connection is
 //    asserting what every launch gets.
-//  - `retryWhileSqliteBusy` is the second belt, and it is exercised against
+//  - `retryDatabaseWrite` is the second belt, and it is exercised against
 //    REAL `SQLITE_BUSY` from a second isolate holding a read transaction.
 //
 // WHY a second isolate for the contention: SQLite skips the busy handler
@@ -29,6 +29,11 @@ import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/database/sqlite_busy.dart';
 import 'package:skotiq_core/src/models/darkroom/darkroom_job.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+const _busyNoWait = DatabaseRetryPolicy(
+  maxAttempts: kSqliteBusyMaxAttempts,
+  firstBackoff: Duration.zero,
+);
 
 /// A read transaction over another isolate's connection, held until it is told
 /// to let go.
@@ -180,16 +185,16 @@ void main() {
     );
   });
 
-  group('retryWhileSqliteBusy', () {
+  group('retryDatabaseWrite', () {
     test('retries contention up to the attempt ceiling', () async {
       var calls = 0;
-      final result = await retryWhileSqliteBusy(() async {
+      final result = await retryDatabaseWrite(() async {
         calls++;
         if (calls < kSqliteBusyMaxAttempts) {
           throw _busy();
         }
         return 'wrote';
-      }, backoff: Duration.zero);
+      }, policy: _busyNoWait);
 
       expect(result, 'wrote');
       expect(calls, kSqliteBusyMaxAttempts);
@@ -198,10 +203,10 @@ void main() {
     test('reports contention that outlives the ceiling', () async {
       var calls = 0;
       await expectLater(
-        retryWhileSqliteBusy(() async {
+        retryDatabaseWrite(() async {
           calls++;
           throw _busy();
-        }, backoff: Duration.zero),
+        }, policy: _busyNoWait),
         throwsA(isA<SqliteException>()),
       );
       expect(
@@ -214,7 +219,7 @@ void main() {
     test('never retries an error that going again cannot fix', () async {
       var calls = 0;
       await expectLater(
-        retryWhileSqliteBusy(() async {
+        retryDatabaseWrite(() async {
           calls++;
           throw const DarkroomJobMissingException(7);
         }),

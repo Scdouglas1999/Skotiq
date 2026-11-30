@@ -477,7 +477,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
 
 /// DAO provider for sequence checkpoints (optional, for sequence integration)
 final sequenceCheckpointsDaoProvider = Provider<SequenceCheckpointsDao>((ref) {
-  return SequenceCheckpointsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).sequenceCheckpointsDao;
 });
 
 final sessionServiceProvider = Provider<SessionService>((ref) {

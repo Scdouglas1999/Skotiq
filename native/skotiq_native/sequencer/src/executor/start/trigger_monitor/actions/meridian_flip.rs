@@ -33,10 +33,14 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
     // An operator's request is consumed whatever happens next: it asked for
     // this flip, not for every later one.
     let requested = rig.trigger_state.write().await.meridian.take_request();
-    let Some(early) = still_due(config, requested, rig).await else {
+    let Some(StillDue { early, limit_note }) = still_due(config, requested, rig).await else {
         camera_claim.release().await;
         return ActionFlow::NotRun;
     };
+    if let Some(note) = limit_note {
+        tracing::warn!("[MERIDIAN] {note}");
+        run.warning(note);
+    }
     tracing::info!(
         "[MERIDIAN] Trigger fired - executing meridian flip{}",
         if requested {
@@ -224,22 +228,43 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
     }
 }
 
+/// A flip that is still due when its turn comes.
+struct StillDue {
+    /// An early tracking-limit flip.
+    early: bool,
+    /// Why it runs short of its configured hour angle, when the mount's limit
+    /// moved it.
+    limit_note: Option<String>,
+}
+
 /// Whether the flip is still due now that its turn has come, and if so
 /// whether it is an early tracking-limit flip. It waited for the imaging
 /// train, and a target change in the meantime can put the mount on the
 /// post-flip side, so the pier side is read again. An operator's request
 /// waives the window threshold but not the pre-flip side.
-async fn still_due(config: &crate::MeridianFlipConfig, requested: bool, rig: &Rig) -> Option<bool> {
+async fn still_due(
+    config: &crate::MeridianFlipConfig,
+    requested: bool,
+    rig: &Rig,
+) -> Option<StillDue> {
     let Some(mount_id) = rig.devices().mount_id.as_deref() else {
-        return Some(false);
+        return Some(StillDue {
+            early: false,
+            limit_note: None,
+        });
     };
-    let fresh_pier = bounded_poll(
+    let fresh_pier = match bounded_poll(
         "mount_side_of_pier",
         rig.device_ops().mount_side_of_pier(mount_id),
     )
     .await
-    .ok()
-    .map(super::super::polling::wire_pier_side);
+    {
+        Ok(side) => Some(side),
+        Err(error) => {
+            tracing::warn!("[MERIDIAN] Pier side unreadable before the flip: {error}");
+            None
+        }
+    };
     let hour_angle = {
         let mut ts = rig.trigger_state.write().await;
         if let Some(pier) = fresh_pier {
@@ -248,21 +273,28 @@ async fn still_due(config: &crate::MeridianFlipConfig, requested: bool, rig: &Ri
         ts.target.current_hour_angle
     };
     let pier_now = fresh_pier.or(rig.trigger_state.read().await.telemetry.pier_side);
-    let (tracking_limit_hold, early_refused) = {
+    let (tracking_limit_hold, early_refused, limit_hour_angle) = {
         let state = rig.trigger_state.read().await;
         (
             state.run.hold() == Some(crate::triggers::RunHold::TrackingLimit),
             state.run.early_flip_refused(),
+            crate::triggers::known_limit_hour_angle(&state),
         )
     };
     let due = if tracking_limit_hold {
         hour_angle.is_some_and(|ha| {
-            crate::triggers::tracking_limit_flip_due(config, ha, pier_now, early_refused)
+            crate::triggers::tracking_limit_flip_due(
+                config,
+                ha,
+                pier_now,
+                early_refused,
+                limit_hour_angle,
+            )
         })
     } else if requested {
         hour_angle.is_some_and(|ha| crate::triggers::on_pre_flip_side(ha, pier_now))
     } else {
-        crate::triggers::flip_still_due(config, hour_angle, pier_now)
+        crate::triggers::flip_still_due(config, hour_angle, pier_now, limit_hour_angle)
     };
     if !due {
         tracing::info!(
@@ -273,12 +305,23 @@ async fn still_due(config: &crate::MeridianFlipConfig, requested: bool, rig: &Ri
         );
         return None;
     }
-    Some(
-        tracking_limit_hold
-            && hour_angle.is_some_and(|ha| {
-                crate::triggers::tracking_limit_flip_is_early(config, ha, pier_now)
-            }),
-    )
+    let early = tracking_limit_hold
+        && hour_angle
+            .is_some_and(|ha| crate::triggers::tracking_limit_flip_is_early(config, ha, pier_now));
+    // An operator's request waives the window, and a flip-early hold flips by
+    // its policy whatever the window says.
+    let flips_by_policy = tracking_limit_hold
+        && config.tracking_limit_policy == crate::TrackingLimitPolicy::FlipEarly
+        && !early_refused;
+    let limit_note = if requested || flips_by_policy {
+        None
+    } else if tracking_limit_hold {
+        crate::triggers::tracking_limit_flip_window(config, limit_hour_angle, early_refused)
+            .limit_note()
+    } else {
+        crate::triggers::flip_due(config, limit_hour_angle).and_then(|due| due.limit_note())
+    };
+    Some(StillDue { early, limit_note })
 }
 
 /// The flip failed and the operator chose to abort: the mount may be anywhere

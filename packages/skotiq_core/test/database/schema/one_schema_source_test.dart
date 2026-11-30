@@ -57,11 +57,12 @@ const _columnsAddedAfterBase = {
 
 /// Tables schema steps after the base build added. The base comparisons
 /// leave them out; each step's own migration test covers it. Schema 73: the
-/// focus models moved into the database.
+/// focus models moved into the database. Schema 75: joined shared targets.
 const _tablesAddedAfterBase = {
   'focus_history_points',
   'focus_profile_models',
   'focus_filter_offsets',
+  'constellation_joined_targets',
 };
 
 /// [tables] (a [dumpSchema] `tables` map) without [_tablesAddedAfterBase]
@@ -99,6 +100,17 @@ const _rebuiltColumns = <String, Map<String, Map<String, Object?>>>{
   },
 };
 
+/// Columns schema steps after the base build dropped in the tables they
+/// rebuilt. Schema 75: joined shared targets left the contributions table.
+const _columnsDroppedAfterBase = {
+  'constellation_contributions': {
+    'joined',
+    'target_name',
+    'target_ra_deg',
+    'target_dec_deg',
+  },
+};
+
 /// [tables] (a `dumpSchema` table map) as the later rebuilds leave it.
 Map<dynamic, dynamic> _withRebuilds(Map<dynamic, dynamic> tables) {
   final out = jsonDecode(jsonEncode(tables)) as Map;
@@ -107,6 +119,15 @@ Map<dynamic, dynamic> _withRebuilds(Map<dynamic, dynamic> tables) {
       final change = columns[(column as Map)['name']];
       if (change != null) column.addAll(change);
     }
+  });
+  _columnsDroppedAfterBase.forEach((table, dropped) {
+    final entry = out[table] as Map;
+    (entry['columns'] as List).removeWhere(
+      (column) => dropped.contains((column as Map)['name']),
+    );
+    (entry['checks'] as List).removeWhere(
+      (check) => dropped.any((column) => (check as String).startsWith(column)),
+    );
   });
   return out;
 }
@@ -118,6 +139,7 @@ Map<String, String?> _outsideRebuilt(
 ) {
   final names = {
     ..._rebuiltColumns.keys,
+    ..._columnsDroppedAfterBase.keys,
     ..._tablesAddedAfterBase,
   }.map((t) => "'$t'").join(', ');
   final rebuilt = {
@@ -185,7 +207,7 @@ void main() {
       _withRaw(file, (db) {
         expect(db.select('PRAGMA integrity_check').first.values, ['ok']);
         expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-        expect(db.select('PRAGMA user_version').first.values, [73]);
+        expect(db.select('PRAGMA user_version').first.values, [75]);
       });
       // Same tables, same indexes, same SQL text: nothing was rebuilt,
       // altered or added but the tables later steps rebuilt, which keep their
@@ -217,6 +239,7 @@ void main() {
       final expected = _withRebuilds(tablesBefore);
       for (final table in [
         ..._rebuiltColumns.keys,
+        ..._columnsDroppedAfterBase.keys,
         ..._columnsAddedAfterBase.keys,
       ]) {
         expect(tablesAfter[table], expected[table], reason: table);
@@ -408,7 +431,7 @@ void main() {
     await _openAndClose(file);
 
     _withRaw(file, (db) {
-      expect(db.select('PRAGMA user_version').first.values, [73]);
+      expect(db.select('PRAGMA user_version').first.values, [75]);
       expect(db.select('SELECT COUNT(*) AS n FROM sky_tiles').first['n'], 2);
       expect(
         db.select(

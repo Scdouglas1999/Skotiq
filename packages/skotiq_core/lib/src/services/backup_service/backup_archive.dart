@@ -420,11 +420,15 @@ class _TableLoader {
   PreparedStatement? _insert;
   List<int> _kept = const [];
   int _width = 0;
+  _LegacyJoinRows? _legacyJoins;
 
   void beginTable(String table, List<String> columns) {
     endTable();
     _table = table;
     _width = columns.length;
+    _legacyJoins = table == 'constellation_contributions'
+        ? _LegacyJoinRows.of(_db, columns)
+        : null;
     final known = _never.contains(table)
         ? const <String>{}
         : {
@@ -462,6 +466,19 @@ class _TableLoader {
     }
     final insert = _insert;
     if (insert == null) return;
+    switch (_legacyJoins?.take(row, where)) {
+      case true:
+        loaded.update(
+          'constellation_joined_targets',
+          (n) => n + 1,
+          ifAbsent: () => 1,
+        );
+        return;
+      case false:
+        return;
+      case null:
+        break;
+    }
     try {
       insert.execute([
         for (final i in _kept) decodeBackupCell(row[i], '$where of "$table"'),
@@ -478,6 +495,8 @@ class _TableLoader {
   void endTable() {
     _insert?.close();
     _insert = null;
+    _legacyJoins?.close();
+    _legacyJoins = null;
     _table = null;
   }
 
@@ -535,6 +554,59 @@ class _TableLoader {
     }
     return true;
   }
+}
+
+/// The joined-target rows of a backup written before schema 75, which kept
+/// them in `constellation_contributions` at `tile_id = -targetId - 1`. Each
+/// goes where the schema-75 upgrade puts it: a joined row moves to
+/// `constellation_joined_targets` (the backup's first one of a target wins), a
+/// left one is dropped, and neither stays a contributions row.
+class _LegacyJoinRows {
+  _LegacyJoinRows._(this._tileId, this._columns, this._insert);
+
+  /// Null when [columns] has no `tile_id` to tell a join row by.
+  static _LegacyJoinRows? of(Database db, List<String> columns) {
+    final tileId = columns.indexOf('tile_id');
+    if (tileId < 0) return null;
+    return _LegacyJoinRows._(
+      tileId,
+      columns,
+      db.prepare(
+        'INSERT OR IGNORE INTO constellation_joined_targets '
+        '(hub_key, target_id, name, ra_deg, dec_deg, updated_at) '
+        "VALUES (?, ?, ?, ?, ?, COALESCE(?, CAST(strftime('%s', "
+        "CURRENT_TIMESTAMP) AS INTEGER)))",
+      ),
+    );
+  }
+
+  final int _tileId;
+  final List<String> _columns;
+  final PreparedStatement _insert;
+
+  /// Null when [row] is a tile receipt; else whether the join row moved (true)
+  /// or was a left target's and is dropped (false).
+  bool? take(List<dynamic> row, String where) {
+    final tileId = decodeBackupCell(row[_tileId], where);
+    if (tileId is! int || tileId >= 0) return null;
+    Object? cell(String column) {
+      final i = _columns.indexOf(column);
+      return i < 0 ? null : decodeBackupCell(row[i], where);
+    }
+
+    if (cell('joined') != 1) return false;
+    _insert.execute([
+      cell('hub_key'),
+      -tileId - 1,
+      cell('target_name'),
+      cell('target_ra_deg'),
+      cell('target_dec_deg'),
+      cell('updated_at'),
+    ]);
+    return true;
+  }
+
+  void close() => _insert.close();
 }
 
 /// The head of the archive at [path] (`version`, `createdAt`, `appVersion`,

@@ -492,5 +492,26 @@ class HubDatabase {
     db.execute('ALTER TABLE $table ADD COLUMN $column $type;');
   }
 
+  /// Run [body] in one transaction and return what it returned.
+  ///
+  /// Committed when [body] returns and [commitIf] (when given) accepts its
+  /// result; rolled back when [body] throws, and the error propagates, or when
+  /// [commitIf] refuses the result.
+  T transaction<T>(T Function() body, {bool Function(T result)? commitIf}) {
+    db.execute('BEGIN;');
+    try {
+      final result = body();
+      if (commitIf != null && !commitIf(result)) {
+        db.execute('ROLLBACK;');
+      } else {
+        db.execute('COMMIT;');
+      }
+      return result;
+    } catch (_) {
+      db.execute('ROLLBACK;');
+      rethrow;
+    }
+  }
+
   void dispose() => db.dispose();
 }

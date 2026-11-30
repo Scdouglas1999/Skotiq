@@ -1,16 +1,12 @@
 //! The pre-meridian hold: stop tracking some minutes before the target reaches
-//! the meridian, take no frames, and flip once it is the configured minutes
-//! past it (N.I.N.A.'s "pause before meridian").
+//! the meridian, take no frames, and flip once it reaches the hour angle the
+//! flip is due at (N.I.N.A.'s "pause before meridian").
 //!
 //! Some rigs cannot track through the meridian at all: on the owner's NYX-101
-//! the tube hits the tripod there. Once that was worked around with
-//! scheduled scripts that paused the run, stopped the guider and switched
-//! tracking off 20 minutes before transit, then switched it back on and
-//! resumed 20 minutes after. No flip ever ran and 3.5 hours were lost: the
-//! flip fired only under the pause, the guide-star trigger took the resumed
-//! run into a recovery that stopped tracking again, and the flip trigger does
-//! not flip a mount that is not tracking. The hold lives here, inside the run,
-//! so the run knows the mount is standing still on purpose.
+//! the tube hits the tripod there. The hold is part of the run, so the run
+//! knows the mount stands still on purpose: the guide-star and tracking
+//! triggers leave it alone, and the flip trigger flips it once tracking is
+//! back on.
 
 use super::*;
 
@@ -98,7 +94,7 @@ pub(crate) async fn hold_before_meridian(
         motion.end().await;
         let message = format!(
             "Could not stop tracking {} for the pre-meridian hold: {error}",
-            relative_to_meridian(entry_ha_min)
+            crate::meridian::meridian_offset_phrase(entry_ha_min / 60.0)
         );
         tracing::error!("[MERIDIAN] {}", message);
         control.report(&message);
@@ -106,15 +102,14 @@ pub(crate) async fn hold_before_meridian(
     }
     lock.write().await.telemetry.mount_is_tracking = Some(false);
 
-    let minutes_to_flip = threshold_min - entry_ha_min;
-    let flip_at = chrono::Local::now()
-        + chrono::Duration::seconds(
-            (minutes_to_flip * 60.0 / crate::meridian::SIDEREAL_PER_SOLAR).round() as i64,
-        );
+    let secs_to_flip =
+        crate::meridian::solar_secs_for_hour_angle((threshold_min - entry_ha_min) / 60.0);
+    let flip_at = ctx.run.clock.now_utc().with_timezone(&chrono::Local)
+        + chrono::Duration::seconds(secs_to_flip.round() as i64);
     let message = format!(
         "Stopped tracking {}; the flip runs when {target} is {threshold_min:.0} min past it \
          (at about {}).",
-        relative_to_meridian(entry_ha_min),
+        crate::meridian::meridian_offset_phrase(entry_ha_min / 60.0),
         flip_at.format("%H:%M")
     );
     tracing::info!("[MERIDIAN] {}", message);
@@ -122,11 +117,7 @@ pub(crate) async fn hold_before_meridian(
 
     // Its own bound, not the flip gate's 30 minutes: the hold is as long as the
     // operator made it, and only an hour angle that never arrives overruns it.
-    let bound = Duration::from_secs_f64(
-        (minutes_to_flip.max(0.0) / crate::meridian::SIDEREAL_PER_SOLAR
-            + OVERRUN_ALLOWANCE_MINUTES)
-            * 60.0,
-    );
+    let bound = Duration::from_secs_f64(secs_to_flip.max(0.0) + OVERRUN_ALLOWANCE_MINUTES * 60.0);
     let started = tokio::time::Instant::now();
     loop {
         if ctx.check_cancelled().is_some() {
@@ -256,14 +247,6 @@ async fn end_hold_on_cancel(
     control.report(message);
     ctx.check_cancelled()
         .unwrap_or_else(|| InstructionResult::cancelled("Exposure cancelled"))
-}
-
-fn relative_to_meridian(ha_min: f64) -> String {
-    if ha_min < 0.0 {
-        format!("{:.0} min before the meridian", -ha_min)
-    } else {
-        format!("{:.0} min after the meridian", ha_min)
-    }
 }
 
 fn capitalize_first(text: &str) -> String {

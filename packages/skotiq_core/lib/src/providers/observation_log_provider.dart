@@ -15,7 +15,7 @@ import '../utils/async_scope.dart';
 const _notProvided = Object();
 
 final observationLogsDaoProvider = Provider<ObservationLogsDao>((ref) {
-  return ObservationLogsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).observationLogsDao;
 });
 
 /// The observation log of whichever machine is the imaging host: this

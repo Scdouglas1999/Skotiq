@@ -70,8 +70,7 @@ class MosaicBrokerService {
   }) {
     final mosaicId = _uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
-    _db.db.execute('BEGIN;');
-    try {
+    _db.transaction(() {
       _db.db.execute(
         'INSERT INTO collaborative_mosaics '
         '(id, owner_account_id, name, rows, cols, overlap_pct, '
@@ -107,11 +106,7 @@ class MosaicBrokerService {
           ],
         );
       }
-      _db.db.execute('COMMIT;');
-    } catch (_) {
-      _db.db.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
     return mosaicId;
   }
 
@@ -334,8 +329,7 @@ class MosaicBrokerService {
     // re-claimer's or the panel's prior share) inside the same transaction so
     // the `(mosaic, mosaicId)` live-consent count tracks only the current share.
     final priorConsentId = existing['consent_id'] as String?;
-    _db.db.execute('BEGIN;');
-    try {
+    final claimed = _db.transaction(() {
       if (priorConsentId != null &&
           priorConsentId.isNotEmpty &&
           priorConsentId != consentId) {
@@ -365,18 +359,11 @@ class MosaicBrokerService {
           claimToken,
         ],
       );
-      final claimed = _db.db.updatedRows > 0;
-      if (!claimed) {
-        // Claim lost mid-upload: nothing was overwritten, so the prior-consent
-        // revoke above must not stand either — roll the whole thing back.
-        _db.db.execute('ROLLBACK;');
-        return null;
-      }
-      _db.db.execute('COMMIT;');
-    } catch (_) {
-      _db.db.execute('ROLLBACK;');
-      rethrow;
-    }
+      return _db.db.updatedRows > 0;
+      // A claim lost mid-upload overwrote nothing, so the prior-consent revoke
+      // above is rolled back with it.
+    }, commitIf: (claimed) => claimed);
+    if (!claimed) return null;
     return _panelRowTyped(mosaicId, panelIndex)!;
   }
 

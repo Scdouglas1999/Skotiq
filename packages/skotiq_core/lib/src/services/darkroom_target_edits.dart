@@ -9,6 +9,7 @@ import 'darkroom_target_frames.dart';
 import 'file_trash.dart';
 import '../models/darkroom/target_standing.dart';
 import 'target_standing_settings.dart';
+import '../utils/sample_stats.dart';
 
 /// One target as the Darkroom lists it: its name, its saved target row when
 /// it has one, its lights and its masters.
@@ -96,7 +97,7 @@ class DarkroomTargetEdits {
   /// The trash, found only when a deletion needs it.
   final Future<FileTrash> Function() _trash;
 
-  IntegratedMastersDao get _masters => IntegratedMastersDao(_db);
+  IntegratedMastersDao get _masters => _db.integratedMastersDao;
 
   /// Lists [key] as [placement] says: a project, hidden, or by the rule.
   Future<TargetEdit> place(String key, TargetPlacement placement) async {
@@ -293,11 +294,8 @@ class DarkroomTargetEdits {
   /// A saved target named [name] at the median plate-solved center of
   /// [frames], else their median pointing.
   Future<int> _createRowFor(String name, List<DbCapturedImage> frames) async {
-    double median(List<double> values) {
-      if (values.isEmpty) return 0;
-      values.sort();
-      return values[values.length ~/ 2];
-    }
+    double median(List<double> values) =>
+        SampleStats.medianOr(values, ifEmpty: 0);
 
     double circularMedianRaHours(List<double> values) {
       if (values.isEmpty) return 0;

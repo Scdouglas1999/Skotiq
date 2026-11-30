@@ -20,40 +20,6 @@ final Map<String, String> _defaultSettings = {
   StoreSettings.activePlanningProject.prefix: '',
 };
 
-/// Keys that were seeded by an earlier build and no longer have an owner.
-///
-/// A retired key is worse than a missing one: nothing writes it, so it keeps
-/// its stale seed value forever — while every `.skbackup` holds the whole
-/// `app_settings` table, and the settings
-/// snapshot serves it. Deleting the row on open stops an already-created
-/// profile from carrying a retired key's value forward.
-const Set<String> _retiredSettingKeys = {
-  // Removed 2026-08: duplicated `autosave.sequence_enabled` with no UI, no
-  // reader, and the opposite default.
-  'auto_save_sequences',
-  // Removed 2026-08: whether the cooler runs on connect is a PER-PROFILE
-  // decision (`equipment_profiles.cool_on_connect`, asked in the onboarding
-  // wizard and in Equipment > Edit Profile > Camera Defaults). This key had
-  // no UI, no setter caller and no reader that acted on it, yet it shipped
-  // seeded 'On Connect' — so every settings snapshot, .skbackup and
-  // /api/settings payload announced automatic cooling that nothing performed.
-  'cooling_behavior',
-  // Removed 2026-08: simulation mode is installed natively (debug builds
-  // only); the persisted toggle had no effect in any shippable configuration
-  // and its plumbing is gone.
-  'use_simulation_mode',
-  // Removed 2026-10: a failed autofocus never parks the rig or ends the run
-  // (owner decision 2026-10-06), so there is no failure action left to choose.
-  // The seeded default was 'AbortAndPark'; the native engine no longer reads
-  // the field, and a stored row would only keep exporting a choice that does
-  // nothing.
-  'af_failure_action',
-  // Removed 2026-11: the switch for the science pipeline's second frame
-  // grader. A frame's verdict is the run's grader's alone, so two graders
-  // can no longer label one frame differently.
-  'science.grading.auto_enabled',
-};
-
 /// Set once a profile has been through the rule that made Your Sky opt-in.
 final String skyAtlasOptInMigratedKey =
     StoreSettings.scienceSkyAtlasOptInMigrated.key;

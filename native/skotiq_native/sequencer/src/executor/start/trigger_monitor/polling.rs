@@ -435,7 +435,7 @@ impl DevicePoller {
             state.telemetry.mount_parked = Some(parked);
         }
         if let Ok(pier_side) = pier_side_result {
-            state.update_pier_side(wire_pier_side(pier_side));
+            state.update_pier_side(pier_side);
         }
     }
 
@@ -539,15 +539,5 @@ impl DevicePoller {
             ),
             GuiderObservation::Unchanged => {}
         }
-    }
-}
-
-/// The geometry crate's pier side as the event-stream type. The two are kept
-/// distinct so geometry types cannot leak into bridge-exposed events.
-pub(super) fn wire_pier_side(side: crate::meridian::PierSide) -> crate::PierSide {
-    match side {
-        crate::meridian::PierSide::East => crate::PierSide::East,
-        crate::meridian::PierSide::West => crate::PierSide::West,
-        crate::meridian::PierSide::Unknown => crate::PierSide::Unknown,
     }
 }

@@ -23,7 +23,7 @@ import 'calibration_service_providers.dart';
 import '../utils/logging_service.dart';
 
 final darkLibraryDaoProvider = Provider<DarkLibraryDao>((ref) {
-  return DarkLibraryDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).darkLibraryDao;
 });
 
 final darkLibraryServiceProvider = Provider<DarkLibraryService>((ref) {

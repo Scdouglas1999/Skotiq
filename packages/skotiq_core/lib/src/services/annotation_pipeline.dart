@@ -501,7 +501,7 @@ extension AnnotationPipeline on AnnotationService {
           continue;
         }
 
-        final objectType = _objectTypeFor(dso.type);
+        final objectType = AnnotationService.objectTypeFor(dso.type);
 
         final annotation = CelestialObjectAnnotation(
           id: 'dso_${dso.id}',
@@ -639,7 +639,7 @@ extension AnnotationPipeline on AnnotationService {
           final annotation = CelestialObjectAnnotation(
             id: obj.id,
             name: obj.primaryName,
-            type: _objectTypeFor(obj.type),
+            type: AnnotationService.objectTypeFor(obj.type),
             ra: obj.ra,
             dec: obj.dec,
             x: pixelCoords.x,

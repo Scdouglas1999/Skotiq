@@ -58,5 +58,6 @@ mod tests;
 
 pub(crate) use meridian_window::{
     tracking_limit_flip_due, tracking_limit_flip_is_early, tracking_limit_flip_threshold,
+    tracking_limit_flip_window,
 };
 pub(crate) use state::tracking_limit_recovery_candidate;

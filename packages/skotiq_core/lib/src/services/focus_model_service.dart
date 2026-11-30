@@ -11,6 +11,7 @@ import '../database/database.dart' as db;
 import '../utils/skotiq_data_directory.dart';
 import 'focus_temperature_fit.dart';
 import '../utils/logging_service.dart';
+import '../utils/sample_stats.dart';
 import '../utils/retryable_once.dart';
 
 /// User-configurable thresholds that gate the focus regression model.
@@ -479,7 +480,9 @@ class FocusModelService {
             .map((p) => p.temperatureCelsius)
             .toList()
           ..sort();
-    final refTemperature = allTemps.isEmpty ? 0.0 : _median(allTemps);
+    final refTemperature = allTemps.isEmpty
+        ? 0.0
+        : SampleStats.medianOfSorted(allTemps)!;
 
     // Sample temperature spread across all filtered points — used for the
     // confidence ladder (insufficient spread => medium, not high).
@@ -586,14 +589,6 @@ class FocusModelService {
     }
 
     return offsets;
-  }
-
-  /// Median of an already-sorted, non-empty list of doubles.
-  static double _median(List<double> sorted) {
-    final n = sorted.length;
-    final mid = n ~/ 2;
-    if (n.isOdd) return sorted[mid];
-    return (sorted[mid - 1] + sorted[mid]) / 2.0;
   }
 
   /// Estimate the temperature-vs-position slope using a *within-filter*

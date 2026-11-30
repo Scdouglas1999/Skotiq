@@ -102,57 +102,24 @@ pub(super) async fn trigger_monitor_stall_watchdog(
     }
 }
 
-/// Where the ACTIVE TARGET is right now: the two sky quantities the trigger
-/// monitor refreshes on every tick for the triggers that ask about the target.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct TargetSkyState {
-    /// Degrees above the horizon; feeds `AltitudeLimit`.
-    pub altitude_degrees: f64,
-    /// Degrees from north through east: the direction `AltitudeLimit` reads
-    /// the altitude floor in.
-    pub azimuth_degrees: f64,
-    /// Signed hour angle in hours, normalized to `[-12, +12]` — negative is
-    /// east of the meridian. Feeds every `MeridianFlip` trigger method that
-    /// reasons about transit, and the exposure gate that holds a frame the
-    /// flip would interrupt.
-    pub hour_angle_hours: f64,
-}
-
-/// Compute [`TargetSkyState`] for the active target, or `None` when either the
-/// target or the observing site is unknown (nothing to compute from, and a
-/// fabricated value would be worse than an inert trigger).
-///
-/// Both values come from the TARGET's own coordinates, not the mount's, which
-/// answer a different question whenever the mount is not tracking the target.
-///
-/// `now` is a parameter rather than `Utc::now()` so the transit geometry is
-/// testable without waiting for the sky to turn.
+/// The active target's sky state, or `None` when the target or the observing
+/// site is unknown: an absent value keeps the altitude and meridian triggers
+/// inert. The triggers ask about the target's own coordinates, never the
+/// mount's. `TriggerState` holds the target RA in J2000 degrees.
 pub(super) fn target_sky_state(
     target_ra_degrees: Option<f64>,
     target_dec_degrees: Option<f64>,
     latitude: Option<f64>,
     longitude: Option<f64>,
     now: chrono::DateTime<chrono::Utc>,
-) -> Option<TargetSkyState> {
-    let (ra_degrees, dec_degrees, latitude, longitude) =
-        match (target_ra_degrees, target_dec_degrees, latitude, longitude) {
-            (Some(ra), Some(dec), Some(lat), Some(lon)) => (ra, dec, lat, lon),
-            _ => return None,
-        };
-
-    // `TriggerState` stores target RA in DEGREES and in J2000 (it is compared
-    // against plate-solve output); the astronomy helpers take hours, and the
-    // hour angle needs the RA of date (see `meridian::target_of_date`).
-    let (ra_hours, dec_degrees) =
-        crate::meridian::target_of_date(ra_degrees / 15.0, dec_degrees, now);
-    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), longitude);
-    let (altitude_degrees, azimuth_degrees) =
-        crate::meridian::calculate_alt_az(ra_hours, dec_degrees, latitude, longitude, now);
-    Some(TargetSkyState {
-        altitude_degrees,
-        azimuth_degrees,
-        hour_angle_hours: crate::meridian::hour_angle(ra_hours, lst),
-    })
+) -> Option<crate::meridian::TargetSkyState> {
+    Some(crate::meridian::target_sky_state(
+        target_ra_degrees? / 15.0,
+        target_dec_degrees?,
+        latitude?,
+        longitude?,
+        now,
+    ))
 }
 
 /// Decide whether a mount tracking poll represents a genuine *loss* of tracking

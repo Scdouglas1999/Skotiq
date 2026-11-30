@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/darkroom/delivery.dart';
 import 'package:skotiq_core/src/services/darkroom_delivery/delivery_failure.dart';
 import 'package:skotiq_core/src/services/darkroom_delivery/delivery_naming.dart';
+import 'package:skotiq_core/src/utils/file_name_component.dart';
 
 ArtifactDestination _destination(String configJson) => ArtifactDestination(
   id: 4,
@@ -32,7 +33,7 @@ void main() {
       'path': '/mnt/nas',
     });
 
-    expect(naming.rigId, sanitizeRigId(Platform.localHostname));
+    expect(naming.rigId, fileNameComponent(Platform.localHostname));
     expect(naming.rigId, isNotEmpty);
     expect(
       naming.nameFor('job_1_report.json'),

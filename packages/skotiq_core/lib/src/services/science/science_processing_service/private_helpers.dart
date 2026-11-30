@@ -435,19 +435,13 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
             radiusDegrees: 0.05,
             maxMagnitude: 20,
           );
-      PhotometricCatalogStar? best;
-      var bestSep = 3.0 / 3600.0;
-      final cosDec = math.cos(decDegrees * math.pi / 180);
-      for (final star in cone.stars) {
-        final dRa = (star.raDegrees - raDegrees) * cosDec;
-        final dDec = star.decDegrees - decDegrees;
-        final sep = math.sqrt(dRa * dRa + dDec * dDec);
-        if (sep < bestSep) {
-          bestSep = sep;
-          best = star;
-        }
-      }
-      return best?.colorIndexBv;
+      return cone
+          .nearest(
+            raDegrees: raDegrees,
+            decDegrees: decDegrees,
+            maxSeparationArcsec: 3,
+          )
+          ?.colorIndexBv;
     } catch (_) {
       return null;
     }

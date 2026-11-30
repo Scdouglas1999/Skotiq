@@ -49,29 +49,29 @@ final databaseProvider = Provider<db.SkotiqDatabase>((ref) {
 });
 
 final equipmentProfilesDaoProvider = Provider<EquipmentProfilesDao>((ref) {
-  return EquipmentProfilesDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).equipmentProfilesDao;
 });
 
 final targetsDaoProvider = Provider<TargetsDao>((ref) {
-  return TargetsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).targetsDao;
 });
 
 final sessionsDaoProvider = Provider<SessionsDao>((ref) {
-  return SessionsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).sessionsDao;
 });
 
 final imagesDaoProvider = Provider<ImagesDao>((ref) {
-  return ImagesDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).imagesDao;
 });
 
 final sequencesDaoProvider = Provider<SequencesDao>((ref) {
-  return SequencesDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).sequencesDao;
 });
 
 /// Guided-tour progress and dismissed prompts. Always this computer's
 /// database: what a user has been shown is theirs, not the imaging host's.
 final tutorialProgressDaoProvider = Provider<TutorialProgressDao>((ref) {
-  return TutorialProgressDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).tutorialProgressDao;
 });
 
 /// Settings DAO provider
@@ -89,90 +89,90 @@ final settingsDaoProvider = Provider<SettingsDao>((ref) {
 });
 
 final scienceDaoProvider = Provider<ScienceDao>((ref) {
-  return ScienceDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).scienceDao;
 });
 
 final guideRmsHistoryDaoProvider = Provider<GuideRmsHistoryDao>((ref) {
-  return GuideRmsHistoryDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).guideRmsHistoryDao;
 });
 
 final narratorEventsDaoProvider = Provider<NarratorEventsDao>((ref) {
-  return NarratorEventsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).narratorEventsDao;
 });
 
 final calibrationTagsDaoProvider = Provider<CalibrationTagsDao>((ref) {
-  return CalibrationTagsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).calibrationTagsDao;
 });
 
 final campaignsDaoProvider = Provider<CampaignsDao>((ref) {
-  return CampaignsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).campaignsDao;
 });
 
 final coImagingSessionsDaoProvider = Provider<CoImagingSessionsDao>((ref) {
-  return CoImagingSessionsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).coImagingSessionsDao;
 });
 
 final constellationContributionsDaoProvider =
     Provider<ConstellationContributionsDao>((ref) {
-      return ConstellationContributionsDao(ref.watch(databaseProvider));
+      return ref.watch(databaseProvider).constellationContributionsDao;
     });
 
 final darkroomJobsDaoProvider = Provider<DarkroomJobsDao>((ref) {
-  return DarkroomJobsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).darkroomJobsDao;
 });
 
 final deliveryJournalDaoProvider = Provider<DeliveryJournalDao>((ref) {
-  return DeliveryJournalDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).deliveryJournalDao;
 });
 
 final deliveryTargetsDaoProvider = Provider<DeliveryTargetsDao>((ref) {
-  return DeliveryTargetsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).deliveryTargetsDao;
 });
 
 final flatLibraryDaoProvider = Provider<FlatLibraryDao>((ref) {
-  return FlatLibraryDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).flatLibraryDao;
 });
 
 final integratedMastersDaoProvider = Provider<IntegratedMastersDao>((ref) {
-  return IntegratedMastersDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).integratedMastersDao;
 });
 
 final livingSkyRetentionDaoProvider = Provider<LivingSkyRetentionDao>((ref) {
-  return LivingSkyRetentionDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).livingSkyRetentionDao;
 });
 
 final mosaicPanelsDaoProvider = Provider<MosaicPanelsDao>((ref) {
-  return MosaicPanelsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).mosaicPanelsDao;
 });
 
 final mosaicProjectsDaoProvider = Provider<MosaicProjectsDao>((ref) {
-  return MosaicProjectsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).mosaicProjectsDao;
 });
 
 final narrowbandCompositesDaoProvider = Provider<NarrowbandCompositesDao>((
   ref,
 ) {
-  return NarrowbandCompositesDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).narrowbandCompositesDao;
 });
 
 final nightReportsDaoProvider = Provider<NightReportsDao>((ref) {
-  return NightReportsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).nightReportsDao;
 });
 
 final recipesDaoProvider = Provider<RecipesDao>((ref) {
-  return RecipesDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).recipesDao;
 });
 
 final skyAtlasDaoProvider = Provider<SkyAtlasDao>((ref) {
-  return SkyAtlasDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).skyAtlasDao;
 });
 
 final stackedResultsDaoProvider = Provider<StackedResultsDao>((ref) {
-  return StackedResultsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).stackedResultsDao;
 });
 
 final transientDetectionsDaoProvider = Provider<TransientDetectionsDao>((ref) {
-  return TransientDetectionsDao(ref.watch(databaseProvider));
+  return ref.watch(databaseProvider).transientDetectionsDao;
 });
 
 /// The saved targets of whichever machine is the imaging host.

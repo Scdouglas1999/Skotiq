@@ -27,6 +27,7 @@ import 'package:path/path.dart' as path;
 
 import '../utils/logging_service.dart';
 import '../utils/skotiq_data_directory.dart';
+import '../utils/atomic_file.dart';
 
 /// An installed plugin's full manifest as exposed by the headless API.
 /// Mirrors the wire shape the dashboard / mobile companion consumes via
@@ -524,24 +525,7 @@ class PluginManagementService {
         for (final entry in registry.entries) entry.key: entry.value.toJson(),
       },
     });
-    final temporary = File('${file.path}.tmp');
-    final backup = File('${file.path}.bak');
-    await temporary.writeAsString(encoded, flush: true);
-    try {
-      if (await backup.exists()) await backup.delete();
-      if (await file.exists()) await file.rename(backup.path);
-      try {
-        await temporary.rename(file.path);
-      } catch (_) {
-        if (!await file.exists() && await backup.exists()) {
-          await backup.rename(file.path);
-        }
-        rethrow;
-      }
-      if (await backup.exists()) await backup.delete();
-    } finally {
-      if (await temporary.exists()) await temporary.delete();
-    }
+    await writeStringAtomically(file, encoded);
   }
 
   InstalledPluginManifest _manifestFromRegistryJson(Map<String, dynamic> json) {

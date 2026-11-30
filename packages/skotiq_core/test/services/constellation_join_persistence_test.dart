@@ -1,11 +1,10 @@
-// Pillar C ("Constellation") — join-state restart survival.
+// Constellation join-state restart survival.
 //
 // The follow-the-night sweep iterates ONLY joined targets, and Contribute/Pull
 // unlock on join, so a joined-target map that lives purely in memory re-locks
 // the federation and empties the baton feed on every app restart.
-// `joinSharedTarget` persists a join-rehydration row (at a disjoint negative
-// tileId so it can never collide with a real HEALPix tile receipt), and
-// `rehydrateJoined` re-populates the map for the configured hub.
+// `joinSharedTarget` persists a joined-target row, and `rehydrateJoined`
+// re-populates the map for the configured hub.
 //
 // Pins:
 //   * a join survives a fresh service instance over the SAME db (rehydrated),
@@ -159,7 +158,7 @@ void main() {
   );
 
   test(
-    'the join row does not collide with a real tile receipt at the same int',
+    'a joined target does not touch a real tile receipt at the same int',
     () async {
       // A real contribution receipt for tile id 7 (non-negative HEALPix pixel).
       await contributionsDao.upsertContribution(
@@ -168,7 +167,7 @@ void main() {
         contributionId: 'rcpt-7',
         contributedFrames: 12,
       );
-      // Join hub target 7 — its join row keys at a DISJOINT negative tileId.
+      // Join hub target 7.
       final service = buildService();
       service.joinSharedTarget(orion);
       await Future<void>.delayed(Duration.zero);
@@ -181,7 +180,10 @@ void main() {
       expect(receipt, isNotNull);
       expect(receipt!.contributionId, 'rcpt-7');
       expect(receipt.contributedFrames, 12);
-      expect(receipt.joined, isFalse); // the tile receipt was NOT marked joined
+      expect(
+        await contributionsDao.getAllForHub('https://hub.example.org'),
+        hasLength(1),
+      );
 
       // And rehydration still recovers the joined target.
       final fresh = buildService();

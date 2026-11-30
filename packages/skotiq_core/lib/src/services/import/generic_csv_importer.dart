@@ -1,7 +1,7 @@
 import '../../models/import/canonical_sequence_node.dart';
 import '../../models/import/import_result.dart';
 import 'csv_parser.dart';
-import 'telescopius_csv_importer.dart' show TelescopiusCsvImporter;
+import '../../utils/coordinate_parser.dart';
 
 /// Column-mapping for a generic CSV. The UI builds one of these from a
 /// dropdown dialog before calling the importer.
@@ -184,8 +184,8 @@ class GenericCsvImporter {
           'Generic CSV row $rowNum is missing required name/RA/Dec values',
         );
       }
-      final ra = TelescopiusCsvImporter.parseRaToHours(raRaw);
-      final dec = TelescopiusCsvImporter.parseDecToDegrees(decRaw);
+      final ra = CoordinateParser.parseCatalogRa(raRaw);
+      final dec = CoordinateParser.parseCatalogDec(decRaw);
       if (ra == null || dec == null) {
         throw MalformedSourceError(
           'Generic CSV row $rowNum ($name) has unparseable RA/Dec: '

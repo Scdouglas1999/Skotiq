@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../models/science/science_models.dart';
+import '../../utils/sample_stats.dart';
 
 /// Suggestion code stored when the residuals grow toward the field edges and
 /// the solve has no SIP terms: the optics distort the field and a linear WCS
@@ -88,8 +89,8 @@ AstrometricResidualMap? buildAstrometricResidualMap({
       if (r > 0.7 * halfDiagonal) outer.add(v.magnitudeArcsec);
     }
     if (inner.length >= 5 && outer.length >= 5) {
-      final innerMedian = _median(inner);
-      final outerMedian = _median(outer);
+      final innerMedian = SampleStats.median(inner)!;
+      final outerMedian = SampleStats.median(outer)!;
       if (outerMedian > 1.0 && outerMedian > 2.0 * innerMedian) {
         suggestion = residualCodeLinearSolveDistortion;
       }
@@ -113,9 +114,4 @@ ResidualVectorSample _vector(ResidualPair p, double scale) {
     dyArcsec: dy,
     magnitudeArcsec: math.sqrt(dx * dx + dy * dy),
   );
-}
-
-double _median(List<double> values) {
-  final sorted = [...values]..sort();
-  return sorted[sorted.length ~/ 2];
 }

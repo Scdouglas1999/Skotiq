@@ -11,7 +11,7 @@ mixin _FfiSessionHeartbeatOperations on _FfiBackendBase {
     }
 
     try {
-      final imagesDao = ImagesDao(_database);
+      final imagesDao = _database.imagesDao;
       final dbImages = await imagesDao.getImagesForSession(sessionId);
 
       return dbImages.map((dbImg) {
@@ -55,7 +55,7 @@ mixin _FfiSessionHeartbeatOperations on _FfiBackendBase {
     }
 
     try {
-      final imagesDao = ImagesDao(_database);
+      final imagesDao = _database.imagesDao;
       final dbImage = await imagesDao.getImageById(imageId);
 
       if (dbImage == null) {
@@ -111,7 +111,7 @@ mixin _FfiSessionHeartbeatOperations on _FfiBackendBase {
     }
 
     try {
-      final imagesDao = ImagesDao(_database);
+      final imagesDao = _database.imagesDao;
       final dbImage = await imagesDao.getImageById(imageId);
 
       if (dbImage == null) {

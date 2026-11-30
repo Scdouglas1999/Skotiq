@@ -25,7 +25,6 @@ import '../../models/imaging/sip_terms.dart';
 import 'aperture_photometry.dart';
 import '../../models/imaging/fits_keyword_write.dart';
 import '../frame_header.dart';
-import 'photometric_catalog_service.dart';
 import 'moving_object_linker.dart';
 import 'narrowband_frames.dart';
 import 'mpc_export_service.dart' show mpcBandForFilter;

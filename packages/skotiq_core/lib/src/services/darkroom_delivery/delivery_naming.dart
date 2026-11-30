@@ -48,6 +48,7 @@ library;
 import 'dart:io';
 
 import '../../models/darkroom/delivery.dart';
+import '../../utils/file_name_component.dart';
 import 'delivery_failure.dart';
 
 /// `config_json` key naming this destination's rig-identity component.
@@ -81,7 +82,7 @@ class DeliveryNaming {
         'names the rig writes',
       );
     }
-    return DeliveryNaming(sanitizeRigId(configured));
+    return DeliveryNaming(fileNameComponent(configured));
   }
 
   /// The naming [destination]'s `config_json` describes.
@@ -116,7 +117,7 @@ class DeliveryNaming {
         cause: error,
       );
     }
-    final sanitized = sanitizeRigId(host);
+    final sanitized = fileNameComponent(host);
     if (sanitized.isEmpty) {
       throw const DeliveryFailure(
         DeliveryFailureKind.configurationInvalid,
@@ -128,13 +129,3 @@ class DeliveryNaming {
     return sanitized;
   }
 }
-
-/// [raw] reduced to the characters a file name carries on every filesystem
-/// Skotiq delivers to.
-///
-/// The character class is the one `SyncService.sanitizeMachineName` already
-/// applies to the same identity when it becomes a remote directory name; the
-/// empty answer differs on purpose, because here an empty component is the
-/// documented opt-out rather than a name to substitute for.
-String sanitizeRigId(String raw) =>
-    raw.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '-');

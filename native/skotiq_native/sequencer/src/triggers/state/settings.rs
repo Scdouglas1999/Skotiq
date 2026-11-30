@@ -61,15 +61,15 @@ state_part! {
             pub meridian_trigger_method: Option<crate::MeridianTriggerMethod>,
         }
         transient {
-            /// Threshold (minutes past meridian) of the active MinutesPastMeridian
-            /// flip trigger, propagated by [`TriggerManager::sync_state_from_config`]
-            /// on every evaluation tick. The exposure instruction's pre-frame
-            /// meridian gate reads this to hold frames that would still be exposing
-            /// when the flip fires. None when no MinutesPastMeridian flip trigger
-            /// is enabled (other trigger methods are not predictable in advance).
+            /// The hour angle, in minutes past the meridian, at which the active
+            /// flip trigger's flip is due ([`crate::triggers::flip_due`]),
+            /// propagated by [`TriggerManager::sync_state_from_config`] on every
+            /// evaluation tick for the pre-frame gate and the pre-meridian hold.
+            /// None when no flip trigger is enabled or its method is limit-based
+            /// (not predictable in advance).
             pub meridian_flip_minutes_past: Option<f64>,
-            /// Minutes before the meridian the active MinutesPastMeridian flip trigger
-            /// stops tracking and holds the run until the flip, propagated like
+            /// Minutes before the meridian the active flip trigger stops tracking
+            /// and holds the run until the flip, propagated like
             /// [`Self::meridian_flip_minutes_past`]. None when the hold is off.
             pub meridian_pause_before_minutes: Option<f64>,
             /// configurable retention window (seconds) for

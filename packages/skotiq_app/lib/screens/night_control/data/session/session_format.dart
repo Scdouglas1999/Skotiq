@@ -8,6 +8,7 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 
 import '../../night_control_contracts.dart';
+import 'package:skotiq_core/utils.dart' show SampleStats;
 
 const String _minus = '−';
 const String _groupSeparator = ' ';
@@ -60,15 +61,12 @@ const int kNightMedianMinSamples = 3;
 
 /// The median of [values], or null with fewer than [kNightMedianMinSamples].
 double? nightMedian(Iterable<double?> values) {
-  final sorted = <double>[
+  final samples = <double>[
     for (final v in values)
       if (v != null && v.isFinite) v,
-  ]..sort();
-  if (sorted.length < kNightMedianMinSamples) return null;
-  final mid = sorted.length ~/ 2;
-  return sorted.length.isOdd
-      ? sorted[mid]
-      : (sorted[mid - 1] + sorted[mid]) / 2;
+  ];
+  if (samples.length < kNightMedianMinSamples) return null;
+  return SampleStats.median(samples);
 }
 
 /// Whether [state] is an explicit, live connection.

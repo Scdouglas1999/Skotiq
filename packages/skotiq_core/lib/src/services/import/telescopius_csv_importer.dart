@@ -352,8 +352,8 @@ class TelescopiusCsvImporter {
       );
     }
 
-    final ra = parseRaToHours(raText);
-    final dec = parseDecToDegrees(decText);
+    final ra = CoordinateParser.parseCatalogRa(raText);
+    final dec = CoordinateParser.parseCatalogDec(decText);
     if (ra == null || dec == null) {
       throw MalformedSourceError(
         'Telescopius CSV row $rowNum ($designation) has unparseable '
@@ -390,45 +390,6 @@ class TelescopiusCsvImporter {
       filter: cell(idxFilter),
       unknown: unknown,
     );
-  }
-
-  /// Parse a Telescopius RA string into decimal hours.
-  ///
-  /// Accepts the canonical Telescopius format `HHhMMmSS.SsZZ` (UTC-suffixed)
-  /// as well as decimal hours, `HH:MM:SS.S`, and `HH MM SS.S`.
-  static double? parseRaToHours(String raw) {
-    final text = raw
-        .trim()
-        .replaceFirst(RegExp(r'(?:z|utc)+$', caseSensitive: false), '')
-        .trim();
-    if (text.isEmpty) return null;
-    // Plain decimal hours.
-    final decimal = double.tryParse(text);
-    if (decimal != null && !text.contains(RegExp(r'[hHmMsS:]'))) {
-      return decimal.isFinite && decimal >= 0 && decimal < 24 ? decimal : null;
-    }
-    return CoordinateParser.parseRa(text);
-  }
-
-  /// Parse a Telescopius Dec string into decimal degrees.
-  ///
-  /// Accepts `±DD°MM'SS.S"`, `±DD MM SS.S`, `±DD:MM:SS.S`, and decimal
-  /// degrees. The degree symbol can be Unicode (°) or ASCII (`d`).
-  static double? parseDecToDegrees(String raw) {
-    final text = raw
-        .trim()
-        .replaceAll('′', "'")
-        .replaceAll('″', '"')
-        .replaceAll('”', '"');
-    if (text.isEmpty) return null;
-    // Plain decimal degrees.
-    final decimal = double.tryParse(text);
-    if (decimal != null && !text.contains(RegExp(r'''[°dDmM':\s"]'''))) {
-      return decimal.isFinite && decimal >= -90 && decimal <= 90
-          ? decimal
-          : null;
-    }
-    return CoordinateParser.parseDec(text);
   }
 
   static int _findColumn(List<String> header, List<String> aliases) {

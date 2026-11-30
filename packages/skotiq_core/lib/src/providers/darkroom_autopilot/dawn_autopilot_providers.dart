@@ -10,11 +10,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
-import '../../database/daos/images_dao.dart';
-import '../../database/daos/integrated_masters_dao.dart';
-import '../../database/daos/recipes_dao.dart';
 import '../database_provider.dart';
-import '../../database/daos/targets_dao.dart';
 import '../settings_provider.dart';
 import '../../services/color_calibration_service.dart' show StarConeSearch;
 import '../darkroom_delivery/delivery_providers.dart';
@@ -79,9 +75,9 @@ final dawnDraftBuilderProvider = Provider<DawnDraftBuilder>((ref) {
 final dawnMasterResolverProvider = Provider<DawnMasterResolver>((ref) {
   final db = ref.watch(databaseProvider);
   return DawnMasterResolver(
-    images: ImagesDao(db),
-    masters: IntegratedMastersDao(db),
-    recipes: RecipesDao(db),
+    images: db.imagesDao,
+    masters: db.integratedMastersDao,
+    recipes: db.recipesDao,
   );
 });
 
@@ -98,8 +94,8 @@ final dawnAutopilotServiceProvider = Provider<DawnAutopilotService>((ref) {
   return DawnAutopilotService(
     jobs: ref.watch(darkroomJobsDaoProvider),
     recipes: ref.watch(recipesDaoProvider),
-    masters: IntegratedMastersDao(db),
-    targets: TargetsDao(db),
+    masters: db.integratedMastersDao,
+    targets: db.targetsDao,
     resolver: ref.watch(dawnMasterResolverProvider),
     drafts: ref.watch(dawnDraftBuilderProvider),
     darkroom: ref.watch(darkroomSeamProvider),

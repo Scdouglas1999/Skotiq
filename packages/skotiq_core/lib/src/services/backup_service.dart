@@ -4,7 +4,6 @@ import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../database/integrity_check.dart';
-import '../database/daos/settings_dao.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 import '../models/backup/restore_mode.dart';
 import '../models/sequence/sequence_models.dart';
@@ -13,6 +12,7 @@ import 'sequence_file_service.dart';
 import 'local_sequence_repository.dart';
 import 'backup_service/backup_archive.dart';
 import 'backup_service/backup_file_names.dart';
+import '../utils/atomic_file.dart';
 
 export 'backup_service/backup_file_names.dart';
 
@@ -62,6 +62,7 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
       omitSettings: const {
         BackupService.backupDirectorySettingKey,
         BackupService.restoredSolverRowsSettingKey,
+        ...kRetiredSettingKeys,
       },
       report: report,
     );
@@ -147,7 +148,6 @@ class BackupService {
     void Function(double fraction)? onProgress,
   }) async {
     File? snapshot;
-    File? tempFile;
     try {
       _logger.debug('Starting full backup...', source: 'BackupService');
       final filePath = customPath ?? await _getBackupFilePath();
@@ -161,40 +161,32 @@ class BackupService {
       final file = File(filePath);
       await file.parent.create(recursive: true);
       await _sweepScratch();
-      snapshot = await _scratchFile('snapshot');
-      await database.customStatement('VACUUM INTO ?', [snapshot.path]);
+      final copy = snapshot = await _scratchFile('snapshot');
+      await database.customStatement('VACUUM INTO ?', [copy.path]);
 
-      // Written beside the destination and renamed once complete, so a crash
-      // or a full disk leaves the previous file there, not a truncated one.
-      tempFile = File(
-        path.join(
+      final counts = await replaceFileAtomically(
+        file,
+        (temporary) async => runWithProgress(
+          _archiveWriter(
+            databasePath: copy.path,
+            outputPath: temporary.path,
+            head: {
+              'createdAt': DateTime.now().toIso8601String(),
+              'appVersion': runtimeAppVersion,
+              'platform': Platform.operatingSystem,
+              'schemaVersion': database.schemaVersion,
+            },
+            tables: _backedUpTableNames.toList(),
+            solverSettingRows: await _solverSettingRows?.call(),
+          ),
+          onProgress,
+        ),
+        temporaryPath: path.join(
           file.parent.path,
           '.${path.basename(file.path)}.'
           '${DateTime.now().microsecondsSinceEpoch}.tmp',
         ),
       );
-      final counts = await runWithProgress(
-        _archiveWriter(
-          databasePath: snapshot.path,
-          outputPath: tempFile.path,
-          head: {
-            'createdAt': DateTime.now().toIso8601String(),
-            'appVersion': runtimeAppVersion,
-            'platform': Platform.operatingSystem,
-            'schemaVersion': database.schemaVersion,
-          },
-          tables: _backedUpTableNames.toList(),
-          solverSettingRows: await _solverSettingRows?.call(),
-        ),
-        onProgress,
-      );
-      try {
-        await tempFile.rename(file.path);
-      } on FileSystemException {
-        // Windows does not rename over an existing file.
-        if (await file.exists()) await file.delete();
-        await tempFile.rename(file.path);
-      }
 
       final totalItems = counts.values.fold<int>(0, (sum, n) => sum + n);
       _logger.info(
@@ -222,7 +214,6 @@ class BackupService {
       );
     } finally {
       await _deleteQuietly(snapshot);
-      await _deleteQuietly(tempFile);
     }
   }
 
@@ -355,6 +346,12 @@ class BackupService {
         'Skotiq reads (version ${database.schemaVersion}). Update Skotiq '
         'before restoring it.',
       );
+    }
+    db = SkotiqDatabase.onFile(staged);
+    try {
+      await db.applySettingsRulesToRestored(contents.settingKeys);
+    } finally {
+      await db.close();
     }
     for (final name in contents.tablesSkipped) {
       _logger.warning(
@@ -544,9 +541,10 @@ class BackupService {
   /// happen.
   Future<void> _recordLastBackupTime(DateTime completedAt) async {
     try {
-      await SettingsDao(
-        database,
-      ).setSetting(lastBackupSettingKey, completedAt.toIso8601String());
+      await database.settingsDao.setSetting(
+        lastBackupSettingKey,
+        completedAt.toIso8601String(),
+      );
     } catch (e) {
       _logger.warning(
         'Backup succeeded but the last-backup time could not be recorded: $e',
@@ -717,9 +715,9 @@ class BackupService {
   /// database. Distinct from [getBackupDirectory], which always answers with a
   /// concrete directory — this one answers "did anyone move it?".
   Future<String?> getConfiguredBackupDirectory() async {
-    final value = await SettingsDao(
-      database,
-    ).getSetting(backupDirectorySettingKey);
+    final value = await database.settingsDao.getSetting(
+      backupDirectorySettingKey,
+    );
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
@@ -739,7 +737,7 @@ class BackupService {
   /// the operator is looking at the picker — instead of at 3am when the
   /// scheduled backup fires.
   Future<void> setBackupDirectory(String? directoryPath) async {
-    final dao = SettingsDao(database);
+    final dao = database.settingsDao;
     final trimmed = directoryPath?.trim() ?? '';
     if (trimmed.isEmpty) {
       await dao.deleteSetting(backupDirectorySettingKey);
