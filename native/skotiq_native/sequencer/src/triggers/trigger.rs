@@ -379,19 +379,18 @@ impl Trigger {
                 }
 
                 match config.trigger_method {
-                    crate::MeridianTriggerMethod::MinutesPastMeridian => {
-                        // `current_hour_angle` is the TARGET's hour angle
-                        // (see `TriggerState::current_hour_angle`), so the
-                        // window test below is asking about the object the
-                        // sequence is imaging, not about wherever the mount
-                        // happens to be parked or slewing through.
-                        match state.target.current_hour_angle {
-                            Some(ha) => super::flip_window_open(
-                                ha,
-                                state.telemetry.pier_side,
-                                config.minutes_past_meridian / 60.0,
-                            ),
-                            None => false,
+                    crate::MeridianTriggerMethod::MinutesPastMeridian
+                    | crate::MeridianTriggerMethod::HourAngleThreshold => {
+                        // `current_hour_angle` is the TARGET's hour angle, not
+                        // the mount's pointing.
+                        match (
+                            state.target.current_hour_angle,
+                            super::flip_due_hour_angle(config),
+                        ) {
+                            (Some(ha), Some(due)) => {
+                                super::flip_window_open(ha, state.telemetry.pier_side, due)
+                            }
+                            _ => false,
                         }
                     }
                     crate::MeridianTriggerMethod::MinutesBeforeLimit => {
@@ -409,17 +408,6 @@ impl Trigger {
                                 && minutes_to_limit <= config.minutes_before_limit
                         } else {
                             false
-                        }
-                    }
-                    crate::MeridianTriggerMethod::HourAngleThreshold => {
-                        // Same window, threshold already expressed in hours.
-                        match state.target.current_hour_angle {
-                            Some(ha) => super::flip_window_open(
-                                ha,
-                                state.telemetry.pier_side,
-                                config.hour_angle_threshold,
-                            ),
-                            None => false,
                         }
                     }
                     crate::MeridianTriggerMethod::OnTrackingLimitHit => {
