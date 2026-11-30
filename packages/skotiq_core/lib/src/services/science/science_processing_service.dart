@@ -26,6 +26,7 @@ import 'aperture_photometry.dart';
 import '../../models/imaging/fits_keyword_write.dart';
 import '../frame_header.dart';
 import 'moving_object_linker.dart';
+import 'photometric_catalog_service.dart';
 import 'narrowband_frames.dart';
 import 'mpc_export_service.dart' show mpcBandForFilter;
 import 'science_backend.dart';
@@ -259,6 +260,45 @@ class ScienceProcessingService {
     final g = gainElectronsPerAdu;
     final photon = (g != null && g > 0) ? flux / g : 0.0;
     return math.sqrt(background * background + photon);
+  }
+
+  /// B-V of the catalog star within 3 arcsec of each anchor, by object id,
+  /// and whether the catalog could not be read for any of them (a star the
+  /// catalog does not list simply has no entry).
+  static Future<({Map<String, double> byObject, bool catalogUnavailable})>
+  catalogColorIndices({
+    required List<PhotometryAnchor> anchors,
+    required PhotometricCatalogService catalog,
+    required LoggingService logger,
+  }) async {
+    final byObject = <String, double>{};
+    var catalogUnavailable = false;
+    for (final anchor in anchors) {
+      try {
+        final cone = await catalog.coneSearch(
+          raDegrees: anchor.raDegrees,
+          decDegrees: anchor.decDegrees,
+          radiusDegrees: 0.05,
+          maxMagnitude: 20,
+        );
+        final bv = cone
+            .nearest(
+              raDegrees: anchor.raDegrees,
+              decDegrees: anchor.decDegrees,
+              maxSeparationArcsec: 3,
+            )
+            ?.colorIndexBv;
+        if (bv != null) byObject[anchor.objectId] = bv;
+      } catch (error) {
+        catalogUnavailable = true;
+        logger.warning(
+          'The photometric catalog could not be read for the color of '
+          '${anchor.label}: $error',
+          source: 'ScienceProcessingService',
+        );
+      }
+    }
+    return (byObject: byObject, catalogUnavailable: catalogUnavailable);
   }
 
   /// Build the `photometry_measurements` rows for one frame: the target,
@@ -611,3 +651,13 @@ class DifferentialFrame {
   final double? targetFluxSigma;
   final String? skipReason;
 }
+
+/// What one frame's differential photometry stored: the measurement rows,
+/// and whether the color catalog could not be read, so the rows carry no
+/// standard magnitudes.
+typedef PhotometryStored = ({int rows, bool colorCatalogUnavailable});
+
+const PhotometryStored _noPhotometry = (
+  rows: 0,
+  colorCatalogUnavailable: false,
+);

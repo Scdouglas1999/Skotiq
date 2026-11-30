@@ -542,20 +542,22 @@ extension _ScienceProcessingFrameLanes on ScienceProcessingService {
             filterName: frameContext.filterName,
             airmass: frameContext.airmass,
           );
+          final rows = photometryResult.rows;
+          final colorNote = photometryResult.colorCatalogUnavailable
+              ? '; the photometric catalog could not be read, so no '
+                    'standard magnitudes'
+              : '';
           _status.endStage(
             ScienceStage.photometry,
-            photometryResult == 0
-                ? ScienceStageOutcome.noData
-                : ScienceStageOutcome.ok,
+            rows == 0 ? ScienceStageOutcome.noData : ScienceStageOutcome.ok,
             stopwatch: sw,
-            note: photometryResult == 0
+            note: rows == 0
                 ? (photometrySelection.differentialEnabled &&
                           photometrySelection.target != null
                       ? 'Target or comparison stars not measured on this '
                             'frame'
                       : 'No target star chosen for differential photometry')
-                : '$photometryResult '
-                      'measurement${photometryResult == 1 ? '' : 's'}',
+                : '$rows measurement${rows == 1 ? '' : 's'}$colorNote',
           );
         } catch (error) {
           _status.endStage(
