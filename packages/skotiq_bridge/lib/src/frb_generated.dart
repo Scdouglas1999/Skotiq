@@ -10879,9 +10879,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       maxAlignmentResidualPx: dco_decode_f_64(arr[6]),
       starDetectionSigma: dco_decode_f_64(arr[7]),
       starDetectionMinSnr: dco_decode_f_64(arr[8]),
-      sensorMode: dco_decode_String(arr[9]),
+      sensorMode: dco_decode_sensor_mode(arr[9]),
       bayerPattern: dco_decode_opt_String(arr[10]),
-      demosaicQuality: dco_decode_String(arr[11]),
+      demosaicQuality: dco_decode_debayer_algorithm(arr[11]),
     );
   }
 
@@ -11804,6 +11804,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rgba: dco_decode_list_prim_u_8_strict(arr[3]),
       reportJson: dco_decode_String(arr[4]),
     );
+  }
+
+  @protected
+  DebayerAlgorithm dco_decode_debayer_algorithm(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DebayerAlgorithm.values[raw as int];
   }
 
   @protected
@@ -14031,6 +14037,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SensorMode dco_decode_sensor_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SensorMode.values[raw as int];
+  }
+
+  @protected
   SequencerErrorKind dco_decode_sequencer_error_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SequencerErrorKind.values[raw as int];
@@ -15250,9 +15262,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxAlignmentResidualPx = sse_decode_f_64(deserializer);
     var var_starDetectionSigma = sse_decode_f_64(deserializer);
     var var_starDetectionMinSnr = sse_decode_f_64(deserializer);
-    var var_sensorMode = sse_decode_String(deserializer);
+    var var_sensorMode = sse_decode_sensor_mode(deserializer);
     var var_bayerPattern = sse_decode_opt_String(deserializer);
-    var var_demosaicQuality = sse_decode_String(deserializer);
+    var var_demosaicQuality = sse_decode_debayer_algorithm(deserializer);
     return ApiLiveStackingConfig(
       sigmaClipEnabled: var_sigmaClipEnabled,
       sigmaClipThreshold: var_sigmaClipThreshold,
@@ -16455,6 +16467,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rgba: var_rgba,
       reportJson: var_reportJson,
     );
+  }
+
+  @protected
+  DebayerAlgorithm sse_decode_debayer_algorithm(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DebayerAlgorithm.values[inner];
   }
 
   @protected
@@ -19579,6 +19598,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SensorMode sse_decode_sensor_mode(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SensorMode.values[inner];
+  }
+
+  @protected
   SequencerErrorKind sse_decode_sequencer_error_kind(
     SseDeserializer deserializer,
   ) {
@@ -20583,6 +20609,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_debayer_algorithm(DebayerAlgorithm raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
   int cst_encode_device_kind(DeviceKind raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
@@ -20656,6 +20688,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   int cst_encode_pier_side(PierSide raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
+  int cst_encode_sensor_mode(SensorMode raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
@@ -21163,9 +21201,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.maxAlignmentResidualPx, serializer);
     sse_encode_f_64(self.starDetectionSigma, serializer);
     sse_encode_f_64(self.starDetectionMinSnr, serializer);
-    sse_encode_String(self.sensorMode, serializer);
+    sse_encode_sensor_mode(self.sensorMode, serializer);
     sse_encode_opt_String(self.bayerPattern, serializer);
-    sse_encode_String(self.demosaicQuality, serializer);
+    sse_encode_debayer_algorithm(self.demosaicQuality, serializer);
   }
 
   @protected
@@ -22181,6 +22219,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.isColor, serializer);
     sse_encode_list_prim_u_8_strict(self.rgba, serializer);
     sse_encode_String(self.reportJson, serializer);
+  }
+
+  @protected
+  void sse_encode_debayer_algorithm(
+    DebayerAlgorithm self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -24736,6 +24783,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.ditherPending, serializer);
     sse_encode_u_32(self.forcedProceeds, serializer);
     sse_encode_opt_String(self.lastError, serializer);
+  }
+
+  @protected
+  void sse_encode_sensor_mode(SensorMode self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

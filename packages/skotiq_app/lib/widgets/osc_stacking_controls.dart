@@ -1,19 +1,9 @@
-// Shared OSC / colour-stacking control vocabulary and widgets.
-//
-// Both OSC surfaces — the live-stacking panel
+// The OSC controls both color-stacking surfaces show: the live-stacking panel
 // (`screens/imaging/widgets/stacking_panel.dart`) and the Stack-and-Share
-// launcher dialog (`screens/stack_result/stack_and_share_dialog.dart`) — present
-// the *same* controls over the same native vocabulary, so the option lists, the
-// label map, and the dropdown widget live here in one place rather than being
-// copy-pasted into each screen (which would drift the moment someone adds a
-// debayer algorithm or relabels an option).
-//
-// The string values map verbatim to the native parsers:
-//   * Bayer patterns → `BayerPattern::from_str` (`stacking_api.rs`);
-//   * demosaic qualities → `parse_demosaic_quality` (`stacking_api.rs`).
-// Keep this file the single Dart-side mirror of that vocabulary.
+// dialog (`screens/stack_result/stack_and_share_dialog.dart`).
 
 import 'package:flutter/widgets.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// Sentinel dropdown value meaning "no Bayer override" — let the engine resolve
@@ -33,18 +23,11 @@ const List<String> oscBayerPatternValues = <String>[
   'GBRG',
 ];
 
-/// Demosaic-quality dropdown values, mapped verbatim to the native
-/// `DebayerAlgorithm` selector / `parse_demosaic_quality`.
-const List<String> oscDemosaicQualityValues = <String>[
-  'bilinear',
-  'vng',
-  'superpixel',
-];
-
-const Map<String, String> oscDemosaicQualityLabels = <String, String>{
-  'bilinear': 'Bilinear',
-  'vng': 'VNG',
-  'superpixel': 'SuperPixel',
+/// The demosaic choices in display order, with their labels.
+const Map<DebayerAlgorithm, String> oscDemosaicQualityLabels = {
+  DebayerAlgorithm.bilinear: 'Bilinear',
+  DebayerAlgorithm.vng: 'VNG',
+  DebayerAlgorithm.superPixel: 'SuperPixel',
 };
 
 /// Build the Bayer-pattern dropdown label for [value], naming the detected
@@ -115,6 +98,38 @@ class OscDropdownField extends StatelessWidget {
           onChanged: enabled ? onChanged : null,
         ),
       ],
+    );
+  }
+}
+
+/// The demosaic-quality dropdown of both OSC surfaces.
+class OscDemosaicField extends StatelessWidget {
+  final DebayerAlgorithm value;
+  final bool enabled;
+  final ValueChanged<DebayerAlgorithm> onChanged;
+
+  const OscDemosaicField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return OscDropdownField(
+      label: 'Demosaic quality',
+      value: value.wireName,
+      items: [
+        for (final algorithm in oscDemosaicQualityLabels.keys)
+          algorithm.wireName,
+      ],
+      itemLabels: oscDemosaicQualityLabels.values.toList(growable: false),
+      enabled: enabled,
+      onChanged: (word) {
+        final algorithm = word == null ? null : debayerAlgorithmFromWire(word);
+        if (algorithm != null) onChanged(algorithm);
+      },
     );
   }
 }

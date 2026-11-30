@@ -23,9 +23,9 @@ const _config = LiveStackingConfig(
   autoFeedEnabled: false,
   maxHfrPx: 4.5,
   minStarCount: 30,
-  sensorMode: 'osc',
+  sensorMode: SensorMode.osc,
   bayerPattern: 'GRBG',
-  demosaicQuality: 'vng',
+  demosaicQuality: DebayerAlgorithm.vng,
 );
 
 void main() {
@@ -42,9 +42,9 @@ void main() {
         maxAlignmentResidualPx: 1.25,
         starDetectionSigma: 3.5,
         starDetectionMinSnr: 6.5,
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPattern: 'GRBG',
-        demosaicQuality: 'vng',
+        demosaicQuality: DebayerAlgorithm.vng,
       ),
     );
   });

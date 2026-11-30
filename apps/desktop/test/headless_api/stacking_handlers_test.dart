@@ -596,7 +596,7 @@ void main() {
       final config = fake.startedConfigs.single;
       expect(config.maxMatchStars, 250);
       expect(config.sigmaClipThreshold, 3.5);
-      expect(config.sensorMode, 'osc');
+      expect(config.sensorMode, SensorMode.osc);
       expect(config.bayerPattern, isNull);
     },
   );
@@ -834,9 +834,9 @@ void main() {
       maxAlignmentResidualPx: 1.25,
       starDetectionSigma: 3.5,
       starDetectionMinSnr: 6.5,
-      sensorMode: 'osc',
+      sensorMode: SensorMode.osc,
       bayerPattern: 'GRBG',
-      demosaicQuality: 'vng',
+      demosaicQuality: DebayerAlgorithm.vng,
     );
     final response = await handlers.handleStart(
       post('/api/stacking/start', {

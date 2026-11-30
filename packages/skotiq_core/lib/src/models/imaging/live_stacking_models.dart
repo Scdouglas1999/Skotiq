@@ -15,6 +15,49 @@ String? explicitLiveStackFilterKey(String? raw) {
 String normalizeLiveStackFilterKey(String? raw) =>
     explicitLiveStackFilterKey(raw) ?? kDefaultLiveStackFilterKey;
 
+/// How the live stacker reads a frame's channels; the native side's own
+/// vocabulary.
+typedef SensorMode = bridge.SensorMode;
+
+/// How a one-shot-color frame is demosaiced; the native side's own
+/// vocabulary.
+typedef DebayerAlgorithm = bridge.DebayerAlgorithm;
+
+extension SensorModeWire on SensorMode {
+  /// The word the host's stacking routes carry.
+  String get wireName => switch (this) {
+    SensorMode.mono => 'mono',
+    SensorMode.osc => 'osc',
+    SensorMode.auto => 'auto',
+  };
+}
+
+extension DebayerAlgorithmWire on DebayerAlgorithm {
+  /// The word the host's stacking routes carry.
+  String get wireName => switch (this) {
+    DebayerAlgorithm.bilinear => 'bilinear',
+    DebayerAlgorithm.vng => 'vng',
+    DebayerAlgorithm.superPixel => 'superpixel',
+  };
+}
+
+/// The mode [word] names exactly ([SensorModeWire.wireName]), or null.
+SensorMode? sensorModeFromWire(String word) {
+  for (final mode in SensorMode.values) {
+    if (mode.wireName == word) return mode;
+  }
+  return null;
+}
+
+/// The algorithm [word] names exactly ([DebayerAlgorithmWire.wireName]), or
+/// null.
+DebayerAlgorithm? debayerAlgorithmFromWire(String word) {
+  for (final algorithm in DebayerAlgorithm.values) {
+    if (algorithm.wireName == word) return algorithm;
+  }
+  return null;
+}
+
 /// Curated live stacking tuning profiles for one-click configuration.
 enum LiveStackingPreset {
   balanced,
@@ -137,18 +180,11 @@ class LiveStackingConfig {
   /// are skipped before stacking. Null disables the gate.
   final int? minStarCount;
 
-  /// Sensor acquisition mode: `"mono"`, `"osc"`, or `"auto"` (case-insensitive
-  /// on the native side).
-  ///
-  /// - `mono` — frames are single-channel luminance; never debayered.
-  /// - `osc` — frames are a Bayer CFA mosaic that *must* be debayered to RGB;
-  ///   an unresolvable pattern is a hard error native-side (no silent
-  ///   mono-fallback that would scramble the colour mosaic).
-  /// - `auto` — debayer only when the frame actually carries Bayer geometry
-  ///   (or [bayerPattern] is supplied); otherwise treat as mono.
-  ///
-  /// Defaults to `"mono"`.
-  final String sensorMode;
+  /// How frames are read: `mono` never debayers; `osc` frames are a Bayer
+  /// mosaic and a pattern that cannot be resolved is refused; `auto`
+  /// debayers only when the frame carries Bayer geometry (or [bayerPattern]
+  /// is set).
+  final SensorMode sensorMode;
 
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`).
   /// When `null`, OSC/auto sessions fall back to the pattern the reference
@@ -156,10 +192,7 @@ class LiveStackingConfig {
   /// is a hard error native-side.
   final String? bayerPattern;
 
-  /// Demosaic quality: `"bilinear"`, `"vng"`, or `"superpixel"`. Defaults to
-  /// `"bilinear"`. An unrecognised value is a hard error native-side rather
-  /// than a silent best-guess.
-  final String demosaicQuality;
+  final DebayerAlgorithm demosaicQuality;
 
   const LiveStackingConfig({
     this.sigmaClipEnabled = true,
@@ -175,9 +208,9 @@ class LiveStackingConfig {
     this.autoFeedEnabled = true,
     this.maxHfrPx,
     this.minStarCount,
-    this.sensorMode = 'mono',
+    this.sensorMode = SensorMode.mono,
     this.bayerPattern,
-    this.demosaicQuality = 'bilinear',
+    this.demosaicQuality = DebayerAlgorithm.bilinear,
   });
 
   /// The same settings as the native stacker takes them.
@@ -210,9 +243,9 @@ class LiveStackingConfig {
     'maxAlignmentResidualPx': maxAlignmentResidualPx,
     'starDetectionSigma': starDetectionSigma,
     'starDetectionMinSnr': starDetectionMinSnr,
-    'sensorMode': sensorMode,
+    'sensorMode': sensorMode.wireName,
     if (bayerPattern != null) 'bayerPattern': bayerPattern,
-    'demosaicQuality': demosaicQuality,
+    'demosaicQuality': demosaicQuality.wireName,
     'separateByFilter': separateByFilter,
     'autoFeedEnabled': autoFeedEnabled,
     'maxHfrPx': maxHfrPx,
@@ -235,10 +268,10 @@ class LiveStackingConfig {
     bool clearMaxHfrPx = false,
     int? minStarCount,
     bool clearMinStarCount = false,
-    String? sensorMode,
+    SensorMode? sensorMode,
     String? bayerPattern,
     bool clearBayerPattern = false,
-    String? demosaicQuality,
+    DebayerAlgorithm? demosaicQuality,
   }) {
     return LiveStackingConfig(
       sigmaClipEnabled: sigmaClipEnabled ?? this.sigmaClipEnabled,

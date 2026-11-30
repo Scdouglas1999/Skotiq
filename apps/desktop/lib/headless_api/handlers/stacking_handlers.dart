@@ -666,16 +666,18 @@ class StackingHandlers implements RouteSource {
     required LiveStackingConfig defaults,
   }) {
     if (json == null) return null;
-    final sensorMode =
-        (optionalString(json, 'sensorMode', maxLength: 16) ??
-                defaults.sensorMode)
-            .toLowerCase();
-    if (!const {'mono', 'osc', 'auto'}.contains(sensorMode)) {
-      throw BadRequestError(
-        field: 'sensorMode',
-        expected: 'mono, osc, or auto',
-      );
-    }
+    final sensorModeWord = optionalString(
+      json,
+      'sensorMode',
+      maxLength: 16,
+    )?.toLowerCase();
+    final sensorMode = sensorModeWord == null
+        ? defaults.sensorMode
+        : sensorModeFromWire(sensorModeWord) ??
+              (throw BadRequestError(
+                field: 'sensorMode',
+                expected: 'mono, osc, or auto',
+              ));
 
     final patternSupplied = json.containsKey('bayerPattern');
     final rawPattern = optionalString(json, 'bayerPattern', maxLength: 8);
@@ -690,16 +692,18 @@ class StackingHandlers implements RouteSource {
       );
     }
 
-    final demosaicQuality =
-        (optionalString(json, 'demosaicQuality', maxLength: 16) ??
-                defaults.demosaicQuality)
-            .toLowerCase();
-    if (!const {'bilinear', 'vng', 'superpixel'}.contains(demosaicQuality)) {
-      throw BadRequestError(
-        field: 'demosaicQuality',
-        expected: 'bilinear, vng, or superpixel',
-      );
-    }
+    final demosaicWord = optionalString(
+      json,
+      'demosaicQuality',
+      maxLength: 16,
+    )?.toLowerCase();
+    final demosaicQuality = demosaicWord == null
+        ? defaults.demosaicQuality
+        : debayerAlgorithmFromWire(demosaicWord) ??
+              (throw BadRequestError(
+                field: 'demosaicQuality',
+                expected: 'bilinear, vng, or superpixel',
+              ));
 
     final maxMatchStars =
         optionalInt(json, 'maxMatchStars', min: 3, max: 10000) ??

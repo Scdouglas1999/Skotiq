@@ -20,9 +20,9 @@ void main() {
       expect(config.stackingConfig, const LiveStackingConfig());
       // Quality-oriented OSC defaults: auto-detect colour, no pattern override,
       // VNG demosaic (distinct from the live engine's bilinear default).
-      expect(config.sensorMode, 'auto');
+      expect(config.sensorMode, SensorMode.auto);
       expect(config.bayerPatternOverride, isNull);
-      expect(config.demosaicQuality, 'vng');
+      expect(config.demosaicQuality, DebayerAlgorithm.vng);
       expect(StackAndShareConfig.defaults, config);
     });
 
@@ -34,9 +34,9 @@ void main() {
         autoStretch: false,
         minQualityScore: 0.75,
         rejectUnaccepted: false,
-        sensorMode: 'osc',
+        sensorMode: SensorMode.osc,
         bayerPatternOverride: 'RGGB',
-        demosaicQuality: 'superpixel',
+        demosaicQuality: DebayerAlgorithm.superPixel,
       );
 
       expect(updated.stackingConfig.maxMatchStars, 250);
@@ -44,9 +44,9 @@ void main() {
       expect(updated.autoStretch, isFalse);
       expect(updated.minQualityScore, 0.75);
       expect(updated.rejectUnaccepted, isFalse);
-      expect(updated.sensorMode, 'osc');
+      expect(updated.sensorMode, SensorMode.osc);
       expect(updated.bayerPatternOverride, 'RGGB');
-      expect(updated.demosaicQuality, 'superpixel');
+      expect(updated.demosaicQuality, DebayerAlgorithm.superPixel);
 
       // A no-op copyWith returns an equal value.
       expect(original.copyWith(), original);
@@ -67,8 +67,8 @@ void main() {
       const base = StackAndShareConfig();
       expect(base, const StackAndShareConfig());
 
-      const oscMode = StackAndShareConfig(sensorMode: 'osc');
-      const monoMode = StackAndShareConfig(sensorMode: 'mono');
+      const oscMode = StackAndShareConfig(sensorMode: SensorMode.osc);
+      const monoMode = StackAndShareConfig(sensorMode: SensorMode.mono);
       expect(oscMode, isNot(base));
       expect(oscMode, isNot(monoMode));
       expect(oscMode.hashCode, isNot(base.hashCode));
@@ -80,7 +80,9 @@ void main() {
         const StackAndShareConfig(bayerPatternOverride: 'BGGR'),
       );
 
-      const bilinear = StackAndShareConfig(demosaicQuality: 'bilinear');
+      const bilinear = StackAndShareConfig(
+        demosaicQuality: DebayerAlgorithm.bilinear,
+      );
       expect(bilinear, isNot(base));
       expect(bilinear.hashCode, isNot(base.hashCode));
     });
@@ -90,16 +92,16 @@ void main() {
       () {
         const config = StackAndShareConfig(
           stackingConfig: LiveStackingConfig(maxMatchStars: 250),
-          sensorMode: 'osc',
+          sensorMode: SensorMode.osc,
           bayerPatternOverride: 'GRBG',
-          demosaicQuality: 'superpixel',
+          demosaicQuality: DebayerAlgorithm.superPixel,
         );
         final resolved = config.resolvedStackingConfig;
 
         // OSC knobs propagate to the engine config...
-        expect(resolved.sensorMode, 'osc');
+        expect(resolved.sensorMode, SensorMode.osc);
         expect(resolved.bayerPattern, 'GRBG');
-        expect(resolved.demosaicQuality, 'superpixel');
+        expect(resolved.demosaicQuality, DebayerAlgorithm.superPixel);
         // ...while the wrapped engine parameters are preserved.
         expect(resolved.maxMatchStars, 250);
       },
@@ -111,15 +113,15 @@ void main() {
       // the Stack-and-Share-level knobs must override them.
       const config = StackAndShareConfig(
         stackingConfig: LiveStackingConfig(
-          sensorMode: 'mono',
-          demosaicQuality: 'bilinear',
+          sensorMode: SensorMode.mono,
+          demosaicQuality: DebayerAlgorithm.bilinear,
         ),
-        sensorMode: 'auto',
-        demosaicQuality: 'vng',
+        sensorMode: SensorMode.auto,
+        demosaicQuality: DebayerAlgorithm.vng,
       );
       final resolved = config.resolvedStackingConfig;
-      expect(resolved.sensorMode, 'auto');
-      expect(resolved.demosaicQuality, 'vng');
+      expect(resolved.sensorMode, SensorMode.auto);
+      expect(resolved.demosaicQuality, DebayerAlgorithm.vng);
       // No override supplied -> null (engine falls back to FITS BAYERPAT).
       expect(resolved.bayerPattern, isNull);
     });

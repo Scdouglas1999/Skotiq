@@ -68,9 +68,9 @@ void main() {
       () async {
         final engine = _CapturingSeam();
         const config = LiveStackingConfig(
-          sensorMode: 'osc',
+          sensorMode: SensorMode.osc,
           bayerPattern: 'GRBG',
-          demosaicQuality: 'vng',
+          demosaicQuality: DebayerAlgorithm.vng,
         );
 
         await engine.startFromData(
@@ -82,18 +82,18 @@ void main() {
         );
 
         expect(engine.lastConfig, isNotNull);
-        expect(engine.lastConfig!.sensorMode, 'osc');
+        expect(engine.lastConfig!.sensorMode, SensorMode.osc);
         expect(engine.lastConfig!.bayerPattern, 'GRBG');
-        expect(engine.lastConfig!.demosaicQuality, 'vng');
+        expect(engine.lastConfig!.demosaicQuality, DebayerAlgorithm.vng);
       },
     );
 
     test('startFromFile forwards the color config unchanged', () async {
       final engine = _CapturingSeam();
       const config = LiveStackingConfig(
-        sensorMode: 'auto',
+        sensorMode: SensorMode.auto,
         bayerPattern: null,
-        demosaicQuality: 'superpixel',
+        demosaicQuality: DebayerAlgorithm.superPixel,
       );
 
       await engine.startFromFile(
@@ -101,9 +101,9 @@ void main() {
         config: config,
       );
 
-      expect(engine.lastConfig!.sensorMode, 'auto');
+      expect(engine.lastConfig!.sensorMode, SensorMode.auto);
       expect(engine.lastConfig!.bayerPattern, isNull);
-      expect(engine.lastConfig!.demosaicQuality, 'superpixel');
+      expect(engine.lastConfig!.demosaicQuality, DebayerAlgorithm.superPixel);
     });
   });
 }

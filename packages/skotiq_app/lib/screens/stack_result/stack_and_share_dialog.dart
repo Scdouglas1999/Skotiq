@@ -125,9 +125,8 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
   late bool _autoStretch;
   late final TextEditingController _qualityController;
 
-  /// Sensor acquisition mode for the run: `'auto'`, `'mono'`, or `'osc'`.
   /// Folded into [StackAndShareConfig.sensorMode] by [_buildConfig].
-  late String _sensorMode;
+  late SensorMode _sensorMode;
 
   /// Bayer-pattern override dropdown value ([oscBayerAutoValue] → no override),
   /// folded into [StackAndShareConfig.bayerPatternOverride].
@@ -135,7 +134,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
 
   /// Demosaic-quality dropdown value, folded into
   /// [StackAndShareConfig.demosaicQuality].
-  late String _demosaicQuality;
+  late DebayerAlgorithm _demosaicQuality;
 
   /// Whether the manual OSC override controls are expanded. Only relevant when
   /// a colour camera is auto-detected (otherwise the controls are always shown).
@@ -160,7 +159,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     _sensorMode = defaults.sensorMode;
     _bayerPattern =
         defaults.bayerPatternOverride?.toUpperCase() ?? oscBayerAutoValue;
-    _demosaicQuality = defaults.demosaicQuality.toLowerCase();
+    _demosaicQuality = defaults.demosaicQuality;
     _qualityController = TextEditingController(
       text: defaults.minQualityScore > 0
           ? QuantityFormat.trimmed(defaults.minQualityScore)
@@ -449,7 +448,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
   Widget _buildOscOptions(bool running) {
     final colors = context.skotiqColors;
     final detected = _detectedOscPattern();
-    final oscEnabled = _sensorMode.toLowerCase() != 'mono';
+    final oscEnabled = _sensorMode != SensorMode.mono;
 
     final toggle = SkotiqSwitchRow(
       label: 'OSC / color',
@@ -457,7 +456,9 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
       value: oscEnabled,
       onChanged: running
           ? null
-          : (v) => setState(() => _sensorMode = v ? 'auto' : 'mono'),
+          : (v) => setState(
+                () => _sensorMode = v ? SensorMode.auto : SensorMode.mono,
+              ),
     );
 
     if (!oscEnabled) {
@@ -479,18 +480,10 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
         },
       ),
       const SizedBox(height: SkotiqTokens.spaceMd),
-      OscDropdownField(
-        label: 'Demosaic quality',
+      OscDemosaicField(
         value: _demosaicQuality,
-        items: oscDemosaicQualityValues,
-        itemLabels: oscDemosaicQualityValues
-            .map((v) => oscDemosaicQualityLabels[v] ?? v)
-            .toList(growable: false),
         enabled: !running,
-        onChanged: (v) {
-          if (v == null) return;
-          setState(() => _demosaicQuality = v);
-        },
+        onChanged: (v) => setState(() => _demosaicQuality = v),
       ),
     ];
 

@@ -496,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DarkroomPreview dco_decode_darkroom_preview(dynamic raw);
 
   @protected
+  DebayerAlgorithm dco_decode_debayer_algorithm(dynamic raw);
+
+  @protected
   DepthLockEvent dco_decode_depth_lock_event(dynamic raw);
 
   @protected
@@ -997,6 +1000,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SecondaryRigStatusApi dco_decode_secondary_rig_status_api(dynamic raw);
+
+  @protected
+  SensorMode dco_decode_sensor_mode(dynamic raw);
 
   @protected
   SequencerErrorKind dco_decode_sequencer_error_kind(dynamic raw);
@@ -1625,6 +1631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DarkroomPreview sse_decode_darkroom_preview(SseDeserializer deserializer);
 
   @protected
+  DebayerAlgorithm sse_decode_debayer_algorithm(SseDeserializer deserializer);
+
+  @protected
   DepthLockEvent sse_decode_depth_lock_event(SseDeserializer deserializer);
 
   @protected
@@ -2242,6 +2251,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SecondaryRigStatusApi sse_decode_secondary_rig_status_api(
     SseDeserializer deserializer,
   );
+
+  @protected
+  SensorMode sse_decode_sensor_mode(SseDeserializer deserializer);
 
   @protected
   SequencerErrorKind sse_decode_sequencer_error_kind(
@@ -4110,9 +4122,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.star_detection_min_snr = cst_encode_f_64(
       apiObj.starDetectionMinSnr,
     );
-    wireObj.sensor_mode = cst_encode_String(apiObj.sensorMode);
+    wireObj.sensor_mode = cst_encode_sensor_mode(apiObj.sensorMode);
     wireObj.bayer_pattern = cst_encode_opt_String(apiObj.bayerPattern);
-    wireObj.demosaic_quality = cst_encode_String(apiObj.demosaicQuality);
+    wireObj.demosaic_quality = cst_encode_debayer_algorithm(
+      apiObj.demosaicQuality,
+    );
   }
 
   @protected
@@ -7861,6 +7875,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_cover_status(CoverStatus raw);
 
   @protected
+  int cst_encode_debayer_algorithm(DebayerAlgorithm raw);
+
+  @protected
   int cst_encode_device_kind(DeviceKind raw);
 
   @protected
@@ -7898,6 +7915,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int cst_encode_pier_side(PierSide raw);
+
+  @protected
+  int cst_encode_sensor_mode(SensorMode raw);
 
   @protected
   int cst_encode_sequencer_error_kind(SequencerErrorKind raw);
@@ -8610,6 +8630,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_darkroom_preview(
     DarkroomPreview self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_debayer_algorithm(
+    DebayerAlgorithm self,
     SseSerializer serializer,
   );
 
@@ -9425,6 +9451,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SecondaryRigStatusApi self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_sensor_mode(SensorMode self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequencer_error_kind(
@@ -19355,11 +19384,13 @@ final class wire_cst_api_live_stacking_config extends ffi.Struct {
   @ffi.Double()
   external double star_detection_min_snr;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> sensor_mode;
+  @ffi.Int32()
+  external int sensor_mode;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> bayer_pattern;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> demosaic_quality;
+  @ffi.Int32()
+  external int demosaic_quality;
 }
 
 final class wire_cst_frame_card_update extends ffi.Struct {
