@@ -209,8 +209,19 @@ class _ScriptedDarkroom implements DarkroomSeam {
                         : (skipReasons.containsKey(i) ? 'skipped' : 'applied'),
                 if (skipReasons.containsKey(i)) 'reason': skipReasons[i],
                 if (steps[i]['opId'] == 'color_calibrate' &&
-                    colorMeasurement != null)
+                    colorMeasurement != null) ...{
                   'measured': colorMeasurement,
+                  // The engine pins the step's params with the measured
+                  // channel scale and offset (`color_calibrate` `pinned`).
+                  'pinnedParams': {
+                    ...Map<String, dynamic>.from(
+                      (steps[i] as Map)['params'] as Map? ?? const {},
+                    ),
+                    'channelScale': colorMeasurement!['channelScale'],
+                    if (colorMeasurement!.containsKey('channelOffset'))
+                      'channelOffset': colorMeasurement!['channelOffset'],
+                  },
+                },
               },
           ],
         },
