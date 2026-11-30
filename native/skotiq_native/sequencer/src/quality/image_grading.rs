@@ -100,8 +100,8 @@ pub struct ImageQualityCheck {
     /// Reject if HFR exceeds `baseline * (1 + percent / 100)`. Baseline
     /// is the median HFR of the recent accepted frames of the same target and
     /// filter (see [`super::filter_baseline`]), or of the run's first
-    /// `DEFAULT_HFR_BASELINE_WINDOW` accepted frames until that filter has
-    /// one.
+    /// `DEFAULT_HFR_BASELINE_WINDOW` accepted frames of that filter until the
+    /// target has one.
     pub hfr_baseline_percent: Option<f64>,
     /// Reject if the eccentricity (axis-ratio derived measure of star
     /// roundness) exceeds this value. 0.6 is a 1.25:1 smear (tight guiding
@@ -383,10 +383,8 @@ pub struct FrameBaselines {
 /// `Reject` naming the first failing check, and for a
 /// light frame whose star count was *measured* as zero.
 ///
-/// `hfr_baseline` is the rolling median of accepted-frame HFRs maintained
-/// by `GradingState::hfr_baseline`. Pass `None` when the baseline
-/// hasn't been established yet (first 5 frames of a target) — the
-/// baseline check is then skipped.
+/// `hfr_baseline` is the HFR the frame is compared with; `None` skips the
+/// baseline check.
 pub fn grade_frame(
     check: &ImageQualityCheck,
     metrics: &FrameMetrics,
@@ -575,48 +573,64 @@ pub fn grade_frame_with_baselines(
 /// [`super::filter_baseline`].
 pub type StarCountBaselines = super::filter_baseline::FilterBaselines;
 
-/// Update the rolling HFR baseline with a newly-accepted frame.
-///
-/// Until `DEFAULT_HFR_BASELINE_WINDOW` samples have been collected, the
-/// baseline remains `None` and incoming samples are pushed into `samples`.
-/// Once the window fills, the median is computed once and stored in
-/// `baseline`; further samples are ignored (the baseline is intentionally
-/// stable for the rest of the target — drifting it with every new frame
-/// would defeat the "is this frame degrading vs the start of the
-/// session?" semantics).
-///
-/// Returns the current baseline value after the update.
-pub fn update_hfr_baseline(
-    baseline: &mut Option<f64>,
-    samples: &mut Vec<f64>,
-    new_hfr: Option<f64>,
-) -> Option<f64> {
-    if baseline.is_some() {
-        // Baseline already fixed — don't drift it.
-        return *baseline;
-    }
-    let Some(hfr) = new_hfr else {
-        return *baseline;
-    };
-    if !hfr.is_finite() || hfr <= 0.0 {
-        return *baseline;
-    }
-    samples.push(hfr);
-    if samples.len() >= DEFAULT_HFR_BASELINE_WINDOW {
-        let mut sorted = samples.clone();
-        sorted.sort_by(|a, b| {
-            a.partial_cmp(b)
-                .expect("filtered for NaN/<=0 above; partial_cmp must succeed")
-        });
-        let mid = sorted.len() / 2;
-        let median = if sorted.len() % 2 == 1 {
-            sorted[mid]
-        } else {
-            (sorted[mid - 1] + sorted[mid]) / 2.0
+/// The HFR a frame is graded against until its own target and filter have a
+/// baseline: the median of the first [`DEFAULT_HFR_BASELINE_WINDOW`] accepted
+/// frames, fixed from then on, so it keeps saying how the frames compare
+/// with the start of the session.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FirstFramesHfr {
+    samples: Vec<f64>,
+    fixed: Option<f64>,
+}
+
+impl FirstFramesHfr {
+    /// Add an accepted frame's HFR. A missing or non-positive HFR is not a
+    /// measurement and is left out.
+    pub fn record(&mut self, hfr: Option<f64>) {
+        if self.fixed.is_some() {
+            return;
+        }
+        let Some(hfr) = hfr.filter(|h| h.is_finite() && *h > 0.0) else {
+            return;
         };
-        *baseline = Some(median);
+        self.samples.push(hfr);
+        if self.samples.len() >= DEFAULT_HFR_BASELINE_WINDOW {
+            self.samples.sort_by(f64::total_cmp);
+            let mid = self.samples.len() / 2;
+            self.fixed = Some(if self.samples.len() % 2 == 1 {
+                self.samples[mid]
+            } else {
+                (self.samples[mid - 1] + self.samples[mid]) / 2.0
+            });
+            self.samples.clear();
+        }
     }
-    *baseline
+
+    /// The median, once the first frames are in.
+    pub fn hfr(&self) -> Option<f64> {
+        self.fixed
+    }
+}
+
+/// A run's [`FirstFramesHfr`], one per filter: stars through Ha are larger
+/// than through L, so a filter is compared only with its own first frames.
+#[derive(Debug, Clone, Default)]
+pub struct FirstFramesHfrByFilter(std::collections::HashMap<String, FirstFramesHfr>);
+
+impl FirstFramesHfrByFilter {
+    /// Frames taken with no filter named share one reference.
+    const NO_FILTER: &'static str = "";
+
+    pub fn hfr(&self, filter: Option<&str>) -> Option<f64> {
+        self.0.get(filter.unwrap_or(Self::NO_FILTER))?.hfr()
+    }
+
+    pub fn record(&mut self, filter: Option<&str>, hfr: Option<f64>) {
+        self.0
+            .entry(filter.unwrap_or(Self::NO_FILTER).to_string())
+            .or_default()
+            .record(hfr);
+    }
 }
 
 #[cfg(test)]
@@ -923,23 +937,21 @@ mod tests {
 
     #[test]
     fn baseline_finalizes_at_window_size() {
-        let mut baseline = None;
-        let mut samples = Vec::new();
+        let mut first = FirstFramesHfr::default();
 
-        update_hfr_baseline(&mut baseline, &mut samples, Some(2.0));
-        update_hfr_baseline(&mut baseline, &mut samples, Some(2.1));
-        update_hfr_baseline(&mut baseline, &mut samples, Some(1.9));
-        update_hfr_baseline(&mut baseline, &mut samples, Some(2.2));
-        // Still 4 < window (5); baseline remains None.
+        for hfr in [2.0, 2.1, 1.9, 2.2] {
+            first.record(Some(hfr));
+        }
         assert!(
-            baseline.is_none(),
+            first.hfr().is_none(),
             "baseline shouldn't lock until {} samples",
             DEFAULT_HFR_BASELINE_WINDOW
         );
 
-        update_hfr_baseline(&mut baseline, &mut samples, Some(2.0));
-        // 5 samples — baseline computed.
-        let b = baseline.expect("baseline should be set after window fills");
+        first.record(Some(2.0));
+        let b = first
+            .hfr()
+            .expect("baseline should be set after window fills");
         assert!(
             (b - 2.0).abs() < f64::EPSILON,
             "median of [1.9,2.0,2.0,2.1,2.2] = 2.0; got {}",
@@ -949,15 +961,17 @@ mod tests {
 
     #[test]
     fn baseline_does_not_drift_after_locked() {
-        let mut baseline = Some(2.0);
-        let mut samples = Vec::new();
-        for _ in 0..10 {
-            update_hfr_baseline(&mut baseline, &mut samples, Some(5.0));
+        let mut first = FirstFramesHfr::default();
+        for _ in 0..5 {
+            first.record(Some(2.0));
         }
-        assert_eq!(baseline, Some(2.0), "baseline must stay fixed once locked");
-        assert!(
-            samples.is_empty(),
-            "post-lock samples should not be accumulated"
+        for _ in 0..10 {
+            first.record(Some(5.0));
+        }
+        assert_eq!(
+            first.hfr(),
+            Some(2.0),
+            "baseline must stay fixed once locked"
         );
     }
 
@@ -1060,14 +1074,15 @@ mod tests {
 
     #[test]
     fn baseline_filters_nan_and_non_positive() {
-        let mut baseline = None;
-        let mut samples = Vec::new();
-        update_hfr_baseline(&mut baseline, &mut samples, Some(f64::NAN));
-        update_hfr_baseline(&mut baseline, &mut samples, Some(-1.0));
-        update_hfr_baseline(&mut baseline, &mut samples, Some(0.0));
-        update_hfr_baseline(&mut baseline, &mut samples, None);
-        assert!(baseline.is_none());
-        assert!(samples.is_empty(), "bad samples should not be retained");
+        let mut first = FirstFramesHfr::default();
+        for hfr in [Some(f64::NAN), Some(-1.0), Some(0.0), None] {
+            first.record(hfr);
+        }
+        assert_eq!(
+            first,
+            FirstFramesHfr::default(),
+            "bad samples should not be retained"
+        );
     }
 
     /// The baseline is the MEDIAN of the first frames, whatever order they
@@ -1076,12 +1091,11 @@ mod tests {
     /// averaging two of them) still gave 2.0 and passed.
     #[test]
     fn baseline_is_the_median_of_distinct_samples_in_arrival_order() {
-        let mut baseline = None;
-        let mut samples = Vec::new();
+        let mut first = FirstFramesHfr::default();
         for hfr in [3.0, 1.0, 5.0, 2.0, 4.0] {
-            update_hfr_baseline(&mut baseline, &mut samples, Some(hfr));
+            first.record(Some(hfr));
         }
-        assert_eq!(baseline, Some(3.0));
+        assert_eq!(first.hfr(), Some(3.0));
     }
 
     #[test]

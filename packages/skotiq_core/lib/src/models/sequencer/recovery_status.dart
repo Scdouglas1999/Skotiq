@@ -10,6 +10,8 @@ library;
 import 'package:equatable/equatable.dart';
 import 'package:skotiq_remote_protocol/codec.dart';
 
+import 'recovery_cause_table.g.dart';
+
 /// Sub-phase of an in-flight recovery loop, by the Rust `RecoveryPhase` wire
 /// word (`test_fixtures/wire_words/recovery_phases.json`).
 enum RecoveryPhase {
@@ -78,62 +80,14 @@ class RecoveryCause extends Equatable {
   factory RecoveryCause.fromKind(String kind, String? customLabel) =>
       RecoveryCause._(kind, kind == 'Custom' ? customLabel : null);
 
-  /// Human-readable label. Mirrors `RecoveryCause::display_label` on the
-  /// Rust side so the dashboard banner shows the same string the
-  /// post-session report records.
-  String get displayLabel {
-    switch (kind) {
-      case 'GuideStarLost':
-        return 'Guide star lost';
-      case 'SlewFailed':
-        return 'Slew failed';
-      case 'PlateSolveFailed':
-        return 'Plate-solve failed';
-      case 'WeatherUnsafe':
-        return 'Weather unsafe';
-      case 'MountTrackingLost':
-        return 'Mount tracking lost';
-      case 'FocusDriftCritical':
-        return 'Critical focus drift';
-      case 'ConsecutiveRejectsExceeded':
-        return 'Consecutive rejects';
-      case 'DeviceDisconnected':
-        return 'Device disconnected';
-      case 'Custom':
-        return customLabel ?? 'Custom recovery';
-      default:
-        // Unknown variant — named as unknown rather than silently
-        // reported as "Recovering".
-        return 'Unknown ($kind)';
-    }
-  }
+  /// The cause's label, the one the post-session report records. A cause
+  /// this app has no label for is named as unknown.
+  String get displayLabel => kind == 'Custom'
+      ? customLabel ?? 'Custom recovery'
+      : recoveryCauseLabels[kind] ?? 'Unknown ($kind)';
 
-  /// Snake-case wire key used by analytics / persisted history. Mirrors
-  /// `RecoveryCause::wire_key`.
-  String get wireKey {
-    switch (kind) {
-      case 'GuideStarLost':
-        return 'guide_star_lost';
-      case 'SlewFailed':
-        return 'slew_failed';
-      case 'PlateSolveFailed':
-        return 'plate_solve_failed';
-      case 'WeatherUnsafe':
-        return 'weather_unsafe';
-      case 'MountTrackingLost':
-        return 'mount_tracking_lost';
-      case 'FocusDriftCritical':
-        return 'focus_drift_critical';
-      case 'ConsecutiveRejectsExceeded':
-        return 'consecutive_rejects_exceeded';
-      case 'DeviceDisconnected':
-        return 'device_disconnected';
-      case 'Custom':
-        return 'custom';
-      default:
-        return kind.toLowerCase();
-    }
-  }
+  /// Snake-case key used by analytics and the persisted history.
+  String get wireKey => recoveryCauseWireKeys[kind] ?? kind.toLowerCase();
 
   /// Parses the cause out of the JSON shape that `serde` emits. Unit
   /// variants are bare strings; the `Custom` variant is `{"Custom":"..."}`.

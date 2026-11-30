@@ -1800,4 +1800,5 @@ mod slew;
 mod slew_wait;
 mod slew_watch_sites;
 mod step_lines;
+mod temperature_compensation;
 mod wait_time;

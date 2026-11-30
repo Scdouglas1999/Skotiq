@@ -19,7 +19,8 @@ use crate::post_session::multi_night::{
 };
 use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
-    elapsed_ms, emit_pass_telemetry, file_name, master_noise, report_normalized, RunningPreview,
+    elapsed_ms, emit_pass_telemetry, file_name, master_noise, report_normalized, PassKind,
+    RunningPreview,
 };
 use skotiq_imaging::frame_weighting::{
     weight_frames, CullPolicy, FrameQuality, FrameQualityConfig,
@@ -77,7 +78,7 @@ pub(crate) fn run_integration(
 
     emit_pass_telemetry(
         &run_id,
-        "run_started",
+        PassKind::RunStarted,
         serde_json::json!({
             "lane": args.telemetry.lane,
             "subs": args.light_paths.len(),
@@ -130,7 +131,7 @@ pub(crate) fn run_integration(
         emit_integration_progress("calibrating", frac, Some(done), Some(total_lights));
         emit_pass_telemetry(
             &run_id,
-            "calibrated",
+            PassKind::Calibrated,
             serde_json::json!({
                 "index": done,
                 "dateObs": header_string(&loaded[i].header, "DATE-OBS"),
@@ -142,7 +143,7 @@ pub(crate) fn run_integration(
     check_stage(&cancel, "reference", None, None)?;
     let reg_cfg = build_registration_config(&args.settings.align)?;
     let q_cfg = FrameQualityConfig::default();
-    emit_pass_telemetry(&run_id, "reference_choosing", serde_json::json!({}));
+    emit_pass_telemetry(&run_id, PassKind::ReferenceChoosing, serde_json::json!({}));
     let reference_started = std::time::Instant::now();
     let ref_index = choose_reference(&args.reference, &loaded, &q_cfg, &reg_cfg)?;
     let reference = loaded[ref_index].detection();
@@ -156,7 +157,7 @@ pub(crate) fn run_integration(
     let mut preview = RunningPreview::new(&args.telemetry, width as usize, height as usize);
     emit_pass_telemetry(
         &run_id,
-        "reference_chosen",
+        PassKind::ReferenceChosen,
         serde_json::json!({
             "index": ref_index + 1,
             "ms": elapsed_ms(reference_started),
@@ -192,7 +193,7 @@ pub(crate) fn run_integration(
         let q = r.quality;
         emit_pass_telemetry(
             run_id,
-            "registered",
+            PassKind::Registered,
             serde_json::json!({
                 "index": i + 1,
                 "name": file_name(&r.path),
@@ -349,7 +350,7 @@ pub(crate) fn run_integration(
 
     emit_pass_telemetry(
         &run_id,
-        "weighted",
+        PassKind::Weighted,
         serde_json::json!({
             "weights": accepted_idx
                 .iter()
@@ -429,7 +430,7 @@ pub(crate) fn run_integration(
     emit_integration_progress("integrating", FRACTION_INTEGRATE, None, None);
     emit_pass_telemetry(
         &run_id,
-        "integrating",
+        PassKind::Integrating,
         serde_json::json!({ "subs": sub_count, "reject": format!("{:?}", int_cfg.reject) }),
     );
     let integrating_started = std::time::Instant::now();
@@ -461,7 +462,7 @@ pub(crate) fn run_integration(
     emit_integration_progress("integrating", FRACTION_INTEGRATE_DONE, None, None);
     emit_pass_telemetry(
         &run_id,
-        "integrated",
+        PassKind::Integrated,
         serde_json::json!({
             "frames": integrated.frames_integrated,
             "totalRejected": integrated.rejected,
@@ -578,7 +579,7 @@ pub(crate) fn run_integration(
     emit_integration_progress("preview", FRACTION_DONE, None, None);
     emit_pass_telemetry(
         &run_id,
-        "written",
+        PassKind::Written,
         serde_json::json!({
             "masterPath": args.output.master_fits_path,
             "previewPath": preview_path,

@@ -912,7 +912,7 @@ mod tests {
         original.telemetry.weather_safe = true;
         original.latches.baseline_temperature = Some(-3.5);
         original.latches.current_temperature = Some(-2.0);
-        original.latches.baseline_focuser_position = Some(28000);
+        original.focus.baseline_focuser_position = Some(28000);
         original.latches.filter_changed = true;
         original.latches.current_filter = Some("Ha".into());
         original.telemetry.dawn_time = Some(1_700_010_000);
@@ -998,8 +998,8 @@ mod tests {
             original.latches.current_temperature
         );
         assert_eq!(
-            restored.latches.baseline_focuser_position,
-            original.latches.baseline_focuser_position
+            restored.focus.baseline_focuser_position,
+            original.focus.baseline_focuser_position
         );
         assert_eq!(
             restored.latches.filter_changed,

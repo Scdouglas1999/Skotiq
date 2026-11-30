@@ -541,7 +541,12 @@ pub(crate) async fn emit_grade_progress(
                 let lock = ctx.run.grading.forensics_history.read().await;
                 lock.iter().cloned().collect()
             };
-            let baseline_snapshot = *ctx.run.grading.hfr_baseline.read().await;
+            let baseline_snapshot = ctx
+                .run
+                .grading
+                .first_frames_hfr
+                .lock()
+                .hfr(frame_ctx.filter_name.as_deref());
             let rejected_sample = crate::quality::RecentFrameSample::taken(
                 ctx.run.clock.now_timestamp() as f64,
                 false,

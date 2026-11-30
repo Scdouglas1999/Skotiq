@@ -130,18 +130,6 @@ impl DeviceLockRegistry {
     }
 }
 
-/// What a run's exposure triggers did, keyed by node id and trigger position.
-#[derive(Debug, Default)]
-pub struct ExposureTriggerMemory {
-    /// Triggers whose condition held on their last evaluation. A `Notify`
-    /// trigger tells the operator when its key is added and stays quiet while
-    /// it is present, so a soft hour is one notification rather than one per
-    /// burst.
-    pub holding: std::collections::HashSet<String>,
-    /// When each trigger last acted, for its debounce.
-    pub last_acted: std::collections::HashMap<String, chrono::DateTime<chrono::Utc>>,
-}
-
 /// What the run keeps for one node across its visits, by node id. Every
 /// clone of the context shares it.
 pub type NodeStateMap<T> = Arc<RwLock<std::collections::HashMap<NodeId, T>>>;
@@ -157,9 +145,6 @@ pub struct NodeStates {
     /// The reply each Plugin node is waiting for; the command handler
     /// resolves it.
     pub plugin_replies: NodeStateMap<PendingPluginReply>,
-    /// What each Take Exposures node's triggers did, keyed by node id and
-    /// trigger position.
-    pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
 }
 
 /// Context passed to nodes during execution.

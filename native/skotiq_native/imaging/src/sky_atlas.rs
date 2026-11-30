@@ -85,8 +85,8 @@ pub const LEGACY_TILE_MAGIC: &[u8; 4] = b"NST1";
 /// it is recorded in every tile + DB row so a mixed-order mix-up is detectable.
 pub type TileId = u64;
 
-/// Default HEALPix order for atlas tiles (`nside = 2^order`). Single source of
-/// truth — echoed by the bridge, the hub `/v1/info`, and `migration_v52`.
+/// Default HEALPix order for atlas tiles (`nside = 2^order`). The app's
+/// `skyAtlasHealpixOrder` is generated from `test_fixtures/sky_atlas/order.json`.
 pub const ATLAS_HEALPIX_ORDER: u32 = 9;
 /// Per-tile raster edge in pixels (square tile grid).
 pub const TILE_PIXELS: u32 = 1024;
@@ -1945,6 +1945,18 @@ fn write_tile_file(path: &Path, staged: &Path, bytes: &[u8]) -> Result<(), Atlas
 mod tests {
     use super::*;
     use crate::master_accumulation::OnlineClip;
+
+    /// `test_fixtures/sky_atlas/order.json`: the order the app asks for and
+    /// stores on every atlas row. Regenerate with
+    /// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_imaging atlas_order_fixture`.
+    #[test]
+    fn atlas_order_fixture() {
+        skotiq_wire_fixtures::pin_json(
+            "sky_atlas/order.json",
+            &serde_json::json!({ "healpixOrder": ATLAS_HEALPIX_ORDER }),
+            "the atlas order changed; existing tiles keep their stored order: regenerate the fixture and the app's constant",
+        );
+    }
 
     fn no_clip() -> AccumulationMode {
         AccumulationMode::RunningWeightedMean { clip: None }

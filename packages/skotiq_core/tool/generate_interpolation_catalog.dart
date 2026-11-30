@@ -11,18 +11,12 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/fixture_codegen.dart';
+
 const String kFixturePath =
     '../../test_fixtures/interpolation_catalog/catalog.json';
 const String kGeneratedPath =
     'lib/src/models/sequence/interpolation_variables.g.dart';
-
-String _literal(String value) {
-  final escaped = value
-      .replaceAll(r'\', r'\\')
-      .replaceAll("'", r"\'")
-      .replaceAll(r'$', r'\$');
-  return "'$escaped'";
-}
 
 String generateInterpolationCatalog(String fixtureJson) {
   final fixture = jsonDecode(fixtureJson) as Map<String, dynamic>;
@@ -47,10 +41,12 @@ String generateInterpolationCatalog(String fixtureJson) {
       in (fixture['variables'] as List).cast<Map<String, dynamic>>()) {
     out
       ..writeln('  InterpolationVariable(')
-      ..writeln('    name: ${_literal(entry['name'] as String)},')
-      ..writeln('    description: ${_literal(entry['description'] as String)},')
+      ..writeln('    name: ${dartString(entry['name'] as String)},')
+      ..writeln(
+        '    description: ${dartString(entry['description'] as String)},',
+      )
       ..writeln('    group: InterpolationVariableGroup.${entry['group']},')
-      ..writeln('    example: ${_literal(entry['example'] as String)},')
+      ..writeln('    example: ${dartString(entry['example'] as String)},')
       ..writeln('    supportsFormat: ${entry['supportsFormat']},')
       ..writeln('  ),');
   }
@@ -62,13 +58,5 @@ void main(List<String> args) {
   final expected = generateInterpolationCatalog(
     File(kFixturePath).readAsStringSync(),
   );
-  if (args.contains('--check')) {
-    final file = File(kGeneratedPath);
-    if (!file.existsSync() || file.readAsStringSync() != expected) {
-      stderr.writeln('$kGeneratedPath is stale; run without --check.');
-      exitCode = 1;
-    }
-    return;
-  }
-  File(kGeneratedPath).writeAsStringSync(expected);
+  writeOrCheck(args, {kGeneratedPath: expected});
 }
