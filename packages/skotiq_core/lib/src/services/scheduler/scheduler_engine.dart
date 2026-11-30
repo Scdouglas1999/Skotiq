@@ -490,8 +490,10 @@ class SchedulerEngine {
   /// side effects of its own.
   Future<SchedulerDecision> previewDecision(DateTime now) async {
     final candidates = await _candidateLoader();
+    final sky = await _skyAt(candidates, now);
     final outcome = _evaluate(
       candidates: candidates,
+      sky: sky,
       now: now,
       currentTargetId: _status.currentTargetId,
       reason: 'preview',
@@ -506,8 +508,10 @@ class SchedulerEngine {
   /// same clock and candidate set. Side-effect-free.
   Future<List<TargetScore>> previewRanking(DateTime now) async {
     final candidates = await _candidateLoader();
+    final sky = await _skyAt(candidates, now);
     final outcome = _evaluate(
       candidates: candidates,
+      sky: sky,
       now: now,
       currentTargetId: _status.currentTargetId,
       reason: 'preview',
@@ -517,10 +521,11 @@ class SchedulerEngine {
         .toList();
   }
 
-  /// Public so tests and the UI's "Preview" button can compute a decision
-  /// without mutating state. Pass a pre-fetched candidate list.
-  TargetScore scoreCandidate(SchedulerCandidate c, DateTime now) =>
-      _scoreCandidate(c, now);
+  /// [c]'s score at [now], without mutating state.
+  Future<TargetScore> scoreCandidate(
+    SchedulerCandidate c,
+    DateTime now,
+  ) async => _scoreCandidate(c, (await _skyAt([c], now))[c.targetId]!, now);
 
   /// Normalise a filter name for an emitted node: the unfiltered sentinel (an
   /// empty or whitespace name) must reach the executor as null.

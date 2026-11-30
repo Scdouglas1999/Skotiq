@@ -1505,10 +1505,9 @@ void main() {
       // Independently reproduce the expected order using the public pure
       // scorer: score all, drop hard-failed, sort by totalScore desc.
       final expected =
-          candidates
-              .map((c) => engine.scoreCandidate(c, now))
-              .where((s) => !s.hardConstraintFailed)
-              .toList()
+          (await Future.wait(
+              candidates.map((c) => engine.scoreCandidate(c, now)),
+            )).where((s) => !s.hardConstraintFailed).toList()
             ..sort((a, b) => b.totalScore.compareTo(a.totalScore));
 
       expect(

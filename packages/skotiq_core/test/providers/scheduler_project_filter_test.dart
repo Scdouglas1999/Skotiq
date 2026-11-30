@@ -265,8 +265,8 @@ void main() {
         final complete = scoped.firstWhere((c) => c.targetId == completeId);
         final incomplete = scoped.firstWhere((c) => c.targetId == incompleteId);
 
-        final completeScore = engine.scoreCandidate(complete, now);
-        final incompleteScore = engine.scoreCandidate(incomplete, now);
+        final completeScore = await engine.scoreCandidate(complete, now);
+        final incompleteScore = await engine.scoreCandidate(incomplete, now);
 
         expect(completeScore.hardConstraintFailed, isTrue);
         expect(
