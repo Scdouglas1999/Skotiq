@@ -25,12 +25,6 @@ dependencies:
     path: ../../tools/skotiq_relay
   skotiq_app:
     path: ../../packages/skotiq_app
-  skotiq_bridge:
-    path: ../../packages/skotiq_bridge
-  skotiq_planetarium:
-    path: ../../packages/skotiq_planetarium
-  skotiq_updater:
-    path: ../../packages/skotiq_updater
 
   # State management
   flutter_riverpod: ^2.5.1
@@ -103,6 +97,8 @@ dev_dependencies:
   freezed: ^3.2.0
   json_serializable: ^6.9.0
   mocktail: ^1.0.4
+  skotiq_bridge:
+    path: ../../packages/skotiq_bridge
   # NOTE: the desktop→mobile e2e seam test lives in apps/mobile_e2e, NOT
   # here. A dev-dependency on skotiq_desktop leaks the desktop-only
   # irondash_engine_context plugin into the Android release registrant and
