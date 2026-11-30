@@ -1,10 +1,9 @@
-// Predictive autofocus that learns per-filter slope across sessions.
-//
-// Storage: a single `focus_models` row per (equipment_profile_id, filter_name)
-// in the database, beside the profile focus history, temperature line and
-// filter offsets of [FocusModelService]. The `training_samples_json` blob
-// holds the rolling N-sample regression window. Confidence (R²) gates whether
-// a caller can skip a real AF sweep.
+// The autofocus outcomes of each (equipment profile, filter), one
+// `focus_models` row each: the rolling window of samples in
+// `training_samples_json`, the line fitted through them, and the drift
+// counters. The samples feed the filter's `TemperatureFocusModel`; the
+// autofocus panel consults the line before a sweep and records the outcome
+// after it.
 
 import 'dart:async';
 import 'dart:convert';
@@ -213,7 +212,6 @@ class PredictiveAfService {
       );
     }
 
-    // Re-load to get the canonical row (so callers see exactly what's in DB).
     final fetched = await getModel(
       equipmentProfileId: equipmentProfileId,
       filterName: filterName,

@@ -17,16 +17,15 @@ import '../../settings/app_settings_state.g.dart';
 import '../device_service_providers.dart';
 import '../logging_service_provider.dart';
 
-/// Applies the operator's temperature coefficient (steps per °C, set in
-/// Equipment → Settings → Focuser) continuously while the focuser is
+/// Applies [TemperatureCompensation] continuously while the focuser is
 /// connected and no sequence is running.
 ///
 /// During a run the executor compensates instead, before each light frame,
-/// with these same settings (the plan carries them, see
-/// `SequenceSerializer`), and from its own reference. This provider stands
-/// down whenever the sequencer is executing (running / paused / stopping /
-/// recovering): two controllers would move the focuser off the same drift,
-/// and only the executor knows when no frame is exposing.
+/// with the same compensation (the run configuration carries it) and from
+/// its own reference. This provider stands down whenever the sequencer is
+/// executing (running / paused / stopping / recovering): two controllers
+/// would move the focuser off the same drift, and only the executor knows
+/// when no frame is exposing.
 ///
 /// What a reading calls for is [FocusCompensationRule], the mirror of the
 /// executor's rule; this class only decides when a reading may be acted on
@@ -116,8 +115,6 @@ class FocuserTempCompensator {
   ) {
     // A viewer shows the host's baseline. It does not clear or replace it.
     if (_ref.read(backendProvider).hostPlace.isLinked) return;
-    // When the user disables compensation, drop the baseline so a re-enable
-    // captures a fresh reference instead of acting on stale data.
     final settings = next.valueOrNull;
     if (settings == null || !settings.tempCompensation) {
       _clearBaseline();
@@ -157,9 +154,7 @@ class FocuserTempCompensator {
     );
   }
 
-  /// Whether the sequencer is actively executing. While it is, the executor
-  /// owns focuser drift correction; this continuous provider must not also
-  /// issue moves (double-compensation).
+  /// Whether the sequencer is executing, and so compensates itself.
   bool get _sequenceActive {
     switch (_ref.read(sequenceExecutionStateProvider)) {
       case SequenceExecutionState.running:
@@ -171,11 +166,8 @@ class FocuserTempCompensator {
       case SequenceExecutionState.completed:
       case SequenceExecutionState.failed:
         return false;
-      // A failed native stop means the hardware was NOT confirmed stopped, so
-      // the executor may still be compensating — treat it as active. A
-      // pending persistence cleanup
-      // (cleanupFailed) or in-flight finalization both mean the hardware IS
-      // stopped, so Dart-side compensation may resume.
+      // A failed stop leaves the executor possibly compensating; cleanup
+      // and finalization come after the hardware stopped.
       case SequenceExecutionState.stopFailed:
         return true;
       case SequenceExecutionState.cleanupFailed:
@@ -245,7 +237,6 @@ class FocuserTempCompensator {
       case Hold():
         break;
       case Refuse(target: final target):
-        // Refuse impossible commands rather than silently clamping.
         _ref
             .read(loggingServiceProvider)
             .warning(
@@ -278,10 +269,7 @@ class FocuserTempCompensator {
         source: 'FocuserTempCompensator',
       );
     } catch (e, st) {
-      // Fail loud — silent fallbacks here would hide a focuser issue from
-      // the operator. Errors propagate via the logging service and the
-      // reference is left untouched so the next temperature update can
-      // retry.
+      // The reference stays, so the next reading retries the move.
       logger.error(
         'Temp compensation move failed: $e',
         source: 'FocuserTempCompensator',
