@@ -11,6 +11,7 @@ part 'sequence_time_estimator/timing_models.dart';
 part 'sequence_time_estimator/node_durations.dart';
 part 'sequence_time_estimator/window_solver.dart';
 part 'sequence_time_estimator/target_window.dart';
+part 'sequence_time_estimator/node_breakdown.dart';
 
 /// Service for estimating sequence execution timing with astronomical awareness.
 ///
@@ -176,6 +177,10 @@ class SequenceTimeEstimator {
   /// it defaults to now.
   Duration nodeDuration(SequenceNode node, {DateTime? at}) =>
       _estimateNodeDuration(node, at ?? DateTime.now(), null);
+
+  /// The inputs that set [node]'s time in this estimate (counts, per-frame
+  /// download, settle and timeout settings), or null when it has none.
+  List<NodeTimeInput>? breakdown(SequenceNode node) => _breakdown(node);
 
   /// Calculate visibility windows for all targets in a sequence.
   ///

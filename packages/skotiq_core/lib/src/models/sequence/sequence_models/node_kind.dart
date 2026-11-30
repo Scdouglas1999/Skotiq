@@ -26,6 +26,7 @@ final class NodeKind<N extends SequenceNode> {
     required this.wireName,
     required this.icon,
     required this.category,
+    required this.timed,
     required N Function() create,
     required this.fields,
     required N Function(FieldValues<N> values) build,
@@ -62,6 +63,11 @@ final class NodeKind<N extends SequenceNode> {
   final String icon;
 
   final NodeCategory category;
+
+  /// Whether a step of this type takes time of its own, which its editor
+  /// shows. A container's time is its children's; a notification, a cover
+  /// or calibrator toggle and Live Stacking take none worth showing.
+  final bool timed;
 
   /// Whether the tree lets this type hold children, even while it has none.
   final bool isContainer;

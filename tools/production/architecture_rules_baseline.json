@@ -21,9 +21,9 @@
         "count": 1,
         "reason": "The row summary of each node type; exhaustive sealed switch, compiler-checked (k-nodedesc)."
       },
-      "node_timing_section.dart::NodeTimingSection._getDurationDetails": {
+      "node_breakdown.dart::_SequenceTimeEstimatorNodeBreakdown._breakdown": {
         "count": 1,
-        "reason": "Per-type timing detail rows in the inspector. Candidate for NodeKind or the exhaustive switch form."
+        "reason": "The inputs behind each step's estimate, beside the estimator's duration rules: they read the same overhead config and autofocus settings."
       },
       "node_timing_section.dart::hasMeaningfulDuration": {
         "count": 1,
