@@ -11,6 +11,12 @@ class _RecordingHost implements HostLiveStack {
   final List<String?> resets = [];
   final List<String?> stops = [];
   final List<({String? reference, String? filter})> starts = [];
+  final List<LiveStackingConfig> configs = [];
+
+  @override
+  Future<void> stackingUpdateConfig(LiveStackingConfig config) async {
+    configs.add(config);
+  }
 
   @override
   Future<void> stackingReset({String? filterKey}) async {
@@ -69,4 +75,31 @@ void main() {
       expect(host.starts, [(reference: '/host/sii.fits', filter: 'SII')]);
     },
   );
+
+  test('a settings edit on a linked client reaches the host stack it armed, '
+      'before its first frame too', () async {
+    final host = _RecordingHost();
+    final container = ProviderContainer(
+      overrides: [
+        loggingServiceProvider.overrideWithValue(LoggingService()),
+        liveStackingServiceProvider.overrideWith(
+          (ref) =>
+              LinkedLiveStackingService(ref.read(loggingServiceProvider), host),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(liveStackingProvider.notifier);
+    await notifier.arm();
+
+    const stricter = LiveStackingConfig(sigmaClipThreshold: 2.25);
+    notifier.updateConfig(stricter);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(host.configs.map((c) => c.sigmaClipThreshold), [2.25]);
+    expect(
+      container.read(liveStackingProvider).config.sigmaClipThreshold,
+      2.25,
+    );
+  });
 }

@@ -43,6 +43,18 @@ class _FakeStackingService extends LocalLiveStackingService {
   /// unstructured failures (alignment rejection, unreadable file).
   Object? addError;
 
+  final List<LiveStackingConfig> liveConfigs = [];
+  Object? liveConfigError;
+
+  @override
+  Future<void> updateLiveConfig(
+    LiveStackingConfig config, {
+    String? filterKey,
+  }) async {
+    if (liveConfigError case final error?) throw error;
+    liveConfigs.add(config);
+  }
+
   @override
   bool get isActive => _active;
 
@@ -285,6 +297,48 @@ void main() {
         container.read(liveStackingProvider).status,
         LiveStackingStatus.idle,
       );
+    },
+  );
+
+  test(
+    'a settings edit reaches the running stack from its next frame',
+    () async {
+      await container.read(liveStackingProvider.notifier).arm();
+      await saved('/host/ref.fits');
+
+      final body = await _json(
+        handlers.handleUpdateConfig(
+          post('/api/stacking/config', {
+            'config': {'sigmaClipThreshold': 2.25},
+          }),
+        ),
+      );
+
+      expect(body['appliesOn'], 'now');
+      expect(fake.liveConfigs.map((c) => c.sigmaClipThreshold), [2.25]);
+      expect(
+        container.read(liveStackingProvider).config.sigmaClipThreshold,
+        2.25,
+      );
+    },
+  );
+
+  test(
+    'a running stack that refuses a settings edit fails the request',
+    () async {
+      await container.read(liveStackingProvider.notifier).arm();
+      await saved('/host/ref.fits');
+      fake.liveConfigError = StateError('Live stacker not initialized');
+
+      final response = await translateHandlerErrors(
+        handlers.handleUpdateConfig(
+          post('/api/stacking/config', {
+            'config': {'sigmaClipThreshold': 2.25},
+          }),
+        ),
+      );
+
+      expect(response.statusCode, isNot(HttpStatus.ok));
     },
   );
 

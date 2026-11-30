@@ -454,9 +454,10 @@ class StackingHandlers implements RouteSource {
   }
 
   /// POST /api/stacking/config  Body: { config: {...} }
-  /// Updates the config used for the next start. (The Rust stacker fixes its
-  /// alignment parameters at start; changing mid-stack would invalidate the
-  /// running integration, so this takes effect on the next start/restart.)
+  /// Sets the config of the next start and applies its runtime-mutable
+  /// parameters to the running stack from the next frame on. `appliesOn` is
+  /// `now` when a running stack took them, else `next-start`. A running stack
+  /// that refuses them fails the request.
   Future<Response> handleUpdateConfig(Request request) async {
     final payload = await readJsonObject(request);
     final parsed = _configFromJson(
@@ -472,7 +473,15 @@ class StackingHandlers implements RouteSource {
     }
     return _enqueue(() async {
       _config = parsed;
-      return jsonOk({'status': 'ok', 'appliesOn': 'next-start'});
+      await _stack.applyConfig(parsed);
+      final stack = _stackState;
+      final running =
+          stack.status == LiveStackingStatus.running &&
+          stack.filterStacks.isNotEmpty;
+      return jsonOk({
+        'status': 'ok',
+        'appliesOn': running ? 'now' : 'next-start',
+      });
     });
   }
 

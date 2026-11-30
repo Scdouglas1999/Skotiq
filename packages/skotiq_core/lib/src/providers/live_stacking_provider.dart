@@ -1171,28 +1171,29 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     );
   }
 
-  /// Update the stacking configuration.
-  ///
-  /// When a local stacking session is already running with active filter slots,
-  /// runtime-mutable parameters (sigma clipping, alignment gates, star
-  /// detection) are pushed straight to the native engine so they take effect on
-  /// the very next frame without resetting accumulated pixels.
+  /// [applyConfig], with a failure to reach the running stack logged.
   void updateConfig(LiveStackingConfig config) {
+    unawaited(
+      applyConfig(config).catchError((Object e) {
+        _logger.warning(
+          'Live stacking settings were not applied to the running stack: $e',
+          source: 'LiveStackingNotifier',
+        );
+      }),
+    );
+  }
+
+  /// Use [config] from now on. A running stack takes its runtime-mutable
+  /// parameters (sigma clipping, alignment gates, star detection) from the
+  /// next frame on, keeping what it has accumulated; a stack on the linked
+  /// host is told too, armed or stacking. Completes with the stacker's error
+  /// when the running stack refuses them.
+  Future<void> applyConfig(LiveStackingConfig config) async {
     state = state.copyWith(config: config);
     final service = _sessionService;
-    if (state.status == LiveStackingStatus.running &&
-        service != null &&
-        !service.readsHost &&
-        state.filterStacks.isNotEmpty) {
-      unawaited(
-        service.updateLiveConfig(config).catchError((Object e) {
-          _logger.debug(
-            'Live config update deferred: $e',
-            source: 'LiveStackingNotifier',
-          );
-        }),
-      );
-    }
+    if (state.status != LiveStackingStatus.running || service == null) return;
+    if (!service.readsHost && state.filterStacks.isEmpty) return;
+    await service.updateLiveConfig(config);
   }
 
   /// Reset one specific filter stack while preserving other active filters.

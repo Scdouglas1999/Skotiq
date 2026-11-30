@@ -17,14 +17,6 @@ part of '../network_backend.dart';
 /// layer ([_get]/[_downloadBytes] throw on non-200) and handled above this
 /// mixin; we never turn a malformed 200 into that state.
 mixin _NetworkBackendStackingOperations on NetworkBackendTransport {
-  /// Push the host config to apply on the next start.
-  Future<void> stackingUpdateConfig(LiveStackingConfig config) async {
-    await _post(
-      StackingApi.updateConfig,
-      body: {'config': config.toWireJson()},
-    );
-  }
-
   /// Liveness + counters.
   ///
   /// `active` must be a boolean and `frameCount` a non-negative integer. A

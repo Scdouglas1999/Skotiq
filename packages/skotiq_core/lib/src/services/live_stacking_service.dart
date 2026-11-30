@@ -372,11 +372,12 @@ class LinkedLiveStackingService implements LiveStackingService {
   Future<LiveStackingStats> getStats({String? filterKey}) =>
       _host.stackingGetStats();
 
+  /// The host's config route has no filter: every running slot takes it.
   @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
     String? filterKey,
-  }) async {}
+  }) => _host.stackingUpdateConfig(config);
 
   @override
   Future<void> reset({String? filterKey}) async {
