@@ -282,7 +282,8 @@ impl TriggerManager {
                 if meridian_method.is_none() {
                     meridian_method = Some(config.trigger_method);
                     if config.trigger_method == crate::MeridianTriggerMethod::MinutesPastMeridian {
-                        meridian_minutes = Some(config.minutes_past_meridian);
+                        meridian_minutes =
+                            super::flip_due(config).map(|due| due.minutes_past_meridian);
                         meridian_pause_before = Some(config.pause_before_meridian_minutes)
                             .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
                     }

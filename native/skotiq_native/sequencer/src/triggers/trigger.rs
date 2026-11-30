@@ -383,13 +383,12 @@ impl Trigger {
                     | crate::MeridianTriggerMethod::HourAngleThreshold => {
                         // `current_hour_angle` is the TARGET's hour angle, not
                         // the mount's pointing.
-                        match (
-                            state.target.current_hour_angle,
-                            super::flip_due_hour_angle(config),
-                        ) {
-                            (Some(ha), Some(due)) => {
-                                super::flip_window_open(ha, state.telemetry.pier_side, due)
-                            }
+                        match (state.target.current_hour_angle, super::flip_due(config)) {
+                            (Some(ha), Some(due)) => super::flip_window_open(
+                                ha,
+                                state.telemetry.pier_side,
+                                due.hour_angle_hours,
+                            ),
                             _ => false,
                         }
                     }

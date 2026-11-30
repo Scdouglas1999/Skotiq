@@ -1,5 +1,5 @@
 //! When a meridian flip is due: the hour angle past the meridian the flip
-//! waits for ([`flip_due_hour_angle`]) and the window test every caller asks
+//! waits for ([`flip_due`]) and the window test every caller asks
 //! with it ([`flip_window_open`]): the target's signed hour angle against the
 //! mount's reported pier side.
 
@@ -58,15 +58,27 @@ pub fn flip_window_open(
     on_pre_flip_side(hour_angle_hours, pier_side) && hour_angle_hours >= threshold_hours
 }
 
-/// The hour angle past the meridian, in hours, at which a window flip is due:
-/// minutes past the meridian and an hour-angle threshold both name one. The
-/// limit-based methods name none.
-pub fn flip_due_hour_angle(config: &crate::MeridianFlipConfig) -> Option<f64> {
+/// The hour angle past the meridian at which a window flip is due.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FlipDue {
+    pub hour_angle_hours: f64,
+    /// The same hour angle in minutes, exactly as set for the minutes-past
+    /// method.
+    pub minutes_past_meridian: f64,
+}
+
+/// When a window flip is due: minutes past the meridian and an hour-angle
+/// threshold both name one hour angle. The limit-based methods name none.
+pub fn flip_due(config: &crate::MeridianFlipConfig) -> Option<FlipDue> {
     match config.trigger_method {
-        crate::MeridianTriggerMethod::MinutesPastMeridian => {
-            Some(config.minutes_past_meridian / 60.0)
-        }
-        crate::MeridianTriggerMethod::HourAngleThreshold => Some(config.hour_angle_threshold),
+        crate::MeridianTriggerMethod::MinutesPastMeridian => Some(FlipDue {
+            hour_angle_hours: config.minutes_past_meridian / 60.0,
+            minutes_past_meridian: config.minutes_past_meridian,
+        }),
+        crate::MeridianTriggerMethod::HourAngleThreshold => Some(FlipDue {
+            hour_angle_hours: config.hour_angle_threshold,
+            minutes_past_meridian: config.hour_angle_threshold * 60.0,
+        }),
         crate::MeridianTriggerMethod::MinutesBeforeLimit
         | crate::MeridianTriggerMethod::OnTrackingLimitHit => None,
     }
@@ -92,16 +104,16 @@ pub fn flip_still_due(
     hour_angle_hours: Option<f64>,
     pier_side: Option<PierSide>,
 ) -> bool {
-    let Some(threshold_hours) = flip_due_hour_angle(config) else {
+    let Some(due) = flip_due(config) else {
         return true;
     };
-    hour_angle_hours.is_some_and(|ha| flip_window_open(ha, pier_side, threshold_hours))
+    hour_angle_hours.is_some_and(|ha| flip_window_open(ha, pier_side, due.hour_angle_hours))
 }
 
 /// The hour angle at which a tracking-limit hold that waits flips: the
 /// configured window, or transit for the limit-based methods.
 pub(crate) fn tracking_limit_flip_threshold(config: &crate::MeridianFlipConfig) -> f64 {
-    flip_due_hour_angle(config).unwrap_or(0.0).max(0.0)
+    flip_due(config).map_or(0.0, |due| due.hour_angle_hours.max(0.0))
 }
 
 /// Whether the flip that ends a tracking-limit hold may run now.
