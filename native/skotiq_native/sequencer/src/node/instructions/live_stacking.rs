@@ -31,78 +31,60 @@
 pub(crate) mod wire;
 
 use crate::broadcast::{self, BroadcastSession};
+use crate::instructions::InstructionResult;
 use crate::node::context::ExecutionContext;
 use crate::node::progress::ProgressUpdate;
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
+use crate::{LiveStackingConfig, NodeStatus};
 
-pub struct LiveStackingInstruction;
+// The node carries no OSC / color descriptor: the unattended broadcast path
+// does not debayer (the Dart `FrameAccepted` handler does not feed accepted
+// frames into `LiveStackingBroadcastService.publishFrame`), so the broadcast
+// renders mono. Color stacking lives in the bridge stacker (`stacking_api.rs`).
 
-// NOTE (OSC scope): this arm-only instruction intentionally carries no
-// OSC / colour descriptor. The unattended broadcast path does not yet debayer —
-// the Dart executor's `FrameAccepted` handler does not feed accepted frames
-// into `LiveStackingBroadcastService.publishFrame`, so the broadcast renders
-// mono regardless. The manual OSC / colour-stacking feature lives entirely in
-// the bridge stacker (`stacking_api.rs`) and its Stack-and-Share / live-panel
-// Dart surfaces. An earlier `color_descriptor` helper here logged CFA fields
-// while claiming a Dart consumer read them back from the session; that consumer
-// does not exist, so both the helper and the inert config fields were removed
-// rather than advertise wiring that is not there.
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &LiveStackingConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    let session = BroadcastSession::from_config(node_id, config);
 
-#[async_trait]
-impl InstructionNode for LiveStackingInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::LiveStacking(config) = node_type else {
-            tracing::error!("LiveStackingInstruction received non-LiveStacking variant");
-            return NodeStatus::Failure;
-        };
-
-        let session = BroadcastSession::from_config(node_id, config);
-
-        // Activate the session. The function returns the previous
-        // session (if any) so we can warn the operator about overlap;
-        // two LiveStacking nodes in the same sequence is a configuration
-        // smell rather than an outright error (the second one simply
-        // wins).
-        let previous = broadcast::activate(session.clone());
-        if let Some(prev) = previous {
-            tracing::warn!(
-                "LiveStacking '{}' replaced active broadcast session from node '{}'",
-                node_id,
-                prev.node_id,
-            );
-        } else {
-            tracing::info!(
-                "LiveStacking '{}' armed: mode={}, stack={}",
-                node_id,
-                config.mode.as_str(),
-                config.stack_method.as_str(),
-            );
-        }
-
-        // A lifecycle message with `Success`: the instruction itself has
-        // completed; the background broadcast carries on independently.
-        let message = match config.mode {
-            crate::LiveStackingMode::BroadcastOnly => "Live stack broadcast armed",
-            crate::LiveStackingMode::RecordAndBroadcast => {
-                "Live stack broadcast armed · stack snapshots saved with the session"
-            }
-        }
-        .to_string();
-        context.send_progress(ProgressUpdate::lifecycle(
-            node_id.to_string(),
-            NodeStatus::Success,
-            message,
-        ));
-
-        NodeStatus::Success
+    // Activate the session. The function returns the previous
+    // session (if any) so we can warn the operator about overlap;
+    // two LiveStacking nodes in the same sequence is a configuration
+    // smell rather than an outright error (the second one simply
+    // wins).
+    let previous = broadcast::activate(session.clone());
+    if let Some(prev) = previous {
+        tracing::warn!(
+            "LiveStacking '{}' replaced active broadcast session from node '{}'",
+            node_id,
+            prev.node_id,
+        );
+    } else {
+        tracing::info!(
+            "LiveStacking '{}' armed: mode={}, stack={}",
+            node_id,
+            config.mode.as_str(),
+            config.stack_method.as_str(),
+        );
     }
+
+    // A lifecycle message with `Success`: the instruction itself has
+    // completed; the background broadcast carries on independently.
+    let message = match config.mode {
+        crate::LiveStackingMode::BroadcastOnly => "Live stack broadcast armed",
+        crate::LiveStackingMode::RecordAndBroadcast => {
+            "Live stack broadcast armed · stack snapshots saved with the session"
+        }
+    }
+    .to_string();
+    context.send_progress(ProgressUpdate::lifecycle(
+        node_id.to_string(),
+        NodeStatus::Success,
+        message,
+    ));
+
+    InstructionResult::success()
 }
 
 #[cfg(test)]
@@ -115,6 +97,7 @@ impl InstructionNode for LiveStackingInstruction {
 #[allow(clippy::await_holding_lock)]
 mod tests {
     use super::*;
+    use crate::NodeType;
     use crate::{LiveStackingConfig, LiveStackingMode, StackMethod};
 
     #[tokio::test]
@@ -132,9 +115,7 @@ mod tests {
         };
         let node_type = NodeType::LiveStacking(cfg.clone());
 
-        let status = LiveStackingInstruction
-            .execute("ls-1", &node_type, &mut ctx)
-            .await;
+        let status = crate::node::runtime::run_instruction("ls-1", &node_type, &mut ctx).await;
         assert_eq!(status, NodeStatus::Success);
 
         let active = crate::broadcast::current().expect("expected active session");
@@ -155,31 +136,21 @@ mod tests {
             max_frames_to_stack: 10,
             ..LiveStackingConfig::default()
         };
-        let _ = LiveStackingInstruction
-            .execute("ls-1", &NodeType::LiveStacking(cfg1), &mut ctx)
-            .await;
+        let _ =
+            crate::node::runtime::run_instruction("ls-1", &NodeType::LiveStacking(cfg1), &mut ctx)
+                .await;
 
         let cfg2 = LiveStackingConfig {
             max_frames_to_stack: 20,
             ..LiveStackingConfig::default()
         };
-        let _ = LiveStackingInstruction
-            .execute("ls-2", &NodeType::LiveStacking(cfg2), &mut ctx)
-            .await;
+        let _ =
+            crate::node::runtime::run_instruction("ls-2", &NodeType::LiveStacking(cfg2), &mut ctx)
+                .await;
 
         let active = crate::broadcast::current().expect("expected active session");
         assert_eq!(active.node_id, "ls-2");
         assert_eq!(active.config.max_frames_to_stack, 20);
         crate::broadcast::deactivate();
-    }
-
-    #[tokio::test]
-    async fn live_stacking_rejects_wrong_variant() {
-        let mut ctx = ExecutionContext::new_for_test("ls-1".to_string());
-        let wrong = NodeType::Park;
-        let status = LiveStackingInstruction
-            .execute("ls-1", &wrong, &mut ctx)
-            .await;
-        assert_eq!(status, NodeStatus::Failure);
     }
 }

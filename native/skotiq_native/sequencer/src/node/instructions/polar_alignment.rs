@@ -1,49 +1,34 @@
 //! PolarAlignment instruction node.
 
-use crate::instructions::execute_polar_alignment;
+use crate::instructions::{execute_polar_alignment, InstructionResult};
 use crate::node::context::ExecutionContext;
 use crate::node::progress::ProgressUpdate;
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
+use crate::PolarAlignConfig;
 
-pub struct PolarAlignmentInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &PolarAlignConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    let ctx = context.to_instruction_context(node_id).await;
+    let progress_cb = context.progress_callback.as_ref();
+    let image_cb = context.polar_align_image_callback.as_ref();
 
-#[async_trait]
-impl InstructionNode for PolarAlignmentInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::PolarAlignment(config) = node_type else {
-            tracing::error!("PolarAlignmentInstruction received non-PolarAlignment variant");
-            return NodeStatus::Failure;
-        };
-
-        let ctx = context.to_instruction_context(node_id).await;
-        let progress_cb = context.progress_callback.as_ref();
-        let image_cb = context.polar_align_image_callback.as_ref();
-
-        execute_polar_alignment(
-            config,
-            &ctx,
-            |msg, _progress| {
-                if let Some(cb) = progress_cb {
-                    cb(polar_alignment_status(node_id, msg));
-                }
-            },
-            |image_data| {
-                if let Some(cb) = image_cb {
-                    cb(image_data);
-                }
-            },
-        )
-        .await
-        .settle("Polar Alignment", &ctx)
-        .await
-    }
+    execute_polar_alignment(
+        config,
+        &ctx,
+        |msg, _progress| {
+            if let Some(cb) = progress_cb {
+                cb(polar_alignment_status(node_id, msg));
+            }
+        },
+        |image_data| {
+            if let Some(cb) = image_cb {
+                cb(image_data);
+            }
+        },
+    )
+    .await
 }
 
 /// A polar alignment status line, as the step's report.
@@ -54,6 +39,7 @@ fn polar_alignment_status(node_id: &str, words: String) -> ProgressUpdate {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::NodeStatus;
 
     #[test]
     fn a_polar_alignment_status_is_the_steps_report() {

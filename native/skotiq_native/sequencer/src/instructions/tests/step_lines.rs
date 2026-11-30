@@ -13,10 +13,7 @@ async fn step_lines(
         Arc::new(StdMutex::new(Vec::new()));
     let sink = updates.clone();
     ec.progress_callback = Some(Arc::new(move |u| sink.lock().unwrap().push(u)));
-    let status = crate::node::registry::instruction_for(&node_type)
-        .expect("an instruction node")
-        .execute("step", &node_type, ec)
-        .await;
+    let status = crate::node::runtime::run_instruction("step", &node_type, ec).await;
     let details: Vec<ProgressDetail> = updates
         .lock()
         .unwrap()

@@ -1587,9 +1587,7 @@ async fn run_expose_node(
     ec: &mut crate::node::context::ExecutionContext,
 ) -> NodeStatus {
     let node_type = NodeType::TakeExposure(config);
-    crate::node::instructions::expose::ExposeInstruction
-        .execute("expose-node", &node_type, ec)
-        .await
+    crate::node::runtime::run_instruction("expose-node", &node_type, ec).await
 }
 
 /// A Take Exposures node with no filter of its own — the shape that

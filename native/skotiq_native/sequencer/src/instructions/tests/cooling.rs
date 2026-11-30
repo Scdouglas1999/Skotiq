@@ -153,8 +153,6 @@ struct CoolRun {
 /// Run a CoolCamera node to -10 °C with a 1-minute timeout on a sensor that
 /// reads `temps` in turn.
 async fn cool_node_with(temps: &[f64], stop_on_quality_problems: bool) -> CoolRun {
-    use crate::node::registry::InstructionNode;
-
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_camera_temperatures(temps));
     let mut ec = crate::node::context::ExecutionContext::new_for_test("cool".to_string());
     ec.run.device_ops = ops;
@@ -171,9 +169,7 @@ async fn cool_node_with(temps: &[f64], stop_on_quality_problems: bool) -> CoolRu
         duration_mins: Some(1.0),
     });
 
-    let status = crate::node::instructions::cool_camera::CoolCameraInstruction
-        .execute("cool", &node, &mut ec)
-        .await;
+    let status = crate::node::runtime::run_instruction("cool", &node, &mut ec).await;
 
     let mut warnings = Vec::new();
     while let Ok(event) = events.try_recv() {

@@ -60,6 +60,15 @@ impl InstructionResult {
         }
     }
 
+    /// A result that says only how the step ended; its failure has no
+    /// message for the run to report.
+    pub fn status_only(status: NodeStatus) -> Self {
+        Self {
+            status,
+            ..Self::success()
+        }
+    }
+
     pub fn success_with_message(message: impl Into<String>) -> Self {
         Self {
             message: Some(message.into()),

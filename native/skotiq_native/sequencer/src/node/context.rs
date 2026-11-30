@@ -906,8 +906,8 @@ impl ExecutionContext {
     /// `node_id` is the node being executed, which the caller must supply — an
     /// `ExecutionContext` is run-scoped and its own `node_id` is the ROOT (only
     /// parallel branches and recovery rewrite it), so it cannot answer "which
-    /// node is running". Instruction nodes get the real id as an argument to
-    /// `InstructionNode::execute`; pass that through. Frame registration in the
+    /// node is running". The registry passes each instruction the real id; pass
+    /// that through. Frame registration in the
     /// app depends on it (see [`InstructionContext::node_id`]), so a wrong id
     /// silently mis-attributes captured frames rather than failing loudly.
     pub async fn to_instruction_context(&self, node_id: &str) -> InstructionContext {

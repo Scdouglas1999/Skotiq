@@ -8,51 +8,35 @@
 pub(crate) mod wire;
 
 use crate::expressions::{interpolate, EvaluationFrame};
-use crate::instructions::execute_notification;
+use crate::instructions::{execute_notification, InstructionResult};
 use crate::node::context::ExecutionContext;
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType, NotificationConfig};
-use async_trait::async_trait;
+use crate::NotificationConfig;
 
-pub struct NotificationInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &NotificationConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    // Notifications fire OUTSIDE an exposure burst, so frame fields are
+    // None in the EvaluationFrame and `${frame}` is Unresolvable here —
+    // including in the `Frame ${frame} of ${target.name} done` example the
+    // title field's own hint suggests.
+    let frame = EvaluationFrame::empty();
 
-#[async_trait]
-impl InstructionNode for NotificationInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::Notification(config) = node_type else {
-            tracing::error!("NotificationInstruction received non-Notification variant");
-            return NodeStatus::Failure;
-        };
+    let title = interpolate_or_raw(&config.title, context, &frame, "title");
+    let message = interpolate_or_raw(&config.message, context, &frame, "message");
+    let interpolated = NotificationConfig {
+        title,
+        message,
+        level: config.level,
+        // preserve the user's per-node
+        // transport override through interpolation so the bridge event
+        // carries it for the Dart NotificationRouter to consume.
+        explicit_transports: config.explicit_transports.clone(),
+    };
 
-        // Notifications fire OUTSIDE an exposure burst, so frame fields are
-        // None in the EvaluationFrame and `${frame}` is Unresolvable here —
-        // including in the `Frame ${frame} of ${target.name} done` example the
-        // title field's own hint suggests.
-        let frame = EvaluationFrame::empty();
-
-        let title = interpolate_or_raw(&config.title, context, &frame, "title");
-        let message = interpolate_or_raw(&config.message, context, &frame, "message");
-        let interpolated = NotificationConfig {
-            title,
-            message,
-            level: config.level,
-            // preserve the user's per-node
-            // transport override through interpolation so the bridge event
-            // carries it for the Dart NotificationRouter to consume.
-            explicit_transports: config.explicit_transports.clone(),
-        };
-
-        let ctx = context.to_instruction_context(node_id).await;
-        execute_notification(&interpolated, &ctx)
-            .await
-            .settle("Notification", &ctx)
-            .await
-    }
+    let ctx = context.to_instruction_context(node_id).await;
+    execute_notification(&interpolated, &ctx).await
 }
 
 /// Interpolate a notification template, falling back to the raw template text
@@ -87,7 +71,7 @@ fn interpolate_or_raw(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::NotificationLevel;
+    use crate::{NodeStatus, NodeType, NotificationLevel};
 
     fn config(title: &str) -> NodeType {
         NodeType::Notification(NotificationConfig {
@@ -107,9 +91,12 @@ mod tests {
     async fn unresolvable_variable_does_not_fail_the_node() {
         let mut ctx = ExecutionContext::new_for_test("notify-node".to_string());
 
-        let status = NotificationInstruction
-            .execute("notify-node", &config("AUDIT NOTIF ${frame}"), &mut ctx)
-            .await;
+        let status = crate::node::runtime::run_instruction(
+            "notify-node",
+            &config("AUDIT NOTIF ${frame}"),
+            &mut ctx,
+        )
+        .await;
 
         assert_eq!(
             status,

@@ -1,15 +1,14 @@
 //! RuntimeNode — the live behaviour-tree node built from a NodeDefinition.
 //!
-//! The top-level execute() dispatch is intentionally small: container/logic
-//! variants are routed to `node::logic::*` (which need `&mut self.children`
-//! access) and every other variant runs the instruction node
-//! [`instruction_for`] names.
+//! Container variants are routed to `node::logic::*` (which need
+//! `&mut self.children` access); every other variant runs its instruction
+//! ([`execute_instruction`]) and the result is settled here, once.
 
 use crate::expressions::{interpolate, EvaluationFrame};
 use crate::node::context::ExecutionContext;
 use crate::node::logic;
 use crate::node::progress::ProgressUpdate;
-use crate::node::registry::instruction_for;
+use crate::node::registry::execute_instruction;
 use crate::{NodeDefinition, NodeId, NodeStatus, NodeType};
 use async_trait::async_trait;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -109,7 +108,6 @@ pub(crate) fn is_disconnect_retry_attempt() -> bool {
 /// Stop or by a skip request; a skip ends only this step, as Skipped, and the
 /// run goes on with the next one.
 async fn execute_skippable_step(
-    variant: &NodeType,
     node_id: &NodeId,
     node_type: &NodeType,
     context: &mut ExecutionContext,
@@ -131,7 +129,7 @@ async fn execute_skippable_step(
         }
     };
     let result = tokio::select! {
-        result = execute_instruction_with_disconnect_retry(variant, node_id, node_type, context) => result,
+        result = execute_instruction_with_disconnect_retry(node_id, node_type, context) => result,
         () = watch => NodeStatus::Cancelled,
     };
     context.is_cancelled = run_cancel;
@@ -142,20 +140,30 @@ async fn execute_skippable_step(
     result
 }
 
+/// Run the leaf `node_type` once and settle its result under the node's
+/// display name: the run's policy over setbacks, the failure report and a
+/// lost device's recovery request.
+pub(crate) async fn run_instruction(
+    node_id: &str,
+    node_type: &NodeType,
+    context: &mut ExecutionContext,
+) -> NodeStatus {
+    let Some(result) = Box::pin(execute_instruction(node_id, node_type, context)).await else {
+        tracing::error!(
+            "{} is a container, not an instruction; sequence cannot proceed",
+            node_type.wire_name()
+        );
+        return NodeStatus::Failure;
+    };
+    let ctx = context.to_instruction_context(node_id).await;
+    result.settle(node_type.display_name(), &ctx).await
+}
+
 async fn execute_instruction_with_disconnect_retry(
-    variant: &NodeType,
     node_id: &NodeId,
     node_type: &NodeType,
     context: &mut ExecutionContext,
 ) -> NodeStatus {
-    let Some(instruction) = instruction_for(variant) else {
-        tracing::error!(
-            "{} is a container, not an instruction; sequence cannot proceed",
-            variant.wire_name()
-        );
-        return NodeStatus::Failure;
-    };
-
     let mut attempt: u32 = 0;
     loop {
         // Clear any stale pending flag from a prior instruction before running,
@@ -172,7 +180,7 @@ async fn execute_instruction_with_disconnect_retry(
             .load(std::sync::atomic::Ordering::Acquire);
 
         let result = DISCONNECT_RETRY_ATTEMPT
-            .scope(attempt, instruction.execute(node_id, node_type, context))
+            .scope(attempt, run_instruction(node_id, node_type, context))
             .await;
 
         // Only a Failure that was promoted to device-disconnect recovery is
@@ -467,11 +475,9 @@ impl Node for RuntimeNode {
                 logic::target_scheduler::execute_target_scheduler(self, config.clone(), context)
                     .await
             }
-            // All other variants — instruction nodes — go through the registry,
-            // wrapped so a device-disconnect failure waits for the recovery
-            // driver to reconnect and then RETRIES the instruction instead of
-            // ending the sequence on a single USB/comms blip.
-            other => execute_skippable_step(other, &node_id, &node_type, context).await,
+            // A leaf: its instruction, retried after a device-disconnect
+            // recovery (see `execute_instruction_with_disconnect_retry`).
+            _ => execute_skippable_step(&node_id, &node_type, context).await,
         };
 
         self.status = result;

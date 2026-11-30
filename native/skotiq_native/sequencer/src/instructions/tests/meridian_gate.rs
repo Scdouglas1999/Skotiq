@@ -850,9 +850,7 @@ async fn the_flip_hold_is_reported_as_the_steps_progress() {
     });
     let held = tokio::time::timeout(
         Duration::from_millis(800),
-        crate::node::registry::instruction_for(&node_type)
-            .expect("an instruction node")
-            .execute("hold-node", &node_type, &mut ec),
+        crate::node::runtime::run_instruction("hold-node", &node_type, &mut ec),
     )
     .await;
     let _ = std::fs::remove_dir_all(&dir);

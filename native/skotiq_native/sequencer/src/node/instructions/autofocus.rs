@@ -2,64 +2,51 @@
 
 pub(crate) mod wire;
 
-use crate::instructions::{execute_autofocus_for_node, AutofocusProgress};
+use crate::instructions::{execute_autofocus_for_node, AutofocusProgress, InstructionResult};
 use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
+use crate::{AutofocusConfig, NodeStatus};
 
-pub struct AutofocusInstruction;
+pub(crate) async fn execute(
+    node_id: &str,
+    config: &AutofocusConfig,
+    context: &mut ExecutionContext,
+) -> InstructionResult {
+    let ctx = context.to_instruction_context(node_id).await;
+    let progress_cb = context.progress_callback.as_ref();
+    let total_steps = config.sweep_point_count();
 
-#[async_trait]
-impl InstructionNode for AutofocusInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::Autofocus(config) = node_type else {
-            tracing::error!("AutofocusInstruction received non-Autofocus variant");
-            return NodeStatus::Failure;
-        };
-
-        let ctx = context.to_instruction_context(node_id).await;
-        let progress_cb = context.progress_callback.as_ref();
-        let total_steps = config.sweep_point_count();
-
-        let progress_fn = |percent: f64, progress: &AutofocusProgress| {
-            if let Some(cb) = progress_cb {
-                cb(ProgressUpdate::instruction_progress(
-                    node_id.to_string(),
-                    "Autofocus",
-                    percent,
-                    autofocus_detail(progress, total_steps),
-                ));
-            }
-        };
-
-        let pause = context.pause_gate();
-        let result = execute_autofocus_for_node(config, &ctx, Some(&progress_fn), &pause).await;
-
-        if result.status == NodeStatus::Success {
-            if let Some(trigger_state_lock) = &context.run.trigger_state {
-                let mut trigger_state = trigger_state_lock.write().await;
-                if let Some(best_hfr) = result.hfr_values.first() {
-                    trigger_state.update_hfr(*best_hfr);
-                    trigger_state.reset_baseline_hfr();
-                    tracing::debug!("Reset HFR baseline to {:.2} after autofocus", best_hfr);
-                }
-                trigger_state.mark_autofocus_performed();
-                tracing::debug!(
-                    "Marked autofocus performed at exposure {}",
-                    trigger_state.latches.completed_exposures
-                );
-            }
+    let progress_fn = |percent: f64, progress: &AutofocusProgress| {
+        if let Some(cb) = progress_cb {
+            cb(ProgressUpdate::instruction_progress(
+                node_id.to_string(),
+                "Autofocus",
+                percent,
+                autofocus_detail(progress, total_steps),
+            ));
         }
+    };
 
-        result.settle("Autofocus", &ctx).await
+    let pause = context.pause_gate();
+    let result = execute_autofocus_for_node(config, &ctx, Some(&progress_fn), &pause).await;
+
+    if result.status == NodeStatus::Success {
+        if let Some(trigger_state_lock) = &context.run.trigger_state {
+            let mut trigger_state = trigger_state_lock.write().await;
+            if let Some(best_hfr) = result.hfr_values.first() {
+                trigger_state.update_hfr(*best_hfr);
+                trigger_state.reset_baseline_hfr();
+                tracing::debug!("Reset HFR baseline to {:.2} after autofocus", best_hfr);
+            }
+            trigger_state.mark_autofocus_performed();
+            tracing::debug!(
+                "Marked autofocus performed at exposure {}",
+                trigger_state.latches.completed_exposures
+            );
+        }
     }
+
+    result
 }
 
 /// The progress of an autofocus sweep, for the node and for a refocus run on

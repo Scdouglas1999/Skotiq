@@ -1,45 +1,12 @@
-//! Delay instruction node.
+//! The Delay node's saved configuration; the registry runs it.
 
 pub(crate) mod wire;
 
-use crate::instructions::execute_delay;
-use crate::node::context::ExecutionContext;
-use crate::node::progress::step_progress;
-use crate::node::registry::InstructionNode;
-use crate::{NodeStatus, NodeType};
-use async_trait::async_trait;
-
-pub struct DelayInstruction;
-
-#[async_trait]
-impl InstructionNode for DelayInstruction {
-    async fn execute(
-        &self,
-        node_id: &str,
-        node_type: &NodeType,
-        context: &mut ExecutionContext,
-    ) -> NodeStatus {
-        let NodeType::Delay(config) = node_type else {
-            tracing::error!("DelayInstruction received non-Delay variant");
-            return NodeStatus::Failure;
-        };
-
-        let ctx = context.to_instruction_context(node_id).await;
-
-        let progress_fn =
-            step_progress::<String>(context.progress_callback.as_ref(), node_id, "Delay");
-
-        execute_delay(config, context, Some(&progress_fn))
-            .await
-            .settle("Delay", &ctx)
-            .await
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::instructions::execute_delay;
     use crate::node::context::ExecutionContext;
+    use crate::NodeStatus;
     use std::sync::atomic::Ordering;
     use std::time::Duration;
 

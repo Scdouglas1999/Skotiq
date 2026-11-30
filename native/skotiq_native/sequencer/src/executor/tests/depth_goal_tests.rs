@@ -707,7 +707,6 @@ async fn a_rotation_ended_early_leaves_every_filter_balanced() {
 /// draining node's do, once per filter.
 #[tokio::test]
 async fn only_a_draining_node_raises_the_filter_change_edge() {
-    use crate::node::registry::InstructionNode;
     for (rotate, edge) in [(true, false), (false, true)] {
         let ops = Arc::new(RecordingOps::new(Arc::new(AtomicU32::new(0))));
         let mut context = crate::node::ExecutionContext::new("smart".to_string(), ops.clone());
@@ -727,9 +726,12 @@ async fn only_a_draining_node_raises_the_filter_change_edge() {
             unreachable!("the second node is the Smart Exposure");
         };
 
-        let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-            .execute("smart", &NodeType::SmartExposure(config), &mut context)
-            .await;
+        let status = crate::node::runtime::run_instruction(
+            "smart",
+            &NodeType::SmartExposure(config),
+            &mut context,
+        )
+        .await;
 
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(status, crate::NodeStatus::Success, "{}", ops.timeline());
@@ -1068,10 +1070,12 @@ async fn a_next_target_request_during_a_dither_starts_no_frame() {
         ..Default::default()
     };
 
-    use crate::node::registry::InstructionNode;
-    let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-        .execute("smart", &NodeType::SmartExposure(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "smart",
+        &NodeType::SmartExposure(config),
+        &mut context,
+    )
+    .await;
 
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(status, crate::NodeStatus::Skipped, "{}", ops.timeline());
@@ -1111,10 +1115,12 @@ async fn a_smart_exposure_dithers_with_the_operators_settings_as_they_stand() {
         ..Default::default()
     };
 
-    use crate::node::registry::InstructionNode;
-    let status = crate::node::instructions::smart_exposure::SmartExposureInstruction
-        .execute("smart", &NodeType::SmartExposure(config), &mut context)
-        .await;
+    let status = crate::node::runtime::run_instruction(
+        "smart",
+        &NodeType::SmartExposure(config),
+        &mut context,
+    )
+    .await;
 
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(status, crate::NodeStatus::Success, "{}", ops.timeline());
