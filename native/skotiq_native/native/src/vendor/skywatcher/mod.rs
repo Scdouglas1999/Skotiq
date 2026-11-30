@@ -750,9 +750,7 @@ impl DeviceDriver for SkyWatcherMount {
         };
         {
             let _claim = serial_link::serial_mount_access().await;
-            self.link.open(&port, baud_rate, |e| {
-                DriverError::SdkError(format!("Failed to open serial port: {}", e))
-            })?;
+            self.link.open(&port, baud_rate)?;
         }
 
         let (controller, initialized_now) = match self.handshake() {

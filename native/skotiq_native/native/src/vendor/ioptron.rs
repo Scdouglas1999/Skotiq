@@ -867,9 +867,7 @@ impl IOptronMount {
     }
 
     fn open(&self, baud_rate: u32) -> Result<(), DriverError> {
-        self.link.open(&self.port_name, baud_rate, |e| {
-            DriverError::SdkError(format!("Failed to open serial port: {}", e))
-        })
+        self.link.open(&self.port_name, baud_rate)
     }
 
     fn open_and_read_model(&self, baud_rate: u32) -> Result<String, DriverError> {

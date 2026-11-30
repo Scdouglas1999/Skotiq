@@ -446,6 +446,63 @@ fn a_port_a_gemini_device_answered_on_gets_no_mount_probe() {
     assert!(!mount_bytes(&mount).is_empty());
 }
 
+/// Every serial driver, connecting to a port another program holds open
+/// exclusive, says so and names the likely holder.
+#[tokio::test]
+async fn a_connect_to_a_held_port_names_the_holder() {
+    use crate::vendor::ioptron::IOptronMount;
+    use crate::vendor::lx200::{Lx200Mount, Lx200MountType};
+    use crate::vendor::skywatcher::SkyWatcherMount;
+
+    let fake = FakeMount::spawn(b'#', super::fakes::silent());
+    let _holder = crate::vendor::serial_link::open_port(&fake.path, 9600)
+        .unwrap_or_else(|e| panic!("hold the port: {e:?}"));
+    let path = || fake.path.clone();
+    let results = [
+        (
+            "focuser",
+            GeminiFocuser::new("id".into(), "focuser".into(), path())
+                .connect()
+                .await,
+        ),
+        (
+            "panel",
+            GeminiFlatPanel::new("panel".into(), path()).connect().await,
+        ),
+        (
+            "hub",
+            GeminiPowerHub::new("hub".into(), path()).connect().await,
+        ),
+        (
+            "skywatcher",
+            SkyWatcherMount::new_serial(
+                path(),
+                Some(9600),
+                super::skywatcher_sessions::philadelphia(),
+            )
+            .connect()
+            .await,
+        ),
+        (
+            "ioptron",
+            IOptronMount::new(path(), Some(9600)).connect().await,
+        ),
+        (
+            "lx200",
+            Lx200Mount::new(path(), Lx200MountType::OnStep, Some(9600))
+                .connect()
+                .await,
+        ),
+    ];
+    for (driver, result) in results {
+        let message = result.expect_err(driver).to_string();
+        assert!(
+            message.contains("is already open in another application"),
+            "{driver}: {message}"
+        );
+    }
+}
+
 /// A port a driver holds open gets no probe from any scan. INDI drivers
 /// open their port exclusive (TIOCEXCL), as this port is held here; a
 /// Windows COM port is always exclusive.

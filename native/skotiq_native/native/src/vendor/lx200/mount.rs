@@ -283,20 +283,6 @@ fn is_inter_response_framing(byte: u8) -> bool {
     INTER_RESPONSE_FRAMING.contains(&byte)
 }
 
-/// Windows reports an exclusively-held serial port as "Access is denied",
-/// which reads like a permissions problem. Spell out the likely culprit —
-/// Pegasus Unity or an ASCOM driver already holding the port.
-fn serial_open_error_message(port_name: &str, error_message: &str) -> String {
-    if serial_link::is_busy_message(error_message) {
-        format!(
-            "Serial port {} is already open in another application (Pegasus Unity or an ASCOM driver?). Close it there, or connect this mount through ASCOM instead.",
-            port_name
-        )
-    } else {
-        format!("Failed to open serial port: {}", error_message)
-    }
-}
-
 #[async_trait]
 impl DeviceDriver for Lx200Mount {
     fn id(&self) -> &str {
@@ -322,17 +308,7 @@ impl DeviceDriver for Lx200Mount {
 
         let product_name = self
             .link
-            .connect(
-                &self.port_name,
-                self.baud_rate,
-                |e| {
-                    DriverError::SdkError(serial_open_error_message(
-                        &self.port_name,
-                        &e.to_string(),
-                    ))
-                },
-                || self.handshake(),
-            )
+            .connect(&self.port_name, self.baud_rate, || self.handshake())
             .await?;
         if let Some(name) = product_name {
             self.name = format!("{} ({})", name, self.port_name);
@@ -384,7 +360,7 @@ impl DeviceDriver for Lx200Mount {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_inter_response_framing, serial_open_error_message};
+    use super::is_inter_response_framing;
 
     #[test]
     fn nyx_crlf_between_responses_is_framing() {
@@ -393,30 +369,5 @@ mod tests {
         assert!(is_inter_response_framing(b'\0'));
         assert!(!is_inter_response_framing(b'1'));
         assert!(!is_inter_response_framing(b'+'));
-    }
-
-    #[test]
-    fn access_denied_open_error_names_the_port_holder() {
-        for raw in [
-            "Access is denied.",
-            "Access is denied. (os error 5)",
-            "Permission denied (os error 13)",
-        ] {
-            let msg = serial_open_error_message("COM4", raw);
-            assert!(
-                msg.contains("COM4 is already open in another application"),
-                "access-denied variant {raw:?} must map to the held-port message, got {msg:?}"
-            );
-            assert!(msg.contains("through ASCOM instead"));
-        }
-    }
-
-    #[test]
-    fn other_open_errors_keep_the_generic_message() {
-        let msg = serial_open_error_message("COM4", "The device does not recognize the command.");
-        assert_eq!(
-            msg,
-            "Failed to open serial port: The device does not recognize the command."
-        );
     }
 }

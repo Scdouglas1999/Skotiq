@@ -136,12 +136,7 @@ impl DeviceDriver for GeminiFocuser {
             return Ok(());
         }
         self.link
-            .connect(
-                &self.port_name,
-                BAUD_RATE,
-                |e| DriverError::SdkError(e.to_string()),
-                || self.handshake(),
-            )
+            .connect(&self.port_name, BAUD_RATE, || self.handshake())
             .await?;
         self.connected.store(true, Ordering::SeqCst);
         Ok(())

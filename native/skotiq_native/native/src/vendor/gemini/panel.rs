@@ -358,12 +358,7 @@ impl NativeAccessory for GeminiFlatPanel {
         }
         let model = self
             .link
-            .connect(
-                &self.port_name,
-                BAUD_RATE,
-                |e| DriverError::SdkError(e.to_string()),
-                || self.handshake(),
-            )
+            .connect(&self.port_name, BAUD_RATE, || self.handshake())
             .await?;
         *self.model.lock().unwrap_or_else(|e| e.into_inner()) = Some(model);
         *self.travel() = None;

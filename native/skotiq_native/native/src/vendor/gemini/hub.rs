@@ -427,15 +427,10 @@ impl NativeAccessory for GeminiPowerHub {
         }
         let firmware = self
             .link
-            .connect(
-                &self.port_name,
-                BAUD_RATE,
-                |e| DriverError::SdkError(e.to_string()),
-                || {
-                    *self.telemetry() = Telemetry::default();
-                    self.handshake()
-                },
-            )
+            .connect(&self.port_name, BAUD_RATE, || {
+                *self.telemetry() = Telemetry::default();
+                self.handshake()
+            })
             .await?;
         tracing::info!("Gemini hub on {}: firmware {firmware}", self.port_name);
         self.connected.store(true, Ordering::SeqCst);
