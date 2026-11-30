@@ -418,15 +418,14 @@ async fn session_zwo() {
         "zwo.discover_focusers",
         format!("{:?}", focusers.as_ref().map(|f| f.len())),
     );
-    let mut focuser = zwo::ZwoFocuser::new(
-        focusers
-            .ok()
-            .and_then(|f| f.first().map(|f| f.focuser_id))
-            .unwrap_or(0),
-    );
+    let focuser_id = focusers
+        .ok()
+        .and_then(|f| f.first().map(|f| f.focuser_id))
+        .unwrap_or(0);
+    let mut focuser = zwo::ZwoFocuser::new(format!("native:zwo_eaf:{focuser_id}"), focuser_id);
     focuser_session(&mut record, "zwo.eaf", &mut focuser).await;
     // Connect before any wheel discovery: a saved profile reaches the wheel this way.
-    let mut wheel = zwo::ZwoFilterWheel::new(0);
+    let mut wheel = zwo::ZwoFilterWheel::new("native:zwo_efw:0".into(), 0);
     wheel_session(&mut record, "zwo.efw", &mut wheel).await;
     let wheels = zwo::discover_filter_wheels().await;
     record.line(

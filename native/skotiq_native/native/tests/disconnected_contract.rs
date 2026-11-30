@@ -334,13 +334,13 @@ async fn record() -> String {
         "zwo focuser",
         zwo::is_eaf_sdk_available(),
         focuser_rows,
-        || zwo::ZwoFocuser::new(0)
+        || zwo::ZwoFocuser::new("native:zwo_eaf:0".into(), 0)
     );
     section!(
         "zwo filter wheel",
         zwo::is_efw_sdk_available(),
         wheel_rows,
-        || { zwo::ZwoFilterWheel::new(0) }
+        || { zwo::ZwoFilterWheel::new("native:zwo_efw:0".into(), 0) }
     );
     section!("qhy camera", qhy::is_sdk_available(), camera_rows, || {
         qhy::QhyCamera::new("QHY268M-0123456789".to_string())

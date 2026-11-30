@@ -150,9 +150,23 @@ impl Family {
     }
 
     /// Whether the family's devices are found by an identity-only scan
-    /// ([`Discover::SerialIdentity`]), directly or by another family's.
+    /// ([`Discover::SerialIdentity`]): its own, or that of a family of the
+    /// same vendor that reports them.
     pub fn found_by_identity_scan(&self) -> bool {
-        self.base == "gemini"
+        let identity_scan = |f: &Family| matches!(f.discover, Discover::SerialIdentity(_));
+        identity_scan(self)
+            || (matches!(self.discover, Discover::ByAnotherFamily)
+                && FAMILIES
+                    .iter()
+                    .any(|f| f.base == self.base && identity_scan(f)))
+    }
+
+    /// The serial port an address of this family names, as ids write it:
+    /// the address up to its baud rate. `None` for a family not reached
+    /// over a serial port.
+    pub fn port_of<'a>(&self, address: &'a str) -> Option<&'a str> {
+        self.reached_over_serial()
+            .then(|| address.split(':').next().unwrap_or(address))
     }
 
     fn answers_to(&self, token: &str) -> bool {
@@ -358,13 +372,7 @@ fn open_lx200(request: &OpenRequest, flavor: Lx200MountType) -> Result<NativeHan
 }
 
 fn lx200_family(flavor: &Lx200MountType) -> &'static Family {
-    let token = match flavor {
-        Lx200MountType::Meade => "meade",
-        Lx200MountType::OnStep => "onstep",
-        Lx200MountType::Losmandy => "losmandy",
-        Lx200MountType::TenMicron => "10micron",
-        Lx200MountType::Generic => "lx200",
-    };
+    let token = flavor.token();
     FAMILIES
         .iter()
         .find(|f| f.kind == DeviceKind::Mount && f.base == token)
@@ -530,7 +538,10 @@ pub static FAMILIES: &[Family] = &[
         }),
         open: Open::Now(|r| {
             Ok(NativeHandle::Focuser(Box::new(
-                crate::vendor::zwo::ZwoFocuser::new(number(r.address, "Invalid ZWO focuser ID")?),
+                crate::vendor::zwo::ZwoFocuser::new(
+                    format!("{ID_PREFIX}:zwo_eaf:{}", r.address),
+                    number(r.address, "Invalid ZWO focuser ID")?,
+                ),
             )))
         }),
     },
@@ -568,10 +579,10 @@ pub static FAMILIES: &[Family] = &[
         }),
         open: Open::Now(|r| {
             Ok(NativeHandle::FilterWheel(Box::new(
-                crate::vendor::zwo::ZwoFilterWheel::new(number(
-                    r.address,
-                    "Invalid ZWO filter wheel ID",
-                )?),
+                crate::vendor::zwo::ZwoFilterWheel::new(
+                    format!("{ID_PREFIX}:zwo_efw:{}", r.address),
+                    number(r.address, "Invalid ZWO filter wheel ID")?,
+                ),
             )))
         }),
     },
@@ -1270,6 +1281,28 @@ fn serial_found(port: &str, baud_rate: u32, name: String, firmware: Option<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_gemini_rows_are_found_by_the_identity_scan_and_the_mounts_are_not() {
+        let scanned: Vec<String> = FAMILIES
+            .iter()
+            .filter(|f| f.found_by_identity_scan())
+            .map(Family::token)
+            .collect();
+        assert_eq!(scanned, ["gemini_focuser", "gemini_panel", "gemini_hub"]);
+    }
+
+    #[test]
+    fn a_serial_address_names_its_port_before_the_baud_rate() {
+        let family = |token| family(token, DeviceKind::Mount).unwrap();
+        assert_eq!(family("onstep").port_of("COM4:115200"), Some("COM4"));
+        assert_eq!(
+            family("ioptron").port_of("_dev_ttyUSB0"),
+            Some("_dev_ttyUSB0")
+        );
+        let eaf = super::family("zwo_eaf", DeviceKind::Focuser).unwrap();
+        assert_eq!(eaf.port_of("0"), None);
+    }
 
     /// The ids below are in saved equipment profiles. A change here strands
     /// every profile that names such a device.

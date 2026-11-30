@@ -1,6 +1,7 @@
 //! The serial transport shared by the Sky-Watcher, iOptron and LX200 mount
-//! drivers: opening a port, exchanging commands over it, scanning the
-//! machine's ports for a mount, and the cancellable pulse-guide wait.
+//! drivers and the Gemini accessories: connecting to a port, exchanging
+//! commands over it, scanning the machine's ports, and the cancellable
+//! pulse-guide wait.
 //!
 //! Each protocol passes its own framing, deadlines, baud rates and probes;
 //! nothing here knows a command.
@@ -80,9 +81,24 @@ pub(crate) struct PortOpenError {
 
 impl PortOpenError {
     /// Whether another application holds the port. Windows reports that as
-    /// "Access is denied", Linux as "Permission denied".
+    /// "Access is denied"; on Linux it is "Permission denied", or for a port
+    /// another program opened exclusive "Device or resource busy" or the
+    /// `serialport` crate's "Unable to acquire exclusive lock".
     pub(crate) fn is_busy(&self) -> bool {
         is_busy_message(&self.message)
+    }
+
+    /// The error a connect to `port_name` answers. A held port reads like a
+    /// permissions problem in the OS's words, so it names the likely holder:
+    /// Pegasus Unity or an ASCOM driver.
+    pub(crate) fn into_driver_error(self, port_name: &str) -> DriverError {
+        DriverError::SdkError(if self.is_busy() {
+            format!(
+                "Serial port {port_name} is already open in another application (Pegasus Unity or an ASCOM driver?). Close it there, or connect this device through ASCOM instead."
+            )
+        } else {
+            format!("Failed to open serial port: {}", self.message)
+        })
     }
 }
 
@@ -97,6 +113,8 @@ pub(crate) fn is_busy_message(message: &str) -> bool {
         || message.contains("access is denied")
         || message.contains("Permission denied")
         || message.contains("permission denied")
+        || message.contains("Unable to acquire exclusive lock")
+        || message.contains("Device or resource busy")
 }
 
 /// Opens a mount port: 8 data bits, no parity, one stop bit, no flow control
@@ -142,6 +160,30 @@ impl SerialLink {
     pub(crate) fn attach(&self, port: Port) -> Result<(), DriverError> {
         *self.lock()? = Some(port);
         Ok(())
+    }
+
+    /// Opens `port_name` and holds it.
+    pub(crate) fn open(&self, port_name: &str, baud_rate: u32) -> Result<(), DriverError> {
+        let port = open_port(port_name, baud_rate).map_err(|e| e.into_driver_error(port_name))?;
+        self.attach(port)
+    }
+
+    /// Opens and holds `port_name` with discovery kept off the serial ports,
+    /// then runs `handshake`. A failed handshake closes the port again and
+    /// its error is the answer.
+    pub(crate) async fn connect<T>(
+        &self,
+        port_name: &str,
+        baud_rate: u32,
+        handshake: impl FnOnce() -> Result<T, DriverError>,
+    ) -> Result<T, DriverError> {
+        let _claim = serial_mount_access().await;
+        self.open(port_name, baud_rate)?;
+        handshake().inspect_err(|_| {
+            if let Err(e) = self.detach() {
+                tracing::warn!("Could not close {port_name} after a failed handshake: {e}");
+            }
+        })
     }
 
     /// Closes the port, if one is open.
@@ -615,10 +657,46 @@ mod tests {
             "Access is denied.",
             "Access is denied. (os error 5)",
             "Permission denied (os error 13)",
+            "Unable to acquire exclusive lock on serial port",
+            "Device or resource busy",
         ] {
             assert!(is_busy_message(message), "{message:?}");
         }
         assert!(!is_busy_message("No such file or directory"));
+    }
+
+    fn connect_error(message: &str) -> String {
+        PortOpenError {
+            message: message.to_string(),
+        }
+        .into_driver_error("COM4")
+        .to_string()
+    }
+
+    #[test]
+    fn a_held_port_names_the_likely_holder() {
+        for raw in [
+            "Access is denied.",
+            "Access is denied. (os error 5)",
+            "Permission denied (os error 13)",
+            "Unable to acquire exclusive lock on serial port",
+            "Device or resource busy",
+        ] {
+            let msg = connect_error(raw);
+            assert!(
+                msg.contains("COM4 is already open in another application"),
+                "{raw:?} gave {msg:?}"
+            );
+            assert!(msg.contains("through ASCOM instead"), "{msg:?}");
+        }
+    }
+
+    #[test]
+    fn other_open_errors_say_the_port_failed_to_open() {
+        assert_eq!(
+            connect_error("The device does not recognize the command."),
+            "SDK error: Failed to open serial port: The device does not recognize the command."
+        );
     }
 
     /// A pseudo-terminal has no modem lines, so the wire transcripts cannot

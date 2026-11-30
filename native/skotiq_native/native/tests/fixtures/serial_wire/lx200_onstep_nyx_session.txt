@@ -5,7 +5,7 @@ call connect
 > :GR#
 < 05:30:00#\r\n
   -> Ok(())
-  id=native:onstep:<PORT_ID> name=NYX-101 (<PORT>) vendor=Other("Pegasus/OnStep") connected=true
+  id=native:onstep:<PORT_ID> name=NYX-101 (<PORT>) vendor=OnStep connected=true
   can_slew=true can_sync=true can_pulse_guide=true can_set_tracking_rate=true can_find_home=true can_set_park=true
 call get_coordinates
 > :GR#

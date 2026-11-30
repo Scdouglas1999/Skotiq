@@ -165,10 +165,11 @@ pub struct ZwoFocuser {
 }
 
 impl ZwoFocuser {
-    pub fn new(focuser_id: i32) -> Self {
+    /// `device_id` is the catalog's id of the focuser.
+    pub fn new(device_id: String, focuser_id: i32) -> Self {
         Self {
             focuser_id,
-            device_id: format!("native:zwo:eaf:{}", focuser_id),
+            device_id,
             connected: false,
             max_position: 0,
             name: format!("ZWO EAF {}", focuser_id),

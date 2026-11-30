@@ -867,9 +867,7 @@ impl IOptronMount {
     }
 
     fn open(&self, baud_rate: u32) -> Result<(), DriverError> {
-        let serial = serial_link::open_port(&self.port_name, baud_rate)
-            .map_err(|e| DriverError::SdkError(format!("Failed to open serial port: {}", e)))?;
-        self.link.attach(serial)
+        self.link.open(&self.port_name, baud_rate)
     }
 
     fn open_and_read_model(&self, baud_rate: u32) -> Result<String, DriverError> {
@@ -931,7 +929,7 @@ impl DeviceDriver for IOptronMount {
             return Ok(());
         }
 
-        let _serial_access = serial_link::serial_mount_access().await;
+        let _claim = serial_link::serial_mount_access().await;
 
         let code = match self.open_and_read_model(self.baud_rate) {
             Ok(code) => code,

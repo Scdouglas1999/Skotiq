@@ -200,10 +200,11 @@ pub struct ZwoFilterWheel {
 }
 
 impl ZwoFilterWheel {
-    pub fn new(filterwheel_id: i32) -> Self {
+    /// `device_id` is the catalog's id of the wheel.
+    pub fn new(device_id: String, filterwheel_id: i32) -> Self {
         Self {
             filterwheel_id,
-            device_id: format!("native:zwo:efw:{}", filterwheel_id),
+            device_id,
             connected: false,
             slot_count: 0,
             name: format!("ZWO EFW {}", filterwheel_id),

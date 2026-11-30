@@ -67,12 +67,18 @@ mod onstep_status_tests {
 
     #[test]
     fn leading_n_is_not_slewing_n_flag() {
-        // Old bug: contains('N') is false for "n..." but inverted logic treated N as slewing.
         // Positional: 'n' at 0 is not-tracking; next char is park 'p', not slewing.
         let (tracking, slewing, parked, _, _) = parse_onstep_status_fields("np");
         assert!(!tracking);
         assert!(slewing, "no N in prefix means goto/slew active");
         assert!(!parked);
+    }
+
+    #[test]
+    fn a_home_slew_on_the_sensors_is_slewing() {
+        let (_, slewing, _, homed, _) = parse_onstep_status_fields("NphET000#");
+        assert!(slewing, "h is slewing home, though N is set");
+        assert!(!homed);
     }
 
     #[test]
@@ -425,6 +431,30 @@ mod park_state_file_tests {
             read_persisted_park_state(&again, "native:meade:ttyUSB0").unwrap(),
             Some(false)
         );
+    }
+
+    /// The park file is keyed `native:<dialect>:<port as ids write it>`,
+    /// without the baud rate, for every dialect. Saved files hold these keys.
+    #[test]
+    fn a_mount_reads_its_park_flag_under_the_saved_key() {
+        let file = scratch("key").join("lx200_park_state.json");
+        for (dialect, key) in [
+            (Lx200MountType::OnStep, "native:onstep:_dev_ttyUSB0"),
+            (Lx200MountType::Meade, "native:meade:_dev_ttyUSB0"),
+            (Lx200MountType::Losmandy, "native:losmandy:_dev_ttyUSB0"),
+            (Lx200MountType::TenMicron, "native:10micron:_dev_ttyUSB0"),
+            (Lx200MountType::Generic, "native:lx200:_dev_ttyUSB0"),
+        ] {
+            write_persisted_park_state(&file, key, true).unwrap();
+            let mount = Lx200Mount::keeping_park_state_in(
+                "/dev/ttyUSB0".to_string(),
+                dialect.clone(),
+                Some(115200),
+                file.clone(),
+            );
+            assert_eq!(*mount.park_state.lock().unwrap(), Some(true), "{dialect:?}");
+            write_persisted_park_state(&file, key, false).unwrap();
+        }
     }
 
     #[test]

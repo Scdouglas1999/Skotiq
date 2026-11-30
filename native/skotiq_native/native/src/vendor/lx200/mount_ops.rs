@@ -64,13 +64,10 @@ impl MountDriver for Lx200Mount {
         // worked.
         self.set_target(ra_hours, dec_degrees)?;
 
-        // Meade answers the name of the object it synced on, OnStep `N/A`;
-        // 10Micron says `Match fail: dist. too large` when it refuses.
         let reply = self.send_command(commands::SYNC)?;
-        if reply.trim_start().starts_with("Match fail") {
+        if let Some(why) = self.mount_type.sync_refusal(&reply) {
             return Err(DriverError::SdkError(format!(
-                "Mount refused the sync: {}",
-                reply.trim()
+                "Mount refused the sync: {why}"
             )));
         }
 
@@ -83,20 +80,10 @@ impl MountDriver for Lx200Mount {
         }
 
         tracing::info!("Parking mount");
-        // OnStep answers `:hP#` with 1 or 0; reading it keeps that byte out of
-        // the next reply and turns a refusal into an error.
-        if self.mount_type.is_onstep() {
-            if !self.send_command_bool(commands::PARK)? {
-                return Err(DriverError::SdkError("Mount refused to park".into()));
-            }
-        } else {
-            self.send_command_no_response(commands::PARK)?;
-        }
+        self.send_order(self.mount_type.park_command(), "Mount refused to park")?;
 
-        // Snapshot the canonical state. For OnStep / Meade this will be
-        // re-confirmed on the next is_parked() telemetry round-trip; for
-        // mounts without telemetry this is the only authoritative source
-        // of truth across an app restart.
+        // A mount without park telemetry has only this record across an app
+        // restart.
         *self
             .park_state
             .lock()
@@ -121,16 +108,7 @@ impl MountDriver for Lx200Mount {
         }
 
         tracing::info!("Unparking mount");
-
-        // OnStep answers `:hR#` with 1, or 0 when it cannot unpark
-        // (OnStepX Park.command.cpp).
-        if self.mount_type.is_onstep() {
-            if !self.send_command_bool(self.mount_type.unpark_command())? {
-                return Err(DriverError::SdkError("Mount refused to unpark".into()));
-            }
-        } else {
-            self.send_command_no_response(self.mount_type.unpark_command())?;
-        }
+        self.send_order(self.mount_type.unpark_command(), "Mount refused to unpark")?;
 
         *self
             .park_state
@@ -153,29 +131,24 @@ impl MountDriver for Lx200Mount {
             return Ok(false);
         }
 
-        // OnStep can query actual status
-        if self.mount_type.is_onstep() {
-            if let Ok(status) = self.send_command(commands::ONSTEP_GET_STATUS) {
-                let (_, is_slewing, _, _, _) = self.parse_onstep_status(&status);
-                *self.is_slewing.lock().unwrap_or_else(|e| e.into_inner()) = is_slewing;
-                return Ok(is_slewing);
-            }
+        // Without status flags, the distance bar is asked while a goto is
+        // latched; a mount that does not answer keeps the latched value.
+        let read = match self.mount_type.status_query() {
+            Some(query) => self
+                .send_command(query)
+                .ok()
+                .map(|status| parse_onstep_status_fields(&status).1),
+            None if *self.is_slewing.lock().unwrap_or_else(|e| e.into_inner()) => self
+                .send_command(commands::DISTANCE_BARS)
+                .ok()
+                .map(|bars| !bars.trim().is_empty()),
+            None => None,
+        };
+        let mut latched = self.is_slewing.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(is_slewing) = read {
+            *latched = is_slewing;
         }
-
-        // Every other LX200 flavour: ask the distance bar while a goto is
-        // latched; without it a Meade, Losmandy or 10Micron mount would read as
-        // slewing forever after its first goto.
-        // A mount that does not answer keeps the latched value.
-        let latched = *self.is_slewing.lock().unwrap_or_else(|e| e.into_inner());
-        if latched && !self.mount_type.is_onstep() {
-            if let Ok(bars) = self.send_command(commands::DISTANCE_BARS) {
-                let is_slewing = !bars.trim().is_empty();
-                *self.is_slewing.lock().unwrap_or_else(|e| e.into_inner()) = is_slewing;
-                return Ok(is_slewing);
-            }
-        }
-
-        Ok(latched)
+        Ok(*latched)
     }
 
     async fn is_parked(&self) -> Result<bool, DriverError> {
@@ -183,78 +156,43 @@ impl MountDriver for Lx200Mount {
             return Err(DriverError::NotConnected);
         }
 
-        // 1) OnStep exposes parked-ness directly via :GU#. Trust telemetry,
-        //    refresh the local cache, and persist so cross-restart state
-        //    survives. A serial error here propagates — we will not lie
-        //    about park state to the sequencer.
-        if self.mount_type.is_onstep() {
-            let status = self.send_command(commands::ONSTEP_GET_STATUS)?;
-            let (_, _, is_parked, _, _) = self.parse_onstep_status(&status);
-            *self
-                .park_state
-                .lock()
-                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = Some(is_parked);
-            // Best-effort persist: a write failure logs but does not mask
-            // a successful telemetry read.
-            if let Err(e) =
-                write_persisted_park_state(&self.park_state_file, &self.device_id, is_parked)
-            {
-                tracing::warn!(
-                    "Persist OnStep park telemetry failed for {}: {}",
-                    self.device_id,
-                    e
-                );
+        match self.mount_type.park_reading() {
+            // The flags are the mount's own answer: a serial error is the
+            // answer too, never a guess.
+            ParkReading::StatusFlags(query) => {
+                let (_, _, is_parked, _, _) =
+                    parse_onstep_status_fields(&self.send_command(query)?);
+                self.remember_park_reading(is_parked)?;
+                return Ok(is_parked);
             }
-            return Ok(is_parked);
-        }
-
-        // 2) Meade `:GW#` carries no park flag, only whether the mount
-        //    tracks. A tracking mount is not parked; one that does not track
-        //    is parked if we parked it. A mount that answers in the
-        //    documented shape and was never parked by us reads unparked, as
-        //    it always has. Any other answer falls through to the cache.
-        if matches!(self.mount_type, Lx200MountType::Meade) {
-            if let Ok(status) = self.send_command(commands::MEADE_GET_STATUS) {
-                match parse_meade_gw_tracking(&status) {
-                    Some(true) => {
-                        *self
-                            .park_state
-                            .lock()
-                            .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? =
-                            Some(false);
-                        if let Err(e) = write_persisted_park_state(&self.park_state_file, &self.device_id, false) {
-                            tracing::warn!(
-                                "Persist Meade park telemetry failed for {}: {}",
-                                self.device_id,
-                                e
-                            );
+            // A mount that answers in the documented shape and was never
+            // parked by us reads unparked. Any other answer falls through to
+            // the record.
+            ParkReading::MeadeTracking => {
+                if let Ok(status) = self.send_command(commands::MEADE_GET_STATUS) {
+                    match parse_meade_gw_tracking(&status) {
+                        Some(true) => {
+                            self.remember_park_reading(false)?;
+                            return Ok(false);
                         }
-                        return Ok(false);
+                        Some(false) => {
+                            let cached = *self
+                                .park_state
+                                .lock()
+                                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))?;
+                            return Ok(cached.unwrap_or(false));
+                        }
+                        None => tracing::debug!(
+                            "Meade :GW# response {:?} is not <mount><tracking><alignment>; reading the park record",
+                            status
+                        ),
                     }
-                    Some(false) => {
-                        let cached = *self
-                            .park_state
-                            .lock()
-                            .map_err(|_| DriverError::SdkError("Lock poisoned".into()))?;
-                        return Ok(cached.unwrap_or(false));
-                    }
-                    None => tracing::debug!(
-                        "Meade :GW# response {:?} is not <mount><tracking><alignment> — falling back to local cache",
-                        status
-                    ),
                 }
             }
-            // Fall through to persisted-state path on serial error or
-            // unparseable response. A connection-level failure has already
-            // been surfaced by send_command above on Ok-path; we only
-            // suppress per-command parse mismatches here.
+            ParkReading::Remembered => {}
         }
 
-        // 3) Losmandy / 10Micron / Generic LX200, plus any Meade firmware
-        //    that did not answer :GW# usefully: the local cache (kept in
-        //    sync by park()/unpark()) is the canonical source. If we have
-        //    no cache entry, the state is genuinely unknown — surface it
-        //    as NotSupported rather than fabricate `false`.
+        // No record: the state is unknown, not "unparked".
         let cached = *self
             .park_state
             .lock()
@@ -274,9 +212,8 @@ impl MountDriver for Lx200Mount {
             return Err(DriverError::NotConnected);
         }
 
-        // OnStep has native pulse guide command: :Mgdnnnn#
-        // where d = direction (n/s/e/w), nnnn = duration in ms (20-16399)
-        if self.mount_type.is_onstep() {
+        // `:Mgdnnnn#`: d = n/s/e/w, nnnn = milliseconds, 20-16399 on OnStep.
+        if let Some(prefix) = self.mount_type.timed_pulse_prefix() {
             let dir_char = match direction {
                 GuideDirection::North => 'n',
                 GuideDirection::South => 's',
@@ -284,25 +221,15 @@ impl MountDriver for Lx200Mount {
                 GuideDirection::West => 'w',
             };
 
-            // Clamp duration to OnStep's valid range (20-16399ms)
             let clamped_ms = duration_ms.clamp(20, 16399);
-            let cmd = format!(
-                "{}{}{}#",
-                commands::ONSTEP_PULSE_GUIDE_PREFIX,
-                dir_char,
-                clamped_ms
-            );
+            let cmd = format!("{}{}{}#", prefix, dir_char, clamped_ms);
             self.send_command_no_response(&cmd)?;
 
             return Ok(());
         }
 
-        // Standard LX200: set guide rate, start move, wait, stop move.
-        // the wait must be cancellable so abort_slew
-        // terminates the pulse immediately. Notify::notified() only
-        // observes notifications that fire after the future is created,
-        // so building it fresh per pulse_guide call is sufficient — no
-        // drain needed.
+        // Guide rate, start the move, wait, stop the move. `abort_slew` cuts
+        // the wait short.
         self.send_command_no_response(commands::SET_RATE_GUIDE)?;
 
         let start_cmd = match direction {
@@ -343,10 +270,6 @@ impl MountDriver for Lx200Mount {
         }
 
         tracing::info!("Aborting slew");
-        // Wake any in-flight standard-LX200 pulse_guide so it stops the
-        // motors immediately instead of waiting out the duration_ms timer.
-        // notify_waiters wakes only currently-parked
-        // futures; if no pulse is active this is a cheap no-op.
         self.pulse_guide_cancel.notify_waiters();
         self.send_command_no_response(commands::STOP_SLEW)?;
         *self
@@ -369,16 +292,13 @@ impl MountDriver for Lx200Mount {
             .mount_type
             .tracking_command(enabled)
             .ok_or(DriverError::NotSupported)?;
-        if tracking.answers {
-            if !self.send_command_bool(tracking.command)? {
-                return Err(DriverError::SdkError(format!(
-                    "Mount refused to turn tracking {}",
-                    if enabled { "on" } else { "off" }
-                )));
-            }
-        } else {
-            self.send_command_no_response(tracking.command)?;
-        }
+        self.send_order(
+            tracking,
+            &format!(
+                "Mount refused to turn tracking {}",
+                if enabled { "on" } else { "off" }
+            ),
+        )?;
 
         *self
             .is_tracking
@@ -394,10 +314,9 @@ impl MountDriver for Lx200Mount {
             return Ok(false);
         }
 
-        // OnStep can query actual tracking status
-        if self.mount_type.is_onstep() {
-            if let Ok(status) = self.send_command(commands::ONSTEP_GET_STATUS) {
-                let (is_tracking, _, _, _, _) = self.parse_onstep_status(&status);
+        if let Some(query) = self.mount_type.status_query() {
+            if let Ok(status) = self.send_command(query) {
+                let (is_tracking, _, _, _, _) = parse_onstep_status_fields(&status);
                 *self.is_tracking.lock().unwrap_or_else(|e| e.into_inner()) = is_tracking;
                 return Ok(is_tracking);
             }
@@ -411,23 +330,21 @@ impl MountDriver for Lx200Mount {
             return Ok(PierSide::Unknown);
         }
 
-        match self.mount_type {
-            Lx200MountType::OnStep => {
-                if let Ok(status) = self.send_command(commands::ONSTEP_GET_STATUS) {
-                    let (_, _, _, _, pier_side) = self.parse_onstep_status(&status);
-                    return Ok(pier_side);
-                }
-                Ok(PierSide::Unknown)
-            }
-            Lx200MountType::TenMicron => {
-                let reply = self.send_command(commands::TENMICRON_PIER_SIDE)?;
+        match self.mount_type.pier_side_reading() {
+            PierSideReading::StatusFlags(query) => Ok(self
+                .send_command(query)
+                .map_or(PierSide::Unknown, |status| {
+                    parse_onstep_status_fields(&status).4
+                })),
+            PierSideReading::Query(query) => {
+                let reply = self.send_command(query)?;
                 Ok(match reply.trim() {
                     "East" => PierSide::East,
                     "West" => PierSide::West,
                     _ => PierSide::Unknown,
                 })
             }
-            _ => Ok(PierSide::Unknown),
+            PierSideReading::NotCarried => Ok(PierSide::Unknown),
         }
     }
 
@@ -489,32 +406,7 @@ impl MountDriver for Lx200Mount {
             )));
         }
 
-        // Seconds only where the firmware is known to take them (OnStep, the
-        // NYX-101). The Meade command set is `sDD*MM` and an unsigned
-        // `DDD*MM`; 10Micron documents `:SgsDDD*MM#` with east negative
-        // (protocol 2.14.11), so it gets the sign rather than 0-360.
-        let (lat, lon) = match self.mount_type {
-            Lx200MountType::OnStep => (
-                format_dms(site.latitude_deg, 2, true),
-                format_dms(
-                    east_positive_to_lx200_longitude(site.longitude_deg),
-                    3,
-                    true,
-                ),
-            ),
-            Lx200MountType::TenMicron => (
-                format_dms(site.latitude_deg, 2, false),
-                format_dms(
-                    east_positive_to_lx200_longitude(site.longitude_deg),
-                    3,
-                    false,
-                ),
-            ),
-            Lx200MountType::Meade | Lx200MountType::Losmandy | Lx200MountType::Generic => (
-                format_dms(site.latitude_deg, 2, false),
-                format_meade_longitude(site.longitude_deg),
-            ),
-        };
+        let (lat, lon) = self.mount_type.site_text(&site);
         tracing::info!(
             "Writing site to mount: lat {} lon {} (east-positive {:.4})",
             lat,
@@ -593,27 +485,21 @@ impl MountDriver for Lx200Mount {
         Ok(())
     }
 
+    // A dialect without the command reports NotSupported before the
+    // connection: it does not acquire one by connecting.
     async fn find_home(&mut self) -> Result<(), DriverError> {
-        // `:hC#` is an OnStep extension. Classic Meade/Losmandy firmware has no
-        // home command, and sending one blind would either be ignored or
-        // interpreted as something else entirely, so those report NotSupported
-        // rather than pretending. Checked BEFORE the connection: a protocol
-        // without a home command does not acquire one by connecting, and
-        // answering NotConnected first would imply that it might.
-        if !self.mount_type.is_onstep() {
-            return Err(DriverError::NotSupported);
-        }
-
+        let home = self
+            .mount_type
+            .home_command()
+            .ok_or(DriverError::NotSupported)?;
         if !self.is_connected() {
             return Err(DriverError::NotConnected);
         }
 
         tracing::info!("Finding home");
-        self.send_command_no_response(commands::ONSTEP_GO_HOME)?;
+        self.send_order(home, "Mount refused to go home")?;
 
-        // Homing is a slew: mark it so callers that poll `is_slewing` wait for
-        // the motion instead of reading the mount as idle the instant the
-        // command is acknowledged.
+        // Homing is a slew: callers that poll `is_slewing` wait for it.
         *self
             .is_slewing
             .lock()
@@ -623,39 +509,28 @@ impl MountDriver for Lx200Mount {
     }
 
     async fn set_park(&mut self) -> Result<(), DriverError> {
-        // `:hQ#` is an OnStep extension, refused on classic Meade/Losmandy for
-        // the same reason as `find_home`, and checked before the connection.
-        if !self.mount_type.is_onstep() {
-            return Err(DriverError::NotSupported);
-        }
-
+        let set_park = self
+            .mount_type
+            .set_park_command()
+            .ok_or(DriverError::NotSupported)?;
         if !self.is_connected() {
             return Err(DriverError::NotConnected);
         }
 
         tracing::info!("Setting park position to the current position");
-        if !self.send_command_bool(commands::ONSTEP_SET_PARK)? {
-            return Err(DriverError::SdkError(
-                "Mount refused to store the park position".into(),
-            ));
-        }
-        Ok(())
+        self.send_order(set_park, "Mount refused to store the park position")
     }
 
     async fn at_home(&self) -> Result<bool, DriverError> {
-        if !self.mount_type.is_onstep() {
-            return Err(DriverError::NotSupported);
-        }
-
+        let query = self
+            .mount_type
+            .status_query()
+            .ok_or(DriverError::NotSupported)?;
         if !self.is_connected() {
             return Err(DriverError::NotConnected);
         }
 
-        // `:GU#` already carries the home flag and the parser already reads it;
-        // it simply had no consumer, which is why mount status reported
-        // at-home as unsupported on a mount that knows the answer.
-        let status = self.send_command(commands::ONSTEP_GET_STATUS)?;
-        let (_, _, _, is_homed, _) = self.parse_onstep_status(&status);
+        let (_, _, _, is_homed, _) = parse_onstep_status_fields(&self.send_command(query)?);
         Ok(is_homed)
     }
 
@@ -674,6 +549,7 @@ impl MountDriver for Lx200Mount {
         }
 
         let cmd = self
+            .mount_type
             .tracking_rate_command(rate)
             .ok_or(DriverError::NotSupported)?;
 
@@ -695,9 +571,8 @@ impl MountDriver for Lx200Mount {
         if !self.is_connected() {
             return Err(DriverError::NotConnected);
         }
-        if self.mount_type.is_onstep() {
-            let status = self.send_command(commands::ONSTEP_GET_STATUS)?;
-            return Ok(parse_onstep_tracking_rate(&status));
+        if let Some(query) = self.mount_type.status_query() {
+            return Ok(parse_onstep_tracking_rate(&self.send_command(query)?));
         }
         self.commanded_tracking_rate
             .lock()
@@ -720,17 +595,48 @@ impl MountDriver for Lx200Mount {
     async fn tracking_rates(&self) -> Vec<TrackingRate> {
         TrackingRate::ALL
             .into_iter()
-            .filter(|&rate| self.tracking_rate_command(rate).is_some())
+            .filter(|&rate| self.mount_type.tracking_rate_command(rate).is_some())
             .collect()
     }
 
     async fn can_find_home(&self) -> Result<bool, DriverError> {
-        // Only OnStep has a home command (`:hC#`); see `find_home`.
-        Ok(self.mount_type.is_onstep())
+        Ok(self.mount_type.home_command().is_some())
     }
 
     async fn can_set_park(&self) -> Result<bool, DriverError> {
-        // Only OnStep can store a park position (`:hQ#`); see `set_park`.
-        Ok(self.mount_type.is_onstep())
+        Ok(self.mount_type.set_park_command().is_some())
+    }
+}
+
+impl Lx200Mount {
+    /// Sends `order`; one the firmware answers is read, so the answer cannot
+    /// pass for the next reply, and a `0` is the error `refused`.
+    fn send_order(&self, order: Command, refused: &str) -> Result<(), DriverError> {
+        if !order.answers {
+            return self.send_command_no_response(order.command);
+        }
+        if self.send_command_bool(order.command)? {
+            Ok(())
+        } else {
+            Err(DriverError::SdkError(refused.to_string()))
+        }
+    }
+
+    /// Keeps a park state the mount reported. A failed write is logged: it
+    /// does not make the reading less true.
+    fn remember_park_reading(&self, parked: bool) -> Result<(), DriverError> {
+        *self
+            .park_state
+            .lock()
+            .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = Some(parked);
+        if let Err(e) = write_persisted_park_state(&self.park_state_file, &self.device_id, parked) {
+            tracing::warn!(
+                "Could not keep the park state {} reported for {}: {}",
+                parked,
+                self.device_id,
+                e
+            );
+        }
+        Ok(())
     }
 }

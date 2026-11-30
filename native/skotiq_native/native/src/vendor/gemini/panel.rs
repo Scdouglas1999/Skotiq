@@ -17,7 +17,7 @@
 
 use super::{ask, REPLY};
 use crate::catalog::NativeAccessory;
-use crate::vendor::serial_link::{self, open_port, Exchange, SerialLink};
+use crate::vendor::serial_link::{Exchange, SerialLink};
 use async_trait::async_trait;
 use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use skotiq_device::*;
@@ -356,22 +356,14 @@ impl NativeAccessory for GeminiFlatPanel {
         if self.connected.load(Ordering::SeqCst) {
             return Ok(());
         }
-        let _serial_access = serial_link::serial_mount_access().await;
-        let port = open_port(&self.port_name, BAUD_RATE)
-            .map_err(|e| DriverError::SdkError(e.to_string()))?;
-        self.link.attach(port)?;
-        match self.handshake() {
-            Ok(model) => {
-                *self.model.lock().unwrap_or_else(|e| e.into_inner()) = Some(model);
-                *self.travel() = None;
-                self.connected.store(true, Ordering::SeqCst);
-                Ok(())
-            }
-            Err(e) => {
-                self.link.detach()?;
-                Err(e)
-            }
-        }
+        let model = self
+            .link
+            .connect(&self.port_name, BAUD_RATE, || self.handshake())
+            .await?;
+        *self.model.lock().unwrap_or_else(|e| e.into_inner()) = Some(model);
+        *self.travel() = None;
+        self.connected.store(true, Ordering::SeqCst);
+        Ok(())
     }
 }
 

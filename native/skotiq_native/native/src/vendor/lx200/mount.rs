@@ -42,21 +42,6 @@ impl std::fmt::Debug for Lx200Mount {
 }
 
 impl Lx200Mount {
-    /// The command that selects `rate`. OnStep and standard LX200 share the
-    /// sidereal, lunar and solar commands; King is OnStep's only, and no
-    /// custom rate is set.
-    pub(crate) fn tracking_rate_command(&self, rate: TrackingRate) -> Option<&'static str> {
-        match rate {
-            TrackingRate::Sidereal => Some(commands::SET_TRACK_SIDEREAL),
-            TrackingRate::Lunar => Some(commands::SET_TRACK_LUNAR),
-            TrackingRate::Solar => Some(commands::SET_TRACK_SOLAR),
-            TrackingRate::King if self.mount_type.is_onstep() => {
-                Some(commands::ONSTEP_SET_RATE_KING)
-            }
-            TrackingRate::King | TrackingRate::Custom => None,
-        }
-    }
-
     pub fn new(port: String, mount_type: Lx200MountType, baud_rate: Option<u32>) -> Self {
         Self::keeping_park_state_in(port, mount_type, baud_rate, legacy_park_state_file())
     }
@@ -68,26 +53,12 @@ impl Lx200Mount {
         baud_rate: Option<u32>,
         park_state_file: PathBuf,
     ) -> Self {
-        let type_prefix = match &mount_type {
-            Lx200MountType::Meade => "meade",
-            Lx200MountType::OnStep => "onstep",
-            Lx200MountType::Losmandy => "losmandy",
-            Lx200MountType::TenMicron => "10micron",
-            Lx200MountType::Generic => "lx200",
-        };
-
         let device_id = format!(
             "native:{}:{}",
-            type_prefix,
+            mount_type.token(),
             serial_link::sanitize_port_name(&port)
         );
-        let display_name = match &mount_type {
-            Lx200MountType::Meade => "Meade LX200",
-            Lx200MountType::OnStep => "OnStep Mount",
-            Lx200MountType::Losmandy => "Losmandy Gemini",
-            Lx200MountType::TenMicron => "10Micron",
-            Lx200MountType::Generic => "LX200",
-        };
+        let display_name = mount_type.default_name();
 
         // Eagerly hydrate the local park flag from disk. A missing or
         // unreadable cache means "no canonical state yet" — is_parked()
@@ -135,17 +106,9 @@ impl Lx200Mount {
         Self::new(port, Lx200MountType::Meade, None)
     }
 
-    /// Parse OnStep status response (:GU#)
-    /// Returns (is_tracking, is_slewing, is_parked, is_homed, pier_side)
-    pub(crate) fn parse_onstep_status(&self, status: &str) -> (bool, bool, bool, bool, PierSide) {
-        parse_onstep_status_fields(status)
-    }
-
-    /// Every command starts from an empty input buffer. Firmware answers
-    /// some commands this driver does not read (OnStep's `1` after a park, a
-    /// reply that arrived after its command timed out), and left in the
-    /// buffer that byte becomes the first byte of the next reply: `:GU#` then
-    /// read a parked mount as unparked, and `:GR#` an RA of 105 hours.
+    /// Every command starts from an empty input buffer: a byte the firmware
+    /// sent that nothing read (a reply that arrived after its command timed
+    /// out) would otherwise be the first byte of the next reply.
     pub(crate) fn send_command(&self, command: &str) -> Result<String, DriverError> {
         self.link.exchange(|io| {
             io.discard_input()?;
@@ -262,24 +225,31 @@ impl Lx200Mount {
             io.send(command.as_bytes())
         })
     }
+
+    /// The product name, when the mount answers one. A mount that answers
+    /// none must at least answer `:GR#`, or it is not talking to us.
+    fn handshake(&self) -> Result<Option<String>, DriverError> {
+        let name = match self.send_command(commands::GET_PRODUCT_NAME) {
+            Ok(name) => {
+                *self
+                    .product_name
+                    .lock()
+                    .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
+                Some(name)
+            }
+            Err(e) => {
+                tracing::debug!("LX200 {}: no product name ({e})", self.port_name);
+                None
+            }
+        };
+        let ra_reply = self.send_command(commands::GET_RA)?;
+        self.settle_precision(&ra_reply)?;
+        Ok(name)
+    }
 }
 
 fn is_inter_response_framing(byte: u8) -> bool {
     INTER_RESPONSE_FRAMING.contains(&byte)
-}
-
-/// Windows reports an exclusively-held serial port as "Access is denied",
-/// which reads like a permissions problem. Spell out the likely culprit —
-/// Pegasus Unity or an ASCOM driver already holding the port.
-fn serial_open_error_message(port_name: &str, error_message: &str) -> String {
-    if serial_link::is_busy_message(error_message) {
-        format!(
-            "Serial port {} is already open in another application (Pegasus Unity or an ASCOM driver?). Close it there, or connect this mount through ASCOM instead.",
-            port_name
-        )
-    } else {
-        format!("Failed to open serial port: {}", error_message)
-    }
 }
 
 #[async_trait]
@@ -305,36 +275,12 @@ impl DeviceDriver for Lx200Mount {
             return Ok(());
         }
 
-        let _serial_access = serial_link::serial_mount_access().await;
-
-        let serial = serial_link::open_port(&self.port_name, self.baud_rate).map_err(|e| {
-            DriverError::SdkError(serial_open_error_message(&self.port_name, &e.to_string()))
-        })?;
-
-        self.link.attach(serial)?;
-
-        if let Ok(name) = self.send_command(commands::GET_PRODUCT_NAME) {
-            *self
-                .product_name
-                .lock()
-                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
+        let product_name = self
+            .link
+            .connect(&self.port_name, self.baud_rate, || self.handshake())
+            .await?;
+        if let Some(name) = product_name {
             self.name = format!("{} ({})", name, self.port_name);
-        }
-
-        // A mount that answers no product name must at least answer `:GR#`,
-        // or it is not talking to us. Either way the port is released on
-        // failure: `connected` is still false, so `disconnect()` would skip
-        // it and the COM port would stay held until the process restarts.
-        let ra_reply = match self.send_command(commands::GET_RA) {
-            Ok(reply) => reply,
-            Err(e) => {
-                let _ = self.link.detach();
-                return Err(e);
-            }
-        };
-        if let Err(e) = self.settle_precision(&ra_reply) {
-            let _ = self.link.detach();
-            return Err(e);
         }
 
         *self
@@ -383,7 +329,7 @@ impl DeviceDriver for Lx200Mount {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_inter_response_framing, serial_open_error_message};
+    use super::is_inter_response_framing;
 
     #[test]
     fn nyx_crlf_between_responses_is_framing() {
@@ -392,30 +338,5 @@ mod tests {
         assert!(is_inter_response_framing(b'\0'));
         assert!(!is_inter_response_framing(b'1'));
         assert!(!is_inter_response_framing(b'+'));
-    }
-
-    #[test]
-    fn access_denied_open_error_names_the_port_holder() {
-        for raw in [
-            "Access is denied.",
-            "Access is denied. (os error 5)",
-            "Permission denied (os error 13)",
-        ] {
-            let msg = serial_open_error_message("COM4", raw);
-            assert!(
-                msg.contains("COM4 is already open in another application"),
-                "access-denied variant {raw:?} must map to the held-port message, got {msg:?}"
-            );
-            assert!(msg.contains("through ASCOM instead"));
-        }
-    }
-
-    #[test]
-    fn other_open_errors_keep_the_generic_message() {
-        let msg = serial_open_error_message("COM4", "The device does not recognize the command.");
-        assert_eq!(
-            msg,
-            "Failed to open serial port: The device does not recognize the command."
-        );
     }
 }

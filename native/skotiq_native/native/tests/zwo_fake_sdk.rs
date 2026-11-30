@@ -66,7 +66,7 @@ fn sensor_origin(frame: &ImageData) -> (u32, u32) {
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_focuser_connects_from_a_saved_profile_before_any_scan() {
     // Runs first (libtest orders tests by name): nothing has called EAFGetNum yet.
-    let mut focuser = ZwoFocuser::new(0);
+    let mut focuser = ZwoFocuser::new("native:zwo_eaf:0".into(), 0);
     focuser.connect().await.expect("connect");
     assert_eq!(focuser.get_max_position().await, 60_000);
     focuser.disconnect().await.unwrap();
@@ -75,7 +75,7 @@ async fn a_focuser_connects_from_a_saved_profile_before_any_scan() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_wheel_connects_while_it_is_still_counting_its_slots() {
-    let mut wheel = ZwoFilterWheel::new(0);
+    let mut wheel = ZwoFilterWheel::new("native:zwo_efw:0".into(), 0);
     wheel.connect().await.expect("connect");
     assert_eq!(wheel.get_filter_count().await, 7);
     wheel.disconnect().await.unwrap();
@@ -201,7 +201,7 @@ async fn a_color_frame_names_the_pattern_the_camera_delivered() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_wheel_unplugged_while_connected_and_replaced_is_seen_as_the_new_wheel() {
-    let mut wheel = ZwoFilterWheel::new(0);
+    let mut wheel = ZwoFilterWheel::new("native:zwo_efw:0".into(), 0);
     wheel.connect().await.expect("connect");
     std::env::set_var("FAKE_EFW_REMOVED", "1");
     let _ = wheel.disconnect().await;
@@ -323,7 +323,7 @@ async fn a_camera_unplugged_while_connected_reads_as_disconnected() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_focuser_that_is_still_moving_refuses_a_move_as_busy() {
-    let mut focuser = ZwoFocuser::new(0);
+    let mut focuser = ZwoFocuser::new("native:zwo_eaf:0".into(), 0);
     focuser.connect().await.expect("connect");
     std::env::set_var("FAKE_EAF_MOVING", "1");
     let moved = focuser.move_to(2_000).await;
@@ -344,7 +344,7 @@ async fn a_focuser_that_is_still_moving_refuses_a_move_as_busy() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_focuser_unplugged_while_connected_reads_as_disconnected() {
-    let mut focuser = ZwoFocuser::new(0);
+    let mut focuser = ZwoFocuser::new("native:zwo_eaf:0".into(), 0);
     focuser.connect().await.expect("connect");
     std::env::set_var("FAKE_EAF_GONE", "1");
     let position = focuser.get_position().await;
@@ -366,7 +366,7 @@ async fn a_focuser_unplugged_while_connected_reads_as_disconnected() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_focuser_moved_by_hand_has_no_temperature_reading() {
-    let mut focuser = ZwoFocuser::new(0);
+    let mut focuser = ZwoFocuser::new("native:zwo_eaf:0".into(), 0);
     focuser.connect().await.expect("connect");
     assert_eq!(focuser.get_temperature().await.unwrap(), Some(21.5));
     std::env::set_var("FAKE_EAF_TEMP_UNUSABLE", "1");
@@ -379,7 +379,7 @@ async fn a_focuser_moved_by_hand_has_no_temperature_reading() {
 #[tokio::test]
 #[ignore = "run by zwo_drivers_against_the_fake_sdks"]
 async fn a_wheel_unplugged_while_connected_reads_as_disconnected() {
-    let mut wheel = ZwoFilterWheel::new(0);
+    let mut wheel = ZwoFilterWheel::new("native:zwo_efw:0".into(), 0);
     wheel.connect().await.expect("connect");
     std::env::set_var("FAKE_EFW_GONE", "1");
     let position = wheel.get_position().await;

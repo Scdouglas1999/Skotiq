@@ -217,7 +217,10 @@ async fn test_zwo_focuser_operations() {
         first_device.name, first_device.focuser_id
     );
 
-    let mut focuser = zwo::ZwoFocuser::new(first_device.focuser_id);
+    let mut focuser = zwo::ZwoFocuser::new(
+        format!("native:zwo_eaf:{}", first_device.focuser_id),
+        first_device.focuser_id,
+    );
 
     focuser
         .connect()
@@ -287,7 +290,10 @@ async fn test_zwo_filter_wheel_operations() {
         first_device.name, first_device.filterwheel_id, first_device.slot_count
     );
 
-    let mut fw = zwo::ZwoFilterWheel::new(first_device.filterwheel_id);
+    let mut fw = zwo::ZwoFilterWheel::new(
+        format!("native:zwo_efw:{}", first_device.filterwheel_id),
+        first_device.filterwheel_id,
+    );
 
     fw.connect().await.expect("Should connect successfully");
     assert!(fw.is_connected(), "Should be connected");
@@ -960,7 +966,10 @@ mod fake_sdk_contract {
             focusers[0].sdk_version.as_deref(),
             Some("ZWO EAF SDK vfake-eaf-1.0")
         );
-        let mut focuser = zwo::ZwoFocuser::new(focusers[0].focuser_id);
+        let mut focuser = zwo::ZwoFocuser::new(
+            format!("native:zwo_eaf:{}", focusers[0].focuser_id),
+            focusers[0].focuser_id,
+        );
         focuser.connect().await.expect("focuser connect");
         assert_eq!(focuser.get_max_position().await, 60_000);
         focuser.move_to(12_345).await.expect("focuser move");
@@ -978,7 +987,7 @@ mod fake_sdk_contract {
 
         // Persisted profiles connect by hardware ID before a discovery scan.
         // The driver must prime the EFW SDK's ID table itself.
-        let mut wheel = zwo::ZwoFilterWheel::new(0);
+        let mut wheel = zwo::ZwoFilterWheel::new("native:zwo_efw:0".into(), 0);
         wheel
             .connect()
             .await
