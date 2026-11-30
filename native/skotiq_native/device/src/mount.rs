@@ -22,6 +22,20 @@ impl TrackingRate {
     ];
 }
 
+/// The ASCOM `DriveRates` numbering. A number outside it is a rate the
+/// driver has but `DriveRates` does not name: custom.
+impl From<i32> for TrackingRate {
+    fn from(value: i32) -> Self {
+        match value {
+            0 => TrackingRate::Sidereal,
+            1 => TrackingRate::Lunar,
+            2 => TrackingRate::Solar,
+            3 => TrackingRate::King,
+            _ => TrackingRate::Custom,
+        }
+    }
+}
+
 /// Where the mount believes it is standing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MountSiteInfo {

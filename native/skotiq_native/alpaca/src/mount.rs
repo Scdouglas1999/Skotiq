@@ -233,7 +233,6 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .tracking_rate()
             .await
-            .map(tracking_rate)
             .map_err(DriverError::from)
     }
 
@@ -311,7 +310,7 @@ impl MountDriver for AlpacaMount {
             }
         };
         let can_set_tracking_rate = !self.tracking_rates().await.is_empty();
-        let tracking_rate = reading(mount.tracking_rate().await).map(tracking_rate);
+        let tracking_rate = reading(mount.tracking_rate().await);
 
         Ok(MountReadings {
             right_ascension,

@@ -164,7 +164,10 @@ async fn every_telescope_member_against_omnisim() {
     assert!(rates.contains(&DriveRate::Sidereal), "{rates:?}");
     for rate in &rates {
         t.set_tracking_rate(*rate).await.expect("TrackingRate=");
-        assert_eq!(t.tracking_rate().await.expect("TrackingRate"), *rate);
+        assert_eq!(
+            t.tracking_rate().await.expect("TrackingRate"),
+            skotiq_device::TrackingRate::from(*rate as i32)
+        );
     }
     t.set_tracking_rate(DriveRate::Sidereal)
         .await

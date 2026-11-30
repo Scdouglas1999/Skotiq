@@ -451,16 +451,9 @@ impl MountDriver for AscomMountWrapper {
     }
 
     async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {
-        let rate_int = self
-            .read("get_tracking_rate", |m| m.tracking_rate())
-            .await?;
-        match rate_int {
-            0 => Ok(TrackingRate::Sidereal),
-            1 => Ok(TrackingRate::Lunar),
-            2 => Ok(TrackingRate::Solar),
-            3 => Ok(TrackingRate::King),
-            _ => Ok(TrackingRate::Custom),
-        }
+        self.read("get_tracking_rate", |m| m.tracking_rate())
+            .await
+            .map(TrackingRate::from)
     }
 
     async fn can_slew(&self) -> bool {

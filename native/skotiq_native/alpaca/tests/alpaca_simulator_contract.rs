@@ -409,6 +409,21 @@ async fn an_alpaca_mount_takes_a_drive_rate_it_lists() {
     assert_eq!(status.tracking_rate.unwrap(), TrackingRate::Lunar);
 }
 
+/// A `TrackingRate` outside `DriveRates` reads as a custom rate, as it does
+/// over COM, not as sidereal.
+#[tokio::test]
+async fn an_alpaca_mount_reads_an_unknown_drive_rate_as_custom() {
+    let (base_url, state) = start_simulator().await;
+    let mount = AlpacaMount::new(AlpacaTelescope::from_server(&base_url, 0));
+    *state.telescope_rate.lock().unwrap() = 7;
+    assert_eq!(
+        mount.get_tracking_rate().await.unwrap(),
+        TrackingRate::Custom
+    );
+    let status = mount.status().await.expect("status");
+    assert_eq!(status.tracking_rate.unwrap(), TrackingRate::Custom);
+}
+
 /// The sensor a camera describes carries its colour, Bayer order and full
 /// scale, and a frame from a camera that does not report
 /// `LastExposureDuration` records the time it was started with and the read
