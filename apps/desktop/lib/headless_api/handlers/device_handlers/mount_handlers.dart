@@ -121,13 +121,7 @@ extension MountDeviceHandlers on DeviceHandlers {
   Future<Response> handleMountSiteCapabilities(Request request) async {
     final backend = container.read(deviceBackendProvider);
     final deviceId = _requireQueryDeviceId(request);
-    final caps = await backend.mountSiteCapabilities(deviceId);
-    return jsonOk({
-      'canReadSite': caps.canReadSite,
-      'canWriteSite': caps.canWriteSite,
-      'canReadTime': caps.canReadTime,
-      'canWriteTime': caps.canWriteTime,
-    });
+    return jsonOk((await backend.mountSiteCapabilities(deviceId)).toJson());
   }
 
   /// GET `/api/mount/site` — the site the mount itself holds. Longitude is
@@ -135,12 +129,7 @@ extension MountDeviceHandlers on DeviceHandlers {
   Future<Response> handleMountGetSite(Request request) async {
     final backend = container.read(deviceBackendProvider);
     final deviceId = _requireQueryDeviceId(request);
-    final site = await backend.mountGetSite(deviceId);
-    return jsonOk({
-      'latitudeDeg': site.latitudeDeg,
-      'longitudeDeg': site.longitudeDeg,
-      'elevationM': site.elevationM,
-    });
+    return jsonOk((await backend.mountGetSite(deviceId)).toJson());
   }
 
   /// POST `/api/mount/site` — write a site into the mount.
@@ -176,11 +165,7 @@ extension MountDeviceHandlers on DeviceHandlers {
   Future<Response> handleMountGetTime(Request request) async {
     final backend = container.read(deviceBackendProvider);
     final deviceId = _requireQueryDeviceId(request);
-    final time = await backend.mountGetTime(deviceId);
-    return jsonOk({
-      'utcUnixSeconds': time.utcUnixSeconds,
-      'utcOffsetHours': time.utcOffsetHours,
-    });
+    return jsonOk((await backend.mountGetTime(deviceId)).toJson());
   }
 
   /// POST `/api/mount/time` — write a clock into the mount. `utcOffsetHours`

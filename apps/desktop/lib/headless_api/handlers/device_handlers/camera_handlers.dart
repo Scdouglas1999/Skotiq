@@ -810,14 +810,6 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// GET /api/camera/recommended-settings — manufacturer-recommended
   /// gain/offset values, when the vendor SDK exposes them.
   ///
-  /// Mirrors the FFI shape: the JSON body is the exact projection of
-  /// [CameraRecommendedSettings] (unityGain, hcgGain, defaultOffset,
-  /// recommendedCoolingSetpointC, notes). Nullable fields are emitted as JSON
-  /// `null` so remote clients recover the same honest "not reported" state the
-  /// FFI backend sees rather than a fabricated default.
-  /// Older remote hosts won't expose this route — the network backend's
-  /// fallback handles the resulting 404 by returning an empty recommendation.
-  ///
   /// Errors bubble out as the standard `{code, message, ...}` envelope so
   /// network-backend callers can tell "SDK failed" from "route missing".
   Future<Response> handleCameraGetRecommendedSettings(Request request) async {
@@ -830,14 +822,9 @@ extension CameraDeviceHandlers on DeviceHandlers {
       );
     }
     final backend = container.read(deviceBackendProvider);
-    final recommended = await backend.cameraGetRecommendedSettings(deviceId);
-    return jsonOk({
-      'unityGain': recommended.unityGain,
-      'hcgGain': recommended.hcgGain,
-      'defaultOffset': recommended.defaultOffset,
-      'recommendedCoolingSetpointC': recommended.recommendedCoolingSetpointC,
-      'notes': recommended.notes,
-    });
+    return jsonOk(
+      (await backend.cameraGetRecommendedSettings(deviceId)).toJson(),
+    );
   }
 
   /// GET /api/camera/retained-captures: the captures cameras are keeping

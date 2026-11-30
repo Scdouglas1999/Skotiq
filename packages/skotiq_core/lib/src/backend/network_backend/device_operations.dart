@@ -318,17 +318,11 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<CameraRecommendedSettings> cameraGetRecommendedSettings(
     String deviceId,
   ) async {
-    final response = await _get(
-      DeviceApi.cameraGetRecommendedSettings,
-      query: {'deviceId': deviceId},
-    );
-    return CameraRecommendedSettings(
-      unityGain: (response['unityGain'] as num?)?.toInt(),
-      hcgGain: (response['hcgGain'] as num?)?.toInt(),
-      defaultOffset: (response['defaultOffset'] as num?)?.toInt(),
-      recommendedCoolingSetpointC:
-          (response['recommendedCoolingSetpointC'] as num?)?.toDouble(),
-      notes: response['notes'] as String,
+    return cameraRecommendedSettingsFromJson(
+      await _get(
+        DeviceApi.cameraGetRecommendedSettings,
+        query: {'deviceId': deviceId},
+      ),
     );
   }
 
@@ -471,28 +465,18 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
 
   @override
   Future<MountSiteCapabilities> mountSiteCapabilities(String deviceId) async {
-    final json = await _get(
-      DeviceApi.mountSiteCapabilities,
-      query: {'deviceId': deviceId},
-    );
-    return MountSiteCapabilities(
-      canReadSite: json['canReadSite'] as bool? ?? false,
-      canWriteSite: json['canWriteSite'] as bool? ?? false,
-      canReadTime: json['canReadTime'] as bool? ?? false,
-      canWriteTime: json['canWriteTime'] as bool? ?? false,
+    return mountSiteCapabilitiesFromJson(
+      await _get(
+        DeviceApi.mountSiteCapabilities,
+        query: {'deviceId': deviceId},
+      ),
     );
   }
 
   @override
   Future<MountSite> mountGetSite(String deviceId) async {
-    final json = await _get(
-      DeviceApi.mountGetSite,
-      query: {'deviceId': deviceId},
-    );
-    return MountSite(
-      latitudeDeg: (json['latitudeDeg'] as num).toDouble(),
-      longitudeDeg: (json['longitudeDeg'] as num).toDouble(),
-      elevationM: (json['elevationM'] as num?)?.toDouble(),
+    return mountSiteFromJson(
+      await _get(DeviceApi.mountGetSite, query: {'deviceId': deviceId}),
     );
   }
 
@@ -516,13 +500,8 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
 
   @override
   Future<MountTimeInfo> mountGetTime(String deviceId) async {
-    final json = await _get(
-      DeviceApi.mountGetTime,
-      query: {'deviceId': deviceId},
-    );
-    return MountTimeInfo(
-      utcUnixSeconds: (json['utcUnixSeconds'] as num).toInt(),
-      utcOffsetHours: (json['utcOffsetHours'] as num).toDouble(),
+    return mountTimeInfoFromJson(
+      await _get(DeviceApi.mountGetTime, query: {'deviceId': deviceId}),
     );
   }
 
