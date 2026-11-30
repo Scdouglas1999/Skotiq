@@ -3193,7 +3193,8 @@ mod tests {
     /// flip's retry ladder and failure action take it from there.
     fn make_ctx_stopping_on_quality_problems(state: &Arc<MockDeviceOpsState>) -> FlipSetup {
         let trigger_state = TriggerState::new();
-        trigger_state.run_config
+        trigger_state
+            .run_config
             .edit(|config| config.stop_on_quality_problems = true);
         FlipSetup {
             trigger_state: Some(Arc::new(RwLock::new(trigger_state))),
@@ -4875,8 +4876,9 @@ mod tests {
             let (tx, _rx) = broadcast::channel(64);
             let mut executor = flip_reporting_to(config, ops, tx);
             let quality_stops = TriggerState::new();
-            quality_stops.run_config
-            .edit(|config| config.stop_on_quality_problems = true);
+            quality_stops
+                .run_config
+                .edit(|config| config.stop_on_quality_problems = true);
             let ts = Arc::new(RwLock::new(quality_stops));
             let ctx = FlipSetup {
                 trigger_state: Some(ts.clone()),
@@ -5048,7 +5050,8 @@ mod tests {
         let mut executor = TestExecutor::new(config, ops);
         let mut guiding_run = TriggerState::new();
         guiding_run.set_guiding_enabled(true);
-        guiding_run.run_config
+        guiding_run
+            .run_config
             .edit(|config| config.stop_on_quality_problems = true);
         let ts = Arc::new(RwLock::new(guiding_run));
         let ctx = FlipSetup {
@@ -5221,7 +5224,8 @@ mod tests {
         };
         let mut executor = TestExecutor::new(config, ops);
         let quality_stops = TriggerState::new();
-        quality_stops.run_config
+        quality_stops
+            .run_config
             .edit(|config| config.stop_on_quality_problems = true);
         let ts = Arc::new(RwLock::new(quality_stops));
         let ctx = FlipSetup {

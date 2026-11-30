@@ -90,7 +90,6 @@ class SequenceSerializer {
     final appSettings = _ref.read(appSettingsProvider).valueOrNull;
     final autoFocusOnFilterChange =
         appSettings?.autoFocusOnFilterChange ?? false;
-    final autoFocusEveryMinutes = appSettings?.autoFocusEveryMinutes ?? 0;
     final autofocusSettings = _ref.read(autofocusSettingsProvider);
 
     final nodeDefinitions = <Map<String, dynamic>>[];
@@ -200,19 +199,10 @@ class SequenceSerializer {
     // resolve their child ids when walking the tree.
     nodeDefinitions.addAll(injectedAfNodes.values);
 
-    // Metadata propagates the AF-interval cadence to the Rust executor so
-    // future trigger configuration can honor the user's preference. We
-    // serialise even when zero so the executor sees an explicit "off"
-    // signal rather than an absent key.
+    // Facts of this plan's run only; the operator's settings reach the run
+    // through the run configuration.
     final metadata = <String, String>{
-      'autofocus_every_minutes': autoFocusEveryMinutes.toString(),
-      'autofocus_on_filter_change': autoFocusOnFilterChange.toString(),
-      'frame_watch': _frameWatchMetadata(),
       if (deferShutdownWarmUp) 'defer_shutdown_warm_up': 'true',
-      if (appSettings != null && appSettings.tempCompensation)
-        'temperature_compensation': _temperatureCompensationMetadata(
-          appSettings,
-        ),
     };
 
     return jsonEncode({
@@ -225,33 +215,33 @@ class SequenceSerializer {
     });
   }
 
-  /// The operator's temperature compensation, as the JSON string the native
-  /// executor reads from `metadata["temperature_compensation"]`. During a run
-  /// the executor applies it before each light frame and
+  /// The operator's temperature compensation between light frames, as the
+  /// run configuration's `temperature_compensation`. During a run the
+  /// executor applies it before each light frame and
   /// `focuserTempCompensationProvider` stands down, so one compensator works
   /// the focuser at a time, on the same settings.
-  String _temperatureCompensationMetadata(AppSettingsState settings) =>
-      jsonEncode({
-        'steps_per_degree': settings.tempCoefficient,
-        'min_steps': AppSettingDefs.tempCompensationMinSteps.clean(
-          settings.tempCompensationMinSteps,
-        ),
-      });
+  Map<String, Object?> temperatureCompensationRunConfig(
+    AppSettingsState settings,
+  ) => {
+    'enabled': settings.tempCompensation,
+    'steps_per_degree': settings.tempCoefficient,
+    'min_steps': AppSettingDefs.tempCompensationMinSteps.clean(
+      settings.tempCompensationMinSteps,
+    ),
+  };
 
-  /// The frame watch's settings for this run, as the JSON string the native
-  /// executor reads from `metadata["frame_watch"]`: the drift limit, whether
-  /// obstruction detection runs, and the obstructions learned at the current
-  /// site. Defaults when the settings have not loaded.
-  String _frameWatchMetadata() {
+  /// The frame watch's settings, as the run configuration's `frame_watch`:
+  /// the drift limit, whether obstruction detection runs, and the
+  /// obstructions learned at the current site. Defaults when the settings
+  /// have not loaded.
+  Map<String, Object?> frameWatchRunConfig() {
     final settings =
         _ref.read(frameWatchSettingsProvider).valueOrNull ??
         FrameWatchSettings.initial;
     final site = _ref.read(appObserverLocationProvider);
-    return jsonEncode(
-      settings.sequenceMetadata(
-        latitude: site?.latitude,
-        longitude: site?.longitude,
-      ),
+    return settings.runConfig(
+      latitude: site?.latitude,
+      longitude: site?.longitude,
     );
   }
 

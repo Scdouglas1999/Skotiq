@@ -48,8 +48,7 @@ void main() {
     expect(settings!.obstructionDetection, isTrue);
     expect(settings.obstructionAction, ObstructionAction.notify);
     expect(
-      settings.sequenceMetadata(
-          latitude: 40, longitude: -75)['obstruction_action'],
+      settings.runConfig(latitude: 40, longitude: -75)['obstruction_action'],
       'notify',
     );
   });

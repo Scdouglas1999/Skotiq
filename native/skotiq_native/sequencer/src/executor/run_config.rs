@@ -111,6 +111,14 @@ pub struct RunConfig {
     /// counts as centered: the Center step, the recenters of the frame watch
     /// and the drift trigger, and the recenter after a mount fault.
     pub centering_tolerance_arcsec: f64,
+    /// The frame watch's drift limit, obstruction detection and the
+    /// obstructions learned at the run's site. `None` until the app sends
+    /// them; see [`RunConfigStore::frame_watch`].
+    pub frame_watch: Option<crate::frame_watch::FrameWatchConfig>,
+    /// Temperature compensation between light frames. `None` until the app
+    /// sends it; see [`RunConfigStore::compensation_between_frames`].
+    pub temperature_compensation:
+        Option<crate::temperature_compensation::BetweenFramesCompensation>,
 }
 
 /// The centering tolerance of a fresh install, in arcseconds.
@@ -246,6 +254,8 @@ impl Default for RunConfig {
             frame_format: FrameFormat::default(),
             calibration_temperature_tolerance_c: None,
             centering_tolerance_arcsec: DEFAULT_CENTERING_TOLERANCE_ARCSEC,
+            frame_watch: None,
+            temperature_compensation: None,
         }
     }
 }
@@ -427,6 +437,8 @@ sections! {
     FrameFormat => "frame_format",
     CalibrationTemperatureTolerance => "calibration_temperature_tolerance",
     CenteringTolerance => "centering_tolerance",
+    FrameWatch => "frame_watch",
+    TemperatureCompensation => "temperature_compensation",
 }
 
 /// The sections in which `new` differs from `old`.
@@ -458,6 +470,8 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         frame_format,
         calibration_temperature_tolerance_c,
         centering_tolerance_arcsec,
+        frame_watch,
+        temperature_compensation,
     } = new;
     [
         (Section::Dither, *dither != old.dither),
@@ -535,6 +549,11 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         (
             Section::CenteringTolerance,
             *centering_tolerance_arcsec != old.centering_tolerance_arcsec,
+        ),
+        (Section::FrameWatch, *frame_watch != old.frame_watch),
+        (
+            Section::TemperatureCompensation,
+            *temperature_compensation != old.temperature_compensation,
         ),
     ]
     .into_iter()
@@ -655,6 +674,37 @@ impl RunConfigStore {
             .autofocus
             .clone()
             .or_else(|| self.inner.sequence_autofocus.read().clone())
+    }
+
+    /// The frame watch's settings: the operator's, else those `plan` carries
+    /// (a plan saved before the setting moved here, as a checkpoint keeps
+    /// it), else the defaults.
+    pub(crate) fn frame_watch(
+        &self,
+        plan: Option<&crate::SequenceDefinition>,
+    ) -> crate::frame_watch::FrameWatchConfig {
+        let pushed = self.inner.config.read().frame_watch.clone();
+        pushed
+            .or_else(|| {
+                plan.and_then(|plan| {
+                    crate::frame_watch::FrameWatchConfig::carried_by(&plan.metadata)
+                })
+            })
+            .unwrap_or_default()
+    }
+
+    /// The compensation between light frames: the operator's, once the app
+    /// has sent it, else what the run's plan carried (`carried`, from
+    /// [`crate::temperature_compensation::FocusCompensationSettings::carried_by`]).
+    /// `None` is no compensation.
+    pub(crate) fn compensation_between_frames(
+        &self,
+        carried: Option<crate::temperature_compensation::FocusCompensationSettings>,
+    ) -> Option<crate::temperature_compensation::FocusCompensationSettings> {
+        match self.inner.config.read().temperature_compensation {
+            Some(pushed) => pushed.settings(),
+            None => carried,
+        }
     }
 
     /// Record the starting sequence's own autofocus tuning.

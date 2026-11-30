@@ -13,6 +13,7 @@ import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/scheduler_provider.dart';
 import 'package:skotiq_core/src/models/site/horizon_profile.dart' as sched;
 import 'package:skotiq_core/src/providers/sequence/sequence_executor.dart';
+import 'package:skotiq_core/src/providers/sequence/sequence_executor/sequence_serializer.dart';
 import 'package:skotiq_core/src/providers/sequence/sequencer_defaults.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
@@ -320,29 +321,29 @@ void main() {
       );
     });
 
-    test('metadata carries AF interval and on-filter-change flags', () async {
+    test('a plan carries only its own facts, no operator settings', () async {
       final container = _container(
         autoFocusOnFilterChange: true,
         autoFocusEveryMinutes: 45,
         ditherEnabled: true,
         ditherEveryFrames: 3,
+        autofocusSettings: const AppSettingsState(
+          autoFocusOnFilterChange: true,
+          autoFocusEveryMinutes: 45,
+          tempCompensation: true,
+          tempCoefficient: -12.5,
+        ),
       );
       await container.read(appSettingsProvider.future);
-      await container.read(sequencerDefaultsProvider.notifier).ensureLoaded();
-      final executor = container.read(sequenceExecutorProvider);
-      final json = executor.sequenceToJsonForTest(
-        _filterThenExposureSequence(),
-      );
-      final decoded = jsonDecode(json) as Map<String, dynamic>;
-      final metadata = (decoded['metadata'] as Map<String, dynamic>)
-          .cast<String, String>();
-      expect(metadata['autofocus_every_minutes'], '45');
-      expect(metadata['autofocus_on_filter_change'], 'true');
+      final json = container
+          .read(sequenceExecutorProvider)
+          .sequenceToJsonForTest(_filterThenExposureSequence());
+      expect((jsonDecode(json) as Map<String, dynamic>)['metadata'], isEmpty);
     });
 
     // The executor compensates focus during a run with exactly the settings
     // the idle compensator uses, and only when the operator turned it on.
-    Future<Map<String, String>> runMetadata(AppSettingsState settings) async {
+    Future<Map<String, Object?>> compensation(AppSettingsState settings) async {
       final container = _container(
         autoFocusOnFilterChange: false,
         autoFocusEveryMinutes: 0,
@@ -350,34 +351,36 @@ void main() {
         ditherEveryFrames: 1,
         autofocusSettings: settings,
       );
-      await container.read(appSettingsProvider.future);
-      final json = container
-          .read(sequenceExecutorProvider)
-          .sequenceToJsonForTest(_filterThenExposureSequence());
-      return ((jsonDecode(json) as Map<String, dynamic>)['metadata']
-              as Map<String, dynamic>)
-          .cast<String, String>();
+      final serializer = Provider(
+        (ref) => SequenceSerializer(ref: ref, warn: (_) {}),
+      );
+      final loaded = await container.read(appSettingsProvider.future);
+      return container
+          .read(serializer)
+          .temperatureCompensationRunConfig(loaded);
     }
 
-    test('metadata carries temperature compensation when it is on', () async {
-      final metadata = await runMetadata(
-        const AppSettingsState(
-          tempCompensation: true,
-          tempCoefficient: -12.5,
-          tempCompensationMinSteps: 5,
-        ),
-      );
-      expect(jsonDecode(metadata['temperature_compensation']!), {
-        'steps_per_degree': -12.5,
-        'min_steps': 5,
-      });
-    });
+    test(
+      'the run config carries temperature compensation when it is on',
+      () async {
+        expect(
+          await compensation(
+            const AppSettingsState(
+              tempCompensation: true,
+              tempCoefficient: -12.5,
+              tempCompensationMinSteps: 5,
+            ),
+          ),
+          {'enabled': true, 'steps_per_degree': -12.5, 'min_steps': 5},
+        );
+      },
+    );
 
-    test('metadata has no temperature compensation when it is off', () async {
-      final metadata = await runMetadata(
+    test('the run config says temperature compensation is off', () async {
+      final sent = await compensation(
         const AppSettingsState(tempCoefficient: -12.5),
       );
-      expect(metadata.containsKey('temperature_compensation'), isFalse);
+      expect(sent['enabled'], isFalse);
     });
 
     test('per-node dither_every wins over app-setting fallback', () async {

@@ -99,8 +99,12 @@ impl Harness {
         let (events, seen) = broadcast::channel(4096);
         let (decisions, _) = broadcast::channel(4096);
         let (requests, _recovery) = mpsc::channel(4);
-        let stage =
-            FrameWatchStage::with_measurer(events.subscribe(), measurer, Some(plan.clone()));
+        let stage = FrameWatchStage::with_measurer(
+            events.subscribe(),
+            measurer,
+            Some(plan.clone()),
+            crate::frame_watch::FrameWatchConfig::from_metadata(&plan.metadata),
+        );
         let mut run = Run::detached(
             ops.clone(),
             RunCell::starting_in(events.clone(), ExecutorState::Running),

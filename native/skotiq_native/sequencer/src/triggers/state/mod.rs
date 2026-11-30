@@ -870,7 +870,8 @@ mod tests {
         state.telemetry.weather_safe = true;
         state.telemetry.dome_shutter_open_expected = true;
         state.update_weather_verdict(Some(true));
-        state.run_config
+        state
+            .run_config
             .edit(|config| config.stop_on_quality_problems = true);
         state.settings.observer_latitude = Some(45.5);
         state.trigger_config.meridian_flip_minutes_past = Some(5.0);

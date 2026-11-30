@@ -118,23 +118,21 @@ impl FrameWatchStage {
         events: broadcast::Receiver<ExecutorEvent>,
         device_ops: SharedDeviceOps,
         sequence: Option<SequenceDefinition>,
+        config: FrameWatchConfig,
     ) -> Self {
         let measurer: Measurer = Arc::new(move |path, solve| {
             let device_ops = device_ops.clone();
             Box::pin(async move { assess::measure_saved_frame(&device_ops, &path, solve).await })
         });
-        Self::with_measurer(events, measurer, sequence)
+        Self::with_measurer(events, measurer, sequence, config)
     }
 
     pub(super) fn with_measurer(
         events: broadcast::Receiver<ExecutorEvent>,
         measurer: Measurer,
         sequence: Option<SequenceDefinition>,
+        config: FrameWatchConfig,
     ) -> Self {
-        let config = sequence
-            .as_ref()
-            .map(|s| FrameWatchConfig::from_metadata(&s.metadata))
-            .unwrap_or_default();
         let (jobs, mut job_rx) = mpsc::unbounded_channel::<FrameJob>();
         let (measured_tx, measured) = mpsc::unbounded_channel();
         tokio::spawn(async move {

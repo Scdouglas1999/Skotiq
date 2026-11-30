@@ -1,9 +1,8 @@
 // Obstructions a run met are learned per site and merged into the horizon the
 // planners use, without changing the operator's own profile, and the current
-// site's points travel to the native frame watch in the sequence metadata.
+// site's points travel to the native frame watch in the run configuration.
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +12,8 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+
+import 'package:skotiq_core/src/providers/sequence/sequence_executor/sequence_serializer.dart';
 
 import '../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart'
@@ -223,10 +224,7 @@ void main() {
       expect(saved.recenterEnabled, isFalse);
       expect(saved.driftLimitArcsec, 45);
       expect(
-        saved.sequenceMetadata(
-          latitude: null,
-          longitude: null,
-        )['drift_limit_arcsec'],
+        saved.runConfig(latitude: null, longitude: null)['drift_limit_arcsec'],
         0,
       );
       await notifier.setRecenterEnabled(true);
@@ -234,10 +232,7 @@ void main() {
         c
             .read(frameWatchSettingsProvider)
             .value!
-            .sequenceMetadata(
-              latitude: null,
-              longitude: null,
-            )['drift_limit_arcsec'],
+            .runConfig(latitude: null, longitude: null)['drift_limit_arcsec'],
         45,
       );
     });
@@ -249,7 +244,7 @@ void main() {
     });
 
     test(
-      'the sequence metadata carries the frame watch for this site',
+      'the run configuration carries the frame watch for this site',
       () async {
         final c = await container();
         final notifier = c.read(frameWatchSettingsProvider.notifier);
@@ -257,29 +252,10 @@ void main() {
         await notifier.addLearnedPoint(_point());
         await notifier.addLearnedPoint(_point(az: 90, lat: 10, lon: 10));
 
-        final root = TargetHeaderNode(
-          id: 'root',
-          targetName: 'NGC 891',
-          raHours: 2.376,
-          decDegrees: 42.349,
+        final serializer = Provider(
+          (ref) => SequenceSerializer(ref: ref, warn: (_) {}),
         );
-        final sequence = Sequence.create(
-          id: 'fw',
-          name: 'FW',
-          rootNodeId: 'root',
-          nodes: {'root': root},
-        );
-        final decoded =
-            jsonDecode(
-                  c
-                      .read(sequenceExecutorProvider)
-                      .sequenceToJsonForTest(sequence),
-                )
-                as Map<String, dynamic>;
-        final metadata = decoded['metadata'] as Map<String, dynamic>;
-        final frameWatch =
-            jsonDecode(metadata['frame_watch'] as String)
-                as Map<String, dynamic>;
+        final frameWatch = c.read(serializer).frameWatchRunConfig();
         expect(frameWatch['drift_limit_arcsec'], 90);
         expect(frameWatch['use_first_frame_reference'], isTrue);
         // Off until the operator turns it on; once on, it only notifies.
