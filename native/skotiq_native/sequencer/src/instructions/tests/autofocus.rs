@@ -40,26 +40,33 @@ fn a_filter_with_no_offset_is_not_treated_as_the_reference() {
 
 #[tokio::test]
 async fn autofocus_admission_is_atomic_and_released_by_guard() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
-    let first = try_admit_autofocus_run().expect("first run must admit");
+    let admissions = AdmissionRecord::default();
+    let first = admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("first run must admit");
     assert!(
-        try_admit_autofocus_run().is_none(),
+        admissions.try_admit(AdmissionClass::Focus).is_none(),
         "a concurrent autofocus run must be rejected"
     );
     drop(first);
-    let next = try_admit_autofocus_run().expect("guard drop must release admission");
+    let next = admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("guard drop must release admission");
     drop(next);
 }
 
 #[tokio::test(start_paused = true)]
 async fn node_admission_waits_for_inflight_run_then_times_out_on_stuck_gate() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
-
     // Scenario 1: a trigger-fired run holds the gate; the node waiter must
     // block while it is held rather than fail the run.
-    let inflight = try_admit_autofocus_run().expect("first run must admit");
-    let waiter =
-        tokio::spawn(async { admit_autofocus_run_waiting(Duration::from_secs(600)).await });
+    let admissions = AdmissionRecord::default();
+    let inflight = admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("first run must admit");
+    let waiter = tokio::spawn({
+        let admissions = admissions.clone();
+        async move { admit_autofocus_run_waiting(&admissions, Duration::from_secs(600)).await }
+    });
     tokio::time::sleep(Duration::from_secs(5)).await;
     assert!(
         !waiter.is_finished(),
@@ -75,12 +82,14 @@ async fn node_admission_waits_for_inflight_run_then_times_out_on_stuck_gate() {
     drop(guard);
 
     // Scenario 2: a gate that never releases must time out (not hang).
-    let _stuck = try_admit_autofocus_run().expect("hold the gate");
+    let _stuck = admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("hold the gate");
     let max_wait = Duration::from_secs(600);
     let started = tokio::time::Instant::now();
     let result = tokio::time::timeout(
         max_wait + Duration::from_secs(1),
-        admit_autofocus_run_waiting(max_wait),
+        admit_autofocus_run_waiting(&admissions, max_wait),
     )
     .await
     .expect("admission must finish at its deadline");
@@ -132,7 +141,6 @@ async fn autofocus_cleanup_restores_and_verifies_original_position() {
 
 #[tokio::test]
 async fn autofocus_restores_the_filter_but_leaves_guiding_stopped_when_the_run_stops() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     let ops = Arc::new(ScriptedDomeRotatorOps::new().with_guiding(true));
     let ctx = ctx_with_ops(ops.clone()).await;
     ctx.cancellation_token.store(true, Ordering::SeqCst);
@@ -151,7 +159,11 @@ async fn autofocus_restores_the_filter_but_leaves_guiding_stopped_when_the_run_s
         },
     );
 
-    let guard = try_admit_autofocus_run().expect("test autofocus must admit");
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
     let result = execute_autofocus_admitted(&config, &ctx, None, guard).await;
 
     assert_eq!(result.status, NodeStatus::Cancelled);
@@ -556,7 +568,6 @@ fn autofocus_hfr_measures_comatic_defocused_field() {
 
 #[tokio::test(start_paused = true)]
 async fn failed_af_restores_original_filter_without_requiring_offset() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     // Rig is on L, reference filter is R, and L has no focus offset from R.
     // AF switches to R and fails (dark frames); cleanup must put the wheel
     // back on L without failing on the missing offset, because the focuser was
@@ -595,7 +606,6 @@ async fn failed_af_restores_original_filter_without_requiring_offset() {
 
 #[tokio::test(start_paused = true)]
 async fn failed_af_reverses_entry_filter_focus_offset_delta() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     // Rig is mid-run on OIII (offset +40 from L), so the focuser sits at
     // 5040 with last_applied_filter_offset == 40. AF switches to L (offset 0),
     // which shifts the focuser 5040 -> 5000, then fails on dark frames and
@@ -1030,7 +1040,6 @@ fn the_unguided_hold_message_says_what_happened_and_what_did_not() {
 /// exposures run on an unguided mount and its entry stops the guider again.
 #[tokio::test]
 async fn a_guiderless_sweep_is_not_retried_across_attempts() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     let ops = Arc::new(
         // The guider is STOPPED — autofocus stopped it for the sweep — and the
         // resume will be accepted without ever reporting guiding.
@@ -1065,9 +1074,6 @@ async fn a_guiderless_sweep_is_not_retried_across_attempts() {
 /// exposure count is a count of sweeps.
 #[tokio::test(start_paused = true)]
 async fn a_cleanly_failing_sweep_is_retried_exactly_up_to_the_budget() {
-    // No AF_GATE_TEST_LOCK: `execute_autofocus_attempts` never takes the
-    // admission gate, and holding the lock for this test's ~10 s pushed the
-    // gate tests into overlap with other suites' autofocus runs.
     let mut exposures = Vec::new();
     for attempts in [1_u32, 3] {
         let ops = Arc::new(ScriptedDomeRotatorOps::new());
@@ -1103,7 +1109,6 @@ async fn a_cleanly_failing_sweep_is_retried_exactly_up_to_the_budget() {
 /// an `AutofocusFinished` leaves the panel reading "running" for the night.
 #[tokio::test]
 async fn a_run_autofocus_reports_how_it_ended_on_the_event_channel() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     let (tx, mut rx) = tokio::sync::broadcast::channel(64);
 
     // Stopped before the first point.
@@ -1112,7 +1117,11 @@ async fn a_run_autofocus_reports_how_it_ended_on_the_event_channel() {
     ctx.run.rig.focuser_id = Some("foc-1".to_string());
     ctx.run.event_tx = Some(tx.clone());
     ctx.cancellation_token.store(true, Ordering::SeqCst);
-    let guard = try_admit_autofocus_run().expect("test autofocus must admit");
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
     let result = execute_autofocus_admitted(&AutofocusConfig::default(), &ctx, None, guard).await;
     assert_eq!(result.status, NodeStatus::Cancelled);
 
@@ -1127,7 +1136,11 @@ async fn a_run_autofocus_reports_how_it_ended_on_the_event_channel() {
         exposures_per_point: 1,
         ..Default::default()
     };
-    let guard = try_admit_autofocus_run().expect("test autofocus must admit");
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
     let failed = execute_autofocus_admitted(&config, &ctx, None, guard).await;
     assert_eq!(failed.status, NodeStatus::Failure);
 

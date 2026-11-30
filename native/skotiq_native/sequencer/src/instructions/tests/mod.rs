@@ -3,8 +3,6 @@
 
 use super::*;
 
-use super::autofocus::AF_GATE_TEST_LOCK;
-
 // Post-start calibration quality validation
 
 fn _cfg() -> StartGuidingConfig {

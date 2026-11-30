@@ -512,6 +512,9 @@ pub struct RunShared {
     pub site: Option<crate::executor::RunSite>,
     /// The run's clock, taken from its site as each step starts.
     pub clock: crate::scheduling::RunClock,
+    /// Which operations may start now: the executor's record in a run and
+    /// in a one-shot operation, so the two never overlap.
+    pub admissions: crate::admission::AdmissionRecord,
 }
 
 impl RunShared {
@@ -634,6 +637,7 @@ impl RunShared {
             settings: None,
             site: None,
             clock: crate::scheduling::RunClock::default(),
+            admissions: crate::admission::AdmissionRecord::default(),
         }
     }
 

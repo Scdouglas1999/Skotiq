@@ -136,35 +136,6 @@ pub(crate) async fn record_autofocus_failed_continuing(
     line
 }
 
-/// Process-wide hardware admission for autofocus. Every entry path ultimately
-/// calls this module (standalone bridge, sequence node, recovery, meridian
-/// flip), so a single atomic gate prevents two callers from sweeping the same
-/// camera/focuser pair concurrently.
-pub(crate) static AUTOFOCUS_RUN_ACTIVE: AtomicBool = AtomicBool::new(false);
-
-/// Serializes tests that touch the process-global [`AUTOFOCUS_RUN_ACTIVE`]
-/// gate — cargo runs tests across threads and the gate is shared state, so
-/// without this they race (one test's held gate turns another's autofocus
-/// away). Instruction tests and executor tests that fire a trigger autofocus
-/// both take it.
-#[cfg(test)]
-pub(crate) static AF_GATE_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-pub struct AutofocusRunGuard;
-
-impl Drop for AutofocusRunGuard {
-    fn drop(&mut self) {
-        AUTOFOCUS_RUN_ACTIVE.store(false, Ordering::Release);
-    }
-}
-
-pub fn try_admit_autofocus_run() -> Option<AutofocusRunGuard> {
-    AUTOFOCUS_RUN_ACTIVE
-        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-        .ok()
-        .map(|_| AutofocusRunGuard)
-}
-
 /// A run-up exactly equal to the backlash leaves the gear train on the very
 /// edge of its dead band, where a step of motor slop puts the drawtube on the
 /// wrong face — so the run-up always clears the figure by a margin: a quarter
@@ -281,8 +252,8 @@ fn final_run_up_position(
     }
 }
 
-/// Execute autofocus using V-curve or curve fitting, acquiring the shared
-/// camera/focuser admission gate first.
+/// Execute autofocus using V-curve or curve fitting, taking the run's focus
+/// admission first.
 ///
 /// Fail-fast: if the gate is already held, returns immediately with the
 /// "already running" error so the one-shot / REST layer can surface a typed
@@ -293,7 +264,7 @@ pub async fn execute_autofocus(
     ctx: &InstructionContext,
     progress_callback: AutofocusProgressSink<'_>,
 ) -> InstructionResult {
-    let Some(guard) = try_admit_autofocus_run() else {
+    let Some(guard) = ctx.run.admissions.try_admit(AdmissionClass::Focus) else {
         return InstructionResult::failure(
             "Autofocus is already running on this equipment host".to_string(),
         );
@@ -324,7 +295,8 @@ pub async fn execute_autofocus_for_node(
     // completes first, while a leaked gate still surfaces as a failure rather
     // than hanging.
     const MAX_ADMISSION_WAIT: Duration = Duration::from_secs(600);
-    let Some(guard) = admit_autofocus_run_waiting(MAX_ADMISSION_WAIT).await else {
+    let Some(guard) = admit_autofocus_run_waiting(&ctx.run.admissions, MAX_ADMISSION_WAIT).await
+    else {
         return InstructionResult::failure(
             "Autofocus could not start: another autofocus held the \
              equipment for over 10 minutes"
@@ -334,16 +306,16 @@ pub async fn execute_autofocus_for_node(
     execute_autofocus_admitted_with_pause(config, ctx, progress_callback, guard, pause).await
 }
 
-/// Acquire the shared autofocus admission gate, waiting (bounded) for any
-/// in-flight run to release it. Returns the guard, or `None` on timeout.
-///
-/// Uses `tokio::time` so the deadline honours a paused test clock (and so the
-/// timeout is driven by the same runtime as the poll sleeps).
-pub(crate) async fn admit_autofocus_run_waiting(max_wait: Duration) -> Option<AutofocusRunGuard> {
+/// Take the focus admission from `admissions`, waiting (bounded) for any
+/// in-flight autofocus to release it. `None` on timeout.
+pub(crate) async fn admit_autofocus_run_waiting(
+    admissions: &AdmissionRecord,
+    max_wait: Duration,
+) -> Option<Admission> {
     tokio::time::timeout(max_wait, async {
         let mut announced = false;
         loop {
-            if let Some(guard) = try_admit_autofocus_run() {
+            if let Some(guard) = admissions.try_admit(AdmissionClass::Focus) {
                 return guard;
             }
             if !announced {
@@ -360,9 +332,9 @@ pub(crate) async fn admit_autofocus_run_waiting(max_wait: Duration) -> Option<Au
     .ok()
 }
 
-/// Execute a run for a caller that already owns [AutofocusRunGuard]. This is
-/// public so the bridge can translate an admission rejection into the typed
-/// `DeviceBusy` error expected by the REST layer.
+/// Execute a run for a caller that already holds the focus [Admission]. This
+/// is public so the bridge can translate an admission rejection into the
+/// typed `DeviceBusy` error expected by the REST layer.
 ///
 /// One-shot callers have no run to pause, so this entry point uses the
 /// never-paused gate. Sequence callers go through
@@ -371,7 +343,7 @@ pub async fn execute_autofocus_admitted(
     config: &AutofocusConfig,
     ctx: &InstructionContext,
     progress_callback: AutofocusProgressSink<'_>,
-    guard: AutofocusRunGuard,
+    guard: Admission,
 ) -> InstructionResult {
     execute_autofocus_admitted_with_pause(
         config,
@@ -391,7 +363,7 @@ pub async fn execute_autofocus_admitted_with_pause(
     config: &AutofocusConfig,
     ctx: &InstructionContext,
     progress_callback: AutofocusProgressSink<'_>,
-    guard: AutofocusRunGuard,
+    guard: Admission,
     pause: &crate::node::context::PauseGate,
 ) -> InstructionResult {
     // Every autofocus inside a run (the node, the interval and HFR triggers,
@@ -449,7 +421,7 @@ async fn run_autofocus_admitted(
     config: &AutofocusConfig,
     ctx: &InstructionContext,
     progress_callback: AutofocusProgressSink<'_>,
-    _guard: AutofocusRunGuard,
+    _guard: Admission,
     pause: &crate::node::context::PauseGate,
 ) -> InstructionResult {
     // Before the filter the run starts on is read: a sweep through the dark

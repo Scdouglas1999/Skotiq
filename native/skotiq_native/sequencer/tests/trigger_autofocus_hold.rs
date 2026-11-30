@@ -1,10 +1,5 @@
 //! What a trigger-fired autofocus does to the run when it fails, driven
 //! through a whole executor.
-//!
-//! These live in their own test binary because a trigger-fired autofocus takes
-//! the process-wide autofocus admission gate, and the library's unit tests
-//! assert on that gate from other threads. A separate process keeps both
-//! honest; the tests in this file serialize among themselves.
 
 use async_trait::async_trait;
 use skotiq_sequencer::{
@@ -16,9 +11,6 @@ use skotiq_sequencer::{CameraOps, CoverCalibratorOps, DomeOps, FocuserOps, Guide
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-
-/// One autofocus at a time in this binary: they share the admission gate.
-static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// A rig whose guider loses its lock when stopped and never gets it back, the
 /// state the 2026-09-14 run was in after its autofocus. Records the calls that
@@ -427,7 +419,6 @@ fn parked_or_closed(calls: &[String]) -> bool {
 /// unguided; that is what trailed three 180 s lights on 2026-09-14.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_dead_guider_after_trigger_autofocus_holds_the_run_even_when_focus_is_fine() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::new());
     let outcome = run_trigger_autofocus(rig, |ts| {
         // Force the HFR trigger, then give it the reference an HFR-degraded
@@ -460,7 +451,6 @@ async fn a_dead_guider_after_trigger_autofocus_holds_the_run_even_when_focus_is_
 /// he did not ask for.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_dead_guider_after_trigger_autofocus_never_parks() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::new());
     let outcome = run_trigger_autofocus(rig, |ts| {
         ts.invalidate_autofocus("test: force a refocus");
@@ -492,7 +482,6 @@ async fn a_dead_guider_after_trigger_autofocus_never_parks() {
 /// to end, not the rig to be parked and closed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn stopping_during_a_trigger_autofocus_never_parks() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::unguided());
     let mut run = Run::start(rig.clone(), 2.0).await;
     run.executor
@@ -526,24 +515,27 @@ async fn stopping_during_a_trigger_autofocus_never_parks() {
 /// moved anything. It says nothing about focus and must not park the rig.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_trigger_autofocus_turned_away_at_the_gate_never_parks() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::unguided());
     let run = Run::start(rig, 0.01).await;
-    let held = skotiq_sequencer::try_admit_autofocus_run()
-        .expect("nothing else in this binary holds the gate");
+    let held = run
+        .executor
+        .handle()
+        .admissions()
+        .try_admit(skotiq_sequencer::AdmissionClass::Focus)
+        .expect("nothing else holds this executor's focus admission");
     run.executor
         .handle()
         .update_trigger_state(|ts| ts.invalidate_autofocus("test: force a refocus"))
         .await;
     wait_until(
         Duration::from_secs(20),
-        "the trigger never acted on the forced refocus",
+        "the trigger's refocus was not turned away by the held focus admission",
         || {
             run.messages
                 .lock()
                 .unwrap()
                 .iter()
-                .any(|m| m.to_lowercase().contains("autofocus"))
+                .any(|m| m.contains("This refocus was skipped"))
         },
     )
     .await;
@@ -569,7 +561,6 @@ async fn a_trigger_autofocus_turned_away_at_the_gate_never_parks() {
 /// of the kind the hold exists to stop.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_light_starts_after_a_trigger_autofocus_leaves_the_guider_dead() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::new());
     rig.focuser_read_ms.store(400, Ordering::SeqCst);
     let run = Run::start_with(
@@ -627,7 +618,6 @@ async fn no_light_starts_after_a_trigger_autofocus_leaves_the_guider_dead() {
 /// ran its full two minutes first, holding the operator's Stop the whole time.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn stopping_while_the_guider_is_awaited_after_a_sweep_is_prompt() {
-    let _serial = SERIAL.lock().await;
     let rig = Arc::new(DeadGuiderRig::new());
     let mut run = Run::start(rig.clone(), 0.01).await;
     run.wait_for_guider_polls().await;

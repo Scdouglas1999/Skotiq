@@ -102,7 +102,10 @@ mod types;
 pub use crate::instructions::AssignedDevices;
 use crate::instructions::RunRig;
 use checkpoint_writer::{CheckpointSources, CheckpointWriter};
-pub use lifecycle::{HoldEnd, RunCommandError, RunStopping, StopOrigin};
+pub use lifecycle::{
+    HoldEnd, ManualAction, ManualAdmission, ManualHold, ManualRefusal, RunCommandError,
+    RunStopping, StopOrigin,
+};
 pub use monitoring::*;
 pub(crate) use preflight::*;
 pub(crate) use recovery_ops::*;
@@ -184,6 +187,7 @@ impl SequenceExecutor {
                 broadcast: crate::broadcast::BroadcastSlot::default(),
                 dither_barrier: crate::dual_rig::DitherBarrierSlot::default(),
                 clock: StdRwLock::default(),
+                admissions: crate::admission::AdmissionRecord::default(),
             }),
             sequence: None,
             run_completion_rx: None,
@@ -343,6 +347,8 @@ struct ExecutorShared {
     dither_barrier: crate::dual_rig::DitherBarrierSlot,
     /// The clock every run of this executor reads.
     clock: StdRwLock<crate::scheduling::RunClock>,
+    /// The operations under way, the run's and the operator's one-shots.
+    admissions: crate::admission::AdmissionRecord,
 }
 
 impl ExecutorShared {

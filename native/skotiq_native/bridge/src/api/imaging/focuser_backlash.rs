@@ -41,9 +41,8 @@ pub async fn api_run_focuser_backlash_calibration(
     config_json: String,
 ) -> Result<String, SkotiqError> {
     use skotiq_sequencer::instructions::{
-        execute_backlash_calibration_admitted, try_admit_autofocus_run,
-        validate_backlash_calibration_config, BacklashCalibrationConfig,
-        BACKLASH_CALIBRATION_CANCELLED,
+        execute_backlash_calibration_admitted, validate_backlash_calibration_config,
+        BacklashCalibrationConfig, BACKLASH_CALIBRATION_CANCELLED,
     };
 
     let config: BacklashCalibrationConfig =
@@ -57,8 +56,10 @@ pub async fn api_run_focuser_backlash_calibration(
 
     // The calibration drives the same camera and focuser as a sweep, so it
     // takes the autofocus admission gate rather than a gate of its own.
-    let guard = try_admit_autofocus_run()
-        .ok_or_else(|| SkotiqError::device_busy(device_id.clone(), "autofocus"))?;
+    let (guard, _hold) = skotiq_sequencer::executor_handle()
+        .admit_manual(skotiq_sequencer::ManualAction::BacklashCalibration)
+        .map_err(|_| SkotiqError::device_busy(device_id.clone(), "autofocus"))?
+        .split();
 
     // Only after admission, so a rejected second start cannot clear a pending
     // cancellation belonging to the run that is already going.

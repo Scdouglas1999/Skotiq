@@ -22,6 +22,7 @@ pub(super) fn one_shot_focus_context(
     device_ops: skotiq_sequencer::SharedDeviceOps,
 ) -> skotiq_sequencer::instructions::InstructionContext {
     let mut run = skotiq_sequencer::instructions::RunShared::new(device_ops);
+    run.admissions = skotiq_sequencer::executor_handle().admissions();
     run.rig.camera_id = Some(camera_id);
     run.rig.focuser_id = Some(focuser_id);
     run.event_tx = Some(event_tx);
@@ -211,16 +212,16 @@ pub async fn api_run_autofocus(
         device_id
     );
 
-    use skotiq_sequencer::instructions::{
-        execute_autofocus_admitted, try_admit_autofocus_run, AutofocusProgress,
-    };
+    use skotiq_sequencer::instructions::{execute_autofocus_admitted, AutofocusProgress};
     use skotiq_sequencer::NodeStatus;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     let af_config = sequencer_autofocus_config(&config)?;
 
-    let autofocus_guard = try_admit_autofocus_run()
-        .ok_or_else(|| SkotiqError::device_busy(device_id.clone(), "autofocus"))?;
+    let (autofocus_guard, _hold) = skotiq_sequencer::executor_handle()
+        .admit_manual(skotiq_sequencer::ManualAction::Autofocus)
+        .map_err(|_| SkotiqError::device_busy(device_id.clone(), "autofocus"))?
+        .split();
 
     // Reset cancellation token only after admission. A rejected second Start
     // must never clear the active run's pending cancellation request.

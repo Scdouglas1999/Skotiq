@@ -230,6 +230,7 @@ impl SequenceExecutor {
                 adaptive_swap_state: self.shared.shared_adaptive_swap_state.clone(),
                 broadcast: self.shared.broadcast.clone(),
                 dither_barrier: self.shared.dither_barrier.clone(),
+                admissions: self.shared.admissions.clone(),
             },
             device_ops,
             triggers: self.shared.trigger_manager.clone(),
