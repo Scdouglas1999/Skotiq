@@ -46,6 +46,7 @@ import '../display_buffer_jpeg.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
 import 'frame_measurement_headers.dart';
+import 'sequencer_status_body.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
@@ -137,17 +138,10 @@ class RunWatchHandlers implements RouteSource {
     // behind during a state transition).
     Map<String, Object?> sequencerStatus;
     try {
-      final status = await backend.sequencerGetStatus();
-      sequencerStatus = {
-        'state': status.state,
-        'currentNodeId': status.currentNodeId,
-        'currentNodeName': status.currentNodeName,
-        'progress': status.progress,
-        'message': status.message,
-        // A manual action holds the run paused: Resume and Skip are refused
-        // until the action releases it.
-        'heldByAction': status.heldByAction,
-      };
+      sequencerStatus = sequencerStatusBody(
+        container,
+        await backend.sequencerGetStatus(),
+      );
     } catch (e) {
       _logWarning('snapshot: sequencer status fetch failed: $e');
       sequencerStatus = {

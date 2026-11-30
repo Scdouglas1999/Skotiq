@@ -1,6 +1,8 @@
 /// The sequencer status block the host serves: the body of
 /// `GET /api/sequencer/status`, read by linked clients
-/// ([SequencerStatus.fromJson]) and the web dashboard.
+/// ([SequencerStatus.fromJson]) and the web dashboard, and the `sequencer`
+/// block of `GET /api/run-watch/snapshot`, whose `progress` is the
+/// executor's progress record instead.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
