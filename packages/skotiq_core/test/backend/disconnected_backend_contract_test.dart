@@ -55,10 +55,6 @@ void main() {
     expect(backend.dispatchPluginNodesLocally, isTrue);
     expect(backend.eventStream, isA<Stream<SkotiqEvent>>());
     expect(backend.polarAlignmentEvents, isA<Stream<Map<String, dynamic>>>());
-    expect(
-      () => backend.autoStretchImage(width: 1, height: 1, data: const [0]),
-      notConnected,
-    );
     backend.dispose();
   });
 

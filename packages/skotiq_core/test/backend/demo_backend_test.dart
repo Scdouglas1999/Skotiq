@@ -378,10 +378,6 @@ void main() {
       expect(contract.depthLockStatus(), _unavailable);
       expect(contract.phd2Connect(), _unavailable);
       expect(contract.discoverAlpacaAtAddress('10.0.0.2', 11111), _unavailable);
-      expect(
-        () => contract.autoStretchImage(width: 1, height: 1, data: const [0]),
-        _unavailable,
-      );
       async.flushMicrotasks();
       backend.dispose();
     });

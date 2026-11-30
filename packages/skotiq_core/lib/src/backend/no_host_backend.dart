@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'skotiq_backend.dart';
 import '../models/backend/backend_types.dart';
 
@@ -20,15 +18,6 @@ mixin NoHostBackend implements SkotiqBackend {
 
   @override
   Set<DeviceType> get nativeReconnectedDeviceTypes => const {};
-
-  @override
-  Uint8List autoStretchImage({
-    required int width,
-    required int height,
-    required List<int> data,
-  }) {
-    throw refusal('stretching stacked images');
-  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(

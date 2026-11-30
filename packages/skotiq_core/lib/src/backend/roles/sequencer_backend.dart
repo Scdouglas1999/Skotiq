@@ -138,13 +138,6 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
     List<String>? filterNames,
   });
 
-  /// Replace the executor's run configuration: [runConfigJson] is a whole
-  /// native `RunConfig` as JSON, built from the operator's settings by
-  /// `RunConfigSync`, the one sender. Throws with the executor's reason when
-  /// it refuses the value; nothing changes then. Only the host that runs the
-  /// rig has an executor to configure: a linked client throws.
-  Future<void> sequencerApplyRunConfig(String runConfigJson);
-
   /// Set the save path for sequencer images.
   /// This is the base directory where captured images will be saved.
   /// If null or empty, images will NOT be saved to disk.

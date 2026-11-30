@@ -17,7 +17,7 @@ import 'backend_role.dart';
 /// What this role deliberately does NOT own:
 ///   * Live device commands — see [DeviceBackend].
 ///   * Sequencer runtime configuration (which uses some of the same fields
-///     such as location) — see [SequencerBackend.sequencerApplyRunConfig].
+///     such as location) — see [HostLocalBackend.sequencerApplyRunConfig].
 ///     Persistent settings vs. in-flight executor state are deliberately
 ///     separate writers; the bridge is responsible for keeping them in sync
 ///     when the user edits one or the other.

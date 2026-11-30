@@ -19,7 +19,8 @@ import 'handler_test_helpers.dart';
 /// row. Missing either leaves frames on disk with no database record.
 ///
 /// These tests pin both halves at the seam. They fail if either is removed.
-class _MockSequencerBackend extends Mock implements SequencerBackend {}
+class _MockSequencerBackend extends Mock
+    implements SequencerBackend, HostLocalBackend {}
 
 class _MockDeviceBackend extends Mock implements DeviceBackend {}
 
@@ -187,6 +188,7 @@ void main() {
             (ref) => _TestBackendNotifier(ref, _wiredHost(sequencer)),
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
+          hostLocalBackendProvider.overrideWithValue(sequencer),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -511,6 +513,7 @@ void main() {
             (ref) => _TestBackendNotifier(ref, _wiredHost(sequencer)),
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
+          hostLocalBackendProvider.overrideWithValue(sequencer),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -657,6 +660,7 @@ void main() {
             (ref) => _TestBackendNotifier(ref, _wiredHost(sequencer)),
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
+          hostLocalBackendProvider.overrideWithValue(sequencer),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );
@@ -797,6 +801,7 @@ void main() {
             (ref) => _TestBackendNotifier(ref, _wiredHost(sequencer)),
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
+          hostLocalBackendProvider.overrideWithValue(sequencer),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );

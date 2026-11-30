@@ -101,7 +101,8 @@ extension SessionThumbnailHandlers on SessionHandlers {
         ? requestedMax
         : 0;
     final decoded = await container
-        .read(imagingBackendProvider)
+        .read(hostLocalBackendProvider)
+        .orRefuse(HostLocalOperation.readFitsFile)
         .readFitsFile(filePath: dbImage.filePath);
     final image = CapturedImageResult(
       width: decoded.width,

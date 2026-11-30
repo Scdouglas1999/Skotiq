@@ -270,7 +270,8 @@ class _FailingBackend extends DisconnectedBackend {
   Future<DepthLockGoal> getDepthLockGoal(String goalId) async => throw failure;
 }
 
-class _MockSequencerBackend extends Mock implements SequencerBackend {}
+class _MockSequencerBackend extends Mock
+    implements SequencerBackend, HostLocalBackend {}
 
 class _MockDeviceBackend extends Mock implements DeviceBackend {}
 
@@ -362,6 +363,7 @@ Future<Response> _start(Object failure) {
     overrides: [
       backendProvider.overrideWith((ref) => _FixedBackendNotifier(ref, host)),
       sequencerBackendProvider.overrideWithValue(sequencer),
+      hostLocalBackendProvider.overrideWithValue(sequencer),
       deviceBackendProvider.overrideWithValue(devices),
     ],
   );

@@ -125,7 +125,8 @@ class _CoincidentCatalog extends Mock implements PhotometricCatalogService {
       );
 }
 
-class _StubImagingBackend extends Mock implements ImagingBackend {
+class _StubImagingBackend extends Mock
+    implements ImagingBackend, HostLocalBackend {
   @override
   Future<FitsReadResult> readFitsFile({required String filePath}) async =>
       _FakeFitsRead();
@@ -377,6 +378,7 @@ void main() {
       () => imagesDao.getStoredWcsDistortion(any()),
     ).thenAnswer((_) async => null);
 
+    final imaging = _StubImagingBackend();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -386,7 +388,8 @@ void main() {
           ),
           scienceBackendProvider.overrideWithValue(science),
           imagesDaoProvider.overrideWithValue(imagesDao),
-          imagingBackendProvider.overrideWithValue(_StubImagingBackend()),
+          imagingBackendProvider.overrideWithValue(imaging),
+          hostLocalBackendProvider.overrideWithValue(imaging),
           photometricCatalogServiceProvider.overrideWithValue(
             _CoincidentCatalog(catalog),
           ),

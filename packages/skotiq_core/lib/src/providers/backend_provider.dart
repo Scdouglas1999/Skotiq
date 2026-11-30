@@ -567,6 +567,13 @@ final diagnosticsBackendProvider = Provider<DiagnosticsBackend>((ref) {
   return ref.watch(backendProvider);
 });
 
+/// What only the process the rig is wired to can do (see
+/// [HostLocalBackend]), or null in any other process.
+final hostLocalBackendProvider = Provider<HostLocalBackend?>((ref) {
+  final backend = ref.watch(backendProvider);
+  return backend is HostLocalBackend ? backend as HostLocalBackend : null;
+});
+
 /// Surface the WebSocket-level connection state of the current
 /// [NetworkBackend] as a Riverpod stream. Distinct from OS-level WiFi
 /// state (NetworkService) so the chip in the mobile UI can render the

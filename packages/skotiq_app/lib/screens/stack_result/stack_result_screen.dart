@@ -654,7 +654,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
                 channels: 3,
               );
         }
-        return ref.read(imagingBackendProvider).autoStretchImage(
+        return ref
+            .read(hostLocalBackendProvider)
+            .orRefuse(HostLocalOperation.autoStretchImage)
+            .autoStretchImage(
               width: result.width,
               height: result.height,
               data: buffer,
