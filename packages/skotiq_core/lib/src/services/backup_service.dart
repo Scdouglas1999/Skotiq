@@ -356,6 +356,12 @@ class BackupService {
         'before restoring it.',
       );
     }
+    db = SkotiqDatabase.onFile(staged);
+    try {
+      await db.applySettingsRulesToRestored(contents.settingKeys);
+    } finally {
+      await db.close();
+    }
     for (final name in contents.tablesSkipped) {
       _logger.warning(
         'Backup table "$name" is not restored: '

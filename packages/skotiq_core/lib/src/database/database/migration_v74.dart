@@ -25,6 +25,32 @@ const Set<String> kRetiredSettingKeys = {
   'science.grading.auto_enabled',
 };
 
+/// The rows that say a database went through the Your Sky and grading rules.
+const List<String> _settingsRuleMarkersV74 = [
+  'science.sky_atlas.opt_in_migrated',
+  'image_grading.relative_defaults_migrated',
+];
+
+extension RestoredSettingsRules on SkotiqDatabase {
+  /// Hold settings a backup restored to the rules an upgrade applies.
+  ///
+  /// [restoredKeys] are the rows the backup carried. A rule's marker the backup
+  /// did not carry belongs to this database, not to the restored settings, so
+  /// it is cleared and the rule judges the backup's rows: a backup from before
+  /// a rule comes back the way an upgrade from its day would leave it, and one
+  /// that went through the rule keeps the user's later choices.
+  Future<void> applySettingsRulesToRestored(Set<String> restoredKeys) =>
+      transaction(() async {
+        for (final marker in _settingsRuleMarkersV74) {
+          if (restoredKeys.contains(marker)) continue;
+          await customStatement('DELETE FROM app_settings WHERE key = ?', [
+            marker,
+          ]);
+        }
+        await _applySettingsRulesV74();
+      });
+}
+
 extension _SkotiqDatabaseMigrationV74 on SkotiqDatabase {
   /// Version 74 — the settings rules that used to run on every open run once.
   ///
