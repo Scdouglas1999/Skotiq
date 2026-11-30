@@ -4,16 +4,13 @@
 //! The mount is the simulator's one mount state; a driver value holds none,
 //! so one made for an id that never went through connect answers exactly as
 //! the connected one does, and the simulated mount's own `connected` flag
-//! says whether it is connected. Every operation goes through the
-//! simulator's mount gate, which runs the fault registry and moves the mount
-//! along its slew.
+//! says whether it is connected. Every operation goes through the mount's
+//! gate here ([`read_mount_status`] or [`require_mount_connected`]), which
+//! consults the fault registry and moves the mount along its slew.
 
 use super::refuse;
 use crate::device::MountStatus;
 use crate::device_manager::error::DeviceOpError;
-use crate::simulator::gate::{
-    read_mount_status, refuse_while_mount_slewing, require_mount_connected,
-};
 use crate::simulator::mount::get_sim_mount;
 use async_trait::async_trait;
 use skotiq_device::{
@@ -209,6 +206,142 @@ impl SimMountDriver {
         crate::simulator::mount::set_sim_park_position(ra, dec);
         Ok(())
     }
+}
+
+/// The mount's status now, behind the `mount.status` fault key.
+///
+/// Altitude, azimuth and sidereal time are derived from the mount's RA/Dec,
+/// the observer location and the clock, so they move with the sky; without a
+/// site they are unsupported. Pier side is the mechanical state a slew left,
+/// not derived.
+async fn read_mount_status() -> Result<MountStatus, DeviceOpError> {
+    if let Err(e) = crate::simulator::faults::check("mount.status").await {
+        // `unplug`: the mount's cable or hub dropped.
+        if crate::simulator::faults::take_unplug("mount.status").is_some() {
+            get_sim_mount().write().await.status.connected = false;
+        }
+        return Err(e);
+    }
+    if !get_sim_mount().read().await.status.connected {
+        return Err(crate::simulator::gate::not_connected("mount"));
+    }
+    crate::simulator::runaway::step().await?;
+    advance_mount_motion().await;
+    let mut status = get_sim_mount().read().await.status.clone();
+    apply_derived_mount_telemetry(&mut status, observer_site(), chrono::Utc::now());
+    Ok(status)
+}
+
+/// Bring an in-flight simulated slew up to the present.
+///
+/// `crate::simulator::advance_sim_slew` is interpolation, not a motor: nothing runs it
+/// on a timer, so the mount is only ever as far along as the last caller that
+/// asked. Both gates in this module run it, which is what makes "where is the
+/// mount right now" the same answer whether the caller is reading status or
+/// issuing a command.
+///
+/// A stalled mount keeps answering truthfully — it simply never gets closer to
+/// the target. Suppressing the advance here (rather than failing the slew
+/// command) is what makes the app's slew timeout the only thing that can detect
+/// it, exactly as on real hardware.
+async fn advance_mount_motion() {
+    if crate::simulator::faults::is_stalled("mount.slew") {
+        return;
+    }
+    crate::simulator::mount::advance_sim_slew().await;
+}
+
+/// Configured observer location as `(latitude, longitude)`, if the app has one.
+fn observer_site() -> Option<(f64, f64)> {
+    crate::state::get_state()
+        .get_observer_location()
+        .ok()
+        .flatten()
+        .map(|loc| (loc.latitude, loc.longitude))
+}
+
+/// Overwrite the horizon-frame fields of `status` with values computed from its
+/// own RA/Dec at `now`, and set the matching availability entries.
+///
+/// `side_of_pier` is left exactly as stored — it is the one optional mount field
+/// that is not a function of the current pointing.
+fn apply_derived_mount_telemetry(
+    status: &mut MountStatus,
+    site: Option<(f64, f64)>,
+    now: chrono::DateTime<chrono::Utc>,
+) {
+    use crate::device::{mount_status_field as field, FieldAvailability};
+    use skotiq_astro_math::{calculate_alt_az, julian_day, local_sidereal_time};
+
+    let Some((latitude, longitude)) = site else {
+        let reason = FieldAvailability::Unsupported;
+        status.altitude = None;
+        status.azimuth = None;
+        status.sidereal_time = None;
+        for key in [field::ALTITUDE, field::AZIMUTH, field::SIDEREAL_TIME] {
+            status.availability.insert(key.to_string(), reason.clone());
+        }
+        return;
+    };
+
+    let lst = local_sidereal_time(julian_day(&now), longitude);
+    let (altitude, azimuth) = calculate_alt_az(
+        status.right_ascension,
+        status.declination,
+        latitude,
+        longitude,
+        now,
+    );
+
+    status.altitude = Some(altitude);
+    status.azimuth = Some(azimuth);
+    status.sidereal_time = Some(lst);
+
+    for key in [field::ALTITUDE, field::AZIMUTH, field::SIDEREAL_TIME] {
+        status
+            .availability
+            .insert(key.to_string(), FieldAvailability::Available);
+    }
+}
+
+/// The gate every mount command passes, behind the `mount.command` fault key.
+///
+/// It brings the mount's motion up to now, so a command acts on wherever the
+/// axes have reached, as on a real mount, whether or not anyone polled the
+/// status in between.
+async fn require_mount_connected() -> Result<(), DeviceOpError> {
+    crate::simulator::faults::check("mount.command").await?;
+    if !get_sim_mount().read().await.status.connected {
+        return Err(crate::simulator::gate::not_connected("mount"));
+    }
+    crate::simulator::runaway::step().await?;
+    advance_mount_motion().await;
+    Ok(())
+}
+
+/// Refuse a mount command that a real driver will not accept while the axes are
+/// still moving.
+///
+/// ASCOM raises `InvalidOperationException` for a slew or sync issued
+/// mid-slew and INDI rejects the coordinate set.
+///
+/// Must be called AFTER [`require_mount_connected`], which is what advances the
+/// motion (under the fault gate) so "is it still moving" is answered as of now
+/// rather than as of the last status poll.
+async fn refuse_while_mount_slewing(operation: &str) -> Result<(), DeviceOpError> {
+    // Both signals, because they can disagree: `sim_slew_in_flight` covers a
+    // goto (including its settle tail) even when a fault has frozen the
+    // interpolation, while `status.slewing` also covers a manual axis move,
+    // which has no interpolation cell at all.
+    let moving = crate::simulator::mount::sim_slew_in_flight().await
+        || get_sim_mount().read().await.status.slewing;
+    if moving {
+        return Err(DeviceOpError::Message(format!(
+            "Simulated mount is slewing and refused {}. Abort the slew or wait for it to finish.",
+            operation
+        )));
+    }
+    Ok(())
 }
 
 /// A field the status leaves out reads as one the mount does not report.
@@ -445,3 +578,11 @@ impl MountDriver for SimMountDriver {
         self.set_park_now().await.map_err(refuse)
     }
 }
+
+#[cfg(test)]
+#[path = "mount_motion_tests.rs"]
+mod motion_tests;
+
+#[cfg(test)]
+#[path = "mount_telemetry_tests.rs"]
+mod telemetry_tests;

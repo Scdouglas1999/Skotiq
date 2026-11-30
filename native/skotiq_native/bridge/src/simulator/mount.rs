@@ -33,13 +33,8 @@ impl Default for SimulatedMount {
                 side_of_pier: Some(PierSide::Unknown),
                 right_ascension: 0.0,
                 declination: 0.0,
-                // The horizon frame is NOT a property of the mount: it needs
-                // an observing site and the current time. Every read goes
-                // through `gate::apply_derived_mount_telemetry`, which
-                // computes these when a site is configured and sets them to
-                // `None` when there is not — so a stored `Some(0.0)` here was
-                // only ever a stand-in that could leak out as a claim that the
-                // tube is on the horizon at sidereal time zero.
+                // The horizon frame needs a site and the clock; every read
+                // derives it (see `simulator::driver::mount`).
                 altitude: None,
                 azimuth: None,
                 sidereal_time: None,
@@ -366,7 +361,7 @@ pub(crate) async fn cancel_sim_slew() {
 /// Whether a commanded slew — including its [`SIM_SLEW_SETTLE_SECS`] tail — is
 /// still in flight as of the last [`advance_sim_slew`].
 ///
-/// Reads only: callers reach this through `gate::require_mount_connected`,
+/// Reads only: callers reach this through the simulated mount's command gate,
 /// which has already advanced the motion under the fault gate. Advancing again
 /// here would let a caller step a mount that `sim_faults` has deliberately
 /// stalled.
