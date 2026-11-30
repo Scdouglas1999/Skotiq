@@ -404,141 +404,11 @@ async fn test_reader_status() {
     assert_eq!(status, ReaderStatus::Stopped);
 }
 
-#[tokio::test]
-async fn test_reader_task_config_default() {
-    let config = ReaderTaskConfig::default();
-    assert_eq!(config.max_consecutive_failures, 5);
-    assert_eq!(config.restart_base_delay_secs, 1);
-    assert_eq!(config.restart_max_delay_secs, 60);
-    assert!(config.auto_restart);
-    assert!(config.use_jitter);
-    assert!((config.jitter_factor - 0.3).abs() < 0.01);
-}
 
-#[tokio::test]
-async fn test_reader_task_config_delay_calculation() {
-    let config = ReaderTaskConfig {
-        max_consecutive_failures: 5,
-        restart_base_delay_secs: 1,
-        restart_max_delay_secs: 60,
-        auto_restart: true,
-        use_jitter: false, // Disable jitter for predictable testing
-        jitter_factor: 0.0,
-    };
-    let rng = make_jitter_rng("test", 7624);
 
-    assert_eq!(
-        config.calculate_restart_delay(1, &rng),
-        Duration::from_secs(1)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(2, &rng),
-        Duration::from_secs(2)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(3, &rng),
-        Duration::from_secs(4)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(4, &rng),
-        Duration::from_secs(8)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(5, &rng),
-        Duration::from_secs(16)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(6, &rng),
-        Duration::from_secs(32)
-    );
-    // Should cap at max
-    assert_eq!(
-        config.calculate_restart_delay(7, &rng),
-        Duration::from_secs(60)
-    );
-    assert_eq!(
-        config.calculate_restart_delay(10, &rng),
-        Duration::from_secs(60)
-    );
-}
 
-#[tokio::test]
-async fn test_reader_task_config_with_jitter() {
-    let config = ReaderTaskConfig {
-        max_consecutive_failures: 5,
-        restart_base_delay_secs: 10,
-        restart_max_delay_secs: 100,
-        auto_restart: true,
-        use_jitter: true,
-        jitter_factor: 0.3,
-    };
-    let rng = make_jitter_rng("test", 7624);
 
-    // With 30% jitter, delay should be within +/- 15% of base
-    let delay = config.calculate_restart_delay(1, &rng);
-    let expected = 10.0;
-    let tolerance = expected * 0.15;
-    assert!(
-        delay.as_secs_f64() >= expected - tolerance && delay.as_secs_f64() <= expected + tolerance,
-        "Delay {} not within expected range [{}, {}]",
-        delay.as_secs_f64(),
-        expected - tolerance,
-        expected + tolerance
-    );
-}
 
-#[tokio::test]
-async fn test_is_reader_healthy_initial_state() {
-    let client = IndiClient::new("localhost", Some(7624));
-
-    // Initially not connected, so not healthy
-    assert!(!client.is_reader_healthy());
-    assert_eq!(client.reader_consecutive_failures(), 0);
-    assert!(!client.is_reader_failed_permanently());
-}
-
-#[tokio::test]
-async fn test_reader_consecutive_failures_tracking() {
-    let client = IndiClient::new("localhost", Some(7624));
-
-    assert_eq!(client.reader_consecutive_failures(), 0);
-
-    // Simulate failures (normally done by supervised_reader_task)
-    client
-        .reader_consecutive_failures
-        .store(3, Ordering::SeqCst);
-    assert_eq!(client.reader_consecutive_failures(), 3);
-
-    client.reset_reader_failures();
-    assert_eq!(client.reader_consecutive_failures(), 0);
-}
-
-#[tokio::test]
-async fn test_is_reader_failed_permanently() {
-    let client = IndiClient::new("localhost", Some(7624));
-    let max_failures = client.reader_task_config().max_consecutive_failures;
-
-    // Not failed initially
-    assert!(!client.is_reader_failed_permanently());
-
-    // Simulate failures below threshold
-    client
-        .reader_consecutive_failures
-        .store(max_failures - 1, Ordering::SeqCst);
-    assert!(!client.is_reader_failed_permanently());
-
-    // At threshold
-    client
-        .reader_consecutive_failures
-        .store(max_failures, Ordering::SeqCst);
-    assert!(client.is_reader_failed_permanently());
-
-    // Above threshold
-    client
-        .reader_consecutive_failures
-        .store(max_failures + 1, Ordering::SeqCst);
-    assert!(client.is_reader_failed_permanently());
-}
 
 #[tokio::test]
 async fn test_can_reconnect_initial_state() {
@@ -585,89 +455,9 @@ async fn test_reader_status_enum_values() {
     assert_ne!(crashed, restarting);
 }
 
-#[tokio::test]
-async fn test_reader_task_config_getter_setter() {
-    let mut client = IndiClient::new("localhost", Some(7624));
 
-    assert_eq!(client.reader_task_config().max_consecutive_failures, 5);
 
-    let mut new_config = client.reader_task_config().clone();
-    new_config.max_consecutive_failures = 10;
-    new_config.auto_restart = false;
-    client.set_reader_task_config(new_config);
 
-    assert_eq!(client.reader_task_config().max_consecutive_failures, 10);
-    assert!(!client.reader_task_config().auto_restart);
-}
-
-#[tokio::test]
-async fn test_with_all_config_constructor() {
-    let timeout_config = IndiTimeoutConfig::default();
-    let protocol_config = ProtocolConfig::default();
-    let reconnection_config = ReconnectionConfig::default();
-    let reader_task_config = ReaderTaskConfig {
-        max_consecutive_failures: 10,
-        restart_base_delay_secs: 2,
-        restart_max_delay_secs: 120,
-        auto_restart: false,
-        use_jitter: false,
-        jitter_factor: 0.0,
-    };
-
-    let client = IndiClient::with_all_config(
-        "192.168.1.100",
-        Some(7625),
-        timeout_config,
-        protocol_config,
-        reconnection_config,
-        reader_task_config,
-    );
-
-    assert_eq!(client.host, "192.168.1.100");
-    assert_eq!(client.port, 7625);
-    assert_eq!(client.reader_task_config().max_consecutive_failures, 10);
-    assert!(!client.reader_task_config().auto_restart);
-}
-
-#[tokio::test]
-async fn test_recover_reader_when_failed_permanently() {
-    let mut client = IndiClient::new("localhost", Some(7624));
-    let max_failures = client.reader_task_config().max_consecutive_failures;
-
-    // Simulate exceeding max failures
-    client
-        .reader_consecutive_failures
-        .store(max_failures, Ordering::SeqCst);
-
-    // Recovery should fail
-    let result = client.recover_reader().await;
-    assert!(result.is_err());
-    if let Err(IndiError::ReconnectionFailed {
-        attempts,
-        last_error,
-    }) = result
-    {
-        assert_eq!(attempts, max_failures);
-        assert!(last_error.contains("Exceeded maximum"));
-    } else {
-        panic!("Expected ReconnectionFailed error");
-    }
-}
-
-#[tokio::test]
-async fn test_disconnect_resets_failure_counter() {
-    let mut client = IndiClient::new("localhost", Some(7624));
-
-    // Simulate some failures
-    client
-        .reader_consecutive_failures
-        .store(3, Ordering::SeqCst);
-    assert_eq!(client.reader_consecutive_failures(), 3);
-
-    // Disconnect should reset
-    let _ = client.disconnect().await;
-    assert_eq!(client.reader_consecutive_failures(), 0);
-}
 
 #[tokio::test]
 async fn test_keepalive_in_progress_flag_initial_state() {
@@ -1024,7 +814,7 @@ async fn drive_parser_full(
     let pv_clone = property_values.clone();
     let updated_clone = property_updated_ms.clone();
     let blobs = latest_blobs.clone();
-    let result = IndiClient::reader_task_with_timeout(
+    IndiClient::reader_task_with_timeout(
         reader,
         devices,
         properties,
@@ -1039,7 +829,6 @@ async fn drive_parser_full(
         IndiTimeoutConfig::default(),
     )
     .await;
-    assert!(result.is_ok(), "parser returned error: {:?}", result);
 
     let mut events = Vec::new();
     while let Ok(ev) = event_rx.try_recv() {
@@ -1214,17 +1003,6 @@ async fn test_parser_recovers_from_unbalanced_end_tag() {
             .map(String::as_str),
         Some("1.0")
     );
-    // Second block's element value lands before the bad close; either way the
-    // parser must not poison the stream.
-    let saw_unbalanced_warning = events.iter().any(|e| {
-        matches!(e, IndiEvent::Error(msg) if msg.contains("Unbalanced") || msg.contains("XML parse error"))
-    });
-    assert!(
-        saw_unbalanced_warning,
-        "expected an Error event reporting the malformed nesting; got {:?}",
-        events
-    );
-
     // The third (well-formed) block must still parse — proves the parser recovered.
     // Quick-xml may treat the malformed block as a hard parse error and bail through
     // the recovery branch, which is acceptable; the recovery branch resets the stack
@@ -1342,27 +1120,16 @@ async fn test_writer_task_marks_disconnected_on_write_error() {
     }
 
     let connected = Arc::new(AtomicBool::new(true));
-    let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(16);
     let (tx, rx) = mpsc::channel::<String>(4);
     tx.send("<getProperties/>".to_string()).await.unwrap();
     drop(tx);
 
     let epoch = Arc::new(AtomicU64::new(1));
-    IndiClient::writer_task(FailingWriter, rx, connected.clone(), event_tx, 1, epoch).await;
+    IndiClient::writer_task(FailingWriter, rx, connected.clone(), 1, epoch).await;
 
     assert!(
         !connected.load(Ordering::SeqCst),
         "writer task died without clearing the connected flag"
-    );
-    let mut saw_disconnect_event = false;
-    while let Ok(ev) = event_rx.try_recv() {
-        if matches!(ev, IndiEvent::ConnectionStateChanged(false)) {
-            saw_disconnect_event = true;
-        }
-    }
-    assert!(
-        saw_disconnect_event,
-        "writer task died without announcing the connection state change"
     );
 }
 
@@ -1391,27 +1158,25 @@ async fn test_writer_task_superseded_epoch_does_not_clobber_new_connection() {
     }
 
     let connected = Arc::new(AtomicBool::new(true));
-    let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(16);
     let (tx, rx) = mpsc::channel::<String>(4);
     tx.send("<getProperties/>".to_string()).await.unwrap();
     drop(tx);
 
     // Current epoch is 2 while this writer belongs to stale epoch 1.
     let epoch = Arc::new(AtomicU64::new(2));
-    IndiClient::writer_task(FailingWriter, rx, connected.clone(), event_tx, 1, epoch).await;
+    IndiClient::writer_task(FailingWriter, rx, connected.clone(), 1, epoch).await;
 
     assert!(
         connected.load(Ordering::SeqCst),
         "superseded writer must not clear the new connection's connected flag"
     );
-    assert!(event_rx.try_recv().is_err());
 }
 
 #[tokio::test]
 async fn supervised_reader_superseded_epoch_does_not_clobber_new_connection() {
     // A reader task still unwinding after reconnect belongs to the old epoch.
     // It must not mark the new connection stopped or disconnected, and must
-    // not emit a health or connection-state event. The socket side never
+    // not emit an event. The socket side never
     // produces a byte; only the already-dropped shutdown signal completes.
     use std::pin::Pin;
     use std::task::{Context, Poll};
@@ -1430,7 +1195,6 @@ async fn supervised_reader_superseded_epoch_does_not_clobber_new_connection() {
 
     let connected = Arc::new(AtomicBool::new(true));
     let reader_status = Arc::new(RwLock::new(ReaderStatus::Running));
-    let failures = Arc::new(AtomicU32::new(3));
     let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(16);
     let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
     drop(shutdown_tx);
@@ -1448,12 +1212,9 @@ async fn supervised_reader_superseded_epoch_does_not_clobber_new_connection() {
         connected.clone(),
         event_tx,
         reader_status.clone(),
-        failures.clone(),
         Arc::new(RwLock::new(Some("1.7".to_string()))),
         Arc::new(AtomicU64::new(0)),
         IndiTimeoutConfig::default(),
-        ReaderTaskConfig::default(),
-        make_jitter_rng("127.0.0.1", 7624),
         shutdown_rx,
         1,
         connection_epoch,
@@ -1469,11 +1230,6 @@ async fn supervised_reader_superseded_epoch_does_not_clobber_new_connection() {
         ReaderStatus::Running,
         "superseded reader overwrote the new connection's reader status"
     );
-    assert_eq!(
-        failures.load(Ordering::SeqCst),
-        3,
-        "superseded reader changed the new connection's failure count"
-    );
     assert!(
         event_rx.try_recv().is_err(),
         "superseded reader emitted an event on the new connection"
@@ -1485,15 +1241,13 @@ async fn test_writer_task_clean_shutdown_leaves_connected_untouched() {
     // A closed command channel is the ordinary `disconnect()` path; it must
     // not masquerade as a write failure.
     let connected = Arc::new(AtomicBool::new(true));
-    let (event_tx, mut event_rx) = broadcast::channel::<IndiEvent>(16);
     let (tx, rx) = mpsc::channel::<String>(4);
     drop(tx);
 
     let epoch = Arc::new(AtomicU64::new(1));
-    IndiClient::writer_task(tokio::io::sink(), rx, connected.clone(), event_tx, 1, epoch).await;
+    IndiClient::writer_task(tokio::io::sink(), rx, connected.clone(), 1, epoch).await;
 
     assert!(connected.load(Ordering::SeqCst));
-    assert!(event_rx.try_recv().is_err());
 }
 
 /// A port that refuses connections: bind, read the port, drop the listener.
@@ -1527,42 +1281,6 @@ async fn a_failed_reconnect_with_backoff_does_not_forbid_the_next_recovery() {
     );
 }
 
-#[tokio::test]
-async fn an_aborted_reader_recovery_does_not_wedge_the_client() {
-    let port = refusing_port().await;
-    let client = Arc::new(tokio::sync::RwLock::new(IndiClient::new(
-        "127.0.0.1",
-        Some(port),
-    )));
-    // One prior failure makes recover_reader sleep its restart delay first,
-    // which is where a heartbeat stop or restart can abort it.
-    client
-        .read()
-        .await
-        .reader_consecutive_failures
-        .store(1, Ordering::SeqCst);
-
-    let task = {
-        let client = client.clone();
-        tokio::spawn(async move {
-            let _ = client.write().await.recover_reader().await;
-        })
-    };
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    task.abort();
-    let _ = task.await;
-
-    let guard = client.read().await;
-    assert!(
-        !guard.is_reconnecting(),
-        "an aborted recovery left the reconnecting flag set"
-    );
-    assert!(
-        guard.can_reconnect().await,
-        "an aborted recovery left the client unable to recover (reader_status={:?})",
-        guard.reader_status().await
-    );
-}
 
 #[tokio::test]
 async fn a_focuser_compensation_property_without_a_value_stays_unknown() {

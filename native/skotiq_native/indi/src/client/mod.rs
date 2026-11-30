@@ -1,16 +1,5 @@
-//! INDI client implementation
-//!
-//! This module provides a robust INDI client with:
-//! - Proper error handling using IndiError
-//! - Reader task supervision with automatic reconnection
-//! - XML parse timeout for incomplete messages
-//! - Atomic keepalive operations
-//! - BLOB format validation
-//! - Property min/max extraction
-//! - Permission checking before writes
-//! - Protocol version negotiation
-//! - Exponential backoff with jitter for reconnection
-//! - Configurable timeouts for all operations
+//! The INDI client: one connection to an INDI server, shared by every
+//! device on it. A heartbeat recovers the connection (`check_device`).
 
 use crate::error::{IndiError, IndiResult};
 use crate::protocol::names::*;
@@ -113,13 +102,10 @@ pub struct IndiClient {
     reconnecting: Arc<AtomicBool>,
     reconnect_attempts: Arc<AtomicU32>,
     reader_status: Arc<RwLock<ReaderStatus>>,
-    /// Consecutive reader failure count (for supervision)
-    reader_consecutive_failures: Arc<AtomicU32>,
     shutdown_tx: Option<oneshot::Sender<()>>,
     protocol_config: ProtocolConfig,
     server_version: Arc<RwLock<Option<String>>>,
     reconnection_config: ReconnectionConfig,
-    reader_task_config: ReaderTaskConfig,
     /// Per-instance jitter PRNG used for reconnect/restart backoff. See
     /// [`make_jitter_rng`] for the seeding rationale.
     jitter_rng: JitterRng,
@@ -135,41 +121,13 @@ impl IndiClient {
         port: Option<u16>,
         timeout_config: IndiTimeoutConfig,
     ) -> Self {
-        let (event_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
-        let now = current_time_ms();
-        // Why: `port: Option<u16>` is the caller-supplied override; `None`
-        // means "use the INDI default (7624)" — this is the documented constructor contract,
-        // not a silent error fallback.
-        let resolved_port = port.unwrap_or(INDI_DEFAULT_PORT);
-        let jitter_rng = make_jitter_rng(host, resolved_port);
-        Self {
-            host: host.to_string(),
-            port: resolved_port,
-            connected: Arc::new(AtomicBool::new(false)),
-            connection_epoch: Arc::new(AtomicU64::new(0)),
-            devices: Arc::new(RwLock::new(HashMap::new())),
-            properties: Arc::new(RwLock::new(HashMap::new())),
-            property_values: Arc::new(RwLock::new(HashMap::new())),
-            property_updated_ms: Arc::new(RwLock::new(HashMap::new())),
-            number_limits: Arc::new(RwLock::new(HashMap::new())),
-            latest_blobs: Arc::new(RwLock::new(HashMap::new())),
-            tx: None,
-            event_tx,
+        Self::with_full_config(
+            host,
+            port,
             timeout_config,
-            last_keepalive_ms: Arc::new(AtomicU64::new(now)),
-            last_keepalive_response_ms: Arc::new(AtomicU64::new(now)),
-            keepalive_in_progress: Arc::new(AtomicBool::new(false)),
-            reconnecting: Arc::new(AtomicBool::new(false)),
-            reconnect_attempts: Arc::new(AtomicU32::new(0)),
-            reader_status: Arc::new(RwLock::new(ReaderStatus::Stopped)),
-            reader_consecutive_failures: Arc::new(AtomicU32::new(0)),
-            shutdown_tx: None,
-            protocol_config: ProtocolConfig::default(),
-            server_version: Arc::new(RwLock::new(None)),
-            reconnection_config: ReconnectionConfig::default(),
-            reader_task_config: ReaderTaskConfig::default(),
-            jitter_rng,
-        }
+            ProtocolConfig::default(),
+            ReconnectionConfig::default(),
+        )
     }
 
     pub fn with_full_config(
@@ -179,30 +137,9 @@ impl IndiClient {
         protocol_config: ProtocolConfig,
         reconnection_config: ReconnectionConfig,
     ) -> Self {
-        Self::with_all_config(
-            host,
-            port,
-            timeout_config,
-            protocol_config,
-            reconnection_config,
-            ReaderTaskConfig::default(),
-        )
-    }
-
-    /// Create a new INDI client with all configuration options including reader task config
-    pub fn with_all_config(
-        host: &str,
-        port: Option<u16>,
-        timeout_config: IndiTimeoutConfig,
-        protocol_config: ProtocolConfig,
-        reconnection_config: ReconnectionConfig,
-        reader_task_config: ReaderTaskConfig,
-    ) -> Self {
         let (event_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
         let now = current_time_ms();
-        // Why: `port: Option<u16>` is the caller-supplied override; `None`
-        // means "use the INDI default (7624)" — this is the documented constructor contract,
-        // not a silent error fallback.
+        // `None` is the INDI default port (7624).
         let resolved_port = port.unwrap_or(INDI_DEFAULT_PORT);
         let jitter_rng = make_jitter_rng(host, resolved_port);
         Self {
@@ -225,12 +162,10 @@ impl IndiClient {
             reconnecting: Arc::new(AtomicBool::new(false)),
             reconnect_attempts: Arc::new(AtomicU32::new(0)),
             reader_status: Arc::new(RwLock::new(ReaderStatus::Stopped)),
-            reader_consecutive_failures: Arc::new(AtomicU32::new(0)),
             shutdown_tx: None,
             protocol_config,
             server_version: Arc::new(RwLock::new(None)),
             reconnection_config,
-            reader_task_config,
             jitter_rng,
         }
     }
@@ -261,14 +196,6 @@ impl IndiClient {
 
     pub fn set_reconnection_config(&mut self, config: ReconnectionConfig) {
         self.reconnection_config = config;
-    }
-
-    pub fn reader_task_config(&self) -> &ReaderTaskConfig {
-        &self.reader_task_config
-    }
-
-    pub fn set_reader_task_config(&mut self, config: ReaderTaskConfig) {
-        self.reader_task_config = config;
     }
 
     pub async fn server_version(&self) -> Option<String> {
@@ -344,7 +271,6 @@ impl IndiClient {
             write_half,
             rx,
             self.connected.clone(),
-            self.event_tx.clone(),
             epoch,
             connection_epoch.clone(),
         ));
@@ -365,29 +291,11 @@ impl IndiClient {
         let connected = self.connected.clone();
         let event_tx = self.event_tx.clone();
         let reader_status = self.reader_status.clone();
-        let reader_consecutive_failures = self.reader_consecutive_failures.clone();
         let server_version = self.server_version.clone();
         let last_keepalive_response_ms = self.last_keepalive_response_ms.clone();
         let timeout_config = self.timeout_config.clone();
-        let reader_task_config = self.reader_task_config.clone();
-        // Clone the per-instance jitter PRNG handle so the supervised reader
-        // task can compute its own restart-delay jitter without falling back
-        // to a shared global PRNG.
-        let jitter_rng = self.jitter_rng.clone();
-
-        self.reader_consecutive_failures.store(0, Ordering::SeqCst);
 
         *self.reader_status.write().await = ReaderStatus::Running;
-
-        send_indi_event(
-            &self.event_tx,
-            IndiEvent::ReaderHealthChanged {
-                healthy: true,
-                status: ReaderStatus::Running,
-                consecutive_failures: 0,
-            },
-            "connect.reader_health_running",
-        );
 
         tokio::spawn(async move {
             Self::supervised_reader_task(
@@ -401,12 +309,9 @@ impl IndiClient {
                 connected,
                 event_tx,
                 reader_status,
-                reader_consecutive_failures,
                 server_version,
                 last_keepalive_response_ms,
                 timeout_config,
-                reader_task_config,
-                jitter_rng,
                 shutdown_rx,
                 epoch,
                 connection_epoch,
@@ -415,11 +320,6 @@ impl IndiClient {
         });
 
         self.connected.store(true, Ordering::SeqCst);
-        send_indi_event(
-            &self.event_tx,
-            IndiEvent::ConnectionStateChanged(true),
-            "connect.connection_state_connected",
-        );
 
         // Request device list with configured protocol version
         let version = &self.protocol_config.preferred_version;
@@ -435,8 +335,7 @@ impl IndiClient {
     /// 1. Sends shutdown signal to reader task
     /// 2. Closes the writer channel
     /// 3. Clears all cached device/property state
-    /// 4. Resets failure counters and keepalive state (since this is intentional disconnect)
-    /// 5. Emits connection state change event
+    /// 4. Resets the keepalive and reconnect state
     pub async fn disconnect(&mut self) -> IndiResult<()> {
         tracing::info!("Disconnecting from INDI server {}:{}", self.host, self.port);
 
@@ -458,30 +357,12 @@ impl IndiClient {
         self.number_limits.write().await.clear();
         self.latest_blobs.write().await.clear();
 
-        // Reset failure counter since this is intentional disconnect
-        self.reader_consecutive_failures.store(0, Ordering::SeqCst);
-
         // Reset keepalive state to clean up any in-flight keepalive checks
         self.keepalive_in_progress.store(false, Ordering::SeqCst);
         self.reconnecting.store(false, Ordering::SeqCst);
         self.reconnect_attempts.store(0, Ordering::SeqCst);
 
         *self.reader_status.write().await = ReaderStatus::Stopped;
-
-        send_indi_event(
-            &self.event_tx,
-            IndiEvent::ReaderHealthChanged {
-                healthy: false,
-                status: ReaderStatus::Stopped,
-                consecutive_failures: 0,
-            },
-            "disconnect.reader_health_stopped",
-        );
-        send_indi_event(
-            &self.event_tx,
-            IndiEvent::ConnectionStateChanged(false),
-            "disconnect.connection_state_disconnected",
-        );
 
         Ok(())
     }
@@ -492,36 +373,6 @@ impl IndiClient {
 
     pub async fn reader_status(&self) -> ReaderStatus {
         *self.reader_status.read().await
-    }
-
-    /// Check if the reader task is healthy (running with no recent failures)
-    ///
-    /// Returns true if:
-    /// - Reader status is Running
-    /// - Consecutive failure count is 0
-    ///
-    /// Returns false if:
-    /// - Reader is Stopped, Crashed, or Restarting
-    /// - There have been any consecutive failures (even if currently running)
-    pub fn is_reader_healthy(&self) -> bool {
-        // Non-async version for quick health checks
-        let failures = self.reader_consecutive_failures.load(Ordering::SeqCst);
-        failures == 0 && self.connected.load(Ordering::SeqCst)
-    }
-
-    pub fn reader_consecutive_failures(&self) -> u32 {
-        self.reader_consecutive_failures.load(Ordering::SeqCst)
-    }
-
-    /// Check if the reader has exceeded the maximum failure threshold
-    pub fn is_reader_failed_permanently(&self) -> bool {
-        let failures = self.reader_consecutive_failures.load(Ordering::SeqCst);
-        failures >= self.reader_task_config.max_consecutive_failures
-    }
-
-    /// Reset the consecutive failure counter (call after successful manual recovery)
-    pub fn reset_reader_failures(&self) {
-        self.reader_consecutive_failures.store(0, Ordering::SeqCst);
     }
 
     /// Send a raw INDI command

@@ -13,7 +13,6 @@ impl IndiClient {
         mut writer: W,
         mut rx: mpsc::Receiver<String>,
         connected: Arc<AtomicBool>,
-        event_tx: broadcast::Sender<IndiEvent>,
         epoch: u64,
         connection_epoch: Arc<AtomicU64>,
     ) {
@@ -32,34 +31,16 @@ impl IndiClient {
                     return;
                 }
                 tracing::error!("INDI write error: {}", e);
-                if connected.swap(false, Ordering::SeqCst) {
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!("INDI write failed: {}", e)),
-                        "writer.write_failed",
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ConnectionStateChanged(false),
-                        "writer.connection_state_disconnected",
-                    );
-                }
+                connected.store(false, Ordering::SeqCst);
                 return;
             }
         }
     }
 
-    /// Supervised reader task - wraps the reader with supervision logic
-    ///
-    /// This function monitors the reader task and tracks failures. When the reader
-    /// crashes, it:
-    /// 1. Increments the consecutive failure counter
-    /// 2. Updates the reader status to Crashed
-    /// 3. Emits appropriate events (ReaderDied, ReaderHealthChanged)
-    /// 4. Sets connected to false
-    ///
-    /// The caller (usually IndiClient via its event subscriber) is responsible for
-    /// deciding whether to reconnect based on the failure count and configuration.
+    /// Runs the reader until the stream ends or `shutdown_rx` fires, then
+    /// marks the connection stopped and disconnected, unless a newer
+    /// `connect()` or `disconnect()` has already moved the epoch on: then this
+    /// task belongs to a superseded connection and leaves its state alone.
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn supervised_reader_task<R: AsyncRead + Unpin>(
         reader: R,
@@ -72,19 +53,15 @@ impl IndiClient {
         connected: Arc<AtomicBool>,
         event_tx: broadcast::Sender<IndiEvent>,
         reader_status: Arc<RwLock<ReaderStatus>>,
-        reader_consecutive_failures: Arc<AtomicU32>,
         server_version: Arc<RwLock<Option<String>>>,
         last_keepalive_response_ms: Arc<AtomicU64>,
         timeout_config: IndiTimeoutConfig,
-        reader_task_config: ReaderTaskConfig,
-        jitter_rng: JitterRng,
         mut shutdown_rx: oneshot::Receiver<()>,
         epoch: u64,
         connection_epoch: Arc<AtomicU64>,
     ) {
-        // Run the reader task with panic catching via AssertUnwindSafe
-        let result = tokio::select! {
-            result = Self::reader_task_with_timeout(
+        tokio::select! {
+            () = Self::reader_task_with_timeout(
                 reader,
                 devices,
                 properties,
@@ -93,114 +70,24 @@ impl IndiClient {
                 number_limits,
                 latest_blobs,
                 connected.clone(),
-                event_tx.clone(),
+                event_tx,
                 server_version,
                 last_keepalive_response_ms,
                 timeout_config,
-            ) => {
-                result
-            }
+            ) => {}
             _ = &mut shutdown_rx => {
                 tracing::info!("INDI reader task received shutdown signal - graceful stop");
-                if connection_epoch.load(Ordering::SeqCst) == epoch {
-                    reader_consecutive_failures.store(0, Ordering::SeqCst);
-                }
-                Ok(())
             }
         };
 
-        // If a newer connect() or disconnect() already advanced the epoch,
-        // this task belongs to a superseded connection and must not clobber
-        // the active connection's status, failure counter, or event stream.
         if connection_epoch.load(Ordering::SeqCst) != epoch {
             tracing::debug!("INDI reader task from superseded epoch {epoch} exiting quietly");
             return;
         }
 
-        match result {
-            Ok(_) => {
-                *reader_status.write().await = ReaderStatus::Stopped;
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderHealthChanged {
-                        healthy: false,
-                        status: ReaderStatus::Stopped,
-                        consecutive_failures: 0,
-                    },
-                    "supervised_reader.stopped_health",
-                );
-                tracing::info!("INDI reader task stopped gracefully");
-            }
-            Err(ref e) => {
-                let failures = reader_consecutive_failures.fetch_add(1, Ordering::SeqCst) + 1;
-                let max_failures = reader_task_config.max_consecutive_failures;
-
-                tracing::error!(
-                    "INDI reader task crashed (failure {}/{}): {}",
-                    failures,
-                    max_failures,
-                    e
-                );
-
-                *reader_status.write().await = ReaderStatus::Crashed;
-
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderDied(e.to_string()),
-                    "supervised_reader.reader_died",
-                );
-
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderHealthChanged {
-                        healthy: false,
-                        status: ReaderStatus::Crashed,
-                        consecutive_failures: failures,
-                    },
-                    "supervised_reader.crashed_health",
-                );
-
-                if failures >= max_failures {
-                    tracing::error!(
-                        "INDI reader task exceeded max consecutive failures ({}) - giving up",
-                        max_failures
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ReaderRestartFailed {
-                            attempts: failures,
-                            last_error: e.to_string(),
-                        },
-                        "supervised_reader.restart_failed",
-                    );
-                } else if reader_task_config.auto_restart {
-                    let delay = reader_task_config.calculate_restart_delay(failures, &jitter_rng);
-                    tracing::info!(
-                        "INDI reader task will suggest restart in {:?} (attempt {}/{})",
-                        delay,
-                        failures,
-                        max_failures
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ReaderRestarting {
-                            attempt: failures,
-                            max_attempts: max_failures,
-                            delay_secs: delay.as_secs_f64(),
-                        },
-                        "supervised_reader.restarting",
-                    );
-                }
-            }
-        };
-
-        // Always mark as disconnected when reader stops
+        *reader_status.write().await = ReaderStatus::Stopped;
+        tracing::info!("INDI reader task stopped");
         connected.store(false, Ordering::SeqCst);
-        send_indi_event(
-            &event_tx,
-            IndiEvent::ConnectionStateChanged(false),
-            "supervised_reader.connection_state_disconnected",
-        );
     }
 
     /// Reader task with XML parse timeout - processes incoming INDI messages
@@ -218,7 +105,7 @@ impl IndiClient {
         server_version: Arc<RwLock<Option<String>>>,
         last_keepalive_response_ms: Arc<AtomicU64>,
         timeout_config: IndiTimeoutConfig,
-    ) -> IndiResult<()> {
+    ) {
         let mut reader = quick_xml::reader::Reader::from_reader(tokio::io::BufReader::new(reader));
         reader.trim_text(true);
         // INDI is a continuous STREAM of independent top-level vectors, not a
@@ -269,14 +156,6 @@ impl IndiClient {
                         xml_timeout,
                         incomplete_message_bytes
                     );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!(
-                            "XML parse timeout after {:?}: {} bytes of incomplete message",
-                            xml_timeout, incomplete_message_bytes
-                        )),
-                        "reader.xml_parse_timeout",
-                    );
                     buf.clear();
                     incomplete_message_start = None;
                     incomplete_message_bytes = 0;
@@ -292,14 +171,6 @@ impl IndiClient {
                         current_property,
                         current_blob_size,
                         blob_timeout
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!(
-                            "BLOB timeout for {}.{}: expected {} bytes after {:?}",
-                            current_device, current_property, current_blob_size, blob_timeout
-                        )),
-                        "reader.blob_timeout",
                     );
                     blob_start_time = None;
                     current_blob_format = None;
@@ -379,19 +250,13 @@ impl IndiClient {
                                     None
                                 };
 
-                                {
-                                    let mut devs = devices.write().await;
-                                    if !devs.contains_key(&current_device) {
-                                        devs.insert(
-                                            current_device.clone(),
-                                            IndiDevice {
-                                                name: current_device.clone(),
-                                            },
-                                        );
-                                        let _ = event_tx
-                                            .send(IndiEvent::DeviceDefined(current_device.clone()));
-                                    }
-                                }
+                                devices
+                                    .write()
+                                    .await
+                                    .entry(current_device.clone())
+                                    .or_insert_with(|| IndiDevice {
+                                        name: current_device.clone(),
+                                    });
 
                                 {
                                     let mut props = properties.write().await;
@@ -408,7 +273,7 @@ impl IndiClient {
                                             label: get_attribute(e, "label")
                                                 .unwrap_or_else(|| current_property.clone()),
                                             group: get_attribute(e, "group").unwrap_or_default(),
-                                            property_type: prop_type.clone(),
+                                            property_type: prop_type,
                                             state,
                                             perm,
                                             elements: Vec::new(),
@@ -417,16 +282,6 @@ impl IndiClient {
                                         },
                                     );
                                 }
-
-                                send_indi_event(
-                                    &event_tx,
-                                    IndiEvent::PropertyDefined(
-                                        current_device.clone(),
-                                        current_property.clone(),
-                                        prop_type,
-                                    ),
-                                    "reader.property_defined",
-                                );
                             }
                         }
                     }
@@ -618,13 +473,7 @@ impl IndiClient {
                     // Detect protocol version from server response
                     else if name_bytes == b"getProperties" {
                         if let Some(version) = get_attribute(e, "version") {
-                            let mut sv = server_version.write().await;
-                            *sv = Some(version.clone());
-                            send_indi_event(
-                                &event_tx,
-                                IndiEvent::ProtocolVersionDetected(version),
-                                "reader.protocol_version_detected",
-                            );
+                            *server_version.write().await = Some(version);
                         }
                     }
 
@@ -830,15 +679,6 @@ impl IndiClient {
                                     String::from_utf8_lossy(end_name),
                                     String::from_utf8_lossy(&popped.tag)
                                 );
-                                send_indi_event(
-                                    &event_tx,
-                                    IndiEvent::Error(format!(
-                                        "Unbalanced XML: got </{}>, expected </{}>",
-                                        String::from_utf8_lossy(end_name),
-                                        String::from_utf8_lossy(&popped.tag)
-                                    )),
-                                    "reader.unbalanced_xml",
-                                );
 
                                 if let Some(match_idx) =
                                     xml_stack.iter().rposition(|f| f.tag.as_slice() == end_name)
@@ -887,25 +727,12 @@ impl IndiClient {
                                 "INDI XML stray end tag </{}>: no matching opener on stack",
                                 String::from_utf8_lossy(end_name)
                             );
-                            send_indi_event(
-                                &event_tx,
-                                IndiEvent::Error(format!(
-                                    "Stray XML end tag </{}>",
-                                    String::from_utf8_lossy(end_name)
-                                )),
-                                "reader.stray_xml_end_tag",
-                            );
                         }
                     }
                 }
                 Ok(Ok(Event::Eof)) => {
                     tracing::info!("INDI connection closed (EOF)");
                     connected.store(false, Ordering::SeqCst);
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ConnectionStateChanged(false),
-                        "reader.eof_connection_state",
-                    );
                     break;
                 }
                 Ok(Err(e)) => {
@@ -913,11 +740,6 @@ impl IndiClient {
                         "INDI XML parse error: {}. Raw buffer (first 200 chars): {:?}",
                         e,
                         String::from_utf8_lossy(&buf[..buf.len().min(200)])
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!("XML parse error: {}", e)),
-                        "reader.xml_parse_error",
                     );
                     buf.clear();
                     // Why: a hard parser error means the underlying stream is no longer
@@ -959,7 +781,5 @@ impl IndiClient {
             }
             buf.clear();
         }
-
-        Ok(())
     }
 }

@@ -1,76 +1,14 @@
-//! Reader-supervision, protocol and reconnection configuration types.
+//! Reader status, protocol and reconnection configuration types.
 
 use super::*;
 
-/// Reader task status for supervision
+/// Where the connection's reader stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReaderStatus {
     Running,
     Stopped,
     Crashed,
     Restarting,
-}
-
-/// Configuration for reader task supervision
-#[derive(Debug, Clone)]
-pub struct ReaderTaskConfig {
-    /// Maximum number of consecutive failures before giving up (default: 5)
-    pub max_consecutive_failures: u32,
-    /// Base delay for restart backoff (default: 1 second)
-    pub restart_base_delay_secs: u64,
-    /// Maximum delay cap for restart backoff (default: 60 seconds)
-    pub restart_max_delay_secs: u64,
-    /// Whether to automatically restart on failure (default: true)
-    pub auto_restart: bool,
-    /// Use jitter in restart delays to prevent thundering herd (default: true)
-    pub use_jitter: bool,
-    /// Jitter factor (0.0 to 1.0, default 0.3)
-    pub jitter_factor: f64,
-}
-
-impl Default for ReaderTaskConfig {
-    fn default() -> Self {
-        Self {
-            max_consecutive_failures: 5,
-            restart_base_delay_secs: 1,
-            restart_max_delay_secs: 60,
-            auto_restart: true,
-            use_jitter: true,
-            jitter_factor: 0.3,
-        }
-    }
-}
-
-impl ReaderTaskConfig {
-    /// Calculate restart delay for a given attempt number with optional jitter.
-    ///
-    /// Why the `rng` parameter is required: jitter for reconnect/restart must
-    /// be uncorrelated across `IndiClient` instances. Pulling randomness from
-    /// the per-client PRNG (rather than a process-global one) guarantees two
-    /// clients running the same backoff schedule do not synchronise their
-    /// retries into a thundering herd against the INDI server.
-    pub fn calculate_restart_delay(&self, attempt: u32, rng: &JitterRng) -> Duration {
-        let base = Duration::from_secs(self.restart_base_delay_secs);
-        let max = Duration::from_secs(self.restart_max_delay_secs);
-
-        // Calculate exponential delay: base * 2^(attempt-1)
-        // Why: checked_mul overflow at very large `attempt` saturates
-        // to `max` — which is exactly what `.min(max)` enforces unconditionally on the
-        // next line. The fallback merely short-circuits the saturation case.
-        let exponential_delay = base
-            .checked_mul(2u32.pow(attempt.saturating_sub(1)))
-            .unwrap_or(max)
-            .min(max);
-
-        if self.use_jitter && self.jitter_factor > 0.0 {
-            let jitter_range = exponential_delay.as_secs_f64() * self.jitter_factor;
-            let random_factor = jitter_sample(rng) * jitter_range - (jitter_range / 2.0);
-            let jittered_secs = (exponential_delay.as_secs_f64() + random_factor).max(0.1);
-            Duration::from_secs_f64(jittered_secs.min(max.as_secs_f64()))
-        } else {
-            exponential_delay
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -114,16 +52,13 @@ impl Default for ReconnectionConfig {
 impl ReconnectionConfig {
     /// Calculate delay for a given attempt number with optional jitter.
     ///
-    /// Why the `rng` parameter is required: see [`ReaderTaskConfig::calculate_restart_delay`].
-    /// Reconnect backoff jitter must be sampled from the owning client's PRNG
-    /// so concurrent clients do not collapse onto identical retry schedules.
+    /// The jitter is sampled from the owning client's PRNG so concurrent
+    /// clients do not collapse onto identical retry schedules.
     pub fn calculate_delay(&self, attempt: u32, rng: &JitterRng) -> Duration {
         // Calculate base exponential delay: base * 2^(attempt-1)
         let base = Duration::from_secs(self.base_delay_secs);
         let max = Duration::from_secs(self.max_delay_secs);
 
-        // Why: see ReaderTaskConfig::calculate_restart_delay — overflow
-        // saturates to `max`, which `.min(max)` enforces unconditionally on the next line.
         let exponential_delay = base
             .checked_mul(2u32.pow(attempt.saturating_sub(1)))
             .unwrap_or(max)
