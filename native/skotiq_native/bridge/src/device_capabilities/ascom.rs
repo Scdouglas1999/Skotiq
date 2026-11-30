@@ -18,6 +18,8 @@ pub(crate) fn mount_capabilities_from_ascom(
         can_find_home: ascom_caps.can_find_home,
         can_move_axis: ascom_caps.can_move_axis_primary || ascom_caps.can_move_axis_secondary,
         is_equatorial: ascom_caps.is_equatorial,
+        // `AbortSlew` is a mandatory member of every `ITelescope`.
+        can_abort_slew: true,
         axis_count: if ascom_caps.can_move_axis_secondary {
             2
         } else {

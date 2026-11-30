@@ -6,6 +6,7 @@ use super::*;
 use crate::ascom_wrapper::fake_com::{telescope, Answer, Call};
 use crate::ascom_wrapper::mount::test_support::scripted_mount_wrapper;
 use crate::device::{mount_status_field, DriverType, FieldAvailability};
+use crate::device_capabilities::types::DeviceCapabilities;
 use crate::device_manager::tests::mount_home::register_mount;
 use crate::dispatch::error::DeviceOpError;
 use skotiq_ascom::com::{ComValue, Dispatch};
@@ -140,4 +141,22 @@ async fn a_rate_drive_rates_lacks_is_not_sent() {
         "{unknown:?}"
     );
     assert!(!sent(&seen, "put TrackingRate"), "{seen:?}");
+}
+
+async fn mount_capabilities(
+    manager: &DeviceManager,
+) -> crate::device_capabilities::types::MountCapabilities {
+    let mount = manager.mount(ID).await.expect("mount handle");
+    match mount.capabilities(ID).await.expect("capabilities") {
+        DeviceCapabilities::Mount(caps) => caps,
+        other => panic!("a mount answered {other:?}"),
+    }
+}
+
+/// `AbortSlew` is a mandatory member of every `ITelescope`: a COM mount
+/// offers it, so the app's Stop is never refused as unsupported.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ascom_mount_can_abort_a_slew() {
+    let (manager, _) = mount_over(telescope(&[])).await;
+    assert!(mount_capabilities(&manager).await.can_abort_slew);
 }
