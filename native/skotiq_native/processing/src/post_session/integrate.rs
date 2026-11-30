@@ -68,6 +68,15 @@ struct Registered {
 pub(crate) fn run_integration(
     args: IntegrateSessionArgs,
 ) -> Result<IntegrateSessionResult, String> {
+    run_integration_within(args, DEFAULT_MEMORY_BUDGET)
+}
+
+/// [`run_integration`] with `budget` bytes for the spooled subs and one band of
+/// the integration; subs past it wait on disk beside the master.
+pub(crate) fn run_integration_within(
+    args: IntegrateSessionArgs,
+    budget: usize,
+) -> Result<IntegrateSessionResult, String> {
     if args.light_paths.is_empty() {
         return Err("no light frames supplied".to_string());
     }
@@ -91,10 +100,6 @@ pub(crate) fn run_integration(
             _ => reason,
         })
     };
-
-    // What the masters above actually are, measured against the group's anchor
-    // sub — the same first-sub anchor the Dart matcher selects on.
-    let calibration_report = build_calibration_report(&args.light_paths[0], &args.calibration);
 
     emit_pass_telemetry(
         &run_id,
@@ -182,6 +187,14 @@ pub(crate) fn run_integration(
         );
     }
 
+    // What the masters above actually are, measured against the night's first
+    // light that was read: the first-sub anchor the Dart matcher selects on.
+    let anchor = measured
+        .iter()
+        .find(|l| l.refused.is_none())
+        .map_or(&args.light_paths[0], |l| &l.path);
+    let calibration_report = build_calibration_report(anchor, &args.calibration);
+
     // Reference choice consults the star detector the registration uses.
     check_stage(&cancel, "reference", None, None)?;
     emit_pass_telemetry(&run_id, PassKind::ReferenceChoosing, serde_json::json!({}));
@@ -268,7 +281,7 @@ pub(crate) fn run_integration(
         height as usize,
         chan,
         measured.len(),
-        DEFAULT_MEMORY_BUDGET,
+        budget,
         &spool_dir_for(None, &args.output.master_fits_path),
     )?;
     emit_integration_progress(
@@ -489,7 +502,7 @@ pub(crate) fn run_integration(
         None,
         &weights,
         &int_cfg,
-        DEFAULT_MEMORY_BUDGET,
+        budget,
         &cancel,
         (total_lights, total_lights as usize),
     )?;
