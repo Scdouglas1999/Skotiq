@@ -2,7 +2,7 @@
 class CoordinateParser {
   /// Parse RA string to hours (decimal)
   /// Supports formats:
-  /// - HH:MM:SS.ss or HH:MM:SS
+  /// - HH:MM:SS.ss or HH:MM:SS, or HH:MM.m
   /// - HHhMMmSSs or HH MM SS
   /// - Decimal hours (e.g., 12.5)
   /// - Decimal degrees if value > 24 (heuristic) or explicitly suffixed (deg, d, °)
@@ -54,11 +54,11 @@ class CoordinateParser {
 
     try {
       final hours = int.parse(parts[0]);
-      final minutes = parts.length > 1 ? int.parse(parts[1]) : 0;
+      final minutes = _minutes(parts);
       final seconds = parts.length > 2 ? double.parse(parts[2]) : 0.0;
 
       if (hours < 0 || hours >= 24) return null;
-      if (minutes < 0 || minutes >= 60) return null;
+      if (!(minutes >= 0 && minutes < 60)) return null;
       if (seconds < 0 || seconds >= 60) return null;
 
       return hours + minutes / 60.0 + seconds / 3600.0;
@@ -71,7 +71,7 @@ class CoordinateParser {
 
   /// Parse Dec string to degrees (decimal)
   /// Supports formats:
-  /// - +DD:MM:SS.ss or -DD:MM:SS.ss
+  /// - +DD:MM:SS.ss or -DD:MM:SS.ss, or ±DD:MM.m
   /// - DD°MM'SS" or DD MM SS
   /// - Decimal degrees (e.g., +45.5 or -12.75)
   ///
@@ -109,11 +109,11 @@ class CoordinateParser {
 
     try {
       final degrees = int.parse(parts[0]);
-      final minutes = parts.length > 1 ? int.parse(parts[1]) : 0;
+      final minutes = _minutes(parts);
       final seconds = parts.length > 2 ? double.parse(parts[2]) : 0.0;
 
       if (degrees < 0 || degrees > 90) return null;
-      if (minutes < 0 || minutes >= 60) return null;
+      if (!(minutes >= 0 && minutes < 60)) return null;
       if (seconds < 0 || seconds >= 60) return null;
 
       final result = degrees + minutes / 60.0 + seconds / 3600.0;
@@ -122,6 +122,13 @@ class CoordinateParser {
     } on FormatException {
       return null;
     }
+  }
+
+  /// The minutes field of split sexagesimal [parts]: whole minutes, or
+  /// decimal minutes when they are the last field (`05:34.5`).
+  static num _minutes(List<String> parts) {
+    if (parts.length < 2) return 0;
+    return parts.length == 2 ? double.parse(parts[1]) : int.parse(parts[1]);
   }
 
   /// RA from imported data (CSV, calendar, alert feeds) in decimal hours.
