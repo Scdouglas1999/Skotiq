@@ -34,7 +34,11 @@ class _Native {
   /// The basename of the shifted sub, or null for none.
   String? shifted;
 
-  Future<Map<String, dynamic>> call(Map<String, dynamic> args) async {
+  Future<Map<String, dynamic>> call(
+    DarkroomNativeOp op,
+    Map<String, dynamic> request,
+  ) async {
+    final args = <String, dynamic>{'op': op.name, ...request};
     requests.add(args);
     switch (args['op']) {
       case 'checkCalibration':

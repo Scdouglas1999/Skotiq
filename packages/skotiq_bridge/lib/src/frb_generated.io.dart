@@ -10276,6 +10276,33 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__post_session__entrypoints__api_check_build_calibration(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> args_json,
+  ) {
+    return _wire__crate__api__post_session__entrypoints__api_check_build_calibration(
+      port_,
+      args_json,
+    );
+  }
+
+  late final _wire__crate__api__post_session__entrypoints__api_check_build_calibrationPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_check_build_calibration',
+      );
+  late final _wire__crate__api__post_session__entrypoints__api_check_build_calibration =
+      _wire__crate__api__post_session__entrypoints__api_check_build_calibrationPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__imaging__exposure__api_clear_device_image(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
@@ -11023,6 +11050,33 @@ class RustLibWire implements BaseWire {
               int,
               bool,
             )
+          >();
+
+  void wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> args_json,
+  ) {
+    return _wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters(
+      port_,
+      args_json,
+    );
+  }
+
+  late final _wire__crate__api__post_session__entrypoints__api_deliver_uniform_mastersPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters',
+      );
+  late final _wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters =
+      _wire__crate__api__post_session__entrypoints__api_deliver_uniform_mastersPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   WireSyncRust2DartDco
@@ -13098,6 +13152,33 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__post_session__entrypoints__api_master_build(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> args_json,
+  ) {
+    return _wire__crate__api__post_session__entrypoints__api_master_build(
+      port_,
+      args_json,
+    );
+  }
+
+  late final _wire__crate__api__post_session__entrypoints__api_master_buildPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_build',
+      );
+  late final _wire__crate__api__post_session__entrypoints__api_master_build =
+      _wire__crate__api__post_session__entrypoints__api_master_buildPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__mount_guard__api_mount_guard_acknowledge_fault(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
@@ -14185,6 +14266,33 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__post_session__entrypoints__api_registration_preview(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> args_json,
+  ) {
+    return _wire__crate__api__post_session__entrypoints__api_registration_preview(
+      port_,
+      args_json,
+    );
+  }
+
+  late final _wire__crate__api__post_session__entrypoints__api_registration_previewPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_registration_preview',
+      );
+  late final _wire__crate__api__post_session__entrypoints__api_registration_preview =
+      _wire__crate__api__post_session__entrypoints__api_registration_previewPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__hotplug__api_rescan_devices(int port_) {
     return _wire__crate__api__hotplug__api_rescan_devices(port_);
   }
@@ -14196,6 +14304,37 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__hotplug__api_rescan_devices =
       _wire__crate__api__hotplug__api_rescan_devicesPtr
           .asFunction<void Function(int)>();
+
+  WireSyncRust2DartDco
+  wire__crate__api__post_session__entrypoints__api_resolved_rejection(
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> reject,
+    int sub_count,
+  ) {
+    return _wire__crate__api__post_session__entrypoints__api_resolved_rejection(
+      reject,
+      sub_count,
+    );
+  }
+
+  late final _wire__crate__api__post_session__entrypoints__api_resolved_rejectionPtr =
+      _lookup<
+        ffi.NativeFunction<
+          WireSyncRust2DartDco Function(
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_resolved_rejection',
+      );
+  late final _wire__crate__api__post_session__entrypoints__api_resolved_rejection =
+      _wire__crate__api__post_session__entrypoints__api_resolved_rejectionPtr
+          .asFunction<
+            WireSyncRust2DartDco Function(
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
+            )
+          >();
 
   void wire__crate__api__devices__rotator__api_rotator_halt(
     int port_,

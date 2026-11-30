@@ -17,7 +17,7 @@
 //!   cargo test -p skotiq_processing --release -- --ignored --nocapture normfix
 //! ```
 
-use crate::post_session::entrypoints::{integrate_session, master_accumulate};
+use crate::post_session::entrypoints::{integrate_session, master_build};
 use crate::post_session::helpers::image_to_f64;
 use skotiq_imaging::registration::{RegistrationConfig, TransformKind};
 use skotiq_imaging::{read_frame, ImageData};
@@ -79,7 +79,7 @@ fn normfix_stack_real_frames() {
 #[ignore = "needs real files; SKOTIQ_BUILD_REQUEST and SKOTIQ_BUILD_RESULT"]
 fn guided_build_request() {
     let request = std::fs::read_to_string(std::env::var("SKOTIQ_BUILD_REQUEST").unwrap()).unwrap();
-    let result = master_accumulate(request);
+    let result = master_build(request);
     std::fs::write(
         std::env::var("SKOTIQ_BUILD_RESULT").unwrap(),
         serde_json::to_string_pretty(&result).unwrap(),
@@ -119,9 +119,9 @@ fn ngc891_cross_filter_registration_across_the_flip() {
             .map(|s| serde_json::json!({"path": light(s), "exposureSec": exposure}))
             .collect();
         let started = std::time::Instant::now();
-        let result = master_accumulate(
+        let result = master_build(
             serde_json::json!({
-                "op": "build", "filter": filter, "target": "NGC 891",
+                "filter": filter, "target": "NGC 891",
                 "gridReference": {"path": grid, "calibration": calibration},
                 "normalizationReference": {"path": lights[0]["path"], "calibration": calibration},
                 "groups": [{"label": "2026-10-21", "calibration": calibration, "lights": lights}],

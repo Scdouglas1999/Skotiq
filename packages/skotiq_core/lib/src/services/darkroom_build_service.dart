@@ -23,9 +23,20 @@ import '../errors/bridge_error_message.dart';
 export 'darkroom_build_plan.dart';
 export 'darkroom_registration_preview.dart';
 
-/// Native operations share the existing JSON request boundary.
+/// The native calls a Darkroom build makes, each its own bridge function.
+enum DarkroomNativeOp {
+  checkCalibration,
+  registrationPreview,
+  build,
+  deliverUniform,
+}
+
+/// One native call: [op] with its JSON request, answering its JSON reply.
 typedef DarkroomBuildOperation =
-    Future<Map<String, dynamic>> Function(Map<String, dynamic> request);
+    Future<Map<String, dynamic>> Function(
+      DarkroomNativeOp op,
+      Map<String, dynamic> request,
+    );
 
 /// Free bytes on the volume holding a directory.
 typedef DarkroomFreeSpace = Future<int> Function(String directory);
@@ -445,8 +456,7 @@ class DarkroomBuildService {
   Future<void> checkCalibration(List<DarkroomBuildGroup> groups) async {
     for (final g in groups) {
       try {
-        await operation({
-          'op': 'checkCalibration',
+        await operation(DarkroomNativeOp.checkCalibration, {
           'path': g.frames.first.filePath,
           'calibration': g.calibration,
         });
@@ -509,8 +519,7 @@ class DarkroomBuildService {
     final allKnown = buildPlan.lights.every((l) => known.containsKey(l.path));
     _runId = 'darkroom-framing-${DateTime.now().microsecondsSinceEpoch}';
     try {
-      final result = await operation({
-        'op': 'registrationPreview',
+      final result = await operation(DarkroomNativeOp.registrationPreview, {
         'runId': _runId,
         'gridReference': {'path': buildPlan.referencePath},
         if (allKnown && previous != null)
@@ -762,8 +771,7 @@ class DarkroomBuildService {
         );
         _runId = 'darkroom-${DateTime.now().microsecondsSinceEpoch}';
         try {
-          final result = await operation({
-            'op': 'build',
+          final result = await operation(DarkroomNativeOp.build, {
             'runId': _runId,
             'target': buildPlan.target,
             'filter': filter,
@@ -840,8 +848,7 @@ class DarkroomBuildService {
       if (delivery == null) {
         try {
           // Each attempt has its own folder, so a partial export is never overwritten.
-          delivery = await operation({
-            'op': 'deliverUniform',
+          delivery = await operation(DarkroomNativeOp.deliverUniform, {
             'outputDir': p.join(
               directory.path,
               'masters-${DateTime.now().microsecondsSinceEpoch}',

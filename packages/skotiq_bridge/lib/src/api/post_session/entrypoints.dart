@@ -36,16 +36,6 @@ Future<String> apiIntegrateSession({required String argsJson}) => RustLib
 /// * `add`      `{ op, sidecarPath, lightPaths[], exposuresSec?, calibration?, settings? }`
 /// * `finalize` `{ op, sidecarPath, masterFitsPath, previewPngPath? }`
 /// * `info`     `{ op, sidecarPath }`
-/// * `build`    `{ op, gridReference, normalizationReference?, groups[], filter?, target?,
-///   settings?, clip?, masterFitsPath, previewPngPath?, runId? }` — one filter's master from
-///   every group (night) of subs in one call, folding a sub at a time; a sub that will not
-///   register is skipped and reported ([`MasterBuildResult`]).
-/// * `registrationPreview` `{ op, gridReference, groups[], settings?, minOverlap,
-///   minRetainedArea, runId? }` — register every light from its stars, without
-///   warping, and report each footprint and the common crop it allows.
-/// * `deliver`  `{ op, masters[], referenceFilter?, outputDir, target }` — register a target's
-///   per-filter masters onto one grid and write linear mono masters plus a planar RGB FITS
-///   for PixInsight ([`MasterDeliverResult`]).
 ///
 /// Returns a [`MasterAccumulateResult`]. The running accumulator state lives in
 /// the `.skmaster` sidecar; the FITS is the shareable artifact written on
@@ -58,6 +48,51 @@ Future<String> apiMasterAccumulate({required String argsJson}) => RustLib
     .instance
     .api
     .crateApiPostSessionEntrypointsApiMasterAccumulate(argsJson: argsJson);
+
+/// One filter's master from every group (night) of subs in one call:
+/// `{ gridReference, normalizationReference?, groups[], filter?, target?, settings?,
+/// rejection?, drizzle?, masterFitsPath, previewPngPath?, coverageFitsPath?, runId? }`.
+/// Subs are calibrated, registered and normalized one at a time and spooled for
+/// batch rejection; a sub that will not read, calibrate or register is skipped
+/// and reported ([`MasterBuildResult`]). Cancellable through
+/// [`api_post_session_cancel`] by `runId`.
+Future<String> apiMasterBuild({required String argsJson}) => RustLib
+    .instance
+    .api
+    .crateApiPostSessionEntrypointsApiMasterBuild(argsJson: argsJson);
+
+/// Check that a group's calibration masters fit its first light before a
+/// build: `{ path, calibration }`. Returns the calibration report, or refuses
+/// with the mismatch (a dark of another exposure passes when a bias can scale it).
+Future<String> apiCheckBuildCalibration({required String argsJson}) => RustLib
+    .instance
+    .api
+    .crateApiPostSessionEntrypointsApiCheckBuildCalibration(argsJson: argsJson);
+
+/// Register a target's per-filter masters onto one grid and write linear mono
+/// masters plus a planar RGB FITS for PixInsight on their common crop:
+/// `{ masters[], referenceFilter?, outputDir, minRetainedArea?, target }`.
+Future<String> apiDeliverUniformMasters({required String argsJson}) => RustLib
+    .instance
+    .api
+    .crateApiPostSessionEntrypointsApiDeliverUniformMasters(argsJson: argsJson);
+
+/// Register every light from its stars, without warping, and report each
+/// footprint and the common crop it allows: `{ gridReference, groups[],
+/// gridSize?, settings?, minOverlap, minRetainedArea, runId? }`.
+Future<String> apiRegistrationPreview({required String argsJson}) => RustLib
+    .instance
+    .api
+    .crateApiPostSessionEntrypointsApiRegistrationPreview(argsJson: argsJson);
+
+/// The rejector an integration of `sub_count` subs runs when its settings name
+/// `reject` (`auto` resolves by the sub count), as its request token
+/// (`percentile`, `winsorizedSigma`, `generalizedEsd`, ...).
+String apiResolvedRejection({required String reject, required int subCount}) =>
+    RustLib.instance.api.crateApiPostSessionEntrypointsApiResolvedRejection(
+      reject: reject,
+      subCount: subCount,
+    );
 
 /// Build a unit-mean master flat from raw flats (+ optional bias / dark-flat
 /// pedestal) and write it as a FITS master, wrapping

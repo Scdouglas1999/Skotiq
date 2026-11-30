@@ -1,7 +1,9 @@
 //! The multi-night master build and the PixInsight delivery, over synthetic
 //! star fields written to disk.
 
-use crate::post_session::entrypoints::master_accumulate;
+use crate::post_session::entrypoints::{
+    check_build_calibration, deliver_uniform_masters, master_build,
+};
 use crate::post_session::helpers::image_to_f64;
 use crate::post_session::multi_night::{NO_SUBS_KIND, STAR_SIGNAL_FORMULA};
 use skotiq_imaging::{read_frame, write_fits, FitsHeader, ImageData};
@@ -132,7 +134,6 @@ fn a_build_folds_every_night_and_reports_what_it_skipped() {
     };
     let master = dir.join("R_master.fits");
     let request = serde_json::json!({
-        "op": "build",
         "gridReference": {"path": grid},
         "normalizationReference": {"path": r_ref},
         "groups": [
@@ -144,7 +145,7 @@ fn a_build_folds_every_night_and_reports_what_it_skipped() {
         "masterFitsPath": master.to_string_lossy(),
     });
     let result: serde_json::Value =
-        serde_json::from_str(&master_accumulate(request.to_string()).expect("build")).unwrap();
+        serde_json::from_str(&master_build(request.to_string()).expect("build")).unwrap();
 
     assert_eq!(result["frameCount"], 5, "{result:#}");
     assert_eq!(result["totalIntegrationSec"], 600.0);
@@ -199,12 +200,11 @@ fn a_build_with_no_registrable_sub_fails_with_the_reasons() {
     );
     let blank = write_u16(&dir.join("blank.fits"), &vec![500.0; (W * H) as usize]);
     let request = serde_json::json!({
-        "op": "build",
         "gridReference": {"path": grid},
         "groups": [{"label": "n", "lights": [{"path": blank, "exposureSec": 60.0}]}],
         "masterFitsPath": dir.join("m.fits").to_string_lossy(),
     });
-    let err = master_accumulate(request.to_string()).unwrap_err();
+    let err = master_build(request.to_string()).unwrap_err();
     let outcome: serde_json::Value = serde_json::from_str(&err).expect(&err);
     assert_eq!(outcome["kind"], NO_SUBS_KIND, "{err}");
     assert_eq!(outcome["offered"], 1, "{err}");
@@ -239,7 +239,6 @@ fn star_signal_weighting_follows_the_stars_not_the_background() {
     let tree = write_u16(&dir.join("tree.fits"), &tree_px);
     let weights = |formula: &str| -> std::collections::HashMap<String, f64> {
         let request = serde_json::json!({
-            "op": "build",
             "gridReference": {"path": reference},
             "groups": [{"label": "n", "lights": [
                 {"path": clear, "exposureSec": 60.0},
@@ -250,7 +249,7 @@ fn star_signal_weighting_follows_the_stars_not_the_background() {
             "masterFitsPath": dir.join(format!("{formula}.fits")).to_string_lossy(),
         });
         let result: serde_json::Value =
-            serde_json::from_str(&master_accumulate(request.to_string()).unwrap()).unwrap();
+            serde_json::from_str(&master_build(request.to_string()).unwrap()).unwrap();
         result["folded"]
             .as_array()
             .unwrap()
@@ -274,15 +273,15 @@ fn star_signal_weighting_follows_the_stars_not_the_background() {
     assert!(snr["tree"] > snr["clear"], "{snr:?}");
 }
 
-/// Run `master_accumulate` on the JSON request in `$MN_REQUEST` and print
-/// the result, for checking a build or a delivery against real frames.
+/// Run `master_build` on the JSON request in `$MN_REQUEST` and print the
+/// result, for checking a build against real frames.
 #[test]
 #[ignore = "needs real frames; set MN_REQUEST to a request JSON file"]
 fn multi_night_request_from_file() {
     let path = std::env::var("MN_REQUEST").expect("set MN_REQUEST");
     let request = std::fs::read_to_string(&path).expect("read MN_REQUEST");
     let started = std::time::Instant::now();
-    let result = master_accumulate(request);
+    let result = master_build(request);
     eprintln!("[mn] {:.1} s", started.elapsed().as_secs_f64());
     match result {
         Ok(json) => println!("{json}"),
@@ -314,15 +313,14 @@ fn guided_build_handles_bias_float_flat_bad_first_frame_and_common_export() {
     )
     .unwrap();
     let calibration = serde_json::json!({"bias":bias,"flat":flat});
-    let checked = master_accumulate(
-        serde_json::json!({"op":"checkCalibration","path":grid,"calibration":calibration})
-            .to_string(),
+    let checked = check_build_calibration(
+        serde_json::json!({"path":grid,"calibration":calibration}).to_string(),
     );
     assert!(checked.is_ok(), "{checked:?}");
     let mut outputs = Vec::new();
     for (filter, good) in [("L", &grid), ("R", &red)] {
-        let result: serde_json::Value = serde_json::from_str(&master_accumulate(serde_json::json!({
-            "op":"build","filter":filter,"target":"Test","gridReference":{"path":grid,"calibration":calibration},
+        let result: serde_json::Value = serde_json::from_str(&master_build(serde_json::json!({
+            "filter":filter,"target":"Test","gridReference":{"path":grid,"calibration":calibration},
             "normalizationReference":{"path":shifted,"calibration":calibration},
             "groups":[{"label":"night","calibration":calibration,"lights":[{"path":shifted,"exposureSec":90},{"path":good,"exposureSec":90}]}],
             "minOverlap":0.95,"maxEccentricity":0.7,"validateFlats":true,
@@ -332,7 +330,13 @@ fn guided_build_handles_bias_float_flat_bad_first_frame_and_common_export() {
         assert_eq!(result["skipped"][0]["stage"], "framing", "{result}");
         outputs.push(serde_json::json!({"filter":filter,"path":result["masterPath"],"coveragePath":result["coveragePath"]}));
     }
-    let exported: serde_json::Value = serde_json::from_str(&master_accumulate(serde_json::json!({"op":"deliverUniform","masters":outputs,"outputDir":dir.join("export")}).to_string()).unwrap()).unwrap();
+    let exported: serde_json::Value = serde_json::from_str(
+        &deliver_uniform_masters(
+            serde_json::json!({"masters":outputs,"outputDir":dir.join("export")}).to_string(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
     let width = exported["width"].as_u64().unwrap();
     assert!(width < W as u64 && width > W as u64 * 9 / 10);
     assert_eq!(exported["masters"].as_array().unwrap().len(), 2);
@@ -367,14 +371,12 @@ fn guided_preflight_blocks_obstructed_flat_but_accepts_advisory_gain() {
         &h,
     )
     .unwrap();
-    let args =
-        serde_json::json!({"op":"checkCalibration","path":light,"calibration":{"flat":flat}})
-            .to_string();
-    assert!(master_accumulate(args.clone()).is_ok());
+    let args = serde_json::json!({"path":light,"calibration":{"flat":flat}}).to_string();
+    assert!(check_build_calibration(args.clone()).is_ok());
     let mut pixels = vec![1.0; (W * H) as usize];
     pixels[..(W * H / 10) as usize].fill(0.01);
     write_fits(&flat, &ImageData::from_f32(W, H, 1, &pixels), &h).unwrap();
-    assert!(master_accumulate(args)
+    assert!(check_build_calibration(args)
         .unwrap_err()
         .contains("possible obstruction"));
     std::fs::remove_dir_all(dir).unwrap();
@@ -401,7 +403,7 @@ fn drizzle_build_honors_scales_and_preserves_calibrated_signal() {
         let master = dir.join(format!("master-{scale}.fits"));
         let coverage = dir.join(format!("coverage-{scale}.fits"));
         let request = serde_json::json!({
-            "op": "build", "gridReference": {"path": light, "calibration": {"bias": bias}},
+            "gridReference": {"path": light, "calibration": {"bias": bias}},
             "groups": [{"label": "n", "calibration": {"bias": bias},
                 "lights": [{"path": light, "exposureSec": 180.0}]}],
             "settings": {"normalization": {"enabled": false}, "weighting": {"enabled": false}},
@@ -410,7 +412,7 @@ fn drizzle_build_honors_scales_and_preserves_calibrated_signal() {
             "memoryBudgetMb": 1
         });
         let result: serde_json::Value =
-            serde_json::from_str(&master_accumulate(request.to_string()).unwrap()).unwrap();
+            serde_json::from_str(&master_build(request.to_string()).unwrap()).unwrap();
         let (image, header) = read_frame(&master).unwrap();
         assert_eq!((image.width, image.height), (W * scale, H * scale));
         let background = median(image.as_f32().unwrap().iter().map(|v| *v as f64).collect());
@@ -426,8 +428,8 @@ fn drizzle_build_honors_scales_and_preserves_calibrated_signal() {
         );
         assert!((header.get_float("CD1_1").unwrap() - cd / scale as f64).abs() < 1e-10);
         assert!((header.get_float("A_2_0").unwrap() - 0.0001 / scale as f64).abs() < 1e-10);
-        let delivery: serde_json::Value = serde_json::from_str(&master_accumulate(serde_json::json!({
-            "op": "deliverUniform", "outputDir": dir.join(format!("delivery-{scale}")),
+        let delivery: serde_json::Value = serde_json::from_str(&deliver_uniform_masters(serde_json::json!({
+            "outputDir": dir.join(format!("delivery-{scale}")),
             "masters": [{"path": master, "coveragePath": dir.join(format!("coverage-{scale}.fits")), "filter": "Ha"}],
             "minRetainedArea": 0.95
         }).to_string()).unwrap()).unwrap();
@@ -481,8 +483,8 @@ fn local_drizzle_build_preserves_faint_structure_and_removes_changing_gradients(
         paths.push(write_u16(&dir.join(format!("light-{i}.fits")), &pixels));
     }
     let master = dir.join("local.fits");
-    let result: serde_json::Value = serde_json::from_str(&master_accumulate(serde_json::json!({
-        "op": "build", "gridReference": {"path": reference},
+    let result: serde_json::Value = serde_json::from_str(&master_build(serde_json::json!({
+        "gridReference": {"path": reference},
         "normalizationReference": {"path": reference},
         "groups": [{"label": "variable sky", "lights": paths.iter().map(|p| serde_json::json!({"path": p, "exposureSec": 180})).collect::<Vec<_>>()}],
         "settings": {"normalization": {"enabled": true, "mode": "local", "localRows": 8, "localCols": 8}, "weighting": {"enabled": true, "formula": "starSignal"}},
@@ -532,8 +534,8 @@ fn local_drizzle_build_preserves_faint_structure_and_removes_changing_gradients(
         .unwrap()
         .iter()
         .any(|f| f["shiftPx"][0].as_f64().unwrap().abs() > 0.3));
-    let delivered: serde_json::Value = serde_json::from_str(&master_accumulate(serde_json::json!({
-        "op": "deliverUniform", "outputDir": dir.join("delivered"), "minRetainedArea": 0.9,
+    let delivered: serde_json::Value = serde_json::from_str(&deliver_uniform_masters(serde_json::json!({
+        "outputDir": dir.join("delivered"), "minRetainedArea": 0.9,
         "masters": [{"path": master, "coveragePath": dir.join("coverage.fits"), "filter": "Ha"}]
     }).to_string()).unwrap()).unwrap();
     assert!(delivered["retainedArea"].as_f64().unwrap() > 0.9);
@@ -665,7 +667,7 @@ fn a_multi_night_build_runs_min_max_rejection() {
         .collect();
     let master = dir.join("master.fits");
     let request = serde_json::json!({
-        "op": "build", "gridReference": {"path": lights[0], "calibration": {"bias": bias}},
+        "gridReference": {"path": lights[0], "calibration": {"bias": bias}},
         "groups": [{"label": "n", "calibration": {"bias": bias},
             "lights": lights.iter().map(|path| serde_json::json!({"path": path, "exposureSec": 180.0})).collect::<Vec<_>>()}],
         "settings": {"normalization": {"enabled": false}, "weighting": {"enabled": false}},
@@ -673,8 +675,7 @@ fn a_multi_night_build_runs_min_max_rejection() {
         "memoryBudgetMb": 1
     });
     let result: serde_json::Value =
-        serde_json::from_str(&master_accumulate(request.to_string()).expect("minMax build"))
-            .unwrap();
+        serde_json::from_str(&master_build(request.to_string()).expect("minMax build")).unwrap();
     assert_eq!(result["rejection"], "minMax(1,1)");
     let (_, header) = read_frame(&master).unwrap();
     assert_eq!(header.get_string("REJECTM"), Some("minMax(1,1)"));

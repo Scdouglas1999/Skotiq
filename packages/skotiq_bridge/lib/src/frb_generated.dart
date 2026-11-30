@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -1205467440;
+  int get rustContentHash => 487218609;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -270,6 +270,10 @@ abstract class RustLibApi extends BaseApi {
     required ApiCenteringRequest request,
   });
 
+  Future<String> crateApiPostSessionEntrypointsApiCheckBuildCalibration({
+    required String argsJson,
+  });
+
   Future<void> crateApiImagingExposureApiClearDeviceImage({
     required String deviceId,
   });
@@ -388,6 +392,10 @@ abstract class RustLibApi extends BaseApi {
     required String method,
     required int kernelDiameter,
     required bool saveOriginal,
+  });
+
+  Future<String> crateApiPostSessionEntrypointsApiDeliverUniformMasters({
+    required String argsJson,
   });
 
   int crateApiDepthlockApiDepthlockCheckMeasurement({
@@ -712,6 +720,10 @@ abstract class RustLibApi extends BaseApi {
     required String argsJson,
   });
 
+  Future<String> crateApiPostSessionEntrypointsApiMasterBuild({
+    required String argsJson,
+  });
+
   Future<void> crateApiMountGuardApiMountGuardAcknowledgeFault({
     required String deviceId,
   });
@@ -884,7 +896,16 @@ abstract class RustLibApi extends BaseApi {
     required String argsJson,
   });
 
+  Future<String> crateApiPostSessionEntrypointsApiRegistrationPreview({
+    required String argsJson,
+  });
+
   Future<void> crateApiHotplugApiRescanDevices();
+
+  String crateApiPostSessionEntrypointsApiResolvedRejection({
+    required String reject,
+    required int subCount,
+  });
 
   Future<void> crateApiDevicesRotatorApiRotatorHalt({required String deviceId});
 
@@ -2242,6 +2263,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiPostSessionEntrypointsApiCheckBuildCalibration({
+    required String argsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(argsJson);
+          return wire
+              .wire__crate__api__post_session__entrypoints__api_check_build_calibration(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta:
+            kCrateApiPostSessionEntrypointsApiCheckBuildCalibrationConstMeta,
+        argValues: [argsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiPostSessionEntrypointsApiCheckBuildCalibrationConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_check_build_calibration",
+        argNames: ["argsJson"],
+      );
+
+  @override
   Future<void> crateApiImagingExposureApiClearDeviceImage({
     required String deviceId,
   }) {
@@ -3055,6 +3109,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "kernelDiameter",
           "saveOriginal",
         ],
+      );
+
+  @override
+  Future<String> crateApiPostSessionEntrypointsApiDeliverUniformMasters({
+    required String argsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(argsJson);
+          return wire
+              .wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta:
+            kCrateApiPostSessionEntrypointsApiDeliverUniformMastersConstMeta,
+        argValues: [argsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiPostSessionEntrypointsApiDeliverUniformMastersConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_deliver_uniform_masters",
+        argNames: ["argsJson"],
       );
 
   @override
@@ -5620,6 +5707,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiPostSessionEntrypointsApiMasterBuild({
+    required String argsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(argsJson);
+          return wire
+              .wire__crate__api__post_session__entrypoints__api_master_build(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiPostSessionEntrypointsApiMasterBuildConstMeta,
+        argValues: [argsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPostSessionEntrypointsApiMasterBuildConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_master_build",
+        argNames: ["argsJson"],
+      );
+
+  @override
   Future<void> crateApiMountGuardApiMountGuardAcknowledgeFault({
     required String deviceId,
   }) {
@@ -6901,6 +7019,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiPostSessionEntrypointsApiRegistrationPreview({
+    required String argsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(argsJson);
+          return wire
+              .wire__crate__api__post_session__entrypoints__api_registration_preview(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta:
+            kCrateApiPostSessionEntrypointsApiRegistrationPreviewConstMeta,
+        argValues: [argsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiPostSessionEntrypointsApiRegistrationPreviewConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_registration_preview",
+        argNames: ["argsJson"],
+      );
+
+  @override
   Future<void> crateApiHotplugApiRescanDevices() {
     return handler.executeNormal(
       NormalTask(
@@ -6920,6 +7071,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiHotplugApiRescanDevicesConstMeta =>
       const TaskConstMeta(debugName: "api_rescan_devices", argNames: []);
+
+  @override
+  String crateApiPostSessionEntrypointsApiResolvedRejection({
+    required String reject,
+    required int subCount,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_String(reject);
+          var arg1 = cst_encode_u_32(subCount);
+          return wire
+              .wire__crate__api__post_session__entrypoints__api_resolved_rejection(
+                arg0,
+                arg1,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiPostSessionEntrypointsApiResolvedRejectionConstMeta,
+        argValues: [reject, subCount],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiPostSessionEntrypointsApiResolvedRejectionConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_resolved_rejection",
+        argNames: ["reject", "subCount"],
+      );
 
   @override
   Future<void> crateApiDevicesRotatorApiRotatorHalt({

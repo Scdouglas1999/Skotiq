@@ -77,7 +77,7 @@ pub(crate) struct PreviewSettings {
     pub(crate) align: AlignArgs,
 }
 
-/// Request for `op: "registrationPreview"`.
+/// Request for `api_registration_preview`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct RegistrationPreviewArgs {
@@ -142,7 +142,7 @@ pub(crate) struct LimitingFrame {
     pub(crate) retained_without: f64,
 }
 
-/// Response for `op: "registrationPreview"`.
+/// Response for `api_registration_preview`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RegistrationPreviewResult {

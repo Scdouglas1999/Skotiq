@@ -98,7 +98,7 @@ impl BuildDrizzleArgs {
     }
 }
 
-/// Request for `op: "build"`.
+/// Request for `api_master_build`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct MasterBuildArgs {
@@ -175,7 +175,7 @@ pub(crate) struct GroupSummary {
     pub(crate) dark_scale: Option<f64>,
 }
 
-/// Response for `op: "build"`.
+/// Response for `api_master_build`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MasterBuildResult {

@@ -2743,6 +2743,9 @@ void frbgen_skotiq_bridge_wire__crate__api__centering__api_center_on_target(int6
                                                                             struct wire_cst_api_centering_request *request,
                                                                             struct wire_cst_list_prim_u_8_strict *sink);
 
+void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_check_build_calibration(int64_t port_,
+                                                                                                   struct wire_cst_list_prim_u_8_strict *args_json);
+
 void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image(int64_t port_,
                                                                                       struct wire_cst_list_prim_u_8_strict *device_id);
 
@@ -2838,6 +2841,9 @@ void frbgen_skotiq_bridge_wire__crate__api__defect_map__api_defect_map_set_corre
                                                                                       struct wire_cst_list_prim_u_8_strict *method,
                                                                                       uint8_t kernel_diameter,
                                                                                       bool save_original);
+
+void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters(int64_t port_,
+                                                                                                   struct wire_cst_list_prim_u_8_strict *args_json);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__depthlock__api_depthlock_check_measurement(struct wire_cst_api_depth_measurement *measurement);
 
@@ -3103,6 +3109,9 @@ void frbgen_skotiq_bridge_wire__crate__api__phd2__api_launch_phd2(int64_t port_)
 void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_accumulate(int64_t port_,
                                                                                              struct wire_cst_list_prim_u_8_strict *args_json);
 
+void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_build(int64_t port_,
+                                                                                        struct wire_cst_list_prim_u_8_strict *args_json);
+
 void frbgen_skotiq_bridge_wire__crate__api__mount_guard__api_mount_guard_acknowledge_fault(int64_t port_,
                                                                                            struct wire_cst_list_prim_u_8_strict *device_id);
 
@@ -3251,7 +3260,13 @@ void frbgen_skotiq_bridge_wire__crate__api__frame_file__api_read_frame_header(in
 void frbgen_skotiq_bridge_wire__crate__api__finishing_enhance__api_reduce_stars_preview(int64_t port_,
                                                                                         struct wire_cst_list_prim_u_8_strict *args_json);
 
+void frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_registration_preview(int64_t port_,
+                                                                                                struct wire_cst_list_prim_u_8_strict *args_json);
+
 void frbgen_skotiq_bridge_wire__crate__api__hotplug__api_rescan_devices(int64_t port_);
+
+WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_resolved_rejection(struct wire_cst_list_prim_u_8_strict *reject,
+                                                                                                              uint32_t sub_count);
 
 void frbgen_skotiq_bridge_wire__crate__api__devices__rotator__api_rotator_halt(int64_t port_,
                                                                                struct wire_cst_list_prim_u_8_strict *device_id);
@@ -4162,9 +4177,14 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__polar_alignment__run_loop__api_start_polar_alignment);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_build_calibration_master);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_build_master_flat);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_check_build_calibration);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_integrate_session);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_accumulate);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_build);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_post_session_cancel);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_registration_preview);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_resolved_rejection);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_save_fits_master);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__secondary_rig__api_secondary_rig_get_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_wire__crate__api__secondary_rig__api_secondary_rig_start);

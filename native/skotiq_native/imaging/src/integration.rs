@@ -161,6 +161,19 @@ impl Reject {
     /// them converge fast (each iteration only removes the extreme tails).
     pub(crate) const MAX_ITERATIONS: usize = 8;
 
+    /// The rejector this is, without its parameters.
+    pub fn choice(&self) -> RejectChoice {
+        match self {
+            Reject::None => RejectChoice::None,
+            Reject::SigmaClip { .. } => RejectChoice::SigmaClip,
+            Reject::WinsorizedSigmaClip { .. } => RejectChoice::WinsorizedSigmaClip,
+            Reject::LinearFitClip { .. } => RejectChoice::LinearFitClip,
+            Reject::PercentileClip { .. } => RejectChoice::PercentileClip,
+            Reject::MinMax { .. } => RejectChoice::MinMax,
+            Reject::GeneralizedEsd { .. } => RejectChoice::GeneralizedEsd,
+        }
+    }
+
     /// The rejector PixInsight recommends for `frames` subs, with its default
     /// parameters: percentile clipping (0.2 / 0.1) below 8 frames, Winsorized
     /// sigma clipping (4 / 3 sigma) up to 19, and the generalized ESD test
@@ -224,6 +237,21 @@ impl RejectChoice {
             "esd" | "generalizedesd" => Self::GeneralizedEsd,
             _ => return None,
         })
+    }
+
+    /// The request token for this choice; [`RejectChoice::from_token`] reads
+    /// it back.
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::None => "none",
+            Self::SigmaClip => "sigmaClip",
+            Self::WinsorizedSigmaClip => "winsorizedSigma",
+            Self::LinearFitClip => "linearFit",
+            Self::PercentileClip => "percentile",
+            Self::MinMax => "minMax",
+            Self::GeneralizedEsd => "generalizedEsd",
+        }
     }
 
     /// The rejector this choice runs over `frames` subs: `auto` is
