@@ -10,6 +10,7 @@
 //!     -- --ignored --nocapture
 //! ```
 
+use skotiq_device::{CameraDriver, ExposureParams, FrameType};
 use skotiq_indi::{IndiCamera, IndiClient, IndiFilterWheel, IndiFocuser, IndiMount};
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,6 +20,26 @@ const CAMERA: &str = "CCD Simulator";
 const MOUNT: &str = "Telescope Simulator";
 const FOCUSER: &str = "Focuser Simulator";
 const WHEEL: &str = "Filter Simulator";
+
+/// A capture the way a run makes one: the camera driver starts the exposure
+/// over the whole sensor, then the frame is read.
+async fn capture(camera: &mut IndiCamera, duration_secs: f64) -> Vec<u8> {
+    CameraDriver::start_exposure(
+        camera,
+        ExposureParams {
+            duration_secs,
+            gain: None,
+            offset: None,
+            bin_x: 1,
+            bin_y: 1,
+            subframe: None,
+            frame_type: FrameType::Light,
+        },
+    )
+    .await
+    .expect("the exposure starts");
+    camera.read_frame().await.expect("a frame")
+}
 
 async fn server() -> Arc<RwLock<IndiClient>> {
     let port: u16 = std::env::var("SKOTIQ_INDI_SIM_PORT")
@@ -80,7 +101,7 @@ async fn simulator_basics() {
     let client = server().await;
 
     connect(&client, CAMERA).await;
-    let camera = IndiCamera::new(client.clone(), CAMERA);
+    let mut camera = IndiCamera::new(client.clone(), CAMERA);
     camera.enable_blob().await.expect("enable BLOBs");
     wait_for("the camera's exposure property", || {
         let client = client.clone();
@@ -93,10 +114,7 @@ async fn simulator_basics() {
         }
     })
     .await;
-    let frame = camera
-        .capture_image_with_timeout(0.2, Some(Duration::from_secs(30)))
-        .await
-        .expect("a frame");
+    let frame = capture(&mut camera, 0.2).await;
     assert!(frame.starts_with(b"SIMPLE"), "the frame is a FITS file");
     println!(
         "camera: {} byte frame, sensor {:?}x{:?}",

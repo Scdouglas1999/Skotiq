@@ -2,13 +2,11 @@
 
 use super::*;
 
+/// What the connection's reader tells the devices on it as it happens.
 #[derive(Debug, Clone)]
 pub enum IndiEvent {
-    DeviceDefined(String),
-    PropertyDefined(String, String, IndiPropertyType),
+    /// A `set*Vector` for the property has been read in full.
     PropertyUpdated(String, String),
-    PropertyDeleted(String, String),
-    /// BLOB received with format information
     BlobReceived {
         device: String,
         property: String,
@@ -17,31 +15,6 @@ pub enum IndiEvent {
         format: String,
         size: usize,
     },
-    ConnectionStateChanged(bool),
-    Error(String),
-    /// Reader task died (for supervision) - includes error message
-    ReaderDied(String),
-    /// Reader task is restarting - includes attempt number and delay
-    ReaderRestarting {
-        attempt: u32,
-        max_attempts: u32,
-        delay_secs: f64,
-    },
-    /// Reader task restarted successfully after failure
-    ReaderRestarted {
-        attempts_used: u32,
-    },
-    /// Reader task restart failed after max attempts
-    ReaderRestartFailed {
-        attempts: u32,
-        last_error: String,
-    },
-    ReaderHealthChanged {
-        healthy: bool,
-        status: ReaderStatus,
-        consecutive_failures: u32,
-    },
-    ProtocolVersionDetected(String),
 }
 
 pub(super) fn send_indi_event(

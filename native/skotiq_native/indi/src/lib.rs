@@ -137,12 +137,12 @@ mod weather;
 
 pub use camera::{IndiCamera, IndiReadoutMode};
 pub use client::*;
-pub use covercalibrator::{IndiCalibratorState, IndiCoverCalibrator, IndiCoverState};
+pub use covercalibrator::IndiCoverCalibrator;
 pub use discovery::{
     discover_common_hosts, discover_local_network, discover_localhost, discover_mdns,
     discover_server, list_devices, wait_for_definitions, IndiDeviceInfo, IndiServer,
 };
-pub use dome::{IndiDome, IndiShutterStatus};
+pub use dome::{IndiDome, IndiDomeReading, IndiShutterStatus};
 pub use error::{IndiError, IndiResult};
 pub use filterwheel::IndiFilterWheel;
 pub use focuser::IndiFocuser;
@@ -150,7 +150,7 @@ pub use frame::{decode_frame, IndiFrame};
 pub use kind::IndiDeviceDescription;
 pub use mount::IndiMount;
 pub use protocol::{names, CcdFrameType, INDI_PROTOCOL_VERSION};
-pub use rotator::IndiRotator;
+pub use rotator::{IndiRotator, IndiRotatorReading};
 pub use safetymonitor::IndiSafetyMonitor;
 pub use switch_device::IndiSwitchDevice;
 pub use weather::{IndiWeather, IndiWeatherStatus, DEFAULT_WEATHER_STALE_MS};
@@ -235,18 +235,13 @@ pub struct IndiTimeoutConfig {
     pub dome_slew_timeout_secs: u64,
     /// Rotator move timeout (default: 120 seconds)
     pub rotator_move_timeout_secs: u64,
-    /// Camera exposure timeout buffer (added to exposure time, default: 60 seconds)
-    pub camera_exposure_buffer_secs: u64,
+    /// How long a camera's frame is waited for once its exposure has ended
+    /// (default: 30 seconds)
+    pub frame_wait_ms: u64,
     /// Property state polling interval (default: 500ms)
     pub property_poll_interval_ms: u64,
     /// Connection keepalive interval (default: 30 seconds)
     pub keepalive_interval_secs: u64,
-    /// Reconnection base delay (default: 1 second)
-    pub reconnect_base_delay_secs: u64,
-    /// Reconnection max delay (default: 30 seconds)
-    pub reconnect_max_delay_secs: u64,
-    /// Reconnection max attempts (default: 5)
-    pub reconnect_max_attempts: u32,
 }
 
 impl Default for IndiTimeoutConfig {
@@ -261,12 +256,9 @@ impl Default for IndiTimeoutConfig {
             filter_change_timeout_secs: 60,
             dome_slew_timeout_secs: 300,
             rotator_move_timeout_secs: 120,
-            camera_exposure_buffer_secs: 60,
+            frame_wait_ms: 30_000,
             property_poll_interval_ms: 500,
             keepalive_interval_secs: 30,
-            reconnect_base_delay_secs: 1,
-            reconnect_max_delay_secs: 30,
-            reconnect_max_attempts: 5,
         }
     }
 }
@@ -282,6 +274,10 @@ impl IndiTimeoutConfig {
 
     pub fn connection_timeout(&self) -> std::time::Duration {
         std::time::Duration::from_secs(self.connection_timeout_secs)
+    }
+
+    pub fn frame_wait(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.frame_wait_ms)
     }
 }
 

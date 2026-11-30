@@ -1,86 +1,16 @@
-//! INDI Cover Calibrator wrapper
-//!
-//! Provides high-level flat panel / dust cover control via INDI protocol.
-//! Supports various INDI flat panel implementations including:
-//! - Dust cap control (CAP_PARK, DUST_CAP, DUSTCAP_CONTROL)
-//! - Flat light control (FLAT_LIGHT_CONTROL)
-//! - Flat cover state readback (FLAT_COVER_STATE)
-//! - Brightness control (FLAT_LIGHT_INTENSITY, LIGHTBOX_BRIGHTNESS)
-//!
-//! # `unwrap_or(false)` policy
-//!
-//! `IndiClient::get_switch` returns `Result<Option<bool>, IndiError>`; an
-//! `Err`/`None` means the INDI background reader has not yet streamed the
-//! property/element pair, the driver does not implement that alternative
-//! (e.g. `DUSTCAP_CONTROL` on a panel that only supports `CAP_PARK`), or the
-//! pair has not been defined by the device. The probe loop tries every known
-//! INDI cover/calibrator vocabulary in turn and falls back to
-//! `IndiCoverState::Unknown` / `IndiCalibratorState::Unknown` when nothing
-//! resolves — `unwrap_or(false)` here is the semantically-correct
-//! "skip-this-alternative" signal, matching the precedent in
-//! `bridge/src/dispatch/indi.rs:148`.
+//! INDI dust covers and flat panels. A driver reports its cover through one
+//! of several switch vectors (`COVER_ROWS`) and its light through
+//! `FLAT_LIGHT_CONTROL` with `FLAT_LIGHT_INTENSITY`, or `LIGHTBOX_BRIGHTNESS`.
+//! A switch the driver has not published reads as off, so each vocabulary
+//! that does not apply is passed over.
 
 use crate::client::IndiClient;
 use crate::error::{IndiError, IndiResult};
 use crate::protocol::names::*;
+use crate::IndiPropertyState;
+use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-
-/// Cover state for INDI cover calibrators
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IndiCoverState {
-    /// Device does not have a cover
-    NotPresent,
-    /// Cover is closed/parked
-    Closed,
-    Moving,
-    /// Cover is open/unparked
-    Open,
-    Unknown,
-    Error,
-}
-
-impl IndiCoverState {
-    /// Convert to ASCOM-compatible integer value
-    pub fn to_i32(&self) -> i32 {
-        match self {
-            IndiCoverState::NotPresent => 0,
-            IndiCoverState::Closed => 1,
-            IndiCoverState::Moving => 2,
-            IndiCoverState::Open => 3,
-            IndiCoverState::Unknown => 4,
-            IndiCoverState::Error => 5,
-        }
-    }
-}
-
-/// Calibrator state for INDI cover calibrators
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IndiCalibratorState {
-    /// Device does not have a calibrator/light
-    NotPresent,
-    Off,
-    /// Calibrator is stabilizing
-    NotReady,
-    /// Calibrator is on and ready
-    Ready,
-    Unknown,
-    Error,
-}
-
-impl IndiCalibratorState {
-    /// Convert to ASCOM-compatible integer value
-    pub fn to_i32(&self) -> i32 {
-        match self {
-            IndiCalibratorState::NotPresent => 0,
-            IndiCalibratorState::Off => 1,
-            IndiCalibratorState::NotReady => 2,
-            IndiCalibratorState::Ready => 3,
-            IndiCalibratorState::Unknown => 4,
-            IndiCalibratorState::Error => 5,
-        }
-    }
-}
 
 pub struct IndiCoverCalibrator {
     client: Arc<RwLock<IndiClient>>,
@@ -95,66 +25,34 @@ impl IndiCoverCalibrator {
         }
     }
 
-    /// Open the cover (unpark dust cap)
     pub async fn open_cover(&self) -> IndiResult<()> {
-        let mut client = self.client.write().await;
-
-        // Try CAP_PARK first (common INDI standard)
-        if set_switch_when_defined(&mut client, &self.device_name, CAP_PARK, UNPARK).await? {
-            return Ok(());
-        }
-
-        // Try DUST_CAP variants used by some flat panels
-        for element in [CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN] {
-            if set_switch_when_defined(&mut client, &self.device_name, DUST_CAP, element).await? {
-                return Ok(());
-            }
-        }
-
-        // Try DUSTCAP_CONTROL alternative
-        if set_switch_when_defined(&mut client, &self.device_name, DUSTCAP_CONTROL, OPEN).await? {
-            return Ok(());
-        }
-
-        // Try LIGHTBOX_CONTROL alternative (Pegasus FlatMaster and similar
-        // integrated lightbox-with-shutter devices expose a single switch
-        // vector with OPEN / CLOSE elements).
-        if set_switch_when_defined(&mut client, &self.device_name, LIGHTBOX_CONTROL, OPEN).await? {
-            return Ok(());
-        }
-
-        Err(IndiError::Unavailable(
-            "No compatible cover control property found".to_string(),
-        ))
+        self.move_cover(|row| row.open).await
     }
 
-    /// Close the cover (park dust cap)
     pub async fn close_cover(&self) -> IndiResult<()> {
+        self.move_cover(|row| row.closed).await
+    }
+
+    /// Turns on, in the first written cover row the driver defines, the
+    /// first of `elements(row)` the driver advertises.
+    async fn move_cover(
+        &self,
+        elements: impl Fn(&CoverRow) -> &'static [&'static str],
+    ) -> IndiResult<()> {
         let mut client = self.client.write().await;
-
-        // Try CAP_PARK first (common INDI standard)
-        if set_switch_when_defined(&mut client, &self.device_name, CAP_PARK, PARK).await? {
-            return Ok(());
-        }
-
-        // Try DUST_CAP variants used by some flat panels
-        for element in [CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSE] {
-            if set_switch_when_defined(&mut client, &self.device_name, DUST_CAP, element).await? {
-                return Ok(());
+        for row in COVER_ROWS.iter().filter(|row| row.written) {
+            let Some(property) = client.get_property(&self.device_name, row.property).await else {
+                continue;
+            };
+            let advertised = elements(row)
+                .iter()
+                .find(|element| property.elements.iter().any(|name| name == *element));
+            if let Some(element) = advertised {
+                return client
+                    .set_switch(&self.device_name, row.property, element, true)
+                    .await;
             }
         }
-
-        // Try DUSTCAP_CONTROL alternative
-        if set_switch_when_defined(&mut client, &self.device_name, DUSTCAP_CONTROL, CLOSE).await? {
-            return Ok(());
-        }
-
-        // Try LIGHTBOX_CONTROL alternative — see open_cover() for the
-        // Pegasus FlatMaster rationale.
-        if set_switch_when_defined(&mut client, &self.device_name, LIGHTBOX_CONTROL, CLOSE).await? {
-            return Ok(());
-        }
-
         Err(IndiError::Unavailable(
             "No compatible cover control property found".to_string(),
         ))
@@ -164,12 +62,10 @@ impl IndiCoverCalibrator {
     pub async fn halt_cover(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try standard abort property
         if set_switch_when_defined(&mut client, &self.device_name, CAP_ABORT, ABORT).await? {
             return Ok(());
         }
 
-        // Some devices use generic abort
         if set_switch_when_defined(&mut client, &self.device_name, ABORT, ABORT).await? {
             return Ok(());
         }
@@ -183,179 +79,22 @@ impl IndiCoverCalibrator {
         ))
     }
 
-    pub async fn get_cover_state(&self) -> IndiCoverState {
+    pub async fn get_cover_state(&self) -> CoverStatus {
         let client = self.client.read().await;
-
-        let is_parked = client
-            .get_switch(&self.device_name, CAP_PARK, PARK)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let is_unparked = client
-            .get_switch(&self.device_name, CAP_PARK, UNPARK)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client.is_property_busy(&self.device_name, CAP_PARK).await {
-            return IndiCoverState::Moving;
-        }
-
-        if is_parked && !is_unparked {
-            return IndiCoverState::Closed;
-        }
-        if is_unparked && !is_parked {
-            return IndiCoverState::Open;
-        }
-
-        // Try DUST_CAP alternative
-        for property in [DUST_CAP, DUSTCAP_CONTROL] {
-            if client.is_property_busy(&self.device_name, property).await {
-                return IndiCoverState::Moving;
+        let mut has_cover = false;
+        for row in COVER_ROWS {
+            if !client.has_property(&self.device_name, row.property).await {
+                continue;
             }
-
-            if switch_any_on(
-                &client,
-                &self.device_name,
-                property,
-                &[CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSED],
-            )
-            .await
-            .unwrap_or(false)
-            {
-                return IndiCoverState::Closed;
-            }
-            if switch_any_on(
-                &client,
-                &self.device_name,
-                property,
-                &[CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN],
-            )
-            .await
-            .unwrap_or(false)
-            {
-                return IndiCoverState::Open;
+            has_cover = true;
+            if let Some(status) = row.read(&client, &self.device_name).await {
+                return status;
             }
         }
-
-        if client
-            .is_property_busy(&self.device_name, FLAT_COVER_STATE)
-            .await
-        {
-            return IndiCoverState::Moving;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_CLOSED, COVER_CLOSED, CLOSED, PARKED],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return IndiCoverState::Closed;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_OPEN, COVER_OPEN, OPEN, UNPARKED],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return IndiCoverState::Open;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return IndiCoverState::Moving;
-        }
-        if switch_any_on(
-            &client,
-            &self.device_name,
-            FLAT_COVER_STATE,
-            &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
-        )
-        .await
-        .unwrap_or(false)
-        {
-            return IndiCoverState::Error;
-        }
-
-        // Try DUSTCAP_CONTROL alternative
-        let is_closed = client
-            .get_switch(&self.device_name, DUSTCAP_CONTROL, CLOSE)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let is_open = client
-            .get_switch(&self.device_name, DUSTCAP_CONTROL, OPEN)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client
-            .is_property_busy(&self.device_name, DUSTCAP_CONTROL)
-            .await
-        {
-            return IndiCoverState::Moving;
-        }
-
-        if is_closed && !is_open {
-            return IndiCoverState::Closed;
-        }
-        if is_open && !is_closed {
-            return IndiCoverState::Open;
-        }
-
-        // Try LIGHTBOX_CONTROL alternative (Pegasus FlatMaster and similar
-        // integrated lightbox-with-shutter devices). Single switch vector
-        // with OPEN / CLOSE elements.
-        let lb_closed = client
-            .get_switch(&self.device_name, LIGHTBOX_CONTROL, CLOSE)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-        let lb_open = client
-            .get_switch(&self.device_name, LIGHTBOX_CONTROL, OPEN)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-            .unwrap_or(false);
-
-        if client
-            .is_property_busy(&self.device_name, LIGHTBOX_CONTROL)
-            .await
-        {
-            return IndiCoverState::Moving;
-        }
-
-        if lb_closed && !lb_open {
-            return IndiCoverState::Closed;
-        }
-        if lb_open && !lb_closed {
-            return IndiCoverState::Open;
-        }
-
-        let properties = client.get_properties(&self.device_name).await;
-        let has_cover = properties.iter().any(|p| {
-            p.name == CAP_PARK
-                || p.name == DUST_CAP
-                || p.name == DUSTCAP_CONTROL
-                || p.name == FLAT_COVER_STATE
-                || p.name == LIGHTBOX_CONTROL
-        });
-
         if has_cover {
-            IndiCoverState::Unknown
+            CoverStatus::Unknown
         } else {
-            IndiCoverState::NotPresent
+            CoverStatus::NotPresent
         }
     }
 
@@ -363,9 +102,7 @@ impl IndiCoverCalibrator {
     pub async fn calibrator_on(&self, brightness: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Set brightness first if supported
         if brightness > 0 {
-            // Try FLAT_LIGHT_INTENSITY
             let _ = set_number_when_defined(
                 &mut client,
                 &self.device_name,
@@ -375,7 +112,6 @@ impl IndiCoverCalibrator {
             )
             .await?;
 
-            // Try LIGHTBOX_BRIGHTNESS alternative
             let _ = set_number_when_defined(
                 &mut client,
                 &self.device_name,
@@ -386,8 +122,6 @@ impl IndiCoverCalibrator {
             .await?;
         }
 
-        // Turn on the light
-        // Try FLAT_LIGHT_CONTROL first
         if set_switch_when_defined(
             &mut client,
             &self.device_name,
@@ -420,7 +154,6 @@ impl IndiCoverCalibrator {
     pub async fn calibrator_off(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try FLAT_LIGHT_CONTROL first
         if set_switch_when_defined(
             &mut client,
             &self.device_name,
@@ -445,7 +178,6 @@ impl IndiCoverCalibrator {
             return Ok(());
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if set_number_when_defined(
             &mut client,
             &self.device_name,
@@ -463,36 +195,32 @@ impl IndiCoverCalibrator {
         ))
     }
 
-    pub async fn get_calibrator_state(&self) -> IndiCalibratorState {
+    pub async fn get_calibrator_state(&self) -> CalibratorStatus {
         let client = self.client.read().await;
 
         let is_on = client
             .get_switch(&self.device_name, FLAT_LIGHT_CONTROL, FLAT_LIGHT_ON)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
             .unwrap_or(false);
         let is_off = client
             .get_switch(&self.device_name, FLAT_LIGHT_CONTROL, FLAT_LIGHT_OFF)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
             .unwrap_or(false);
 
-        // Check if property is busy (stabilizing)
         if client
             .is_property_busy(&self.device_name, FLAT_LIGHT_CONTROL)
             .await
         {
-            return IndiCalibratorState::NotReady;
+            return CalibratorStatus::NotReady;
         }
 
         if is_on && !is_off {
-            return IndiCalibratorState::Ready;
+            return CalibratorStatus::Ready;
         }
         if is_off && !is_on {
-            return IndiCalibratorState::Off;
+            return CalibratorStatus::Off;
         }
 
-        // Check brightness-based control
         if let Some(brightness) = client
             .get_number(
                 &self.device_name,
@@ -502,21 +230,20 @@ impl IndiCoverCalibrator {
             .await
         {
             if brightness > 0.0 {
-                return IndiCalibratorState::Ready;
+                return CalibratorStatus::Ready;
             } else {
-                return IndiCalibratorState::Off;
+                return CalibratorStatus::Off;
             }
         }
 
-        // Check LIGHTBOX_BRIGHTNESS alternative
         if let Some(brightness) = client
             .get_number(&self.device_name, LIGHTBOX_BRIGHTNESS, BRIGHTNESS)
             .await
         {
             if brightness > 0.0 {
-                return IndiCalibratorState::Ready;
+                return CalibratorStatus::Ready;
             } else {
-                return IndiCalibratorState::Off;
+                return CalibratorStatus::Off;
             }
         }
 
@@ -528,9 +255,9 @@ impl IndiCoverCalibrator {
         });
 
         if has_calibrator {
-            IndiCalibratorState::Unknown
+            CalibratorStatus::Unknown
         } else {
-            IndiCalibratorState::NotPresent
+            CalibratorStatus::NotPresent
         }
     }
 
@@ -538,7 +265,6 @@ impl IndiCoverCalibrator {
     pub async fn get_brightness(&self) -> IndiResult<i32> {
         let client = self.client.read().await;
 
-        // Try FLAT_LIGHT_INTENSITY
         if let Some(brightness) = client
             .get_number(
                 &self.device_name,
@@ -552,7 +278,6 @@ impl IndiCoverCalibrator {
             return Ok(brightness as i32);
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if let Some(brightness) = client
             .get_number(&self.device_name, LIGHTBOX_BRIGHTNESS, BRIGHTNESS)
             .await
@@ -571,7 +296,6 @@ impl IndiCoverCalibrator {
     pub async fn set_brightness(&self, brightness: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try FLAT_LIGHT_INTENSITY
         if set_number_when_defined(
             &mut client,
             &self.device_name,
@@ -584,7 +308,6 @@ impl IndiCoverCalibrator {
             return Ok(());
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if set_number_when_defined(
             &mut client,
             &self.device_name,
@@ -632,6 +355,104 @@ impl IndiCoverCalibrator {
         Err(IndiError::Unavailable(
             "Brightness property limits not available".to_string(),
         ))
+    }
+}
+
+/// One switch vector a driver may report its cover through, with the
+/// elements that say closed, open, moving or in error. The vector in Alert
+/// is an error; closed and open both on say nothing. Open and close write
+/// the first open or closed element the driver advertises in a written row.
+struct CoverRow {
+    property: &'static str,
+    closed: &'static [&'static str],
+    open: &'static [&'static str],
+    moving: &'static [&'static str],
+    error: &'static [&'static str],
+    written: bool,
+}
+
+const DUST_CAP_CLOSED_ELEMENTS: &[&str] = &[
+    CAP_PARK,
+    PARK,
+    CLOSE,
+    CLOSED,
+    DUST_CAP_CLOSE,
+    DUST_CAP_CLOSED,
+];
+const DUST_CAP_OPEN_ELEMENTS: &[&str] = &[CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN];
+
+/// The cover rows in the order they are tried.
+const COVER_ROWS: &[CoverRow] = &[
+    CoverRow {
+        property: CAP_PARK,
+        closed: &[PARK],
+        open: &[UNPARK],
+        moving: &[],
+        error: &[],
+        written: true,
+    },
+    CoverRow {
+        property: DUST_CAP,
+        closed: DUST_CAP_CLOSED_ELEMENTS,
+        open: DUST_CAP_OPEN_ELEMENTS,
+        moving: &[],
+        error: &[],
+        written: true,
+    },
+    CoverRow {
+        property: DUSTCAP_CONTROL,
+        closed: DUST_CAP_CLOSED_ELEMENTS,
+        open: DUST_CAP_OPEN_ELEMENTS,
+        moving: &[],
+        error: &[],
+        written: true,
+    },
+    CoverRow {
+        property: FLAT_COVER_STATE,
+        closed: &[FLAT_COVER_CLOSED, COVER_CLOSED, CLOSED, PARKED],
+        open: &[FLAT_COVER_OPEN, COVER_OPEN, OPEN, UNPARKED],
+        moving: &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
+        error: &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
+        written: false,
+    },
+    CoverRow {
+        property: LIGHTBOX_CONTROL,
+        closed: &[CLOSE],
+        open: &[OPEN],
+        moving: &[],
+        error: &[],
+        written: true,
+    },
+];
+
+impl CoverRow {
+    /// What this row says about the cover; `None` when it does not say.
+    async fn read(&self, client: &IndiClient, device: &str) -> Option<CoverStatus> {
+        match client.get_property_state(device, self.property).await {
+            Some(IndiPropertyState::Alert) => return Some(CoverStatus::Error),
+            Some(IndiPropertyState::Busy) => return Some(CoverStatus::Moving),
+            _ => {}
+        }
+        let on = |elements| async move {
+            switch_any_on(client, device, self.property, elements)
+                .await
+                .unwrap_or(false)
+        };
+        let closed = on(self.closed).await;
+        let open = on(self.open).await;
+        if closed && !open {
+            return Some(CoverStatus::Closed);
+        }
+        if open && !closed {
+            return Some(CoverStatus::Open);
+        }
+        if on(self.moving).await {
+            return Some(CoverStatus::Moving);
+        }
+        if on(self.error).await {
+            return Some(CoverStatus::Error);
+        }
+        None
     }
 }
 
@@ -703,7 +524,7 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
     async fn cover_status(
         &self,
     ) -> Result<skotiq_device::ascom::CoverStatus, skotiq_device::DriverError> {
-        Ok(self.get_cover_state().await.to_i32().into())
+        Ok(self.get_cover_state().await)
     }
 
     async fn calibrator_on(&self, brightness: i32) -> Result<(), skotiq_device::DriverError> {
@@ -717,43 +538,31 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
     async fn calibrator_status(
         &self,
     ) -> Result<skotiq_device::ascom::CalibratorStatus, skotiq_device::DriverError> {
-        Ok(self.get_calibrator_state().await.to_i32().into())
+        Ok(self.get_calibrator_state().await)
     }
 
     async fn brightness(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(self.get_brightness().await?)
+        offered(self.get_brightness().await)
     }
 
     async fn max_brightness(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(self.get_max_brightness().await?)
+        offered(self.get_max_brightness().await)
     }
 
-    /// A brightness that cannot be read is 0, a maximum that cannot be read
-    /// is 255, each with a warning.
     async fn status(
         &self,
     ) -> Result<skotiq_device::CoverCalibratorState, skotiq_device::DriverError> {
-        let brightness = self.get_brightness().await.unwrap_or_else(|e| {
-            tracing::warn!(
-                "Failed to read cover calibrator brightness for {}: {}. Using default 0.",
-                self.device_name,
-                e
-            );
-            0
-        });
-        let max_brightness = self.get_max_brightness().await.unwrap_or_else(|e| {
-            tracing::warn!(
-                "Failed to read cover calibrator max_brightness for {}: {}. Using default 255.",
-                self.device_name,
-                e
-            );
-            255
-        });
-        Ok(skotiq_device::CoverCalibratorState {
-            cover: self.get_cover_state().await.to_i32().into(),
-            calibrator: self.get_calibrator_state().await.to_i32().into(),
-            brightness,
-            max_brightness,
-        })
+        skotiq_device::ascom::cover_calibrator::state(self).await
     }
+}
+
+/// A brightness the driver does not publish is a member the device lacks.
+fn offered(read: IndiResult<i32>) -> Result<i32, skotiq_device::DriverError> {
+    read.map_err(|error| match error {
+        IndiError::Unavailable(_) => skotiq_device::DriverError::Failed {
+            kind: skotiq_device::FailureKind::NotSupported,
+            source: Box::new(error),
+        },
+        error => error.into(),
+    })
 }

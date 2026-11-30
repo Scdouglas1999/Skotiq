@@ -11,7 +11,7 @@
 
 use skotiq_indi::{
     IndiCamera, IndiClient, IndiCoverCalibrator, IndiDome, IndiFilterWheel, IndiFocuser, IndiMount,
-    IndiRotator, IndiSafetyMonitor, IndiTimeoutConfig,
+    IndiResult, IndiRotator, IndiSafetyMonitor, IndiTimeoutConfig,
 };
 use std::fmt::{Debug, Display, Write as _};
 use std::path::PathBuf;
@@ -45,6 +45,7 @@ fn config() -> IndiTimeoutConfig {
         property_timeout_secs: 2,
         property_poll_interval_ms: 20,
         filter_change_timeout_secs: 1,
+        frame_wait_ms: 200,
         ..Default::default()
     }
 }
@@ -1720,6 +1721,14 @@ fn camera_defs(device: &str, frame_perm: &str) -> String {
     .concat()
 }
 
+/// What a capture does: a frame kept from an earlier exposure is dropped, the
+/// exposure starts, and its frame is read.
+async fn expose_and_read(camera: &IndiCamera, duration_secs: f64) -> IndiResult<Vec<u8>> {
+    camera.forget_frame().await;
+    camera.start_exposure(duration_secs).await?;
+    camera.read_frame().await
+}
+
 #[tokio::test]
 async fn camera_results_and_sent_xml() {
     let definitions = [
@@ -1760,7 +1769,6 @@ async fn camera_results_and_sent_xml() {
     let rig = Rig::start(definitions, replies).await;
     let camera = |device: &str| IndiCamera::new(rig.client.clone(), device);
     let mut log = String::new();
-    let buffer = Some(Duration::from_millis(200));
 
     rig.record(
         &mut log,
@@ -1826,40 +1834,34 @@ async fn camera_results_and_sent_xml() {
 
     rig.record(
         &mut log,
-        "capture_image_with_timeout, image on CCD1",
-        camera("CBlob")
-            .capture_image_with_timeout(0.1, buffer)
-            .await,
+        "start_exposure then read_frame, image on CCD1",
+        expose_and_read(&camera("CBlob"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, image on CCD2",
-        camera("CBlob2")
-            .capture_image_with_timeout(0.1, buffer)
-            .await,
+        "start_exposure then read_frame, image on CCD2",
+        expose_and_read(&camera("CBlob2"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, no image arrives",
-        camera("CCD").capture_image_with_timeout(0.1, buffer).await,
+        "start_exposure then read_frame, no image arrives",
+        expose_and_read(&camera("CCD"), 0.1).await,
     )
     .await;
     rig.record(
         &mut log,
-        "capture_image_with_timeout, exposure beyond the driver's limits",
-        camera("CCD")
-            .capture_image_with_timeout(4000.0, buffer)
-            .await,
+        "start_exposure then read_frame, exposure beyond the driver's limits",
+        expose_and_read(&camera("CCD"), 4000.0).await,
     )
     .await;
 
     let offline = IndiCamera::new(offline_client(), "CCD");
     record_offline(
         &mut log,
-        "capture_image_with_timeout, client not connected",
-        offline.capture_image_with_timeout(0.1, buffer).await,
+        "start_exposure then read_frame, client not connected",
+        expose_and_read(&offline, 0.1).await,
     );
     record_offline(
         &mut log,
@@ -1873,4 +1875,366 @@ async fn camera_results_and_sent_xml() {
     );
 
     check_golden("camera", &log);
+}
+
+// Readings: what the dome, cover and rotator report for each state their
+// switches and numbers can be in, through the inherent API and the driver
+// traits a run uses, and what their open, close and park commands write.
+
+fn shutter_dome(device: &str, state: &str, open: bool, close: bool) -> String {
+    [
+        connection_def(device),
+        number_def(
+            device,
+            "ABS_DOME_POSITION",
+            "Ok",
+            "rw",
+            &[("DOME_ABSOLUTE_POSITION", 180.0, Some((0.0, 360.0)))],
+        ),
+        switch_def(
+            device,
+            "DOME_SHUTTER",
+            Some("OneOfMany"),
+            state,
+            "rw",
+            &[("SHUTTER_OPEN", open), ("SHUTTER_CLOSE", close)],
+        ),
+        switch_def(
+            device,
+            "DOME_PARK",
+            Some("OneOfMany"),
+            "Ok",
+            "rw",
+            &[("PARK", false), ("UNPARK", true)],
+        ),
+    ]
+    .concat()
+}
+
+fn cover_switch(device: &str, property: &str, state: &str, elements: &[(&str, bool)]) -> String {
+    [
+        connection_def(device),
+        switch_def(device, property, Some("OneOfMany"), state, "rw", elements),
+    ]
+    .concat()
+}
+
+#[tokio::test]
+async fn dome_cover_and_rotator_readings() {
+    use skotiq_device::{CoverCalibratorDriver, DomeDriver, RotatorDriver};
+
+    let domes = [
+        ("DOpen", "Ok", true, false),
+        ("DClosed", "Ok", false, true),
+        ("DOpening", "Busy", true, false),
+        ("DClosing", "Busy", false, true),
+        ("DAlertOpen", "Alert", true, false),
+        ("DAlertClosed", "Alert", false, true),
+        ("DBusyUnclear", "Busy", false, false),
+        ("DUnclear", "Ok", false, false),
+    ];
+    let mut definitions: Vec<String> = domes
+        .iter()
+        .map(|(device, state, open, close)| shutter_dome(device, state, *open, *close))
+        .collect();
+    definitions.push(
+        [
+            connection_def("DGotoOnly"),
+            number_def(
+                "DGotoOnly",
+                "ABS_DOME_POSITION",
+                "Ok",
+                "rw",
+                &[("DOME_ABSOLUTE_POSITION", 90.0, None)],
+            ),
+            switch_def(
+                "DGotoOnly",
+                "DOME_GOTO",
+                Some("OneOfMany"),
+                "Ok",
+                "rw",
+                &[("DOME_HOME", false), ("DOME_PARK", false)],
+            ),
+        ]
+        .concat(),
+    );
+    definitions.push(connection_def("DBare"));
+
+    let covers = [
+        (
+            "KCapClosed",
+            "CAP_PARK",
+            "Ok",
+            vec![("PARK", true), ("UNPARK", false)],
+        ),
+        (
+            "KCapOpen",
+            "CAP_PARK",
+            "Ok",
+            vec![("PARK", false), ("UNPARK", true)],
+        ),
+        (
+            "KCapBusy",
+            "CAP_PARK",
+            "Busy",
+            vec![("PARK", true), ("UNPARK", false)],
+        ),
+        (
+            "KCapAlert",
+            "CAP_PARK",
+            "Alert",
+            vec![("PARK", true), ("UNPARK", false)],
+        ),
+        (
+            "KDustCloseName",
+            "DUST_CAP",
+            "Ok",
+            vec![("DUST_CAP_OPEN", false), ("DUST_CAP_CLOSE", true)],
+        ),
+        (
+            "KDustClosedName",
+            "DUST_CAP",
+            "Ok",
+            vec![("DUST_CAP_OPEN", false), ("DUST_CAP_CLOSED", true)],
+        ),
+        (
+            "KDustBoth",
+            "DUST_CAP",
+            "Ok",
+            vec![("OPEN", true), ("CLOSE", true)],
+        ),
+        (
+            "KDustOpenClose",
+            "DUST_CAP",
+            "Ok",
+            vec![("OPEN", true), ("CLOSE", false)],
+        ),
+        (
+            "KDustcap",
+            "DUSTCAP_CONTROL",
+            "Ok",
+            vec![("OPEN", false), ("CLOSE", true)],
+        ),
+        (
+            "KFlatMoving",
+            "FLAT_COVER_STATE",
+            "Ok",
+            vec![("FLAT_COVER_OPEN", false), ("FLAT_COVER_MOVING", true)],
+        ),
+        (
+            "KFlatError",
+            "FLAT_COVER_STATE",
+            "Ok",
+            vec![("FLAT_COVER_OPEN", false), ("FLAT_COVER_ERROR", true)],
+        ),
+        (
+            "KLightbox",
+            "LIGHTBOX_CONTROL",
+            "Ok",
+            vec![("OPEN", true), ("CLOSE", false)],
+        ),
+        (
+            "KLightboxBoth",
+            "LIGHTBOX_CONTROL",
+            "Ok",
+            vec![("OPEN", true), ("CLOSE", true)],
+        ),
+    ];
+    for (device, property, state, elements) in &covers {
+        definitions.push(cover_switch(device, property, state, elements));
+    }
+    let light = [("FLAT_LIGHT_ON", true), ("FLAT_LIGHT_OFF", false)];
+    definitions.push(
+        [
+            cover_switch("KLightMax", "FLAT_LIGHT_CONTROL", "Ok", &light),
+            number_def(
+                "KLightMax",
+                "FLAT_LIGHT_INTENSITY",
+                "Ok",
+                "rw",
+                &[("FLAT_LIGHT_INTENSITY_VALUE", 40.0, Some((0.0, 100.0)))],
+            ),
+        ]
+        .concat(),
+    );
+    definitions.push(
+        [
+            cover_switch("KLightNoMax", "FLAT_LIGHT_CONTROL", "Ok", &light),
+            number_def(
+                "KLightNoMax",
+                "FLAT_LIGHT_INTENSITY",
+                "Ok",
+                "rw",
+                &[("FLAT_LIGHT_INTENSITY_VALUE", 40.0, None)],
+            ),
+        ]
+        .concat(),
+    );
+    definitions.push(cover_switch(
+        "KLightOnly",
+        "FLAT_LIGHT_CONTROL",
+        "Ok",
+        &light,
+    ));
+    definitions.push(connection_def("KBare"));
+
+    definitions.push(
+        [
+            connection_def("RAbs"),
+            number_def(
+                "RAbs",
+                "ABS_ROTATOR_ANGLE",
+                "Busy",
+                "rw",
+                &[("ANGLE", 12.0, Some((0.0, 360.0)))],
+            ),
+        ]
+        .concat(),
+    );
+    definitions.push(
+        [
+            connection_def("RLegacy"),
+            number_def(
+                "RLegacy",
+                "ROTATOR_ANGLE",
+                "Busy",
+                "rw",
+                &[("ANGLE", 34.0, Some((0.0, 360.0)))],
+            ),
+        ]
+        .concat(),
+    );
+    definitions.push(connection_def("RBare"));
+
+    let rig = Rig::start(definitions.concat(), Vec::new()).await;
+    let mut log = String::new();
+
+    for (device, ..) in domes
+        .iter()
+        .copied()
+        .chain([("DGotoOnly", "", false, false), ("DBare", "", false, false)])
+    {
+        let dome = IndiDome::new(rig.client.clone(), device);
+        rig.record(
+            &mut log,
+            &format!("get_shutter_status, {device}"),
+            Ok::<_, String>(dome.get_shutter_status().await),
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("DomeDriver::shutter_status, {device}"),
+            DomeDriver::shutter_status(&dome).await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("DomeDriver::status, {device}"),
+            DomeDriver::status(&dome).await,
+        )
+        .await;
+    }
+    let dome = IndiDome::new(rig.client.clone(), "DBusyUnclear");
+    rig.record(
+        &mut log,
+        "open_shutter, DBusyUnclear",
+        dome.open_shutter().await,
+    )
+    .await;
+    rig.record(
+        &mut log,
+        "get_shutter_status after open_shutter, DBusyUnclear",
+        Ok::<_, String>(dome.get_shutter_status().await),
+    )
+    .await;
+    rig.record(
+        &mut log,
+        "DomeDriver::shutter_status after open_shutter, DBusyUnclear",
+        DomeDriver::shutter_status(&dome).await,
+    )
+    .await;
+    for device in ["DOpen", "DGotoOnly", "DBare"] {
+        let dome = IndiDome::new(rig.client.clone(), device);
+        rig.record(
+            &mut log,
+            &format!("DomeDriver::open_shutter, {device}"),
+            DomeDriver::open_shutter(&dome).await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("DomeDriver::close_shutter, {device}"),
+            DomeDriver::close_shutter(&dome).await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("DomeDriver::park, {device}"),
+            DomeDriver::park(&dome).await,
+        )
+        .await;
+        rig.record(&mut log, &format!("park, {device}"), dome.park().await)
+            .await;
+    }
+
+    let cover_devices = covers.iter().map(|(device, ..)| *device).chain([
+        "KLightMax",
+        "KLightNoMax",
+        "KLightOnly",
+        "KBare",
+    ]);
+    for device in cover_devices {
+        let cover = IndiCoverCalibrator::new(rig.client.clone(), device);
+        rig.record(
+            &mut log,
+            &format!("get_cover_state, {device}"),
+            Ok::<_, String>(cover.get_cover_state().await),
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("CoverCalibratorDriver::status, {device}"),
+            CoverCalibratorDriver::status(&cover).await,
+        )
+        .await;
+    }
+    for device in ["KDustCloseName", "KDustOpenClose", "KDustcap", "KLightbox"] {
+        let cover = IndiCoverCalibrator::new(rig.client.clone(), device);
+        rig.record(
+            &mut log,
+            &format!("open_cover, {device}"),
+            cover.open_cover().await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("close_cover, {device}"),
+            cover.close_cover().await,
+        )
+        .await;
+    }
+
+    for device in ["RAbs", "RLegacy", "RBare"] {
+        let rotator = IndiRotator::new(rig.client.clone(), device);
+        rig.record(
+            &mut log,
+            &format!("get_angle, {device}"),
+            rotator.get_angle().await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("RotatorDriver::position, {device}"),
+            RotatorDriver::position(&rotator).await,
+        )
+        .await;
+        rig.record(
+            &mut log,
+            &format!("RotatorDriver::is_moving, {device}"),
+            RotatorDriver::is_moving(&rotator).await,
+        )
+        .await;
+    }
+
+    check_golden("readings", &log);
 }

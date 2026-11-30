@@ -4,11 +4,11 @@ sent: <newSwitchVector device="CCap" name="CAP_PARK"><oneSwitch name="PARK">Off<
 
 ## open_cover, CDust
 result: Ok(())
-sent: <newSwitchVector device="CDust" name="DUST_CAP"><oneSwitch name="CAP_UNPARK">On</oneSwitch></newSwitchVector>
+sent: <newSwitchVector device="CDust" name="DUST_CAP"><oneSwitch name="OPEN">On</oneSwitch></newSwitchVector>
 
 ## open_cover, CDustRule
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_UNPARK' not found on device 'CDustRule')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="CDustRule" name="DUST_CAP"><oneSwitch name="OPEN">On</oneSwitch><oneSwitch name="CLOSE">Off</oneSwitch></newSwitchVector>
 
 ## open_cover, CDustUnpark
 result: Ok(())
@@ -40,11 +40,11 @@ sent: <newSwitchVector device="CCap" name="CAP_PARK"><oneSwitch name="PARK">On</
 
 ## close_cover, CDust
 result: Ok(())
-sent: <newSwitchVector device="CDust" name="DUST_CAP"><oneSwitch name="CAP_PARK">On</oneSwitch></newSwitchVector>
+sent: <newSwitchVector device="CDust" name="DUST_CAP"><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
 
 ## close_cover, CDustRule
-result: Err(Protocol error: Switch element 'DUST_CAP.CAP_PARK' not found on device 'CDustRule')
-sent: (nothing)
+result: Ok(())
+sent: <newSwitchVector device="CDustRule" name="DUST_CAP"><oneSwitch name="OPEN">Off</oneSwitch><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
 
 ## close_cover, CDustUnpark
 result: Ok(())

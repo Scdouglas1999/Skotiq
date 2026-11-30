@@ -122,36 +122,17 @@ impl Default for RetryConfig {
 impl RetryConfig {
     /// Calculate the delay for a given attempt number (0-indexed)
     pub fn delay_for_attempt(&self, attempt: u32) -> Duration {
-        // Why: `initial_delay_ms` and `max_delay_ms` are u64
-        // configuration values typically ≤ 5_000 (5s); even at the u64::MAX
-        // edge, f64's 53-bit mantissa still represents the value with
-        // bounded relative error well below the +/-25% jitter band, so this
-        // is a precision-loss-acceptable widening.
-        let initial_delay_f = self.initial_delay_ms as f64;
-        let max_delay_f = self.max_delay_ms as f64;
-        // Why: `attempt` is u32; `powi` takes i32. Max
-        // retry attempts in practice is `max_attempts` (configured ≤ ~10);
-        // `attempt > i32::MAX` would require >2 billion retries, which is
-        // outside the retry loop's `attempts < max_attempts` invariant.
-        // Saturate at i32::MAX to avoid silent wrap into a negative exponent
-        // (which would yield 1/multiplier instead of multiplier^n).
-        let attempt_i32 = i32::try_from(attempt).unwrap_or(i32::MAX);
-        let base_delay = initial_delay_f * self.backoff_multiplier.powi(attempt_i32);
-        let capped_delay = base_delay.min(max_delay_f);
-
-        let final_delay = if self.use_jitter {
-            // Add +/- 25% jitter
-            let jitter_factor = 0.75 + (rand_simple() * 0.5);
-            capped_delay * jitter_factor
-        } else {
-            capped_delay
+        let backoff = skotiq_device::backoff::Backoff {
+            initial: Duration::from_millis(self.initial_delay_ms),
+            max: Duration::from_millis(self.max_delay_ms),
+            multiplier: self.backoff_multiplier,
+            // +/- 25%
+            jitter: if self.use_jitter { 0.5 } else { 0.0 },
+            jittered_floor: None,
         };
-
-        // Why: `final_delay` is bounded by `max_delay_ms`
-        // (u64) * 1.25 jitter ceiling; clamped via `min` above. f64 → u64
-        // uses Rust 1.45+ saturating semantics on overflow / NaN, which for
-        // a bounded retry delay is the desired behavior.
-        Duration::from_millis(final_delay as u64)
+        let sample = if self.use_jitter { rand_simple() } else { 0.0 };
+        let delay = backoff.delay(attempt, sample);
+        Duration::from_millis(u64::try_from(delay.as_millis()).unwrap_or(u64::MAX))
     }
 
     pub fn delay_for_retry_error(&self, error: &AlpacaError, attempt: u32) -> Duration {

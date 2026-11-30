@@ -1,0 +1,384 @@
+## get_shutter_status, DOpen
+result: Ok(Open)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DOpen
+result: Ok(Open)
+sent: (nothing)
+
+## DomeDriver::status, DOpen
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Open), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DClosed
+result: Ok(Closed)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DClosed
+result: Ok(Closed)
+sent: (nothing)
+
+## DomeDriver::status, DClosed
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Closed), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DOpening
+result: Ok(Opening)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DOpening
+result: Ok(Opening)
+sent: (nothing)
+
+## DomeDriver::status, DOpening
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Opening), slewing: true, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DClosing
+result: Ok(Closing)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DClosing
+result: Ok(Closing)
+sent: (nothing)
+
+## DomeDriver::status, DClosing
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Closing), slewing: true, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DAlertOpen
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DAlertOpen
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DAlertOpen
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Error), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DAlertClosed
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DAlertClosed
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DAlertClosed
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: Some(Error), slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DBusyUnclear
+result: Ok(Unknown)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DBusyUnclear
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DBusyUnclear
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: None, slewing: true, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DUnclear
+result: Ok(Unknown)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DUnclear
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DUnclear
+result: Ok(DomeState { azimuth: 180.0, altitude: None, shutter: None, slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: true, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DGotoOnly
+result: Ok(Unknown)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DGotoOnly
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DGotoOnly
+result: Ok(DomeState { azimuth: 90.0, altitude: None, shutter: None, slewing: false, at_home: false, at_park: false, can_set_altitude: false, can_set_azimuth: true, can_set_shutter: false, can_slave: false, slaved: false })
+sent: (nothing)
+
+## get_shutter_status, DBare
+result: Ok(Unknown)
+sent: (nothing)
+
+## DomeDriver::shutter_status, DBare
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::status, DBare
+result: Err(Failed to read INDI dome azimuth for DBare)
+sent: (nothing)
+
+## open_shutter, DBusyUnclear
+result: Ok(())
+sent: <newSwitchVector device="DBusyUnclear" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">On</oneSwitch><oneSwitch name="SHUTTER_CLOSE">Off</oneSwitch></newSwitchVector>
+
+## get_shutter_status after open_shutter, DBusyUnclear
+result: Ok(Unknown)
+sent: (nothing)
+
+## DomeDriver::shutter_status after open_shutter, DBusyUnclear
+result: Ok(Error)
+sent: (nothing)
+
+## DomeDriver::open_shutter, DOpen
+result: Ok(())
+sent: <newSwitchVector device="DOpen" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">On</oneSwitch><oneSwitch name="SHUTTER_CLOSE">Off</oneSwitch></newSwitchVector>
+
+## DomeDriver::close_shutter, DOpen
+result: Ok(())
+sent: <newSwitchVector device="DOpen" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">Off</oneSwitch><oneSwitch name="SHUTTER_CLOSE">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::park, DOpen
+result: Ok(())
+sent: <newSwitchVector device="DOpen" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch><oneSwitch name="UNPARK">Off</oneSwitch></newSwitchVector>
+
+## park, DOpen
+result: Ok(())
+sent: <newSwitchVector device="DOpen" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch><oneSwitch name="UNPARK">Off</oneSwitch></newSwitchVector>
+
+## DomeDriver::open_shutter, DGotoOnly
+result: Ok(())
+sent: <newSwitchVector device="DGotoOnly" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::close_shutter, DGotoOnly
+result: Ok(())
+sent: <newSwitchVector device="DGotoOnly" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_CLOSE">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::park, DGotoOnly
+result: Ok(())
+sent: <newSwitchVector device="DGotoOnly" name="DOME_GOTO"><oneSwitch name="DOME_HOME">Off</oneSwitch><oneSwitch name="DOME_PARK">On</oneSwitch></newSwitchVector>
+
+## park, DGotoOnly
+result: Ok(())
+sent: <newSwitchVector device="DGotoOnly" name="DOME_GOTO"><oneSwitch name="DOME_HOME">Off</oneSwitch><oneSwitch name="DOME_PARK">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::open_shutter, DBare
+result: Ok(())
+sent: <newSwitchVector device="DBare" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_OPEN">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::close_shutter, DBare
+result: Ok(())
+sent: <newSwitchVector device="DBare" name="DOME_SHUTTER"><oneSwitch name="SHUTTER_CLOSE">On</oneSwitch></newSwitchVector>
+
+## DomeDriver::park, DBare
+result: Ok(())
+sent: <newSwitchVector device="DBare" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch></newSwitchVector>
+
+## park, DBare
+result: Ok(())
+sent: <newSwitchVector device="DBare" name="DOME_PARK"><oneSwitch name="PARK">On</oneSwitch></newSwitchVector>
+
+## get_cover_state, KCapClosed
+result: Ok(Closed)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KCapClosed
+result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KCapOpen
+result: Ok(Open)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KCapOpen
+result: Ok(CoverCalibratorState { cover: Open, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KCapBusy
+result: Ok(Moving)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KCapBusy
+result: Ok(CoverCalibratorState { cover: Moving, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KCapAlert
+result: Ok(Error)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KCapAlert
+result: Ok(CoverCalibratorState { cover: Error, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KDustCloseName
+result: Ok(Closed)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustCloseName
+result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KDustClosedName
+result: Ok(Closed)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustClosedName
+result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KDustBoth
+result: Ok(Unknown)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustBoth
+result: Ok(CoverCalibratorState { cover: Unknown, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KDustOpenClose
+result: Ok(Open)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustOpenClose
+result: Ok(CoverCalibratorState { cover: Open, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KDustcap
+result: Ok(Closed)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustcap
+result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KFlatMoving
+result: Ok(Moving)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KFlatMoving
+result: Ok(CoverCalibratorState { cover: Moving, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KFlatError
+result: Ok(Error)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KFlatError
+result: Ok(CoverCalibratorState { cover: Error, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KLightbox
+result: Ok(Open)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KLightbox
+result: Ok(CoverCalibratorState { cover: Open, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KLightboxBoth
+result: Ok(Unknown)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KLightboxBoth
+result: Ok(CoverCalibratorState { cover: Unknown, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KLightMax
+result: Ok(NotPresent)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KLightMax
+result: Ok(CoverCalibratorState { cover: NotPresent, calibrator: Ready, brightness: 40, max_brightness: 100 })
+sent: (nothing)
+
+## get_cover_state, KLightNoMax
+result: Ok(NotPresent)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KLightNoMax
+result: Ok(CoverCalibratorState { cover: NotPresent, calibrator: Ready, brightness: 40, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KLightOnly
+result: Ok(NotPresent)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KLightOnly
+result: Ok(CoverCalibratorState { cover: NotPresent, calibrator: Ready, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## get_cover_state, KBare
+result: Ok(NotPresent)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KBare
+result: Ok(CoverCalibratorState { cover: NotPresent, calibrator: NotPresent, brightness: 0, max_brightness: 0 })
+sent: (nothing)
+
+## open_cover, KDustCloseName
+result: Ok(())
+sent: <newSwitchVector device="KDustCloseName" name="DUST_CAP"><oneSwitch name="DUST_CAP_OPEN">On</oneSwitch><oneSwitch name="DUST_CAP_CLOSE">Off</oneSwitch></newSwitchVector>
+
+## close_cover, KDustCloseName
+result: Ok(())
+sent: <newSwitchVector device="KDustCloseName" name="DUST_CAP"><oneSwitch name="DUST_CAP_OPEN">Off</oneSwitch><oneSwitch name="DUST_CAP_CLOSE">On</oneSwitch></newSwitchVector>
+
+## open_cover, KDustOpenClose
+result: Ok(())
+sent: <newSwitchVector device="KDustOpenClose" name="DUST_CAP"><oneSwitch name="OPEN">On</oneSwitch><oneSwitch name="CLOSE">Off</oneSwitch></newSwitchVector>
+
+## close_cover, KDustOpenClose
+result: Ok(())
+sent: <newSwitchVector device="KDustOpenClose" name="DUST_CAP"><oneSwitch name="OPEN">Off</oneSwitch><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
+
+## open_cover, KDustcap
+result: Ok(())
+sent: <newSwitchVector device="KDustcap" name="DUSTCAP_CONTROL"><oneSwitch name="OPEN">On</oneSwitch><oneSwitch name="CLOSE">Off</oneSwitch></newSwitchVector>
+
+## close_cover, KDustcap
+result: Ok(())
+sent: <newSwitchVector device="KDustcap" name="DUSTCAP_CONTROL"><oneSwitch name="OPEN">Off</oneSwitch><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
+
+## open_cover, KLightbox
+result: Ok(())
+sent: <newSwitchVector device="KLightbox" name="LIGHTBOX_CONTROL"><oneSwitch name="OPEN">On</oneSwitch><oneSwitch name="CLOSE">Off</oneSwitch></newSwitchVector>
+
+## close_cover, KLightbox
+result: Ok(())
+sent: <newSwitchVector device="KLightbox" name="LIGHTBOX_CONTROL"><oneSwitch name="OPEN">Off</oneSwitch><oneSwitch name="CLOSE">On</oneSwitch></newSwitchVector>
+
+## get_angle, RAbs
+result: Ok(12.0)
+sent: (nothing)
+
+## RotatorDriver::position, RAbs
+result: Ok(12.0)
+sent: (nothing)
+
+## RotatorDriver::is_moving, RAbs
+result: Ok(true)
+sent: (nothing)
+
+## get_angle, RLegacy
+result: Ok(34.0)
+sent: (nothing)
+
+## RotatorDriver::position, RLegacy
+result: Ok(34.0)
+sent: (nothing)
+
+## RotatorDriver::is_moving, RLegacy
+result: Ok(true)
+sent: (nothing)
+
+## get_angle, RBare
+result: Err(Angle not available)
+sent: (nothing)
+
+## RotatorDriver::position, RBare
+result: Err(Device not connected)
+sent: (nothing)
+
+## RotatorDriver::is_moving, RBare
+result: Ok(false)
+sent: (nothing)
+

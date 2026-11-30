@@ -8,12 +8,33 @@
 //!     -- --ignored --nocapture
 //! ```
 
+use skotiq_device::{CameraDriver, ExposureParams, FrameType};
 use skotiq_indi::{decode_frame, IndiCamera, IndiClient};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
 
 const CAMERA: &str = "CCD Simulator";
+
+/// A capture the way a run makes one: the camera driver starts the exposure
+/// over the whole sensor, then the frame is read.
+async fn capture(camera: &mut IndiCamera, duration_secs: f64) -> Vec<u8> {
+    CameraDriver::start_exposure(
+        camera,
+        ExposureParams {
+            duration_secs,
+            gain: None,
+            offset: None,
+            bin_x: 1,
+            bin_y: 1,
+            subframe: None,
+            frame_type: FrameType::Light,
+        },
+    )
+    .await
+    .expect("the exposure starts");
+    camera.read_frame().await.expect("a frame")
+}
 
 /// With no telescope connected the simulator draws no stars: a frame is its
 /// read noise, `SIM_NOISE` ADU around zero.
@@ -44,7 +65,7 @@ async fn a_simulator_frame_holds_the_levels_the_simulator_draws() {
         .connect_and_confirm(CAMERA)
         .await
         .expect("the driver confirms the connection");
-    let camera = IndiCamera::new(client.clone(), CAMERA);
+    let mut camera = IndiCamera::new(client.clone(), CAMERA);
     camera.enable_blob().await.expect("enable BLOBs");
     while !client
         .read()
@@ -79,10 +100,7 @@ async fn a_simulator_frame_holds_the_levels_the_simulator_draws() {
     };
     for format in ["FORMAT_FITS", "FORMAT_XISF"] {
         set("CCD_TRANSFER_FORMAT", format).await;
-        let blob = camera
-            .capture_image_with_timeout(1.0, Some(Duration::from_secs(30)))
-            .await
-            .expect("a frame");
+        let blob = capture(&mut camera, 1.0).await;
         let frame = decode_frame(&blob, (1280, 1024)).expect("the frame decodes");
         let mut levels = frame.pixels.clone();
         levels.sort_unstable();
@@ -107,10 +125,7 @@ async fn a_simulator_frame_holds_the_levels_the_simulator_draws() {
     // Compression on: fpack tiles a FITS frame, which is refused by name.
     set("CCD_TRANSFER_FORMAT", "FORMAT_FITS").await;
     set("CCD_COMPRESSION", "INDI_ENABLED").await;
-    let blob = camera
-        .capture_image_with_timeout(1.0, Some(Duration::from_secs(30)))
-        .await
-        .expect("a frame");
+    let blob = capture(&mut camera, 1.0).await;
     let refused = decode_frame(&blob, (1280, 1024)).expect_err("fpack is not read");
     println!("compressed: {} bytes, {refused}", blob.len());
     assert!(refused.to_string().contains("compression"), "{refused}");

@@ -266,12 +266,6 @@ pub(super) fn map_get_mut_2<'a, V>(
         .map(|(_, v)| v)
 }
 
-/// Check if a HashMap<(String, String), V> contains a key using borrowed &str keys
-pub(super) fn map_contains_2<V>(map: &HashMap<(String, String), V>, k1: &str, k2: &str) -> bool {
-    map.iter()
-        .any(|((a, b), _)| a.as_str() == k1 && b.as_str() == k2)
-}
-
 /// Look up a value in a HashMap<(String, String, String), V> using borrowed &str keys
 pub(super) fn map_get_3<'a, V>(
     map: &'a HashMap<(String, String, String), V>,

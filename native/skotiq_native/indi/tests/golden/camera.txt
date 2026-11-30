@@ -38,23 +38,26 @@ sent: (nothing)
 result: Err(Permission denied: Property 'CCD_FRAME' is read-only)
 sent: (nothing)
 
-## capture_image_with_timeout, image on CCD1
+## start_exposure then read_frame, image on CCD1
 result: Ok([255, 216, 255, 224, 0, 0])
 sent: <newNumberVector device="CBlob" name="CCD_EXPOSURE"><oneNumber name="CCD_EXPOSURE_VALUE">0.1</oneNumber></newNumberVector>
+sent: <enableBLOB device="CBlob" name="">Also</enableBLOB>
 
-## capture_image_with_timeout, image on CCD2
+## start_exposure then read_frame, image on CCD2
 result: Ok([255, 216, 255, 224, 0, 0])
 sent: <newNumberVector device="CBlob2" name="CCD_EXPOSURE"><oneNumber name="CCD_EXPOSURE_VALUE">0.1</oneNumber></newNumberVector>
+sent: <enableBLOB device="CBlob2" name="">Also</enableBLOB>
 
-## capture_image_with_timeout, no image arrives
-result: Err(Timeout waiting for image from device 'CCD' after exposure of 0.1s + buffer of 200ms. The camera may have failed to complete the exposure or transfer the image.)
+## start_exposure then read_frame, no image arrives
+result: Err(Timeout waiting for INDI image BLOB)
 sent: <newNumberVector device="CCD" name="CCD_EXPOSURE"><oneNumber name="CCD_EXPOSURE_VALUE">0.1</oneNumber></newNumberVector>
+sent: <enableBLOB device="CCD" name="">Also</enableBLOB>
 
-## capture_image_with_timeout, exposure beyond the driver's limits
+## start_exposure then read_frame, exposure beyond the driver's limits
 result: Err(Value 4000 out of range [0, 3600] for CCD.CCD_EXPOSURE.CCD_EXPOSURE_VALUE)
 sent: (nothing)
 
-## capture_image_with_timeout, client not connected
+## start_exposure then read_frame, client not connected
 result: Err(Not connected to INDI server)
 sent: (client never connected)
 

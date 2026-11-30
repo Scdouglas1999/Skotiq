@@ -4,17 +4,11 @@ use super::*;
 
 impl IndiClient {
     pub async fn get_devices(&self) -> Vec<IndiDevice> {
-        self.devices.read().await.values().cloned().collect()
+        self.store.read().await.devices.values().cloned().collect()
     }
 
     pub async fn get_properties(&self, device_name: &str) -> Vec<IndiProperty> {
-        self.properties
-            .read()
-            .await
-            .iter()
-            .filter(|((device, _), _)| device == device_name)
-            .map(|(_, prop)| prop.clone())
-            .collect()
+        self.store.read().await.properties_of(device_name)
     }
 
     /// What `device` has published so far that tells its kind.
@@ -30,8 +24,7 @@ impl IndiClient {
     }
 
     pub async fn get_property(&self, device: &str, property: &str) -> Option<IndiProperty> {
-        let props = self.properties.read().await;
-        map_get_2(&props, device, property).cloned()
+        self.store.read().await.property(device, property).cloned()
     }
 
     pub async fn get_property_value(
@@ -40,8 +33,11 @@ impl IndiClient {
         property: &str,
         element: &str,
     ) -> Option<String> {
-        let vals = self.property_values.read().await;
-        map_get_3(&vals, device, property, element).cloned()
+        self.store
+            .read()
+            .await
+            .value(device, property, element)
+            .cloned()
     }
 
     pub async fn get_number_limits(
@@ -50,8 +46,11 @@ impl IndiClient {
         property: &str,
         element: &str,
     ) -> Option<NumberLimits> {
-        let limits = self.number_limits.read().await;
-        map_get_3(&limits, device, property, element).cloned()
+        self.store
+            .read()
+            .await
+            .limits(device, property, element)
+            .cloned()
     }
 
     /// Why `device` has no value for what was asked, in `sentence`:
@@ -61,12 +60,7 @@ impl IndiClient {
     /// offer it, so a property it never had never reads as a lost device.
     pub async fn missing(&self, device: &str, sentence: impl Into<String>) -> IndiError {
         let sentence = sentence.into();
-        let has_properties = self
-            .properties
-            .read()
-            .await
-            .keys()
-            .any(|(owner, _)| owner == device);
+        let has_properties = self.store.read().await.has_any_property(device);
         if !self.is_connected().await || !has_properties {
             IndiError::Gone(sentence)
         } else {
@@ -105,8 +99,11 @@ impl IndiClient {
         device: &str,
         property: &str,
     ) -> Option<IndiPropertyState> {
-        let props = self.properties.read().await;
-        map_get_2(&props, device, property).map(|p| p.state)
+        self.store
+            .read()
+            .await
+            .property(device, property)
+            .map(|p| p.state)
     }
 
     pub async fn get_property_permission(
@@ -114,8 +111,11 @@ impl IndiClient {
         device: &str,
         property: &str,
     ) -> Option<IndiPermission> {
-        let props = self.properties.read().await;
-        map_get_2(&props, device, property).map(|p| p.perm)
+        self.store
+            .read()
+            .await
+            .property(device, property)
+            .map(|p| p.perm)
     }
 
     pub async fn is_property_busy(&self, device: &str, property: &str) -> bool {
@@ -129,8 +129,7 @@ impl IndiClient {
     }
 
     pub async fn has_property(&self, device: &str, property: &str) -> bool {
-        let props = self.properties.read().await;
-        map_contains_2(&props, device, property)
+        self.store.read().await.property(device, property).is_some()
     }
 
     /// Get a light property state value (0=Idle, 1=Ok, 2=Busy, 3=Alert)
@@ -201,8 +200,7 @@ impl IndiClient {
 
     /// Milliseconds since UNIX epoch when the driver last sent a `set*Vector` for this property.
     pub async fn get_property_last_update_ms(&self, device: &str, property: &str) -> Option<u64> {
-        let updated = self.property_updated_ms.read().await;
-        map_get_2(&updated, device, property).copied()
+        self.store.read().await.updated_ms(device, property)
     }
 
     /// Switch rule advertised by the driver for this property.

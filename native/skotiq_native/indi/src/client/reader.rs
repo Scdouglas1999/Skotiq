@@ -13,7 +13,6 @@ impl IndiClient {
         mut writer: W,
         mut rx: mpsc::Receiver<String>,
         connected: Arc<AtomicBool>,
-        event_tx: broadcast::Sender<IndiEvent>,
         epoch: u64,
         connection_epoch: Arc<AtomicU64>,
     ) {
@@ -32,217 +31,80 @@ impl IndiClient {
                     return;
                 }
                 tracing::error!("INDI write error: {}", e);
-                if connected.swap(false, Ordering::SeqCst) {
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!("INDI write failed: {}", e)),
-                        "writer.write_failed",
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ConnectionStateChanged(false),
-                        "writer.connection_state_disconnected",
-                    );
-                }
+                connected.store(false, Ordering::SeqCst);
                 return;
             }
         }
     }
 
-    /// Supervised reader task - wraps the reader with supervision logic
-    ///
-    /// This function monitors the reader task and tracks failures. When the reader
-    /// crashes, it:
-    /// 1. Increments the consecutive failure counter
-    /// 2. Updates the reader status to Crashed
-    /// 3. Emits appropriate events (ReaderDied, ReaderHealthChanged)
-    /// 4. Sets connected to false
-    ///
-    /// The caller (usually IndiClient via its event subscriber) is responsible for
-    /// deciding whether to reconnect based on the failure count and configuration.
+    /// Runs the reader until the stream ends or `shutdown_rx` fires, then
+    /// marks the connection stopped and disconnected, unless a newer
+    /// `connect()` or `disconnect()` has already moved the epoch on: then this
+    /// task belongs to a superseded connection and leaves its state alone.
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn supervised_reader_task<R: AsyncRead + Unpin>(
         reader: R,
-        devices: Arc<RwLock<HashMap<String, IndiDevice>>>,
-        properties: Arc<RwLock<HashMap<(String, String), IndiProperty>>>,
-        property_values: Arc<RwLock<PropertyValueMap>>,
-        property_updated_ms: Arc<RwLock<PropertyUpdateMap>>,
-        number_limits: Arc<RwLock<NumberLimitsMap>>,
-        latest_blobs: Arc<RwLock<BlobMap>>,
+        store: SharedStore,
         connected: Arc<AtomicBool>,
         event_tx: broadcast::Sender<IndiEvent>,
         reader_status: Arc<RwLock<ReaderStatus>>,
-        reader_consecutive_failures: Arc<AtomicU32>,
         server_version: Arc<RwLock<Option<String>>>,
         last_keepalive_response_ms: Arc<AtomicU64>,
         timeout_config: IndiTimeoutConfig,
-        reader_task_config: ReaderTaskConfig,
-        jitter_rng: JitterRng,
         mut shutdown_rx: oneshot::Receiver<()>,
         epoch: u64,
         connection_epoch: Arc<AtomicU64>,
     ) {
-        // Run the reader task with panic catching via AssertUnwindSafe
-        let result = tokio::select! {
-            result = Self::reader_task_with_timeout(
+        tokio::select! {
+            () = Self::reader_task_with_timeout(
                 reader,
-                devices,
-                properties,
-                property_values,
-                property_updated_ms,
-                number_limits,
-                latest_blobs,
+                store,
                 connected.clone(),
-                event_tx.clone(),
+                event_tx,
                 server_version,
                 last_keepalive_response_ms,
                 timeout_config,
-            ) => {
-                result
-            }
+            ) => {}
             _ = &mut shutdown_rx => {
                 tracing::info!("INDI reader task received shutdown signal - graceful stop");
-                if connection_epoch.load(Ordering::SeqCst) == epoch {
-                    reader_consecutive_failures.store(0, Ordering::SeqCst);
-                }
-                Ok(())
             }
         };
 
-        // If a newer connect() or disconnect() already advanced the epoch,
-        // this task belongs to a superseded connection and must not clobber
-        // the active connection's status, failure counter, or event stream.
         if connection_epoch.load(Ordering::SeqCst) != epoch {
             tracing::debug!("INDI reader task from superseded epoch {epoch} exiting quietly");
             return;
         }
 
-        match result {
-            Ok(_) => {
-                *reader_status.write().await = ReaderStatus::Stopped;
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderHealthChanged {
-                        healthy: false,
-                        status: ReaderStatus::Stopped,
-                        consecutive_failures: 0,
-                    },
-                    "supervised_reader.stopped_health",
-                );
-                tracing::info!("INDI reader task stopped gracefully");
-            }
-            Err(ref e) => {
-                let failures = reader_consecutive_failures.fetch_add(1, Ordering::SeqCst) + 1;
-                let max_failures = reader_task_config.max_consecutive_failures;
-
-                tracing::error!(
-                    "INDI reader task crashed (failure {}/{}): {}",
-                    failures,
-                    max_failures,
-                    e
-                );
-
-                *reader_status.write().await = ReaderStatus::Crashed;
-
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderDied(e.to_string()),
-                    "supervised_reader.reader_died",
-                );
-
-                send_indi_event(
-                    &event_tx,
-                    IndiEvent::ReaderHealthChanged {
-                        healthy: false,
-                        status: ReaderStatus::Crashed,
-                        consecutive_failures: failures,
-                    },
-                    "supervised_reader.crashed_health",
-                );
-
-                if failures >= max_failures {
-                    tracing::error!(
-                        "INDI reader task exceeded max consecutive failures ({}) - giving up",
-                        max_failures
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ReaderRestartFailed {
-                            attempts: failures,
-                            last_error: e.to_string(),
-                        },
-                        "supervised_reader.restart_failed",
-                    );
-                } else if reader_task_config.auto_restart {
-                    let delay = reader_task_config.calculate_restart_delay(failures, &jitter_rng);
-                    tracing::info!(
-                        "INDI reader task will suggest restart in {:?} (attempt {}/{})",
-                        delay,
-                        failures,
-                        max_failures
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ReaderRestarting {
-                            attempt: failures,
-                            max_attempts: max_failures,
-                            delay_secs: delay.as_secs_f64(),
-                        },
-                        "supervised_reader.restarting",
-                    );
-                }
-            }
-        };
-
-        // Always mark as disconnected when reader stops
+        *reader_status.write().await = ReaderStatus::Stopped;
+        tracing::info!("INDI reader task stopped");
         connected.store(false, Ordering::SeqCst);
-        send_indi_event(
-            &event_tx,
-            IndiEvent::ConnectionStateChanged(false),
-            "supervised_reader.connection_state_disconnected",
-        );
     }
 
     /// Reader task with XML parse timeout - processes incoming INDI messages
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn reader_task_with_timeout<R: AsyncRead + Unpin>(
         reader: R,
-        devices: Arc<RwLock<HashMap<String, IndiDevice>>>,
-        properties: Arc<RwLock<HashMap<(String, String), IndiProperty>>>,
-        property_values: Arc<RwLock<PropertyValueMap>>,
-        property_updated_ms: Arc<RwLock<PropertyUpdateMap>>,
-        number_limits: Arc<RwLock<NumberLimitsMap>>,
-        latest_blobs: Arc<RwLock<BlobMap>>,
+        store: SharedStore,
         connected: Arc<AtomicBool>,
         event_tx: broadcast::Sender<IndiEvent>,
         server_version: Arc<RwLock<Option<String>>>,
         last_keepalive_response_ms: Arc<AtomicU64>,
         timeout_config: IndiTimeoutConfig,
-    ) -> IndiResult<()> {
+    ) {
         let mut reader = quick_xml::reader::Reader::from_reader(tokio::io::BufReader::new(reader));
         reader.trim_text(true);
-        // INDI is a continuous STREAM of independent top-level vectors, not a
-        // single rooted document, and we maintain our own depth stack
-        // (`xml_stack`) below with explicit stray-end-tag recovery. quick-xml's
-        // built-in end-name matching is therefore redundant — and harmful: when
-        // a closing tag like `</setSwitchVector>` lands on a buffer/TCP-read
-        // boundary (common during the bursty switch-vector traffic an exposure
-        // produces) it raises a hard "expected </<...>" mismatch, which forces a
-        // reader teardown that drops the in-flight exposure. Defer structure
-        // validation to our own stack, which degrades gracefully.
+        // INDI is a stream of top-level vectors, not one document. The depth
+        // stack below recovers from stray end tags; quick-xml's own end-name
+        // check would instead fail the reader on a closing tag split across
+        // reads.
         reader.check_end_names(false);
 
         let mut buf = Vec::new();
 
-        // Why: INDI is delivered as a stream of nested XML elements (`def*Vector` containing
-        // `def*` elements, `set*Vector` containing `one*` elements, etc.). A malformed or
-        // mid-stream-truncated message with unbalanced tags would, with a flat-string parser,
-        // attribute the next valid element's text to the wrong (device, property) pair.
-        // We track a depth stack of XmlContext frames and restore the surrounding device /
-        // property / element identifiers on every `End`/`Empty` event. The flat
-        // `current_device`/`current_property`/`current_element` strings remain as derived
-        // mirrors of the top-of-stack values so the rest of this function reads them as
-        // before — but the source of truth is now `xml_stack`.
+        // Each `End`/`Empty` restores the device, property and element of the
+        // enclosing frame, so a truncated message with unbalanced tags cannot
+        // give the next element's text to the wrong property. The `current_*`
+        // strings mirror the top of `xml_stack`.
         let mut xml_stack: Vec<XmlContext> = Vec::new();
         let mut current_device = String::new();
         let mut current_property = String::new();
@@ -256,26 +118,16 @@ impl IndiClient {
         let mut blob_start_time: Option<Instant> = None;
         let blob_timeout = timeout_config.blob_timeout();
 
-        // Track consecutive timeouts for message parse detection
         let mut incomplete_message_start: Option<Instant> = None;
         let mut incomplete_message_bytes: usize = 0;
 
         loop {
-            // Check for XML parse timeout (incomplete messages)
             if let Some(start) = incomplete_message_start {
                 if start.elapsed() > xml_timeout {
                     tracing::warn!(
                         "XML message parse timeout: incomplete message after {:?}. Received {} bytes. Resetting parser.",
                         xml_timeout,
                         incomplete_message_bytes
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!(
-                            "XML parse timeout after {:?}: {} bytes of incomplete message",
-                            xml_timeout, incomplete_message_bytes
-                        )),
-                        "reader.xml_parse_timeout",
                     );
                     buf.clear();
                     incomplete_message_start = None;
@@ -292,14 +144,6 @@ impl IndiClient {
                         current_property,
                         current_blob_size,
                         blob_timeout
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!(
-                            "BLOB timeout for {}.{}: expected {} bytes after {:?}",
-                            current_device, current_property, current_blob_size, blob_timeout
-                        )),
-                        "reader.blob_timeout",
                     );
                     blob_start_time = None;
                     current_blob_format = None;
@@ -326,8 +170,7 @@ impl IndiClient {
                     };
                     incomplete_message_start = None;
                     incomplete_message_bytes = 0;
-                    // Work with raw bytes to avoid allocating a String for every XML element name.
-                    // INDI element names are always ASCII, so byte comparison is safe and efficient.
+                    // INDI element names are ASCII; they are compared as bytes.
                     let qname = e.name();
                     let name_bytes: &[u8] = qname.as_ref();
                     let frame_kind = classify_indi_tag(name_bytes);
@@ -337,14 +180,12 @@ impl IndiClient {
                     let snapshot_property_before = current_property.clone();
                     let snapshot_element_before = current_element.clone();
 
-                    // Handle property definitions (def*Vector)
                     if name_bytes.starts_with(b"def") && name_bytes.ends_with(b"Vector") {
                         if let Some(dev) = get_attribute(e, "device") {
                             current_device = dev;
                             if let Some(prop) = get_attribute(e, "name") {
                                 current_property = prop;
 
-                                // Determine type from the byte slice (avoids String allocation)
                                 let prop_type = if name_bytes == b"defSwitchVector" {
                                     IndiPropertyType::Switch
                                 } else if name_bytes == b"defNumberVector" {
@@ -379,54 +220,24 @@ impl IndiClient {
                                     None
                                 };
 
-                                {
-                                    let mut devs = devices.write().await;
-                                    if !devs.contains_key(&current_device) {
-                                        devs.insert(
-                                            current_device.clone(),
-                                            IndiDevice {
-                                                name: current_device.clone(),
-                                            },
-                                        );
-                                        let _ = event_tx
-                                            .send(IndiEvent::DeviceDefined(current_device.clone()));
-                                    }
-                                }
-
-                                {
-                                    let mut props = properties.write().await;
-                                    props.insert(
-                                        (current_device.clone(), current_property.clone()),
-                                        IndiProperty {
-                                            device: current_device.clone(),
-                                            name: current_property.clone(),
-                                            // Why: per INDI 1.7 `label` is
-                                            // optional; the convention when omitted is to display
-                                            // the property NAME as the label. `group` is also
-                                            // optional — empty string means "ungrouped" and the
-                                            // UI groups by name in that case.
-                                            label: get_attribute(e, "label")
-                                                .unwrap_or_else(|| current_property.clone()),
-                                            group: get_attribute(e, "group").unwrap_or_default(),
-                                            property_type: prop_type.clone(),
-                                            state,
-                                            perm,
-                                            elements: Vec::new(),
-                                            element_labels: Vec::new(),
-                                            switch_rule,
-                                        },
-                                    );
-                                }
-
-                                send_indi_event(
-                                    &event_tx,
-                                    IndiEvent::PropertyDefined(
-                                        current_device.clone(),
-                                        current_property.clone(),
-                                        prop_type,
-                                    ),
-                                    "reader.property_defined",
-                                );
+                                let property = IndiProperty {
+                                    device: current_device.clone(),
+                                    name: current_property.clone(),
+                                    // INDI 1.7: `label` is optional and shown
+                                    // as the property name when omitted;
+                                    // `group` is optional, empty meaning
+                                    // ungrouped.
+                                    label: get_attribute(e, "label")
+                                        .unwrap_or_else(|| current_property.clone()),
+                                    group: get_attribute(e, "group").unwrap_or_default(),
+                                    property_type: prop_type,
+                                    state,
+                                    perm,
+                                    elements: Vec::new(),
+                                    element_labels: Vec::new(),
+                                    switch_rule,
+                                };
+                                store.write().await.define(property);
                             }
                         }
                     }
@@ -436,17 +247,15 @@ impl IndiClient {
                             if let Some(elem_name) = get_attribute(e, "name") {
                                 current_element = elem_name.clone();
 
-                                let mut props = properties.write().await;
-                                if let Some(prop) =
-                                    map_get_mut_2(&mut props, &current_device, &current_property)
-                                {
-                                    prop.elements.push(elem_name.clone());
-                                    prop.element_labels.push(
-                                        get_attribute(e, "label")
-                                            .filter(|label| !label.is_empty())
-                                            .unwrap_or_else(|| elem_name.clone()),
-                                    );
-                                }
+                                let label = get_attribute(e, "label")
+                                    .filter(|label| !label.is_empty())
+                                    .unwrap_or_else(|| elem_name.clone());
+                                store.write().await.define_element(
+                                    &current_device,
+                                    &current_property,
+                                    &elem_name,
+                                    label,
+                                );
 
                                 if name_bytes == b"defNumber" {
                                     let limits = NumberLimits {
@@ -480,13 +289,10 @@ impl IndiClient {
                                         format: get_attribute(e, "format"),
                                     };
 
-                                    let mut limits_map = number_limits.write().await;
-                                    limits_map.insert(
-                                        (
-                                            current_device.clone(),
-                                            current_property.clone(),
-                                            elem_name,
-                                        ),
+                                    store.write().await.set_limits(
+                                        &current_device,
+                                        &current_property,
+                                        &elem_name,
                                         limits,
                                     );
                                 }
@@ -504,27 +310,19 @@ impl IndiClient {
 
                                 // Update state (and switch rule when present on set*Vector)
                                 if let Some(state_str) = get_attribute(e, "state") {
-                                    let state = parse_state(&state_str);
-                                    let mut props = properties.write().await;
-                                    if let Some(p) = map_get_mut_2(
-                                        &mut props,
+                                    store.write().await.set_state(
                                         &current_device,
                                         &current_property,
-                                    ) {
-                                        p.state = state;
-                                    }
+                                        parse_state(&state_str),
+                                    );
                                 }
                                 if name_bytes == b"setSwitchVector" {
                                     if let Some(rule_str) = get_attribute(e, "rule") {
-                                        let rule = parse_switch_rule(&rule_str);
-                                        let mut props = properties.write().await;
-                                        if let Some(p) = map_get_mut_2(
-                                            &mut props,
+                                        store.write().await.set_switch_rule(
                                             &current_device,
                                             &current_property,
-                                        ) {
-                                            p.switch_rule = Some(rule);
-                                        }
+                                            parse_switch_rule(&rule_str),
+                                        );
                                     }
                                 }
                             }
@@ -596,35 +394,26 @@ impl IndiClient {
                             let (min, max, step) =
                                 (attribute("min"), attribute("max"), attribute("step"));
                             if min.is_some() || max.is_some() || step.is_some() {
-                                let mut limits_map = number_limits.write().await;
-                                let limits = limits_map
-                                    .entry((
-                                        current_device.clone(),
-                                        current_property.clone(),
-                                        current_element.clone(),
-                                    ))
-                                    .or_insert(NumberLimits {
-                                        min: None,
-                                        max: None,
-                                        step: None,
-                                        format: None,
-                                    });
-                                limits.min = min.or(limits.min);
-                                limits.max = max.or(limits.max);
-                                limits.step = step.or(limits.step);
+                                store.write().await.update_limits(
+                                    &current_device,
+                                    &current_property,
+                                    &current_element,
+                                    min,
+                                    max,
+                                    step,
+                                );
                             }
+                        }
+                    } else if name_bytes == b"delProperty" {
+                        if let Some(device) = get_attribute(e, "device") {
+                            let property = get_attribute(e, "name").filter(|name| !name.is_empty());
+                            store.write().await.delete(&device, property.as_deref());
                         }
                     }
                     // Detect protocol version from server response
                     else if name_bytes == b"getProperties" {
                         if let Some(version) = get_attribute(e, "version") {
-                            let mut sv = server_version.write().await;
-                            *sv = Some(version.clone());
-                            send_indi_event(
-                                &event_tx,
-                                IndiEvent::ProtocolVersionDetected(version),
-                                "reader.protocol_version_detected",
-                            );
+                            *server_version.write().await = Some(version);
                         }
                     }
 
@@ -681,10 +470,7 @@ impl IndiClient {
                             if let (Some(dev), Some(prop)) =
                                 (frame_device_for_event, frame_property_for_event)
                             {
-                                {
-                                    let mut updated = property_updated_ms.write().await;
-                                    updated.insert((dev.clone(), prop.clone()), current_time_ms());
-                                }
+                                store.write().await.touch(&dev, &prop);
                                 send_indi_event(
                                     &event_tx,
                                     IndiEvent::PropertyUpdated(dev, prop),
@@ -709,17 +495,14 @@ impl IndiClient {
                         && !current_property.is_empty()
                         && !current_element.is_empty()
                     {
-                        {
-                            let mut updated = property_updated_ms.write().await;
-                            updated.insert(
-                                (current_device.clone(), current_property.clone()),
-                                current_time_ms(),
-                            );
-                        }
+                        store
+                            .write()
+                            .await
+                            .touch(&current_device, &current_property);
 
                         if current_blob_active {
                             // The base64 body of a frame is never a readable property
-                            // value — `property_values` is only cleared on disconnect,
+                            // value — the store's values are only cleared on disconnect,
                             // so storing it here would pin ~1.33x the frame size for the
                             // rest of the session on top of the decoded copy below.
                             //
@@ -749,13 +532,12 @@ impl IndiClient {
                                     let validated_format =
                                         resolve_blob_format(current_blob_format.as_deref(), &data);
 
-                                    latest_blobs.write().await.insert(
-                                        (
-                                            current_device.clone(),
-                                            current_property.clone(),
-                                            current_element.clone(),
-                                        ),
-                                        data.clone(),
+                                    let kept = data.clone();
+                                    store.write().await.keep_blob(
+                                        &current_device,
+                                        &current_property,
+                                        &current_element,
+                                        kept,
                                     );
 
                                     send_indi_event(
@@ -795,12 +577,10 @@ impl IndiClient {
                             current_blob_size = 0;
                             blob_start_time = None;
                         } else {
-                            property_values.write().await.insert(
-                                (
-                                    current_device.clone(),
-                                    current_property.clone(),
-                                    current_element.clone(),
-                                ),
+                            store.write().await.set_value(
+                                &current_device,
+                                &current_property,
+                                &current_element,
                                 text,
                             );
                         }
@@ -830,15 +610,6 @@ impl IndiClient {
                                     String::from_utf8_lossy(end_name),
                                     String::from_utf8_lossy(&popped.tag)
                                 );
-                                send_indi_event(
-                                    &event_tx,
-                                    IndiEvent::Error(format!(
-                                        "Unbalanced XML: got </{}>, expected </{}>",
-                                        String::from_utf8_lossy(end_name),
-                                        String::from_utf8_lossy(&popped.tag)
-                                    )),
-                                    "reader.unbalanced_xml",
-                                );
 
                                 if let Some(match_idx) =
                                     xml_stack.iter().rposition(|f| f.tag.as_slice() == end_name)
@@ -858,11 +629,7 @@ impl IndiClient {
                                 // frame so we always use the device/property that THIS frame
                                 // established, not whatever sibling frames may have set.
                                 if let (Some(dev), Some(prop)) = (popped.device, popped.property) {
-                                    {
-                                        let mut updated = property_updated_ms.write().await;
-                                        updated
-                                            .insert((dev.clone(), prop.clone()), current_time_ms());
-                                    }
+                                    store.write().await.touch(&dev, &prop);
                                     send_indi_event(
                                         &event_tx,
                                         IndiEvent::PropertyUpdated(dev, prop),
@@ -887,25 +654,12 @@ impl IndiClient {
                                 "INDI XML stray end tag </{}>: no matching opener on stack",
                                 String::from_utf8_lossy(end_name)
                             );
-                            send_indi_event(
-                                &event_tx,
-                                IndiEvent::Error(format!(
-                                    "Stray XML end tag </{}>",
-                                    String::from_utf8_lossy(end_name)
-                                )),
-                                "reader.stray_xml_end_tag",
-                            );
                         }
                     }
                 }
                 Ok(Ok(Event::Eof)) => {
                     tracing::info!("INDI connection closed (EOF)");
                     connected.store(false, Ordering::SeqCst);
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::ConnectionStateChanged(false),
-                        "reader.eof_connection_state",
-                    );
                     break;
                 }
                 Ok(Err(e)) => {
@@ -913,11 +667,6 @@ impl IndiClient {
                         "INDI XML parse error: {}. Raw buffer (first 200 chars): {:?}",
                         e,
                         String::from_utf8_lossy(&buf[..buf.len().min(200)])
-                    );
-                    send_indi_event(
-                        &event_tx,
-                        IndiEvent::Error(format!("XML parse error: {}", e)),
-                        "reader.xml_parse_error",
                     );
                     buf.clear();
                     // Why: a hard parser error means the underlying stream is no longer
@@ -959,7 +708,5 @@ impl IndiClient {
             }
             buf.clear();
         }
-
-        Ok(())
     }
 }

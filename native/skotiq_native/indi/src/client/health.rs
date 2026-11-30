@@ -80,10 +80,9 @@ impl IndiClient {
 
         Err(IndiError::Unavailable(format!(
             "INDI {} server not connected and no reconnect is currently allowed \
-             (reader_status={:?}, consecutive_failures={}, reconnecting={})",
+             (reader_status={:?}, reconnecting={})",
             server,
             self.reader_status().await,
-            self.reader_consecutive_failures(),
             self.is_reconnecting()
         )))
     }
@@ -92,7 +91,6 @@ impl IndiClient {
     ///
     /// This method is safe to call concurrently due to atomic guards.
     pub(super) async fn send_keepalive(&mut self) -> IndiResult<()> {
-        // Update timestamp atomically BEFORE sending
         self.last_keepalive_ms
             .store(current_time_ms(), Ordering::SeqCst);
 
@@ -115,8 +113,6 @@ impl IndiClient {
             return Ok(());
         }
 
-        // Skip keepalive if reconnection is in progress
-        // This prevents false disconnection events during reconnection attempts
         if self.reconnecting.load(Ordering::SeqCst) {
             tracing::debug!("Skipping keepalive: reconnection in progress");
             return Ok(());
@@ -136,7 +132,6 @@ impl IndiClient {
         let keepalive_timeout_ms = keepalive_interval_ms * 2; // Response timeout is 2x interval
         let current_ms = current_time_ms();
 
-        // Check if we haven't received any response in too long (connection may be dead)
         let last_response_ms = self.last_keepalive_response_ms.load(Ordering::SeqCst);
         let time_since_last_response = current_ms.saturating_sub(last_response_ms);
 
@@ -146,8 +141,7 @@ impl IndiClient {
                 time_since_last_response,
                 keepalive_timeout_ms
             );
-            // Don't emit disconnect event here - let the reader task handle that
-            // Just return an error so caller knows connection may be dead
+            // The reader reports the disconnect; this only tells the caller.
             return Err(IndiError::OperationTimeout {
                 operation: "keepalive".to_string(),
                 device: None,
@@ -252,31 +246,14 @@ impl IndiClient {
         self.reconnecting.load(Ordering::SeqCst)
     }
 
-    /// Attempt to recover from a reader crash with proper supervision
+    /// Reconnects a client whose reader has stopped.
     ///
-    /// This method should be called when receiving a `ReaderRestarting` event.
-    /// It will:
-    /// 1. Wait for the suggested delay (based on failure count and backoff)
-    /// 2. Attempt to reconnect
-    /// 3. Emit appropriate events on success/failure
-    ///
-    /// Note: Sets the `reconnecting` flag to prevent false disconnection events
-    /// from keepalive checks during the recovery process.
-    ///
-    /// Returns Ok(()) if reconnection succeeds, Err if it fails.
+    /// Sets the `reconnecting` flag so keepalive checks do not report a false
+    /// disconnection meanwhile.
     pub async fn recover_reader(&mut self) -> IndiResult<()> {
-        if self.is_reader_failed_permanently() {
-            let failures = self.reader_consecutive_failures();
-            return Err(IndiError::ReconnectionFailed {
-                attempts: failures,
-                last_error: "Exceeded maximum consecutive reader failures".to_string(),
-            });
-        }
-
-        // Set reconnecting flag to skip keepalive checks during recovery. The
-        // guard clears it however this ends, and moves a reader still marked
-        // Restarting to Crashed: a heartbeat stopped or restarted while this
-        // slept its restart delay drops the future before either line below
+        // The guard clears the flag however this ends, and moves a reader
+        // still marked Restarting to Crashed: a heartbeat stopped or
+        // restarted mid-recovery drops the future before either line below
         // runs, and both markers make `can_reconnect()` refuse for good.
         self.reconnecting.store(true, Ordering::SeqCst);
         let _in_progress = RecoveryInProgress {
@@ -285,70 +262,20 @@ impl IndiClient {
             reader_status: Some(self.reader_status.clone()),
         };
 
-        let failures = self.reader_consecutive_failures();
-
         *self.reader_status.write().await = ReaderStatus::Restarting;
-        send_indi_event(
-            &self.event_tx,
-            IndiEvent::ReaderHealthChanged {
-                healthy: false,
-                status: ReaderStatus::Restarting,
-                consecutive_failures: failures,
-            },
-            "recover_reader.reader_health_restarting",
-        );
-
-        if failures > 0 {
-            let delay = self
-                .reader_task_config
-                .calculate_restart_delay(failures, &self.jitter_rng);
-            tracing::info!(
-                "Waiting {:?} before reader recovery attempt {}",
-                delay,
-                failures
-            );
-            sleep(delay).await;
-        }
 
         match self.connect().await {
             Ok(_) => {
-                tracing::info!("Reader recovery successful after {} attempts", failures);
-                send_indi_event(
-                    &self.event_tx,
-                    IndiEvent::ReaderRestarted {
-                        attempts_used: failures,
-                    },
-                    "recover_reader.reader_restarted",
-                );
+                tracing::info!("INDI reader recovery successful");
                 Ok(())
             }
             Err(e) => {
                 tracing::error!("Reader recovery failed: {}", e);
-                // The reader is no longer "Restarting" — the restart failed and
-                // nothing is coming back on its own. The status has to say so,
-                // because `can_reconnect()` refuses to recover a client sitting
-                // in Restarting: leaving it there wedges the flag false for the
-                // lifetime of the client, so one failed recovery would strand a
-                // server that comes back a minute later. Crashed is what the
-                // supervised reader task records for the same condition.
-                //
-                // The consecutive-failure counter is deliberately NOT bumped
-                // here. When connect() fails at the TCP layer the reader task
-                // never spawns, so nothing else counts this attempt — but
-                // counting it would trip `is_reader_failed_permanently()` after
-                // five heartbeats and refuse recovery for good. The retry
-                // cadence belongs to the heartbeat interval, not to a one-way
-                // failure budget.
+                // Restarting would make `can_reconnect()` refuse for the
+                // lifetime of the client, so one failed recovery would strand
+                // a server that comes back a minute later. The retry cadence
+                // is the heartbeat's.
                 *self.reader_status.write().await = ReaderStatus::Crashed;
-                send_indi_event(
-                    &self.event_tx,
-                    IndiEvent::ReaderHealthChanged {
-                        healthy: false,
-                        status: ReaderStatus::Crashed,
-                        consecutive_failures: self.reader_consecutive_failures(),
-                    },
-                    "recover_reader.reader_health_crashed",
-                );
                 Err(e)
             }
         }

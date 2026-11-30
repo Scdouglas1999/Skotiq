@@ -34,7 +34,6 @@ impl IndiRotator {
         angle: f64,
         timeout: Option<Duration>,
     ) -> IndiResult<()> {
-        // Read config outside the closure - async-friendly
         let timeout_duration = if let Some(t) = timeout {
             t
         } else {
@@ -61,13 +60,9 @@ impl IndiRotator {
 
     pub async fn get_angle(&self) -> IndiResult<f64> {
         let client = self.client.read().await;
+        let property = angle_property(&client, &self.device_name).await;
         client
-            .require_number(
-                &self.device_name,
-                ABS_ROTATOR_ANGLE,
-                ANGLE,
-                "Angle not available",
-            )
+            .require_number(&self.device_name, property, ANGLE, "Angle not available")
             .await
     }
 
@@ -80,9 +75,8 @@ impl IndiRotator {
 
     pub async fn is_moving(&self) -> bool {
         let client = self.client.read().await;
-        client
-            .is_property_busy(&self.device_name, ABS_ROTATOR_ANGLE)
-            .await
+        let property = angle_property(&client, &self.device_name).await;
+        client.is_property_busy(&self.device_name, property).await
     }
 
     /// Sync reported sky angle to `angle` without moving (INDI `SYNC_ROTATOR_ANGLE`).
@@ -127,53 +121,75 @@ impl IndiRotator {
     }
 }
 
+/// The angle an INDI rotator publishes and its range, from the property
+/// `angle_property` picks.
+#[derive(Debug, Clone, Default)]
+pub struct IndiRotatorReading {
+    pub angle: Option<f64>,
+    pub limits: Option<crate::NumberLimits>,
+}
+
+impl IndiRotator {
+    pub async fn reading(&self) -> IndiRotatorReading {
+        let client = self.client.read().await;
+        let property = angle_property(&client, &self.device_name).await;
+        if !client.has_property(&self.device_name, property).await {
+            return IndiRotatorReading::default();
+        }
+        IndiRotatorReading {
+            angle: client.get_number(&self.device_name, property, ANGLE).await,
+            limits: client
+                .get_number_limits(&self.device_name, property, ANGLE)
+                .await,
+        }
+    }
+}
+
+/// The property the rotator's angle is read from: the standard
+/// `ABS_ROTATOR_ANGLE` unless the driver defines only the legacy
+/// `ROTATOR_ANGLE`. Moves always write the standard one.
+async fn angle_property(client: &IndiClient, device: &str) -> &'static str {
+    if !client.has_property(device, ABS_ROTATOR_ANGLE).await
+        && client.has_property(device, ROTATOR_ANGLE).await
+    {
+        ROTATOR_ANGLE
+    } else {
+        ABS_ROTATOR_ANGLE
+    }
+}
+
 indi_accessory!(IndiRotator);
 
 #[async_trait::async_trait]
 impl skotiq_device::RotatorDriver for IndiRotator {
     async fn move_absolute(&self, position_deg: f64) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_number(&self.device_name, ABS_ROTATOR_ANGLE, ANGLE, position_deg)
-            .await?)
+        Ok(self.move_to(position_deg).await?)
     }
 
     /// A rotator that has not published its angle answers as not connected.
     async fn position(&self) -> Result<f64, skotiq_device::DriverError> {
         let client = self.client.read().await;
+        let property = angle_property(&client, &self.device_name).await;
         client
-            .get_number(&self.device_name, ABS_ROTATOR_ANGLE, ANGLE)
+            .get_number(&self.device_name, property, ANGLE)
             .await
             .ok_or(skotiq_device::DriverError::NotConnected)
     }
 
     async fn is_moving(&self) -> Result<bool, skotiq_device::DriverError> {
-        let client = self.client.read().await;
-        Ok(client
-            .is_property_busy(&self.device_name, ABS_ROTATOR_ANGLE)
-            .await)
+        Ok(IndiRotator::is_moving(self).await)
     }
 
     async fn halt(&self) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, ROTATOR_ABORT_MOTION, ABORT, true)
-            .await?)
+        Ok(self.abort_motion().await?)
     }
 
     async fn sync(&self, position_deg: f64) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_number(&self.device_name, SYNC_ROTATOR_ANGLE, ANGLE, position_deg)
-            .await?)
+        Ok(IndiRotator::sync(self, position_deg).await?)
     }
 
     async fn set_reverse(&self, reverse: bool) -> Result<(), skotiq_device::DriverError> {
-        let element = if reverse { INDI_ENABLED } else { INDI_DISABLED };
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, ROTATOR_REVERSE, element, true)
-            .await?)
+        Ok(IndiRotator::set_reverse(self, reverse).await?)
     }
 }
 
