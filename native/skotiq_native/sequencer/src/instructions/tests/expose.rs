@@ -1303,8 +1303,8 @@ async fn compensating_ctx(ops: Arc<ScriptedDomeRotatorOps>) -> InstructionContex
         .unwrap()
         .write()
         .await
-        .latches
-        .focus_compensation = Some(compensation);
+        .focus
+        .between_frames = Some(compensation);
     ctx
 }
 

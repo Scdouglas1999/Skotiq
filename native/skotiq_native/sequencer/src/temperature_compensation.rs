@@ -155,7 +155,7 @@ pub async fn execute_temperature_compensation(
         config.thermal_coefficient
     );
 
-    let existing_baseline_position = trigger_state.latches.baseline_focuser_position;
+    let existing_baseline_position = trigger_state.focus.baseline_focuser_position;
     drop(trigger_state);
 
     // Get current focuser position without holding the trigger-state write lock.
@@ -180,7 +180,7 @@ pub async fn execute_temperature_compensation(
                         current_position
                     );
                     let mut trigger_state = trigger_state_lock.write().await;
-                    trigger_state.latches.baseline_focuser_position = Some(current_position);
+                    trigger_state.focus.baseline_focuser_position = Some(current_position);
                     current_position
                 }
             };
@@ -246,7 +246,7 @@ pub async fn execute_temperature_compensation(
     if config.reset_baseline_after_move {
         let mut trigger_state = trigger_state_lock.write().await;
         trigger_state.reset_baseline_temperature();
-        trigger_state.reset_baseline_focuser_position(final_position);
+        trigger_state.focus.baseline_focuser_position = Some(final_position);
         tracing::info!("Temperature baseline reset to {:.2}°C", current_temp);
     }
 
@@ -523,7 +523,7 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
     ) else {
         return;
     };
-    if state.read().await.latches.focus_compensation.is_none() {
+    if state.read().await.focus.between_frames.is_none() {
         return;
     }
     let ops = &ctx.run.device_ops;
@@ -555,7 +555,7 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
         }
     };
 
-    let step = match state.write().await.latches.focus_compensation.as_mut() {
+    let step = match state.write().await.focus.between_frames.as_mut() {
         Some(compensation) => compensation.step(temperature, position),
         None => return,
     };
@@ -581,9 +581,7 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
             match move_focuser_and_wait(ctx, focuser_id, target, default_timeout_secs(), None).await
             {
                 Ok(()) => {
-                    if let Some(compensation) =
-                        state.write().await.latches.focus_compensation.as_mut()
-                    {
+                    if let Some(compensation) = state.write().await.focus.between_frames.as_mut() {
                         compensation.moved_to(target);
                     }
                     let summary = format!(
@@ -627,7 +625,7 @@ async fn tell_once(ctx: &InstructionContext, message: &str) {
     };
     {
         let mut state = state.write().await;
-        let Some(compensation) = state.latches.focus_compensation.as_mut() else {
+        let Some(compensation) = state.focus.between_frames.as_mut() else {
             return;
         };
         if std::mem::replace(&mut compensation.told_it_cannot_work, true) {
@@ -851,7 +849,7 @@ mod tests {
     #[test]
     fn filter_offsets_between_frames_do_not_drop_the_correction_owed() {
         let mut state = crate::triggers::TriggerState::new();
-        state.latches.focus_compensation = Some(rig_compensation());
+        state.focus.between_frames = Some(rig_compensation());
         let offsets = [0, 30, -12, 18];
         let mut position = 25_000;
         for frame in 0..=40 {
@@ -861,7 +859,7 @@ mod tests {
                 state.set_last_applied_filter_offset(offset);
             }
             let temperature = 10.0 - frame as f64 * 0.05;
-            let compensation = state.latches.focus_compensation.as_mut().unwrap();
+            let compensation = state.focus.between_frames.as_mut().unwrap();
             if let CompensationStep::Move { target, .. } = compensation.step(temperature, position)
             {
                 position = target;

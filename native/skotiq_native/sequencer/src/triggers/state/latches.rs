@@ -30,7 +30,6 @@ state_part! {
             pub last_dither_frame: u32,
             pub baseline_temperature: Option<f64>,
             pub current_temperature: Option<f64>,
-            pub baseline_focuser_position: Option<i32>,
             /// Current position index in the NxN grid dither pattern (0-based).
             /// Incremented after each dither, wraps around to 0 after grid_size*grid_size.
             pub grid_dither_index: u32,
@@ -82,10 +81,6 @@ state_part! {
             /// next light frame first centers on the target, because the mount is no
             /// longer where the run left it.
             pub mount_fault_recenter_pending: bool,
-            /// The run's temperature compensation between light frames, when the
-            /// operator turned it on. Its reference is the run's own: a new run
-            /// measures from its first light frame.
-            pub focus_compensation: Option<crate::temperature_compensation::FocusCompensation>,
         }
     }
 }

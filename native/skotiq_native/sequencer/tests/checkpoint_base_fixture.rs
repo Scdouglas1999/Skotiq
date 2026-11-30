@@ -164,6 +164,8 @@ fn every_trigger_state_field_of_a_base_checkpoint_is_restored() {
 
     let mut state = TriggerState::new();
     snapshot.restore_into(&mut state);
+    assert_eq!(state.latches.baseline_temperature, Some(-3.5));
+    assert_eq!(state.focus.baseline_focuser_position, Some(28000));
     let again = TriggerStateSnapshot::from_state(
         &state,
         snapshot.safety_fail_mode,

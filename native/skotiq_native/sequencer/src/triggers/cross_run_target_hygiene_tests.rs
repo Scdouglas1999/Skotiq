@@ -400,7 +400,7 @@ async fn a_new_run_measures_temperature_from_its_own_first_reading() {
         let state = manager.state();
         let mut state = state.write().await;
         state.update_temperature(10.0);
-        state.latches.baseline_focuser_position = Some(25_000);
+        state.focus.baseline_focuser_position = Some(25_000);
     }
 
     manager.reset_for_new_run().await;
@@ -410,7 +410,7 @@ async fn a_new_run_measures_temperature_from_its_own_first_reading() {
     let state = manager.state();
     let state = state.read().await;
     assert_eq!(state.latches.baseline_temperature, Some(13.0));
-    assert_eq!(state.latches.baseline_focuser_position, None);
+    assert_eq!(state.focus.baseline_focuser_position, None);
 }
 
 /// A resume re-measures the temperature baseline too: the checkpoint's
