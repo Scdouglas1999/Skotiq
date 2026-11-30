@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:path/path.dart' as path;
 
@@ -10,10 +9,8 @@ import '../backend/skotiq_backend.dart';
 import '../models/backend/host_mutation_event.dart';
 import '../models/imaging/frame_files.dart';
 import '../providers/async_scope.dart';
-import '../providers/dark_library_provider.dart';
-import '../services/calibration/calibration_selection.dart';
-import '../services/dark_library_service.dart';
-import 'flat_library_service.dart';
+import '../providers/calibration_service_providers.dart';
+import 'calibration/calibration_tools.dart';
 import '../utils/logging_service.dart';
 import '../settings/setting.dart';
 import '../settings/store_settings.dart';
@@ -262,31 +259,21 @@ class CalibrationResult {
 
 /// Service for calibrating captured astrophotography images.
 ///
-/// Integrates with the dark frame library for auto-matching and wraps
-/// the native Rust calibration pipeline (dark subtraction, flat division,
-/// bias correction) via the FFI bridge.
+/// Matches darks and flats in the imaging host's libraries and runs the
+/// native calibration (dark subtraction, flat division, bias correction)
+/// where the rig is, through [CalibrationTools].
 class CalibrationService {
-  final Ref _ref;
   final AsyncScope<SkotiqBackend> _host;
   final LoggingService _logger;
+  final CalibrationTools _tools;
 
-  /// The linked host's calibration, or null where the imaging host is this
-  /// process and the frames are calibrated here.
-  final HostCalibrationTools? _hostTools;
-
-  CalibrationService(Ref ref, {HostCalibrationTools? hostTools})
-    : _ref = ref,
-      _host = ref.providerBackendScope(),
+  CalibrationService(Ref ref, {CalibrationTools? tools})
+    : _host = ref.providerBackendScope(),
       _logger = ref.read(loggingServiceProvider),
-      _hostTools = hostTools;
+      _tools = tools ?? ref.read(calibrationToolsProvider);
 
-  DarkLibraryService get _darkLibrary => _ref.read(darkLibraryServiceProvider);
-
-  /// The library flat for a light of [filter] (exact name, see
-  /// [liveFlatFor]), asked of the linked host when there
-  /// is one; null, with a log line, when none matches.
+  /// The library flat for a light of [filter], or null, with a log line.
   Future<String?> _matchFlat({
-    required HostCalibrationTools? host,
     required String? filter,
     required int? gain,
     required int? offset,
@@ -294,27 +281,14 @@ class CalibrationService {
     required int binY,
     required double? temperature,
   }) async {
-    final String? matched;
-    if (host != null) {
-      matched = await host.matchFlatFromLibrary(
-        filter: filter,
-        gain: gain,
-        offset: offset,
-        binX: binX,
-        binY: binY,
-        temperature: temperature,
-      );
-    } else {
-      matched = liveFlatFor(
-        await _ref.read(flatLibraryDaoProvider).getAllEntries(),
-        filter: filter,
-        gain: gain,
-        offset: offset,
-        binX: binX,
-        binY: binY,
-        temperature: temperature,
-      )?.filePath;
-    }
+    final matched = await _tools.matchFlat(
+      filter: filter,
+      gain: gain,
+      offset: offset,
+      binX: binX,
+      binY: binY,
+      temperature: temperature,
+    );
     _host.ensureCurrent('calibration was in progress');
     final label = filter == null || filter.trim().isEmpty
         ? 'no filter'
@@ -354,75 +328,28 @@ class CalibrationService {
     _logger.info('Calibrating: $lightPath', source: 'CalibrationService');
 
     final backend = _host.value;
-    final host = _hostTools;
-    final isRemote = host != null;
+    final filesAreHere = _tools.filesAreHere;
 
-    // Determine dark frame path. A manual override always wins; the library
-    // auto-match only runs when no manual dark was supplied. A null gain or
-    // offset is a camera without that control, matched to darks without it.
+    // A manual override always wins; the library match runs only when no
+    // manual dark was supplied.
     String? darkPath = settings.manualDarkPath;
     if (settings.autoDarkFromLibrary &&
         darkPath == null &&
         exposureTime != null) {
-      if (host != null) {
-        // Remote: the dark library lives on the host, so the client can't
-        // run the matcher itself. Ask the host to match and hand back the
-        // dark's on-host path. The path is fed to `calibrateImageFile`,
-        // which reads it host-side. The host applies the same unified
-        // tolerances the local path and coverage UI consult.
-        final matchedHostPath = await host.matchDarkFromLibrary(
-          exposureTime: exposureTime,
-          gain: gain,
-          offset: offset,
-          binX: binX,
-          binY: binY,
-          temperature: sensorTemperature,
-        );
-        _host.ensureCurrent('calibration was in progress');
-        if (matchedHostPath != null) {
-          darkPath = matchedHostPath;
-          _logger.info(
-            'Auto-matched dark on host: $matchedHostPath',
-            source: 'CalibrationService',
-          );
-        } else {
-          _logger.info(
-            'No matching dark found in host library',
-            source: 'CalibrationService',
-          );
-        }
-      } else {
-        final tolerances = _ref.read(darkLibraryMatchTolerancesProvider);
-        final matchingDark = await _darkLibrary.findMatchingDark(
-          exposureTime: exposureTime,
-          gain: gain,
-          offset: offset,
-          binX: binX,
-          binY: binY,
-          temperature: sensorTemperature,
-          tolerances: tolerances,
-        );
-        _host.ensureCurrent('calibration was in progress');
-        if (matchingDark != null) {
-          darkPath = matchingDark.calibrationPath;
-          _logger.info(
-            'Auto-matched dark: ${matchingDark.calibrationPath} '
-            '(exposure=${QuantityFormat.exposure(matchingDark.exposureTime, space: false)}, '
-            'temp=${matchingDark.temperature}C)',
-            source: 'CalibrationService',
-          );
-        } else {
-          _logger.info(
-            'No matching dark found in library',
-            source: 'CalibrationService',
-          );
-        }
-      }
+      final matched = await _tools.matchDark(
+        exposureTime: exposureTime,
+        gain: gain,
+        offset: offset,
+        binX: binX,
+        binY: binY,
+        temperature: sensorTemperature,
+      );
+      _host.ensureCurrent('calibration was in progress');
+      if (matched != null) darkPath = matched;
     }
 
     final flatPath = settings.autoFlatFromLibrary
         ? await _matchFlat(
-            host: host,
             filter: filter,
             gain: gain,
             offset: offset,
@@ -440,9 +367,8 @@ class CalibrationService {
       );
     }
 
-    // Validate files exist (local filesystem only — remote paths are
-    // validated on the headless host inside POST /api/imaging/calibrate-file).
-    if (!isRemote) {
+    // A linked host's paths are checked by the host's calibrate route.
+    if (filesAreHere) {
       _host.ensureCurrent('calibration was in progress');
       if (darkPath != null && !File(darkPath).existsSync()) {
         throw FileSystemException('Dark frame file not found', darkPath);
@@ -455,17 +381,16 @@ class CalibrationService {
       }
     }
 
-    // Determine output path
     // A linked host's light path is in the host's path style; the `_cal`
-    // sibling must be derived in that style too.
+    // sibling is derived in that style too.
     final effectiveOutputPath =
         outputPath ??
         _generateCalOutputPath(
           lightPath,
-          isRemote ? hostPathContext(lightPath) : path.context,
+          filesAreHere ? path.context : hostPathContext(lightPath),
         );
 
-    if (!isRemote) {
+    if (filesAreHere) {
       final outDir = Directory(path.dirname(effectiveOutputPath));
       if (!outDir.existsSync()) {
         outDir.createSync(recursive: true);
@@ -523,12 +448,7 @@ class CalibrationService {
     String? flatPath,
     String? biasPath,
   }) {
-    if (_hostTools != null) {
-      throw UnsupportedError(
-        'calibrateData requires local native calibration; use calibrateFile on a linked host.',
-      );
-    }
-    return bridge.apiCalibratedLightPixels(
+    return _tools.calibratedPixels(
       lightPath: lightPath,
       darkPath: darkPath,
       flatPath: flatPath,

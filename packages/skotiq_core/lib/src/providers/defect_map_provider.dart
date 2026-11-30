@@ -24,11 +24,12 @@ import '../utils/logging_service.dart';
 const Object _defectMapSettingsSentinel = Object();
 const Object _defectMapUiSentinel = Object();
 
-/// Service provider for [DefectMapService]. The service asks for the linked
-/// host at each call so build/apply can route to the host over REST when
-/// running as a remote client.
+/// The imaging host's defect maps: this process's, or the linked host's.
 final defectMapServiceProvider = Provider<DefectMapService>((ref) {
-  return DefectMapService(() => ref.read(linkedHostCalibrationToolsProvider));
+  final host = ref.watch(linkedHostCalibrationToolsProvider);
+  return host == null
+      ? const LocalDefectMapService()
+      : LinkedDefectMapService(host);
 });
 
 /// Query parameters for looking up a stored defect map.
