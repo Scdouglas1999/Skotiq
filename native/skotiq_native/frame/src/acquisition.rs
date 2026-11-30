@@ -54,7 +54,7 @@ pub struct Acquisition {
 /// How gain, offset and binning are compared.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NumberMatch {
-    /// Equal after dropping the fraction.
+    /// Equal after rounding to the nearest whole number.
     Whole,
     /// Equal within the given amount.
     Within(f64),
@@ -132,7 +132,7 @@ impl Acquisition {
                 _ => None,
             };
         let shown = |v: f64| match policy.numbers {
-            NumberMatch::Whole => (v as i64).to_string(),
+            NumberMatch::Whole => (v.round() as i64).to_string(),
             NumberMatch::Within(_) => v.to_string(),
         };
         let number = |setting, a: Option<f64>, b: Option<f64>| match (a, b) {
@@ -143,7 +143,7 @@ impl Acquisition {
             }),
             (Some(a), Some(b)) => {
                 let differs = match policy.numbers {
-                    NumberMatch::Whole => a as i64 != b as i64,
+                    NumberMatch::Whole => a.round() != b.round(),
                     NumberMatch::Within(limit) => (a - b).abs() > limit,
                 };
                 differs.then(|| Disagreement {

@@ -1143,7 +1143,7 @@ mod tests {
     /// Gain, offset and binning agree when their whole parts do; the refusal
     /// names the card and both frames' values.
     #[test]
-    fn whole_number_cards_agree_on_their_whole_part() {
+    fn whole_number_cards_agree_when_they_round_alike() {
         let dir = tempdir();
         let config = StreamedMasterConfig::new(StreamedMasterKind::Dark);
         let with_gain = |name: &str, seed: u64, gain: f64| {
@@ -1152,14 +1152,14 @@ mod tests {
             path
         };
         let a = with_gain("a.fits", 1, 76.0);
-        let fractional = with_gain("b.fits", 2, 76.9);
+        let fractional = with_gain("b.fits", 2, 76.4);
         build_streamed_master(
             &[a.clone(), fractional],
             &dir.path().join("m.fits"),
             &config,
         )
         .unwrap();
-        let other = with_gain("c.fits", 3, 77.2);
+        let other = with_gain("c.fits", 3, 76.6);
         let err = build_streamed_master(
             &[a.clone(), other.clone()],
             &dir.path().join("n.fits"),

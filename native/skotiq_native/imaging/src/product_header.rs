@@ -235,8 +235,9 @@ impl MasterProvenance {
 /// How a frame was taken, from the cards that state it: `EXPTIME` (else
 /// `EXPOSURE`), `SET-TEMP` (else `SET_TEMP`), `CCD-TEMP` (else `CCD_TEMP`),
 /// `READOUTM`, `INSTRUME`, `FILTER`, and the numeric `GAIN`, `OFFSET`,
-/// `XBINNING`, `YBINNING`. A number reads from an integer or a float card;
-/// text reads trimmed, and a blank card states nothing. Dart's `FrameHeader`
+/// `XBINNING`, `YBINNING`. A number reads from an integer or a float card,
+/// and gain, offset and binning read rounded to the nearest whole number; text
+/// reads trimmed, and a blank card states nothing. Dart's `FrameHeader`
 /// reads them the same way; `test_fixtures/acquisition_cards/` holds the cases
 /// both read.
 pub fn acquisition(header: &FitsHeader) -> Acquisition {
@@ -248,16 +249,17 @@ pub fn acquisition(header: &FitsHeader) -> Acquisition {
             .map(str::to_string)
     };
     let first_number = |keys: &[&str]| keys.iter().find_map(|key| header.get_float(key));
+    let whole = |key: &str| header.get_float(key).map(f64::round);
     Acquisition {
         instrument: text("INSTRUME"),
         filter: text("FILTER"),
         exposure_s: first_number(&["EXPTIME", "EXPOSURE"]),
         set_point_c: first_number(&["SET-TEMP", "SET_TEMP"]),
         read_mode: text("READOUTM"),
-        gain: header.get_float("GAIN"),
-        offset: header.get_float("OFFSET"),
-        bin_x: header.get_float("XBINNING"),
-        bin_y: header.get_float("YBINNING"),
+        gain: whole("GAIN"),
+        offset: whole("OFFSET"),
+        bin_x: whole("XBINNING"),
+        bin_y: whole("YBINNING"),
         sensor_temp_c: first_number(&["CCD-TEMP", "CCD_TEMP"]),
     }
 }

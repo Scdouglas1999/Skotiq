@@ -818,7 +818,7 @@ fn a_light_acquisition_is_read_card_by_card() {
     );
     assert_eq!(
         read(&|h| h.set_float("GAIN", 100.7)),
-        with(&|s| s.gain = Some(100))
+        with(&|s| s.gain = Some(101))
     );
     assert_eq!(
         read(&|h| h.set_int("GAIN", 3_000_000_000)),

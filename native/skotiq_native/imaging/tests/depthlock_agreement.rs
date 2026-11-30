@@ -325,10 +325,16 @@ fn which_masters_calibrate_the_goal() {
             Err("Master dark GAIN is 101, goal is 100"),
         ),
         (
-            "fractional gain read whole",
+            "fractional gain rounds down to the goal",
+            MasterKind::Dark,
+            |h| h.set_float("GAIN", 100.4),
+            Ok(()),
+        ),
+        (
+            "fractional gain rounds up past the goal",
             MasterKind::Dark,
             |h| h.set_float("GAIN", 100.7),
-            Ok(()),
+            Err("Master dark GAIN is 101, goal is 100"),
         ),
         (
             "another offset",
