@@ -38,19 +38,11 @@ fn disconnected_instruction_failure_posts_recovery_request() {
         .unwrap();
     rt.block_on(async {
         let (tx, mut rx) = tokio::sync::mpsc::channel(1);
-        let pending = Arc::new(AtomicBool::new(false));
         let result =
             InstructionResult::failure_because("No camera connected", Setback::Disconnected);
-        let status = result.log_and_get_status_with_recovery("Exposure", Some(&tx), Some(&pending));
+        let status = result.log_and_get_status_with_recovery("Exposure", Some(&tx));
 
         assert_eq!(status, NodeStatus::Failure);
-        // The disconnect failure must mark the shared pending flag so the
-        // node-runtime retry wrapper waits for recovery instead of letting
-        // the Failure end the sequence.
-        assert!(
-            pending.load(Ordering::Relaxed),
-            "device-disconnect failure must set the recovery-pending flag"
-        );
         assert_eq!(
             rx.recv().await,
             Some(crate::recovery::RecoveryCause::DeviceDisconnected)
@@ -59,13 +51,13 @@ fn disconnected_instruction_failure_posts_recovery_request() {
 }
 
 #[test]
-fn non_disconnect_failure_does_not_set_recovery_pending() {
-    let pending = Arc::new(AtomicBool::new(false));
+fn non_disconnect_failure_does_not_request_recovery() {
+    let (tx, mut rx) = tokio::sync::mpsc::channel(1);
     let result = InstructionResult::failure("Plate solve returned no solution");
-    let status = result.log_and_get_status_with_recovery("Center", None, Some(&pending));
+    let status = result.log_and_get_status_with_recovery("Center", Some(&tx));
     assert_eq!(status, NodeStatus::Failure);
     assert!(
-        !pending.load(Ordering::Relaxed),
+        rx.try_recv().is_err(),
         "a non-disconnect failure must NOT trigger device-disconnect recovery"
     );
 }

@@ -17,6 +17,8 @@ async fn settle_with(result: InstructionResult, stop_on_quality_problems: bool) 
     }
     let (event_tx, mut events) = tokio::sync::broadcast::channel(16);
     ctx.run.event_tx = Some(event_tx);
+    let (recovery_tx, mut recovery) = tokio::sync::mpsc::channel(4);
+    ctx.run.recovery_request_tx = Some(recovery_tx);
     let status = result.settle("Step", &ctx).await;
     let mut warnings = Vec::new();
     let mut failures = Vec::new();
@@ -36,10 +38,7 @@ async fn settle_with(result: InstructionResult, stop_on_quality_problems: bool) 
         status,
         warnings,
         failures,
-        recovery_requested: ctx
-            .run
-            .device_disconnect_recovery_pending
-            .load(std::sync::atomic::Ordering::Relaxed),
+        recovery_requested: recovery.try_recv().is_ok(),
     }
 }
 

@@ -611,10 +611,6 @@ mod tests {
             ctx.run.trigger_state.as_ref().unwrap(),
             &dispatcher.rig.trigger_state
         ));
-        assert!(Arc::ptr_eq(
-            &ctx.run.device_disconnect_recovery_pending,
-            &context.run.device_disconnect_recovery_pending
-        ));
         assert_eq!(ctx.run.rig.save_path, run.rig.save_path);
         assert_eq!(ctx.run.rig.latitude, Some(45.0));
         assert_eq!(ctx.run.rig.filter_focus_offsets.get("Ha"), Some(&42));

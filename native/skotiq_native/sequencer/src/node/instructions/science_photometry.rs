@@ -59,7 +59,7 @@ pub(crate) mod wire;
 use crate::instructions::InstructionResult;
 use crate::node::context::{ExecutionContext, PhotometryRuntimeState};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
-use crate::node::runtime::run_instruction;
+use crate::node::runtime::run_sub_step;
 use crate::{
     ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryFrameVerdict,
     SciencePhotometryConfig,
@@ -71,14 +71,14 @@ pub(crate) async fn execute(
     config: &SciencePhotometryConfig,
     context: &mut ExecutionContext,
 ) -> InstructionResult {
-    InstructionResult::status_only(take_photometry_burst(node_id, config, context).await)
+    take_photometry_burst(node_id, config, context).await
 }
 
 async fn take_photometry_burst(
     node_id: &str,
     config: &SciencePhotometryConfig,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     // Validate config at runtime — these checks are also wired into
     // Dart-side validation rules, but a corrupt-file path can reach
     // execution with bad data and the runtime must refuse loudly.
@@ -87,7 +87,7 @@ async fn take_photometry_burst(
             "SciencePhotometry '{}' has count == 0; nothing to do (success)",
             node_id
         );
-        return NodeStatus::Success;
+        return InstructionResult::status_only(NodeStatus::Success);
     }
     if config.exposure_secs <= 0.0 {
         tracing::error!(
@@ -95,7 +95,7 @@ async fn take_photometry_burst(
             node_id,
             config.exposure_secs
         );
-        return NodeStatus::Failure;
+        return InstructionResult::status_only(NodeStatus::Failure);
     }
     if !config.is_photometric_filter() {
         tracing::warn!(
@@ -112,7 +112,7 @@ async fn take_photometry_burst(
              differential magnitudes cannot be computed. Aborting (no silent fallback).",
             node_id,
         );
-        return NodeStatus::Failure;
+        return InstructionResult::status_only(NodeStatus::Failure);
     }
     if config.max_cadence_gap_secs < 0.0 {
         tracing::error!(
@@ -120,7 +120,7 @@ async fn take_photometry_burst(
             node_id,
             config.max_cadence_gap_secs,
         );
-        return NodeStatus::Failure;
+        return InstructionResult::status_only(NodeStatus::Failure);
     }
 
     tracing::info!(
@@ -145,15 +145,15 @@ async fn take_photometry_burst(
             node_id,
             config.filter
         );
-        let filter_status = run_filter_change(node_id, &config.filter, context).await;
-        if !matches!(filter_status, NodeStatus::Success) {
+        let filter = run_filter_change(node_id, &config.filter, context).await;
+        if filter.status != NodeStatus::Success {
             tracing::error!(
                 "[PHOTOMETRY] '{}' filter change to '{}' failed: {:?}",
                 node_id,
                 config.filter,
-                filter_status
+                filter.status
             );
-            return filter_status;
+            return filter;
         }
     }
 
@@ -174,11 +174,11 @@ async fn take_photometry_burst(
     for frame_idx in 1..=config.count {
         if context.is_cancelled().await {
             save_state(node_id, context, &state).await;
-            return NodeStatus::Cancelled;
+            return InstructionResult::status_only(NodeStatus::Cancelled);
         }
         if context.is_skip_to_next_target_requested() {
             save_state(node_id, context, &state).await;
-            return NodeStatus::Skipped;
+            return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
         let frame_start_unix = now_unix_secs();
@@ -221,7 +221,8 @@ async fn take_photometry_burst(
         let exposure_cfg = build_exposure_config(config);
         let exposure_node_type = NodeType::TakeExposure(exposure_cfg);
 
-        let burst_status = run_instruction(node_id, &exposure_node_type, context).await;
+        let burst = run_sub_step(node_id, &exposure_node_type, context).await;
+        let burst_status = burst.status;
 
         // The exposure pipeline returns Failure for unrecoverable
         // capture errors (camera disconnect, FITS save failed,
@@ -236,15 +237,15 @@ async fn take_photometry_burst(
                 config.count
             );
             save_state(node_id, context, &state).await;
-            return NodeStatus::Failure;
+            return burst;
         }
         if matches!(burst_status, NodeStatus::Cancelled) {
             save_state(node_id, context, &state).await;
-            return NodeStatus::Cancelled;
+            return InstructionResult::status_only(NodeStatus::Cancelled);
         }
         if matches!(burst_status, NodeStatus::Skipped) {
             save_state(node_id, context, &state).await;
-            return NodeStatus::Skipped;
+            return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
         // Update the per-node timing state BEFORE the photometry
@@ -310,7 +311,7 @@ async fn take_photometry_burst(
         state.cadence_breaks,
     );
 
-    NodeStatus::Success
+    InstructionResult::success()
 }
 
 /// Build the per-frame ExposureConfig. One frame per
@@ -346,14 +347,14 @@ async fn run_filter_change(
     node_id: &str,
     filter_name: &str,
     context: &mut ExecutionContext,
-) -> NodeStatus {
+) -> InstructionResult {
     let filter_node_type = NodeType::ChangeFilter(FilterConfig {
         filter_name: filter_name.to_string(),
         filter_index: None,
         timeout_secs: None,
     });
 
-    run_instruction(node_id, &filter_node_type, context).await
+    run_sub_step(node_id, &filter_node_type, context).await
 }
 
 /// Read the live frame metrics from ExecutionContext. The expose
