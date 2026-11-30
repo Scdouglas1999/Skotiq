@@ -142,6 +142,21 @@ mod photometric_bands_fixture_tests {
     }
 }
 
+/// Where a Science Photometry node's burst stands: kept while it runs and
+/// after a stop cuts it short, saved in the run's checkpoint so a resumed run
+/// continues it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PhotometryCheckpoint {
+    /// Unix epoch seconds at which the previous frame started exposing.
+    /// `None` before the first frame of the burst.
+    pub last_frame_start_unix_secs: Option<f64>,
+    /// Frames of the burst taken so far, accepted or rejected.
+    pub frames_captured: u32,
+    /// Cadence-broken warnings the burst emitted.
+    pub cadence_breaks: u32,
+}
+
 /// Per-frame quality gates for photometric capture.
 ///
 /// All thresholds are honoured by the runtime when

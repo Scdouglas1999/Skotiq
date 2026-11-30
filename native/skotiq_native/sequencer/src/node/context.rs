@@ -300,12 +300,10 @@ pub struct ExecutionContext {
     /// `PauseAndWaitForClear` and emits an Error explaining the
     /// missing config — per no silent fallbacks).
     pub transparency_backup_plan: Arc<RwLock<Option<TransparencyBackupPlan>>>,
-    /// Science — per-node photometry timing state keyed by
-    /// NodeId. The photometry instruction stamps each frame's start
-    /// time so the next iteration can detect cadence gaps without
-    /// threading the value through the expose pipeline.
+    /// Where each Science Photometry node's burst stands, by node id; a
+    /// checkpoint saves it.
     pub science_photometry_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, PhotometryRuntimeState>>>,
+        Arc<RwLock<std::collections::HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     /// latest composite sky-conditions score pushed from Dart
     /// via `ExecutorCommand::UpdateConditionsScore`. Consumed by the
     /// `TargetScheduler` adaptive-swap logic and surfaced to the run
@@ -410,20 +408,6 @@ pub struct TransparencyBackupPlan {
     /// Optional human-readable description surfaced in the UI / logs.
     #[serde(default)]
     pub description: Option<String>,
-}
-
-/// Science — per-photometry-node timing record persisted in
-/// `ExecutionContext::science_photometry_states`.
-#[derive(Debug, Clone, Default)]
-pub struct PhotometryRuntimeState {
-    /// Unix epoch seconds at which the previous frame started exposing.
-    /// `None` before the first frame of the burst.
-    pub last_frame_start_unix_secs: Option<f64>,
-    /// Total frames captured by this node so far this session
-    /// (regardless of accept/reject verdict).
-    pub frames_captured: u32,
-    /// Cumulative cadence-broken warnings emitted by this node.
-    pub cadence_breaks: u32,
 }
 
 /// payload threaded from the executor's command handler

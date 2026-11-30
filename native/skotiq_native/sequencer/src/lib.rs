@@ -121,7 +121,7 @@ pub use node::instructions::open_cover::wire::CoverCalibratorConfig;
 pub use node::instructions::open_dome::wire::DomeConfig;
 pub use node::instructions::run_script::wire::ScriptConfig;
 pub use node::instructions::science_photometry::wire::{
-    PhotometryFrameVerdict, PhotometryQualityGates, SciencePhotometryConfig,
+    PhotometryCheckpoint, PhotometryFrameVerdict, PhotometryQualityGates, SciencePhotometryConfig,
     PHOTOMETRIC_FILTER_BANDS,
 };
 pub use node::instructions::slew::wire::SlewConfig;

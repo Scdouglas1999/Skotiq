@@ -54,12 +54,12 @@
 pub(crate) mod wire;
 
 use crate::instructions::{CapturedFrame, InstructionResult};
-use crate::node::context::{ExecutionContext, PhotometryRuntimeState};
+use crate::node::context::ExecutionContext;
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
 use crate::node::runtime::run_sub_step;
 use crate::{
-    ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryFrameVerdict,
-    SciencePhotometryConfig,
+    ExposureConfig, FilterConfig, NodeId, NodeStatus, NodeType, PhotometryCheckpoint,
+    PhotometryFrameVerdict, SciencePhotometryConfig,
 };
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -154,27 +154,22 @@ async fn take_photometry_burst(
         }
     }
 
-    // Initialise per-node timing state. A re-entry (resume after
-    // pause) preserves the previous state so cadence accounting
-    // is continuous across restarts.
+    // A burst a stop cut short continues with its next frame; any other end
+    // left nothing to continue.
     let mut state = load_or_init_state(node_id, context).await;
-    // Reset cadence-break / frame counters for this burst — the
-    // previous burst's counters are already reflected in
-    // historical photometry rows; new burst starts fresh.
     if state.frames_captured >= config.count {
-        // Old completed run; reset to allow a fresh burst.
-        state = PhotometryRuntimeState::default();
+        state = PhotometryCheckpoint::default();
     }
 
     let mut last_verdict_reject_reason: Option<String> = None;
 
-    for frame_idx in 1..=config.count {
+    for frame_idx in state.frames_captured + 1..=config.count {
         if context.is_cancelled().await {
             save_state(node_id, context, &state).await;
             return InstructionResult::status_only(NodeStatus::Cancelled);
         }
         if context.is_skip_to_next_target_requested() {
-            save_state(node_id, context, &state).await;
+            burst_ended(node_id, context).await;
             return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
@@ -233,7 +228,7 @@ async fn take_photometry_burst(
                 frame_idx,
                 config.count
             );
-            save_state(node_id, context, &state).await;
+            burst_ended(node_id, context).await;
             return burst;
         }
         if matches!(burst_status, NodeStatus::Cancelled) {
@@ -241,7 +236,7 @@ async fn take_photometry_burst(
             return InstructionResult::status_only(NodeStatus::Cancelled);
         }
         if matches!(burst_status, NodeStatus::Skipped) {
-            save_state(node_id, context, &state).await;
+            burst_ended(node_id, context).await;
             return InstructionResult::status_only(NodeStatus::Skipped);
         }
 
@@ -260,7 +255,7 @@ async fn take_photometry_burst(
                 frame_idx,
                 config.count
             );
-            save_state(node_id, context, &state).await;
+            burst_ended(node_id, context).await;
             return InstructionResult::status_only(NodeStatus::Failure);
         };
         let (airmass, fwhm_arcsec, snr) = frame_metrics(context, &frame).await;
@@ -314,6 +309,7 @@ async fn take_photometry_burst(
         state.frames_captured,
         state.cadence_breaks,
     );
+    burst_ended(node_id, context).await;
 
     InstructionResult::success()
 }
@@ -476,7 +472,7 @@ fn emit_photometry_summary(
     node_id: &str,
     context: &ExecutionContext,
     config: &SciencePhotometryConfig,
-    state: &PhotometryRuntimeState,
+    state: &PhotometryCheckpoint,
     last_reject_reason: Option<&str>,
 ) {
     let detail = ProgressDetail::PhotometrySummary {
@@ -495,15 +491,24 @@ fn emit_photometry_summary(
     context.send_progress(upd);
 }
 
-async fn load_or_init_state(node_id: &str, context: &ExecutionContext) -> PhotometryRuntimeState {
+async fn load_or_init_state(node_id: &str, context: &ExecutionContext) -> PhotometryCheckpoint {
     let states = context.science_photometry_states.read().await;
     states.get(node_id).cloned().unwrap_or_default()
 }
 
-async fn save_state(node_id: &str, context: &ExecutionContext, state: &PhotometryRuntimeState) {
+async fn save_state(node_id: &str, context: &ExecutionContext, state: &PhotometryCheckpoint) {
     let key: NodeId = node_id.to_string();
     let mut states = context.science_photometry_states.write().await;
     states.insert(key, state.clone());
+}
+
+/// The burst ended other than by a stop; nothing of it is left to continue.
+async fn burst_ended(node_id: &str, context: &ExecutionContext) {
+    context
+        .science_photometry_states
+        .write()
+        .await
+        .remove(node_id);
 }
 
 #[cfg(test)]

@@ -28,6 +28,7 @@ fn photometry(count: u32) -> SciencePhotometryConfig {
 }
 
 struct PhotometryFrame {
+    number: u32,
     fwhm_arcsec: Option<f64>,
     snr: Option<f64>,
     mjd_obs: f64,
@@ -81,6 +82,7 @@ async fn run_photometry(
         .iter()
         .filter_map(|u| match &u.detail {
             Some(ProgressDetail::PhotometryFrame {
+                frame,
                 fwhm_arcsec,
                 snr,
                 mjd_obs,
@@ -88,6 +90,7 @@ async fn run_photometry(
                 reject_reason,
                 ..
             }) => Some(PhotometryFrame {
+                number: *frame,
                 fwhm_arcsec: *fwhm_arcsec,
                 snr: *snr,
                 mjd_obs: *mjd_obs,
@@ -155,4 +158,41 @@ async fn a_frame_held_before_it_starts_is_dated_from_its_exposure() {
         late_secs >= 2.0,
         "mid-exposure stamped {late_secs:.2} s after the node asked for the frame"
     );
+}
+
+/// A burst a stop cut short, restored from the run's checkpoint, continues
+/// with its next frame.
+#[tokio::test]
+async fn a_resumed_burst_continues_with_its_next_frame() {
+    let (status, frames) = run_photometry(1.5, 80.0, photometry(5), |ec| {
+        ec.science_photometry_states.try_write().unwrap().insert(
+            "photometry".to_string(),
+            crate::PhotometryCheckpoint {
+                last_frame_start_unix_secs: None,
+                frames_captured: 3,
+                cadence_breaks: 0,
+            },
+        );
+    })
+    .await;
+
+    assert_eq!(status, NodeStatus::Success);
+    let numbers: Vec<u32> = frames.iter().map(|f| f.number).collect();
+    assert_eq!(numbers, vec![4, 5]);
+}
+
+/// A burst that ended, here by finishing, leaves nothing for the next run of
+/// the node to continue.
+#[tokio::test]
+async fn a_finished_burst_leaves_nothing_to_continue() {
+    let states = Arc::new(std::sync::Mutex::new(None));
+    let seen = states.clone();
+    let (status, _) = run_photometry(1.5, 80.0, photometry(2), move |ec| {
+        *seen.lock().unwrap() = Some(ec.science_photometry_states.clone());
+    })
+    .await;
+
+    assert_eq!(status, NodeStatus::Success);
+    let states = states.lock().unwrap().clone().unwrap();
+    assert!(states.try_read().unwrap().is_empty());
 }

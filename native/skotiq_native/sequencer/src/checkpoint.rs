@@ -136,6 +136,9 @@ pub struct SessionCheckpoint {
     /// key namespace collision risk.
     #[serde(default)]
     pub smart_exposure_states: HashMap<String, SmartExposureCheckpoint>,
+    /// Where each Science Photometry node's burst stands, by node id.
+    #[serde(default)]
+    pub science_photometry_states: HashMap<String, crate::PhotometryCheckpoint>,
     /// per-`Loop` node `current_iteration` at checkpoint time, keyed by
     /// the loop node's id. `#[serde(default)]` keeps older checkpoints loading
     /// (missing field → empty map → loops resume from iteration 1, the prior
@@ -219,6 +222,7 @@ impl SessionCheckpoint {
             // SmartExposure node writes state through
             // `set_smart_exposure_state`.
             smart_exposure_states: HashMap::new(),
+            science_photometry_states: HashMap::new(),
             // empty by default; populated from the live tree at
             // save_checkpoint time (loop nodes with current_iteration > 0).
             loop_iterations: HashMap::new(),
