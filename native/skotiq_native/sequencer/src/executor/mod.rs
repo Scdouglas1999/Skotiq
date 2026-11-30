@@ -178,6 +178,8 @@ impl SequenceExecutor {
                 shared_adaptive_swap_state: Arc::new(RwLock::new(
                     crate::node::context::AdaptiveSwapRuntimeState::default(),
                 )),
+                broadcast: crate::broadcast::BroadcastSlot::default(),
+                dither_barrier: crate::dual_rig::DitherBarrierSlot::default(),
                 clock: StdRwLock::default(),
             }),
             sequence: None,
@@ -331,6 +333,11 @@ struct ExecutorShared {
     /// The adaptive-swap accounting the dashboard reads, shared with each
     /// run's context.
     shared_adaptive_swap_state: Arc<RwLock<crate::node::context::AdaptiveSwapRuntimeState>>,
+    /// The live-stack broadcast a LiveStacking step armed.
+    broadcast: crate::broadcast::BroadcastSlot,
+    /// The barrier every dither of a run waits at while a secondary rig is
+    /// armed.
+    dither_barrier: crate::dual_rig::DitherBarrierSlot,
     /// The clock every run of this executor reads.
     clock: StdRwLock<crate::scheduling::RunClock>,
 }
@@ -404,6 +411,16 @@ impl ExecutorHandle {
             .settings
             .apply(config, &self.shared.trigger_manager, &self.shared.run_state)
             .await
+    }
+
+    /// The live-stack broadcast a run's LiveStacking step armed.
+    pub fn broadcast(&self) -> &crate::broadcast::BroadcastSlot {
+        &self.shared.broadcast
+    }
+
+    /// Where the secondary rig puts the barrier the runs' dithers wait at.
+    pub fn dither_barrier(&self) -> &crate::dual_rig::DitherBarrierSlot {
+        &self.shared.dither_barrier
     }
 
     /// Change some of the operator settings, on the terms of

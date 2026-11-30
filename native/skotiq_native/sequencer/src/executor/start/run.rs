@@ -306,6 +306,8 @@ pub(crate) struct ExecutorShared {
     pub depth_goal_ops: Option<crate::depth_goal::SharedDepthGoalOps>,
     pub defect_map_apply: Arc<RwLock<Option<DefectMapApplyState>>>,
     pub adaptive_swap_state: Arc<RwLock<AdaptiveSwapRuntimeState>>,
+    pub broadcast: crate::broadcast::BroadcastSlot,
+    pub dither_barrier: crate::dual_rig::DitherBarrierSlot,
 }
 
 pub(crate) struct Run {
@@ -371,9 +373,8 @@ impl Run {
         shared.conditions.cloud_motion = self.sky.cloud_motion.clone();
         shared.defect_map_apply = self.shared.defect_map_apply.clone();
         shared.device_retry = slots.device_retry.clone();
-        // A secondary capture loop armed before this start shares its dither
-        // barrier with the run.
-        shared.dither_barrier = crate::dual_rig::active_barrier();
+        shared.broadcast = self.shared.broadcast.clone();
+        shared.dither_barrier = self.shared.dither_barrier.clone();
         shared
     }
 
@@ -985,6 +986,8 @@ impl Run {
                 depth_goal_ops: None,
                 defect_map_apply: Arc::default(),
                 adaptive_swap_state: Arc::default(),
+                broadcast: Default::default(),
+                dither_barrier: Default::default(),
             },
             device_ops,
             triggers: Arc::new(RwLock::new(TriggerManager::new())),
@@ -1118,5 +1121,41 @@ mod tests {
         assert_eq!(history[0].attempts, 1);
         assert!(!history[0].recovered && !history[0].aborted_by_user);
         assert_eq!(history[0].last_error.as_deref(), Some("no star"));
+    }
+
+    /// A secondary rig armed while the run images: the run's next dither
+    /// waits at its barrier.
+    #[tokio::test]
+    async fn a_barrier_armed_mid_run_holds_the_next_dither() {
+        let (event_tx, _events) = broadcast::channel(64);
+        let state = RunCell::starting_in(event_tx, ExecutorState::Running);
+        let run = Run::detached(Arc::new(ScriptedDeviceOps::new()), state);
+        let (recovery_tx, _recovery_rx) = mpsc::channel(4);
+        let ctx = crate::instructions::InstructionContext::new(
+            run.instruction_shared(recovery_tx).await,
+            Arc::default(),
+        );
+
+        let barrier = Arc::new(crate::dual_rig::DitherBarrier::new(
+            1.0,
+            crate::dual_rig::InFlightDitherPolicy::default(),
+        ));
+        run.shared.dither_barrier.replace(barrier.clone());
+
+        let held = AtomicBool::new(false);
+        crate::instructions::dither_guarded(&ctx, || async {
+            held.store(barrier.is_dither_pending(), Ordering::SeqCst);
+            Ok(())
+        })
+        .await
+        .expect("the dither runs");
+        assert!(
+            held.load(Ordering::SeqCst),
+            "the dither did not wait at the barrier"
+        );
+        assert!(
+            !barrier.is_dither_pending(),
+            "the dither released the barrier"
+        );
     }
 }

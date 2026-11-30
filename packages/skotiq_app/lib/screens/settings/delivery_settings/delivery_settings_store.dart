@@ -296,13 +296,11 @@ class DaoDeliverySettingsStore implements DeliverySettingsStore {
   Future<({WatchedFolderState state, String? error})> _folderStateOf(
     ArtifactDestination destination,
   ) async {
-    if (destination.kind != ArtifactDestinationKind.watchedFolder) {
+    final config = DeliveryDestinationConfig.of(destination);
+    if (config is! WatchedFolderConfig) {
       return (state: WatchedFolderState.notProbed, error: null);
     }
-    final path = configString(
-      decodeDestinationConfig(destination.configJson),
-      'path',
-    ).trim();
+    final path = config.path.trim();
     if (path.isEmpty) {
       return (state: WatchedFolderState.notProbed, error: null);
     }
@@ -479,43 +477,6 @@ class DaoDeliverySettingsStore implements DeliverySettingsStore {
   }
 }
 
-/// Decode a destination's `config_json` into a map the editor can mutate.
-///
-/// Unknown keys are preserved by every edit path, which is what keeps
-/// `hostKeyFingerprint` and `hostKey` (the two halves of the SSH
-/// trust-on-first-use pin) and `minFreeBytes` alive through a name change made
-/// in this page.
-///
-/// Returns an empty map when the column does not hold a JSON object: such a
-/// row cannot describe a transport, and the status line reports it as
-/// incomplete rather than inventing the missing fields.
-Map<String, Object?> decodeDestinationConfig(String configJson) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(configJson);
-  } on FormatException {
-    return <String, Object?>{};
-  }
-  if (decoded is Map) return Map<String, Object?>.from(decoded);
-  return <String, Object?>{};
-}
-
-/// The string at [key], or an empty string when the config does not carry one.
-String configString(Map<String, Object?> config, String key) {
-  final value = config[key];
-  return value is String ? value : '';
-}
-
-/// The integer at [key], or null when the config does not carry one. JSON
-/// numbers arrive as `int` from the SQLite text column; a decimal port is not
-/// a port, so a `double` is rejected rather than truncated.
-int? configInt(Map<String, Object?> config, String key) {
-  final value = config[key];
-  if (value is int) return value;
-  if (value is String) return int.tryParse(value);
-  return null;
-}
-
 /// Asks the filesystem whether a watched folder's directory is there.
 ///
 /// A `Provider` so a widget test overrides it rather than reaching for whatever
@@ -552,15 +513,9 @@ final deliverySweepPassesProvider = StreamProvider<DeliveryRunReport>((ref) {
 /// Invalidated by every mutation on this page, which is what re-reads the
 /// journal — the status line is a report, never a prediction.
 ///
-/// And re-read whenever the retry sweep completes a pass. The sweep writes this
-/// same journal on its own timer, in this same process, with nothing to say so:
-/// a destination that healed at 04:00:45 was delivered to at 04:01:04, and the
-/// page left open in front of the operator still read "destinationUnreachable
-/// … will retry (1 file owed)" at 04:01:58 — and still read it after leaving
-/// the section and coming back, because the settings shell keeps the section
-/// mounted so `autoDispose` never fires either. Listening to the pass tick is
-/// what keeps "a report, never a prediction" true of a report nobody re-asked
-/// for.
+/// Also re-read whenever the retry sweep completes a pass: the sweep writes the
+/// same journal on its own timer, and the settings shell keeps the section
+/// mounted, so nothing else would re-read it.
 ///
 /// The tick invalidates rather than being watched, so a sweep re-reads the page
 /// exactly the way a mutation on it does: `AsyncValue.when` skips its loading

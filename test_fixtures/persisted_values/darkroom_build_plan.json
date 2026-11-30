@@ -1,0 +1,333 @@
+{
+  "plan_fresh": {
+    "version": 1,
+    "processing": {
+      "normalization": "local",
+      "drizzleScale": 2,
+      "pixfrac": 0.8
+    },
+    "target": "NGC891",
+    "excluded": [
+      {
+        "filter": "L",
+        "path": "/ROOT/lights/L_9.fits",
+        "reason": "Capture quality rejection"
+      }
+    ],
+    "groups": [
+      {
+        "label": "Night of 2026-10-22 · L · 120 s",
+        "filter": "L",
+        "calibration": {
+          "dark": "/ROOT/masters/dark_120.xisf",
+          "flat": "/ROOT/masters/flat_L.xisf",
+          "cosmeticCorrection": true
+        },
+        "warnings": [
+          "Uses the L flat from another night (flat_L.xisf)."
+        ],
+        "lights": [
+          {
+            "id": 1,
+            "path": "/ROOT/lights/L_0.fits",
+            "exposureSec": 120.0,
+            "side": "West"
+          },
+          {
+            "id": 2,
+            "path": "/ROOT/lights/L_1.fits",
+            "exposureSec": 120.0,
+            "side": "East"
+          }
+        ],
+        "groupId": "/ROOT/lights/L_0.fits"
+      },
+      {
+        "label": "Night of 2026-10-22 · R · 90.5 s",
+        "filter": "R",
+        "calibration": {
+          "dark": "/ROOT/masters/dark_300.xisf",
+          "scaleDark": true,
+          "bias": "/ROOT/masters/bias.xisf",
+          "cosmeticCorrection": true
+        },
+        "warnings": [],
+        "lights": [
+          {
+            "id": 3,
+            "path": "/ROOT/lights/R_0.fits",
+            "exposureSec": 90.5
+          },
+          {
+            "id": 4,
+            "path": "/ROOT/lights/R_1.fits",
+            "exposureSec": 90.5,
+            "side": "East"
+          },
+          {
+            "id": 5,
+            "path": "/ROOT/lights/R_2.fits",
+            "exposureSec": 90.5
+          }
+        ],
+        "groupId": "/ROOT/lights/R_0.fits"
+      }
+    ],
+    "referencePath": "/ROOT/lights/L_0.fits",
+    "minOverlap": 0.95,
+    "maxEccentricity": 0.65,
+    "minRetainedArea": 0.7,
+    "noFlatFilters": [
+      "R"
+    ]
+  },
+  "plan_fresh_encoded": "{\"version\":1,\"processing\":{\"normalization\":\"local\",\"drizzleScale\":2,\"pixfrac\":0.8},\"target\":\"NGC891\",\"excluded\":[{\"filter\":\"L\",\"path\":\"/ROOT/lights/L_9.fits\",\"reason\":\"Capture quality rejection\"}],\"groups\":[{\"label\":\"Night of 2026-10-22 · L · 120 s\",\"filter\":\"L\",\"calibration\":{\"dark\":\"/ROOT/masters/dark_120.xisf\",\"flat\":\"/ROOT/masters/flat_L.xisf\",\"cosmeticCorrection\":true},\"warnings\":[\"Uses the L flat from another night (flat_L.xisf).\"],\"lights\":[{\"id\":1,\"path\":\"/ROOT/lights/L_0.fits\",\"exposureSec\":120.0,\"side\":\"West\"},{\"id\":2,\"path\":\"/ROOT/lights/L_1.fits\",\"exposureSec\":120.0,\"side\":\"East\"}],\"groupId\":\"/ROOT/lights/L_0.fits\"},{\"label\":\"Night of 2026-10-22 · R · 90.5 s\",\"filter\":\"R\",\"calibration\":{\"dark\":\"/ROOT/masters/dark_300.xisf\",\"scaleDark\":true,\"bias\":\"/ROOT/masters/bias.xisf\",\"cosmeticCorrection\":true},\"warnings\":[],\"lights\":[{\"id\":3,\"path\":\"/ROOT/lights/R_0.fits\",\"exposureSec\":90.5},{\"id\":4,\"path\":\"/ROOT/lights/R_1.fits\",\"exposureSec\":90.5,\"side\":\"East\"},{\"id\":5,\"path\":\"/ROOT/lights/R_2.fits\",\"exposureSec\":90.5}],\"groupId\":\"/ROOT/lights/R_0.fits\"}],\"referencePath\":\"/ROOT/lights/L_0.fits\",\"minOverlap\":0.95,\"maxEccentricity\":0.65,\"minRetainedArea\":0.7,\"noFlatFilters\":[\"R\"]}",
+  "plan_without_lights": {
+    "version": 1,
+    "processing": {
+      "normalization": "local",
+      "drizzleScale": 2,
+      "pixfrac": 0.8
+    },
+    "target": "NGC891",
+    "excluded": [
+      {
+        "filter": "L",
+        "path": "/ROOT/lights/L_9.fits",
+        "reason": "Capture quality rejection"
+      },
+      {
+        "filter": "R",
+        "path": "/ROOT/lights/R_1.fits",
+        "reason": "Trailed stars"
+      }
+    ],
+    "groups": [
+      {
+        "label": "Night of 2026-10-22 · L · 120 s",
+        "filter": "L",
+        "calibration": {
+          "dark": "/ROOT/masters/dark_120.xisf",
+          "flat": "/ROOT/masters/flat_L.xisf",
+          "cosmeticCorrection": true
+        },
+        "warnings": [
+          "Uses the L flat from another night (flat_L.xisf)."
+        ],
+        "lights": [
+          {
+            "id": 1,
+            "path": "/ROOT/lights/L_0.fits",
+            "exposureSec": 120.0,
+            "side": "West"
+          },
+          {
+            "id": 2,
+            "path": "/ROOT/lights/L_1.fits",
+            "exposureSec": 120.0,
+            "side": "East"
+          }
+        ],
+        "groupId": "/ROOT/lights/L_0.fits"
+      },
+      {
+        "label": "Night of 2026-10-22 · R · 90.5 s",
+        "filter": "R",
+        "calibration": {
+          "dark": "/ROOT/masters/dark_300.xisf",
+          "scaleDark": true,
+          "bias": "/ROOT/masters/bias.xisf",
+          "cosmeticCorrection": true
+        },
+        "warnings": [],
+        "lights": [
+          {
+            "id": 3,
+            "path": "/ROOT/lights/R_0.fits",
+            "exposureSec": 90.5
+          },
+          {
+            "id": 5,
+            "path": "/ROOT/lights/R_2.fits",
+            "exposureSec": 90.5
+          }
+        ],
+        "groupId": "/ROOT/lights/R_0.fits"
+      }
+    ],
+    "referencePath": "/ROOT/lights/L_0.fits",
+    "minOverlap": 0.95,
+    "maxEccentricity": 0.65,
+    "minRetainedArea": 0.7,
+    "noFlatFilters": [
+      "R"
+    ]
+  },
+  "plan_without_lights_encoded": "{\"version\":1,\"processing\":{\"normalization\":\"local\",\"drizzleScale\":2,\"pixfrac\":0.8},\"target\":\"NGC891\",\"excluded\":[{\"filter\":\"L\",\"path\":\"/ROOT/lights/L_9.fits\",\"reason\":\"Capture quality rejection\"},{\"filter\":\"R\",\"path\":\"/ROOT/lights/R_1.fits\",\"reason\":\"Trailed stars\"}],\"groups\":[{\"label\":\"Night of 2026-10-22 · L · 120 s\",\"filter\":\"L\",\"calibration\":{\"dark\":\"/ROOT/masters/dark_120.xisf\",\"flat\":\"/ROOT/masters/flat_L.xisf\",\"cosmeticCorrection\":true},\"warnings\":[\"Uses the L flat from another night (flat_L.xisf).\"],\"lights\":[{\"id\":1,\"path\":\"/ROOT/lights/L_0.fits\",\"exposureSec\":120.0,\"side\":\"West\"},{\"id\":2,\"path\":\"/ROOT/lights/L_1.fits\",\"exposureSec\":120.0,\"side\":\"East\"}],\"groupId\":\"/ROOT/lights/L_0.fits\"},{\"label\":\"Night of 2026-10-22 · R · 90.5 s\",\"filter\":\"R\",\"calibration\":{\"dark\":\"/ROOT/masters/dark_300.xisf\",\"scaleDark\":true,\"bias\":\"/ROOT/masters/bias.xisf\",\"cosmeticCorrection\":true},\"warnings\":[],\"lights\":[{\"id\":3,\"path\":\"/ROOT/lights/R_0.fits\",\"exposureSec\":90.5},{\"id\":5,\"path\":\"/ROOT/lights/R_2.fits\",\"exposureSec\":90.5}],\"groupId\":\"/ROOT/lights/R_0.fits\"}],\"referencePath\":\"/ROOT/lights/L_0.fits\",\"minOverlap\":0.95,\"maxEccentricity\":0.65,\"minRetainedArea\":0.7,\"noFlatFilters\":[\"R\"]}",
+  "plan_legacy_input": {
+    "version": 1,
+    "target": "M31",
+    "groups": [
+      {
+        "label": "Night of 2025-09-01 · Ha",
+        "filter": "Ha",
+        "calibration": {},
+        "lights": [
+          {
+            "id": 7,
+            "path": "/ROOT/old/Ha_1.fits",
+            "exposureSec": 300
+          },
+          {
+            "id": 8,
+            "path": "/ROOT/old/Ha_2.fits",
+            "exposureSec": 300.0,
+            "side": "West",
+            "hfr": 2.1
+          }
+        ],
+        "note": "kept"
+      }
+    ],
+    "referencePath": "/ROOT/old/Ha_1.fits",
+    "minOverlap": 1,
+    "maxEccentricity": 0.65,
+    "futureField": {
+      "a": 1
+    }
+  },
+  "plan_legacy_read": {
+    "version": 1,
+    "target": "M31",
+    "groups": [
+      {
+        "label": "Night of 2025-09-01 · Ha",
+        "filter": "Ha",
+        "calibration": {},
+        "lights": [
+          {
+            "id": 7,
+            "path": "/ROOT/old/Ha_1.fits",
+            "exposureSec": 300
+          },
+          {
+            "id": 8,
+            "path": "/ROOT/old/Ha_2.fits",
+            "exposureSec": 300.0,
+            "side": "West",
+            "hfr": 2.1
+          }
+        ],
+        "note": "kept",
+        "groupId": "/ROOT/old/Ha_1.fits"
+      }
+    ],
+    "referencePath": "/ROOT/old/Ha_1.fits",
+    "minOverlap": 1,
+    "maxEccentricity": 0.65,
+    "futureField": {
+      "a": 1
+    },
+    "minRetainedArea": 0.8,
+    "processing": {
+      "normalization": "global",
+      "drizzleScale": 0,
+      "pixfrac": 0.9
+    }
+  },
+  "plan_legacy_read_encoded": "{\"version\":1,\"target\":\"M31\",\"groups\":[{\"label\":\"Night of 2025-09-01 · Ha\",\"filter\":\"Ha\",\"calibration\":{},\"lights\":[{\"id\":7,\"path\":\"/ROOT/old/Ha_1.fits\",\"exposureSec\":300},{\"id\":8,\"path\":\"/ROOT/old/Ha_2.fits\",\"exposureSec\":300.0,\"side\":\"West\",\"hfr\":2.1}],\"note\":\"kept\",\"groupId\":\"/ROOT/old/Ha_1.fits\"}],\"referencePath\":\"/ROOT/old/Ha_1.fits\",\"minOverlap\":1,\"maxEccentricity\":0.65,\"futureField\":{\"a\":1},\"minRetainedArea\":0.8,\"processing\":{\"normalization\":\"global\",\"drizzleScale\":0,\"pixfrac\":0.9}}",
+  "job_awaiting_review": {
+    "target": "NGC891",
+    "stage": "awaitingReview",
+    "message": "Check framing",
+    "startedAt": "2026-10-23T05:00:00.000Z",
+    "unattended": false,
+    "plan": {
+      "version": 1,
+      "processing": {
+        "normalization": "local",
+        "drizzleScale": 2,
+        "pixfrac": 0.8
+      },
+      "target": "NGC891",
+      "excluded": [
+        {
+          "filter": "L",
+          "path": "/ROOT/lights/L_9.fits",
+          "reason": "Capture quality rejection"
+        },
+        {
+          "filter": "R",
+          "path": "/ROOT/lights/R_1.fits",
+          "reason": "Trailed stars"
+        }
+      ],
+      "groups": [
+        {
+          "label": "Night of 2026-10-22 · L · 120 s",
+          "filter": "L",
+          "calibration": {
+            "dark": "/ROOT/masters/dark_120.xisf",
+            "flat": "/ROOT/masters/flat_L.xisf",
+            "cosmeticCorrection": true
+          },
+          "warnings": [
+            "Uses the L flat from another night (flat_L.xisf)."
+          ],
+          "lights": [
+            {
+              "id": 1,
+              "path": "/ROOT/lights/L_0.fits",
+              "exposureSec": 120.0,
+              "side": "West"
+            },
+            {
+              "id": 2,
+              "path": "/ROOT/lights/L_1.fits",
+              "exposureSec": 120.0,
+              "side": "East"
+            }
+          ],
+          "groupId": "/ROOT/lights/L_0.fits"
+        },
+        {
+          "label": "Night of 2026-10-22 · R · 90.5 s",
+          "filter": "R",
+          "calibration": {
+            "dark": "/ROOT/masters/dark_300.xisf",
+            "scaleDark": true,
+            "bias": "/ROOT/masters/bias.xisf",
+            "cosmeticCorrection": true
+          },
+          "warnings": [],
+          "lights": [
+            {
+              "id": 3,
+              "path": "/ROOT/lights/R_0.fits",
+              "exposureSec": 90.5
+            },
+            {
+              "id": 5,
+              "path": "/ROOT/lights/R_2.fits",
+              "exposureSec": 90.5
+            }
+          ],
+          "groupId": "/ROOT/lights/R_0.fits"
+        }
+      ],
+      "referencePath": "/ROOT/lights/L_0.fits",
+      "minOverlap": 0.95,
+      "maxEccentricity": 0.65,
+      "minRetainedArea": 0.7,
+      "noFlatFilters": [
+        "R"
+      ]
+    },
+    "directory": "/ROOT/builds/NGC891",
+    "filterResults": [],
+    "warnings": [
+      "w"
+    ],
+    "overallTotal": 4
+  }
+}

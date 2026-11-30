@@ -19,6 +19,7 @@ RUN dart pub get
 
 # Copy source
 COPY server.dart .
+COPY lib/ lib/
 
 # Compile to native
 RUN dart compile exe server.dart -o server

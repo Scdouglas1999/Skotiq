@@ -32,13 +32,10 @@ class _Aside extends ConsumerWidget {
     final colors = context.skotiqColors;
     final preview = job.preview!;
     final plan = job.plan!;
-    final planJson = plan.toJson();
-    final noFlat = [
-      ...?(planJson['noFlatFilters'] as List?)?.cast<String>(),
-    ];
+    final noFlat = [...?plan.noFlatFilters];
     final partialFlat = <String>{
-      for (final g in planJson['groups'] as List)
-        if ((g as Map)['calibration']?['flat'] == null) g['filter'] as String,
+      for (final g in plan.groups)
+        if (!g.hasFlat) g.filter,
     }.where((f) => !noFlat.contains(f)).toList()
       ..sort(compareFilterNames);
     final missingFlats = [...noFlat, ...partialFlat]..sort(compareFilterNames);
@@ -501,9 +498,7 @@ class _NightsChooser extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    final inPlan = {
-      for (final l in session.original.lights) l['path'] as String
-    };
+    final inPlan = {for (final l in session.original.lights) l.path};
     final nights = [
       for (final n in target.nights)
         (
@@ -730,23 +725,22 @@ class _AdvancedState extends ConsumerState<_Advanced> {
     _debounce = Timer(const Duration(milliseconds: 400), () => apply());
   }
 
-  Future<void> _replanWith(String key, double value) async {
+  Future<void> _replanWith(
+    DarkroomBuildPlan Function(DarkroomBuildPlan plan) edit,
+  ) async {
     final job = ref.read(darkroomBuildJobsProvider);
     final plan = job?.plan;
     if (job == null || plan == null) return;
-    await ref.read(darkroomBuildJobsProvider.notifier).replan(
-          DarkroomBuildPlan.fromJson({...plan.toJson(), key: value}),
-        );
+    await ref.read(darkroomBuildJobsProvider.notifier).replan(edit(plan));
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    final plan = widget.job.plan!.toJson();
-    final minimum = _minimum ?? (plan['minRetainedArea'] as num).toDouble();
-    final overlap = _overlap ?? (plan['minOverlap'] as num).toDouble();
-    final eccentricity =
-        _eccentricity ?? (plan['maxEccentricity'] as num).toDouble();
+    final plan = widget.job.plan!;
+    final minimum = _minimum ?? plan.minRetainedArea;
+    final overlap = _overlap ?? plan.minOverlap;
+    final eccentricity = _eccentricity ?? plan.maxEccentricity;
     Widget label(String text) => Padding(
           padding: const EdgeInsets.only(top: SkotiqTokens.spaceMd),
           child: Text(
@@ -796,7 +790,8 @@ class _AdvancedState extends ConsumerState<_Advanced> {
                 ? null
                 : (v) {
                     setState(() => _overlap = v);
-                    _later(() => _replanWith('minOverlap', v));
+                    _later(() =>
+                        _replanWith((plan) => plan.copyWith(minOverlap: v)));
                   },
           ),
           label(
@@ -812,7 +807,9 @@ class _AdvancedState extends ConsumerState<_Advanced> {
                 ? null
                 : (v) {
                     setState(() => _eccentricity = v);
-                    _later(() => _replanWith('maxEccentricity', v));
+                    _later(() => _replanWith(
+                          (plan) => plan.copyWith(maxEccentricity: v),
+                        ));
                   },
           ),
           Text(

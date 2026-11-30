@@ -221,6 +221,14 @@ mod tests {
 
     #[async_trait::async_trait]
     impl crate::device_ops::PlateSolveOps for NoSolverOps {
+        fn solver_installed(&self) -> bool {
+            false
+        }
+
+        fn astap_catalog_found(&self) -> bool {
+            false
+        }
+
         async fn plate_solve(
             &self,
             _: &ImageData,

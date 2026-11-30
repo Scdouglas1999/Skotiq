@@ -3281,14 +3281,6 @@ async fn drift_recenter_syncs(plan: Option<bool>) -> usize {
     let mut sequence = SequenceDefinition::new("New Sequence".to_string());
     let mut children = vec!["wait".to_string()];
     if let Some(sync_mount) = plan {
-        // The start pre-flight refuses a centering sequence on a machine with
-        // no solver; the double never runs one, so a file at the configured
-        // ASTAP path is all it needs to see.
-        let solver_dir = std::env::temp_dir().join(format!("sk-recenter-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&solver_dir).unwrap();
-        let astap = solver_dir.join("astap");
-        std::fs::write(&astap, b"").unwrap();
-        skotiq_platesolve::set_solver_preference(astap.to_str(), None, None, None);
         children.insert(0, "skipped".to_string());
         children.push("center".to_string());
         for (id, enabled, sync_mount) in [
@@ -3859,4 +3851,140 @@ async fn settings_pushed_while_idle_are_what_the_next_run_starts_with() {
     assert_eq!(site, (Some(41.5), Some(-71.25)));
     assert_eq!(sun_limit, Some(-6.0));
     assert!(stops);
+}
+
+/// A run's live-stack broadcast ends with the run, and a start does not
+/// inherit one an earlier run left.
+#[tokio::test]
+async fn a_live_stack_broadcast_ends_with_its_run() {
+    let mut executor = SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
+    let broadcast = executor.handle().broadcast().clone();
+    broadcast.replace(crate::broadcast::BroadcastSession::from_config(
+        "earlier",
+        &crate::LiveStackingConfig::default(),
+    ));
+
+    let mut sequence = SequenceDefinition::new("Broadcast".to_string());
+    sequence.nodes = vec![
+        crate::NodeDefinition {
+            id: "night".to_string(),
+            name: "Night".to_string(),
+            node_type: crate::NodeType::Loop(crate::LoopConfig {
+                iterations: Some(1),
+                condition: crate::LoopCondition::Count,
+                ..Default::default()
+            }),
+            enabled: true,
+            children: vec!["wait".to_string(), "stack".to_string()],
+        },
+        crate::NodeDefinition {
+            id: "wait".to_string(),
+            name: "Wait".to_string(),
+            node_type: crate::NodeType::Delay(crate::DelayConfig { seconds: 0.5 }),
+            enabled: true,
+            children: vec![],
+        },
+        crate::NodeDefinition {
+            id: "stack".to_string(),
+            name: "Live stack".to_string(),
+            node_type: crate::NodeType::LiveStacking(crate::LiveStackingConfig::default()),
+            enabled: true,
+            children: vec![],
+        },
+    ];
+    sequence.root_node_id = Some("night".to_string());
+    executor.load_sequence(sequence).expect("sequence loads");
+
+    executor.start().await.expect("run starts");
+    assert!(
+        broadcast.get().is_none(),
+        "the run started with an earlier broadcast armed"
+    );
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        loop {
+            match executor.get_state().await {
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled => {
+                    break
+                }
+                _ => tokio::time::sleep(std::time::Duration::from_millis(20)).await,
+            }
+        }
+    })
+    .await;
+    assert!(ended.is_ok(), "the run did not end");
+    assert_eq!(executor.get_state().await, ExecutorState::Completed);
+    let mut completion = executor.run_completion_rx.clone().expect("a run started");
+    completion
+        .wait_for(|done| *done)
+        .await
+        .expect("the run task ends");
+    assert!(
+        broadcast.get().is_none(),
+        "the ended run left its broadcast armed"
+    );
+}
+
+/// What the host reads and writes through the executor's handle is what the
+/// run in flight uses: the broadcast its LiveStacking step arms, and the
+/// barrier a secondary rig puts in place mid-run.
+#[tokio::test]
+async fn the_executor_handle_reaches_the_runs_broadcast_and_barrier() {
+    let mut executor = SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
+    let node = |id: &str, node_type: crate::NodeType, children: &[&str]| crate::NodeDefinition {
+        id: id.to_string(),
+        name: id.to_string(),
+        node_type,
+        enabled: true,
+        children: children.iter().map(|c| c.to_string()).collect(),
+    };
+    let mut sequence = SequenceDefinition::new("Broadcast".to_string());
+    sequence.nodes = vec![
+        node(
+            "night",
+            crate::NodeType::Loop(crate::LoopConfig {
+                iterations: Some(1),
+                condition: crate::LoopCondition::Count,
+                ..Default::default()
+            }),
+            &["stack", "hold"],
+        ),
+        node(
+            "stack",
+            crate::NodeType::LiveStacking(crate::LiveStackingConfig::default()),
+            &[],
+        ),
+        node(
+            "hold",
+            crate::NodeType::Delay(crate::DelayConfig { seconds: 60.0 }),
+            &[],
+        ),
+    ];
+    sequence.root_node_id = Some("night".to_string());
+    executor.load_sequence(sequence).expect("sequence loads");
+    executor.start().await.expect("run starts");
+
+    let handle = executor.handle();
+    let armed = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while handle.broadcast().get().map(|s| s.node_id) != Some("stack".to_string()) {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+
+    let barrier = Arc::new(crate::dual_rig::DitherBarrier::new(
+        1.0,
+        crate::dual_rig::InFlightDitherPolicy::default(),
+    ));
+    handle.dither_barrier().replace(barrier.clone());
+    let run = executor.run.clone().expect("a run is in flight");
+    let runs_barrier = run.shared.dither_barrier.get();
+
+    executor.stop().await.ok();
+    assert!(armed.is_ok(), "the handle never saw the run's broadcast");
+    assert!(
+        runs_barrier.is_some_and(|b| Arc::ptr_eq(&b, &barrier)),
+        "the run does not see the barrier put in through the handle"
+    );
 }

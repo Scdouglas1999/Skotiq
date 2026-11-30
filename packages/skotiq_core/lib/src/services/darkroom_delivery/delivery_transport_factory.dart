@@ -5,12 +5,11 @@
 /// desktop. [DefaultArtifactTransportFactory] is what production passes.
 library;
 
-import 'dart:convert';
-
 import '../../database/daos/delivery_targets_dao.dart';
 import '../../models/darkroom/delivery.dart';
 import '../notification/secrets_store.dart';
 import 'artifact_transport.dart';
+import 'delivery_destination_config.dart';
 import 'peer_publication_transport.dart';
 import 'sftp_command_runner.dart';
 import 'sftp_transport.dart';
@@ -74,12 +73,12 @@ class DefaultArtifactTransportFactory {
   ) async {
     final id = destination.id;
     if (id == null) return;
-    final decoded = jsonDecode(destination.configJson);
-    final config = decoded is Map
-        ? decoded.cast<String, Object?>()
-        : <String, Object?>{};
-    config['hostKeyFingerprint'] = key.fingerprint;
-    config['hostKey'] = key.knownHostsKey;
-    await _targets.updateDestination(id, configJson: jsonEncode(config));
+    final config = SftpConfig.of(destination);
+    await _targets.updateDestination(
+      id,
+      configJson: config
+          .withHostKey(fingerprint: key.fingerprint, key: key.knownHostsKey)
+          .toJsonText(),
+    );
   }
 }

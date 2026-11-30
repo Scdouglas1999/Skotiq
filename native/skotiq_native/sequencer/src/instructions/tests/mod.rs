@@ -1231,6 +1231,14 @@ impl CoverCalibratorOps for ScriptedDomeRotatorOps {
 
 #[async_trait]
 impl PlateSolveOps for ScriptedDomeRotatorOps {
+    fn solver_installed(&self) -> bool {
+        !self.no_plate_solver
+    }
+
+    fn astap_catalog_found(&self) -> bool {
+        !self.no_plate_solver
+    }
+
     async fn plate_solve(
         &self,
         d: &ImageData,

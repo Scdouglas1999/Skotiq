@@ -6,6 +6,9 @@ packages:
   - packages/*
   # Shipped in the desktop and mobile apps (remote access through a relay).
   - tools/skotiq_relay
+  # The self-hosted OTA server: its /api/version body is what installed
+  # releases decode, so its tests run with the rest.
+  - tools/update_server
 
 command:
   version:

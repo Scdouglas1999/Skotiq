@@ -142,6 +142,14 @@ impl CameraOps for CenterContentionOps {
 
 #[async_trait::async_trait]
 impl PlateSolveOps for CenterContentionOps {
+    fn solver_installed(&self) -> bool {
+        true
+    }
+
+    fn astap_catalog_found(&self) -> bool {
+        true
+    }
+
     async fn plate_solve(
         &self,
         _d: &ImageData,
@@ -211,15 +219,6 @@ struct CenterRun {
 
 /// Run the one-target Center sequence with only `keep` triggers armed.
 async fn run_center(keep: &[&str]) -> CenterRun {
-    // The start pre-flight refuses a centering sequence on a machine with no
-    // solver; the double's plate_solve never runs one, so an existing file at
-    // the configured ASTAP path is all the pre-flight needs to see.
-    let solver_dir = std::env::temp_dir().join(format!("sk-center-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&solver_dir).unwrap();
-    let astap = solver_dir.join("astap");
-    std::fs::write(&astap, b"").unwrap();
-    skotiq_platesolve::set_solver_preference(astap.to_str(), None, None, None);
-
     let ops = Arc::new(CenterContentionOps::new());
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
@@ -275,7 +274,6 @@ async fn run_center(keep: &[&str]) -> CenterRun {
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
     executor.stop().await.ok();
-    let _ = std::fs::remove_dir_all(&solver_dir);
 
     let mut trigger_actions = Vec::new();
     let mut failures = Vec::new();

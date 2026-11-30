@@ -672,6 +672,14 @@ impl SafetyOps for ScriptedDeviceOps {
 
 #[async_trait]
 impl PlateSolveOps for ScriptedDeviceOps {
+    fn solver_installed(&self) -> bool {
+        true
+    }
+
+    fn astap_catalog_found(&self) -> bool {
+        true
+    }
+
     async fn plate_solve(
         &self,
         d: &ImageData,

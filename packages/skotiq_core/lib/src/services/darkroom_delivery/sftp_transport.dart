@@ -58,6 +58,7 @@ import 'artifact_transport.dart';
 import 'atomic_file_write.dart';
 import 'delivery_failure.dart';
 import 'delivery_artifact.dart';
+import 'delivery_destination_config.dart';
 import 'delivery_naming.dart';
 import 'sftp_command_runner.dart';
 
@@ -643,9 +644,10 @@ class _SftpConfig {
   String get quotedRemoteDir => _quote(remoteDir);
 
   static _SftpConfig parse(ArtifactDestination destination) {
-    final config = decodeDeliveryConfig(destination, what: 'SFTP destination');
+    final stored = SftpConfig.read(destination);
+    final config = stored.values;
 
-    final authMethod = config['authMethod'];
+    final authMethod = config[DeliveryConfigKey.authMethod];
     if (authMethod is String && authMethod.trim().toLowerCase() == 'password') {
       throw const DeliveryFailure(
         DeliveryFailureKind.authMethodUnavailable,
@@ -655,13 +657,20 @@ class _SftpConfig {
       );
     }
 
-    final host = _requiredString(config, 'host');
-    final user = _requiredString(config, 'user');
-    final remoteDir = _requiredString(config, 'remoteDir');
+    final missing = stored.missingFields();
+    if (missing.isNotEmpty) {
+      throw DeliveryFailure(
+        DeliveryFailureKind.configurationInvalid,
+        'This SFTP destination names no ${missing.first}',
+      );
+    }
+    final host = stored.host.trim();
+    final user = stored.user.trim();
+    final remoteDir = stored.remoteDir.trim();
     _refuseUnquotableName(remoteDir);
 
-    final rawPort = config['port'];
-    final port = rawPort ?? 22;
+    final rawPort = config[DeliveryConfigKey.port];
+    final port = rawPort ?? kDefaultSftpPort;
     if (port is! int || port < 1 || port > 65535) {
       throw DeliveryFailure(
         DeliveryFailureKind.configurationInvalid,
@@ -669,7 +678,7 @@ class _SftpConfig {
       );
     }
 
-    final fingerprint = config['hostKeyFingerprint'];
+    final fingerprint = config[DeliveryConfigKey.hostKeyFingerprint];
     if (fingerprint != null && fingerprint is! String) {
       throw DeliveryFailure(
         DeliveryFailureKind.configurationInvalid,
@@ -679,7 +688,7 @@ class _SftpConfig {
     }
     final pinnedFingerprint = (fingerprint as String?)?.trim();
 
-    final storedKey = config['hostKey'];
+    final storedKey = config[DeliveryConfigKey.hostKey];
     HostKeyScanEntry? hostKey;
     if (storedKey != null) {
       if (storedKey is! String || storedKey.trim().isEmpty) {
@@ -712,7 +721,7 @@ class _SftpConfig {
       }
     }
 
-    final digest = config['digestCommand'];
+    final digest = config[DeliveryConfigKey.digestCommand];
     if (digest != null && (digest is! String || digest.trim().isEmpty)) {
       throw DeliveryFailure(
         DeliveryFailureKind.configurationInvalid,
@@ -732,19 +741,8 @@ class _SftpConfig {
       hostKeyFingerprint: pinnedFingerprint,
       hostKey: hostKey,
       digestCommand: digestCommand,
-      naming: DeliveryNaming.of(config),
+      naming: stored.naming,
     );
-  }
-
-  static String _requiredString(Map<String, Object?> config, String key) {
-    final value = config[key];
-    if (value is! String || value.trim().isEmpty) {
-      throw DeliveryFailure(
-        DeliveryFailureKind.configurationInvalid,
-        'This SFTP destination names no $key',
-      );
-    }
-    return value.trim();
   }
 }
 
