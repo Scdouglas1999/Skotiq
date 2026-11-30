@@ -746,14 +746,14 @@ pub(crate) fn translate_executor_event(
             | ExecutorEvent::NodeStarted { .. }
             | ExecutorEvent::NodeCompleted { .. }
             | ExecutorEvent::ProgressUpdated { .. }
-            | ExecutorEvent::SequenceCompleted { .. }
+            | ExecutorEvent::SequenceCompleted
             | ExecutorEvent::InstructionFailed { .. }
             | ExecutorEvent::ExposureStarted { .. }
             | ExecutorEvent::ExposureCompleted { .. }
             | ExecutorEvent::TargetStarted { .. }
             | ExecutorEvent::TargetCompleted { .. }
             | ExecutorEvent::NodeProgress { .. }
-            | ExecutorEvent::Cancelled { .. }
+            | ExecutorEvent::Cancelled
             | ExecutorEvent::RunEnding { .. }
             | ExecutorEvent::MeridianFlipProgress { .. }
             | ExecutorEvent::MeridianFlipOutcome { .. }
