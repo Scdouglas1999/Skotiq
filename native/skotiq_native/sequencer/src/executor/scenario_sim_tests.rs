@@ -528,7 +528,7 @@ impl GuiderOps for ScriptedDeviceOps {
         self.record("guider_run_ended");
     }
 
-    async fn guider_start(&self, sp: f64, st: f64, sto: f64) -> DeviceResult<()> {
+    async fn guider_start(&self, sp: f64, st: f64, sto: f64) -> DeviceResult<crate::GuiderStart> {
         self.record("guider_start");
         if self.guider_start_fails.load(Ordering::SeqCst) {
             return Err("simulated guider start failure: no star".into());
@@ -546,7 +546,7 @@ impl GuiderOps for ScriptedDeviceOps {
         // No real settle wait; keep the inner call for signature parity but it
         // is a no-op against NullDeviceOps under tokio::time::pause.
         let _ = (sp, st, sto);
-        Ok(())
+        Ok(crate::GuiderStart::Settled)
     }
 
     async fn guider_select_fresh_star(&self) -> DeviceResult<()> {

@@ -328,8 +328,8 @@ mod tests {
             _settle_pixels: f64,
             _settle_time: f64,
             _settle_timeout: f64,
-        ) -> crate::device_ops::DeviceResult<()> {
-            Ok(())
+        ) -> crate::device_ops::DeviceResult<crate::GuiderStart> {
+            Ok(crate::GuiderStart::Settled)
         }
 
         async fn guider_stop(&self) -> crate::device_ops::DeviceResult<()> {

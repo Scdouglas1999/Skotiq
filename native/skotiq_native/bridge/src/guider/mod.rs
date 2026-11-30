@@ -12,6 +12,7 @@ use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::state::get_state;
+use skotiq_sequencer::GuiderStart;
 
 /// What the guider is doing and how well it guides.
 #[derive(Debug, Clone)]
@@ -226,14 +227,14 @@ impl Guider {
     }
 
     /// Start guiding and wait for it to settle. A settle that runs out while
-    /// the guider still holds the star leaves it guiding; the caller judges
-    /// the guide error itself.
+    /// the guider still holds the star leaves it guiding and says so; the
+    /// caller judges it.
     pub(crate) async fn start(
         self,
         settle_pixels: f64,
         settle_time: f64,
         settle_timeout: f64,
-    ) -> Result<(), SkotiqError> {
+    ) -> Result<GuiderStart, SkotiqError> {
         refuse_unless_the_mount_tracks().await?;
         match self {
             Self::Phd2 => phd2::start_guiding(settle_pixels, settle_time, settle_timeout).await,
@@ -245,7 +246,7 @@ impl Guider {
                 )
                 .await?;
                 stop_reason::set(None);
-                Ok(())
+                Ok(GuiderStart::Settled)
             }
         }
     }
@@ -473,7 +474,7 @@ mod tests {
             .disconnect_device("sim_mount_1")
             .await
             .expect("disconnect simulator");
-        started
+        started.map(|_| ())
     }
 
     /// The phone check started the built-in guider on a parked simulated

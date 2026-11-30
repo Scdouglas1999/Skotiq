@@ -718,16 +718,16 @@ async fn finish_pending_settle() -> Result<(), SkotiqError> {
 
 /// Start guiding in PHD2 and wait for it to settle.
 ///
-/// A settle that runs out while PHD2 is still guiding leaves it guiding and
-/// returns Ok: the star is held, only not yet inside the settle bound, and
-/// every caller judges the guiding RMS itself. Stopping it there left the
-/// rest of the night unguided. Any other failure is an error, and a PHD2
+/// A settle that runs out while PHD2 is still guiding leaves it guiding:
+/// the star is held, only not yet inside the settle bound, and the caller
+/// judges it from the guide error this answers with. Stopping it there left
+/// the rest of the night unguided. Any other failure is an error, and a PHD2
 /// that is not guiding is stopped so it does not keep looking for a star.
 pub(crate) async fn start_guiding(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), SkotiqError> {
+) -> Result<skotiq_sequencer::GuiderStart, SkotiqError> {
     let _ops = LINK.guide_ops.lock().await;
     finish_pending_settle().await?;
     let stop_generation = LINK.stop_generation();
@@ -746,10 +746,13 @@ pub(crate) async fn start_guiding(
                 "[GUIDING] Guiding did not settle within {settle_pixels:.1} px ({error}); \
                  PHD2 is still guiding, so it is left guiding"
             );
+            let rms = client.get_rolling_stats().rms_total;
             drop(client);
             stop_reason::set(None);
             get_state().publish_guiding_event(GuidingEvent::GuidingStarted, EventSeverity::Info);
-            return Ok(());
+            return Ok(skotiq_sequencer::GuiderStart::HeldWithoutSettling {
+                rms_pixels: (rms > 0.0).then_some(rms),
+            });
         }
         client.stop_capture().map_err(|stop| {
             SkotiqError::operation_failed(format!(
@@ -762,7 +765,7 @@ pub(crate) async fn start_guiding(
     stop_reason::set(None);
     get_state().publish_guiding_event(GuidingEvent::GuidingStarted, EventSeverity::Info);
 
-    Ok(())
+    Ok(skotiq_sequencer::GuiderStart::Settled)
 }
 
 /// Stop guiding in PHD2 and wait until its capture has ended, so the mount

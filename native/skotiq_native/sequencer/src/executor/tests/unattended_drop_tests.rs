@@ -327,7 +327,7 @@ impl crate::device_ops::GuiderOps for DroppingOps {
         settle_pixels: f64,
         settle_time: f64,
         settle_timeout: f64,
-    ) -> crate::device_ops::DeviceResult<()> {
+    ) -> crate::device_ops::DeviceResult<crate::GuiderStart> {
         self.gate(crate::device_ops::DeviceKind::Guider, GUIDER)?;
         self.inner
             .guider_start(settle_pixels, settle_time, settle_timeout)

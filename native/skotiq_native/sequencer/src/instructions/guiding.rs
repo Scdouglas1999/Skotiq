@@ -74,7 +74,7 @@ pub(crate) async fn start_guiding_on_fresh_star(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), GuidingStartError> {
+) -> Result<crate::GuiderStart, GuidingStartError> {
     start_guiding_on_fresh_star_above(device_ops, None, settle_pixels, settle_time, settle_timeout)
         .await
 }
@@ -87,7 +87,7 @@ pub(crate) async fn start_guiding_on_fresh_star_above(
     settle_pixels: f64,
     settle_time: f64,
     settle_timeout: f64,
-) -> Result<(), GuidingStartError> {
+) -> Result<crate::GuiderStart, GuidingStartError> {
     match floor {
         Some(floor) => device_ops.guider_select_fresh_star_above(floor).await,
         None => device_ops.guider_select_fresh_star().await,
@@ -143,7 +143,7 @@ pub(crate) async fn start_guiding_holding_on_settle_timeout(
     )
     .await
     {
-        Ok(()) => Ok(GuidingStarted::Settled),
+        Ok(_) => Ok(GuidingStarted::Settled),
         Err(GuidingStartError::Start(error)) if is_settle_timeout(&error) => {
             match device_ops.guider_get_status().await {
                 Ok(status)
@@ -534,7 +534,7 @@ pub(crate) async fn resume_guiding_after_motion(
             return ctx.check_cancelled();
         }
         Some(Err(error)) => error.message().to_string(),
-        Some(Ok(())) => {
+        Some(Ok(_)) => {
             let deadline = tokio::time::Instant::now() + GUIDING_AFTER_MOTION_DEADLINE;
             loop {
                 if let Ok(status) = ctx.run.device_ops.guider_get_status().await {

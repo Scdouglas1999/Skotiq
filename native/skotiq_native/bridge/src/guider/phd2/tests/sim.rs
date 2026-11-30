@@ -492,7 +492,13 @@ async fn a_settle_timeout_leaves_a_guiding_phd2_guiding() {
     let started = start_guiding(2.0, 0.1, 1.0).await;
     let (methods, _, _) = snapshot(&sim);
     finish(done).await;
-    assert!(started.is_ok(), "{started:?}");
+    assert!(
+        matches!(
+            started,
+            Ok(skotiq_sequencer::GuiderStart::HeldWithoutSettling { .. })
+        ),
+        "{started:?}"
+    );
     let guide = methods.iter().position(|m| m == "guide").unwrap();
     assert!(
         !methods[guide..].iter().any(|m| m == "stop_capture"),

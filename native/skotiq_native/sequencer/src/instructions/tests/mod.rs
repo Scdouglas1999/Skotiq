@@ -1156,14 +1156,19 @@ impl GuiderOps for ScriptedDomeRotatorOps {
             None => self.inner.guider_get_calibration().await,
         }
     }
-    async fn guider_start(&self, _sp: f64, _st: f64, _sto: f64) -> DeviceResult<()> {
+    async fn guider_start(
+        &self,
+        _sp: f64,
+        _st: f64,
+        _sto: f64,
+    ) -> DeviceResult<crate::GuiderStart> {
         self.guider_start_calls.fetch_add(1, Ordering::SeqCst);
         if !self.guider_resume_never_guides
             && self.guider_polls_before_lock.load(Ordering::SeqCst) == 0
         {
             self.guiding.store(true, Ordering::SeqCst);
         }
-        Ok(())
+        Ok(crate::GuiderStart::Settled)
     }
     async fn guider_select_fresh_star(&self) -> DeviceResult<()> {
         self.fresh_star_selections

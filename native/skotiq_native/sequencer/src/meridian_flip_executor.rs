@@ -2919,7 +2919,7 @@ mod tests {
             settle_pixels: f64,
             settle_time: f64,
             settle_timeout: f64,
-        ) -> DeviceResult<()> {
+        ) -> DeviceResult<crate::GuiderStart> {
             self.state
                 .guider_start_calls
                 .fetch_add(1, Ordering::Relaxed);
@@ -2948,7 +2948,7 @@ mod tests {
                 return Err("simulated guider start failure: no star".into());
             }
             self.state.guider_stopped.store(false, Ordering::Relaxed);
-            Ok(())
+            Ok(crate::GuiderStart::Settled)
         }
 
         async fn guider_select_fresh_star_above(

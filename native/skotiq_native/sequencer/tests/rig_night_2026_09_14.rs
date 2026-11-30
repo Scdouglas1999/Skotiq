@@ -260,10 +260,15 @@ impl GuiderOps for ReplayRig {
             rms_total: 0.64,
         })
     }
-    async fn guider_start(&self, _sp: f64, _st: f64, _sto: f64) -> DeviceResult<()> {
+    async fn guider_start(
+        &self,
+        _sp: f64,
+        _st: f64,
+        _sto: f64,
+    ) -> DeviceResult<skotiq_sequencer::GuiderStart> {
         self.record("guider_start");
         *self.guider.lock().unwrap() = Guider::Resuming(std::time::Instant::now());
-        Ok(())
+        Ok(skotiq_sequencer::GuiderStart::Settled)
     }
     async fn guider_stop(&self) -> DeviceResult<()> {
         self.record("guider_stop");
