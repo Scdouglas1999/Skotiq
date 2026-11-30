@@ -15,6 +15,9 @@ class FakeDarkroomNative {
   final built = <String>[];
   final failFilters = <String>{};
   final cancelFilters = <String>{};
+
+  /// The pre-pass answers as a run the operator stopped.
+  bool cancelPreview = false;
   double retained = .9;
   List<Map<String, dynamic>> limiting = const [];
 
@@ -41,6 +44,9 @@ class FakeDarkroomNative {
       case 'checkCalibration':
         return {};
       case 'registrationPreview':
+        if (cancelPreview) {
+          throw '{"kind":"cancelled","runId":"x","stage":"registering"}';
+        }
         final frames = [
           for (final g in args['groups'] as List)
             for (final l in g['lights'] as List)

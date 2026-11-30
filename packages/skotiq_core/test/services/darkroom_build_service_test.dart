@@ -587,6 +587,14 @@ void main() {
     });
   });
 
+  test('a framing check the operator stopped ends as a stop', () async {
+    native.cancelPreview = true;
+    await expectLater(
+      service.previewRegistration(plan),
+      throwsA(isA<DarkroomBuildStopped>()),
+    );
+  });
+
   group('run', () {
     test('stopping a running build asks the native side to cancel its run '
         'in the keys it reads', () async {

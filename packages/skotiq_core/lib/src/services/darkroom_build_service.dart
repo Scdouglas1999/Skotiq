@@ -549,6 +549,11 @@ class DarkroomBuildService {
         'minRetainedArea': buildPlan.minRetainedArea,
       });
       return DarkroomRegistrationPreview.fromJson(result);
+    } catch (e) {
+      if (DarkroomCancelledOutcome.tryDecode(e) != null) {
+        throw DarkroomBuildStopped('Stopped during the framing check.');
+      }
+      rethrow;
     } finally {
       _runId = null;
     }
