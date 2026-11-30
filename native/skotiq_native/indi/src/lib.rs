@@ -241,12 +241,6 @@ pub struct IndiTimeoutConfig {
     pub property_poll_interval_ms: u64,
     /// Connection keepalive interval (default: 30 seconds)
     pub keepalive_interval_secs: u64,
-    /// Reconnection base delay (default: 1 second)
-    pub reconnect_base_delay_secs: u64,
-    /// Reconnection max delay (default: 30 seconds)
-    pub reconnect_max_delay_secs: u64,
-    /// Reconnection max attempts (default: 5)
-    pub reconnect_max_attempts: u32,
 }
 
 impl Default for IndiTimeoutConfig {
@@ -264,9 +258,6 @@ impl Default for IndiTimeoutConfig {
             camera_exposure_buffer_secs: 60,
             property_poll_interval_ms: 500,
             keepalive_interval_secs: 30,
-            reconnect_base_delay_secs: 1,
-            reconnect_max_delay_secs: 30,
-            reconnect_max_attempts: 5,
         }
     }
 }

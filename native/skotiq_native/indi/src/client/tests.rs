@@ -26,9 +26,6 @@ async fn test_timeout_config_default() {
     assert_eq!(config.camera_exposure_buffer_secs, 60);
     assert_eq!(config.property_poll_interval_ms, 500);
     assert_eq!(config.keepalive_interval_secs, 30);
-    assert_eq!(config.reconnect_base_delay_secs, 1);
-    assert_eq!(config.reconnect_max_delay_secs, 30);
-    assert_eq!(config.reconnect_max_attempts, 5);
 }
 
 #[tokio::test]
@@ -46,15 +43,12 @@ async fn test_client_creation_with_timeout_config() {
         camera_exposure_buffer_secs: 120,
         property_poll_interval_ms: 1000,
         keepalive_interval_secs: 60,
-        reconnect_base_delay_secs: 2,
-        reconnect_max_delay_secs: 60,
-        reconnect_max_attempts: 10,
     };
 
     let client = IndiClient::with_timeout_config("localhost", Some(7624), custom_config.clone());
     assert_eq!(client.timeout_config().mount_slew_timeout_secs, 600);
     assert_eq!(client.timeout_config().message_timeout_secs, 120);
-    assert_eq!(client.timeout_config().reconnect_max_attempts, 10);
+    assert_eq!(client.timeout_config().keepalive_interval_secs, 60);
 }
 
 #[tokio::test]
