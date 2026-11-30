@@ -29,13 +29,15 @@ pub enum DisplayPixels {
 /// is a color sensor's frame; a one-channel 16-bit frame with a filter is
 /// shown in color.
 pub fn display_pixels(image: &ImageData, cfa: Option<&ColorFilterArray>) -> DisplayPixels {
-    match (cfa, image.channels, image.as_u16()) {
-        (Some(cfa), 1, Some(mosaic)) => {
-            DisplayPixels::Rgb(display_mosaic(&mosaic, image.width, image.height, cfa))
+    if let Some(cfa) = cfa.filter(|_| image.channels == 1) {
+        if let Some(mosaic) = image.as_u16() {
+            return DisplayPixels::Rgb(display_mosaic(&mosaic, image.width, image.height, cfa));
         }
-        (_, 3, _) => DisplayPixels::Rgb(image.to_display_u8()),
-        _ => DisplayPixels::Gray(apply_stretch(image, &auto_stretch_stf(image))),
     }
+    if image.channels == 3 {
+        return DisplayPixels::Rgb(image.to_display_u8());
+    }
+    DisplayPixels::Gray(apply_stretch(image, &auto_stretch_stf(image)))
 }
 
 /// A color sensor's raw mosaic for the screen, as interleaved 8-bit RGB.
@@ -107,7 +109,7 @@ mod tests {
                 let (x, y) = ((i % w) as usize, (i / w) as usize);
                 let noise = (i.wrapping_mul(2_654_435_761) >> 24) as u16 % 64;
                 match cfa.color_at(x, y) {
-                    BayerColor::Red if x < 18 => 30000 + noise,
+                    BayerColor::Red if x < 9 => 30000 + noise,
                     _ => 1500 + noise,
                 }
             })

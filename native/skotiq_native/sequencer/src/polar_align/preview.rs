@@ -19,10 +19,13 @@ impl FramePreview {
     /// encoded.
     pub(crate) async fn of(frame: &crate::device_ops::ImageData) -> Option<Self> {
         let (width, height, cfa) = (frame.width, frame.height, frame.bayer_pattern);
-        let image = ImagingImageData::from_u16(width, height, 1, &frame.data);
-        let jpeg = tokio::task::spawn_blocking(move || preview_jpeg(&image, cfa.as_ref()))
-            .await
-            .ok()?;
+        let samples = frame.data.clone();
+        let jpeg = tokio::task::spawn_blocking(move || {
+            let image = ImagingImageData::from_u16(width, height, 1, &samples);
+            preview_jpeg(&image, cfa.as_ref())
+        })
+        .await
+        .ok()?;
         match jpeg {
             Ok(jpeg) => Some(Self {
                 jpeg,
@@ -156,5 +159,37 @@ mod tests {
             (r - g).abs() < 15.0 && (b - g).abs() < 15.0,
             "r={r} g={g} b={b}"
         );
+    }
+
+    /// A frame's preview reaches the wizard's callback as a JPEG of the
+    /// frame's size, with the point, phase and solved position given.
+    #[tokio::test]
+    async fn a_frame_preview_reaches_the_callback() {
+        let cfa = ColorFilterArray::parse("RGGB").unwrap();
+        let (w, h) = (40, 30);
+        let frame = crate::device_ops::ImageData {
+            width: w,
+            height: h,
+            data: sky(&cfa, w, h, |_, _| 2000),
+            bayer_pattern: Some(cfa),
+            ..Default::default()
+        };
+        let preview = FramePreview::of(&frame).await.expect("a preview");
+        let sent = std::sync::Mutex::new(Vec::new());
+        preview.emit(
+            &|data: PolarAlignmentImageData| sent.lock().unwrap().push(data),
+            Some(10.0),
+            Some(89.0),
+            2,
+            "measuring",
+        );
+        let sent = sent.into_inner().unwrap();
+        assert_eq!(sent.len(), 1);
+        let data = &sent[0];
+        assert_eq!((data.width, data.height, data.point), (w, h, 2));
+        assert_eq!(data.phase, "measuring");
+        assert_eq!((data.solved_ra, data.solved_dec), (Some(10.0), Some(89.0)));
+        let jpeg = image::load_from_memory(&data.image_data).expect("decodes");
+        assert_eq!((jpeg.width(), jpeg.height()), (w, h));
     }
 }
