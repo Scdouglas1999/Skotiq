@@ -262,12 +262,8 @@ native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_w
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_without_pattern_is_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None); // ensure clean slate
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saved_master_sums_the_integration_of_the_frames_it_stacked	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saving_a_master_without_a_stacker_is_an_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None);
-native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_carries_the_field_scale_hints	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
-native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_is_the_cameras_own_samples	rust_let_underscore	1	R9-013	let _ = std::fs::remove_file(&path);
-native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_omits_scale_cards_when_nothing_is_known	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
-native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	run_polar_alignment	rust_let_underscore	2	V0625	let _ = std::fs::remove_file(&temp_path);
-native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0676	let auto_complete_threshold_val = auto_complete_threshold.unwrap_or(1.0); // Default 1 arcminute
-native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0675	let start_from_current_val = start_from_current.unwrap_or(true);
+native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0676	auto_complete_threshold: auto_complete_threshold.unwrap_or(1.0),
+native/skotiq_native/bridge/src/api/polar_alignment/run_loop.rs	api_start_polar_alignment	unwrap_or_literal	1	V0675	start_from_current: start_from_current.unwrap_or(true),
 native/skotiq_native/bridge/src/api/secondary_rig.rs	new_secondary_session_id	unwrap_or_literal	1	V0121	.unwrap_or(0);
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	starting_a_run_announces_the_plan_by_name	rust_drop_result	1	U2-21	.ok();
 native/skotiq_native/bridge/src/api/sequencer/lifecycle.rs	pause_command_does_not_announce_a_pause_itself	rust_let_underscore	1	U2-12	let _ = crate::api::sequencer::lifecycle::api_sequencer_pause(None).await;
@@ -450,8 +446,12 @@ native/skotiq_native/bridge/src/unified_device_ops/frame_tests.rs	a_manual_frame
 native/skotiq_native/bridge/src/unified_device_ops/frame_tests.rs	card_number	unwrap_or_default	1	V0779	let value = card[10..].split('/').next().unwrap_or_default().trim();
 native/skotiq_native/bridge/src/unified_device_ops/mod.rs	UnifiedDeviceOps	comment_best_effort	1	V0713	/// Best-effort in the same sense as the focuser/rotator telemetry the
 native/skotiq_native/bridge/src/unified_device_ops/plate_solve.rs	plate_solve	rust_let_underscore	1	V0714	let _ = std::fs::remove_file(&temp_path);
+native/skotiq_native/bridge/src/unified_device_ops/plate_solve.rs	plate_solve_frame	rust_let_underscore	1	V0625	let _ = std::fs::remove_file(&temp_path);
 native/skotiq_native/bridge/src/unified_device_ops/pointing_tests.rs	drop	rust_let_underscore	1	V0659	let _ = std::fs::remove_dir_all(&self.0);
 native/skotiq_native/bridge/src/unified_device_ops/solve_diagnostics.rs	retain	rust_let_underscore	1	V0896	let _ = fs::remove_dir_all(&destination);
+native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_carries_the_field_scale_hints	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
+native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_is_the_cameras_own_samples	rust_let_underscore	1	R9-013	let _ = std::fs::remove_file(&path);
+native/skotiq_native/bridge/src/unified_device_ops/solve_frame_tests.rs	the_solve_frame_omits_scale_cards_when_nothing_is_known	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/util/supervisor.rs	install_global_subscriber	rust_drop_result	1	V0053	GLOBAL_WRITER.set(writer.clone()).ok();
 native/skotiq_native/bridge/src/util/temp_fits.rs	create_unique_temp_fits_path	unwrap_or_default	1	V0048	.unwrap_or_default()
 native/skotiq_native/device/src/ascom/camera.rs	metadata	unwrap_or_literal	1	O7-02	commanded.unwrap_or(1)
@@ -1309,9 +1309,7 @@ native/skotiq_native/sequencer/src/node/logic/target_scheduler.rs	remaining	unwr
 native/skotiq_native/sequencer/src/node/progress.rs	detail_text	unwrap_or_default	2	V0083	.unwrap_or_default();
 native/skotiq_native/sequencer/src/node/progress.rs	legacy_message	unwrap_or_default	1	V0083	.unwrap_or_default();
 native/skotiq_native/sequencer/src/node/resume.rs	frames_taken	unwrap_or_literal	1	U2-13	self.0.read().frames_taken.get(id).copied().unwrap_or(0)
-native/skotiq_native/sequencer/src/polar_align/mod.rs	-	unwrap_or_literal	1	V0077	//! * `config.binning.unwrap_or(1)` — 1×1 binning is the
-native/skotiq_native/sequencer/src/polar_align/mod.rs	do_adjustment_loop	unwrap_or_literal	2	V0077	self.config.binning.unwrap_or(1),
-native/skotiq_native/sequencer/src/polar_align/mod.rs	do_measure_point	unwrap_or_literal	2	V0077	self.config.binning.unwrap_or(1),
+native/skotiq_native/sequencer/src/polar_align/run.rs	perform_polar_alignment	unwrap_or_literal	1	V0077	binning: config.binning.unwrap_or(1),
 native/skotiq_native/sequencer/src/quality/forensics.rs	ForensicVerdict	nonconvergence_best_guess	1	V0084	/// `None` when the classifier could not muster a single best guess
 native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	current.hfr.unwrap_or(0.0),
 native/skotiq_native/sequencer/src/quality/forensics.rs	analyze_rejection	unwrap_or_literal	1	V0084	env.cloud_cover_percent.unwrap_or(0.0) - spike,
