@@ -228,12 +228,19 @@ abstract class MeridianFlipSettings with _$MeridianFlipSettings {
 
   /// How long before the flip the run stops tracking and taking frames, in
   /// minutes of hour angle (the pre-meridian hold to the flip threshold);
-  /// null when there is no hold.
-  double? get holdMinutesBeforeFlip =>
-      triggerMethod == MeridianTriggerMethod.minutesPastMeridian &&
-          pauseBeforeMeridianMinutes > 0
-      ? pauseBeforeMeridianMinutes + minutesPastMeridian
-      : null;
+  /// null when there is no hold. The hold runs under the two methods that
+  /// time the flip from the meridian.
+  double? get holdMinutesBeforeFlip {
+    if (pauseBeforeMeridianMinutes <= 0) return null;
+    return switch (triggerMethod) {
+      MeridianTriggerMethod.minutesPastMeridian =>
+        pauseBeforeMeridianMinutes + minutesPastMeridian,
+      MeridianTriggerMethod.hourAngleThreshold =>
+        pauseBeforeMeridianMinutes + hourAngleThreshold * 60,
+      MeridianTriggerMethod.minutesBeforeLimit ||
+      MeridianTriggerMethod.onTrackingLimitHit => null,
+    };
+  }
 
   /// Whether any post-flip operations are enabled
   bool get hasPostFlipOperations =>
