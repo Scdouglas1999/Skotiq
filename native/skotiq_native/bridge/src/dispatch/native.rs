@@ -252,14 +252,10 @@ impl DeviceManager {
             return Ok(connected);
         }
 
-        let devices = self.native_devices.read().await;
-        let device = devices.get(device_id).ok_or_else(|| {
-            format!(
-                "Native device {} (type {:?}) not registered in device manager",
-                device_id, device_type
-            )
-        })?;
-        Ok(device.is_connected())
+        Err(format!(
+            "Native device {} (type {:?}) not registered in device manager",
+            device_id, device_type
+        ))
     }
 }
 

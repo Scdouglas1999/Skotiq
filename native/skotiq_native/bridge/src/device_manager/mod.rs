@@ -38,7 +38,6 @@ pub(crate) mod roles;
 
 use crate::device::{ConnectionState, DeviceInfo, DeviceKind};
 use crate::state::SharedAppState;
-use skotiq_device::DeviceDriver;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
@@ -193,9 +192,6 @@ pub struct DeviceManager {
 
     /// The connected devices' handles: every device type but the guider.
     pub(crate) handles: handle::Handles,
-
-    /// A vendor camera registered as a guider, held as a plain device.
-    pub(crate) native_devices: RwLock<HashMap<String, Box<dyn DeviceDriver>>>,
 
     /// Active INDI clients (key: "host:port")
     pub(crate) indi_clients: RwLock<HashMap<String, Arc<RwLock<skotiq_indi::IndiClient>>>>,
@@ -441,7 +437,6 @@ impl DeviceManager {
             expected_models: Default::default(),
             reconnect_config: ReconnectConfig::default(),
             handles: Default::default(),
-            native_devices: RwLock::new(HashMap::new()),
             indi_clients: RwLock::new(HashMap::new()),
             heartbeat_tasks: RwLock::new(HashMap::new()),
             reconnect_cancel_tokens: RwLock::new(HashMap::new()),

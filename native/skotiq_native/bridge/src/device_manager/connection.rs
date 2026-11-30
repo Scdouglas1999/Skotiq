@@ -880,10 +880,6 @@ impl DeviceManager {
             }
         }
 
-        if let Some(device) = self.native_devices.read().await.get(&info.id) {
-            return Self::identity_from_device(&info.id, device.as_ref());
-        }
-
         if info.driver_type == DriverType::Simulator && info.device_type == DeviceKind::Camera {
             return Self::simulated_camera_identity(&info.id).await;
         }
@@ -1103,15 +1099,12 @@ impl DeviceManager {
             record_disconnect!(label, handle.disconnect().await);
         } else {
             match device_info.driver_type {
-                DriverType::Native => {
-                    let mut native_devices = self.native_devices.write().await;
-                    if let Some(mut device) = native_devices.remove(device_id) {
-                        record_disconnect!("Native device", device.disconnect().await);
-                    }
-                }
-                // Every Alpaca, ASCOM and simulated device is released
-                // through its handle above.
-                DriverType::Alpaca | DriverType::Ascom | DriverType::Simulator => {}
+                // Every native, Alpaca, ASCOM and simulated device is
+                // released through its handle above.
+                DriverType::Native
+                | DriverType::Alpaca
+                | DriverType::Ascom
+                | DriverType::Simulator => {}
                 // A device type with no handle (a guider) is released on its
                 // server's shared connection.
                 DriverType::Indi => {
