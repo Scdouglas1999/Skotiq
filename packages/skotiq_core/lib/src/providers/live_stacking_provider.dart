@@ -1095,14 +1095,9 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// Publish the stacker's own tally after it REFUSED a frame.
   ///
   /// A refusal still counts: the engine increments `totalFramesAttempted` and
-  /// `rejectedAlignmentFailures` before returning the error. Dropping the
-  /// error on the floor left every counter frozen at the last accepted frame,
-  /// so a session that rejected all 179 of its frames displayed
-  /// `Total Attempted 1 · Rejected (Alignment) 0` — the panel reported nothing
-  /// was happening while the engine was throwing every frame away.
-  ///
-  /// Best effort by construction: if the tally cannot be read back the
-  /// previous counters stand rather than being replaced by a guess.
+  /// `rejectedAlignmentFailures` before returning the error, so the panel
+  /// shows every refused frame. A tally that cannot be read back leaves the
+  /// previous counters standing rather than replaced by a guess.
   Future<void> _publishRejectionStats(
     int generation,
     Object authority,
