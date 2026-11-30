@@ -12,6 +12,7 @@ library;
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 
 import 'skotiq_error.dart';
+import 'skotiq_error_kind.dart';
 
 /// [error] as the core error: its category, whether trying again or
 /// reconnecting can help, the technical message, the sentence a person reads
@@ -68,11 +69,13 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
   SkotiqError core(
     BackendErrorCategory category,
     String text, {
+    SkotiqErrorKind? kind,
     bool shouldReconnect = false,
     bool withDevice = false,
     String? reason,
   }) => SkotiqError(
     category: category,
+    kind: kind,
     message: text,
     isRecoverable: retryable,
     shouldReconnect: shouldReconnect,
@@ -93,6 +96,7 @@ _BridgeErrorTexts _bridgeErrorTexts(bridge.SkotiqError error) {
       core(
         connection,
         'Device not found: $message',
+        kind: SkotiqErrorKind.notFound,
         withDevice: true,
         reason: "Device '$message' was not found",
       ),

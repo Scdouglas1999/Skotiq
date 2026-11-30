@@ -2,12 +2,14 @@
 library;
 
 import 'skotiq_error.dart';
+import 'skotiq_error_kind.dart';
 
 /// A [SkotiqError] raised by Skotiq's Dart code rather than read from the
 /// native side or a host. Its text names the category.
 class SkotiqException extends SkotiqError {
   const SkotiqException({
     required super.category,
+    super.kind,
     required super.message,
     required String super.userMessage,
     super.isRecoverable,
@@ -28,6 +30,7 @@ class ConnectionException extends SkotiqException {
     super.isRecoverable = true,
     super.shouldReconnect = true,
     super.deviceId,
+    super.kind,
   }) : super(category: BackendErrorCategory.connection);
 
   factory ConnectionException.notFound(String deviceId) {
@@ -37,6 +40,7 @@ class ConnectionException extends SkotiqException {
       deviceId: deviceId,
       isRecoverable: false,
       shouldReconnect: false,
+      kind: SkotiqErrorKind.notFound,
     );
   }
 

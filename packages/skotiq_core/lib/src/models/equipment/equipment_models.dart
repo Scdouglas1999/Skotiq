@@ -143,7 +143,7 @@ class DeviceError extends Equatable {
     String? message,
   }) {
     return DeviceError(
-      type: _typeOf(SkotiqErrorKind.of(error.category)),
+      type: _typeOf(error.kind),
       message: message ?? error.userMessage,
       code: error.errorCode?.toString(),
       timestamp: DateTime.now(),

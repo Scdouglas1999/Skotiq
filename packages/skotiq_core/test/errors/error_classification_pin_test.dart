@@ -258,7 +258,7 @@ void main() {
       });
     }
 
-    test('a device card reads their type by category, recovery by text', () {
+    test('a device card reads their type by kind, recovery by text', () {
       final notConnected = DeviceError.fromException(
         const ConnectionException(
           message: 'Not connected to server.',
@@ -305,7 +305,7 @@ void main() {
       final notFound = DeviceError.fromException(
         ConnectionException.notFound('cam'),
       );
-      expect(notFound.type, DeviceErrorType.connectionFailed);
+      expect(notFound.type, DeviceErrorType.deviceNotFound);
       expect(notFound.recoverable, isFalse);
     });
 
