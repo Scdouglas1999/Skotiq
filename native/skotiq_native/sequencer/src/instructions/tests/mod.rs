@@ -209,6 +209,10 @@ struct ScriptedDomeRotatorOps {
     /// last one repeats. Empty: the inner ops answer.
     scripted_camera_temps: Mutex<std::collections::VecDeque<f64>>,
     scripted_focuser_position: Option<i32>,
+    /// How long the pointing keeps swinging after each slew command, and
+    /// when the last command was sent.
+    swing_after_slew: Option<Duration>,
+    last_slew_at: Mutex<Option<tokio::time::Instant>>,
     /// A focuser that moves where it is told, and a camera whose frames are
     /// drawn for the focuser position the exposure starts at.
     focus_model: Option<(Mutex<i32>, FrameAtFocus)>,
@@ -335,6 +339,8 @@ impl ScriptedDomeRotatorOps {
             scripted_cooler_on: None,
             scripted_camera_temps: Mutex::new(std::collections::VecDeque::new()),
             scripted_focuser_position: None,
+            swing_after_slew: None,
+            last_slew_at: Mutex::new(None),
             focus_model: None,
             scripted_focuser_temperature: None,
             scripted_reported_exposure_secs: None,
@@ -442,6 +448,14 @@ impl ScriptedDomeRotatorOps {
     /// Park the mount at these coordinates so a completed slew passes
     /// `validate_slew_position` instead of tripping over NullDeviceOps'
     /// fixed answer.
+    /// After each slew command the pointing drifts 0.01° a second in
+    /// declination for `swing`, as a mount still swinging in after it
+    /// reports the slew done.
+    fn with_swing_after_slew(mut self, swing: Duration) -> Self {
+        self.swing_after_slew = Some(swing);
+        self
+    }
+
     fn with_scripted_mount_coordinates(mut self, ra_hours: f64, dec_degrees: f64) -> Self {
         self.scripted_mount_coordinates = Some((ra_hours, dec_degrees));
         self
@@ -735,6 +749,7 @@ impl MountOps for ScriptedDomeRotatorOps {
     async fn mount_slew_to_coordinates(&self, id: &str, ra: f64, dec: f64) -> DeviceResult<()> {
         self.mount_slew_calls.fetch_add(1, Ordering::SeqCst);
         self.mount_slew_targets.lock().unwrap().push((ra, dec));
+        *self.last_slew_at.lock().unwrap() = Some(tokio::time::Instant::now());
         if self.guider_active() {
             self.slews_while_guider_active
                 .fetch_add(1, Ordering::SeqCst);
@@ -753,6 +768,14 @@ impl MountOps for ScriptedDomeRotatorOps {
         self.scripted_at_home.clone()
     }
     async fn mount_get_coordinates(&self, id: &str) -> DeviceResult<(f64, f64)> {
+        let swinging = match (self.swing_after_slew, *self.last_slew_at.lock().unwrap()) {
+            (Some(swing), Some(at)) if at.elapsed() < swing => Some(at.elapsed()),
+            _ => None,
+        };
+        if let Some(swung) = swinging {
+            let (ra, dec) = self.scripted_mount_coordinates.unwrap_or((12.0, 45.0));
+            return Ok((ra, dec + 0.01 * swung.as_secs_f64()));
+        }
         let slews = self.mount_slew_calls.load(Ordering::SeqCst) as usize;
         if slews > 0 && !self.coordinates_per_slew.is_empty() {
             let index = (slews - 1).min(self.coordinates_per_slew.len() - 1);

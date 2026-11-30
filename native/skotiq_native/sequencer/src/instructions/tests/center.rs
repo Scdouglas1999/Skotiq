@@ -134,6 +134,49 @@ async fn a_center_corrects_by_sync_or_by_offset_as_configured() {
     }
 }
 
+/// After a correction slew the next frame waits until the mount has come to
+/// rest: a mount still swinging in after it reports the slew done would
+/// trail the solve frame.
+#[tokio::test(start_paused = true)]
+async fn a_center_frame_waits_for_the_mount_to_settle_after_a_correction() {
+    let swing = Duration::from_secs(20);
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .with_off_target_solves(1)
+            .with_mount_slewing_states(vec![false, true, false])
+            .with_scripted_mount_coordinates(0.712, 41.27)
+            .with_swing_after_slew(swing),
+    );
+    let mut ctx = ctx_with_ops(ops.clone()).await;
+    ctx.run.rig.camera_id = Some("cam-1".to_string());
+    ctx.run.rig.mount_id = Some("mount-1".to_string());
+    ctx.target_ra = Some(0.712);
+    ctx.target_dec = Some(41.27);
+    let second_frame_after_slew = {
+        let ops = ops.clone();
+        tokio::spawn(async move {
+            while ops.camera_exposure_calls.load(Ordering::SeqCst) < 2 {
+                sleep(Duration::from_millis(50)).await;
+            }
+            let slewed = ops.last_slew_at.lock().unwrap().expect("a correction slew");
+            slewed.elapsed()
+        })
+    };
+    let config = crate::CenterConfig {
+        max_attempts: 2,
+        exposure_duration: 0.01,
+        ..Default::default()
+    };
+
+    let _ = execute_center(&config, &ctx, None).await;
+
+    let waited = second_frame_after_slew.await.unwrap();
+    assert!(
+        waited >= swing,
+        "the second frame came {waited:?} after the correction slew, while the mount still swung"
+    );
+}
+
 #[test]
 fn an_offset_correction_wraps_right_ascension_and_keeps_dec_on_the_sphere() {
     let (ra, dec) = offset_by_pointing_error((23.99, 89.99), (23.99, 89.99), (0.01, 89.98));
@@ -353,7 +396,16 @@ async fn a_center_step_takes_the_centering_tolerance_setting() {
         let ops = Arc::new(
             ScriptedDomeRotatorOps::new()
                 .with_every_solve_off_by_arcsec(6.0)
-                .with_mount_slewing_states(vec![false, true, false, false, false, true, false])
+                // The first correction's slew, the six reads of the settle
+                // after it, then the second correction's slew.
+                .with_mount_slewing_states(
+                    [
+                        vec![false, true, false, false, false],
+                        vec![false; 6],
+                        vec![true, false],
+                    ]
+                    .concat(),
+                )
                 .with_scripted_mount_coordinates(0.712, 41.27),
         );
         let mut ctx = ctx_with_ops(ops.clone()).await;

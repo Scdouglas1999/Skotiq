@@ -615,10 +615,9 @@ async fn center(
             return result;
         }
 
-        // 2 s post-slew settle absorbs mount oscillation before the next
-        // plate-solve exposure; without it, the solve sees motion-blurred
-        // stars and the iteration produces a noisy correction vector.
-        sleep(Duration::from_secs(2)).await;
+        if let Err(result) = settle_before_next_frame(&mount_id, ctx).await {
+            return result;
+        }
     }
 
     InstructionResult::failure_because(
@@ -628,6 +627,46 @@ async fn center(
         ),
         Setback::CenterNotConverged,
     )
+}
+
+/// The least a Center waits after a correction slew before its next frame.
+const CENTER_SETTLE_MIN: Duration = Duration::from_secs(2);
+
+/// Wait for the mount to come to rest after a correction slew: a mount can
+/// report the slew done while it still swings in, and a frame taken then
+/// trails. Bounded; on the bound the frame is taken anyway and the solve
+/// judges.
+async fn settle_before_next_frame(
+    mount_id: &str,
+    ctx: &InstructionContext,
+) -> Result<(), InstructionResult> {
+    let max = crate::tracking_check::settle_bound(CENTER_SETTLE_MIN);
+    let cancelled = || ctx.cancellation_token.load(Ordering::Relaxed);
+    match crate::tracking_check::wait_until_mount_settled(
+        &ctx.run.device_ops,
+        mount_id,
+        CENTER_SETTLE_MIN,
+        max,
+        &cancelled,
+    )
+    .await
+    {
+        crate::tracking_check::SettleOutcome::Settled { after_secs } => {
+            tracing::info!("Centering: mount settled after {:.0}s", after_secs);
+            Ok(())
+        }
+        crate::tracking_check::SettleOutcome::TimedOut { reason } => {
+            tracing::warn!(
+                "Centering: mount did not settle within {:.0}s ({}); taking the frame anyway",
+                max.as_secs_f64(),
+                reason
+            );
+            Ok(())
+        }
+        crate::tracking_check::SettleOutcome::Cancelled => {
+            Err(InstructionResult::cancelled("Center cancelled"))
+        }
+    }
 }
 
 /// Where to send the mount (RA hours, Dec degrees) so it lands on `target`,
