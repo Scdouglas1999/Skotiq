@@ -3,8 +3,8 @@
 //!
 //! Which requests an operation makes of the mount is the driver's; this file
 //! adds what is the same for every driver: the time a goto may take to be
-//! accepted, the sentences an operator reads, and the status and capability
-//! shapes the application uses.
+//! accepted, the wait for a guide pulse to end, the sentences an operator
+//! reads, and the status and capability shapes the application uses.
 
 use super::Mount;
 use crate::device::{
@@ -23,7 +23,9 @@ use crate::timeout_ops::{with_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::{DriverError, MountDriver};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::RwLock;
+use tokio::time::Instant;
 
 type Driver = dyn MountDriver + Send + Sync;
 
@@ -38,6 +40,8 @@ struct Protocol {
     in_sentence: &'static str,
     no_alt_az_slew: Option<&'static str>,
     no_axis_move: Option<&'static str>,
+    /// Whether a guide pulse returns only once it is over.
+    waits_for_pulse_end: bool,
 }
 
 const VENDOR: Protocol = Protocol {
@@ -45,6 +49,7 @@ const VENDOR: Protocol = Protocol {
     in_sentence: "native",
     no_alt_az_slew: Some("Alt/Az slew is not supported for native serial mounts"),
     no_axis_move: Some("Native SDK does not support mount axis movement"),
+    waits_for_pulse_end: false,
 };
 
 const ALPACA: Protocol = Protocol {
@@ -52,6 +57,7 @@ const ALPACA: Protocol = Protocol {
     in_sentence: "Alpaca",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_for_pulse_end: true,
 };
 
 const INDI: Protocol = Protocol {
@@ -59,6 +65,7 @@ const INDI: Protocol = Protocol {
     in_sentence: "INDI",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_for_pulse_end: false,
 };
 
 #[cfg(windows)]
@@ -67,6 +74,7 @@ const ASCOM: Protocol = Protocol {
     in_sentence: "ASCOM",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_for_pulse_end: true,
 };
 
 pub(crate) struct DriverMount {
@@ -401,11 +409,25 @@ impl Mount for DriverMount {
         dir: skotiq_device::GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DeviceOpError> {
-        let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
-        mount
-            .pulse_guide(dir, duration_ms)
-            .await
-            .map_err(|e| super::pulse_error(&self.device_id, e))
+        let started = Instant::now();
+        {
+            let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
+            mount
+                .pulse_guide(dir, duration_ms)
+                .await
+                .map_err(|e| super::pulse_error(&self.device_id, e))?;
+        }
+        if !self.protocol.waits_for_pulse_end {
+            return Ok(());
+        }
+        wait_for_pulse_end(started, duration_ms, || async {
+            match self.driver.read().await {
+                Some(mount) => mount.is_pulse_guiding().await,
+                None => Err(DriverError::NotConnected),
+            }
+        })
+        .await
+        .map_err(|e| super::pulse_error(&self.device_id, e))
     }
 
     async fn set_tracking_rate(&self, rate: i32) -> Result<(), DeviceOpError> {
@@ -502,6 +524,52 @@ impl Mount for DriverMount {
     async fn release(&self) {
         if let Slot::Held(_) = self.driver {
             drop(self.driver.take().await);
+        }
+    }
+}
+
+/// How long past its nominal end a guide pulse may still read as running
+/// before the wait for it gives up.
+const PULSE_END_GRACE: Duration = Duration::from_secs(2);
+const PULSE_END_POLL: Duration = Duration::from_millis(50);
+
+/// Waits until a guide pulse the driver accepted at `started` is over.
+///
+/// An ITelescopeV4 driver returns from `PulseGuide` at once and reports the
+/// pulse through `IsPulseGuiding`; older drivers often return when the pulse
+/// ends. Either way the caller gets control back once the mount has stopped
+/// correcting, so the next pulse or guide frame does not overlap this one
+/// (NINA's direct guider waits the same way). A mount that cannot report
+/// whether it is guiding is taken to be done when the pulse's length has
+/// passed.
+///
+/// A pulse still reported after the grace period is a
+/// [`DriverError::Timeout`] whose text is the whole sentence.
+async fn wait_for_pulse_end<F, Fut>(
+    started: Instant,
+    duration_ms: u32,
+    mut is_pulse_guiding: F,
+) -> Result<(), DriverError>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<bool, DriverError>>,
+{
+    let nominal_end = started + Duration::from_millis(u64::from(duration_ms));
+    tokio::time::sleep_until(nominal_end).await;
+    let deadline = nominal_end + PULSE_END_GRACE;
+    loop {
+        match is_pulse_guiding().await {
+            Ok(false) => return Ok(()),
+            Ok(true) if Instant::now() >= deadline => {
+                return Err(DriverError::Timeout(format!(
+                    "the mount still reports a guide pulse {:.1} s after a {} ms pulse \
+                     should have ended",
+                    PULSE_END_GRACE.as_secs_f64(),
+                    duration_ms
+                )))
+            }
+            Ok(true) => tokio::time::sleep(PULSE_END_POLL).await,
+            Err(_) => return Ok(()),
         }
     }
 }

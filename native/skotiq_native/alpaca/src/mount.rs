@@ -7,7 +7,7 @@
 use crate::{AlpacaError, AlpacaTelescope};
 use async_trait::async_trait;
 use skotiq_device::ascom::telescope::{
-    self, unix_seconds_of_utc_date, utc_date, wait_for_pulse_end, StatusCapabilities,
+    self, unix_seconds_of_utc_date, utc_date, StatusCapabilities,
 };
 use skotiq_device::ascom::DriveRate;
 use skotiq_device::{
@@ -15,7 +15,6 @@ use skotiq_device::{
     MountReadings, MountSiteAbilities, MountSiteInfo, PierSide, TrackingRate, Vendor,
 };
 use std::sync::Arc;
-use tokio::time::Instant;
 
 /// A connected Alpaca telescope. A clone is the same mount.
 #[derive(Clone)]
@@ -260,12 +259,17 @@ impl MountDriver for AlpacaMount {
                 duration_ms
             ))
         })?;
-        let started = Instant::now();
         self.telescope
             .pulse_guide(direction, duration)
             .await
-            .map_err(DriverError::from)?;
-        wait_for_pulse_end(started, duration_ms, || self.telescope.is_pulse_guiding()).await
+            .map_err(DriverError::from)
+    }
+
+    async fn is_pulse_guiding(&self) -> Result<bool, DriverError> {
+        self.telescope
+            .is_pulse_guiding()
+            .await
+            .map_err(DriverError::from)
     }
 
     async fn abort_slew(&mut self) -> Result<(), DriverError> {
