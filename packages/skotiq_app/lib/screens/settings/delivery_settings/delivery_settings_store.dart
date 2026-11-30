@@ -513,15 +513,9 @@ final deliverySweepPassesProvider = StreamProvider<DeliveryRunReport>((ref) {
 /// Invalidated by every mutation on this page, which is what re-reads the
 /// journal — the status line is a report, never a prediction.
 ///
-/// And re-read whenever the retry sweep completes a pass. The sweep writes this
-/// same journal on its own timer, in this same process, with nothing to say so:
-/// a destination that healed at 04:00:45 was delivered to at 04:01:04, and the
-/// page left open in front of the operator still read "destinationUnreachable
-/// … will retry (1 file owed)" at 04:01:58 — and still read it after leaving
-/// the section and coming back, because the settings shell keeps the section
-/// mounted so `autoDispose` never fires either. Listening to the pass tick is
-/// what keeps "a report, never a prediction" true of a report nobody re-asked
-/// for.
+/// Also re-read whenever the retry sweep completes a pass: the sweep writes the
+/// same journal on its own timer, and the settings shell keeps the section
+/// mounted, so nothing else would re-read it.
 ///
 /// The tick invalidates rather than being watched, so a sweep re-reads the page
 /// exactly the way a mutation on it does: `AsyncValue.when` skips its loading
