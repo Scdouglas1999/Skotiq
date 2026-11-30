@@ -59,6 +59,9 @@ class FrameHeader {
     return null;
   }
 
+  // The acquisition cards below read as Rust's `acquisition()` reads them;
+  // `test_fixtures/acquisition_cards/` holds the cases both read.
+
   /// The camera that took the frame (`INSTRUME`).
   String? get instrument => string('INSTRUME');
 

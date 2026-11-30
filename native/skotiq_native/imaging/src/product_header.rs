@@ -157,7 +157,9 @@ impl MasterProvenance {
 /// `EXPOSURE`), `SET-TEMP` (else `SET_TEMP`), `CCD-TEMP` (else `CCD_TEMP`),
 /// `READOUTM`, `INSTRUME`, `FILTER`, and the numeric `GAIN`, `OFFSET`,
 /// `XBINNING`, `YBINNING`. A number reads from an integer or a float card;
-/// text reads trimmed, and a blank card states nothing.
+/// text reads trimmed, and a blank card states nothing. Dart's `FrameHeader`
+/// reads them the same way; `test_fixtures/acquisition_cards/` holds the cases
+/// both read.
 pub fn acquisition(header: &FitsHeader) -> Acquisition {
     let text = |key: &str| {
         header
