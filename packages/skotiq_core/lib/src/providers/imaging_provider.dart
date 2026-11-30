@@ -575,23 +575,19 @@ final slewCoordinatesProvider = StateProvider<SlewCoordinates>((ref) {
 /// 0 = Capture, 1 = Focus, 2 = Mount, 3 = Guider
 final selectedImagingPanelProvider = StateProvider<int>((ref) => 0);
 
-/// File naming pattern derived from persisted settings
+/// File naming pattern derived from persisted settings; before they load, the
+/// settings a new install starts with.
 final namingPatternProvider = Provider<NamingPattern>((ref) {
   final settings = ref.watch(
-    appSettingsProvider.select(
-      (settingsAsync) => settingsAsync.valueOrNull == null
-          ? null
-          : (
-              pattern: settingsAsync.valueOrNull!.fileNamingPattern,
-              outputPath: settingsAsync.valueOrNull!.imageOutputPath,
-              format: settingsAsync.valueOrNull!.imageFormat,
-            ),
-    ),
+    appSettingsProvider.select((settingsAsync) {
+      final settings = settingsAsync.valueOrNull ?? const AppSettingsState();
+      return (
+        pattern: settings.fileNamingPattern,
+        outputPath: settings.imageOutputPath,
+        format: settings.imageFormat,
+      );
+    }),
   );
-
-  if (settings == null) {
-    return const NamingPattern();
-  }
 
   final format = ImageFileFormatSettingsX.fromSettings(
     normalizeCaptureImageFormat(settings.format),
