@@ -6,7 +6,8 @@ use crate::builtin_guider::config::{
 };
 use crate::builtin_guider::control::{
     begin_loop, calibration_data, connect, disconnect, finish_failed_guiding, get_star_image,
-    set_paused, start_guiding, start_synthetic_loop, stop, stop_locked, wait_for_start_settle,
+    get_status, set_paused, start_guiding, start_synthetic_loop, stop, stop_locked,
+    wait_for_start_settle,
 };
 use crate::builtin_guider::dither::{
     abandon_dither, dither, dither_offset, dither_target_within_jump, DITHER_MATCH_GRACE_FRAMES,
@@ -1935,4 +1936,19 @@ async fn a_start_waiting_for_its_settle_ends_on_a_stop_or_a_failure() {
     }
     stop().await.expect("stop");
     reset_guider_state().await;
+}
+
+/// The built-in guider's status gives how far its star sits from the lock
+/// position: the mean of its recent frame offsets, 0 before any frame.
+#[tokio::test]
+async fn the_status_gives_the_mean_of_the_recent_frame_offsets() {
+    let _serial = test_serial().lock().await;
+    reset_guider_state().await;
+    assert_eq!(get_status().await.avg_distance, 0.0);
+
+    state().write().await.rms_history = vec![0.2, 0.4, 0.9];
+    let distance = get_status().await.avg_distance;
+    reset_guider_state().await;
+
+    assert!((distance - 0.5).abs() < 1e-9, "{distance}");
 }

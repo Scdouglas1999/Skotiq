@@ -463,10 +463,20 @@ pub async fn get_status() -> GuiderStatus {
         rms_total: status.rms_total,
         snr: status.snr,
         star_mass: status.star_mass,
+        avg_distance: mean_distance(&guard.rms_history),
         // The guider keeps 0 until a camera and binning give it a scale.
         pixel_scale: Some(status.pixel_scale).filter(|scale| scale.is_finite() && *scale > 0.0),
         stop_reason: None,
         tracked_stars: build_tracked_stars(&guard),
+    }
+}
+
+/// The mean of the recent per-frame offsets, in pixels; 0 before any frame.
+fn mean_distance(offsets: &[f64]) -> f64 {
+    if offsets.is_empty() {
+        0.0
+    } else {
+        offsets.iter().sum::<f64>() / offsets.len() as f64
     }
 }
 

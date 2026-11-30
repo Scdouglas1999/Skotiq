@@ -10242,6 +10242,7 @@ impl SseDecode for crate::guider::GuiderStatus {
         let mut var_rmsTotal = <f64>::sse_decode(deserializer);
         let mut var_snr = <f64>::sse_decode(deserializer);
         let mut var_starMass = <f64>::sse_decode(deserializer);
+        let mut var_avgDistance = <f64>::sse_decode(deserializer);
         let mut var_pixelScale = <Option<f64>>::sse_decode(deserializer);
         let mut var_stopReason = <Option<String>>::sse_decode(deserializer);
         let mut var_trackedStars = <Vec<crate::guider::TrackedGuideStar>>::sse_decode(deserializer);
@@ -10254,6 +10255,7 @@ impl SseDecode for crate::guider::GuiderStatus {
             rms_total: var_rmsTotal,
             snr: var_snr,
             star_mass: var_starMass,
+            avg_distance: var_avgDistance,
             pixel_scale: var_pixelScale,
             stop_reason: var_stopReason,
             tracked_stars: var_trackedStars,
@@ -16162,6 +16164,7 @@ impl flutter_rust_bridge::IntoDart for crate::guider::GuiderStatus {
             self.rms_total.into_into_dart().into_dart(),
             self.snr.into_into_dart().into_dart(),
             self.star_mass.into_into_dart().into_dart(),
+            self.avg_distance.into_into_dart().into_dart(),
             self.pixel_scale.into_into_dart().into_dart(),
             self.stop_reason.into_into_dart().into_dart(),
             self.tracked_stars.into_into_dart().into_dart(),
@@ -20557,6 +20560,7 @@ impl SseEncode for crate::guider::GuiderStatus {
         <f64>::sse_encode(self.rms_total, serializer);
         <f64>::sse_encode(self.snr, serializer);
         <f64>::sse_encode(self.star_mass, serializer);
+        <f64>::sse_encode(self.avg_distance, serializer);
         <Option<f64>>::sse_encode(self.pixel_scale, serializer);
         <Option<String>>::sse_encode(self.stop_reason, serializer);
         <Vec<crate::guider::TrackedGuideStar>>::sse_encode(self.tracked_stars, serializer);
@@ -25297,6 +25301,7 @@ mod io {
                 rms_total: self.rms_total.cst_decode(),
                 snr: self.snr.cst_decode(),
                 star_mass: self.star_mass.cst_decode(),
+                avg_distance: self.avg_distance.cst_decode(),
                 pixel_scale: self.pixel_scale.cst_decode(),
                 stop_reason: self.stop_reason.cst_decode(),
                 tracked_stars: self.tracked_stars.cst_decode(),
@@ -28573,6 +28578,7 @@ mod io {
                 rms_total: Default::default(),
                 snr: Default::default(),
                 star_mass: Default::default(),
+                avg_distance: Default::default(),
                 pixel_scale: core::ptr::null_mut(),
                 stop_reason: core::ptr::null_mut(),
                 tracked_stars: core::ptr::null_mut(),
@@ -34704,6 +34710,7 @@ mod io {
         rms_total: f64,
         snr: f64,
         star_mass: f64,
+        avg_distance: f64,
         pixel_scale: *mut f64,
         stop_reason: *mut wire_cst_list_prim_u_8_strict,
         tracked_stars: *mut wire_cst_list_tracked_guide_star,

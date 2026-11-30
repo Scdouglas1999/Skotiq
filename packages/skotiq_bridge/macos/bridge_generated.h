@@ -2421,6 +2421,7 @@ typedef struct wire_cst_guider_status {
   double rms_total;
   double snr;
   double star_mass;
+  double avg_distance;
   double *pixel_scale;
   struct wire_cst_list_prim_u_8_strict *stop_reason;
   struct wire_cst_list_tracked_guide_star *tracked_stars;

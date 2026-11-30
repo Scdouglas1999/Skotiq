@@ -908,6 +908,7 @@ pub(crate) async fn status() -> Result<GuiderStatus, SkotiqError> {
         rms_total: stats.rms_total,
         snr: stats.snr,
         star_mass: stats.star_mass,
+        avg_distance: stats.avg_dist.unwrap_or(0.0),
         pixel_scale,
         stop_reason: None,
         tracked_stars: Vec::new(),

@@ -29,6 +29,10 @@ pub struct GuiderStatus {
     pub rms_total: f64,
     pub snr: f64,
     pub star_mass: f64,
+    /// How far the guide star sits from its lock position, smoothed, in
+    /// pixels: PHD2's latest AvgDist, or the built-in guider's mean of its
+    /// recent frame offsets. 0 before the first guide frame.
+    pub avg_distance: f64,
     /// Guide camera pixel scale in arcseconds per pixel. `None` when the
     /// guider has no scale to give (PHD2 without focal length and pixel size
     /// in its profile, or a failed read). Never a placeholder 0.

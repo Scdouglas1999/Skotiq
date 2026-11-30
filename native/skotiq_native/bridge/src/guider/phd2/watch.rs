@@ -112,7 +112,7 @@ mod tests {
             star_mass: 240_000.0,
             star_x: 0.0,
             star_y: 0.0,
-            avg_dist: 0.0,
+            avg_dist: None,
         }
     }
 

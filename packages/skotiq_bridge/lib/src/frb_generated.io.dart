@@ -5917,6 +5917,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.rms_total = cst_encode_f_64(apiObj.rmsTotal);
     wireObj.snr = cst_encode_f_64(apiObj.snr);
     wireObj.star_mass = cst_encode_f_64(apiObj.starMass);
+    wireObj.avg_distance = cst_encode_f_64(apiObj.avgDistance);
     wireObj.pixel_scale = cst_encode_opt_box_autoadd_f_64(apiObj.pixelScale);
     wireObj.stop_reason = cst_encode_opt_String(apiObj.stopReason);
     wireObj.tracked_stars = cst_encode_list_tracked_guide_star(
@@ -22980,6 +22981,9 @@ final class wire_cst_guider_status extends ffi.Struct {
 
   @ffi.Double()
   external double star_mass;
+
+  @ffi.Double()
+  external double avg_distance;
 
   external ffi.Pointer<ffi.Double> pixel_scale;
 

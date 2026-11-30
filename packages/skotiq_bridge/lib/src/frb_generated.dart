@@ -12763,8 +12763,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GuiderStatus dco_decode_guider_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return GuiderStatus(
       deviceId: dco_decode_String(arr[0]),
       connected: dco_decode_bool(arr[1]),
@@ -12774,9 +12774,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rmsTotal: dco_decode_f_64(arr[5]),
       snr: dco_decode_f_64(arr[6]),
       starMass: dco_decode_f_64(arr[7]),
-      pixelScale: dco_decode_opt_box_autoadd_f_64(arr[8]),
-      stopReason: dco_decode_opt_String(arr[9]),
-      trackedStars: dco_decode_list_tracked_guide_star(arr[10]),
+      avgDistance: dco_decode_f_64(arr[8]),
+      pixelScale: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      stopReason: dco_decode_opt_String(arr[10]),
+      trackedStars: dco_decode_list_tracked_guide_star(arr[11]),
     );
   }
 
@@ -17701,6 +17702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_rmsTotal = sse_decode_f_64(deserializer);
     var var_snr = sse_decode_f_64(deserializer);
     var var_starMass = sse_decode_f_64(deserializer);
+    var var_avgDistance = sse_decode_f_64(deserializer);
     var var_pixelScale = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_stopReason = sse_decode_opt_String(deserializer);
     var var_trackedStars = sse_decode_list_tracked_guide_star(deserializer);
@@ -17713,6 +17715,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rmsTotal: var_rmsTotal,
       snr: var_snr,
       starMass: var_starMass,
+      avgDistance: var_avgDistance,
       pixelScale: var_pixelScale,
       stopReason: var_stopReason,
       trackedStars: var_trackedStars,
@@ -23214,6 +23217,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.rmsTotal, serializer);
     sse_encode_f_64(self.snr, serializer);
     sse_encode_f_64(self.starMass, serializer);
+    sse_encode_f_64(self.avgDistance, serializer);
     sse_encode_opt_box_autoadd_f_64(self.pixelScale, serializer);
     sse_encode_opt_String(self.stopReason, serializer);
     sse_encode_list_tracked_guide_star(self.trackedStars, serializer);
