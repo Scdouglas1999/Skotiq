@@ -184,17 +184,11 @@ class MasterAnnotationService {
     return majorArcmin * 60.0 / pixelScaleArcsec;
   }
 
-  static AnnotationKind _kindFor(DsoType type) => switch (type) {
-    DsoType.star ||
-    DsoType.doubleStar ||
-    DsoType.association => AnnotationKind.star,
-    DsoType.openCluster || DsoType.globularCluster => AnnotationKind.cluster,
-    // A cluster in nebulosity is drawn as the nebula it sits in.
-    DsoType.clusterWithNebulosity ||
-    DsoType.clusterWithEmissionNebula ||
-    DsoType.clusterWithReflectionNebula => AnnotationKind.nebula,
-    _ when type.isGalaxy => AnnotationKind.galaxy,
-    _ when type.isNebula => AnnotationKind.nebula,
-    _ => AnnotationKind.other,
+  static AnnotationKind _kindFor(DsoType type) => switch (type.kind) {
+    DsoKind.star || DsoKind.doubleStar => AnnotationKind.star,
+    DsoKind.cluster => AnnotationKind.cluster,
+    DsoKind.nebula || DsoKind.planetaryNebula => AnnotationKind.nebula,
+    DsoKind.galaxy => AnnotationKind.galaxy,
+    DsoKind.starGroup || DsoKind.other => AnnotationKind.other,
   };
 }

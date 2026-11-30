@@ -198,4 +198,31 @@ void main() {
     expect(layer.items, isEmpty);
     expect(layer.width, 200);
   });
+
+  test('draws a cluster in nebulosity as a nebula and an association as '
+      'other', () async {
+    final wcs = buildWcs();
+    final (ra1, dec1) = _skyOf(wcs, 60, 100);
+    final (ra2, dec2) = _skyOf(wcs, 140, 100);
+    final svc = MasterAnnotationService(
+      dsoSearch:
+          ({
+            required double ra,
+            required double dec,
+            required double radiusDegrees,
+            double? maxMagnitude,
+          }) async => [
+            _dso(name: 'NGC 6611', type: 'Cl+N', raDeg: ra1, decDeg: dec1),
+            _dso(name: 'Cr 285', type: '*Ass', raDeg: ra2, decDeg: dec2),
+          ],
+      starSearch: (_, __, {maxMagnitude}) async => const [],
+    );
+
+    final layer = await svc.annotate(wcs: wcs);
+
+    expect(
+      {for (final a in layer.items) a.label: a.kind},
+      {'NGC 6611': AnnotationKind.nebula, 'Cr 285': AnnotationKind.other},
+    );
+  });
 }

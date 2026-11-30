@@ -388,6 +388,61 @@ extension DsoTypeExtension on DsoType {
       this == DsoType.darkNebula ||
       this == DsoType.hiiRegion ||
       this == DsoType.supernova;
+
+  /// The one classification every overlay draws and filters by.
+  DsoKind get kind => switch (this) {
+    DsoType.star => DsoKind.star,
+    DsoType.doubleStar => DsoKind.doubleStar,
+    DsoType.association ||
+    DsoType.asterism ||
+    DsoType.starCloud => DsoKind.starGroup,
+    DsoType.openCluster || DsoType.globularCluster => DsoKind.cluster,
+    // Imaged for the nebula it sits in.
+    DsoType.clusterWithNebulosity ||
+    DsoType.clusterWithEmissionNebula ||
+    DsoType.clusterWithReflectionNebula ||
+    DsoType.nebula ||
+    DsoType.emissionNebula ||
+    DsoType.reflectionNebula ||
+    DsoType.darkNebula ||
+    DsoType.hiiRegion ||
+    DsoType.supernova => DsoKind.nebula,
+    DsoType.planetaryNebula => DsoKind.planetaryNebula,
+    DsoType.galaxy ||
+    DsoType.galaxyPair ||
+    DsoType.galaxyTriplet ||
+    DsoType.galaxyGroup => DsoKind.galaxy,
+    DsoType.nova || DsoType.other => DsoKind.other,
+  };
+}
+
+/// The broad kind of a [DsoType]: what an overlay draws it as and what a
+/// "galaxies only" style filter selects.
+enum DsoKind {
+  star,
+  doubleStar,
+
+  /// An association, asterism or star cloud.
+  starGroup,
+
+  /// An open or globular cluster.
+  cluster,
+
+  /// Emission, reflection, dark and HII nebulae, supernova remnants and
+  /// clusters in nebulosity.
+  nebula,
+  planetaryNebula,
+  galaxy,
+  other;
+
+  /// The kind [text] names ("Galaxy", "cluster"), case-insensitive; null
+  /// otherwise.
+  static DsoKind? parse(String text) =>
+      _byName[text.trim().toLowerCase().replaceAll(' ', '')];
+
+  static final Map<String, DsoKind> _byName = {
+    for (final kind in DsoKind.values) kind.name.toLowerCase(): kind,
+  };
 }
 
 class DeepSkyObject implements CelestialObject {
