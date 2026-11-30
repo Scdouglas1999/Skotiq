@@ -54,6 +54,9 @@ class PlateSolveService {
   /// The background solve running now, if any (see [solveInBackground]).
   Future<PlateSolveResult>? _backgroundSolve;
 
+  /// The newest background-lane solve of each frame, waiting or running.
+  final Map<String, _LaneSolve> _laneByFrame = {};
+
   /// [keepWithFrame] writes a successful solve to the record of the frame it
   /// solved; the provider passes the frame-record writer.
   PlateSolveService(
@@ -378,20 +381,24 @@ class PlateSolveService {
   /// nothing here blocks the UI isolate. Returns null when [isCurrent] says
   /// the frame was replaced before the solve could start.
   ///
+  /// A science solve of the same frame waiting or running at the same time
+  /// is the same solve (see [solveForScience]).
+  ///
   /// Throws [SolverNotAvailableError] when no solver is set up.
   Future<PlateSolveResult?> solveInBackground({
     required String imagePath,
     required bool Function() isCurrent,
     double? hintRaHours,
     double? hintDecDegrees,
-  }) => _runInBackground(
-    isCurrent: isCurrent,
-    logPrefix: 'Background ',
-    solve: () => _solveWithFallbackInternal(
-      imagePath: imagePath,
+  }) => _solveInLane(
+    _LaneSolve(
+      imagePath,
+      forScience: false,
       hintRaHours: hintRaHours,
       hintDecDegrees: hintDecDegrees,
     ),
+    isCurrent: isCurrent,
+    logPrefix: 'Background ',
   );
 
   /// Solve a saved frame for the science pipeline, in the background lane of
@@ -400,27 +407,65 @@ class PlateSolveService {
   /// to the science pipeline. It asks the host to solve without checking for
   /// a solver first and keeps the caller's search radius. Null only when this
   /// service was retired before the solve could start.
+  ///
+  /// One frame is solved once: a background solve of the same frame waiting
+  /// or running at the same time answers both, and the caller with a
+  /// position hint lends it to one without, if the solve has not started.
   Future<PlateSolveResult?> solveForScience({
     required String imagePath,
     double? hintRaHours,
     double? hintDecDegrees,
     double? searchRadiusDegrees,
-  }) => _runInBackground(
-    isCurrent: () => true,
-    solve: () => _solveWithFallbackInternal(
-      imagePath: imagePath,
+  }) => _solveInLane(
+    _LaneSolve(
+      imagePath,
+      forScience: true,
       hintRaHours: hintRaHours,
       hintDecDegrees: hintDecDegrees,
       searchRadiusDegrees: searchRadiusDegrees,
-      radiusFromSettings: false,
-      checkSolverFirst: false,
     ),
+    isCurrent: () => true,
   );
 
-  Future<PlateSolveResult?> _runInBackground({
+  Future<PlateSolveResult?> _solveInLane(
+    _LaneSolve request, {
     required bool Function() isCurrent,
-    required Future<PlateSolveResult> Function() solve,
     String? logPrefix,
+  }) async {
+    final frame = request.imagePath;
+    final other = _laneByFrame[frame];
+    // Two background solves of one path are two frames: a looping capture
+    // writes each frame to the same file.
+    if (other != null && (other.forScience || request.forScience)) {
+      other.lendHint(request);
+      if (!request.forScience && other.forScience) {
+        await ensureSolverAvailable();
+      }
+      final result = await other.result;
+      if (result != null) {
+        if (_hasAuthority && logPrefix != null && other.forScience) {
+          _logSolveResult(result, prefix: logPrefix);
+        }
+        return result;
+      }
+      if (!_hasAuthority || !isCurrent()) return null;
+    }
+    _laneByFrame[frame] = request;
+    request.result = _runInLane(request, isCurrent: isCurrent);
+    try {
+      final result = await request.result;
+      if (result != null && _hasAuthority && logPrefix != null) {
+        _logSolveResult(result, prefix: logPrefix);
+      }
+      return result;
+    } finally {
+      if (identical(_laneByFrame[frame], request)) _laneByFrame.remove(frame);
+    }
+  }
+
+  Future<PlateSolveResult?> _runInLane(
+    _LaneSolve request, {
+    required bool Function() isCurrent,
   }) async {
     while (_solveInFlight || _backgroundSolve != null) {
       final waitFor = _solveInFlight
@@ -434,14 +479,21 @@ class PlateSolveService {
       if (!_hasAuthority || !isCurrent()) return null;
     }
     if (!_hasAuthority || !isCurrent()) return null;
-    final run = solve();
+    final run = () async {
+      if (!request.forScience) await ensureSolverAvailable();
+      request.started = true;
+      return _solveWithFallbackInternal(
+        imagePath: request.imagePath,
+        hintRaHours: request.hintRaHours,
+        hintDecDegrees: request.hintDecDegrees,
+        searchRadiusDegrees: request.searchRadiusDegrees,
+        radiusFromSettings: !request.forScience,
+        checkSolverFirst: false,
+      );
+    }();
     _backgroundSolve = run;
     try {
-      final result = await run;
-      if (_hasAuthority && logPrefix != null) {
-        _logSolveResult(result, prefix: logPrefix);
-      }
-      return result;
+      return await run;
     } finally {
       if (identical(_backgroundSolve, run)) _backgroundSolve = null;
     }
@@ -513,6 +565,42 @@ class PlateSolveService {
         hintDec: effectiveHintDec,
       ),
     );
+  }
+}
+
+/// One solve in the background lane: the frame, its position hint until the
+/// solve starts, and its outcome.
+class _LaneSolve {
+  _LaneSolve(
+    this.imagePath, {
+    required this.forScience,
+    this.hintRaHours,
+    this.hintDecDegrees,
+    this.searchRadiusDegrees,
+  });
+
+  final String imagePath;
+
+  /// A science solve keeps its own search radius and does not check for a
+  /// solver first.
+  final bool forScience;
+  double? hintRaHours;
+  double? hintDecDegrees;
+  double? searchRadiusDegrees;
+
+  /// Set once the hint has been read for the solve.
+  bool started = false;
+  late final Future<PlateSolveResult?> result;
+
+  bool get _hinted => hintRaHours != null && hintDecDegrees != null;
+
+  /// Takes [other]'s position hint when this solve has none and has not
+  /// started.
+  void lendHint(_LaneSolve other) {
+    if (started || _hinted || !other._hinted) return;
+    hintRaHours = other.hintRaHours;
+    hintDecDegrees = other.hintDecDegrees;
+    searchRadiusDegrees = other.searchRadiusDegrees;
   }
 }
 

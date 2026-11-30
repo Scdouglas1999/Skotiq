@@ -167,6 +167,97 @@ void main() {
     },
   );
 
+  group('one solve per frame', () {
+    final calls = <String, List<double?>>{};
+
+    setUp(() {
+      calls.clear();
+      when(
+        () => backend.plateSolve(
+          imagePath: any(named: 'imagePath'),
+          ra: any(named: 'ra'),
+          dec: any(named: 'dec'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
+          timeoutSeconds: any(named: 'timeoutSeconds'),
+        ),
+      ).thenAnswer((inv) {
+        final path = inv.namedArguments[#imagePath] as String;
+        (calls[path] ??= []).add(inv.namedArguments[#ra] as double?);
+        return (solves[path] = Completer<PlateSolveResult>()).future;
+      });
+    });
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 20 && !done(); i++) {
+        await settle();
+      }
+    }
+
+    test('a science solve of the frame the background is solving takes that '
+        'solve', () async {
+      final service = container.read(plateSolveServiceProvider);
+      final background = service.solveInBackground(
+        imagePath: '/frames/a.fits',
+        isCurrent: () => true,
+        hintRaHours: 1,
+        hintDecDegrees: 45,
+      );
+      await until(() => solves.containsKey('/frames/a.fits'));
+      final science = service.solveForScience(imagePath: '/frames/a.fits');
+      await until(() => false);
+
+      solves['/frames/a.fits']!.complete(_result(15));
+      expect((await background)!.ra, 15);
+      expect((await science)!.ra, 15);
+      await until(() => false);
+      expect(calls['/frames/a.fits'], [15.0], reason: 'one hinted solve');
+    });
+
+    test('a waiting blind science solve takes the hint of a background solve '
+        'of the same frame, and the frame is solved once', () async {
+      final service = container.read(plateSolveServiceProvider);
+      final operator = service.solveWithFallback(imagePath: '/frames/op.fits');
+      await until(() => solves.containsKey('/frames/op.fits'));
+      final science = service.solveForScience(imagePath: '/frames/a.fits');
+      await settle();
+      final background = service.solveInBackground(
+        imagePath: '/frames/a.fits',
+        isCurrent: () => true,
+        hintRaHours: 1,
+        hintDecDegrees: 45,
+      );
+
+      solves['/frames/op.fits']!.complete(_result(10));
+      await operator;
+      await until(() => solves.containsKey('/frames/a.fits'));
+      solves['/frames/a.fits']!.complete(_result(15));
+      expect((await science)!.ra, 15);
+      expect((await background)!.ra, 15);
+      await until(() => false);
+      expect(calls['/frames/a.fits'], [15.0], reason: 'one hinted solve');
+    });
+
+    test('two background solves of one path still solve twice: the path of a '
+        'looping frame is reused', () async {
+      final service = container.read(plateSolveServiceProvider);
+      final first = service.solveInBackground(
+        imagePath: '/frames/loop.fits',
+        isCurrent: () => true,
+      );
+      await until(() => solves.containsKey('/frames/loop.fits'));
+      final second = service.solveInBackground(
+        imagePath: '/frames/loop.fits',
+        isCurrent: () => true,
+      );
+      solves['/frames/loop.fits']!.complete(_result(10));
+      await first;
+      await until(() => calls['/frames/loop.fits']!.length == 2);
+      solves['/frames/loop.fits']!.complete(_result(20));
+      expect((await second)!.ra, 20);
+      expect(calls['/frames/loop.fits'], hasLength(2));
+    });
+  });
+
   test('a background solve of a replaced frame never starts', () async {
     final service = container.read(plateSolveServiceProvider);
     var current = true;
