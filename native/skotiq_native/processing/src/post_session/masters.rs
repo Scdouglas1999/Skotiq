@@ -65,8 +65,6 @@ fn describe_sidecar_error(e: skotiq_imaging::master_accumulation::MasterError) -
     }
 }
 
-// master_accumulate implementation
-
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct MasterOp {
     pub(crate) op: String,
@@ -781,8 +779,6 @@ pub(crate) fn ensure_u16(image: &ImageData) -> ImageData {
     to_u16_for_preview(image)
 }
 
-// build_master_flat implementation
-
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct BuildMasterFlatArgs {
@@ -1074,7 +1070,6 @@ pub(crate) fn build_master_flat_impl(
     for flat in &excluded {
         header.add_history(&format!("Left out {}: {}", flat.path, flat.reason));
     }
-    // FITS keywords are capped at 8 chars (see `fits::is_valid_keyword`).
     header.set_float("INMEAN", input_mean);
     header.set_float("OUTMEAN", master.output_mean);
     write_fits(out_path, &master.image, &header)
@@ -1095,8 +1090,6 @@ pub(crate) fn build_master_flat_impl(
         excluded,
     })
 }
-
-// save_fits_master implementation
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
