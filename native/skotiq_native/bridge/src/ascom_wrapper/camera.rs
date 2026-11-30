@@ -1028,8 +1028,8 @@ impl CameraDriver for AscomCameraWrapper {
                 );
                 self.cached_description
                     .read()
-                    .map(|description| description.clone())
-                    .unwrap_or_default()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .clone()
             }
         }
     }

@@ -91,16 +91,16 @@ impl CameraDriver for ComCameraDriver {
         self.0
             .capabilities
             .read()
-            .map(|caps| caps.clone())
-            .unwrap_or_default()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     fn get_sensor_info(&self) -> SensorInfo {
         self.0
             .sensor
             .read()
-            .map(|info| info.clone())
-            .unwrap_or_default()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     /// A `Connected` read through the worker. A probe that fails is a
