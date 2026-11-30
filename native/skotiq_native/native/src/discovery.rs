@@ -156,9 +156,7 @@ impl DiscoveryScope {
 /// families reached over one ([`Family::reached_over_serial`]).
 pub fn serial_port_of_id(device_id: &str) -> Option<String> {
     let (family, address) = crate::catalog::family_of_id(device_id)?;
-    family
-        .reached_over_serial()
-        .then(|| address.split(':').next().unwrap_or(address).to_string())
+    family.port_of(address).map(str::to_string)
 }
 
 /// The native devices found within `scope`. A result is reused for
@@ -208,17 +206,17 @@ pub async fn discover_native_devices(
     Ok(devices)
 }
 
-/// The serial ports found devices name, as ids write them.
-pub(crate) fn ports_of(found: &[Found]) -> Vec<String> {
+/// The serial ports the devices `family`'s scan found name, as ids write
+/// them.
+pub(crate) fn ports_of(family: &Family, found: &[Found]) -> Vec<String> {
     found
         .iter()
-        .map(|device| {
+        .filter_map(|device| {
             device
-                .address
-                .split(':')
-                .next()
-                .unwrap_or(&device.address)
-                .to_string()
+                .family
+                .unwrap_or(family)
+                .port_of(&device.address)
+                .map(str::to_string)
         })
         .collect()
 }
@@ -253,7 +251,7 @@ async fn discover_families(
         scanned_serial_ports = true;
         let result = scan(in_use(&scope.identity_serial)).await;
         if let Ok(found) = &result {
-            identified_ports.extend(ports_of(found));
+            identified_ports.extend(ports_of(family, found));
         }
         results[at] = Some(result);
     }
