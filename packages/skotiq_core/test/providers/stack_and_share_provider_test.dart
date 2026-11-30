@@ -289,7 +289,10 @@ void main() {
       expect(state.result, isNull);
       expect(state.resultMono, isNull);
       expect(state.resultRgba, isNull);
-      expect(state.errorMessage, contains('Stop live stacking'));
+      expect(
+        state.errorMessage,
+        'Stop live stacking before running Stack-and-Share',
+      );
       expect(state.failureKind, StackAndShareFailureKind.liveStackActive);
     });
 

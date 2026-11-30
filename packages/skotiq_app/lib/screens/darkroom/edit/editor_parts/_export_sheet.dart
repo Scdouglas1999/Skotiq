@@ -1321,12 +1321,9 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
     // the payload inside it.
     final failure = describeFailure(raw);
 
-    // A failure about the base master is not a failure about this export, and
-    // nothing on this sheet answers it. The viewport behind the dialog is
-    // already naming the two acts that recover the file; the dialog named the
-    // path and offered a single Close, which left the operator holding an OS
-    // error and no next step. It now composes the same sentence, from the same
-    // helper, so the two surfaces cannot drift.
+    // A failure about the base master is not a failure about this export:
+    // the dialog names the acts that recover the file, in the sentence the
+    // viewport behind it shows, from the same helper.
     final masterNextStep = darkroomMasterFailureNextStep(
       failure.message,
       widget.baseMasterPath,
