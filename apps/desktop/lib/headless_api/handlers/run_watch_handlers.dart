@@ -126,10 +126,6 @@ class RunWatchHandlers implements RouteSource {
   /// degrade gracefully per-section — a failing weather service must
   /// not blank out the rest of the dashboard.
   Future<Response> handleSnapshot(Request request) async {
-    // A-12: legitimately multi-role — snapshot aggregates sequencer status,
-    // guider status, device list, and recovery context for the
-    // run-watch dashboard. Stays on backendProvider rather than threading
-    // four role refs through one method.
     final backend = container.read(backendProvider);
 
     // Sequencer status (FFI call). We pull from the backend (always

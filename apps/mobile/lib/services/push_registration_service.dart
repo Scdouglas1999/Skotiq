@@ -93,12 +93,9 @@ class PushRegistrationService {
   /// to suppress redundant re-posts on every foreground (APNs hands back the
   /// same token unless it rotated).
   ///
-  /// CRITICAL: the gate keys on the *target* (host:port) and deviceId, not just
-  /// the token. APNs returns the SAME token across desktop servers, so gating
-  /// on the token alone would skip the POST after a re-pair/server-switch and
-  /// the new server would never learn the token — silently losing the cellular
-  /// safety-push path. Including the target forces a re-POST whenever we switch
-  /// or re-pair a server even when the token itself is unchanged.
+  /// The gate keys on the target and deviceId as well as the token: APNs
+  /// returns the same token across servers, and a server switched to or
+  /// re-paired with must still learn it.
   String? _lastRegistered;
 
   /// Ensure this device's APNs token is registered with [backend] for the
@@ -252,12 +249,6 @@ class PushRegistrationService {
       );
       return;
     }
-    // Key the no-op gate on (host:port + deviceId + token), NOT the token
-    // alone. APNs hands back the same token across servers, so a token-only
-    // gate would skip this POST after a re-pair/server-switch and the new
-    // server would never learn the token. Folding the target in forces a
-    // re-POST whenever we point at a different host/port or pair as a
-    // different deviceId, even when the token itself is unchanged.
     final registrationKey =
         '${target.host}:${target.port}|${target.deviceId}|$token';
     if (registrationKey == _lastRegistered) {

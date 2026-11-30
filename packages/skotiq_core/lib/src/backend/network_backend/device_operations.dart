@@ -176,12 +176,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
 
   @override
   Future<void> rescanDevices() async {
-    // Remote client: ask the HOST to re-enumerate its hardware buses. The host
-    // handler runs the same Rust hot-plug diff the local path does. After the
-    // host rescans we drop our 30s device cache so the next discoverDevices()
-    // call re-fetches the fresh host-side list (mirrors invalidateDeviceCache()
-    // on "Scan Network"). Errors propagate so the UI shows a real failure
-    // instead of a fake "rescan complete" toast.
+    // The host re-enumerates its buses; the next discovery reads its new list.
     await _post(DeviceDiscoveryApi.rescanDevices);
     invalidateDeviceCache();
   }
