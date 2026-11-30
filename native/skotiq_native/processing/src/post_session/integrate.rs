@@ -15,8 +15,8 @@ use crate::post_session::helpers::{
 use crate::post_session::light_calibration::{CalibratedLight, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::multi_night::{
-    integrate_spool, place, read_calibrated, spool_dir_for, Grid, Mosaic, NormalizationReference,
-    OnGrid, Weighting, DEFAULT_MEMORY_BUDGET,
+    channel_dispersions, integrate_spool, place, read_calibrated, spool_dir_for, Grid, Mosaic,
+    NormalizationReference, OnGrid, Weighting, DEFAULT_MEMORY_BUDGET,
 };
 use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
@@ -58,6 +58,8 @@ struct Registered {
     /// Source→reference transform (identity for the reference); `None` only
     /// when registration failed. Dart drizzles each sub's own pixels with it.
     transform: Option<TransformModel>,
+    /// Each channel's dispersion before placement, when normalizing.
+    dispersions: Vec<Option<f64>>,
 }
 
 /// The single night is one group of the master builder's stages, run in three
@@ -292,6 +294,11 @@ pub(crate) fn run_integration_within(
         Some(0),
         Some(total_lights),
     );
+    let norm_cfg = if args.settings.normalization.enabled {
+        Some(build_normalization_config(&args.settings.normalization)?)
+    } else {
+        None
+    };
     let mut registered: Vec<Registered> = Vec::with_capacity(measured.len());
     for (i, light) in measured.iter().enumerate() {
         // Registering one full-sensor frame is the pipeline's longest
@@ -323,6 +330,7 @@ pub(crate) fn run_integration_within(
                     accepted: false,
                     reason: Some(reason),
                     transform: None,
+                    dispersions: Vec::new(),
                 });
                 emit_registered(
                     &run_id,
@@ -365,6 +373,10 @@ pub(crate) fn run_integration_within(
                     accepted: true,
                     reason: None,
                     transform: Some(placed.transform),
+                    dispersions: match &norm_cfg {
+                        Some(cfg) => channel_dispersions(&calibrated.image, cfg),
+                        None => Vec::new(),
+                    },
                 });
             }
             Err((_, e)) => {
@@ -378,6 +390,7 @@ pub(crate) fn run_integration_within(
                     accepted: false,
                     reason: Some(format!("registration failed: {e}")),
                     transform: None,
+                    dispersions: Vec::new(),
                 });
             }
         }
@@ -445,16 +458,16 @@ pub(crate) fn run_integration_within(
         .iter()
         .position(|&i| i == ref_index)
         .expect("the reference was accepted");
-    let normalization = if args.settings.normalization.enabled {
-        Some(NormalizationReference::new(
-            build_normalization_config(&args.settings.normalization)?,
+    let normalization = match norm_cfg {
+        Some(cfg) => Some(NormalizationReference::new(
+            cfg,
             &spooled(&spool, ref_pos)?,
+            registered[ref_index].dispersions.clone(),
             width,
             height,
             channels,
-        ))
-    } else {
-        None
+        )),
+        None => None,
     };
     let norm_total = sub_count as u32;
     emit_integration_progress("normalizing", FRACTION_NORMALIZE, Some(0), Some(norm_total));
@@ -472,9 +485,11 @@ pub(crate) fn run_integration_within(
         let mut on_grid = spooled(&spool, pos)?;
         if let Some(normalization) = &normalization {
             if i != ref_index {
-                normalization.normalize(&mut on_grid).map_err(|e| {
-                    format!("normalization of '{}' failed: {e}", registered[i].path)
-                })?;
+                normalization
+                    .normalize(&mut on_grid, &registered[i].dispersions)
+                    .map_err(|e| {
+                        format!("normalization of '{}' failed: {e}", registered[i].path)
+                    })?;
                 let samples: Vec<f32> = on_grid.pixels.iter().map(|&v| v as f32).collect();
                 spool.replace(pos, &samples)?;
             }

@@ -176,8 +176,8 @@ fn assert_color_master(path: &Path, what: &str, star_tolerance: f64) {
 fn integrates_in_color(letters: &str, star_tolerance: f64) {
     let night = night(letters);
     let calibration = serde_json::json!({"dark": night.dark});
-    // Normalization is off: on this noise-only sky its dispersion-ratio scale
-    // changes star fluxes by itself, mono frames too.
+    // Normalization is off: the accumulating master normalizes onto its
+    // reference companion, an uncalibrated light whose sky carries the dark.
     let settings = serde_json::json!({"align": align(), "weighting": {"enabled": true},
         "normalization": {"enabled": false}});
 
@@ -252,6 +252,51 @@ fn a_bayer_night_integrates_into_a_color_master_on_every_path() {
 #[test]
 fn an_xtrans_night_integrates_into_a_color_master_on_every_path() {
     integrates_in_color(XTRANS, 0.03);
+}
+
+/// Normalization (on by default) keeps the stars' color on the single night
+/// and the build: each channel's scale comes from its sub before registration
+/// resampled it, and demosaicing correlates each channel's noise differently.
+fn keeps_star_color_when_normalized(letters: &str, star_tolerance: f64) {
+    let night = night(letters);
+    let calibration = serde_json::json!({"dark": night.dark});
+    let settings = serde_json::json!({"align": align(), "weighting": {"enabled": true}});
+
+    let single = night.root.join("single.fits");
+    integrate_session(
+        serde_json::json!({"runId": "", "lightPaths": night.lights, "reference": night.lights[0],
+            "exposuresSec": vec![60.0; night.lights.len()], "calibration": calibration,
+            "settings": settings, "output": {"masterFitsPath": single}})
+        .to_string(),
+    )
+    .expect("single night");
+    assert_color_master(&single, "single night", star_tolerance);
+
+    let built = night.root.join("build.fits");
+    let lights: Vec<_> = night
+        .lights
+        .iter()
+        .map(|p| serde_json::json!({"path": p, "exposureSec": 60.0}))
+        .collect();
+    master_build(
+        serde_json::json!({"runId": "",
+            "gridReference": {"path": night.lights[0], "calibration": calibration},
+            "groups": [{"label": "n", "calibration": calibration, "lights": lights}],
+            "filter": "OSC", "settings": settings, "masterFitsPath": built})
+        .to_string(),
+    )
+    .expect("build");
+    assert_color_master(&built, "build", star_tolerance);
+}
+
+#[test]
+fn a_normalized_bayer_night_keeps_its_star_color() {
+    keeps_star_color_when_normalized("RGGB", 0.09);
+}
+
+#[test]
+fn a_normalized_xtrans_night_keeps_its_star_color() {
+    keeps_star_color_when_normalized(XTRANS, 0.03);
 }
 
 /// An accumulating master that holds a mosaic (one made before its lights
