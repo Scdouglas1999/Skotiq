@@ -38,4 +38,18 @@ void main() {
       expect(row(DitherNode(settleTime: 10), 'Settle time'), '10s');
     },
   );
+
+  test('a plugin step with no timeout is shown at the run default', () {
+    PluginInstructionNode plugin(int? secs) => PluginInstructionNode(
+      pluginId: 'p',
+      nodeTypeId: 'n',
+      timeoutSecs: secs,
+    );
+    expect(nativePluginTimeoutSecs, 600);
+    expect(plugin(null).effectiveTimeoutSecs, nativePluginTimeoutSecs);
+    expect(plugin(0).effectiveTimeoutSecs, nativePluginTimeoutSecs);
+    expect(plugin(90).effectiveTimeoutSecs, 90);
+    // The estimate bounds a plugin step by a timeout it sets, not the default.
+    expect(estimator.nodeDuration(plugin(null)), Duration.zero);
+  });
 }

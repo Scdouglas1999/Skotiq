@@ -149,7 +149,7 @@ class _PluginInstructionPropertiesState
           label: 'Timeout',
           child: NodeNumberInput(
             colors: colors,
-            value: (node.timeoutSecs ?? 600).toDouble(),
+            value: node.effectiveTimeoutSecs.toDouble(),
             suffix: 's',
             min: 0,
             max: 7200,
