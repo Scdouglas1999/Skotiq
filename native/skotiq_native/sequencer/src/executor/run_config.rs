@@ -683,14 +683,15 @@ impl RunConfigStore {
         &self,
         plan: Option<&crate::SequenceDefinition>,
     ) -> crate::frame_watch::FrameWatchConfig {
-        let pushed = self.inner.config.read().frame_watch.clone();
-        pushed
-            .or_else(|| {
-                plan.and_then(|plan| {
-                    crate::frame_watch::FrameWatchConfig::carried_by(&plan.metadata)
-                })
-            })
-            .unwrap_or_default()
+        if let Some(pushed) = self.inner.config.read().frame_watch.clone() {
+            return pushed;
+        }
+        let Some(carried) =
+            plan.and_then(|plan| crate::frame_watch::FrameWatchConfig::carried_by(&plan.metadata))
+        else {
+            return crate::frame_watch::FrameWatchConfig::default();
+        };
+        carried
     }
 
     /// The compensation between light frames: the operator's, once the app

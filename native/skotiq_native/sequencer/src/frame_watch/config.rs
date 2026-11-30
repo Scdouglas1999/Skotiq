@@ -96,8 +96,12 @@ impl Default for FrameWatchConfig {
 impl FrameWatchConfig {
     /// The settings in `metadata`, or the defaults when the key is absent or
     /// does not parse (the reason is logged).
+    #[cfg(test)]
     pub fn from_metadata(metadata: &HashMap<String, String>) -> Self {
-        Self::carried_by(metadata).unwrap_or_default()
+        let Some(config) = Self::carried_by(metadata) else {
+            return Self::default();
+        };
+        config
     }
 
     /// The settings a plan's `metadata` carries, if it carries readable ones.
