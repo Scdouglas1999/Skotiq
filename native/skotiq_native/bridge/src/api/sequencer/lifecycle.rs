@@ -468,7 +468,6 @@ pub async fn api_perform_meridian_flip(
         cancellation_token: None,
         trigger_state: None,
         autofocus_config: None,
-        simulate: false,
     };
 
     let ops = create_unified_device_ops();

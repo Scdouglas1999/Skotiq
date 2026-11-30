@@ -6,9 +6,6 @@ const NEARBY_SOLVE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 
 impl MeridianFlipExecutor {
     pub(super) async fn plate_solve_and_center(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            return Ok(());
-        }
         let extended = self.attempts_made > 1;
         let wheel = ctx
             .autofocus_config
@@ -210,7 +207,7 @@ impl MeridianFlipExecutor {
                 return Err("Recovery cancelled".into());
             }
             let result = async {
-                self.pause_guider(ctx).await?;
+                self.pause_guider().await?;
                 self.confirm_tracking(ctx).await?;
                 self.plate_solve_and_center(ctx).await?;
                 if self.config.resume_guiding {

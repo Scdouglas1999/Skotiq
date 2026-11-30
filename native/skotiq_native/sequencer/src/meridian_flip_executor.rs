@@ -154,15 +154,6 @@ pub struct FlipContext {
     /// post-flip refocus step. `None` falls back to an unfiltered
     /// `AutofocusConfig::default()`.
     pub autofocus_config: Option<PostFlipAutofocusConfig>,
-    /// Dry-run / simulate flag. When `true`, the executor walks the full
-    /// pre-flight and step sequence (altitude check, cover check, build the step
-    /// list, emit every Starting/StepStarted/StepCompleted/Progress/Completed
-    /// event) but **does not command any real hardware**: the slew, pier-side
-    /// verify, plate-solve, refocus, guider and tracking device-ops are skipped,
-    /// so an operator can validate which steps run, in what order and with what
-    /// timeouts, without moving the mount. Pier-side verify reports a no-op
-    /// success because no real flip occurred.
-    pub simulate: bool,
 }
 
 impl FlipContext {
@@ -199,7 +190,6 @@ impl FlipContext {
                 filterwheel_id: rig.filterwheel_id.clone(),
                 filter_focus_offsets: rig.filter_focus_offsets.clone(),
             }),
-            simulate: false,
         })
     }
 }
@@ -366,33 +356,16 @@ impl MeridianFlipExecutor {
         // during it is not a lost star, and a guider still guiding would
         // fight the flip slew and the recenter after it. A guider that may
         // move the mount is stopped first whatever "pause guiding" says, as
-        // for any other move; that setting only names the step. A dry run
-        // commands nothing.
-        let motion = if ctx.simulate {
-            if let Some(state) = &ctx.trigger_state {
-                let _ = state.write().await.guiding.begin_motion();
-            }
-            None
-        } else {
-            Some(
-                crate::instructions::MountMotion::begin_with(
-                    &self.run.device_ops,
-                    ctx.trigger_state.clone(),
-                    "meridian flip",
-                    crate::GuidingStopReason::MeridianFlip,
-                )
-                .await,
-            )
-        };
+        // for any other move; that setting only names the step.
+        let motion = crate::instructions::MountMotion::begin_with(
+            &self.run.device_ops,
+            ctx.trigger_state.clone(),
+            "meridian flip",
+            crate::GuidingStopReason::MeridianFlip,
+        )
+        .await;
         let result = self.execute_flip(ctx).await;
-        match motion {
-            Some(motion) => motion.end().await,
-            None => {
-                if let Some(state) = &ctx.trigger_state {
-                    state.write().await.guiding.end_motion();
-                }
-            }
-        }
+        motion.end().await;
         self.announce_outcome(ctx, &result);
         result
     }
@@ -985,7 +958,7 @@ impl MeridianFlipExecutor {
             let step_start = Instant::now();
 
             let result = match step {
-                FlipStep::PausingGuider => self.pause_guider(ctx).await,
+                FlipStep::PausingGuider => self.pause_guider().await,
                 FlipStep::EnablingTracking => self.enable_tracking(ctx).await,
                 FlipStep::SlewingToTarget => {
                     self.slew_to_target(ctx, ctx.target_ra_hours, ctx.target_dec_degrees)
@@ -1069,11 +1042,7 @@ impl MeridianFlipExecutor {
 
     // Step implementations
 
-    async fn pause_guider(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!("[MERIDIAN] (dry-run) Would pause guider — skipping device command");
-            return Ok(());
-        }
+    async fn pause_guider(&self) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Pausing guider...");
         // An unguided rig has no guider to pause, and that is not a failure to
         // retry. Treating it as one put the flip into its retry ladder —
@@ -1105,10 +1074,6 @@ impl MeridianFlipExecutor {
     /// gets tracking back on before it moves, and a pier side read by
     /// coordinates is then compared on a tracking mount.
     async fn enable_tracking(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!("[MERIDIAN] (dry-run) Would turn tracking on — skipping device command");
-            return Ok(());
-        }
         tracing::info!("[MERIDIAN] Turning tracking on for the flip slew...");
         self.run
             .device_ops
@@ -1120,9 +1085,6 @@ impl MeridianFlipExecutor {
     /// Record the flip the moment the new side is verified, so a failure in a
     /// later step can neither repeat the flip nor leave a hold waiting for it.
     async fn record_flip(&self, ctx: &FlipContext, new_pier_side: PierSide) {
-        if ctx.simulate {
-            return;
-        }
         if let Some(ts) = ctx.trigger_state.as_ref() {
             let mut state = ts.write().await;
             if !matches!(new_pier_side, PierSide::Unknown) {
@@ -1242,17 +1204,6 @@ impl MeridianFlipExecutor {
         dec_degrees: f64,
     ) -> Result<(), String> {
         let mount_id = ctx.mount_id.as_str();
-        // Phase G dry-run: do NOT command a real slew. The whole point of the
-        // dry-run is to validate the flip sequence without moving the mount.
-        if ctx.simulate {
-            tracing::info!(
-                "[MERIDIAN] (dry-run) Would slew to flip-side target RA={:.4}h, Dec={:.4}° — \
-                 skipping real slew command",
-                ra_hours,
-                dec_degrees
-            );
-            return Ok(());
-        }
         tracing::info!(
             "[MERIDIAN] Slewing to target (flip side): RA={:.4}h, Dec={:.4}°",
             ra_hours,
@@ -1318,9 +1269,6 @@ impl MeridianFlipExecutor {
     /// an axis limit takes the slew and does not move (a NYX-101 that stopped
     /// tracking at its limit does this).
     async fn flip_slew_never_moved(&self, ctx: &FlipContext) -> bool {
-        if ctx.simulate {
-            return false;
-        }
         let Some((start, sent_at)) = *self.flip_slew_start.lock() else {
             return false;
         };
@@ -1369,19 +1317,6 @@ impl MeridianFlipExecutor {
         pre_flip_pier_side: PierSide,
     ) -> Result<PierSide, String> {
         let mount_id = ctx.mount_id.as_str();
-        // Phase G dry-run: no real slew was issued, so the mount has not
-        // crossed sides. Reading the pier side and asserting it changed would
-        // (correctly) fail. Report a no-op success so the dry-run can continue
-        // through the remaining steps and complete — the operator is validating
-        // the sequence, not the hardware's ability to flip.
-        if ctx.simulate {
-            tracing::info!(
-                "[MERIDIAN] (dry-run) Would verify pier side changed from {:?} — \
-                 skipping real pier-side read (no slew was commanded)",
-                pre_flip_pier_side
-            );
-            return Ok(PierSide::Unknown);
-        }
         tracing::info!(
             "[MERIDIAN] Verifying pier side changed from {:?}...",
             pre_flip_pier_side
@@ -1471,10 +1406,6 @@ impl MeridianFlipExecutor {
     /// Confirm from the pointing that the mount tracks on its new side. A
     /// mount that acknowledged tracking without starting is told again.
     async fn confirm_tracking(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!("[MERIDIAN] (dry-run) Would confirm tracking — skipping device command");
-            return Ok(());
-        }
         tracing::info!("[MERIDIAN] Confirming the mount tracks after the flip...");
         const CONFIRM_BOUND: std::time::Duration = std::time::Duration::from_secs(120);
         let deadline = tokio::time::Instant::now() + CONFIRM_BOUND;
@@ -1536,12 +1467,6 @@ impl MeridianFlipExecutor {
         exposure_secs: f64,
         solved: &mut bool,
     ) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!(
-                "[MERIDIAN] (dry-run) Would plate-solve and center — skipping exposure and slew"
-            );
-            return Ok(());
-        }
         tracing::info!("[MERIDIAN] Plate solving and centering...");
 
         let camera_id = ctx.camera_id.as_ref().ok_or("No camera configured")?;
@@ -1763,13 +1688,6 @@ impl MeridianFlipExecutor {
         step_index: usize,
         total_steps: u8,
     ) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!(
-                "[MERIDIAN] (dry-run) Would run post-flip autofocus — skipping exposures and \
-                 focuser moves"
-            );
-            return Ok(());
-        }
         tracing::info!("[MERIDIAN] Running autofocus...");
 
         let camera_id = match &ctx.camera_id {
@@ -1905,7 +1823,7 @@ impl MeridianFlipExecutor {
 
     async fn resume_guider(&self, ctx: &FlipContext) -> Result<(), String> {
         let resumed = self.restart_guider(ctx).await;
-        if resumed.is_ok() && !ctx.simulate {
+        if resumed.is_ok() {
             // Guiding the run had started, stopped for the flip, is guiding
             // again: the light frame after the flip has nothing to resume.
             if let Some(state) = &ctx.trigger_state {
@@ -1924,13 +1842,6 @@ impl MeridianFlipExecutor {
     }
 
     async fn restart_guider(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            tracing::info!(
-                "[MERIDIAN] (dry-run) Would resume guider and verify re-lock — skipping device \
-                 command"
-            );
-            return Ok(());
-        }
         tracing::info!("[MERIDIAN] Resuming guider...");
 
         // Post-flip guiding settles at the run's restart bar, the same one
@@ -2510,8 +2421,7 @@ mod tests {
         /// Recorded park calls (for assertions).
         park_calls: AtomicI32,
         tracking_calls: Mutex<Vec<bool>>,
-        /// Phase G dry-run: number of real slew commands issued. A dry-run
-        /// must leave this at zero (no mount movement).
+        /// Slew commands issued.
         slew_calls: AtomicI32,
         /// Number of post-flip plate solves that should return a real
         /// unsuccessful solve result.
@@ -3185,7 +3095,6 @@ mod tests {
             cancellation_token: None,
             trigger_state: None,
             autofocus_config: None,
-            simulate: false,
         }
     }
 
@@ -4230,67 +4139,7 @@ mod tests {
         );
     }
 
-    // Phase G — meridian-flip dry-run (simulate) mode.
-
-    /// Phase G: a dry-run (`FlipContext::simulate = true`) must walk the full
-    /// step sequence and return `Success`, but must NOT command a real slew or
-    /// touch mount tracking — the operator is validating the flip sequence
-    /// without moving the mount. This is the core "skip-actual-flip" guarantee:
-    /// `mount_slew_to_coordinates` is never called.
-    #[tokio::test(start_paused = true)]
-    async fn test_dry_run_does_not_command_real_slew() {
-        let state = Arc::new(MockDeviceOpsState::default());
-        // Pier sides report a clean East→East (i.e. an un-flipped mount). In a
-        // REAL flip the verify step would fail on this (pier side did not
-        // change); the dry-run must short-circuit pier-side verification and
-        // still succeed, proving it never relied on a real slew having happened.
-        state.pier_sides.lock().unwrap().extend([
-            crate::meridian::PierSide::East,
-            crate::meridian::PierSide::East,
-        ]);
-        let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-
-        // Enable every optional step so the dry-run exercises the full
-        // sequence (pause/resume guider, plate-solve-center, refocus).
-        let config = MeridianFlipConfig {
-            pause_guiding: true,
-            auto_center: true,
-            refocus_after: true,
-            resume_guiding: true,
-            settle_time: 0.0,
-            max_retries: 0,
-            ..Default::default()
-        };
-
-        let mut executor = MeridianFlipExecutor::new(config, ops);
-        let mut ctx = make_ctx(&state);
-        ctx.focuser_id = Some("mock-focuser".to_string());
-        ctx.simulate = true;
-
-        let result = executor.execute(&ctx).await;
-        match result {
-            FlipResult::Success { .. } => {}
-            other => panic!("Expected dry-run to succeed, got {:?}", other),
-        }
-
-        // The core guarantee: no real slew was commanded.
-        assert_eq!(
-            state.slew_calls.load(Ordering::Relaxed),
-            0,
-            "Dry-run must NOT command a real slew (mount_slew_to_coordinates)"
-        );
-        // And no mount-tracking device command was issued either — a dry-run
-        // leaves the mount entirely untouched.
-        assert!(
-            state.tracking_calls.lock().unwrap().is_empty(),
-            "Dry-run must NOT command mount tracking, history was {:?}",
-            state.tracking_calls.lock().unwrap()
-        );
-    }
-
-    /// Phase G: a REAL flip (simulate = false) on the same un-flipped pier-side
-    /// scenario DOES command a slew. This is the contrast case proving the
-    /// dry-run flag is what suppressed the slew above, not some other config.
+    /// A flip commands exactly one slew to the other side.
     #[tokio::test(start_paused = true)]
     async fn test_real_flip_commands_slew() {
         let state = Arc::new(MockDeviceOpsState::default());
@@ -4312,7 +4161,7 @@ mod tests {
         };
 
         let mut executor = MeridianFlipExecutor::new(config, ops);
-        let ctx = make_ctx(&state); // simulate defaults to false
+        let ctx = make_ctx(&state);
 
         let result = executor.execute(&ctx).await;
         match result {
@@ -4323,7 +4172,7 @@ mod tests {
         assert_eq!(
             state.slew_calls.load(Ordering::Relaxed),
             1,
-            "A real (non-simulated) flip must command exactly one slew"
+            "A flip must command exactly one slew"
         );
     }
 

@@ -304,7 +304,6 @@ async fn a_flip_without_pier_side_telemetry_verifies_on_an_of_date_mount() {
         cancellation_token: None,
         trigger_state: None,
         autofocus_config: None,
-        simulate: false,
     };
     let mut executor =
         skotiq_sequencer::MeridianFlipExecutor::new(config, create_unified_device_ops());
