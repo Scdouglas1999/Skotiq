@@ -98,7 +98,7 @@
         "reason": "Declares openPlanRestoreDecidedProvider, and its functions take a provider reader (`read`) to read the open plan, the sequence file service and the remote flag: provider glue. Remains: move it to providers/ (no service imports it) once its callers in app and headless code are updated."
       },
       "services/plate_solve_service.dart": {
-        "count": 4,
+        "count": 3,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/quick_start_service.dart": {

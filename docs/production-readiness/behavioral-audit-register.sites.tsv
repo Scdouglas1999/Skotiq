@@ -3031,8 +3031,6 @@ packages/skotiq_core/lib/src/services/open_plan_service.dart	_keptPlan	literal_n
 packages/skotiq_core/lib/src/services/phd2_launcher.dart	_isPortOpen	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/planning/forecast_planning_service.dart	_buildNight	literal_null_coalesce	1	V0121	upHours[t.targetId] = (upHours[t.targetId] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/planning/forecast_planning_service.dart	_rankTargets	literal_null_coalesce	1	V0121	targetName: nameById[entry.key] ?? '',
-packages/skotiq_core/lib/src/services/plate_solve_service.dart	_runExclusiveSolve	empty_catch	1	V0025	} catch (_) {
-packages/skotiq_core/lib/src/services/plate_solve_service.dart	solveInBackground	empty_catch	1	V0025	} catch (_) {
 packages/skotiq_core/lib/src/services/plate_solve_service.dart	_solveWithFallbackInternal	literal_null_coalesce	1	V0025	final forceBlind = appSettings?.blindSolve ?? false;
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_extractManifest	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_installFromBytes	empty_catch	1	V0121	} catch (_) {
@@ -3083,7 +3081,6 @@ packages/skotiq_core/lib/src/services/project_tracking_service.dart	summarize	li
 packages/skotiq_core/lib/src/services/restored_frame_path.dart	restoredFramePath	literal_null_coalesce	1	V0105	final configured = rejectFolder?.trim() ?? '';
 packages/skotiq_core/lib/src/services/science/default_science_backend.dart	_recordSolveFailure	empty_catch	1	V0161	} catch (_) {
 packages/skotiq_core/lib/src/services/science/default_science_backend.dart	calibrateFramePhotometry	literal_null_coalesce	1	V0161	calibrationRms: fit.rms ?? 0.0,
-packages/skotiq_core/lib/src/services/science/default_science_backend.dart	solveForScience	literal_null_coalesce	1	V0161	final forceBlind = settings?.blindSolve ?? false;
 packages/skotiq_core/lib/src/services/science/filter_transparency.dart	estimateFilterTransparency	literal_null_coalesce	1	V0876	extinctionCoefficient: extinction ?? 0.0,
 packages/skotiq_core/lib/src/services/science/frame_camera_noise.dart	positive	literal_null_coalesce	1	V0889	final value = double.tryParse(configured[key] ?? '');
 packages/skotiq_core/lib/src/services/science/frame_grade_rules.dart	fromJsonString	empty_catch	1	V0103	} catch (_) {
@@ -3112,7 +3109,6 @@ packages/skotiq_core/lib/src/services/science/photometric_bands.dart	normalizeFi
 packages/skotiq_core/lib/src/services/science/science_camera_auto_config.dart	_resolveBitDepth	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/science/science_camera_auto_config.dart	_resolveCameraStatus	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/science/science_camera_auto_config.dart	tryParse	literal_null_coalesce	1	V0121	measuredAt: DateTime.tryParse('${json['measuredAt'] ?? ''}'),
-packages/skotiq_core/lib/src/services/science/science_processing_service/private_helpers.dart	_catalogColorIndex	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/science/science_processing_service/private_helpers.dart	_buildFrameContext	literal_null_coalesce	1	R9-118	final height = header?.imageSize?.height ?? 0;
 packages/skotiq_core/lib/src/services/science/science_processing_service/private_helpers.dart	_buildFrameContext	literal_null_coalesce	1	R9-118	final width = header?.imageSize?.width ?? 0;
 packages/skotiq_core/lib/src/services/science/science_processing_service/private_helpers.dart	_resolveWcsSolution	literal_null_coalesce	1	V0121	rotationDegrees: image.solvedRotation ?? 0.0,
