@@ -10,8 +10,8 @@
 
 use crate::error::SkotiqError;
 use skotiq_imaging::{
-    calculate_airmass, validate_fits_header, validate_image, write_frame_with, FitsHeader,
-    ImageData,
+    calculate_airmass, describe_camera_record, validate_fits_header, validate_image,
+    write_frame_with, FitsHeader, ImageData,
 };
 use skotiq_sequencer::scheduling::{DefectMapCorrectionRecord, FrameContext};
 
@@ -68,6 +68,7 @@ pub(crate) struct FrameHeader {
     pub plate_solve_rotation_deg: Option<f64>,
     /// "RGGB", "BGGR", ...
     pub bayer_pattern: Option<String>,
+    pub raw_record: Option<skotiq_frame::RawCameraRecord>,
     pub session_id: Option<String>,
     /// 1-based position in the burst.
     pub frame_index: Option<u32>,
@@ -165,6 +166,7 @@ impl FrameHeader {
             plate_solve_pixel_scale_arcsec: ctx.plate_solve_pixel_scale_arcsec,
             plate_solve_rotation_deg: ctx.plate_solve_rotation_deg,
             bayer_pattern: ctx.bayer_pattern.clone(),
+            raw_record: ctx.raw_record.clone(),
             session_id: Some(ctx.session_id.clone()).filter(|s| !s.is_empty()),
             frame_index: Some(ctx.frame_index).filter(|index| *index > 0),
             total_planned_frames: ctx.total_planned_frames,
@@ -260,6 +262,9 @@ impl FrameHeader {
         }
         if let Some(instrument) = &self.instrument {
             header.set_string("INSTRUME", instrument);
+        }
+        if let Some(record) = &self.raw_record {
+            describe_camera_record(&mut header, record);
         }
 
         if let Some(observer) = &self.observer {

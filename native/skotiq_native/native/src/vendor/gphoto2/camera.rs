@@ -1243,6 +1243,27 @@ impl GPhoto2Camera {
             DriverError::SdkError(format!("gPhoto2: Failed to decode RAW image: {}", e))
         })?;
 
+        let mut image = self.image_from_raw_frame(frame, made, extension);
+        image.metadata.camera_file = Some(skotiq_device::CameraFile {
+            // A body that names no file still gets the extension its
+            // bytes are in.
+            file_name: if camera_file.extension().is_some() {
+                camera_file.file_name.clone()
+            } else {
+                format!("frame.{extension}")
+            },
+            bytes: camera_file.bytes.clone(),
+        });
+        Ok(image)
+    }
+
+    /// The frame a decoded raw file delivers, with what its file records.
+    pub(crate) fn image_from_raw_frame(
+        &mut self,
+        frame: skotiq_frame_codec::RawFrame,
+        made: MadeExposure,
+        extension: &str,
+    ) -> ImageData {
         self.adopt_decoded_depth(frame.bits_per_pixel, frame.white_level);
         let bayer_pattern = frame.cfa;
         let info = &mut self.core.sensor_info;
@@ -1329,17 +1350,7 @@ impl GPhoto2Camera {
             },
             ..Default::default()
         };
-        image.metadata.camera_file = Some(skotiq_device::CameraFile {
-            // A body that names no file still gets the extension its
-            // bytes are in.
-            file_name: if camera_file.extension().is_some() {
-                camera_file.file_name.clone()
-            } else {
-                format!("frame.{extension}")
-            },
-            bytes: camera_file.bytes.clone(),
-        });
-        Ok(image)
+        image
     }
 }
 
