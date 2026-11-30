@@ -588,8 +588,7 @@ mod tests {
     #[test]
     fn a_driver_that_cannot_be_created_is_refused_with_the_com_error() {
         let error = AscomMountWrapper::new("Skotiq.NotInstalled.Telescope".to_string())
-            .err()
-            .expect("a wrapper over no COM object");
+            .expect_err("a wrapper over no COM object");
         assert!(
             error.contains("Skotiq.NotInstalled.Telescope"),
             "the refusal does not name the driver: {error}"
