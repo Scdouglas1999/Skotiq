@@ -48,6 +48,7 @@ extension RestoredSettingsRules on SkotiqDatabase {
           ]);
         }
         await _applySettingsRulesV74();
+        await _carryDarkLibraryAutoSubtractV76();
       });
 }
 

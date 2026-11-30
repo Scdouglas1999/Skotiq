@@ -129,6 +129,7 @@ extension _SkotiqDatabaseMigration on SkotiqDatabase {
     );
     await _ensureDefaultSettings();
     if (from < 74) await _applySettingsRulesV74();
+    if (from < 76) await _carryDarkLibraryAutoSubtractV76();
   }
 
   /// A fresh install's schema: everything drift declares, the settings seed

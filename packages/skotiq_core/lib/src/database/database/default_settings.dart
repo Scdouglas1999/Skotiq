@@ -5,9 +5,6 @@ part of '../database.dart';
 final Map<String, String> _defaultSettings = {
   ...appSettingsInstallRows(),
   ...storeSettingsInstallRows(),
-  // Read once by the calibration settings, which carry it into
-  // `calibration.auto_calibrate`.
-  'dark_library.auto_subtract': 'false',
   // The active planning project; empty means none. The row exists from the
   // first open so the selection has somewhere to live before any project does.
   StoreSettings.activePlanningProject.prefix: '',

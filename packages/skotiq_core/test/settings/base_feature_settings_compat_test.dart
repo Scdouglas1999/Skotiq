@@ -1171,7 +1171,7 @@ void main() {
           ...(fixture['install rows'] as Map).cast<String, String>(),
           ..._installRowsChangedOnPurpose,
           ..._installRowsAddedSinceBase,
-        },
+        }..removeWhere((key, _) => _installRowsDroppedSinceBase.contains(key)),
       );
     }
   });
@@ -1219,9 +1219,16 @@ const Map<String, Object?> _changedOnPurpose = {
       'empty': _SameAs('missing'),
     },
   },
+  // `dark_library.auto_subtract` is no longer seeded, so a new database has
+  // nothing for the calibration settings to carry into
+  // `calibration.auto_calibrate`, which reads as its default (schema 76).
   'dark library settings': {
     'reads': {
       'unreadable': {'autoCalibrate': true},
+    },
+    'writes': {
+      'tolerance 3.5': {'calibration.auto_calibrate': _removed},
+      'tolerance 4': {'calibration.auto_calibrate': _removed},
     },
   },
   'defect map': {
@@ -1325,6 +1332,11 @@ const Map<String, Object?> _flatPanelDefaults = {
 const Map<String, String> _installRowsAddedSinceBase = {
   'image_grading.relative_defaults_migrated': 'true',
 };
+
+/// Rows the base build seeded that a new database no longer has: the dark
+/// library's old auto-calibrate switch, carried into
+/// `calibration.auto_calibrate` and removed by schema 76.
+const Set<String> _installRowsDroppedSinceBase = {'dark_library.auto_subtract'};
 
 /// A value the base build read that no longer exists.
 class _Removed {

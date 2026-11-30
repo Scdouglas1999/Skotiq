@@ -591,11 +591,6 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
       return;
     }
 
-    // Why: `allSettingsProvider` is async; the first read on construction
-    // is typically `AsyncLoading` and `whenData` short-circuits. Use
-    // `_ref.listen` so we react as the settings stream resolves and on
-    // any subsequent invalidation. The subscription is closed when the
-    // notifier disposes.
     _settingsSub = _ref.listen<AsyncValue<Map<String, String>>>(
       allSettingsProvider,
       (_, next) => next.whenData(_applyLoadedSettings),
@@ -604,20 +599,7 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
   }
 
   void _applyLoadedSettings(Map<String, String> settings) {
-    // `calibration.auto_calibrate` is the authoritative key for both the
-    // dark-library UI and the imaging pipeline. A value left in the legacy
-    // `dark_library.auto_subtract` key is lifted forward when the
-    // authoritative key is unset, then deleted, so the lift runs once.
-    var loaded = CalibrationSettings.fromRows(settings);
-    final legacyDarkLibrary = settings['dark_library.auto_subtract'];
-    if (!settings.containsKey(StoreSettings.calibrationAutoCalibrate.key) &&
-        legacyDarkLibrary != null) {
-      loaded = loaded.copyWith(autoCalibrate: legacyDarkLibrary == 'true');
-      // Persist the migrated value into the canonical store; clear the
-      // legacy key so subsequent loads don't re-trigger the migration.
-      unawaited(_migrateLegacyAutoSubtract(loaded.autoCalibrate));
-    }
-    state = loaded;
+    state = CalibrationSettings.fromRows(settings);
   }
 
   Future<void> _loadRemote({required bool showLoading}) async {
@@ -648,12 +630,6 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
     _settingsSub?.close();
     unawaited(_remoteEventSub?.cancel());
     super.dispose();
-  }
-
-  Future<void> _migrateLegacyAutoSubtract(bool value) async {
-    final dao = _ref.read(settingsDaoProvider);
-    await dao.write(StoreSettings.calibrationAutoCalibrate, value);
-    await dao.deleteSetting('dark_library.auto_subtract');
   }
 
   /// Save [value] for [field]: on the imaging host when this app is linked
