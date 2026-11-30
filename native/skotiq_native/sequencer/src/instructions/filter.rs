@@ -464,10 +464,9 @@ pub(crate) fn known_filter_offset_from(
 ///
 /// The reference filter is 0 even when it has no row. A filter with a row
 /// uses that row. A filter with neither, while an offset table or a
-/// reference is configured, is unknown: it is not 0. Treating a missing row
-/// as the reference is what focused Ha at an L autofocus (IC 405, offsets
-/// referenced to Ha, no L offset). With no table and no reference, there is
-/// nothing to apply and the offset is 0.
+/// reference is configured, is unknown, not 0: taking it as the reference
+/// would focus it at the reference's focus. With no table and no reference,
+/// there is nothing to apply and the offset is 0.
 pub(crate) fn known_filter_offset(
     rig: &crate::instructions::context::RunRig,
     filter_name: &str,
@@ -493,9 +492,6 @@ pub(crate) async fn apply_filter_focus_offset(
         return Ok(());
     }
 
-    // Offsets are steps from the reference filter. An unknown filter is not
-    // the reference: moving it by 0 would leave it at whatever focus the
-    // last filter found.
     let offset_new = match known_filter_offset(&ctx.run.rig, filter_name) {
         Ok(offset) => offset,
         Err(reason) => return Err(DeviceError::Failed(reason)),
@@ -519,13 +515,8 @@ pub(crate) async fn apply_focus_offset_value(
         _ => return Ok(()),
     };
 
-    // The focuser already carries the offset applied for the PREVIOUS filter.
-    // Applying `offset_new` as an absolute shift from the current position
-    // would stack offsets and walk focus off across an LRGB/SHO night
-    // (e.g. L->R = +30, then R->G would land at reference+40 instead of
-    // reference+10, and re-selecting a filter would re-add its offset every
-    // time). Move by the DELTA between the new offset and the one currently
-    // embodied so the focuser always lands at reference_focus + offset_new.
+    // The focuser already carries the previous filter's offset, so it moves
+    // by the difference and lands at reference focus + `offset_new`.
     let last_applied = match &ctx.run.trigger_state {
         Some(ts) => ts.read().await.latches.last_applied_filter_offset,
         None => 0,
@@ -533,8 +524,6 @@ pub(crate) async fn apply_focus_offset_value(
     let delta = offset_new - last_applied;
 
     if delta == 0 {
-        // Already at the correct offset for this filter (re-selecting the same
-        // filter, or selecting the reference filter when nothing is applied).
         tracing::debug!(
             "Filter \"{}\": focus offset {} already embodied; no focuser move needed",
             filter_name,
@@ -580,11 +569,8 @@ pub(crate) async fn apply_focus_offset_value(
         return Err(e.context("failed to move focuser"));
     }
 
-    // 60 polls × 500 ms = 30 s — enough for typical filter-offset moves
-    // (which are tens of steps), but short enough that a stuck focuser does
-    // not block the next exposure. Real verification of `final_pos ==
-    // target_pos` happens after the wait so we catch slow-but-completing
-    // moves as well as outright failures.
+    // 30 s: offset moves are tens of steps, and a stuck focuser must not
+    // hold the next exposure.
     let mut reached_target = false;
     for _ in 0..60 {
         sleep(Duration::from_millis(500)).await;
@@ -620,9 +606,6 @@ pub(crate) async fn apply_focus_offset_value(
         )));
     }
 
-    // Record the offset now embodied in the focuser position so the NEXT
-    // filter change moves only by the delta (and re-selecting this filter is a
-    // no-op). Without this the offsets accumulate across the night.
     if let Some(ts) = &ctx.run.trigger_state {
         ts.write().await.set_last_applied_filter_offset(offset_new);
     }

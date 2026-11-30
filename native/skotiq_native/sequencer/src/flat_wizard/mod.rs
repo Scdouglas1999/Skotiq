@@ -306,11 +306,6 @@ impl<'a> FlatWizardRun<'a> {
         }
 
         let target_adu = self.config.target_adu;
-        // Why: target_adu is u16 (0..=65535) -> f64 lossless. Tolerance is at
-        // most target_adu * 100 / 100 = target_adu, so the f64 -> u16 cast is
-        // in range for any non-negative tolerance_percent <= 100. `as u16`
-        // saturates on overflow, matching the "max tolerance == target"
-        // intent for misconfig.
         let tolerance = (f64::from(target_adu) * self.config.tolerance_percent / 100.0) as u16;
         let is_flat_panel = matches!(self.config.panel_location, PanelLocation::FlatPanel);
 
@@ -626,7 +621,6 @@ pub async fn execute_flat_wizard(
 ///
 /// Samples the central 25% of the image to avoid vignetting.
 fn calculate_median_adu(image_data: &crate::device_ops::ImageData) -> u16 {
-    // Why: u32 -> usize. usize is >=32 bits on all our target platforms.
     let width = image_data.width as usize;
     let height = image_data.height as usize;
 
@@ -770,8 +764,8 @@ mod tests {
 
     #[test]
     fn fresh_seed_plan_has_filter_position_panel_iter1() {
-        // Why: regression guard — fresh runs (resume_idx=0) must keep the
-        // structural setup + first test exposure.
+        // Fresh runs (resume_idx=0) keep the structural setup and the first
+        // test exposure.
         let config = test_config();
         let run = make_run(&config);
         let plan = run.plan_steps(0);

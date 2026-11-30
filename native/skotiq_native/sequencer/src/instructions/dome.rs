@@ -115,7 +115,6 @@ pub async fn execute_open_dome(
         return result;
     }
 
-    // Report waiting progress BEFORE the async call
     if let Some(cb) = progress_callback {
         cb(50.0, "Waiting for shutter to open".to_string());
     }
@@ -175,7 +174,6 @@ pub async fn execute_close_dome(
         return result;
     }
 
-    // Report waiting progress BEFORE the async call
     if let Some(cb) = progress_callback {
         cb(50.0, "Waiting for shutter to close".to_string());
     }
@@ -228,7 +226,6 @@ pub async fn execute_park_dome(
 
     expect_shutter_open(ctx, false).await;
     if !config.shutter_only {
-        // Report waiting progress BEFORE the async call
         if let Some(cb) = progress_callback {
             cb(50.0, "Waiting for dome to reach park position".to_string());
         }
