@@ -121,6 +121,7 @@ BinningMode _binningModeFromInt(int binning) {
 
 final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
   final defaults = ref.watch(sequencerDefaultsProvider);
+  final autofocus = ref.watch(autofocusSettingsProvider);
   final profile = ref.watch(activeEquipmentProfileProvider);
   final exposureContext = ref
       .watch(smartNightExposureContextProvider)
@@ -423,10 +424,11 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
           name: 'Autofocus',
           icon: 'focus',
           description: 'Run autofocus routine',
+          // The step runs on the Autofocus settings; it shows them.
           createNode: () => AutofocusNode(
-            stepSize: defaults.autofocusStepSize,
-            stepsOut: defaults.autofocusStepsOut,
-            exposureDuration: defaults.autofocusExposureDuration,
+            stepSize: autofocus.stepSize,
+            stepsOut: autofocus.initialOffsetSteps,
+            exposureDuration: autofocus.exposureTime,
           ),
         ),
       ],

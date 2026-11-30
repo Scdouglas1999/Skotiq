@@ -161,11 +161,13 @@ impl SequenceExecutor {
         // trigger config — e.g. headless API runs or first-launch users — still has
         // a baseline of unattended-imaging protections.
         trigger_manager.create_standard_triggers();
+        let settings = RunConfigStore::default();
+        trigger_manager.share_run_config(settings.clone());
 
         Self {
             shared: Arc::new(ExecutorShared {
                 run_state: RunCell::new(event_tx),
-                settings: RunConfigStore::default(),
+                settings,
                 trigger_manager: Arc::new(RwLock::new(trigger_manager)),
                 commands: RunCommands::default(),
                 decision_tx,

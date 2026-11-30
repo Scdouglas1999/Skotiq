@@ -101,10 +101,16 @@ impl MasterKind {
     }
 
     /// Maximum sensor-temperature difference, or `None` for a slot whose
-    /// correction does not depend on temperature.
-    fn max_temperature_delta_c(self) -> Option<f64> {
+    /// correction does not depend on temperature. A dark may differ by as
+    /// much as the selection that picked it accepted.
+    fn max_temperature_delta_c(self, calibration: &CalibrationArgs) -> Option<f64> {
         match self {
-            MasterKind::Dark => Some(DARK_MAX_TEMP_DELTA_C),
+            MasterKind::Dark => Some(
+                calibration
+                    .dark_temperature_tolerance_c
+                    .filter(|c| c.is_finite())
+                    .map_or(DARK_MAX_TEMP_DELTA_C, |c| c.max(DARK_MAX_TEMP_DELTA_C)),
+            ),
             MasterKind::Bias => Some(BIAS_MAX_TEMP_DELTA_C),
             MasterKind::Flat => None,
         }
@@ -220,7 +226,7 @@ pub(crate) struct AppliedMaster {
 
 impl AppliedMaster {
     /// The slot's entry when no master was supplied.
-    fn absent(kind: MasterKind, quality: MatchQuality) -> Self {
+    fn absent(kind: MasterKind, quality: MatchQuality, calibration: &CalibrationArgs) -> Self {
         Self {
             kind: kind.wire().to_string(),
             path: None,
@@ -232,7 +238,7 @@ impl AppliedMaster {
                 age_days: None,
                 max_age_days: kind.max_age_days(),
                 temperature_delta_c: None,
-                max_temperature_delta_c: kind.max_temperature_delta_c(),
+                max_temperature_delta_c: kind.max_temperature_delta_c(calibration),
                 stale: false,
             },
             stale: false,
@@ -288,21 +294,21 @@ pub(crate) fn build_calibration_report(
     let bias_path = non_blank(&calibration.bias);
 
     let dark = match dark_path {
-        Some(p) => evaluate_master(MasterKind::Dark, p, light_header.as_ref()),
-        None => AppliedMaster::absent(MasterKind::Dark, MatchQuality::Missing),
+        Some(p) => evaluate_master(MasterKind::Dark, p, light_header.as_ref(), calibration),
+        None => AppliedMaster::absent(MasterKind::Dark, MatchQuality::Missing, calibration),
     };
     let flat = match flat_path {
-        Some(p) => evaluate_master(MasterKind::Flat, p, light_header.as_ref()),
-        None => AppliedMaster::absent(MasterKind::Flat, MatchQuality::Missing),
+        Some(p) => evaluate_master(MasterKind::Flat, p, light_header.as_ref(), calibration),
+        None => AppliedMaster::absent(MasterKind::Flat, MatchQuality::Missing, calibration),
     };
     let bias = match bias_path {
-        Some(p) => evaluate_master(MasterKind::Bias, p, light_header.as_ref()),
+        Some(p) => evaluate_master(MasterKind::Bias, p, light_header.as_ref(), calibration),
         // A matched dark carries the bias pedestal; the pipeline deliberately
         // leaves the bias slot empty rather than double-subtracting it.
         None if dark_path.is_some() => {
-            AppliedMaster::absent(MasterKind::Bias, MatchQuality::NotRequired)
+            AppliedMaster::absent(MasterKind::Bias, MatchQuality::NotRequired, calibration)
         }
-        None => AppliedMaster::absent(MasterKind::Bias, MatchQuality::Missing),
+        None => AppliedMaster::absent(MasterKind::Bias, MatchQuality::Missing, calibration),
     };
 
     CalibrationReport {
@@ -368,6 +374,7 @@ fn evaluate_master(
     kind: MasterKind,
     master_path: &str,
     light_header: Option<&FitsHeader>,
+    calibration: &CalibrationArgs,
 ) -> AppliedMaster {
     let mut mismatches: Vec<CalibrationMismatch> = Vec::new();
     let mut unverified: Vec<String> = Vec::new();
@@ -382,7 +389,7 @@ fn evaluate_master(
                     Comparison::Unavailable => unverified.push(dimension.to_string()),
                 }
             }
-            let staleness = measure_staleness(kind, light, master);
+            let staleness = measure_staleness(kind, light, master, calibration);
             if staleness.age_days.is_none() {
                 unverified.push("age".to_string());
             }
@@ -401,7 +408,7 @@ fn evaluate_master(
                 unverified.push(dimension.to_string());
             }
             unverified.push("age".to_string());
-            let max_temperature_delta_c = kind.max_temperature_delta_c();
+            let max_temperature_delta_c = kind.max_temperature_delta_c(calibration);
             if max_temperature_delta_c.is_some() {
                 unverified.push("temperature".to_string());
             }
@@ -519,9 +526,10 @@ fn measure_staleness(
     kind: MasterKind,
     light: &FitsHeader,
     master: &FitsHeader,
+    calibration: &CalibrationArgs,
 ) -> CalibrationStaleness {
     let max_age_days = kind.max_age_days();
-    let max_temperature_delta_c = kind.max_temperature_delta_c();
+    let max_temperature_delta_c = kind.max_temperature_delta_c(calibration);
 
     let age_days = match (
         light.get_string("DATE-OBS").and_then(parse_fits_datetime),

@@ -6,6 +6,8 @@ import '../../models/sequence/sequence_models.dart'
         LiveStackingMethod,
         LiveStackingThumbnailSize,
         SequenceOverheadConfig;
+import '../../models/sequence/exposure_field_limits.dart';
+import '../../settings/guide_settle.dart';
 import '../../settings/setting.dart';
 import '../../settings/store_settings.dart';
 import '../database_provider.dart';
@@ -41,7 +43,14 @@ final sequencerOverheadConfigProvider = Provider<SequenceOverheadConfig>((ref) {
   );
 });
 
+/// The dither and settle every guiding command and every run use.
+final guideSettleProvider = Provider<GuideSettle>(
+  (ref) => ref.watch(sequencerDefaultsProvider).guideSettle,
+);
+
 class SequencerDefaults {
+  // An Autofocus step runs on, and is created with, the Autofocus settings;
+  // these three rows are no longer read and go with a schema step.
   final int autofocusStepSize;
   final int autofocusStepsOut;
   final double autofocusExposureDuration;
@@ -172,6 +181,25 @@ class SequencerDefaults {
       livestackingDisableEverywhere: value(
         StoreSettings.liveStackingDisableEverywhere,
       ),
+    );
+  }
+
+  /// The stored values held to a Dither step's bounds, which the Guiding
+  /// page edits them within: a guider is never sent a negative settle.
+  GuideSettle get guideSettle {
+    double within(double value, ({double min, double max}) limits) =>
+        value.isFinite
+        ? value.clamp(limits.min, limits.max).toDouble()
+        : limits.min;
+    return GuideSettle(
+      pixels: within(ditherSettlePixels, NodeFieldLimits.settlePixels),
+      seconds: within(ditherSettleTime, NodeFieldLimits.settleSecs),
+      timeoutSeconds: within(
+        ditherSettleTimeout,
+        NodeFieldLimits.settleTimeoutSecs,
+      ),
+      ditherPixels: within(ditherPixels, NodeFieldLimits.ditherPixels),
+      ditherRaOnly: ditherRaOnly,
     );
   }
 

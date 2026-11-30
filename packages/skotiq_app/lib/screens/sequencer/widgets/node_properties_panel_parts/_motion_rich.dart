@@ -336,11 +336,6 @@ class _AutofocusProperties extends ConsumerWidget {
                     ref.read(currentSequenceProvider.notifier).updateNode(
                           node.copyWith(stepSize: stepSize),
                         );
-                    ref
-                        .read(sequencerDefaultsProvider.notifier)
-                        .updateAutofocusDefaults(
-                          stepSize: stepSize,
-                        );
                   },
                 ),
               ),
@@ -364,11 +359,6 @@ class _AutofocusProperties extends ConsumerWidget {
                     ref.read(currentSequenceProvider.notifier).updateNode(
                           node.copyWith(stepsOut: stepsOut),
                         );
-                    ref
-                        .read(sequencerDefaultsProvider.notifier)
-                        .updateAutofocusDefaults(
-                          stepsOut: stepsOut,
-                        );
                   },
                 ),
               ),
@@ -388,11 +378,6 @@ class _AutofocusProperties extends ConsumerWidget {
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(exposureDuration: value),
-                  );
-              ref
-                  .read(sequencerDefaultsProvider.notifier)
-                  .updateAutofocusDefaults(
-                    exposureDuration: value,
                   );
             },
           ),

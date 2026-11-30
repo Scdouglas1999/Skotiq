@@ -1551,19 +1551,23 @@ async fn the_altitude_trigger_reads_the_site_floor_toward_the_target() {
     );
 
     // Trees to 40 degrees in the east, open sky in the west.
-    state.settings.altitude_floor = Some(AltitudeFloor::new(
-        HorizonProfile::new(vec![
-            HorizonSample::new(0.0, 0.0),
-            HorizonSample::new(45.0, 40.0),
-            HorizonSample::new(135.0, 40.0),
-            HorizonSample::new(180.0, 0.0),
-        ])
-        .unwrap(),
-    ));
+    state.run_config.edit(|config| {
+        config.altitude_floor = Some(AltitudeFloor::new(
+            HorizonProfile::new(vec![
+                HorizonSample::new(0.0, 0.0),
+                HorizonSample::new(45.0, 40.0),
+                HorizonSample::new(135.0, 40.0),
+                HorizonSample::new(180.0, 0.0),
+            ])
+            .unwrap(),
+        ))
+    });
     assert!(trigger.check(&state).await, "behind the trees");
     state.target.current_azimuth = Some(270.0);
     assert!(!trigger.check(&state).await, "over open sky");
 
-    state.settings.altitude_floor = Some(AltitudeFloor::flat(35.0));
+    state
+        .run_config
+        .edit(|config| config.altitude_floor = Some(AltitudeFloor::flat(35.0)));
     assert!(trigger.check(&state).await, "below the minimum altitude");
 }

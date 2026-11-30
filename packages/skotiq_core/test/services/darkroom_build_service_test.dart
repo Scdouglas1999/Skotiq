@@ -19,6 +19,7 @@ import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/services/calibration_library_service.dart';
 import 'package:skotiq_core/src/database/daos/dark_library_dao.dart';
 import 'package:skotiq_core/src/services/darkroom_build_service.dart';
+import 'package:skotiq_core/src/models/calibration/dark_library_match_tolerances.dart';
 
 import '../harness/args_fixture.dart';
 import '../harness/reply_fixture.dart';
@@ -269,6 +270,55 @@ void main() {
         expect(groups[1].night, '2026-10-23');
       },
     );
+
+    // The report judges a dark by the rule that picked it: a group sends the
+    // dark library's temperature tolerance with its dark, and not with a dark
+    // the operator chose instead.
+    test('a group sends its dark with the tolerance that picked it', () async {
+      await DarkLibraryDao(db).addEntry(
+        DarkLibraryCompanion.insert(
+          filePath: '/darks/d120.fits',
+          exposureTime: 120,
+          masterDarkPath: const Value('/darks/d120.fits'),
+          temperature: const Value(-7),
+          gain: const Value(100),
+          offset: const Value(50),
+        ),
+      );
+      final widened = DarkroomBuildService(
+        library: CalibrationLibraryService(
+          db: db,
+          flatLibraryDao: FlatLibraryDao(db),
+          tagsDao: CalibrationTagsDao(db),
+          darkTolerances: () =>
+              const DarkLibraryMatchTolerances(temperatureC: 4),
+        ),
+        masters: IntegratedMastersDao(db),
+        readHeader: (_) async => FrameHeader({}),
+        operation: native.call,
+      );
+      final groups = await widened.prepare([
+        _image(1, 'L', DateTime(2026, 10, 22, 21), temp: -10.0),
+      ]);
+      final calibration = groups.single.calibration;
+      expect(calibration['dark'], '/darks/d120.fits');
+      expect(calibration['darkTemperatureToleranceC'], 4.0);
+      expectNativeReadsEveryKey(
+        {'calibration': calibration},
+        ['integrate_session'],
+      );
+
+      DarkroomBuildService.applyToFilter(
+        groups,
+        'L',
+        'dark',
+        '/darks/own.fits',
+      );
+      expect(
+        groups.single.calibration.containsKey('darkTemperatureToleranceC'),
+        isFalse,
+      );
+    });
 
     test('a different cooler set point is its own group', () async {
       final frames = [

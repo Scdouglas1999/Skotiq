@@ -344,8 +344,31 @@ async fn move_focuser_and_wait(
     }
 }
 
-/// Where a plan carries the operator's temperature compensation settings.
+/// Where a plan saved before the setting moved to the run's settings carries
+/// the operator's temperature compensation.
 pub const TEMPERATURE_COMPENSATION_METADATA_KEY: &str = "temperature_compensation";
+
+/// The operator's temperature compensation between light frames, as the run's
+/// settings hold it ([`crate::executor::RunConfig::temperature_compensation`]).
+#[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct BetweenFramesCompensation {
+    pub enabled: bool,
+    /// Focuser steps per °C of temperature rise.
+    pub steps_per_degree: f64,
+    /// The smallest correction worth a move, in steps.
+    pub min_steps: u32,
+}
+
+impl BetweenFramesCompensation {
+    /// What it compensates with, when it is on.
+    pub fn settings(&self) -> Option<FocusCompensationSettings> {
+        self.enabled.then_some(FocusCompensationSettings {
+            steps_per_degree: self.steps_per_degree,
+            min_steps: self.min_steps,
+        })
+    }
+}
 
 /// The operator's temperature compensation (Equipment, Focuser settings): the
 /// same coefficient and smallest move the app applies while no run is going.
@@ -358,37 +381,33 @@ pub struct FocusCompensationSettings {
 }
 
 impl FocusCompensationSettings {
-    /// The settings a run compensates with: the plan's, when the operator
-    /// turned compensation on. A plan that places its own Temperature
-    /// Compensation steps compensates with those instead, so the run does
-    /// not also correct between frames.
-    pub fn for_run(sequence: &crate::SequenceDefinition) -> Option<Self> {
+    /// The settings a plan's metadata carries: present when the operator had
+    /// compensation on as the plan was saved.
+    pub fn carried_by(sequence: &crate::SequenceDefinition) -> Option<Self> {
         let raw = sequence
             .metadata
             .get(TEMPERATURE_COMPENSATION_METADATA_KEY)?;
-        let settings = match serde_json::from_str::<Self>(raw) {
-            Ok(settings) => settings,
+        match serde_json::from_str::<Self>(raw) {
+            Ok(settings) => Some(settings),
             Err(e) => {
                 tracing::warn!(
                     "The plan's temperature compensation settings could not be read ({e}): {raw}. \
                      Focus is not compensated during this run."
                 );
-                return None;
+                None
             }
-        };
-        let plan_compensates = sequence
-            .enabled_nodes()
-            .iter()
-            .any(|node| matches!(node.node_type, crate::NodeType::TemperatureCompensation(_)));
-        if plan_compensates {
-            tracing::info!(
-                "The plan has its own Temperature Compensation steps; the run does not also \
-                 compensate between frames"
-            );
-            return None;
         }
-        Some(settings)
     }
+}
+
+/// Whether the plan places its own Temperature Compensation steps. Such a
+/// plan compensates with those, so the run does not also correct between
+/// frames.
+pub fn plan_compensates(sequence: &crate::SequenceDefinition) -> bool {
+    sequence
+        .enabled_nodes()
+        .iter()
+        .any(|node| matches!(node.node_type, crate::NodeType::TemperatureCompensation(_)))
 }
 
 /// A focuser may report a step or two off a commanded target.
@@ -402,10 +421,16 @@ const ARRIVAL_TOLERANCE_STEPS: i32 = 2;
 /// the correction owed reaches the smallest move. A move it did not make (an
 /// autofocus, a jog) is the new focus to hold, so it takes a new reference
 /// instead of undoing it. A filter's focus offset is not a new focus: the
-/// reference moves with it (see [`Self::shifted_by`]).
+/// reference moves with it (see [`Self::shifted_by`]). A change of the
+/// operator's settings during the run takes a new reference too, so a new
+/// coefficient applies to the drift from then on.
 #[derive(Debug, Clone)]
 pub struct FocusCompensation {
-    settings: FocusCompensationSettings,
+    /// What the run's plan carried, for a run whose app sent no setting
+    /// (see [`FocusCompensationSettings::carried_by`]).
+    carried: Option<FocusCompensationSettings>,
+    /// The settings it compensates with now; `None` is off.
+    settings: Option<FocusCompensationSettings>,
     reference: Option<FocusReference>,
     /// Where it last put the focuser, or the reference position.
     expected_position: i32,
@@ -438,12 +463,36 @@ pub(crate) enum CompensationStep {
 
 impl FocusCompensation {
     pub fn new(settings: FocusCompensationSettings) -> Self {
+        Self::carrying(Some(settings))
+    }
+
+    /// The compensation of a run whose plan carried `carried`.
+    pub fn carrying(carried: Option<FocusCompensationSettings>) -> Self {
         Self {
-            settings,
+            carried,
+            settings: carried,
             reference: None,
             expected_position: 0,
             told_it_cannot_work: false,
         }
+    }
+
+    /// Compensate with `settings` from now on (`None` is off). A change
+    /// measures from the next reading. Returns what it compensates with.
+    pub(crate) fn follow_settings(
+        &mut self,
+        settings: Option<FocusCompensationSettings>,
+    ) -> Option<FocusCompensationSettings> {
+        if settings != self.settings {
+            self.settings = settings;
+            self.reference = None;
+        }
+        settings
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_reference(&self) -> bool {
+        self.reference.is_some()
     }
 
     /// Measure from the next reading: an autofocus just set the focus to
@@ -453,6 +502,9 @@ impl FocusCompensation {
     }
 
     pub(crate) fn step(&mut self, temperature: f64, position: i32) -> CompensationStep {
+        let Some(settings) = self.settings else {
+            return CompensationStep::Hold;
+        };
         let Some(reference) = self.reference else {
             self.take_reference(temperature, position);
             return CompensationStep::TakeReference { moved_from: None };
@@ -464,7 +516,7 @@ impl FocusCompensation {
                 moved_from: Some(moved_from),
             };
         }
-        let coefficient = self.settings.steps_per_degree;
+        let coefficient = settings.steps_per_degree;
         if coefficient == 0.0 || !coefficient.is_finite() {
             return CompensationStep::Hold;
         }
@@ -472,7 +524,7 @@ impl FocusCompensation {
         // Steps per °C times a few °C: far inside i32, and `as` saturates.
         let target = reference.position + (degrees_since_reference * coefficient).round() as i32;
         let owed = target - position;
-        if owed.unsigned_abs() < self.settings.min_steps.clamp(1, 10_000) {
+        if owed.unsigned_abs() < settings.min_steps.clamp(1, 10_000) {
             return CompensationStep::Hold;
         }
         if target < 0 {
@@ -519,8 +571,18 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
     ) else {
         return;
     };
-    if state.read().await.focus.between_frames.is_none() {
-        return;
+    {
+        let mut state = state.write().await;
+        let Some(compensation) = state.focus.between_frames.as_mut() else {
+            return;
+        };
+        let settings = match &ctx.run.settings {
+            Some(store) => store.compensation_between_frames(compensation.carried),
+            None => compensation.carried,
+        };
+        if compensation.follow_settings(settings).is_none() {
+            return;
+        }
     }
     let ops = &ctx.run.device_ops;
     let temperature = match ops.focuser_get_temperature(focuser_id).await {
@@ -969,21 +1031,21 @@ mod tests {
     }
 
     #[test]
-    fn a_run_compensates_with_the_settings_its_plan_carries() {
+    fn a_plan_saved_with_compensation_on_carries_its_settings() {
         let settings = r#"{"steps_per_degree":-12.5,"min_steps":5}"#;
         assert_eq!(
-            FocusCompensationSettings::for_run(&plan_with(Some(settings), false)),
+            FocusCompensationSettings::carried_by(&plan_with(Some(settings), false)),
             Some(FocusCompensationSettings {
                 steps_per_degree: -12.5,
                 min_steps: 5
             })
         );
         assert_eq!(
-            FocusCompensationSettings::for_run(&plan_with(None, false)),
+            FocusCompensationSettings::carried_by(&plan_with(None, false)),
             None
         );
         assert_eq!(
-            FocusCompensationSettings::for_run(&plan_with(Some("not json"), false)),
+            FocusCompensationSettings::carried_by(&plan_with(Some("not json"), false)),
             None
         );
     }
@@ -991,11 +1053,8 @@ mod tests {
     /// One compensator at a time: a plan that places its own steps owns
     /// compensation for its run.
     #[test]
-    fn a_plan_with_its_own_compensation_steps_is_not_also_compensated_between_frames() {
-        let settings = r#"{"steps_per_degree":-12.5,"min_steps":5}"#;
-        assert_eq!(
-            FocusCompensationSettings::for_run(&plan_with(Some(settings), true)),
-            None
-        );
+    fn a_plan_with_its_own_compensation_steps_owns_compensation() {
+        assert!(plan_compensates(&plan_with(None, true)));
+        assert!(!plan_compensates(&plan_with(None, false)));
     }
 }

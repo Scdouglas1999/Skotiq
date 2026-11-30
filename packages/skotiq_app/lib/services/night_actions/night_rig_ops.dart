@@ -122,8 +122,6 @@ class ServiceNightRigOps implements NightRigOps {
       _ref.read(manualCaptureControllerProvider.notifier);
   Phd2Controller get _guider => _ref.read(phd2ControllerProvider);
 
-  AppSettingsState? get _settings => _ref.read(appSettingsProvider).valueOrNull;
-
   @override
   Future<CommandActionResult> pauseRun() => _sequence.holdForAction();
 
@@ -246,8 +244,7 @@ class ServiceNightRigOps implements NightRigOps {
   @override
   Future<void> stopGuiding() => _guider.stopGuiding();
 
-  GuideSettle get _settle =>
-      GuideSettle.of(_settings ?? const AppSettingsState());
+  GuideSettle get _settle => _ref.read(guideSettleProvider);
 
   @override
   Future<void> startGuidingAndSettle() => core.startGuidingAndSettle(

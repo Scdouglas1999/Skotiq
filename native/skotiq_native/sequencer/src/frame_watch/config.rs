@@ -1,10 +1,12 @@
-//! The operator's frame-watch settings and the site's learned horizon, read
-//! from the loaded sequence's metadata.
+//! The operator's frame-watch settings and the site's learned horizon. A run
+//! reads them from its settings ([`crate::executor::RunConfig::frame_watch`]);
+//! a plan saved before they moved there carries them in its metadata.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-/// Sequence-metadata key that carries [`FrameWatchConfig`] as a JSON string.
+/// Sequence-metadata key under which a plan saved before the setting moved to
+/// the run's settings carries [`FrameWatchConfig`] as a JSON string.
 pub const FRAME_WATCH_METADATA_KEY: &str = "frame_watch";
 
 /// Fraction of the frame's shorter side a solved center may sit from the
@@ -94,12 +96,19 @@ impl Default for FrameWatchConfig {
 impl FrameWatchConfig {
     /// The settings in `metadata`, or the defaults when the key is absent or
     /// does not parse (the reason is logged).
+    #[cfg(test)]
     pub fn from_metadata(metadata: &HashMap<String, String>) -> Self {
-        let Some(raw) = metadata.get(FRAME_WATCH_METADATA_KEY) else {
+        let Some(config) = Self::carried_by(metadata) else {
             return Self::default();
         };
+        config
+    }
+
+    /// The settings a plan's `metadata` carries, if it carries readable ones.
+    pub fn carried_by(metadata: &HashMap<String, String>) -> Option<Self> {
+        let raw = metadata.get(FRAME_WATCH_METADATA_KEY)?;
         match serde_json::from_str::<Self>(raw) {
-            Ok(config) => config,
+            Ok(config) => Some(config),
             Err(e) => {
                 tracing::warn!(
                     "[FRAME_WATCH] The sequence's frame-watch settings could not be read ({e}); \
@@ -107,7 +116,7 @@ impl FrameWatchConfig {
                      detection off, no learned horizon)",
                     DEFAULT_DRIFT_LIMIT_ARCSEC
                 );
-                Self::default()
+                None
             }
         }
     }

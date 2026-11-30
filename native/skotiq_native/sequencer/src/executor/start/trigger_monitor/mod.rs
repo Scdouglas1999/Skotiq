@@ -56,6 +56,7 @@ pub(super) async fn run_trigger_monitor_poll_loop(
         run_state.subscribe(),
         run.device_ops.clone(),
         run.plan.sequence.clone(),
+        run.config.frame_watch(run.plan.sequence.as_ref()),
     );
     let mut dispatcher = Dispatcher::new(&run, custom_branch_context, recovery_requests).await;
 

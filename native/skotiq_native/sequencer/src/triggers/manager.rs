@@ -50,6 +50,15 @@ impl TriggerManager {
         }
     }
 
+    /// Make `store` the settings the trigger state reads. Called once, as
+    /// the owner of the store builds this manager.
+    pub fn share_run_config(&mut self, store: crate::executor::RunConfigStore) {
+        self.state
+            .try_write()
+            .expect("nothing holds the trigger state while its manager is built")
+            .run_config = store;
+    }
+
     pub fn state(&self) -> Arc<RwLock<TriggerState>> {
         self.state.clone()
     }

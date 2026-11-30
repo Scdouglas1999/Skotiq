@@ -56,9 +56,9 @@ class FrameWatchSettings {
         .toList(growable: false);
   }
 
-  /// The `frame_watch` entry of a sequence's metadata, for the run at the site
-  /// at [latitude], [longitude].
-  Map<String, Object?> sequenceMetadata({
+  /// The `frame_watch` section of the run configuration, for the run at the
+  /// site at [latitude], [longitude].
+  Map<String, Object?> runConfig({
     required double? latitude,
     required double? longitude,
   }) => {

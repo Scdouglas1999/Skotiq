@@ -543,9 +543,8 @@ impl Trigger {
                     return false;
                 };
                 let site_floor = state
-                    .settings
-                    .altitude_floor
-                    .as_ref()
+                    .run_config
+                    .altitude_floor()
                     .zip(state.target.current_azimuth)
                     .map(|(floor, az)| floor.at_azimuth(az));
                 // With neither a floor from the settings nor a limit of the

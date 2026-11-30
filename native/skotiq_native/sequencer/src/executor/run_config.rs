@@ -111,6 +111,14 @@ pub struct RunConfig {
     /// counts as centered: the Center step, the recenters of the frame watch
     /// and the drift trigger, and the recenter after a mount fault.
     pub centering_tolerance_arcsec: f64,
+    /// The frame watch's drift limit, obstruction detection and the
+    /// obstructions learned at the run's site. `None` until the app sends
+    /// them; see [`RunConfigStore::frame_watch`].
+    pub frame_watch: Option<crate::frame_watch::FrameWatchConfig>,
+    /// Temperature compensation between light frames. `None` until the app
+    /// sends it; see [`RunConfigStore::compensation_between_frames`].
+    pub temperature_compensation:
+        Option<crate::temperature_compensation::BetweenFramesCompensation>,
 }
 
 /// The centering tolerance of a fresh install, in arcseconds.
@@ -246,6 +254,8 @@ impl Default for RunConfig {
             frame_format: FrameFormat::default(),
             calibration_temperature_tolerance_c: None,
             centering_tolerance_arcsec: DEFAULT_CENTERING_TOLERANCE_ARCSEC,
+            frame_watch: None,
+            temperature_compensation: None,
         }
     }
 }
@@ -377,94 +387,58 @@ fn non_blank(value: Option<String>) -> Option<String> {
         .filter(|text| !text.is_empty())
 }
 
-/// A part of [`RunConfig`] that changes, is carried to its derived copies and
-/// is announced as one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Section {
-    Dither,
-    Autofocus,
-    AutofocusInterval,
-    AltitudeFloor,
-    MaxSunAltitude,
-    FilterOffsets,
-    SafetyFailMode,
-    SafetyCheckInterval,
-    WeatherVerdictStaleness,
-    WeatherResumeAfterSafe,
-    DefaultQualityCheck,
-    RejectFolderPath,
-    ObserverProfile,
-    Recovery,
-    DefaultAdaptiveExposure,
-    ParkPolicy,
-    DeviceRetries,
-    MeridianFlip,
-    StopOnQualityProblems,
-    DecisionLogging,
-    CameraFileSaving,
-    FrameFormat,
-    CalibrationTemperatureTolerance,
-    CenteringTolerance,
+/// Declares [`Section`], its [`Section::ALL`] list and the name each is
+/// announced under, from one list.
+macro_rules! sections {
+    ($($section:ident => $what:literal,)*) => {
+        /// A part of [`RunConfig`] that changes, is carried to its derived
+        /// copies and is announced as one.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub(crate) enum Section {
+            $($section,)*
+        }
+
+        impl Section {
+            const ALL: &'static [Section] = &[$(Section::$section,)*];
+
+            /// The name the change is announced under in
+            /// [`ExecutorEvent::RuntimeConfigUpdated`].
+            pub(crate) fn what(self) -> &'static str {
+                match self {
+                    $(Section::$section => $what,)*
+                }
+            }
+        }
+    };
 }
 
-impl Section {
-    const ALL: [Section; 24] = [
-        Section::Dither,
-        Section::Autofocus,
-        Section::AutofocusInterval,
-        Section::AltitudeFloor,
-        Section::MaxSunAltitude,
-        Section::FilterOffsets,
-        Section::SafetyFailMode,
-        Section::SafetyCheckInterval,
-        Section::WeatherVerdictStaleness,
-        Section::WeatherResumeAfterSafe,
-        Section::DefaultQualityCheck,
-        Section::RejectFolderPath,
-        Section::ObserverProfile,
-        Section::Recovery,
-        Section::DefaultAdaptiveExposure,
-        Section::ParkPolicy,
-        Section::DeviceRetries,
-        Section::MeridianFlip,
-        Section::StopOnQualityProblems,
-        Section::DecisionLogging,
-        Section::CameraFileSaving,
-        Section::FrameFormat,
-        Section::CalibrationTemperatureTolerance,
-        Section::CenteringTolerance,
-    ];
-
-    /// The name the change is announced under in
-    /// [`ExecutorEvent::RuntimeConfigUpdated`].
-    pub(crate) fn what(self) -> &'static str {
-        match self {
-            Section::Dither => "dither",
-            Section::Autofocus => "autofocus",
-            Section::AutofocusInterval => "autofocus_interval",
-            Section::AltitudeFloor => "altitude_floor",
-            Section::MaxSunAltitude => "max_sun_altitude",
-            Section::FilterOffsets => "filter_offsets",
-            Section::SafetyFailMode => "safety_fail_mode",
-            Section::SafetyCheckInterval => "safety_check_interval",
-            Section::WeatherVerdictStaleness => "weather_verdict_staleness",
-            Section::WeatherResumeAfterSafe => "weather_resume_after_safe",
-            Section::DefaultQualityCheck => "default_quality_check",
-            Section::RejectFolderPath => "reject_folder_path",
-            Section::ObserverProfile => "observer_profile",
-            Section::Recovery => "recovery_config",
-            Section::DefaultAdaptiveExposure => "default_adaptive_exposure",
-            Section::ParkPolicy => "park_policy",
-            Section::DeviceRetries => "device_retries",
-            Section::MeridianFlip => "meridian_flip_config",
-            Section::StopOnQualityProblems => "stop_on_quality_problems",
-            Section::DecisionLogging => "decision_logging",
-            Section::CameraFileSaving => "camera_file_saving",
-            Section::FrameFormat => "frame_format",
-            Section::CalibrationTemperatureTolerance => "calibration_temperature_tolerance",
-            Section::CenteringTolerance => "centering_tolerance",
-        }
-    }
+sections! {
+    Dither => "dither",
+    Autofocus => "autofocus",
+    AutofocusInterval => "autofocus_interval",
+    AltitudeFloor => "altitude_floor",
+    MaxSunAltitude => "max_sun_altitude",
+    FilterOffsets => "filter_offsets",
+    SafetyFailMode => "safety_fail_mode",
+    SafetyCheckInterval => "safety_check_interval",
+    WeatherVerdictStaleness => "weather_verdict_staleness",
+    WeatherResumeAfterSafe => "weather_resume_after_safe",
+    DefaultQualityCheck => "default_quality_check",
+    RejectFolderPath => "reject_folder_path",
+    ObserverProfile => "observer_profile",
+    Recovery => "recovery_config",
+    DefaultAdaptiveExposure => "default_adaptive_exposure",
+    ParkPolicy => "park_policy",
+    DeviceRetries => "device_retries",
+    MeridianFlip => "meridian_flip_config",
+    StopOnQualityProblems => "stop_on_quality_problems",
+    DecisionLogging => "decision_logging",
+    CameraFileSaving => "camera_file_saving",
+    FrameFormat => "frame_format",
+    CalibrationTemperatureTolerance => "calibration_temperature_tolerance",
+    CenteringTolerance => "centering_tolerance",
+    FrameWatch => "frame_watch",
+    TemperatureCompensation => "temperature_compensation",
 }
 
 /// The sections in which `new` differs from `old`.
@@ -496,6 +470,8 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
         frame_format,
         calibration_temperature_tolerance_c,
         centering_tolerance_arcsec,
+        frame_watch,
+        temperature_compensation,
     } = new;
     [
         (Section::Dither, *dither != old.dither),
@@ -574,6 +550,11 @@ fn changed_sections(old: &RunConfig, new: &RunConfig) -> Vec<Section> {
             Section::CenteringTolerance,
             *centering_tolerance_arcsec != old.centering_tolerance_arcsec,
         ),
+        (Section::FrameWatch, *frame_watch != old.frame_watch),
+        (
+            Section::TemperatureCompensation,
+            *temperature_compensation != old.temperature_compensation,
+        ),
     ]
     .into_iter()
     .filter_map(|(section, changed)| changed.then_some(section))
@@ -621,6 +602,14 @@ struct StoreInner {
     applying: tokio::sync::Mutex<()>,
 }
 
+impl std::fmt::Debug for RunConfigStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("RunConfigStore")
+            .field(&*self.inner.config.read())
+            .finish()
+    }
+}
+
 impl Default for RunConfigStore {
     fn default() -> Self {
         Self::new(RunConfig::default())
@@ -655,6 +644,13 @@ impl RunConfigStore {
         self.inner.config.read()
     }
 
+    /// Change the stored value in place, carrying nothing and announcing
+    /// nothing: for tests that hold a trigger state without an executor.
+    #[cfg(test)]
+    pub(crate) fn edit(&self, edit: impl FnOnce(&mut RunConfig)) {
+        edit(&mut self.inner.config.write());
+    }
+
     pub fn snapshot(&self) -> RunConfig {
         self.inner.config.read().clone()
     }
@@ -678,6 +674,38 @@ impl RunConfigStore {
             .autofocus
             .clone()
             .or_else(|| self.inner.sequence_autofocus.read().clone())
+    }
+
+    /// The frame watch's settings: the operator's, else those `plan` carries
+    /// (a plan saved before the setting moved here, as a checkpoint keeps
+    /// it), else the defaults.
+    pub(crate) fn frame_watch(
+        &self,
+        plan: Option<&crate::SequenceDefinition>,
+    ) -> crate::frame_watch::FrameWatchConfig {
+        if let Some(pushed) = self.inner.config.read().frame_watch.clone() {
+            return pushed;
+        }
+        let Some(carried) =
+            plan.and_then(|plan| crate::frame_watch::FrameWatchConfig::carried_by(&plan.metadata))
+        else {
+            return crate::frame_watch::FrameWatchConfig::default();
+        };
+        carried
+    }
+
+    /// The compensation between light frames: the operator's, once the app
+    /// has sent it, else what the run's plan carried (`carried`, from
+    /// [`crate::temperature_compensation::FocusCompensationSettings::carried_by`]).
+    /// `None` is no compensation.
+    pub(crate) fn compensation_between_frames(
+        &self,
+        carried: Option<crate::temperature_compensation::FocusCompensationSettings>,
+    ) -> Option<crate::temperature_compensation::FocusCompensationSettings> {
+        match self.inner.config.read().temperature_compensation {
+            Some(pushed) => pushed.settings(),
+            None => carried,
+        }
     }
 
     /// Record the starting sequence's own autofocus tuning.
@@ -758,7 +786,7 @@ impl RunConfigStore {
     /// is starting. Nothing is announced: nothing changed.
     pub(crate) async fn project_at_start(&self, manager: &mut TriggerManager) {
         let config = self.snapshot();
-        project_onto_triggers(manager, &config, &Section::ALL, Projection::Start).await;
+        project_onto_triggers(manager, &config, Section::ALL, Projection::Start).await;
     }
 
     async fn project_slots(&self, config: &RunConfig, sections: &[Section]) {
@@ -828,8 +856,8 @@ async fn project_onto_triggers(
     );
 }
 
-/// The one writer of the operator settings that `TriggerState` carries for
-/// the trigger monitor and the instructions.
+/// The one writer of the settings `TriggerState` keeps a copy of; it reads
+/// the others from the store.
 fn project_onto_trigger_state(
     state: &mut TriggerState,
     config: &RunConfig,
@@ -839,15 +867,7 @@ fn project_onto_trigger_state(
 ) {
     for section in sections {
         match section {
-            Section::Dither => state.settings.dither_settle = GuiderSettle::from(&config.dither),
-            Section::AltitudeFloor => state.settings.altitude_floor = config.altitude_floor.clone(),
-            Section::MaxSunAltitude => {
-                state.set_max_sun_altitude_degrees(config.max_sun_altitude())
-            }
             Section::SafetyFailMode => state.settings.safety_fail_mode = config.safety_fail_mode,
-            Section::StopOnQualityProblems => {
-                state.settings.stop_on_quality_problems = config.stop_on_quality_problems
-            }
             Section::MeridianFlip => match projection {
                 Projection::Start => state.settings.guiding_settle = trigger_flip_settle,
                 Projection::Change => {
@@ -944,8 +964,10 @@ mod tests {
         let (tx, events) = broadcast::channel(64);
         let mut manager = TriggerManager::new();
         manager.create_standard_triggers();
+        let store = RunConfigStore::default();
+        manager.share_run_config(store.clone());
         Rig {
-            store: RunConfigStore::default(),
+            store,
             triggers: Arc::new(RwLock::new(manager)),
             run: RunCell::new(tx),
             events,
@@ -1019,17 +1041,17 @@ mod tests {
             .await;
         assert_eq!(rig.store.read().max_sun_altitude(), -6.0);
         assert_eq!(
-            rig.trigger_state(|state| state.settings.max_sun_altitude_degrees)
+            rig.trigger_state(|state| state.run_config.read().max_sun_altitude())
                 .await,
-            Some(-6.0)
+            -6.0
         );
 
         rig.update(|config| config.max_sun_altitude_degrees = None)
             .await;
         assert_eq!(
-            rig.trigger_state(|state| state.settings.max_sun_altitude_degrees)
+            rig.trigger_state(|state| state.run_config.read().max_sun_altitude())
                 .await,
-            Some(crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES)
+            crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES
         );
     }
 
@@ -1054,8 +1076,8 @@ mod tests {
         let (settle, stops, fail_mode) = rig
             .trigger_state(|state| {
                 (
-                    state.settings.dither_settle,
-                    state.settings.stop_on_quality_problems,
+                    GuiderSettle::from(&state.run_config.read().dither),
+                    state.stops_on_quality_problems(),
                     state.settings.safety_fail_mode,
                 )
             })
@@ -1094,31 +1116,19 @@ mod tests {
         ));
     }
 
-    /// The altitude floor the app sends reaches the trigger monitor at once,
-    /// and a run that starts later has it too.
+    /// The altitude floor the app sends reaches the trigger monitor at once.
     #[tokio::test]
-    async fn the_altitude_floor_reaches_the_trigger_state_when_sent_and_at_start() {
+    async fn the_altitude_floor_reaches_the_trigger_state_when_sent() {
         let rig = rig();
         let floor = crate::scheduling::AltitudeFloor::flat(27.0);
         rig.update(|config| config.altitude_floor = Some(floor.clone()))
             .await;
         assert_eq!(
-            rig.trigger_state(|state| state.settings.altitude_floor.clone())
+            rig.trigger_state(|state| state.run_config.altitude_floor())
                 .await,
             Some(floor.clone())
         );
-        assert_eq!(rig.store.altitude_floor(), Some(floor.clone()));
-
-        {
-            let mut manager = rig.triggers.write().await;
-            manager.state().write().await.settings.altitude_floor = None;
-            rig.store.project_at_start(&mut manager).await;
-        }
-        assert_eq!(
-            rig.trigger_state(|state| state.settings.altitude_floor.clone())
-                .await,
-            Some(floor)
-        );
+        assert_eq!(rig.store.altitude_floor(), Some(floor));
     }
 
     /// The floor is sent as samples by azimuth, as the app's `AltitudeFloor`
@@ -1298,9 +1308,9 @@ mod tests {
         })
         .await;
         let sun = rig
-            .trigger_state(|state| state.settings.max_sun_altitude_degrees)
+            .trigger_state(|state| state.run_config.read().max_sun_altitude())
             .await;
-        assert_eq!(sun, Some(-15.0));
+        assert_eq!(sun, -15.0);
         assert_eq!(
             rig.triggers
                 .read()
@@ -1309,6 +1319,54 @@ mod tests {
                 .map(|flip| flip.minutes_past_meridian),
             Some(12.0)
         );
+    }
+
+    /// A checkpoint keeps the plan as it was saved, and a plan saved before
+    /// these settings moved to the run config carries them in its metadata,
+    /// in the shape the app wrote then. They are read until the app sends
+    /// its own; once it has, an "off" stays off.
+    #[tokio::test]
+    async fn a_plan_saved_with_the_settings_in_its_metadata_is_read_until_the_app_sends_them() {
+        let rig = rig();
+        let mut plan = crate::SequenceDefinition::new("Saved".to_string());
+        plan.metadata.insert(
+            "frame_watch".to_string(),
+            r#"{"drift_limit_arcsec":90.0,"use_first_frame_reference":true,"obstruction_detection":true,"obstruction_action":"notify","learned_horizon":[{"azimuth_deg":286.2,"altitude_deg":64.0}]}"#
+                .to_string(),
+        );
+        plan.metadata.insert(
+            "temperature_compensation".to_string(),
+            r#"{"steps_per_degree":-12.5,"min_steps":5}"#.to_string(),
+        );
+        let carried = crate::temperature_compensation::FocusCompensationSettings::carried_by(&plan);
+
+        let watch = rig.store.frame_watch(Some(&plan));
+        assert_eq!(watch.drift_limit_arcsec, Some(90.0));
+        assert!(watch.obstruction_detection);
+        assert_eq!(watch.learned_horizon.len(), 1);
+        assert_eq!(
+            rig.store.compensation_between_frames(carried),
+            Some(crate::temperature_compensation::FocusCompensationSettings {
+                steps_per_degree: -12.5,
+                min_steps: 5
+            })
+        );
+
+        rig.update(|config| {
+            config.frame_watch = Some(crate::frame_watch::FrameWatchConfig::default());
+            config.temperature_compensation =
+                Some(crate::temperature_compensation::BetweenFramesCompensation {
+                    enabled: false,
+                    steps_per_degree: -12.5,
+                    min_steps: 5,
+                });
+        })
+        .await;
+        assert_eq!(
+            rig.store.frame_watch(Some(&plan)),
+            crate::frame_watch::FrameWatchConfig::default()
+        );
+        assert_eq!(rig.store.compensation_between_frames(carried), None);
     }
 
     #[tokio::test]
@@ -1380,41 +1438,5 @@ mod tests {
         let json = serde_json::to_string(&config).expect("serializes");
         let back: RunConfig = serde_json::from_str(&json).expect("deserializes");
         assert_eq!(back, config);
-    }
-}
-
-#[cfg(test)]
-mod all_list_tests {
-    #[test]
-    fn all_names_every_variant() {
-        skotiq_wire_fixtures::assert_lists_every_variant!(
-            super::Section::ALL,
-            [
-                super::Section::Dither,
-                super::Section::Autofocus,
-                super::Section::AutofocusInterval,
-                super::Section::AltitudeFloor,
-                super::Section::MaxSunAltitude,
-                super::Section::FilterOffsets,
-                super::Section::SafetyFailMode,
-                super::Section::SafetyCheckInterval,
-                super::Section::WeatherVerdictStaleness,
-                super::Section::WeatherResumeAfterSafe,
-                super::Section::DefaultQualityCheck,
-                super::Section::RejectFolderPath,
-                super::Section::ObserverProfile,
-                super::Section::Recovery,
-                super::Section::DefaultAdaptiveExposure,
-                super::Section::ParkPolicy,
-                super::Section::DeviceRetries,
-                super::Section::MeridianFlip,
-                super::Section::StopOnQualityProblems,
-                super::Section::DecisionLogging,
-                super::Section::CameraFileSaving,
-                super::Section::FrameFormat,
-                super::Section::CalibrationTemperatureTolerance,
-                super::Section::CenteringTolerance
-            ]
-        );
     }
 }

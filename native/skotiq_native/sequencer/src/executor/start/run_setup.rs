@@ -1,6 +1,6 @@
 //! Per-run trigger preparation: clear the previous run's latches, disarm the
 //! triggers this run's hardware cannot act on, carry the settings onto the
-//! reset trigger state, arm temperature compensation from the plan, and read
+//! reset trigger state, arm temperature compensation, and read
 //! the sequence's own autofocus tuning and Center sync choice.
 
 use super::*;
@@ -27,20 +27,32 @@ impl SequenceExecutor {
             }
             manager.reset_for_new_run().await;
             self.shared.settings.project_at_start(&mut manager).await;
-            let compensation = self
-                .sequence
-                .as_ref()
-                .and_then(crate::temperature_compensation::FocusCompensationSettings::for_run);
-            if let Some(settings) = &compensation {
-                tracing::info!(
-                    "Temperature compensation between frames: {} steps/°C, moves of at least {} \
-                     steps",
-                    settings.steps_per_degree,
-                    settings.min_steps
-                );
-            }
-            manager.state().write().await.focus.between_frames =
-                compensation.map(crate::temperature_compensation::FocusCompensation::new);
+            let compensation = match self.sequence.as_ref() {
+                Some(plan) if crate::temperature_compensation::plan_compensates(plan) => {
+                    tracing::info!(
+                        "The plan has its own Temperature Compensation steps; the run does not \
+                         also compensate between frames"
+                    );
+                    None
+                }
+                plan => {
+                    let carried = plan.and_then(
+                        crate::temperature_compensation::FocusCompensationSettings::carried_by,
+                    );
+                    if let Some(settings) =
+                        self.shared.settings.compensation_between_frames(carried)
+                    {
+                        tracing::info!(
+                            "Temperature compensation between frames: {} steps/°C, moves of at \
+                             least {} steps",
+                            settings.steps_per_degree,
+                            settings.min_steps
+                        );
+                    }
+                    Some(crate::temperature_compensation::FocusCompensation::carrying(carried))
+                }
+            };
+            manager.state().write().await.focus.between_frames = compensation;
         }
         if self.devices().focuser_id.is_none() {
             let disarmed = {

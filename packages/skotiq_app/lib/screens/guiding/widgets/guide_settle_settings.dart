@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -8,71 +9,85 @@ import '../../../widgets/help/field_help_copy.dart';
 import '../../../widgets/help/field_help_label.dart';
 import '../../settings/widgets/settings_widgets.dart';
 
-typedef _Field<T> = SettingField<AppSettingsState, T>;
+typedef _Field<T> = SettingField<SequencerDefaults, T>;
 
-AppSettingsNotifier _settings(WidgetRef ref) =>
-    ref.read(appSettingsProvider.notifier);
+SequencerDefaultsNotifier _defaults(WidgetRef ref) =>
+    ref.read(sequencerDefaultsProvider.notifier);
 
-final _ditherSize = _Field<String>(
-  label: 'Dither size',
-  read: (s) => ditherScales.contains(s.ditherScale) ? s.ditherScale : 'Medium',
-  write: (ref, v) => _settings(ref).setDitherScale(v),
-  choices: ditherScales,
-  choiceLabel: (v) => '$v · ${ditherScalePixels(v).toStringAsFixed(0)} px',
-);
-
-final _ditherRaOnly = _Field<bool>(
-  label: 'Dither in RA only',
-  read: (s) => s.ditherRaOnly,
-  write: (ref, v) => _settings(ref).setDitherRaOnly(v),
-);
-
-final _settleThreshold = _Field<double>(
-  label: 'Settle threshold',
-  read: (s) => s.settleThreshold,
-  write: (ref, v) => _settings(ref).setSettleThreshold(v),
-  codec: NumberCodec.of(
-    AppSettingDefs.settleThreshold,
+// The bounds are those of a Dither and a Start Guiding step, which edit the
+// same stored values.
+final _ditherAmount = _Field<double>(
+  label: 'Dither amount',
+  read: (s) => s.ditherPixels,
+  write: (ref, v) => _defaults(ref).updateDitherDefaults(pixels: v),
+  codec: NumberCodec(
+    min: NodeFieldLimits.ditherPixels.min,
+    max: NodeFieldLimits.ditherPixels.max,
     decimals: 1,
     unit: 'px',
   ),
 );
 
-final _settleTime = _Field<int>(
+final _ditherRaOnly = _Field<bool>(
+  label: 'Dither in RA only',
+  read: (s) => s.ditherRaOnly,
+  write: (ref, v) => _defaults(ref).updateDitherDefaults(raOnly: v),
+);
+
+final _settleThreshold = _Field<double>(
+  label: 'Settle threshold',
+  read: (s) => s.ditherSettlePixels,
+  write: (ref, v) => _defaults(ref).updateDitherDefaults(settlePixels: v),
+  codec: NumberCodec(
+    min: NodeFieldLimits.settlePixels.min,
+    max: NodeFieldLimits.settlePixels.max,
+    decimals: 1,
+    unit: 'px',
+  ),
+);
+
+final _settleTime = _Field<double>(
   label: 'Settle time',
-  read: (s) => s.settleTime,
-  write: (ref, v) => _settings(ref).setSettleTime(v),
-  codec: IntCodec.of(AppSettingDefs.settleTime, unit: 's'),
+  read: (s) => s.ditherSettleTime,
+  write: (ref, v) => _defaults(ref).updateDitherDefaults(settleTime: v),
+  codec: NumberCodec(
+    min: NodeFieldLimits.settleSecs.min,
+    max: NodeFieldLimits.settleSecs.max,
+    unit: 's',
+  ),
 );
 
-final _settleTimeout = _Field<int>(
+final _settleTimeout = _Field<double>(
   label: 'Settle timeout',
-  read: (s) => s.settleTimeout,
-  write: (ref, v) => _settings(ref).setSettleTimeout(v),
-  codec: IntCodec.of(AppSettingDefs.settleTimeout, unit: 's'),
+  read: (s) => s.ditherSettleTimeout,
+  write: (ref, v) => _defaults(ref).updateDitherDefaults(settleTimeout: v),
+  codec: NumberCodec(
+    min: NodeFieldLimits.settleTimeoutSecs.min,
+    max: NodeFieldLimits.settleTimeoutSecs.max,
+    unit: 's',
+  ),
 );
 
-/// The guiding settings every dither and start of guiding uses: how far a
-/// dither moves the star, and when guiding counts as settled. The one editor
-/// of them, on the Guiding screen and in Imaging's guiding panel; the bounds
-/// are the settings table's.
+/// The dither and settle every dither, start of guiding and run uses
+/// ([GuideSettle]): how far a dither moves the star, and when guiding counts
+/// as settled. Shown on the Guiding screen and in Imaging's guiding panel;
+/// a sequence's Dither and Start Guiding steps edit the same values.
 class GuideSettleSettings extends ConsumerWidget {
   const GuideSettleSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsProvider).valueOrNull;
-    if (settings == null) return const SizedBox.shrink();
-    Widget row<T>(String key, SettingField<AppSettingsState, T> field,
+    final defaults = ref.watch(sequencerDefaultsProvider);
+    Widget row<T>(String key, SettingField<SequencerDefaults, T> field,
         {FieldHelpId? helpId, double width = 88}) {
       final help = helpId == null ? null : helpFor(helpId);
       return _SettleRow(
         key: ValueKey('guide-settle-$key'),
         label: field.label,
         help: help,
-        child: SettingsField<AppSettingsState, T>(
+        child: SettingsField<SequencerDefaults, T>(
           field: field,
-          state: settings,
+          state: defaults,
           width: width,
         ),
       );
@@ -81,8 +96,7 @@ class GuideSettleSettings extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        row('dither-size', _ditherSize,
-            helpId: FieldHelpId.ditherAmount, width: 124),
+        row('dither-amount', _ditherAmount, helpId: FieldHelpId.ditherAmount),
         row('dither-ra-only', _ditherRaOnly),
         row('threshold', _settleThreshold, helpId: FieldHelpId.settleThreshold),
         row('time', _settleTime, helpId: FieldHelpId.settleTime),

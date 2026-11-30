@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/backend.dart' show HostDataDispatch;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -117,7 +116,8 @@ class NightGuideStarSection extends ConsumerWidget {
               'time': clock.hm(lastLost),
             },
           );
-    final settle = settings == null ? null : GuideSettle.of(settings).pixels;
+    final settle =
+        settings == null ? null : ref.watch(guideSettleProvider).pixels;
 
     // The star view's empty state is an icon over a sentence, so the square
     // grows with the text size rather than clipping it.
@@ -338,7 +338,7 @@ class NightGuideDitherSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final settings = ref.watch(appSettingsProvider).valueOrNull;
-    final settle = settings == null ? null : GuideSettle.of(settings);
+    final settle = settings == null ? null : ref.watch(guideSettleProvider);
     final every = ref.watch(nightDitherEveryProvider);
     String? seconds(double? value) =>
         value == null ? null : '${value.round()} s';

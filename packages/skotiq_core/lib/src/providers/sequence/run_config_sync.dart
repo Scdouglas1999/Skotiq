@@ -14,6 +14,7 @@ import '../dark_library_provider.dart' show darkLibraryMatchTolerancesProvider;
 import '../database_provider.dart' show allSettingsProvider;
 import '../filter_offset_provider.dart' show filterOffsetProvider;
 import '../focuser_backlash_provider.dart' show savedFocuserBacklashProvider;
+import '../frame_watch_settings_provider.dart' show frameWatchSettingsProvider;
 import '../meridian_flip_provider.dart';
 import '../profiles_provider.dart';
 import '../replay_debug_provider.dart';
@@ -207,6 +208,10 @@ class RunConfigSync {
       'calibration_temperature_tolerance_c': _ref
           .read(darkLibraryMatchTolerancesProvider)
           .temperatureC,
+      'frame_watch': _serializer.frameWatchRunConfig(),
+      'temperature_compensation': _serializer.temperatureCompensationRunConfig(
+        settings,
+      ),
     };
     for (final setting in kAppSettingsTable) {
       final path = setting.runConfig;
@@ -282,6 +287,8 @@ class RunConfigSync {
     if (_disposed) return;
     // The dark library's tolerances.
     await _ref.read(allSettingsProvider.future);
+    if (_disposed) return;
+    await _ref.read(frameWatchSettingsProvider.future);
   }
 
   void _listenToSources() {
@@ -304,6 +311,8 @@ class RunConfigSync {
       globalMeridianFlipSettingsProvider,
       altitudeFloorProvider,
       darkLibraryMatchTolerancesProvider,
+      frameWatchSettingsProvider,
+      appObserverLocationProvider,
     ]) {
       _ref.listen<Object?>(source, changed);
     }

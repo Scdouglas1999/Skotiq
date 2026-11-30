@@ -10,6 +10,7 @@
       "bias": "string",
       "cosmeticCorrection": "bool",
       "dark": "string",
+      "darkTemperatureToleranceC": "number",
       "flat": "string",
       "scaleDark": "bool"
     },
@@ -21,6 +22,7 @@
         "bias": "string",
         "cosmeticCorrection": "bool",
         "dark": "string",
+        "darkTemperatureToleranceC": "number",
         "flat": "string",
         "scaleDark": "bool"
       },
@@ -42,6 +44,7 @@
       "bias": "string",
       "cosmeticCorrection": "bool",
       "dark": "string",
+      "darkTemperatureToleranceC": "number",
       "flat": "string",
       "scaleDark": "bool"
     },

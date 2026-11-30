@@ -92,6 +92,18 @@
   },
   "decision_logging_enabled": true,
   "calibration_temperature_tolerance_c": 2.0,
+  "frame_watch": {
+    "drift_limit_arcsec": 30.0,
+    "use_first_frame_reference": true,
+    "obstruction_detection": false,
+    "obstruction_action": "notify",
+    "learned_horizon": []
+  },
+  "temperature_compensation": {
+    "enabled": false,
+    "steps_per_degree": -12.0,
+    "min_steps": 5
+  },
   "frame_format": {
     "format": "FITS",
     "xisf_compression": "none",

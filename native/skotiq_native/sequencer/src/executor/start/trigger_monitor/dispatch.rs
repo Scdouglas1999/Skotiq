@@ -46,12 +46,7 @@ impl Dispatcher {
         custom_branch_context: ExecutionContext,
         recovery_requests: mpsc::Sender<crate::recovery::RecoveryCause>,
     ) -> Self {
-        let frame_watch_config = run
-            .plan
-            .sequence
-            .as_ref()
-            .map(|s| crate::frame_watch::FrameWatchConfig::from_metadata(&s.metadata))
-            .unwrap_or_default();
+        let frame_watch_config = run.config.frame_watch(run.plan.sequence.as_ref());
         if frame_watch_config.use_first_frame_reference {
             // The frame-watch trigger replaces the built-in pixel threshold;
             // otherwise that trigger would pull framing back to catalog coords.

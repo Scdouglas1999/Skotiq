@@ -157,8 +157,10 @@ async fn cool_node_with(temps: &[f64], stop_on_quality_problems: bool) -> CoolRu
     let mut ec = crate::node::context::ExecutionContext::new_for_test("cool".to_string());
     ec.run.device_ops = ops;
     ec.run.rig.camera_id = Some("camera-1".to_string());
-    let mut state = crate::triggers::TriggerState::new();
-    state.settings.stop_on_quality_problems = stop_on_quality_problems;
+    let state = crate::triggers::TriggerState::new();
+    state
+        .run_config
+        .edit(|config| config.stop_on_quality_problems = stop_on_quality_problems);
     ec.run.trigger_state = Some(Arc::new(tokio::sync::RwLock::new(state)));
     let (event_tx, mut events) = tokio::sync::broadcast::channel(64);
     ec.run.event_tx = Some(event_tx);

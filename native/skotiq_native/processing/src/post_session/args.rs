@@ -20,6 +20,11 @@ pub(crate) struct CalibrationArgs {
     /// with the bias. A build scales such a dark whenever a bias is present;
     /// this flag makes a dark that cannot be scaled an error instead.
     pub(crate) scale_dark: bool,
+    /// The sensor-temperature difference (°C) the app's dark selection
+    /// accepted when it picked `dark`. The report reads a dark within it as
+    /// the match it was picked as, never with less room than
+    /// [`DARK_MAX_TEMP_DELTA_C`](super::calibration_report::DARK_MAX_TEMP_DELTA_C).
+    pub(crate) dark_temperature_tolerance_c: Option<f64>,
 }
 
 /// Star-detection sensitivity overrides for registration.

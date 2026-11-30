@@ -1662,6 +1662,44 @@ fn dark_age_threshold_is_the_documented_constant() {
 /// The temperature term is judged at exactly the documented constant, and a flat
 /// has no temperature term at all — a unit-mean flat divides regardless of the
 /// temperature it was shot at, so inventing a threshold would invent a verdict.
+/// The operator widened the dark library's temperature tolerance to 4 °C and
+/// the app picked a dark 3 °C from the lights by it: the report reads that
+/// dark as the match it was picked as. A tolerance tighter than the report's
+/// own 2 °C does not narrow it.
+#[test]
+fn a_dark_within_the_selections_tolerance_is_not_reported_stale() {
+    let dir = temp_dir("staleness_selection_tolerance");
+    let light = dir.join("light.fits");
+    write_metadata_stub(&light, "LIGHT", "2026-08-14T21:00:00", -10.0);
+    let dark = dir.join("dark_3c_warmer.fits");
+    write_metadata_stub(&dark, "DARK", "2026-08-14T19:00:00", -7.0);
+    let report = |tolerance: Option<f64>| {
+        build_calibration_report(
+            &light.to_string_lossy(),
+            &CalibrationArgs {
+                dark: Some(dark.to_string_lossy().to_string()),
+                dark_temperature_tolerance_c: tolerance,
+                ..CalibrationArgs::default()
+            },
+        )
+    };
+
+    let widened = report(Some(4.0));
+    assert_eq!(
+        slot(&widened, "dark").staleness.max_temperature_delta_c,
+        Some(4.0)
+    );
+    assert!(!slot(&widened, "dark").stale);
+
+    let tight = report(Some(1.0));
+    assert_eq!(
+        slot(&tight, "dark").staleness.max_temperature_delta_c,
+        Some(DARK_MAX_TEMP_DELTA_C)
+    );
+    assert!(slot(&tight, "dark").stale);
+    assert!(slot(&report(None), "dark").stale);
+}
+
 #[test]
 fn temperature_threshold_is_the_documented_constant_and_flats_have_none() {
     let dir = temp_dir("staleness_temperature_threshold");
