@@ -229,10 +229,10 @@ class _TonightSuggestionScorer {
         // ("Cluster"); either selects every target of that kind. A target
         // type no catalog names ("Spiral galaxy") matches by its text.
         final kind = type?.kind;
-        final freeText = target.objectType?.toLowerCase() ?? '';
+        final freeText = target.objectType?.toLowerCase();
         final matches = config.preferredObjectTypes.any(
           (wanted) => kind == null
-              ? freeText.contains(wanted.toLowerCase())
+              ? freeText != null && freeText.contains(wanted.toLowerCase())
               : (DsoType.parse(wanted)?.kind ?? DsoKind.parse(wanted)) == kind,
         );
         if (!matches) {
