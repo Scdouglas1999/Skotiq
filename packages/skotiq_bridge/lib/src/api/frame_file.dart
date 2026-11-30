@@ -37,8 +37,8 @@ Future<void> apiUpdateFrameCards({
   cards: cards,
 );
 
-/// Write the frame file at `frame_path` as an auto-stretched PNG at
-/// `png_path`, reading the frame once.
+/// Write the frame file at `frame_path` as a PNG at `png_path`, stretched as
+/// the app shows a frame, reading the frame once.
 Future<void> apiWriteFramePreviewPng({
   required String framePath,
   required String pngPath,
