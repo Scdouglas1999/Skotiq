@@ -172,6 +172,45 @@ void main() {
       expect(progress['progressPercent'], isNull);
     });
 
+    test(
+      'a failed host read keeps the native state the backend gave',
+      () async {
+        final failing = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => _FixedBackendNotifier(ref, _PausedForFlipBackend()),
+            ),
+            runRecordProvider.overrideWith(
+              (ref) => throw StateError('provider not wired'),
+            ),
+          ],
+        );
+        addTearDown(failing.dispose);
+        final failingHandlers = RunWatchHandlers(
+          container: failing,
+          eventBroadcast: ctrl.stream,
+        );
+        addTearDown(failingHandlers.dispose);
+
+        final response = await translateHandlerErrors(
+          failingHandlers.handleSnapshot(
+            Request(
+              'GET',
+              Uri.parse('http://localhost/api/run-watch/snapshot'),
+            ),
+          ),
+        );
+
+        final sequencer =
+            (jsonDecode(await response.readAsString()) as Map)['sequencer']
+                as Map;
+        expect(sequencer['state'], 'paused');
+        expect(sequencer['currentNodeName'], 'Meridian Flip');
+        expect(sequencer['heldByAction'], isFalse);
+        expect((sequencer['progress'] as Map)['state'], 'unknown');
+      },
+    );
+
     // A fresh install has no profile, no devices and no run in its history.
     // Every other block on the phone renders that absence as `--`; the
     // progress block published `0 / 0`, `0s / 0s` and `progressPercent: 0.0`,

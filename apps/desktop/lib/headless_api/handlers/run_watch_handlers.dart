@@ -138,10 +138,14 @@ class RunWatchHandlers implements RouteSource {
     // behind during a state transition).
     Map<String, Object?> sequencerStatus;
     try {
-      sequencerStatus = sequencerStatusBody(
-        container,
-        await backend.sequencerGetStatus(),
-      );
+      final status = await backend.sequencerGetStatus();
+      try {
+        sequencerStatus = sequencerStatusBody(container, status);
+      } catch (e) {
+        // The host's own records failed; the native state still stands.
+        _logWarning('snapshot: sequencer status facts read failed: $e');
+        sequencerStatus = status.toJson();
+      }
     } catch (e) {
       _logWarning('snapshot: sequencer status fetch failed: $e');
       sequencerStatus = {
