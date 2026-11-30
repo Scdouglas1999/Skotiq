@@ -51,8 +51,9 @@ class PlateSolveService {
   bool _solveInFlight = false;
   Completer<void>? _solveFinished;
 
-  /// The background solve running now, if any (see [solveInBackground]).
-  Future<PlateSolveResult>? _backgroundSolve;
+  /// Completes when the background solve running now ends, whatever its
+  /// outcome (see [solveInBackground]); null when none runs.
+  Completer<void>? _backgroundFinished;
 
   /// The newest background-lane solve of each frame, waiting or running.
   final Map<String, _LaneSolve> _laneByFrame = {};
@@ -86,12 +87,8 @@ class PlateSolveService {
     // A background solve of the frame on screen never turns an operator's
     // solve away: the operator's waits for it to finish, which is one solve
     // at most because the background queue keeps only the newest frame.
-    while (_backgroundSolve != null) {
-      try {
-        await _backgroundSolve;
-      } catch (_) {
-        // Its outcome is its own caller's to report.
-      }
+    while (_backgroundFinished != null) {
+      await _backgroundFinished!.future;
     }
     if (_solveInFlight) {
       return _failureResult(
@@ -467,15 +464,8 @@ class PlateSolveService {
     _LaneSolve request, {
     required bool Function() isCurrent,
   }) async {
-    while (_solveInFlight || _backgroundSolve != null) {
-      final waitFor = _solveInFlight
-          ? _solveFinished?.future
-          : _backgroundSolve;
-      try {
-        await waitFor;
-      } catch (_) {
-        // Another caller's failure; this solve still runs.
-      }
+    while (_solveInFlight || _backgroundFinished != null) {
+      await (_solveInFlight ? _solveFinished : _backgroundFinished)?.future;
       if (!_hasAuthority || !isCurrent()) return null;
     }
     if (!_hasAuthority || !isCurrent()) return null;
@@ -491,11 +481,12 @@ class PlateSolveService {
         checkSolverFirst: false,
       );
     }();
-    _backgroundSolve = run;
+    final finished = _backgroundFinished = Completer<void>();
     try {
       return await run;
     } finally {
-      if (identical(_backgroundSolve, run)) _backgroundSolve = null;
+      if (identical(_backgroundFinished, finished)) _backgroundFinished = null;
+      finished.complete();
     }
   }
 
