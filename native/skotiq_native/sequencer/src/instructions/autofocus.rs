@@ -596,6 +596,10 @@ async fn run_autofocus_admitted(
         None => 0,
     };
     let mut pre_run_error = None;
+    let mut measured_filter = original_filter
+        .as_ref()
+        .map(|(name, _)| name.clone())
+        .or_else(|| ctx.current_filter.clone());
     if let Some(target_name) = requested_filter.as_deref() {
         match &original_filter {
             Some((_, original_position)) => {
@@ -608,6 +612,7 @@ async fn run_autofocus_admitted(
                         // responsibility begins before the command is sent.
                         filter_restore_required = true;
                         let slot_name = filter_names[target_position].clone();
+                        measured_filter = Some(slot_name.clone());
                         if let Err(error) =
                             move_autofocus_filter(ctx, &slot_name, target_position as i32, true)
                                 .await
@@ -641,6 +646,16 @@ async fn run_autofocus_admitted(
         Some(failure) => failure,
         None => execute_autofocus_attempts(&effective_config, ctx, progress_callback, pause).await,
     };
+    if result.status == NodeStatus::Success {
+        if let (Some(filter), Some(serde_json::Value::Object(data))) =
+            (measured_filter, result.data.as_deref_mut())
+        {
+            data.insert(
+                AF_MEASURED_FILTER_KEY.to_string(),
+                serde_json::Value::String(filter),
+            );
+        }
+    }
 
     if filter_restore_required {
         if let Some((original_name, original_position)) = &original_filter {
@@ -690,6 +705,10 @@ async fn run_autofocus_admitted(
 
     result
 }
+
+/// Data key on a found focus: the filter the sweep measured through, which
+/// is the autofocus filter when one is set.
+pub(crate) const AF_MEASURED_FILTER_KEY: &str = "filter_name";
 
 /// Extra sweeps an autofocus run may take to follow focus that lies beyond
 /// its sweep. They do not use the operator's attempts.
