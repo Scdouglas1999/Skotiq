@@ -92,7 +92,7 @@ extension ClickIdentifyService on AnnotationService {
     // 1. Check local DSO catalog first (fast)
     final radiusDeg = radiusArcmin / 60.0;
     try {
-      final dsos = await _catalogManager.searchDsoNearby(
+      final dsos = await _catalogs.searchDsoNearby(
         ra: ra,
         dec: dec,
         radiusDegrees: radiusDeg,
@@ -145,7 +145,7 @@ extension ClickIdentifyService on AnnotationService {
 
     if (result == null) {
       try {
-        final stars = await _catalogManager.searchStarsNearby(
+        final stars = await _catalogs.searchStarsNearby(
           ra: ra,
           dec: dec,
           radiusDegrees: radiusDeg,

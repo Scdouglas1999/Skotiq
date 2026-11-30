@@ -164,21 +164,15 @@ abstract class CatalogOverlaySource {
   Future<bool> get starCatalogAvailable;
 }
 
-/// Default catalog source: the catalog manager's OpenNGC and HYG readers,
-/// or the ones a test passes in.
+/// Catalog source over the installed OpenNGC and HYG readers.
 class PlanetariumCatalogOverlaySource implements CatalogOverlaySource {
-  final OpenNgcDsoCatalog? _dsoOverride;
-  final HygStarCatalog? _starOverride;
+  final InstalledCatalogs _catalogs;
 
-  PlanetariumCatalogOverlaySource({
-    OpenNgcDsoCatalog? dso,
-    HygStarCatalog? star,
-  }) : _dsoOverride = dso,
-       _starOverride = star;
+  PlanetariumCatalogOverlaySource(this._catalogs);
 
   // Read per call: the manager replaces a reader when its file changes.
-  OpenNgcDsoCatalog get _dso => _dsoOverride ?? CatalogManager.instance.dsos;
-  HygStarCatalog get _star => _starOverride ?? CatalogManager.instance.stars;
+  OpenNgcDsoCatalog get _dso => _catalogs.dsos;
+  HygStarCatalog get _star => _catalogs.stars;
 
   @override
   Future<List<DeepSkyObject>> loadDsos() => _dso.load();

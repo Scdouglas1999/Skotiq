@@ -4,19 +4,57 @@ import 'package:logging/logging.dart';
 
 import '../celestial_object.dart';
 import '../coordinate_system.dart';
+import 'annotation_catalog.dart';
+import 'catalog_install_models.dart';
 import 'catalog_installer.dart';
 import 'catalog_name_search.dart';
 import 'nebula_light.dart';
+import 'glade_plus_catalog.dart';
 import 'open_ngc_catalog.dart';
 import 'sky_catalog.dart';
 import 'star_catalog.dart';
 
 final _catalogManagerLog = Logger('skotiq.CatalogManager');
 
+/// What a reader of the installed catalogs asks: their state and the one
+/// parsed copy of each. [CatalogManager] is the process's; tests give their
+/// own.
+abstract interface class InstalledCatalogs {
+  bool get isInitialized;
+
+  Future<CatalogStatus> status(SkyCatalog catalog);
+
+  /// The star catalog reader for the installed file.
+  HygStarCatalog get stars;
+
+  /// The deep-sky catalog reader for the installed file.
+  OpenNgcDsoCatalog get dsos;
+
+  /// The annotation catalog (GLADE+ with the installed deep-sky catalog), or
+  /// null when the annotation catalog is not installed.
+  Future<AnnotationCatalog?> annotationCatalog();
+
+  @override
+  Future<List<DeepSkyObject>> searchDsoNearby({
+    required double ra,
+    required double dec,
+    required double radiusDegrees,
+    double? maxMagnitude,
+  });
+
+  @override
+  Future<List<Star>> searchStarsNearby({
+    required double ra,
+    required double dec,
+    required double radiusDegrees,
+    double? maxMagnitude,
+  });
+}
+
 /// The installed catalogs of this process: the files ([CatalogInstaller]) and
 /// the one parsed copy of each that every consumer reads (planetarium, name
 /// search, annotation, planning).
-class CatalogManager extends CatalogInstaller {
+class CatalogManager extends CatalogInstaller implements InstalledCatalogs {
   static CatalogManager? _instance;
   static CatalogManager get instance => _instance ??= CatalogManager._();
 
@@ -25,21 +63,43 @@ class CatalogManager extends CatalogInstaller {
   HygStarCatalog? _stars;
   OpenNgcDsoCatalog? _dsos;
   Map<String, NebulaLight> _nebulaLight = const {};
+  AnnotationCatalog? _annotation;
+  String? _annotationPath;
+  OpenNgcDsoCatalog? _annotationDsos;
   final _changes = StreamController<SkyCatalog>.broadcast();
 
   /// Fires after a catalog's file was installed, replaced or removed. The
   /// readers below have already been replaced when it does.
   Stream<SkyCatalog> get changes => _changes.stream;
 
-  /// The star catalog reader for the installed file.
+  @override
   HygStarCatalog get stars =>
       _stars ??= HygStarCatalog(_pathOrNone(SkyCatalog.stars));
 
-  /// The deep-sky catalog reader for the installed file.
+  @override
   OpenNgcDsoCatalog get dsos => _dsos ??= OpenNgcDsoCatalog(
     _pathOrNone(SkyCatalog.dso),
     nebulaLight: _nebulaLight,
   );
+
+  @override
+  Future<AnnotationCatalog?> annotationCatalog() async {
+    final annotationPath = (await status(SkyCatalog.annotation)).installedPath;
+    if (annotationPath == null) return null;
+    final dsoReader = (await status(SkyCatalog.dso)).isInstalled ? dsos : null;
+    final kept = _annotation;
+    if (kept != null &&
+        _annotationPath == annotationPath &&
+        identical(_annotationDsos, dsoReader)) {
+      return kept;
+    }
+    _annotationPath = annotationPath;
+    _annotationDsos = dsoReader;
+    return _annotation = AnnotationCatalog(
+      ngcLoader: dsoReader,
+      gladeLoader: GladePlusCatalogLoader(annotationPath),
+    );
+  }
 
   /// Empty before [initialize]: loading from a reader with no path throws,
   /// without touching the disk.
@@ -184,8 +244,7 @@ class CatalogManager extends CatalogInstaller {
     return (exact, partial);
   }
 
-  /// Installed deep-sky objects within [radiusDegrees] of ([ra], [dec]), both
-  /// in degrees, brightest first. Empty when the catalog is not installed.
+  @override
   Future<List<DeepSkyObject>> searchDsoNearby({
     required double ra,
     required double dec,
@@ -201,10 +260,7 @@ class CatalogManager extends CatalogInstaller {
     );
   }
 
-  /// Installed stars within [radiusDegrees] of ([ra], [dec]), both in
-  /// degrees, brightest first. Empty when the catalog is not installed (the
-  /// built-in bright-star list is for drawing a sky, not for identifying
-  /// what is in a frame).
+  @override
   Future<List<Star>> searchStarsNearby({
     required double ra,
     required double dec,

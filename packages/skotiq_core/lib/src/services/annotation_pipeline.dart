@@ -85,7 +85,7 @@ extension AnnotationPipeline on AnnotationService {
       _ref.read(annotationStateProvider.notifier).state =
           const AnnotationState.checking();
 
-      if (!_catalogManager.isInitialized) {
+      if (!_catalogs.isInitialized) {
         _logger.warning(
           'CatalogManager not initialized - catalogs not available',
           source: 'Annotation',
@@ -98,13 +98,11 @@ extension AnnotationPipeline on AnnotationService {
       }
 
       // PRE-FLIGHT CHECK 2: Verify at least one catalog is installed
-      final dsoStatus = await _catalogManager.status(SkyCatalog.dso);
+      final dsoStatus = await _catalogs.status(SkyCatalog.dso);
       if (!isCurrent()) return;
-      final starStatus = await _catalogManager.status(SkyCatalog.stars);
+      final starStatus = await _catalogs.status(SkyCatalog.stars);
       if (!isCurrent()) return;
-      final annotationStatus = await _catalogManager.status(
-        SkyCatalog.annotation,
-      );
+      final annotationStatus = await _catalogs.status(SkyCatalog.annotation);
       if (!isCurrent()) return;
 
       final hasDsoCatalog = dsoStatus.isInstalled;
@@ -470,7 +468,7 @@ extension AnnotationPipeline on AnnotationService {
 
     // Query the small DSO catalog first so bright labels can appear immediately.
     try {
-      final dsos = await _catalogManager.searchDsoNearby(
+      final dsos = await _catalogs.searchDsoNearby(
         ra: plateSolve.ra,
         dec: plateSolve.dec,
         radiusDegrees: searchRadius,
@@ -544,7 +542,7 @@ extension AnnotationPipeline on AnnotationService {
       try {
         // For stars, apply the SNR-based cutoff more aggressively
         final starMagnitudeCutoff = effectiveMagnitudeCutoff.clamp(0.0, 10.0);
-        final stars = await _catalogManager.searchStarsNearby(
+        final stars = await _catalogs.searchStarsNearby(
           ra: plateSolve.ra,
           dec: plateSolve.dec,
           radiusDegrees: searchRadius,
@@ -598,7 +596,7 @@ extension AnnotationPipeline on AnnotationService {
     }
 
     // Enrich the initial labels with the much larger galaxy catalog.
-    final annotationCatalog = await _loadAnnotationCatalog();
+    final annotationCatalog = await _catalogs.annotationCatalog();
     if (annotationCatalog != null && annotationCatalog.isAvailable) {
       try {
         final watch = Stopwatch()..start();

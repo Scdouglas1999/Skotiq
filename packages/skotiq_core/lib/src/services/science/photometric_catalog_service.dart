@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:skotiq_astro/skotiq_astro.dart'
-    show AstronomyCalculations, CatalogManager, nearestOnSky;
+    show AstronomyCalculations, InstalledCatalogs, nearestOnSky;
 import 'package:path/path.dart' as p;
 
 import '../../models/science/science_models.dart';
@@ -132,6 +132,7 @@ class PhotometricCatalogService {
 
   final LoggingService Function() _readLogger;
   final SettingsDao Function() _settingsDao;
+  final InstalledCatalogs _catalogs;
   final http.Client _client;
   final bool _ownsClient;
   final DateTime Function() _now;
@@ -145,10 +146,12 @@ class PhotometricCatalogService {
   PhotometricCatalogService({
     required LoggingService Function() logger,
     required SettingsDao Function() settingsDao,
+    required InstalledCatalogs catalogs,
     http.Client? client,
     DateTime Function()? now,
   }) : _readLogger = logger,
        _settingsDao = settingsDao,
+       _catalogs = catalogs,
        _client = client ?? http.Client(),
        _ownsClient = client == null,
        _now = now ?? DateTime.now;
@@ -422,9 +425,8 @@ class PhotometricCatalogService {
     required double radiusDegrees,
     required double maxMagnitude,
   }) async {
-    final manager = CatalogManager.instance;
-    if (!manager.isInitialized) return const [];
-    final nearby = await manager.searchStarsNearby(
+    if (!_catalogs.isInitialized) return const [];
+    final nearby = await _catalogs.searchStarsNearby(
       ra: raDegrees,
       dec: decDegrees,
       radiusDegrees: radiusDegrees,

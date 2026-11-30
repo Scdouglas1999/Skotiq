@@ -157,18 +157,6 @@ class _SnrAnnotationConstants {
 /// - `click_identify_service.dart` — click-to-identify query logic
 class AnnotationService {
   final Ref _ref;
-  final CatalogManager _catalogManager;
-  AnnotationCatalog? _annotationCatalog;
-  String? _annotationCatalogPath;
-  OpenNgcDsoCatalog? _ngcLoader;
-
-  /// Test-only override for the annotation catalog. When set,
-  /// [_loadAnnotationCatalog] returns this instead of constructing one from the
-  /// installed catalog files. Used to exercise the pipeline's genuine-failure
-  /// path (e.g. a catalog whose `searchNearby` throws). Never set in production.
-  @visibleForTesting
-  AnnotationCatalog? debugAnnotationCatalogOverride;
-
   final _simbadProvider = SimbadProvider();
   final _exoplanetProvider = ExoplanetProvider();
   final _gaiaProvider = GaiaProvider();
@@ -186,11 +174,15 @@ class AnnotationService {
 
   LoggingService get _logger => _ref.read(loggingServiceProvider);
 
+  final InstalledCatalogs Function() _readCatalogs;
+  InstalledCatalogs get _catalogs => _readCatalogs();
+
+  /// [catalogs] reads the installed catalogs.
   AnnotationService(
     this._ref, {
-    CatalogManager? catalogManager,
+    required InstalledCatalogs Function() catalogs,
     bool attachListeners = true,
-  }) : _catalogManager = catalogManager ?? CatalogManager.instance {
+  }) : _readCatalogs = catalogs {
     if (attachListeners) {
       _attachListeners();
     }
@@ -262,39 +254,6 @@ class AnnotationService {
       .cast<ImageAnnotation>();
 
   // Catalog & helper methods (kept in main file for shared access)
-
-  Future<AnnotationCatalog?> _loadAnnotationCatalog() async {
-    final override = debugAnnotationCatalogOverride;
-    if (override != null) {
-      return override;
-    }
-
-    final annotationStatus = await _catalogManager.status(
-      SkyCatalog.annotation,
-    );
-    final annotationPath = annotationStatus.installedPath;
-    if (annotationPath == null) return null;
-
-    final dsoStatus = await _catalogManager.status(SkyCatalog.dso);
-    final ngcLoader = dsoStatus.isInstalled ? _catalogManager.dsos : null;
-
-    if (_annotationCatalog != null &&
-        _annotationCatalogPath == annotationPath &&
-        identical(_ngcLoader, ngcLoader)) {
-      return _annotationCatalog;
-    }
-
-    final gladeLoader = GladePlusCatalogLoader(annotationPath);
-
-    _annotationCatalog = AnnotationCatalog(
-      ngcLoader: ngcLoader,
-      gladeLoader: gladeLoader,
-    );
-    _annotationCatalogPath = annotationPath;
-    _ngcLoader = ngcLoader;
-
-    return _annotationCatalog;
-  }
 
   /// The overlay group a catalog object type is drawn and filtered as.
   @visibleForTesting

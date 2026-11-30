@@ -11,6 +11,7 @@ class _Catalog extends PhotometricCatalogService {
     : super(
         logger: () => ref.read(loggingServiceProvider),
         settingsDao: () => ref.read(settingsDaoProvider),
+        catalogs: ref.read(installedCatalogsProvider),
       );
   final requests = <List<double>>[];
   @override
