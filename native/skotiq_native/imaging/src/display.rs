@@ -50,7 +50,7 @@ const BACKGROUND_FLOOR: usize = 100;
 
 /// Scale R and B so the sky background's most common level matches G's.
 fn white_balance_on_background(rgb: &mut [u16]) {
-    if rgb.len() % 3 != 0 {
+    if !rgb.len().is_multiple_of(3) {
         return;
     }
 
