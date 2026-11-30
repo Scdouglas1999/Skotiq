@@ -75,9 +75,10 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
 /// notice, and the night is never ended for a frame's quality.
 bool backupPredatesQualityNotices(Map<String, Object?> sections) {
   if (sections['schemaVersion'] case final int schema) return schema < 61;
-  final made = RegExp(
-    r'^(\d+)\.',
-  ).firstMatch((sections['appVersion'] as String?)?.trim() ?? '');
+  final made = switch (sections['appVersion']) {
+    final String app => RegExp(r'^(\d+)\.').firstMatch(app.trim()),
+    _ => null,
+  };
   if (made == null) return true;
   return int.parse(made.group(1)!) < 8;
 }

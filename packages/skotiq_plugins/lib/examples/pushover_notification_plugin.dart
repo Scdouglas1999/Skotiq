@@ -101,13 +101,15 @@ class PushoverNotificationPlugin extends SequencePlugin {
   Future<void> _moveStoredCredentials(PluginContext context) async {
     final store = credentials;
     if (store == null) return;
-    final apiToken =
-        (await context.storage.getString(_storedApiTokenKey))?.trim() ?? '';
-    final userKey =
-        (await context.storage.getString(_storedUserKeyKey))?.trim() ?? '';
-    if (apiToken.isEmpty && userKey.isEmpty) return;
+    final apiToken = _nonEmpty(
+      await context.storage.getString(_storedApiTokenKey),
+    );
+    final userKey = _nonEmpty(
+      await context.storage.getString(_storedUserKeyKey),
+    );
+    if (apiToken == null && userKey == null) return;
     final String outcome;
-    if (apiToken.isEmpty || userKey.isEmpty) {
+    if (apiToken == null || userKey == null) {
       outcome =
           'Dropped a Pushover token or user key without its pair from '
           'plugin storage';
@@ -123,6 +125,11 @@ class PushoverNotificationPlugin extends SequencePlugin {
     await context.storage.remove(_storedApiTokenKey);
     await context.storage.remove(_storedUserKeyKey);
     context.logger.info(outcome);
+  }
+
+  static String? _nonEmpty(String? stored) {
+    final value = stored?.trim();
+    return value == null || value.isEmpty ? null : value;
   }
 
   @override
