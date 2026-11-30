@@ -230,6 +230,9 @@ struct StreakFrame {
 /// The per-run frame judge.
 pub struct FrameWatch {
     config: FrameWatchConfig,
+    /// The obstruction points this run learned, kept through a change of
+    /// the operator's settings.
+    learned_this_run: Vec<HorizonPoint>,
     baselines: HashMap<String, FilterBaseline>,
     backgrounds: HashMap<String, VecDeque<f64>>,
     target: Option<String>,
@@ -255,6 +258,7 @@ impl FrameWatch {
     pub fn new(config: FrameWatchConfig) -> Self {
         Self {
             config,
+            learned_this_run: Vec::new(),
             baselines: HashMap::new(),
             backgrounds: HashMap::new(),
             target: None,
@@ -276,8 +280,22 @@ impl FrameWatch {
         &self.config
     }
 
+    /// Judge the next frames with `config`, the operator's settings as they
+    /// stand now, and the points this run learned.
+    pub fn follow_settings(&mut self, mut config: FrameWatchConfig) {
+        for point in &self.learned_this_run {
+            if !config.learned_horizon.contains(point) {
+                config.learned_horizon.push(*point);
+            }
+        }
+        if config != self.config {
+            self.config = config;
+        }
+    }
+
     /// Add an obstruction point to the horizon this run judges with.
     pub fn learn(&mut self, point: HorizonPoint) {
+        self.learned_this_run.push(point);
         self.config.learned_horizon.push(point);
     }
 

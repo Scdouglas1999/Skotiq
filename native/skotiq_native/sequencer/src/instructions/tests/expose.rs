@@ -1374,6 +1374,79 @@ async fn a_light_frame_starts_on_focus_corrected_for_the_temperature() {
     assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![31_718]);
 }
 
+/// Owner rule: a setting edited during a run applies from its next step. The
+/// operator turns compensation off between two light frames; the next one
+/// does not move the focuser.
+#[tokio::test]
+async fn compensation_turned_off_during_the_run_stops_at_the_next_frame() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_capture_telemetry());
+    let mut ctx = compensating_ctx(ops.clone()).await;
+    let store = ctx
+        .run
+        .trigger_state
+        .as_ref()
+        .unwrap()
+        .read()
+        .await
+        .run_config
+        .clone();
+    store.edit(|config| {
+        config.temperature_compensation =
+            Some(crate::temperature_compensation::BetweenFramesCompensation {
+                enabled: false,
+                steps_per_degree: -12.5,
+                min_steps: 5,
+            })
+    });
+    ctx.run.settings = Some(store);
+
+    let result = expose_burst(&one_light(), &ctx, |_, _, _| {}).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert!(ops.focuser_moves.lock().unwrap().is_empty());
+}
+
+/// Turned on during a run, compensation measures from the next light frame
+/// and corrects the frames after it.
+#[tokio::test]
+async fn compensation_turned_on_during_the_run_measures_from_the_next_frame() {
+    let ops = Arc::new(ScriptedDomeRotatorOps::new().with_capture_telemetry());
+    let mut ctx = expose_ctx(ops.clone(), None, live_sun_alt() + 5.0).await;
+    ctx.run.rig.focuser_id = Some("focuser-1".to_string());
+    let state = ctx.run.trigger_state.clone().unwrap();
+    state.write().await.focus.between_frames =
+        Some(crate::temperature_compensation::FocusCompensation::carrying(None));
+    let store = state.read().await.run_config.clone();
+    ctx.run.settings = Some(store.clone());
+
+    let off = expose_burst(&one_light(), &ctx, |_, _, _| {}).await;
+    assert_eq!(off.status, NodeStatus::Success, "{:?}", off.message);
+    assert!(ops.focuser_moves.lock().unwrap().is_empty());
+
+    store.edit(|config| {
+        config.temperature_compensation =
+            Some(crate::temperature_compensation::BetweenFramesCompensation {
+                enabled: true,
+                steps_per_degree: -12.5,
+                min_steps: 5,
+            })
+    });
+    let first = expose_burst(&one_light(), &ctx, |_, _, _| {}).await;
+    assert_eq!(first.status, NodeStatus::Success, "{:?}", first.message);
+    assert!(
+        ops.focuser_moves.lock().unwrap().is_empty(),
+        "the first frame after it is turned on is the reference"
+    );
+    let reference = state
+        .read()
+        .await
+        .focus
+        .between_frames
+        .as_ref()
+        .map(|compensation| compensation.has_reference());
+    assert_eq!(reference, Some(true));
+}
+
 /// Darks, flats and bias frames do not depend on focus.
 #[tokio::test]
 async fn a_calibration_frame_does_not_move_the_focuser() {

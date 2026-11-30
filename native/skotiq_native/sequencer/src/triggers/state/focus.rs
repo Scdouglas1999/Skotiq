@@ -20,8 +20,9 @@ state_part! {
             pub baseline_focuser_position: Option<i32>,
         }
         transient {
-            /// The compensation between light frames, when the operator
-            /// turned it on. Its reference is the run's own: a new run
+            /// The compensation between light frames, in a plan without
+            /// steps of its own; it compensates while the operator's
+            /// setting is on. Its reference is the run's own: a new run
             /// measures from its first light frame.
             pub between_frames: Option<FocusCompensation>,
         }

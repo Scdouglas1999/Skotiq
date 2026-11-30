@@ -1320,6 +1320,54 @@ mod tests {
         );
     }
 
+    /// A checkpoint keeps the plan as it was saved, and a plan saved before
+    /// these settings moved to the run config carries them in its metadata,
+    /// in the shape the app wrote then. They are read until the app sends
+    /// its own; once it has, an "off" stays off.
+    #[tokio::test]
+    async fn a_plan_saved_with_the_settings_in_its_metadata_is_read_until_the_app_sends_them() {
+        let rig = rig();
+        let mut plan = crate::SequenceDefinition::new("Saved".to_string());
+        plan.metadata.insert(
+            "frame_watch".to_string(),
+            r#"{"drift_limit_arcsec":90.0,"use_first_frame_reference":true,"obstruction_detection":true,"obstruction_action":"notify","learned_horizon":[{"azimuth_deg":286.2,"altitude_deg":64.0}]}"#
+                .to_string(),
+        );
+        plan.metadata.insert(
+            "temperature_compensation".to_string(),
+            r#"{"steps_per_degree":-12.5,"min_steps":5}"#.to_string(),
+        );
+        let carried = crate::temperature_compensation::FocusCompensationSettings::carried_by(&plan);
+
+        let watch = rig.store.frame_watch(Some(&plan));
+        assert_eq!(watch.drift_limit_arcsec, Some(90.0));
+        assert!(watch.obstruction_detection);
+        assert_eq!(watch.learned_horizon.len(), 1);
+        assert_eq!(
+            rig.store.compensation_between_frames(carried),
+            Some(crate::temperature_compensation::FocusCompensationSettings {
+                steps_per_degree: -12.5,
+                min_steps: 5
+            })
+        );
+
+        rig.update(|config| {
+            config.frame_watch = Some(crate::frame_watch::FrameWatchConfig::default());
+            config.temperature_compensation =
+                Some(crate::temperature_compensation::BetweenFramesCompensation {
+                    enabled: false,
+                    steps_per_degree: -12.5,
+                    min_steps: 5,
+                });
+        })
+        .await;
+        assert_eq!(
+            rig.store.frame_watch(Some(&plan)),
+            crate::frame_watch::FrameWatchConfig::default()
+        );
+        assert_eq!(rig.store.compensation_between_frames(carried), None);
+    }
+
     #[tokio::test]
     async fn the_operators_autofocus_tuning_takes_precedence_over_the_sequences() {
         let rig = rig();

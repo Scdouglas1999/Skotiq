@@ -421,10 +421,16 @@ const ARRIVAL_TOLERANCE_STEPS: i32 = 2;
 /// the correction owed reaches the smallest move. A move it did not make (an
 /// autofocus, a jog) is the new focus to hold, so it takes a new reference
 /// instead of undoing it. A filter's focus offset is not a new focus: the
-/// reference moves with it (see [`Self::shifted_by`]).
+/// reference moves with it (see [`Self::shifted_by`]). A change of the
+/// operator's settings during the run takes a new reference too, so a new
+/// coefficient applies to the drift from then on.
 #[derive(Debug, Clone)]
 pub struct FocusCompensation {
-    settings: FocusCompensationSettings,
+    /// What the run's plan carried, for a run whose app sent no setting
+    /// (see [`FocusCompensationSettings::carried_by`]).
+    carried: Option<FocusCompensationSettings>,
+    /// The settings it compensates with now; `None` is off.
+    settings: Option<FocusCompensationSettings>,
     reference: Option<FocusReference>,
     /// Where it last put the focuser, or the reference position.
     expected_position: i32,
@@ -457,12 +463,36 @@ pub(crate) enum CompensationStep {
 
 impl FocusCompensation {
     pub fn new(settings: FocusCompensationSettings) -> Self {
+        Self::carrying(Some(settings))
+    }
+
+    /// The compensation of a run whose plan carried `carried`.
+    pub fn carrying(carried: Option<FocusCompensationSettings>) -> Self {
         Self {
-            settings,
+            carried,
+            settings: carried,
             reference: None,
             expected_position: 0,
             told_it_cannot_work: false,
         }
+    }
+
+    /// Compensate with `settings` from now on (`None` is off). A change
+    /// measures from the next reading. Returns what it compensates with.
+    pub(crate) fn follow_settings(
+        &mut self,
+        settings: Option<FocusCompensationSettings>,
+    ) -> Option<FocusCompensationSettings> {
+        if settings != self.settings {
+            self.settings = settings;
+            self.reference = None;
+        }
+        settings
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_reference(&self) -> bool {
+        self.reference.is_some()
     }
 
     /// Measure from the next reading: an autofocus just set the focus to
@@ -472,6 +502,9 @@ impl FocusCompensation {
     }
 
     pub(crate) fn step(&mut self, temperature: f64, position: i32) -> CompensationStep {
+        let Some(settings) = self.settings else {
+            return CompensationStep::Hold;
+        };
         let Some(reference) = self.reference else {
             self.take_reference(temperature, position);
             return CompensationStep::TakeReference { moved_from: None };
@@ -483,7 +516,7 @@ impl FocusCompensation {
                 moved_from: Some(moved_from),
             };
         }
-        let coefficient = self.settings.steps_per_degree;
+        let coefficient = settings.steps_per_degree;
         if coefficient == 0.0 || !coefficient.is_finite() {
             return CompensationStep::Hold;
         }
@@ -491,7 +524,7 @@ impl FocusCompensation {
         // Steps per °C times a few °C: far inside i32, and `as` saturates.
         let target = reference.position + (degrees_since_reference * coefficient).round() as i32;
         let owed = target - position;
-        if owed.unsigned_abs() < self.settings.min_steps.clamp(1, 10_000) {
+        if owed.unsigned_abs() < settings.min_steps.clamp(1, 10_000) {
             return CompensationStep::Hold;
         }
         if target < 0 {
@@ -538,8 +571,18 @@ pub(crate) async fn compensate_before_frame(ctx: &InstructionContext) {
     ) else {
         return;
     };
-    if state.read().await.focus.between_frames.is_none() {
-        return;
+    {
+        let mut state = state.write().await;
+        let Some(compensation) = state.focus.between_frames.as_mut() else {
+            return;
+        };
+        let settings = match &ctx.run.settings {
+            Some(store) => store.compensation_between_frames(compensation.carried),
+            None => compensation.carried,
+        };
+        if compensation.follow_settings(settings).is_none() {
+            return;
+        }
     }
     let ops = &ctx.run.device_ops;
     let temperature = match ops.focuser_get_temperature(focuser_id).await {

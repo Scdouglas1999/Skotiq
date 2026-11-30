@@ -309,6 +309,44 @@ void main() {
     );
   });
 
+  // Owner rule: a setting edited during a run applies from its next step.
+  test(
+    'frame watch and temperature compensation edits are sent at once',
+    () async {
+      build();
+      await settle();
+      await container.read(frameWatchSettingsProvider.future);
+      final sync = container.read(runConfigSyncProvider);
+      await sync.beginRun(onSendFailure: (_) {});
+      final sent = backend.runConfigs.length;
+
+      await container
+          .read(frameWatchSettingsProvider.notifier)
+          .setDriftLimitArcsec(90);
+      await settle();
+      expect(backend.runConfigs.length, sent + 1);
+      expect(
+        (backend.runConfigs.last['frame_watch']
+            as Map<String, dynamic>)['drift_limit_arcsec'],
+        90,
+      );
+
+      replaceSettings(
+        const AppSettingsState().copyWith(
+          tempCompensation: true,
+          tempCoefficient: -12.5,
+        ),
+      );
+      await settle();
+      expect(backend.runConfigs.length, sent + 2);
+      expect(backend.runConfigs.last['temperature_compensation'], {
+        'enabled': true,
+        'steps_per_degree': -12.5,
+        'min_steps': 5,
+      });
+    },
+  );
+
   test('a manual capture and a sequence frame get one file format', () async {
     build(settings: const AppSettingsState().copyWith(imageFormat: 'XISF'));
     await settle();

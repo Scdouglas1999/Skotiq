@@ -174,6 +174,17 @@ impl FrameWatchStage {
         }
     }
 
+    /// The operator's frame-watch settings as they stand now: an edit during
+    /// the run judges the frames measured from this tick on.
+    fn follow_settings(&mut self, dispatcher: &Dispatcher) {
+        self.watch.follow_settings(
+            dispatcher
+                .rig
+                .runtime_config
+                .frame_watch(self.sequence.as_ref()),
+        );
+    }
+
     /// One tick: queue newly saved frames, judge the measured ones and act.
     /// Returns the run's end when a confirmed obstruction ended the night.
     pub(super) async fn tick(
@@ -181,6 +192,7 @@ impl FrameWatchStage {
         dispatcher: &mut Dispatcher,
         mode: RunMode,
     ) -> Option<Vec<(String, RecoveryAction)>> {
+        self.follow_settings(dispatcher);
         self.queue_saved_frames(dispatcher).await;
         while let Ok(observation) = self.measured.try_recv() {
             self.pending_frames -= 1;
@@ -215,6 +227,7 @@ impl FrameWatchStage {
     /// Drain final saved frames without moving the rig after the node tree
     /// finishes. Called on monitor ticks, keeping its heartbeat responsive.
     pub(super) async fn finish_tick(&mut self, dispatcher: &Dispatcher) -> bool {
+        self.follow_settings(dispatcher);
         self.queue_saved_frames(dispatcher).await;
         while let Ok(observation) = self.measured.try_recv() {
             self.pending_frames -= 1;

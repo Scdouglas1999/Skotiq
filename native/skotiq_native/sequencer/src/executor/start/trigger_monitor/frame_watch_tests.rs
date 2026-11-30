@@ -537,6 +537,53 @@ async fn drift_from_first_frame_runs_centering_to_that_reference() {
         .any(|w| w.contains("from the first frame (limit 0.5 arcmin)")));
 }
 
+/// Owner rule: a setting edited during a run applies from its next step. The
+/// operator widens the drift limit after the first frame; the second frame's
+/// 31 arcsec drift is then within it and nothing recenters.
+#[tokio::test(start_paused = true)]
+async fn a_drift_limit_edited_during_the_run_judges_the_next_frame() {
+    let mut first = rows().remove(0);
+    let reference_dec = TARGET_DEC_DEG + 15.0 / 3600.0;
+    first.solve = crate::frame_watch::SolveOutcome::Solved {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: reference_dec,
+        pixel_scale_arcsec: 0.79,
+        rotation_deg: 0.0,
+    };
+    let mut drifted = first.clone();
+    drifted.id += 1;
+    drifted.solve = crate::frame_watch::SolveOutcome::Solved {
+        ra_deg: TARGET_RA_DEG,
+        dec_deg: reference_dec + 31.0 / 3600.0,
+        pixel_scale_arcsec: 0.79,
+        rotation_deg: 0.0,
+    };
+    let mut h = Harness::with_plan_and_rows(plan(), vec![first.clone(), drifted.clone()]).await;
+    let mut log = Vec::new();
+    h.save(&first).await;
+    assert!(h
+        .tick_until_reported(&format!("row-{}.fits", first.id), &mut log)
+        .await
+        .is_none());
+
+    h.dispatcher.rig.runtime_config.edit(|config| {
+        config.frame_watch = Some(crate::frame_watch::FrameWatchConfig {
+            drift_limit_arcsec: Some(60.0),
+            ..Default::default()
+        })
+    });
+    h.save(&drifted).await;
+    assert!(h
+        .tick_until_reported(&format!("row-{}.fits", drifted.id), &mut log)
+        .await
+        .is_none());
+
+    let frames: Vec<_> = log.iter().filter_map(assessed).collect();
+    assert_eq!(frames.len(), 2);
+    assert!(!frames[1].off_target, "31 arcsec is within the new 60");
+    assert_eq!(fired(&log, TARGET_DRIFT_TRIGGER_ID), 0);
+}
+
 #[tokio::test(start_paused = true)]
 async fn final_frames_all_finish_solving_without_starting_a_recenter() {
     let mut frames: Vec<_> = rows().into_iter().take(3).collect();

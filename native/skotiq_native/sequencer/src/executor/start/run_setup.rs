@@ -35,23 +35,24 @@ impl SequenceExecutor {
                     );
                     None
                 }
-                plan => self
-                    .shared
-                    .settings
-                    .compensation_between_frames(plan.and_then(
+                plan => {
+                    let carried = plan.and_then(
                         crate::temperature_compensation::FocusCompensationSettings::carried_by,
-                    )),
+                    );
+                    if let Some(settings) =
+                        self.shared.settings.compensation_between_frames(carried)
+                    {
+                        tracing::info!(
+                            "Temperature compensation between frames: {} steps/°C, moves of at \
+                             least {} steps",
+                            settings.steps_per_degree,
+                            settings.min_steps
+                        );
+                    }
+                    Some(crate::temperature_compensation::FocusCompensation::carrying(carried))
+                }
             };
-            if let Some(settings) = &compensation {
-                tracing::info!(
-                    "Temperature compensation between frames: {} steps/°C, moves of at least {} \
-                     steps",
-                    settings.steps_per_degree,
-                    settings.min_steps
-                );
-            }
-            manager.state().write().await.focus.between_frames =
-                compensation.map(crate::temperature_compensation::FocusCompensation::new);
+            manager.state().write().await.focus.between_frames = compensation;
         }
         if self.devices().focuser_id.is_none() {
             let disarmed = {
