@@ -175,7 +175,7 @@ impl DeviceManager {
         Ok(client)
     }
 
-    /// Discover INDI devices at a specific address
+    /// Every device the INDI server at `host:port` lists.
     pub async fn discover_indi_devices(
         &self,
         host: &str,

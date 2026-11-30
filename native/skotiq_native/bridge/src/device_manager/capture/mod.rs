@@ -100,16 +100,10 @@ impl DeviceManager {
             bin_y
         );
 
-        // Mark the rig as USB-contended for the whole exposure+download window.
         // On shared-USB rigs (a ZWO EAF/EFW behind an ASI camera) the camera
-        // saturates the bus during frame download, so an auxiliary device's
-        // liveness poll loses the race and returns a transient failure — the
-        // real cause of the spurious focuser/filter-wheel disconnects. While
-        // this guard is alive the heartbeat loop SKIPS polls for the
-        // focuser/filter-wheel/rotator (see `run_heartbeat_loop` /
-        // `is_usb_contended`). The guard clears the marker when this function
-        // returns — success, error, or panic — including every `?` early return
-        // below, so it can never leak and permanently silence those heartbeats.
+        // saturates the bus during the download and an auxiliary device's
+        // liveness poll fails. While this guard lives, the heartbeat loop
+        // skips the focuser, filter wheel and rotator.
         let _usb_contention = mgr.busy(camera_id, crate::device_manager::busy::Busy::Exposure);
 
         let mut exposure = AnnouncedExposure::start(
@@ -179,19 +173,10 @@ impl DeviceManager {
             return Err(DeviceError::Cancelled("Exposure cancelled".to_string()));
         }
 
-        // Download image under a hard ceiling so a stalled download cannot
-        // hang the whole sequence indefinitely. A USB stall / hub brown-out /
-        // contention on the shared vendor SDK mutex makes the download block;
-        // bounding it turns "hang until morning" into a recoverable node
-        // failure that the disconnect/recovery path can act on.
-        //
-        // NOTE: tokio's timeout cancels at an await point. It reliably fires
-        // for stalls that yield (lock contention, the shared-mutex cascade,
-        // late-returning USB calls). A vendor FFI call that blocks the worker
-        // thread and literally never returns cannot be force-cancelled here —
-        // fully isolating that would require running the blocking SDK call on
-        // spawn_blocking inside each vendor driver, which is tracked
-        // separately as it needs on-hardware validation per SDK.
+        // A USB stall, a hub brown-out or a held vendor SDK mutex blocks the
+        // download; the ceiling turns it into a failed frame recovery can act
+        // on. It fires only at an await point: a vendor FFI call that blocks
+        // its thread forever is not cancelled.
         let native_image = match tokio::time::timeout(
             crate::timeout_ops::Timeouts::image_download_large(),
             mgr.camera_download_image(camera_id),

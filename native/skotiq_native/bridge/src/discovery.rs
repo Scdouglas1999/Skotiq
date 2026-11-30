@@ -199,9 +199,6 @@ pub(crate) async fn forget() {
     tracing::info!("Discovery cache invalidated");
 }
 
-// Device discovery for ASCOM and Alpaca
-
-/// Discover Alpaca devices at a specific server address
 pub(crate) async fn alpaca_at_address(
     host: String,
     port: u16,
@@ -436,23 +433,12 @@ pub(crate) async fn scan_devices_for_pair(
 /// Both arguments must already be lowercased. Simulators are hidden because the
 /// equipment list is meant to show hardware the operator actually owns.
 ///
-/// Hub drivers are deliberately NOT hidden. An earlier `is_diagnostic` rule
-/// dropped any ProgID containing `"hub."`, which silently removed ASCOM Device
-/// Hub (`ASCOM.DeviceHub.Telescope`) and JustAHub (`ASCOM.JustAHub.Camera`)
-/// from every equipment list. Those are not diagnostic tools: Device Hub is the
-/// ASCOM Platform's own recommended way to share a single mount/focuser/dome
-/// between several applications at once (Skotiq sequencing while PHD2
-/// guides, say), and an operator who installed a hub chose it deliberately.
-/// That rule was also provably inconsistent — `ASCOM.JustAHub64.*` slipped
-/// through only because `"hub64."` does not contain `"hub."`, so the 64-bit
-/// build of one product was listed while the 32-bit build of the same product
-/// vanished. On the Windows rig `ASCOM.DeviceHub.Telescope` connects and
-/// reports state normally, so hiding it merely made a working device
-/// unreachable through the UI and the API's own device list.
+/// Hub drivers (ASCOM Device Hub, JustAHub, POTH, Pipe) are listed: a hub is
+/// the ASCOM Platform's way to share one mount, focuser or dome between
+/// several applications (Skotiq sequencing while PHD2 guides), and an
+/// operator who installed one chose it.
 ///
-/// Kept free of `#[cfg(windows)]` on purpose: a Windows-only helper is silently
-/// skipped by `cargo test` on Linux, which is where this logic is gated in CI.
-// Only `scan_ascom_for_type` (Windows-only) calls this outside of tests.
+/// Not `#[cfg(windows)]`, so `cargo test` on Linux covers it.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn ascom_device_is_hidden(prog_id_lower: &str, name_lower: &str) -> bool {
     prog_id_lower.contains("simulator")
@@ -995,11 +981,7 @@ pub(crate) mod tests {
 
     #[test]
     fn ascom_hub_drivers_are_discoverable() {
-        // An `is_diagnostic` rule matching `contains("hub.")` hides ASCOM
-        // Device Hub and 32-bit JustAHub from every equipment list while
-        // letting `JustAHub64` through, because "hub64." does not contain
-        // "hub.". All four connect on the Windows rig, so none of them may be
-        // filtered.
+        // Every hub, 32- and 64-bit alike, connects on the Windows rig.
         for (prog_id, name) in [
             ("ASCOM.DeviceHub.Telescope", "Device Hub Telescope"),
             ("ASCOM.DeviceHub.Focuser", "Device Hub Focuser"),
@@ -1076,12 +1058,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// drivers_for_device_type must never return a driver list that requests
-    /// scanning *other* device-type-specific backends. Concretely: asking for
-    /// cameras yields {Ascom, Alpaca, Native, Indi, Simulator} — and crucially
-    /// the list does not branch into "scan all mount drivers too". This is the
-    /// invariant that prevents the original bug (one type triggers a full
-    /// ASCOM+Alpaca+Native+INDI scan across every type).
+    /// Asking for one type names only the backends to probe for that type.
     #[test]
     fn cameras_dont_trigger_mount_driver_scan() {
         let camera_drivers = drivers_for_device_type(DeviceKind::Camera);
@@ -1161,10 +1138,7 @@ pub(crate) mod tests {
         let safety = scan_simulator_for_type(DeviceKind::SafetyMonitor);
         assert_eq!(safety[0].id, "sim_safety_monitor_1");
 
-        // Advertising the device is only half of it: a type whose driver list
-        // omits `Simulator` never runs the simulator scan, which is why the app
-        // logged "Discovery complete for Switch: 0 devices" while this function
-        // was perfectly willing to return one.
+        // A type whose driver list omits `Simulator` never runs this scan.
         for device_type in [DeviceKind::Switch, DeviceKind::CoverCalibrator] {
             let scanned = scan_simulator_for_type(device_type);
             assert_eq!(scanned.len(), 1, "{:?} has no simulator", device_type);
