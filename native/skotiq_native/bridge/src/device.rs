@@ -288,6 +288,9 @@ pub mod mount_status_field {
     pub const AZIMUTH: &str = "azimuth";
     pub const SIDEREAL_TIME: &str = "sidereal_time";
     pub const TRACKING_RATE: &str = "tracking_rate";
+    /// Whether `can_park`, `can_slew`, `can_sync` and `can_pulse_guide`
+    /// were read: on `Error` they are `false` because nothing was learned.
+    pub const CAPABILITIES: &str = "capabilities";
 }
 
 /// Current status of a mount.

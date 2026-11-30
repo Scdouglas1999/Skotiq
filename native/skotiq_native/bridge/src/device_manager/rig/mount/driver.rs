@@ -333,6 +333,11 @@ impl Mount for DriverMount {
             &mut availability,
         )
         .map(DeviceManager::tracking_rate_from_native);
+        DeviceManager::availability_from_native_result(
+            read.capabilities,
+            mount_status_field::CAPABILITIES,
+            &mut availability,
+        );
 
         Ok(MountStatus {
             connected: true,

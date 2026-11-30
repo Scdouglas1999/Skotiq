@@ -414,6 +414,7 @@ impl MountDriver for IndiMount {
             azimuth,
             sidereal_time: Err(DriverError::NotSupported),
             tracking_rate: modes.on.ok_or(DriverError::NotSupported),
+            capabilities: Ok(()),
             can_park,
             can_slew,
             can_sync,

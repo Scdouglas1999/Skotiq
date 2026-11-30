@@ -293,7 +293,8 @@ impl MountDriver for AlpacaMount {
         let sidereal_time = reading(mount.sidereal_time().await);
         let side_of_pier = reading(mount.side_of_pier().await);
 
-        let (can_park, can_slew, can_sync, can_pulse_guide) = match mount.get_capabilities().await {
+        let read = mount.get_capabilities().await.map_err(DriverError::from);
+        let (can_park, can_slew, can_sync, can_pulse_guide) = match &read {
             Ok(caps) => (
                 caps.can_park,
                 caps.can_slew,
@@ -302,13 +303,14 @@ impl MountDriver for AlpacaMount {
             ),
             Err(e) => {
                 tracing::warn!(
-                    "Failed to query Alpaca mount capabilities for {}: {}. Marking capabilities unsupported.",
+                    "Failed to read the Alpaca mount capabilities of {}: {}",
                     self.id,
                     e
                 );
                 (false, false, false, false)
             }
         };
+        let capabilities = read.map(|_| ());
         let can_set_tracking_rate = !self.tracking_rates().await.is_empty();
         let tracking_rate = reading(mount.tracking_rate().await);
 
@@ -324,6 +326,7 @@ impl MountDriver for AlpacaMount {
             azimuth,
             sidereal_time,
             tracking_rate,
+            capabilities,
             can_park,
             can_slew,
             can_sync,

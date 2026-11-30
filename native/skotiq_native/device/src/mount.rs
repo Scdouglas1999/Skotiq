@@ -116,6 +116,9 @@ pub struct MountReadings {
     /// Local apparent sidereal time in hours.
     pub sidereal_time: Reading<f64>,
     pub tracking_rate: Reading<TrackingRate>,
+    /// Whether the four `can_*` below were read. A failed read leaves them
+    /// `false`, which is then not an answer.
+    pub capabilities: Reading<()>,
     pub can_park: bool,
     pub can_slew: bool,
     pub can_sync: bool,
