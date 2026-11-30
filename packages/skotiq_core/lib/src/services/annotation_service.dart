@@ -297,7 +297,8 @@ class AnnotationService {
   }
 
   /// The overlay group a catalog object type is drawn and filtered as.
-  ObjectType _objectTypeFor(DsoType type) => switch (type.kind) {
+  @visibleForTesting
+  static ObjectType objectTypeFor(DsoType type) => switch (type.kind) {
     DsoKind.star => ObjectType.star,
     DsoKind.doubleStar => ObjectType.doubleStar,
     DsoKind.starGroup => ObjectType.asterism,
