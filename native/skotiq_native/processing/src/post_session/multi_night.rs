@@ -376,13 +376,23 @@ impl ReferenceSignal {
 /// across every sub. Registered subs that do not fit are kept on disk.
 pub(crate) const DEFAULT_MEMORY_BUDGET: usize = 1 << 30;
 
-/// Read a light and apply its night's calibration.
+/// Read a light and apply its night's calibration; a color sensor's mosaic is
+/// demosaiced after it.
 pub(crate) fn calibrated_light(
     path: &str,
     exposure: Option<f64>,
     calibration: &LightCalibration,
 ) -> Result<CalibratedLight, (&'static str, String)> {
-    read_calibrated(path, exposure, calibration).map(|(light, _)| light)
+    read_calibrated(path, exposure, calibration, Mosaic::Demosaic).map(|(light, _)| light)
+}
+
+/// What a build does with a color sensor's single-channel mosaic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mosaic {
+    /// Calibrated in the mosaic, then demosaiced ([`CalibratedLight::demosaiced`]).
+    Demosaic,
+    /// Kept as the mosaic, for an accumulating master that holds one.
+    Keep,
 }
 
 /// [`calibrated_light`], with the light's own header. A light that cannot be
@@ -392,6 +402,7 @@ pub(crate) fn read_calibrated(
     path: &str,
     exposure: Option<f64>,
     calibration: &LightCalibration,
+    mosaic: Mosaic,
 ) -> Result<(CalibratedLight, FitsHeader), (&'static str, String)> {
     let read = read_image(Path::new(path)).map_err(|e| ("read", format!("cannot be read: {e}")))?;
     if !matches!(read.image.channels, 1 | 3) {
@@ -406,6 +417,12 @@ pub(crate) fn read_calibrated(
     let light = calibration
         .apply(&read.image, &read.header, exposure)
         .map_err(|e| ("calibration", e))?;
+    let light = match (&read.cfa, mosaic) {
+        (Some(cfa), Mosaic::Demosaic) if read.image.channels == 1 => light
+            .demosaiced(cfa)
+            .map_err(|e| ("calibration", format!("demosaic failed: {e}")))?,
+        _ => light,
+    };
     Ok((light, read.header))
 }
 
@@ -561,13 +578,23 @@ pub(crate) fn spool_dir_for(spool_dir: Option<&str>, master_fits_path: &str) -> 
         })
 }
 
-/// A light calibrated as a build calibrates it, for one accumulating fold.
+/// A light calibrated as a build calibrates it, for one accumulating fold
+/// into a master of `channels`: a single-channel master made from a color
+/// sensor's mosaic keeps folding mosaics.
 pub(crate) fn calibrate_for_fold(
     path: &str,
     exposure: Option<f64>,
     calibration: &LightCalibration,
+    channels: u32,
 ) -> Result<CalibratedLight, String> {
-    calibrated_light(path, exposure, calibration).map_err(|(_, e)| format!("'{path}' {e}"))
+    let mosaic = if channels == 1 {
+        Mosaic::Keep
+    } else {
+        Mosaic::Demosaic
+    };
+    read_calibrated(path, exposure, calibration, mosaic)
+        .map(|(light, _)| light)
+        .map_err(|(_, e)| format!("'{path}' {e}"))
 }
 
 /// The rejection the build applies, from the request token, with

@@ -11,7 +11,9 @@ use crate::post_session::helpers::{
     exposures_per_light, extract_channel, image_to_f64, load_optional_master,
     pedestal_free_quality, write_channel,
 };
-use crate::post_session::light_calibration::{LightCalibration, FLOAT_CALIBRATION_HISTORY};
+use crate::post_session::light_calibration::{
+    LightCalibration, FLOAT_CALIBRATION_HISTORY, LIGHT_DEMOSAIC,
+};
 use crate::post_session::multi_night::{calibrate_for_fold, OnGrid};
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
@@ -24,6 +26,7 @@ use skotiq_imaging::master_accumulation::{
 };
 use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
 use skotiq_imaging::registration::RegistrationConfig;
+use skotiq_imaging::stacking::debayer_cfa_to_rgb;
 use skotiq_imaging::{
     acquisition, read_frame_header, read_image, write_fits, AgreementPolicy, FitsHeader, ImageData,
     NumberMatch, PixelType, Setting,
@@ -176,7 +179,15 @@ pub(crate) fn master_create(args_json: &str) -> Result<MasterAccumulateResult, S
     }
     let read = read_image(Path::new(&args.reference_path))
         .map_err(|e| format!("failed to read reference '{}': {e}", args.reference_path))?;
-    let reference = read.image;
+    // A color sensor's master is a color master: its lights are demosaiced
+    // as they fold, so the reference that sets its geometry is too.
+    let reference = match &read.cfa {
+        Some(cfa) if read.image.channels == 1 => {
+            debayer_cfa_to_rgb(&read.image, *cfa, LIGHT_DEMOSAIC)
+                .map_err(|e| format!("reference '{}': {e}", args.reference_path))?
+        }
+        _ => read.image,
+    };
 
     let clip = match (
         args.settings.online_clip_low,
@@ -458,7 +469,7 @@ fn fold_into(
             check_stage(cancel, "registering", Some(i as u32), Some(fold_total))?;
         }
         let exposure = (exposures[i] > 0.0).then_some(exposures[i]);
-        let calibrated = calibrate_for_fold(path, exposure, &masters)?;
+        let calibrated = calibrate_for_fold(path, exposure, &masters, geom.channels)?;
         let (transform, _) = skotiq_imaging::registration::solve_registration_against(
             &reference.stars,
             &calibrated.sixteen_bit,

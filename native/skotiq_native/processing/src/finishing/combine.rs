@@ -146,7 +146,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
     let cfg = build_drizzle_config(&args.config)?;
 
     // Each raw (Bayer or mono) sub is calibrated by the rule the standard
-    // integration uses, before any debayer or warp.
+    // integration uses, before any demosaic or warp.
     let calibration = LightCalibration::for_lights(&args.calibration)?;
 
     // The native `DrizzleFrame`/`BayerDrizzleFrame` borrow their pixel buffer
@@ -210,11 +210,21 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
             exposures.extend(skotiq_imaging::acquisition(&header).exposure_s);
             contributing.push(header.clone());
         }
-        let calibrated = calibration
+        let mut calibrated = calibration
             .apply(&image, &header, None)
             .map_err(|e| format!("'{}': {e}", fa.fits_path))?;
-        buffers.push(calibrated.image.samples_f64());
-        dims.push((image.width, image.height, image.channels));
+        // Without Bayer drizzle a color sensor's mosaic is demosaiced after
+        // calibration, as the master builds do.
+        if !args.bayer && image.channels == 1 {
+            if let Some(cfa) = read_color_filter_array(&header) {
+                calibrated = calibrated
+                    .demosaiced(&cfa)
+                    .map_err(|e| format!("'{}': {e}", fa.fits_path))?;
+            }
+        }
+        let frame = &calibrated.image;
+        buffers.push(frame.samples_f64());
+        dims.push((frame.width, frame.height, frame.channels));
         transforms.push(transform);
     }
 
