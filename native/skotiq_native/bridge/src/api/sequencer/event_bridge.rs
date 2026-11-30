@@ -998,3 +998,287 @@ mod terminal_announcement_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod reader_pin_tests {
+    use super::run_sequencer_event_loop;
+    use crate::event::bus::EventPayload;
+    use crate::event::sequencer::SequencerEvent;
+    use crate::state::get_state;
+    use skotiq_sequencer::recovery::{RecoveryCause, RecoveryContext, RecoveryPhase};
+    use skotiq_sequencer::{ExecutorEvent, ProgressDetail};
+
+    fn step(detail: ProgressDetail) -> ExecutorEvent {
+        ExecutorEvent::NodeProgress {
+            node_id: "n1".to_string(),
+            instruction: "Step".to_string(),
+            progress_percent: 40.0,
+            detail: Box::new(detail),
+        }
+    }
+
+    fn context(phase: RecoveryPhase) -> Box<RecoveryContext> {
+        let mut ctx = RecoveryContext::new(RecoveryCause::Custom("Dew".to_string()), 30.0, 300.0);
+        ctx.started_at = "2026-11-27T03:00:00Z".parse().expect("time");
+        ctx.last_attempt_at = Some("2026-11-27T03:01:30Z".parse().expect("time"));
+        ctx.attempt_count = 2;
+        ctx.phase = phase;
+        ctx.last_error = Some("still lost".to_string());
+        Box::new(ctx)
+    }
+
+    /// The step report kinds the app reads by their fields; every other kind
+    /// it reads by name only.
+    const READ_BY_FIELD: [&str; 11] = [
+        "Exposure",
+        "Filter",
+        "TargetWaiting",
+        "FlipHold",
+        "Center",
+        "Autofocus",
+        "Thermal",
+        "MeridianFlipRetry",
+        "SmartExposure",
+        "ExposureAdjusted",
+        "MeridianFlip",
+    ];
+
+    /// What a reader takes from a published event: its kind, its severity
+    /// and the fields the app reads.
+    fn reading(severity: crate::event::equipment::EventSeverity, event: &SequencerEvent) -> String {
+        match event {
+            SequencerEvent::InstructionProgress {
+                node_id,
+                instruction,
+                progress_percent,
+                detail,
+                detail_kind,
+                detail_json,
+            } => {
+                let fields: serde_json::Value =
+                    serde_json::from_str(detail_json).expect("fields are JSON");
+                let fields = if READ_BY_FIELD.contains(&detail_kind.as_str()) {
+                    fields.to_string()
+                } else {
+                    String::new()
+                };
+                format!(
+                    "{severity:?} InstructionProgress {node_id} {instruction} {progress_percent} \
+                     [{detail}] {detail_kind} {fields}"
+                )
+            }
+            SequencerEvent::RecoveryStarted {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+            }
+            | SequencerEvent::RecoveryProgress {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+            }
+            | SequencerEvent::RecoveryCompleted {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+            } => format!(
+                "{severity:?} {} {started_at_iso} {cause_kind} {cause_custom_label:?} \
+                 {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
+                 {max_duration_secs} {phase} {last_error:?}",
+                match event {
+                    SequencerEvent::RecoveryStarted { .. } => "RecoveryStarted",
+                    SequencerEvent::RecoveryProgress { .. } => "RecoveryProgress",
+                    _ => "RecoveryCompleted",
+                }
+            ),
+            SequencerEvent::RecoveryGaveUp {
+                started_at_iso,
+                cause_kind,
+                cause_custom_label,
+                last_attempt_at_iso,
+                attempt_count,
+                max_attempts,
+                retry_interval_secs,
+                max_duration_secs,
+                phase,
+                last_error,
+                aborted_by_user,
+            } => format!(
+                "{severity:?} RecoveryGaveUp {started_at_iso} {cause_kind} {cause_custom_label:?} \
+                 {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
+                 {max_duration_secs} {phase} {last_error:?} aborted={aborted_by_user}"
+            ),
+            other => {
+                let debug = format!("{other:?}");
+                let name = debug.split([' ', '{', '(']).next().unwrap_or_default();
+                format!("{severity:?} {name}")
+            }
+        }
+    }
+
+    /// Every sequencer event the bridge publishes for `sent`, in order, as
+    /// its reading.
+    async fn readings_for(sent: Vec<ExecutorEvent>) -> Vec<String> {
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let mut published = get_state().event_bus.subscribe();
+        let (tx, mut rx) = tokio::sync::broadcast::channel(64);
+        for event in sent {
+            tx.send(event).expect("the bridge loop holds a receiver");
+        }
+        drop(tx);
+        run_sequencer_event_loop(&mut rx, get_state()).await;
+
+        let mut out = Vec::new();
+        while let Ok(event) = published.try_recv() {
+            if let EventPayload::Sequencer(e) = &event.payload {
+                out.push(reading(event.severity, e));
+            }
+        }
+        out
+    }
+
+    /// The step reports and recovery events the app reads arrive with the
+    /// kinds, fields and severities it reads them by.
+    #[tokio::test]
+    async fn step_reports_and_recovery_reach_the_app_as_it_reads_them() {
+        let readings = readings_for(vec![
+            step(ProgressDetail::Generic("Waiting for dark".to_string())),
+            step(ProgressDetail::Exposure {
+                frame: 3,
+                total: 12,
+                duration_secs: 180.0,
+            }),
+            step(ProgressDetail::Filter {
+                name: "Ha".to_string(),
+                position: Some(4),
+            }),
+            step(ProgressDetail::TargetWaiting {
+                target: "M31".to_string(),
+                condition: "altitude".to_string(),
+                altitude_deg: Some(12.0),
+                floor_deg: None,
+            }),
+            step(ProgressDetail::FlipHold {
+                exposure_secs: 300.0,
+                fires_in_secs: -20.0,
+                hour_angle_hours: 0.05,
+                threshold_min: 5.0,
+            }),
+            step(ProgressDetail::Center {
+                attempt: 2,
+                max_attempts: 3,
+                last_separation_arcsec: Some(41.5),
+                solved_ra_hours: None,
+                solved_dec_degrees: None,
+            }),
+            step(ProgressDetail::Autofocus {
+                step: 5,
+                total_steps: 9,
+                current_hfr: Some(2.75),
+                star_count: None,
+            }),
+            step(ProgressDetail::Thermal {
+                current_temp_c: Some(-4.5),
+                target_temp_c: Some(-10.0),
+                cooler_power_percent: None,
+            }),
+            step(ProgressDetail::MeridianFlipRetry {
+                failed_attempt: 2,
+                max_attempts: 4,
+                retry_in_secs: 60.0,
+            }),
+            step(ProgressDetail::SmartExposure {
+                current_filter: "OIII".to_string(),
+                plan_index: 1,
+                total_plans: 3,
+                frame_in_plan: 7,
+                total_frames: 20,
+            }),
+            step(ProgressDetail::ExposureAdjusted {
+                adapted_secs: 240.0,
+                nominal_secs: 300.0,
+                sky_brightness_mag: Some(19.2),
+                filter: Some("L".to_string()),
+                reason: skotiq_sequencer::scheduling::AdaptiveExposureReason::Adapted,
+                unchanged: false,
+            }),
+            step(ProgressDetail::IntegrationBudget {
+                target_id: "t1".to_string(),
+                filter: "L".to_string(),
+                completed_secs: 600.0,
+                budget_secs: 3600.0,
+                fraction: 0.25,
+                budget_met: false,
+            }),
+            step(ProgressDetail::PhotometrySummary {
+                target_designation: "SN 2026abc".to_string(),
+                filter: "V".to_string(),
+                frames_captured: 30,
+                cadence_breaks: 1,
+                last_reject_reason: None,
+            }),
+            ExecutorEvent::MeridianFlipProgress {
+                detail_json: r#"{"Progress":{"percent":40}}"#.to_string(),
+            },
+            ExecutorEvent::RecoveryStarted {
+                context: context(RecoveryPhase::Waiting),
+            },
+            ExecutorEvent::RecoveryProgress {
+                context: context(RecoveryPhase::Attempting),
+            },
+            ExecutorEvent::RecoveryCompleted {
+                context: context(RecoveryPhase::Recovered),
+            },
+            ExecutorEvent::RecoveryGaveUp {
+                context: context(RecoveryPhase::GaveUp),
+                aborted_by_user: true,
+            },
+        ])
+        .await;
+        let expected = [
+            "Info InstructionProgress n1 Step 40 [Waiting for dark] Generic ",
+            "Info InstructionProgress n1 Step 40 [Frame 3/12 (180.0s)] Exposure {\"duration_secs\":180.0,\"frame\":3,\"total\":12}",
+            "Info InstructionProgress n1 Step 40 [Ha (pos 4)] Filter {\"name\":\"Ha\",\"position\":4}",
+            "Info InstructionProgress n1 Step 40 [Waiting for M31: altitude] TargetWaiting {\"altitude_deg\":12.0,\"condition\":\"altitude\",\"floor_deg\":null,\"target\":\"M31\"}",
+            "Info InstructionProgress n1 Step 40 [Waiting for the meridian flip before the next 300s exposure: the flip became due 20s ago (hour angle +0.05h, threshold 5 min past meridian) and would interrupt the frame] FlipHold {\"exposure_secs\":300.0,\"fires_in_secs\":-20.0,\"hour_angle_hours\":0.05,\"threshold_min\":5.0}",
+            "Info InstructionProgress n1 Step 40 [attempt 2/3 sep 41.5\"] Center {\"attempt\":2,\"last_separation_arcsec\":41.5,\"max_attempts\":3,\"solved_dec_degrees\":null,\"solved_ra_hours\":null}",
+            "Info InstructionProgress n1 Step 40 [step 5/9 HFR 2.75] Autofocus {\"current_hfr\":2.75,\"star_count\":null,\"step\":5,\"total_steps\":9}",
+            "Info InstructionProgress n1 Step 40 [-4.5°C → -10.0°C] Thermal {\"cooler_power_percent\":null,\"current_temp_c\":-4.5,\"target_temp_c\":-10.0}",
+            "Info InstructionProgress n1 Step 40 [attempt 2/4 failed, retrying in 60s] MeridianFlipRetry {\"failed_attempt\":2,\"max_attempts\":4,\"retry_in_secs\":60.0}",
+            "Info InstructionProgress n1 Step 40 [OIII 7/20 (plan 2/3)] SmartExposure {\"current_filter\":\"OIII\",\"frame_in_plan\":7,\"plan_index\":1,\"total_frames\":20,\"total_plans\":3}",
+            "Info ExposureAdjusted",
+            "Info InstructionProgress n1 Step 40 [240 s exposures, adjusted from 300 s for the sky (19.2 mag/arcsec²)] ExposureAdjusted {\"adapted_secs\":240.0,\"filter\":\"L\",\"nominal_secs\":300.0,\"reason\":\"adapted\",\"sky_brightness_mag\":19.2,\"unchanged\":false}",
+            "Info IntegrationBudget",
+            "Info InstructionProgress n1 Step 40 [L 600s / 3600s] IntegrationBudget ",
+            "Info PhotometrySummary",
+            "Info InstructionProgress n1 Step 40 [SN 2026abc V burst complete: 30 frames, 1 cadence breaks] PhotometrySummary ",
+            "Info InstructionProgress __meridian_flip__ MeridianFlip 0 [Meridian flip] MeridianFlip {\"Progress\":{\"percent\":40}}",
+            "Critical RecoveryStarted 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Waiting Some(\"still lost\")",
+            "Warning RecoveryProgress 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Attempting Some(\"still lost\")",
+            "Info RecoveryCompleted 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 Recovered Some(\"still lost\")",
+            "Critical RecoveryGaveUp 2026-11-27T03:00:00+00:00 Custom Some(\"Dew\") Some(\"2026-11-27T03:01:30+00:00\") 2/10 30 300 GaveUp Some(\"still lost\") aborted=true",
+        ];
+        assert_eq!(readings, expected, "{readings:#?}");
+    }
+}
