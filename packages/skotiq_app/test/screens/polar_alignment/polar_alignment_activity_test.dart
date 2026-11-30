@@ -2,15 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
 import 'package:skotiq_app/screens/polar_alignment/polar_alignment_activity.dart';
 
+typedef _Row = (PolarAlignStep?, String, int, String, int);
+
 /// Every measuring status a three-point run publishes, with the step and
 /// point it carries, and the activity line and progress point the screen
 /// shows for it.
-const _measuring = <(PolarAlignStep?, String, int, String, int)>[
+const _measuring = <_Row>[
   (
     PolarAlignStep.slewToPole,
     'Slewing to pole region (RA 22.48h, Dec 60°)...',
     0,
-    'Slewing to point 0 of 3',
+    'Slewing to the pole region',
     0,
   ),
   (
@@ -38,8 +40,8 @@ const _measuring = <(PolarAlignStep?, String, int, String, int)>[
     PolarAlignStep.rotateByHand,
     'Rotate mount 30° and wait...',
     1,
-    'Rotating to point 1 of 3',
-    1
+    'Rotating to point 2 of 3',
+    2
   ),
   (
     PolarAlignStep.capture,
@@ -66,8 +68,8 @@ const _measuring = <(PolarAlignStep?, String, int, String, int)>[
     PolarAlignStep.rotateByHand,
     'Rotate mount 30° and wait...',
     2,
-    'Rotating to point 2 of 3',
-    2
+    'Rotating to point 3 of 3',
+    3
   ),
   (
     PolarAlignStep.capture,

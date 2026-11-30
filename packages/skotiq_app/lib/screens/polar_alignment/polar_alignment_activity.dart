@@ -5,19 +5,21 @@ import 'polar_alignment_error_format.dart';
 
 /// Which measurement point the published status is talking about.
 ///
-/// `point` is the point the run is at; a rotation is on its way to the next
-/// one, and the screen names that destination.
-int polarRunEffectivePoint(PolarAlignStep? step, int point) =>
-    step == PolarAlignStep.rotate ? point + 1 : point;
+/// `point` is the point the run has measured; a rotation, by the mount or by
+/// hand, is on its way to the next one, and the screen names that
+/// destination.
+int polarRunEffectivePoint(PolarAlignStep? step, int point) => switch (step) {
+      PolarAlignStep.rotate || PolarAlignStep.rotateByHand => point + 1,
+      _ => point,
+    };
 
 /// The activity line of a measuring run, from the step its last status names.
 String polarRunActivityLabel(PolarAlignStep? step, int point) {
   final at = polarRunEffectivePoint(step, point);
   return switch (step) {
+    PolarAlignStep.slewToPole => 'Slewing to the pole region',
     PolarAlignStep.solve => 'Plate solving point $at of 3',
-    PolarAlignStep.slewToPole ||
-    PolarAlignStep.rotate =>
-      'Slewing to point $at of 3',
+    PolarAlignStep.rotate => 'Slewing to point $at of 3',
     PolarAlignStep.rotateByHand => 'Rotating to point $at of 3',
     PolarAlignStep.capture => 'Capturing point $at of 3',
     _ => 'Point $at of 3',
