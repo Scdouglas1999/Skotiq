@@ -618,13 +618,16 @@ impl FirstFramesHfr {
 pub struct FirstFramesHfrByFilter(std::collections::HashMap<String, FirstFramesHfr>);
 
 impl FirstFramesHfrByFilter {
+    /// Frames taken with no filter named share one reference.
+    const NO_FILTER: &'static str = "";
+
     pub fn hfr(&self, filter: Option<&str>) -> Option<f64> {
-        self.0.get(filter.unwrap_or_default())?.hfr()
+        self.0.get(filter.unwrap_or(Self::NO_FILTER))?.hfr()
     }
 
     pub fn record(&mut self, filter: Option<&str>, hfr: Option<f64>) {
         self.0
-            .entry(filter.unwrap_or_default().to_string())
+            .entry(filter.unwrap_or(Self::NO_FILTER).to_string())
             .or_default()
             .record(hfr);
     }
