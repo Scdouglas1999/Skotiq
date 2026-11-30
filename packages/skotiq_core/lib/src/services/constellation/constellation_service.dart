@@ -1,4 +1,4 @@
-// Pillar C ("Constellation") — client-side orchestration over a hub.
+// Constellation: client-side orchestration over a hub.
 //
 // [ConstellationClient] is the raw REST surface (one endpoint per method);
 // [ConstellationService] is the workflow on top of it that the app and the
@@ -44,7 +44,7 @@ part 'constellation_service/constellation_types.dart';
 part 'constellation_service/internals.dart';
 part 'constellation_service/defaults.dart';
 
-/// Client-side orchestration for Pillar C.
+/// Client-side orchestration for Constellation.
 class ConstellationService {
   ConstellationService({
     required SkyAtlasService atlas,
@@ -252,36 +252,29 @@ class ConstellationService {
   /// Targets joined on the hub (read-only snapshot).
   List<SharedTarget> get joinedTargets => List.unmodifiable(_joined.values);
 
-  /// Re-populate [_joined] from the persisted join rows for the configured hub,
-  /// so a relaunched host (or a companion that never browsed) re-renders its
-  /// federation membership without a live hub round-trip. Idempotent and
+  /// Re-populate [_joined] from the persisted joined targets of the configured
+  /// hub, so a relaunched host (or a companion that never browsed) re-renders
+  /// its federation membership without a live hub round-trip. Idempotent and
   /// best-effort: a persisted row never clobbers a richer live-joined row
   /// already in memory (a fresh browse-join carries contributor/depth the row
   /// does not), and a missing DAO / read failure simply leaves [_joined] as-is.
-  ///
-  /// Join rows are keyed in the contributions table at a disjoint NEGATIVE
-  /// `tileId` ([_joinRowKey]) so they can never collide with a real (non-negative
-  /// HEALPix) tile receipt under the unique `(hubKey, tileId, healpixOrder)`
-  /// index.
   Future<void> rehydrateJoined() async {
     final dao = _contributions;
     if (dao == null) return;
     final creds = await _credentialsResolver();
     if (creds == null) return;
     try {
-      final rows = await dao.getAllForHub(
+      final rows = await dao.joinedTargets(
         constellationHubKey(creds.hubBaseUrl),
       );
       for (final row in rows) {
-        if (!row.joined) continue;
-        if (row.tileId >= 0) continue; // not a join row
-        final targetId = _targetIdFromJoinRow(row.tileId);
-        if (_joined.containsKey(targetId)) continue; // keep richer live row
+        final targetId = row.targetId;
+        if (_joined.containsKey(targetId)) continue;
         _joined[targetId] = SharedTarget(
           targetId: targetId,
-          name: row.targetName ?? 'Target #$targetId',
-          raDeg: row.targetRaDeg ?? 0.0,
-          decDeg: row.targetDecDeg ?? 0.0,
+          name: row.name ?? 'Target #$targetId',
+          raDeg: row.raDeg ?? 0.0,
+          decDeg: row.decDeg ?? 0.0,
           integrationSeconds: 0.0,
           contributors: 0,
           activeTileId: null,
@@ -294,9 +287,6 @@ class ConstellationService {
       );
     }
   }
-
-  /// Inverse of [_joinRowKey].
-  static int _targetIdFromJoinRow(int rowTileId) => -rowTileId - 1;
 
   /// Contribute the local atlas tiles covering a joined target to the hub.
   ///

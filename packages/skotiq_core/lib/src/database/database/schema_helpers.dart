@@ -461,83 +461,6 @@ extension _SkotiqDatabaseSchemaHelpers on SkotiqDatabase {
     );
   }
 
-  /// Your Sky became opt-in. A profile whose atlas switch is on only because
-  /// the old default seeded it on is turned off once, and a one-time notice is
-  /// queued so the user hears about it and can turn it back on or delete the
-  /// data. The seed never recorded whether the user chose the value, so every
-  /// profile that predates this rule is treated as never having chosen. Turning
-  /// Your Sky on afterwards is a real choice and is never undone: the rule runs
-  /// once per profile, marked by [skyAtlasOptInMigratedKey].
-  Future<void> _migrateSkyAtlasToOptIn() async {
-    final marker = await customSelect(
-      'SELECT 1 FROM app_settings WHERE key = ?',
-      variables: [Variable.withString(skyAtlasOptInMigratedKey)],
-    ).get();
-    if (marker.isNotEmpty) return;
-    final row = await customSelect(
-      'SELECT value FROM app_settings WHERE key = ?',
-      variables: [Variable.withString(StoreSettings.scienceSkyAtlas.key)],
-    ).getSingleOrNull();
-    final value = row?.read<String>('value').trim().toLowerCase();
-    if (value != 'false') {
-      await customStatement(
-        'INSERT INTO app_settings (key, value) VALUES (?, ?) '
-        'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        [
-          StoreSettings.scienceSkyAtlas.key,
-          StoreSettings.scienceSkyAtlas.encode(false),
-        ],
-      );
-      await customStatement(
-        'INSERT INTO app_settings (key, value) VALUES (?, ?) '
-        'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        [skyAtlasOffNoticeKey, 'pending'],
-      );
-    }
-    await customStatement(
-      'INSERT INTO app_settings (key, value) VALUES (?, ?) '
-      'ON CONFLICT(key) DO NOTHING',
-      [skyAtlasOptInMigratedKey, 'true'],
-    );
-  }
-
-  /// Grading became relative by default (owner, 2026-11-16: "Skotiq should
-  /// never run off absolutes by default, everything should be relative").
-  /// The absolute limits a profile holds only because they were the old
-  /// defaults (HFR 3.5 px, eccentricity 0.8, at least 10 stars) are turned
-  /// off once; any other value is the user's choice and is kept. Runs once per
-  /// database, marked by `gradingRelativeDefaultsMigrated`.
-  Future<void> _migrateGradingToRelative() async {
-    const marker = StoreSettings.gradingRelativeDefaultsMigrated;
-    Future<String?> stored(String key) async => (await customSelect(
-      'SELECT value FROM app_settings WHERE key = ?',
-      variables: [Variable.withString(key)],
-    ).getSingleOrNull())?.read<String>('value');
-    Future<void> store(String key, String value) => customStatement(
-      'UPDATE app_settings SET value = ? WHERE key = ?',
-      [value, key],
-    );
-    if (await stored(marker.key) == marker.encode(true)) return;
-
-    const oldAbsoluteDefaults = <String, double>{
-      'image_grading_hfr_threshold_px': 3.5,
-      'image_grading_eccentricity_threshold': 0.8,
-      'image_grading_star_count_min': 10,
-    };
-    for (final MapEntry(:key, value: oldDefault)
-        in oldAbsoluteDefaults.entries) {
-      final value = await stored(key);
-      if (value != null && double.tryParse(value.trim()) == oldDefault) {
-        await store(key, 'null');
-      }
-    }
-    await customStatement(
-      'INSERT INTO app_settings (key, value) VALUES (?, ?) '
-      'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-      [marker.key, marker.encode(true)],
-    );
-  }
-
   Future<void> _ensureDefaultSettings() async {
     for (final entry in _defaultSettings.entries) {
       await customStatement(
@@ -545,15 +468,6 @@ extension _SkotiqDatabaseSchemaHelpers on SkotiqDatabase {
         'ON CONFLICT(key) DO NOTHING',
         [entry.key, entry.value],
       );
-    }
-  }
-
-  /// Drop `app_settings` rows whose key no longer has an owner. Runs on every
-  /// open so a profile created by an older build stops serving (and exporting)
-  /// a value nothing maintains. See [_retiredSettingKeys].
-  Future<void> _pruneRetiredSettings() async {
-    for (final key in _retiredSettingKeys) {
-      await customStatement('DELETE FROM app_settings WHERE key = ?', [key]);
     }
   }
 

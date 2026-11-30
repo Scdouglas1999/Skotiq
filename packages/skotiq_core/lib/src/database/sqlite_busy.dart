@@ -64,31 +64,81 @@ const int kSqliteBusyMaxAttempts = 3;
 /// immediately contended again by our own retry.
 const Duration kSqliteBusyRetryBackoff = Duration(milliseconds: 250);
 
-/// Run [action], retrying it while SQLite reports contention.
+bool _anyError(Object error) => true;
+
+/// How a database write is asked again: how many attempts, the wait after each
+/// refused one, and which errors are worth another attempt.
+class DatabaseRetryPolicy {
+  const DatabaseRetryPolicy({
+    required this.maxAttempts,
+    required this.firstBackoff,
+    this.backoffGrowth = 1,
+    this.retries = isSqliteBusy,
+  });
+
+  /// Contention only: [kSqliteBusyMaxAttempts] attempts, [kSqliteBusyRetryBackoff]
+  /// apart. Every other error propagates on the first attempt: a transition
+  /// the state machine rejects, a missing row or real corruption is not fixed
+  /// by going again.
+  static const busy = DatabaseRetryPolicy(
+    maxAttempts: kSqliteBusyMaxAttempts,
+    firstBackoff: kSqliteBusyRetryBackoff,
+  );
+
+  /// Every error is asked again, [maxAttempts] attempts [backoff] apart.
+  const DatabaseRetryPolicy.anyError({
+    required this.maxAttempts,
+    required Duration backoff,
+  }) : firstBackoff = backoff,
+       backoffGrowth = 1,
+       retries = _anyError;
+
+  /// Attempts in all, the first included.
+  final int maxAttempts;
+
+  /// Wait after the first refused attempt.
+  final Duration firstBackoff;
+
+  /// Each later wait is the one before it times this.
+  final int backoffGrowth;
+
+  /// Whether an error is worth another attempt.
+  final bool Function(Object error) retries;
+
+  /// The wait after refused attempt [attempt] (1-based).
+  Duration backoffAfter(int attempt) {
+    var wait = firstBackoff;
+    for (var i = 1; i < attempt; i++) {
+      wait *= backoffGrowth;
+    }
+    return wait;
+  }
+}
+
+/// Run [action], asking again as [policy] says.
 ///
-/// Retries ONLY [isSqliteBusy] errors, at most [kSqliteBusyMaxAttempts] times.
-/// Every other error — a transition the state machine rejects, a missing row,
-/// real corruption — propagates on the first attempt, untouched: contention is
-/// the one failure that going again can fix.
-///
-/// When the attempts run out the last [SqliteException] is rethrown rather than
-/// converted, so the caller sees the SQLite result code and the statement that
-/// could not run.
+/// An error [DatabaseRetryPolicy.retries] rejects propagates on the attempt
+/// that raised it. When the attempts run out the last error is rethrown rather
+/// than converted, so the caller sees the SQLite result code and the statement
+/// that could not run. [onRetry] hears each refused attempt that is asked
+/// again, with the wait before the next one.
 ///
 /// [action] must be safe to run more than once. The Darkroom job writes that
 /// use this are: each re-reads the row's state and re-applies one `UPDATE`, and
 /// an `UPDATE` that reported busy applied nothing.
-Future<T> retryWhileSqliteBusy<T>(
+Future<T> retryDatabaseWrite<T>(
   Future<T> Function() action, {
-  int maxAttempts = kSqliteBusyMaxAttempts,
-  Duration backoff = kSqliteBusyRetryBackoff,
+  DatabaseRetryPolicy policy = DatabaseRetryPolicy.busy,
+  void Function(int attempt, Duration retryIn, Object error)? onRetry,
 }) async {
   for (var attempt = 1; ; attempt++) {
     try {
       return await action();
     } catch (error) {
-      if (!isSqliteBusy(error) || attempt >= maxAttempts) rethrow;
-      await Future<void>.delayed(backoff);
+      if (!policy.retries(error) || attempt >= policy.maxAttempts) rethrow;
+      final wait = policy.backoffAfter(attempt);
+      onRetry?.call(attempt, wait, error);
+      await Future<void>.delayed(wait);
     }
   }
 }

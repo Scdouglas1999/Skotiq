@@ -54,7 +54,7 @@ final darkroomTargetsProvider =
   final folded = <int, Set<int>>{};
   final used = <int, Set<int>>{};
   final drafts = <int, String>{};
-  final recipes = RecipesDao(db);
+  final recipes = db.recipesDao;
   final records = await mastersDao.getFramesByMaster();
   for (final m in masters) {
     final path = m.masterFitsPath;

@@ -20,7 +20,7 @@ extension _ConstellationServiceInternals on ConstellationService {
     return client;
   }
 
-  /// Persist (or clear) the join-rehydration row for [target] on the configured
+  /// Persist (or clear) the joined-target row for [target] on the configured
   /// hub. Best-effort: a missing DAO / no-hub / write failure is swallowed (the
   /// in-memory join already took effect; only restart-survival is lost).
   Future<void> _persistJoin(SharedTarget target, {required bool joined}) async {
@@ -29,14 +29,18 @@ extension _ConstellationServiceInternals on ConstellationService {
     try {
       final creds = await _credentialsResolver();
       if (creds == null) return;
-      await dao.upsertJoined(
-        constellationHubKey(creds.hubBaseUrl),
-        _joinRowKey(target.targetId),
-        joined: joined,
-        targetName: target.name,
-        targetRaDeg: target.raDeg,
-        targetDecDeg: target.decDeg,
-      );
+      final hubKey = constellationHubKey(creds.hubBaseUrl);
+      if (joined) {
+        await dao.saveJoinedTarget(
+          hubKey,
+          target.targetId,
+          name: target.name,
+          raDeg: target.raDeg,
+          decDeg: target.decDeg,
+        );
+      } else {
+        await dao.deleteJoinedTarget(hubKey, target.targetId);
+      }
     } catch (e, st) {
       _logger.debug(
         'persistJoin(#${target.targetId}, joined:$joined) failed '

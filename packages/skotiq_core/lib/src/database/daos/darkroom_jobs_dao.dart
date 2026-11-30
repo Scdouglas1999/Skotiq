@@ -23,7 +23,7 @@ part 'darkroom_jobs_dao.g.dart';
 /// executor is holding.
 ///
 /// LOCK CONTENTION. Every state-changing write runs under
-/// [retryWhileSqliteBusy], on top of the connection-wide
+/// [retryDatabaseWrite], on top of the connection-wide
 /// [kSqliteBusyTimeout]. The two together are what stop an external reader —
 /// a 3am backup script holding a transaction over the file — from failing one
 /// `UPDATE` and stranding a job in `running` for the rest of the process's
@@ -44,7 +44,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
     DateTime? createdAt,
   }) {
     final at = toEpochSeconds(createdAt ?? DateTime.now());
-    return retryWhileSqliteBusy(
+    return retryDatabaseWrite(
       () => into(darkroomJobs).insert(
         DarkroomJobsCompanion.insert(
           sessionId: Value(sessionId),
@@ -99,7 +99,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// attempt is cleared. Returns the job as it now stands.
   Future<DarkroomJob> markRunning(int id, {DateTime? now}) {
     final at = toEpochSeconds(now ?? DateTime.now());
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       // Inside the retry so a re-attempt re-reads the row: the transition is
       // re-checked against what is actually stored, and a busy `UPDATE`
       // incremented nothing, so `attempts` still counts starts, not tries.
@@ -134,7 +134,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
         'a job progress fraction lies in 0.0 .. 1.0',
       );
     }
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       final current = await _require(id);
       if (current.state != DarkroomJobState.running) {
         throw DarkroomJobNotRunningException(id, current.state);
@@ -163,7 +163,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// keeps the stage its pipeline is recording. `false` means exactly that —
   /// the row moved on — and is not an error.
   Future<bool> noteWhileQueued(int id, String note) {
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       final changed =
           await (update(darkroomJobs)..where(
                 (j) =>
@@ -179,7 +179,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// reaches 1.0, `finished_at` is stamped. Returns the job as it now stands.
   Future<DarkroomJob> markDone(int id, {String? note, DateTime? now}) {
     final at = toEpochSeconds(now ?? DateTime.now());
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       await _requireTransition(id, DarkroomJobState.done);
       await _write(
         id,
@@ -199,7 +199,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// stands.
   Future<DarkroomJob> markFailed(int id, String errorText, {DateTime? now}) {
     final at = toEpochSeconds(now ?? DateTime.now());
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       await _requireTransition(id, DarkroomJobState.failed);
       await _write(
         id,
@@ -217,7 +217,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// Progress is left where it stopped. Returns the job as it now stands.
   Future<DarkroomJob> markCancelled(int id, {String? reason, DateTime? now}) {
     final at = toEpochSeconds(now ?? DateTime.now());
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       await _requireTransition(id, DarkroomJobState.cancelled);
       await _write(
         id,
@@ -246,7 +246,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// `progress` is left where the pass reached, so the next attempt's note can
   /// say how far the interrupted one got.
   Future<DarkroomJob> releaseForOrderlyStop(int id, {String? note}) {
-    return retryWhileSqliteBusy(() async {
+    return retryDatabaseWrite(() async {
       final current = await _require(id);
       if (current.state != DarkroomJobState.running) {
         throw DarkroomJobNotRunningException(id, current.state);
@@ -279,7 +279,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// Delete a job by id. Its `delivery_journal` rows cascade. Returns the
   /// number of rows changed.
   Future<int> deleteJob(int id) {
-    return retryWhileSqliteBusy(
+    return retryDatabaseWrite(
       () => (delete(darkroomJobs)..where((j) => j.id.equals(id))).go(),
     );
   }

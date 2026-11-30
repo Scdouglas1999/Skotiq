@@ -112,74 +112,59 @@ void main() {
       }
     });
 
-    test(
-      'the new table round-trips contribution / pull / join receipts',
-      () async {
-        final tempDir = await Directory.systemTemp.createTemp(
-          'skotiq_v53_v54_rt_',
+    test('the new table round-trips contribution / pull receipts', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'skotiq_v53_v54_rt_',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final dbFile = await createV53Database(tempDir);
+
+      final upgraded = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
+      try {
+        final dao = upgraded.constellationContributionsDao;
+        const hub = 'http://hub.local:8080';
+        const tileId = 4242;
+
+        // Contribution high-water. Use a local DateTime: Drift stores DateTime
+        // as a timezone-naive epoch int, so a UTC value reads back as local.
+        final anchor = DateTime(2026, 6, 21, 23, 0);
+        await dao.upsertContribution(
+          hub,
+          tileId,
+          lastContributedAt: anchor,
+          lastContributedLabel: anchor.toIso8601String(),
+          contributionId: 'receipt-1',
+          contributedFrames: 12,
+          contributedIntegrationSeconds: 1440.0,
         );
-        addTearDown(() async {
-          if (await tempDir.exists()) await tempDir.delete(recursive: true);
-        });
-        final dbFile = await createV53Database(tempDir);
 
-        final upgraded = SkotiqDatabase.forTesting(NativeDatabase(dbFile));
-        try {
-          final dao = upgraded.constellationContributionsDao;
-          const hub = 'http://hub.local:8080';
-          const tileId = 4242;
+        // Pull high-water on the SAME row must not clobber contribution fields.
+        await dao.upsertPulledHighWater(
+          hub,
+          tileId,
+          lastPulledFrames: 99,
+          lastPulledIntegrationSeconds: 9900.0,
+        );
 
-          // Contribution high-water. Use a local DateTime: Drift stores DateTime
-          // as a timezone-naive epoch int, so a UTC value reads back as local.
-          final anchor = DateTime(2026, 6, 21, 23, 0);
-          await dao.upsertContribution(
-            hub,
-            tileId,
-            lastContributedAt: anchor,
-            lastContributedLabel: anchor.toIso8601String(),
-            contributionId: 'receipt-1',
-            contributedFrames: 12,
-            contributedIntegrationSeconds: 1440.0,
-          );
+        final row = await dao.getContribution(hub, tileId);
+        expect(row, isNotNull);
+        expect(row!.contributionId, 'receipt-1');
+        expect(row.lastContributedAt, anchor);
+        expect(row.lastContributedLabel, anchor.toIso8601String());
+        expect(row.contributedFrames, 12);
+        expect(row.contributedIntegrationSeconds, 1440.0);
+        expect(row.lastPulledFrames, 99);
+        expect(row.lastPulledIntegrationSeconds, 9900.0);
 
-          // Pull high-water on the SAME row must not clobber contribution fields.
-          await dao.upsertPulledHighWater(
-            hub,
-            tileId,
-            lastPulledFrames: 99,
-            lastPulledIntegrationSeconds: 9900.0,
-          );
-
-          // Join rehydration on the SAME row, likewise non-clobbering.
-          await dao.upsertJoined(
-            hub,
-            tileId,
-            joined: true,
-            targetName: 'M31',
-            targetRaDeg: 10.68,
-            targetDecDeg: 41.27,
-          );
-
-          final row = await dao.getContribution(hub, tileId);
-          expect(row, isNotNull);
-          expect(row!.contributionId, 'receipt-1');
-          expect(row.lastContributedAt, anchor);
-          expect(row.lastContributedLabel, anchor.toIso8601String());
-          expect(row.contributedFrames, 12);
-          expect(row.contributedIntegrationSeconds, 1440.0);
-          expect(row.lastPulledFrames, 99);
-          expect(row.lastPulledIntegrationSeconds, 9900.0);
-          expect(row.joined, isTrue);
-          expect(row.targetName, 'M31');
-
-          // Exactly one row for the (hub, tile) key — the three upserts merged.
-          final all = await dao.getAllForHub(hub);
-          expect(all, hasLength(1));
-        } finally {
-          await upgraded.close();
-        }
-      },
-    );
+        // Exactly one row for the (hub, tile) key — the two upserts merged.
+        final all = await dao.getAllForHub(hub);
+        expect(all, hasLength(1));
+      } finally {
+        await upgraded.close();
+      }
+    });
 
     test(
       'atlas overlay columns + atlas_folded_at round-trip through the DAOs',

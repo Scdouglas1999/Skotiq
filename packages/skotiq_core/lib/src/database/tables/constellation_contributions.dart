@@ -2,10 +2,9 @@ import 'package:drift/drift.dart';
 
 /// Per-(hub, tile) federation receipts, the record that keeps contributing and
 /// pulling idempotent: a per-tile contribution high-water so re-contributing a
-/// field ships only the new night, a per-tile pulled-depth high-water so
-/// re-pulling an unchanged tile is a no-op, and the joined-target row a
-/// relaunched host rehydrates from. The persisted [contributionId] is the
-/// remote receipt id the privacy "Retract" action needs.
+/// field ships only the new night, and a per-tile pulled-depth high-water so
+/// re-pulling an unchanged tile is a no-op. The persisted [contributionId] is
+/// the remote receipt id the privacy "Retract" action needs.
 ///
 /// Identity is `(hubKey, tileId, healpixOrder)` — one receipt per tile per hub.
 /// [hubKey] is the federation endpoint identity (a normalized hub base URL); the
@@ -92,13 +91,27 @@ class ConstellationContributions extends Table {
   /// [CoImagingSessions], keyed by the same `(hubKey, sessionId)`.
   TextColumn get sessionId => text().nullable()();
 
-  // Join rehydration
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
 
-  /// Whether the user has joined the target this tile belongs to on this hub.
-  BoolColumn get joined => boolean().withDefault(const Constant(false))();
-  TextColumn get targetName => text().nullable()();
-  RealColumn get targetRaDeg => real().nullable()();
-  RealColumn get targetDecDeg => real().nullable()();
+/// The shared targets the user has joined on a hub, kept so a relaunched host
+/// (or a companion that never browsed) shows its federation membership without
+/// a live hub round-trip. One row per joined `(hubKey, targetId)`; leaving the
+/// target deletes it.
+@DataClassName('ConstellationJoinedTargetRow')
+class ConstellationJoinedTargets extends Table {
+  /// Federation endpoint identity, the normalized hub base URL.
+  TextColumn get hubKey => text()();
+
+  /// The hub's id of the shared target.
+  IntColumn get targetId => integer()();
+
+  TextColumn get name => text().nullable()();
+  RealColumn get raDeg => real().nullable()();
+  RealColumn get decDeg => real().nullable()();
 
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {hubKey, targetId};
 }

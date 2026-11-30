@@ -105,6 +105,12 @@ const Map<String, BackupMergeRule> backupMergeRules = {
     ],
     plainIds: ['tile_id'],
   ),
+  'constellation_joined_targets': BackupMergeRule(
+    keys: [
+      ['hub_key', 'target_id'],
+    ],
+    plainIds: ['target_id'],
+  ),
   'conversational_builds': BackupMergeRule(),
   'dark_library': BackupMergeRule(
     keys: [

@@ -41,6 +41,7 @@ import '../../database/daos/darkroom_jobs_dao.dart';
 import '../../database/daos/integrated_masters_dao.dart';
 import '../../database/daos/recipes_dao.dart';
 import '../../database/daos/targets_dao.dart';
+import '../../database/sqlite_busy.dart';
 import '../../models/darkroom/darkroom_job.dart';
 import '../../models/darkroom/delivery.dart';
 import '../../models/darkroom/recipe.dart';
@@ -194,13 +195,19 @@ class DawnAutopilotService {
   /// hands back a row it took in the same instant.
   bool _stopping = false;
 
-  /// How many times a state-mark write is retried after a refusal before the
-  /// failure is let out.
-  static const int _markRetryAttempts = 5;
+  /// How a state-mark write is asked again after a refusal: six attempts,
+  /// 250 ms doubling between them (a little under eight seconds in all). A
+  /// missing job or a refused transition is not asked again.
+  static const DatabaseRetryPolicy markRetryPolicy = DatabaseRetryPolicy(
+    maxAttempts: 6,
+    firstBackoff: Duration(milliseconds: 250),
+    backoffGrowth: 2,
+    retries: _isRetriableMarkError,
+  );
 
-  /// The first retry delay; it doubles on each further attempt, so five
-  /// retries span a little under eight seconds in total.
-  static const Duration _markRetryFirstDelay = Duration(milliseconds: 250);
+  static bool _isRetriableMarkError(Object error) =>
+      error is! DarkroomJobMissingException &&
+      error is! DarkroomJobTransitionException;
 
   /// Longest error detail carried into the operator-facing failure text, and
   /// how that budget splits either side of the elision when it is exceeded.
@@ -801,10 +808,8 @@ class DawnAutopilotService {
     () => _jobs.markDone(jobId, note: note, now: _clock()),
   );
 
-  /// Run [write], retrying a refusal a bounded number of times with a doubling
-  /// delay, then letting the last failure out.
+  /// Run [write] under [markRetryPolicy], then let the last failure out.
   ///
-  /// The bound is what makes this honest: the write is retried, never assumed.
   /// When every attempt is refused the caller still sees the exception and the
   /// row keeps whatever state it had, which the open-time crash recovery picks
   /// up on the next start.
@@ -813,37 +818,32 @@ class DawnAutopilotService {
     String what,
     Future<T> Function() write,
   ) async {
-    var delay = _markRetryFirstDelay;
-    for (var attempt = 1; ; attempt++) {
-      try {
-        return await write();
-      } on DarkroomJobMissingException {
-        rethrow;
-      } on DarkroomJobTransitionException {
-        rethrow;
-      } catch (error) {
-        if (attempt > _markRetryAttempts) {
-          _logger?.error(
-            'The dawn job could not $what after $attempt attempts; the row '
-            'keeps its current state for the next start to recover',
-            source: 'DawnAutopilotService',
-            fields: {'jobId': jobId, 'error': '$error'},
-          );
-          rethrow;
-        }
-        _logger?.warning(
+    try {
+      return await retryDatabaseWrite(
+        write,
+        policy: markRetryPolicy,
+        onRetry: (attempt, retryIn, error) => _logger?.warning(
           'The dawn job could not $what; retrying',
           source: 'DawnAutopilotService',
           fields: {
             'jobId': jobId,
             'attempt': attempt,
-            'retryInMs': delay.inMilliseconds,
+            'retryInMs': retryIn.inMilliseconds,
             'error': '$error',
           },
+        ),
+      );
+    } catch (error) {
+      if (markRetryPolicy.retries(error)) {
+        _logger?.error(
+          'The dawn job could not $what after '
+          '${markRetryPolicy.maxAttempts} attempts; the row keeps its current '
+          'state for the next start to recover',
+          source: 'DawnAutopilotService',
+          fields: {'jobId': jobId, 'error': '$error'},
         );
-        await Future<void>.delayed(delay);
-        delay *= 2;
       }
+      rethrow;
     }
   }
 
