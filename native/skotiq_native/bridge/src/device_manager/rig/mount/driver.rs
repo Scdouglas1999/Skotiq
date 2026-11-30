@@ -411,15 +411,16 @@ impl Mount for DriverMount {
         duration_ms: u32,
     ) -> Result<(), DeviceOpError> {
         let stopped = self.pulse_stopped.notified();
-        let started = Instant::now();
-        {
+        let sent = {
             let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
+            let sent = Instant::now();
             mount
                 .pulse_guide(dir, duration_ms)
                 .await
                 .map_err(|e| super::pulse_error(&self.device_id, e))?;
-        }
-        let ends = pulse_nominal_end(started, Instant::now(), duration_ms);
+            sent
+        };
+        let ends = pulse_nominal_end(sent, Instant::now(), duration_ms);
         let wait = wait_for_pulse_end(ends, duration_ms, || async {
             match self.driver.read().await {
                 Some(mount) => mount.is_pulse_guiding().await,

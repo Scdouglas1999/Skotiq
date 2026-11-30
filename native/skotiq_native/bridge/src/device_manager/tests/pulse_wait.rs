@@ -16,6 +16,8 @@ type Sent = Arc<StdMutex<Vec<Instant>>>;
 /// OnStep timed pulse and iOptron do.
 struct SendOnlyMount {
     sent: Sent,
+    /// How long a coordinate read takes.
+    read_time: Duration,
 }
 
 impl std::fmt::Debug for SendOnlyMount {
@@ -55,6 +57,7 @@ impl skotiq_device::MountDriver for SendOnlyMount {
         Ok(())
     }
     async fn get_coordinates(&self) -> Result<(f64, f64), DriverError> {
+        tokio::time::sleep(self.read_time).await;
         Ok((0.0, 0.0))
     }
     async fn sync_to_coordinates(&mut self, _ra: f64, _dec: f64) -> Result<(), DriverError> {
@@ -119,11 +122,16 @@ impl skotiq_device::MountDriver for SendOnlyMount {
 }
 
 fn send_only_mount() -> (DriverMount, Sent) {
+    slow_reading_mount(Duration::ZERO)
+}
+
+fn slow_reading_mount(read_time: Duration) -> (DriverMount, Sent) {
     let sent: Sent = Default::default();
     let mount = DriverMount::vendor(
         "native:send_only:mount",
         Box::new(SendOnlyMount {
             sent: Arc::clone(&sent),
+            read_time,
         }),
     );
     (mount, sent)
@@ -152,6 +160,29 @@ async fn a_serial_mount_that_returns_at_once_is_waited_out() {
     let gaps = gaps(&sent);
     assert_eq!(gaps.len(), 1);
     assert!(gaps[0] >= Duration::from_millis(250), "{gaps:?}");
+}
+
+/// A pulse that waited for a read of the same serial mount still runs its
+/// whole length before the next one: the wait for the port is not the pulse.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pulse_queued_behind_a_read_is_still_waited_out() {
+    let (mount, sent) = slow_reading_mount(Duration::from_millis(400));
+    let mount = Arc::new(mount);
+    let read = tokio::spawn({
+        let mount = Arc::clone(&mount);
+        async move { mount.coordinates().await }
+    });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    for _ in 0..2 {
+        mount
+            .pulse_guide(GuideDirection::South, 100)
+            .await
+            .expect("pulse");
+    }
+    read.await.expect("join").expect("read");
+    let gaps = gaps(&sent);
+    assert_eq!(gaps.len(), 1);
+    assert!(gaps[0] >= Duration::from_millis(100), "{gaps:?}");
 }
 
 /// Stopping the mount ends the wait for a pulse: an abort does not sit out
@@ -254,7 +285,7 @@ async fn an_indi_pulse_is_waited_out() {
     );
     for _ in 0..2 {
         mount
-            .pulse_guide(GuideDirection::East, 200)
+            .pulse_guide(GuideDirection::East, 400)
             .await
             .expect("pulse");
     }
@@ -265,7 +296,7 @@ async fn an_indi_pulse_is_waited_out() {
     }
     let arrived = arrived.lock().expect("lock arrivals");
     let gap = arrived[1] - arrived[0];
-    assert!(gap >= Duration::from_millis(190), "{gap:?}");
+    assert!(gap >= Duration::from_millis(300), "{gap:?}");
 }
 
 /// A pulse of no length moves nothing, so nothing is sent: some protocols
@@ -280,6 +311,7 @@ async fn a_pulse_of_no_length_sends_nothing() {
         id,
         Box::new(SendOnlyMount {
             sent: Arc::clone(&sent),
+            read_time: Duration::ZERO,
         }),
     );
     manager
