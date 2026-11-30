@@ -408,7 +408,9 @@ impl DeviceManager {
             Ok(()) => {}
             Err(exposure_wait::WatchEnd::Poll(error)) => return Err(error.into()),
             Err(exposure_wait::WatchEnd::Deadline | exposure_wait::WatchEnd::PollStalled) => {
-                let _ = self.camera_abort_exposure(camera_id).await;
+                if let Err(e) = self.camera_abort_exposure(camera_id).await {
+                    tracing::warn!("Could not abort the late guide exposure on {camera_id}: {e}");
+                }
                 return Err(SkotiqError::operation_failed(format!(
                     "Guide exposure on {} did not complete within {:.0}s",
                     camera_id,
