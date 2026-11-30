@@ -137,7 +137,7 @@ mod weather;
 
 pub use camera::{IndiCamera, IndiReadoutMode};
 pub use client::*;
-pub use covercalibrator::{IndiCalibratorState, IndiCoverCalibrator, IndiCoverState};
+pub use covercalibrator::IndiCoverCalibrator;
 pub use discovery::{
     discover_common_hosts, discover_local_network, discover_localhost, discover_mdns,
     discover_server, list_devices, wait_for_definitions, IndiDeviceInfo, IndiServer,

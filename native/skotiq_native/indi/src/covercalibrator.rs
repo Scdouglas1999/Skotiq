@@ -15,7 +15,7 @@
 //! (e.g. `DUSTCAP_CONTROL` on a panel that only supports `CAP_PARK`), or the
 //! pair has not been defined by the device. The probe loop tries every known
 //! INDI cover/calibrator vocabulary in turn and falls back to
-//! `IndiCoverState::Unknown` / `IndiCalibratorState::Unknown` when nothing
+//! `CoverStatus::Unknown` / `CalibratorStatus::Unknown` when nothing
 //! resolves — `unwrap_or(false)` here is the semantically-correct
 //! "skip-this-alternative" signal, matching the precedent in
 //! `bridge/src/dispatch/indi.rs:148`.
@@ -23,64 +23,9 @@
 use crate::client::IndiClient;
 use crate::error::{IndiError, IndiResult};
 use crate::protocol::names::*;
+use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-
-/// Cover state for INDI cover calibrators
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IndiCoverState {
-    /// Device does not have a cover
-    NotPresent,
-    /// Cover is closed/parked
-    Closed,
-    Moving,
-    /// Cover is open/unparked
-    Open,
-    Unknown,
-    Error,
-}
-
-impl IndiCoverState {
-    /// Convert to ASCOM-compatible integer value
-    pub fn to_i32(&self) -> i32 {
-        match self {
-            IndiCoverState::NotPresent => 0,
-            IndiCoverState::Closed => 1,
-            IndiCoverState::Moving => 2,
-            IndiCoverState::Open => 3,
-            IndiCoverState::Unknown => 4,
-            IndiCoverState::Error => 5,
-        }
-    }
-}
-
-/// Calibrator state for INDI cover calibrators
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IndiCalibratorState {
-    /// Device does not have a calibrator/light
-    NotPresent,
-    Off,
-    /// Calibrator is stabilizing
-    NotReady,
-    /// Calibrator is on and ready
-    Ready,
-    Unknown,
-    Error,
-}
-
-impl IndiCalibratorState {
-    /// Convert to ASCOM-compatible integer value
-    pub fn to_i32(&self) -> i32 {
-        match self {
-            IndiCalibratorState::NotPresent => 0,
-            IndiCalibratorState::Off => 1,
-            IndiCalibratorState::NotReady => 2,
-            IndiCalibratorState::Ready => 3,
-            IndiCalibratorState::Unknown => 4,
-            IndiCalibratorState::Error => 5,
-        }
-    }
-}
 
 pub struct IndiCoverCalibrator {
     client: Arc<RwLock<IndiClient>>,
@@ -183,7 +128,7 @@ impl IndiCoverCalibrator {
         ))
     }
 
-    pub async fn get_cover_state(&self) -> IndiCoverState {
+    pub async fn get_cover_state(&self) -> CoverStatus {
         let client = self.client.read().await;
 
         let is_parked = client
@@ -198,20 +143,20 @@ impl IndiCoverCalibrator {
             .unwrap_or(false);
 
         if client.is_property_busy(&self.device_name, CAP_PARK).await {
-            return IndiCoverState::Moving;
+            return CoverStatus::Moving;
         }
 
         if is_parked && !is_unparked {
-            return IndiCoverState::Closed;
+            return CoverStatus::Closed;
         }
         if is_unparked && !is_parked {
-            return IndiCoverState::Open;
+            return CoverStatus::Open;
         }
 
         // Try DUST_CAP alternative
         for property in [DUST_CAP, DUSTCAP_CONTROL] {
             if client.is_property_busy(&self.device_name, property).await {
-                return IndiCoverState::Moving;
+                return CoverStatus::Moving;
             }
 
             if switch_any_on(
@@ -223,7 +168,7 @@ impl IndiCoverCalibrator {
             .await
             .unwrap_or(false)
             {
-                return IndiCoverState::Closed;
+                return CoverStatus::Closed;
             }
             if switch_any_on(
                 &client,
@@ -234,7 +179,7 @@ impl IndiCoverCalibrator {
             .await
             .unwrap_or(false)
             {
-                return IndiCoverState::Open;
+                return CoverStatus::Open;
             }
         }
 
@@ -242,7 +187,7 @@ impl IndiCoverCalibrator {
             .is_property_busy(&self.device_name, FLAT_COVER_STATE)
             .await
         {
-            return IndiCoverState::Moving;
+            return CoverStatus::Moving;
         }
         if switch_any_on(
             &client,
@@ -253,7 +198,7 @@ impl IndiCoverCalibrator {
         .await
         .unwrap_or(false)
         {
-            return IndiCoverState::Closed;
+            return CoverStatus::Closed;
         }
         if switch_any_on(
             &client,
@@ -264,7 +209,7 @@ impl IndiCoverCalibrator {
         .await
         .unwrap_or(false)
         {
-            return IndiCoverState::Open;
+            return CoverStatus::Open;
         }
         if switch_any_on(
             &client,
@@ -275,7 +220,7 @@ impl IndiCoverCalibrator {
         .await
         .unwrap_or(false)
         {
-            return IndiCoverState::Moving;
+            return CoverStatus::Moving;
         }
         if switch_any_on(
             &client,
@@ -286,7 +231,7 @@ impl IndiCoverCalibrator {
         .await
         .unwrap_or(false)
         {
-            return IndiCoverState::Error;
+            return CoverStatus::Error;
         }
 
         // Try DUSTCAP_CONTROL alternative
@@ -305,14 +250,14 @@ impl IndiCoverCalibrator {
             .is_property_busy(&self.device_name, DUSTCAP_CONTROL)
             .await
         {
-            return IndiCoverState::Moving;
+            return CoverStatus::Moving;
         }
 
         if is_closed && !is_open {
-            return IndiCoverState::Closed;
+            return CoverStatus::Closed;
         }
         if is_open && !is_closed {
-            return IndiCoverState::Open;
+            return CoverStatus::Open;
         }
 
         // Try LIGHTBOX_CONTROL alternative (Pegasus FlatMaster and similar
@@ -333,14 +278,14 @@ impl IndiCoverCalibrator {
             .is_property_busy(&self.device_name, LIGHTBOX_CONTROL)
             .await
         {
-            return IndiCoverState::Moving;
+            return CoverStatus::Moving;
         }
 
         if lb_closed && !lb_open {
-            return IndiCoverState::Closed;
+            return CoverStatus::Closed;
         }
         if lb_open && !lb_closed {
-            return IndiCoverState::Open;
+            return CoverStatus::Open;
         }
 
         let properties = client.get_properties(&self.device_name).await;
@@ -353,9 +298,9 @@ impl IndiCoverCalibrator {
         });
 
         if has_cover {
-            IndiCoverState::Unknown
+            CoverStatus::Unknown
         } else {
-            IndiCoverState::NotPresent
+            CoverStatus::NotPresent
         }
     }
 
@@ -463,7 +408,7 @@ impl IndiCoverCalibrator {
         ))
     }
 
-    pub async fn get_calibrator_state(&self) -> IndiCalibratorState {
+    pub async fn get_calibrator_state(&self) -> CalibratorStatus {
         let client = self.client.read().await;
 
         let is_on = client
@@ -482,14 +427,14 @@ impl IndiCoverCalibrator {
             .is_property_busy(&self.device_name, FLAT_LIGHT_CONTROL)
             .await
         {
-            return IndiCalibratorState::NotReady;
+            return CalibratorStatus::NotReady;
         }
 
         if is_on && !is_off {
-            return IndiCalibratorState::Ready;
+            return CalibratorStatus::Ready;
         }
         if is_off && !is_on {
-            return IndiCalibratorState::Off;
+            return CalibratorStatus::Off;
         }
 
         // Check brightness-based control
@@ -502,9 +447,9 @@ impl IndiCoverCalibrator {
             .await
         {
             if brightness > 0.0 {
-                return IndiCalibratorState::Ready;
+                return CalibratorStatus::Ready;
             } else {
-                return IndiCalibratorState::Off;
+                return CalibratorStatus::Off;
             }
         }
 
@@ -514,9 +459,9 @@ impl IndiCoverCalibrator {
             .await
         {
             if brightness > 0.0 {
-                return IndiCalibratorState::Ready;
+                return CalibratorStatus::Ready;
             } else {
-                return IndiCalibratorState::Off;
+                return CalibratorStatus::Off;
             }
         }
 
@@ -528,9 +473,9 @@ impl IndiCoverCalibrator {
         });
 
         if has_calibrator {
-            IndiCalibratorState::Unknown
+            CalibratorStatus::Unknown
         } else {
-            IndiCalibratorState::NotPresent
+            CalibratorStatus::NotPresent
         }
     }
 
@@ -703,7 +648,7 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
     async fn cover_status(
         &self,
     ) -> Result<skotiq_device::ascom::CoverStatus, skotiq_device::DriverError> {
-        Ok(self.get_cover_state().await.to_i32().into())
+        Ok(self.get_cover_state().await)
     }
 
     async fn calibrator_on(&self, brightness: i32) -> Result<(), skotiq_device::DriverError> {
@@ -717,7 +662,7 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
     async fn calibrator_status(
         &self,
     ) -> Result<skotiq_device::ascom::CalibratorStatus, skotiq_device::DriverError> {
-        Ok(self.get_calibrator_state().await.to_i32().into())
+        Ok(self.get_calibrator_state().await)
     }
 
     async fn brightness(&self) -> Result<i32, skotiq_device::DriverError> {
@@ -750,8 +695,8 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
             255
         });
         Ok(skotiq_device::CoverCalibratorState {
-            cover: self.get_cover_state().await.to_i32().into(),
-            calibrator: self.get_calibrator_state().await.to_i32().into(),
+            cover: self.get_cover_state().await,
+            calibrator: self.get_calibrator_state().await,
             brightness,
             max_brightness,
         })
