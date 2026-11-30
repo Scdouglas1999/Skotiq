@@ -1353,7 +1353,9 @@ mod tests {
             ..Default::default()
         });
         let status = crate::node::runtime::run_instruction("expose-red", &red, &mut ctx).await;
-        let _ = std::fs::remove_dir_all(&dir);
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).expect("the test's save folder removes");
+        }
 
         assert_eq!(status, NodeStatus::Success);
         let state = trigger_state.read().await;

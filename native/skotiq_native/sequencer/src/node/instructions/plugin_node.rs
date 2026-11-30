@@ -218,7 +218,7 @@ async fn dispatch(
         () = until_cancelled(&cancel) => None,
     };
 
-    let _ = context.nodes.plugin_replies.write().await.remove(node_id);
+    context.nodes.plugin_replies.write().await.remove(node_id);
 
     let Some(reply_result) = reply_result else {
         tracing::info!(

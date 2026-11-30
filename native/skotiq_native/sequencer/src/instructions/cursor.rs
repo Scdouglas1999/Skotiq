@@ -123,11 +123,10 @@ impl RunCursor {
 mod tests {
     use super::*;
 
-    fn on_a_mosaic_panel() -> InstructionContext {
-        let mut ctx = InstructionContext::new(
-            RunShared::new(Arc::new(crate::device_ops::NullDeviceOps)),
-            Arc::new(AtomicBool::new(false)),
-        );
+    async fn on_a_mosaic_panel() -> InstructionContext {
+        let mut ctx = crate::node::context::ExecutionContext::new_for_test("panel".to_string())
+            .to_instruction_context("panel")
+            .await;
         ctx.target = TargetScope {
             target_id: Some("m31-p2".to_string()),
             target_name: Some("M31".to_string()),
@@ -154,9 +153,9 @@ mod tests {
 
     /// A save-path template resolves against the whole cursor of the call
     /// that saves the frame, its mosaic panel and planned filters included.
-    #[test]
-    fn a_template_context_carries_the_whole_cursor() {
-        let ctx = on_a_mosaic_panel();
+    #[tokio::test]
+    async fn a_template_context_carries_the_whole_cursor() {
+        let ctx = on_a_mosaic_panel().await;
         let template = ctx.to_template_context();
         assert_eq!(template.target_id.as_deref(), Some("m31-p2"));
         assert_eq!(template.target_rotation, Some(90.0));
@@ -174,9 +173,9 @@ mod tests {
 
     /// A filter move sets the name and slot it carries and leaves the target
     /// alone.
-    #[test]
-    fn a_filter_move_takes_its_name_and_slot() {
-        let mut cursor = on_a_mosaic_panel().cursor;
+    #[tokio::test]
+    async fn a_filter_move_takes_its_name_and_slot() {
+        let mut cursor = on_a_mosaic_panel().await.cursor;
         cursor.apply(&CursorMove::FilterChanged {
             name: "Ha".to_string(),
             index: Some(5),
