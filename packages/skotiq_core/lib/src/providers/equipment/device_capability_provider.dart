@@ -29,11 +29,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_diag;
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_caps;
 
 import '../host_role.dart';
 import '../../backend/remote_host.dart';
 import '../../models/backend/device_capabilities.dart';
+import '../../models/backend/device_capabilities_bridge.dart'
+    show domeCapabilitiesFromBridge;
 import '../../models/equipment/equipment_models.dart';
 import '../backend_provider.dart';
 import 'camera_state_provider.dart';
@@ -111,7 +112,7 @@ typedef DomeCapabilityFetcher =
 final domeCapabilityFetcherProvider = hostRoleProvider<DomeCapabilityFetcher>(
   here: (_) => (deviceId) async {
     final caps = await bridge_diag.apiGetDomeCapabilities(deviceId: deviceId);
-    return _fromBridgeDomeCapabilities(caps);
+    return domeCapabilitiesFromBridge(caps);
   },
   linked: (_, host) => host.devices.getDomeCapabilities,
 );
@@ -336,30 +337,6 @@ CalibratorStatus? _calibratorStatusFromWire(Object? value) => switch (value) {
   'error' => CalibratorStatus.error,
   _ => null,
 };
-
-DomeCapabilities _fromBridgeDomeCapabilities(bridge_caps.DomeCapabilities src) {
-  return DomeCapabilities(
-    canSetAzimuth: src.canSetAzimuth,
-    canPark: src.canPark,
-    canFindHome: src.canFindHome,
-    canSetShutter: src.canSetShutter,
-    canSyncAzimuth: src.canSyncAzimuth,
-    canSlave: src.canSlave,
-    canAbort: src.canAbort,
-    slewing: src.slewing,
-    atHome: src.atHome,
-    atPark: src.atPark,
-    slaved: src.slaved,
-    azimuth: src.azimuth,
-    shutterStatus: switch (src.shutterStatus) {
-      bridge_caps.ShutterStatus.open => ShutterStatus.open,
-      bridge_caps.ShutterStatus.closed => ShutterStatus.closed,
-      bridge_caps.ShutterStatus.opening => ShutterStatus.opening,
-      bridge_caps.ShutterStatus.closing => ShutterStatus.closing,
-      bridge_caps.ShutterStatus.unknown || null => ShutterStatus.unknown,
-    },
-  );
-}
 
 /// Read a single capability flag from an `AsyncValue<T?>` with fail-CLOSED
 /// semantics. Returns the value of `extract(caps)` when capabilities are

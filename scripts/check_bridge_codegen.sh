@@ -35,4 +35,5 @@ if [ "$before" != "$after" ]; then
   exit 1
 fi
 dart run packages/skotiq_bridge/tool/generate_event_wire.dart --check
-echo "Bridge bindings and event wire codec match the Rust API."
+(cd packages/skotiq_core && dart run tool/generate_device_models.dart --check)
+echo "Bridge bindings, event wire codec and core device models match the Rust API."

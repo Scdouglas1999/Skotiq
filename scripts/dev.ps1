@@ -129,6 +129,16 @@ if (-not $SkipFrb) {
         exit 1
     }
     Write-Ok "Event wire codec regenerated"
+
+    # The core device models are generated from the FRB device types.
+    Set-Location (Join-Path $PSScriptRoot "../packages/skotiq_core")
+    dart run tool/generate_device_models.dart | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Err "Core device model generation failed"
+        exit 1
+    }
+    Set-Location (Join-Path $PSScriptRoot "..")
+    Write-Ok "Core device models regenerated"
 } else {
     Write-Warn "Skipping FRB regeneration (SkipFrb flag set)"
 }

@@ -69,6 +69,9 @@ if [[ $SKIP_FRB -eq 0 ]]; then
     # The event wire codec is generated from the event unions FRB just wrote.
     ( cd "$SCRIPT_DIR/.." && dart run packages/skotiq_bridge/tool/generate_event_wire.dart >/dev/null )
     ok "Event wire codec regenerated"
+    # The core device models are generated from the FRB device types.
+    ( cd "$SCRIPT_DIR/../packages/skotiq_core" && dart run tool/generate_device_models.dart >/dev/null )
+    ok "Core device models regenerated"
   else
     echo "  flutter_rust_bridge_codegen not found; install with:" >&2
     echo "    cargo install flutter_rust_bridge_codegen --version 2.11.1 --locked" >&2
