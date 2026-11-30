@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import '../../models/weather/weather_models.dart';
 
@@ -108,6 +110,29 @@ class GeoBounds {
     required this.east,
     required this.west,
   });
+
+  /// The box enclosing a [radiusKm] circle around a site, widened by
+  /// [paddingDeg] on every side and clamped to the valid latitude and
+  /// longitude ranges. Near a pole the longitude span is the whole world.
+  factory GeoBounds.aroundSite({
+    required double latitude,
+    required double longitude,
+    required double radiusKm,
+    required double paddingDeg,
+  }) {
+    const earthRadiusKm = 6371.0;
+    final latDelta = (radiusKm / earthRadiusKm) * 180.0 / math.pi;
+    final cosLat = math.cos(latitude * math.pi / 180.0).abs();
+    final lonDelta = cosLat < 1e-6
+        ? 180.0
+        : (radiusKm / (earthRadiusKm * cosLat)) * 180.0 / math.pi;
+    return GeoBounds(
+      north: (latitude + latDelta + paddingDeg).clamp(-90.0, 90.0),
+      south: (latitude - latDelta - paddingDeg).clamp(-90.0, 90.0),
+      east: (longitude + lonDelta + paddingDeg).clamp(-180.0, 180.0),
+      west: (longitude - lonDelta - paddingDeg).clamp(-180.0, 180.0),
+    );
+  }
 
   /// Checks if a given latitude/longitude point is within these bounds.
   ///

@@ -7,6 +7,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         SequencerEvent_FrameRejected;
 
 import '../database/database.dart' show DbCapturedImage;
+import '../utils/sample_stats.dart';
 
 /// Advisory quality level for a captured frame.
 ///
@@ -401,17 +402,7 @@ class FrameQualityAssessmentService {
     );
   }
 
-  double? _median(Iterable<double> values) {
-    final sorted = values.toList()..sort();
-    if (sorted.isEmpty) return null;
-
-    final middle = sorted.length ~/ 2;
-    if (sorted.length.isOdd) {
-      return sorted[middle];
-    }
-
-    return (sorted[middle - 1] + sorted[middle]) / 2.0;
-  }
+  double? _median(Iterable<double> values) => SampleStats.median(values);
 
   /// Compute a heuristic quality score in [0, 1] for a frame.
   ///

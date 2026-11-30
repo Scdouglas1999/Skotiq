@@ -33,13 +33,8 @@ double _trimmedMedian(List<double> values, double trimFraction) {
   return _median(sorted.sublist(start, end <= start ? sorted.length : end));
 }
 
-double _median(List<double> values) {
-  final sorted = values.where((v) => v.isFinite).toList(growable: false)
-    ..sort();
-  if (sorted.isEmpty) return 0.0;
-  final m = sorted.length ~/ 2;
-  return sorted.length.isOdd ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2.0;
-}
+double _median(List<double> values) =>
+    SampleStats.medianOr(values.where((v) => v.isFinite), ifEmpty: 0);
 
 double _mad(List<double> values, double median) {
   if (values.isEmpty) return 0.0;
@@ -49,18 +44,8 @@ double _mad(List<double> values, double median) {
 double _robustStdDev(List<double> values) =>
     1.4826 * _mad(values, _median(values));
 
-double _percentile(List<double> values, double p) {
-  final sorted = values.where((v) => v.isFinite).toList(growable: false)
-    ..sort();
-  if (sorted.isEmpty) return 0.0;
-  final q = p.clamp(0.0, 1.0);
-  final pos = (sorted.length - 1) * q;
-  final lo = pos.floor();
-  final hi = pos.ceil();
-  if (lo == hi) return sorted[lo];
-  final t = pos - lo;
-  return sorted[lo] * (1 - t) + sorted[hi] * t;
-}
+double _percentile(List<double> values, double p) =>
+    _percentileSorted(values.where((v) => v.isFinite).toList()..sort(), p);
 
 _QualityResult _computeQualityMetricsFromBuffer({
   required int width,
@@ -319,20 +304,8 @@ _QualityResult _computeQualityMetricsFromBuffer({
   return _QualityResult(frame: frame, tiles: tileMetrics);
 }
 
-double _percentileSorted(List<double> sortedValues, double p) {
-  if (sortedValues.isEmpty) {
-    return 0.0;
-  }
-  final q = p.clamp(0.0, 1.0);
-  final pos = (sortedValues.length - 1) * q;
-  final lo = pos.floor();
-  final hi = pos.ceil();
-  if (lo == hi) {
-    return sortedValues[lo];
-  }
-  final t = pos - lo;
-  return sortedValues[lo] * (1 - t) + sortedValues[hi] * t;
-}
+double _percentileSorted(List<double> sortedValues, double p) =>
+    SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 
 /// Require valid FITS exposure metadata for physically meaningful
 /// line-ratio normalization.

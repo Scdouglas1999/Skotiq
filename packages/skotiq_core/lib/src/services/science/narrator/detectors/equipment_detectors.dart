@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import '../narrator_context.dart';
 import '../narrator_detector.dart';
 import '../narrator_event.dart';
+import '../../../../utils/sample_stats.dart';
 
 /// 12. `equipment.tilt` — `OpticalTrainDiagnostics.tiltScore` crossing the warn
 /// ([warnScore]) / critical ([criticalScore]) bands. Once per band per session.
@@ -168,7 +169,7 @@ class FocusDriftDetector extends NarratorDetector {
         base.add(f.hfr!);
         continue;
       }
-      final reference = NarratorStats.median(base)!;
+      final reference = SampleStats.median(base)!;
       ratios.add(f.hfr! / reference);
       lastBase = reference;
     }
@@ -176,7 +177,7 @@ class FocusDriftDetector extends NarratorDetector {
       // Not enough frames to tell; hold any open episode.
       return const [];
     }
-    final rolling = NarratorStats.median(
+    final rolling = SampleStats.median(
       ratios.sublist((ratios.length - medianWindow).clamp(0, ratios.length)),
     )!;
     final rise = rolling - 1.0;
@@ -367,7 +368,7 @@ class GuidingDegradedDetector extends NarratorDetector {
         .map((s) => s.rmsPx)
         .toList(growable: false);
     if (window.length < minBaselineSamples) return const [];
-    final median = NarratorStats.median(window)!;
+    final median = SampleStats.median(window)!;
     if (median <= 0) return const [];
 
     if (latest.rmsPx < riseFactor * median) {
@@ -395,7 +396,7 @@ class GuidingDegradedDetector extends NarratorDetector {
     if (held < sustain) return const [];
     _open = true;
 
-    final current = NarratorStats.median(run)!;
+    final current = SampleStats.median(run)!;
     final scale = ctx.guidePixelScaleArcsec;
     final hasScale = scale != null && scale.isFinite && scale > 0;
     final factor = hasScale ? scale : 1.0;

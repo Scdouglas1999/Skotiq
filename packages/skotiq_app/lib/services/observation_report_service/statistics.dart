@@ -25,13 +25,8 @@ double _listMean(List<double> values) {
   return sum / values.length;
 }
 
-double _listMedian(List<double> values) {
-  if (values.isEmpty) return 0.0;
-  final sorted = List<double>.from(values)..sort();
-  final mid = sorted.length ~/ 2;
-  if (sorted.length.isOdd) return sorted[mid];
-  return (sorted[mid - 1] + sorted[mid]) / 2.0;
-}
+double _listMedian(List<double> values) =>
+    SampleStats.medianOr(values, ifEmpty: 0);
 
 double _rms(List<double> values) {
   if (values.isEmpty) return 0.0;

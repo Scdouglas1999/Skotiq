@@ -18,10 +18,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import '../../../models/notification/notification_categories.dart';
 import '../../../models/notification/transport_configs.dart';
+import 'mqtt_codec.dart';
 import 'notification_transport.dart';
 import '../../../utils/logging_service.dart';
 
@@ -94,18 +94,25 @@ class MqttTransport extends NotificationTransport {
     final socket = await _open(_config.host, _config.port, _config.useTls);
     final session = _MqttSession(socket);
     try {
-      socket.add(_buildConnectPacket(_config));
+      socket.add(
+        MqttCodec.connect(
+          clientId: _config.clientId.isEmpty ? 'skotiq' : _config.clientId,
+          keepAliveSeconds: 60,
+          username: _config.username,
+          password: _config.password,
+        ),
+      );
       final connack = await session.readPacket();
-      if (connack.type != _MqttPacketType.connack) {
+      if (connack.type != MqttCodec.typeConnack) {
         throw Exception('Expected CONNACK, got ${connack.type}');
       }
       // CONNACK: byte 1 = session-present flags, byte 2 = return code.
       // 0x00 = accepted; non-zero rejects.
-      if (connack.payload.length != 2 ||
-          (connack.payload[0] & 0xfe) != 0 ||
-          connack.payload[1] != 0) {
-        final rc = connack.payload.length >= 2
-            ? connack.payload[1].toRadixString(16)
+      if (connack.body.length != 2 ||
+          (connack.body[0] & 0xfe) != 0 ||
+          connack.body[1] != 0) {
+        final rc = connack.body.length >= 2
+            ? connack.body[1].toRadixString(16)
             : '??';
         throw Exception('MQTT broker returned invalid CONNACK (rc=0x$rc)');
       }
@@ -130,7 +137,7 @@ class MqttTransport extends NotificationTransport {
 
       const packetId = 1;
       socket.add(
-        _buildPublishPacket(
+        MqttCodec.publish(
           topic: _config.topic,
           payload: utf8.encode(payload),
           qos: effectiveQos,
@@ -141,17 +148,17 @@ class MqttTransport extends NotificationTransport {
 
       if (effectiveQos == 1) {
         final puback = await session.readPacket();
-        if (puback.type != _MqttPacketType.puback) {
+        if (puback.type != MqttCodec.typePuback) {
           throw Exception('Expected PUBACK, got ${puback.type}');
         }
-        if (puback.payload.length != 2 ||
-            puback.payload[0] != 0 ||
-            puback.payload[1] != packetId) {
+        if (puback.body.length != 2 ||
+            puback.body[0] != 0 ||
+            puback.body[1] != packetId) {
           throw Exception('MQTT broker returned PUBACK for the wrong packet');
         }
       }
 
-      socket.add(_buildDisconnectPacket());
+      socket.add(MqttCodec.disconnect);
       await socket.flush();
       await socket.close();
       return NotificationResult.ok();
@@ -168,20 +175,12 @@ class MqttTransport extends NotificationTransport {
   }
 }
 
-enum _MqttPacketType { connack, puback, unknown }
-
-class _MqttPacket {
-  final _MqttPacketType type;
-  final Uint8List payload;
-  _MqttPacket(this.type, this.payload);
-}
-
 class _MqttSession {
   final Socket _socket;
   late StreamSubscription<List<int>> _subscription;
-  final List<int> _buffer = [];
-  final List<Completer<_MqttPacket>> _waiters = [];
-  final List<_MqttPacket> _pendingPackets = [];
+  final MqttFrameReader _reader = MqttFrameReader();
+  final List<Completer<MqttFrame>> _waiters = [];
+  final List<MqttFrame> _pendingPackets = [];
   Object? _streamError;
 
   _MqttSession(this._socket) {
@@ -190,31 +189,7 @@ class _MqttSession {
 
   void _onData(List<int> bytes) {
     try {
-      _buffer.addAll(bytes);
-      while (true) {
-        if (_buffer.isEmpty) return;
-        // Variable-length remaining-length field.
-        var multiplier = 1;
-        var value = 0;
-        var i = 1;
-        while (true) {
-          if (i >= _buffer.length) return; // need more bytes
-          final b = _buffer[i];
-          value += (b & 0x7f) * multiplier;
-          multiplier *= 128;
-          i++;
-          if ((b & 0x80) == 0) break;
-          if (multiplier > 128 * 128 * 128) {
-            throw const FormatException('MQTT remaining length malformed');
-          }
-        }
-        final totalLen = i + value;
-        if (_buffer.length < totalLen) return; // wait for more bytes
-        final firstByte = _buffer[0];
-        final type = (firstByte >> 4) & 0x0f;
-        final payload = Uint8List.fromList(_buffer.sublist(i, totalLen));
-        _buffer.removeRange(0, totalLen);
-        final packet = _MqttPacket(_decodeType(type), payload);
+      _reader.add(bytes, (packet) {
         if (_waiters.isNotEmpty) {
           _waiters.removeAt(0).complete(packet);
         } else {
@@ -223,16 +198,10 @@ class _MqttSession {
           // connection.
           _pendingPackets.add(packet);
         }
-      }
+      });
     } catch (error) {
       _onError(error);
     }
-  }
-
-  _MqttPacketType _decodeType(int t) {
-    if (t == 2) return _MqttPacketType.connack;
-    if (t == 4) return _MqttPacketType.puback;
-    return _MqttPacketType.unknown;
   }
 
   void _onError(Object e) {
@@ -252,14 +221,14 @@ class _MqttSession {
     _waiters.clear();
   }
 
-  Future<_MqttPacket> readPacket() {
+  Future<MqttFrame> readPacket() {
     if (_pendingPackets.isNotEmpty) {
       return Future.value(_pendingPackets.removeAt(0));
     }
     if (_streamError != null) {
       return Future.error(_streamError!);
     }
-    final completer = Completer<_MqttPacket>();
+    final completer = Completer<MqttFrame>();
     _waiters.add(completer);
     return completer.future;
   }
@@ -267,101 +236,4 @@ class _MqttSession {
   void dispose() {
     _subscription.cancel();
   }
-}
-
-Uint8List _buildConnectPacket(MqttTransportConfig cfg) {
-  final variable = BytesBuilder();
-  // Protocol name "MQTT" (MQTT 3.1.1)
-  variable.add(_encodeString('MQTT'));
-  variable.addByte(0x04); // protocol level (4 = 3.1.1)
-
-  // Connect flags
-  var flags = 0x02; // clean session
-  if (cfg.username != null && cfg.username!.isNotEmpty) flags |= 0x80;
-  if (cfg.password != null && cfg.password!.isNotEmpty) flags |= 0x40;
-  variable.addByte(flags);
-
-  // Keep alive: 60 s. We disconnect immediately so the broker timer is
-  // mostly cosmetic.
-  variable.addByte(0x00);
-  variable.addByte(0x3c);
-
-  // Payload: client id, optional username, optional password
-  final payload = BytesBuilder();
-  payload.add(_encodeString(cfg.clientId.isEmpty ? 'skotiq' : cfg.clientId));
-  if (cfg.username != null && cfg.username!.isNotEmpty) {
-    payload.add(_encodeString(cfg.username!));
-  }
-  if (cfg.password != null && cfg.password!.isNotEmpty) {
-    payload.add(_encodeString(cfg.password!));
-  }
-
-  return _buildFixedHeader(0x10, variable.toBytes(), payload.toBytes());
-}
-
-Uint8List _buildPublishPacket({
-  required String topic,
-  required List<int> payload,
-  required int qos,
-  required bool retain,
-  required int packetId,
-}) {
-  final variable = BytesBuilder();
-  variable.add(_encodeString(topic));
-  if (qos > 0) {
-    variable.addByte((packetId >> 8) & 0xff);
-    variable.addByte(packetId & 0xff);
-  }
-  // Fixed header byte 1: type (3) << 4 | dup (0) | qos << 1 | retain
-  final headerByte = (3 << 4) | ((qos & 0x03) << 1) | (retain ? 1 : 0);
-  return _buildFixedHeader(
-    headerByte,
-    variable.toBytes(),
-    Uint8List.fromList(payload),
-  );
-}
-
-Uint8List _buildDisconnectPacket() {
-  final out = BytesBuilder();
-  out.addByte(0xe0);
-  out.addByte(0x00);
-  return out.toBytes();
-}
-
-Uint8List _buildFixedHeader(
-  int firstByte,
-  Uint8List variableHeader,
-  Uint8List payload,
-) {
-  final out = BytesBuilder();
-  out.addByte(firstByte);
-  final remaining = variableHeader.length + payload.length;
-  out.add(_encodeRemainingLength(remaining));
-  out.add(variableHeader);
-  out.add(payload);
-  return out.toBytes();
-}
-
-Uint8List _encodeString(String s) {
-  final bytes = utf8.encode(s);
-  if (bytes.length > 0xffff) {
-    throw Exception('MQTT string too long (${bytes.length})');
-  }
-  final out = BytesBuilder();
-  out.addByte((bytes.length >> 8) & 0xff);
-  out.addByte(bytes.length & 0xff);
-  out.add(bytes);
-  return out.toBytes();
-}
-
-Uint8List _encodeRemainingLength(int length) {
-  final out = BytesBuilder();
-  var x = length;
-  do {
-    var encoded = x % 128;
-    x ~/= 128;
-    if (x > 0) encoded |= 0x80;
-    out.addByte(encoded);
-  } while (x > 0);
-  return out.toBytes();
 }

@@ -1,5 +1,6 @@
 import '../database/database.dart' show ImagingSession;
 import 'usb_disconnect_log.dart';
+import '../utils/sample_stats.dart';
 
 class DeviceHealthSnapshot {
   final String deviceId;
@@ -341,12 +342,8 @@ class EquipmentHealthService {
   /// Session averages are compared by their median, not their mean: one
   /// aborted session that logged 84.9" RMS turned a 1.2" history into
   /// "19.23x the historical baseline".
-  double? _medianOrNull(Iterable<double> values) {
-    final list = values.where((value) => value.isFinite).toList()..sort();
-    if (list.isEmpty) return null;
-    final mid = list.length ~/ 2;
-    return list.length.isOdd ? list[mid] : (list[mid - 1] + list[mid]) / 2;
-  }
+  double? _medianOrNull(Iterable<double> values) =>
+      SampleStats.median(values.where((value) => value.isFinite));
 
   double _median(Iterable<double> values) => _medianOrNull(values) ?? 0.0;
 

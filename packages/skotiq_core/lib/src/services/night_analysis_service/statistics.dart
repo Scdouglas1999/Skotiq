@@ -10,13 +10,7 @@ double? _focuserTempDrift(Iterable<NightSub> subs) {
   return drift.abs() >= 1.0 ? drift : null;
 }
 
-double? _median(List<double> values) {
-  if (values.isEmpty) return null;
-  final sorted = [...values]..sort();
-  final n = sorted.length;
-  if (n.isOdd) return sorted[n ~/ 2];
-  return (sorted[n ~/ 2 - 1] + sorted[n ~/ 2]) / 2.0;
-}
+double? _median(List<double> values) => SampleStats.median(values);
 
 /// Median absolute deviation about [center] — a robust spread estimate.
 double? _mad(List<double> values, double? center) {

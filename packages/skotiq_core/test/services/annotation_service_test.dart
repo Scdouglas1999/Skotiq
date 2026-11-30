@@ -153,7 +153,7 @@ void main() {
         }
         await run;
         expect(partial?.objects.map((o) => o.name), contains('NGC7380'));
-        expect(partial!.objects.single.type, ObjectType.starCluster);
+        expect(partial!.objects.single.type, ObjectType.nebula);
         expect(pendingStatus, AnnotationStatus.searchingCatalogs);
         if (outcome == 'host change') {
           expect(container.read(currentAnnotationProvider), isNull);

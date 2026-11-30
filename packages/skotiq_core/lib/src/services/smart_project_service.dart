@@ -10,6 +10,7 @@ import '../models/imaging/project_growth.dart';
 
 import '../models/scheduler/integration_goal.dart';
 import 'scheduler/integration_goal_service.dart';
+import '../utils/sample_stats.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
 /// Advisory recommendation to re-reference (re-register) an accumulating master
@@ -602,13 +603,8 @@ class SmartProjectService {
         DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000, isUtc: true),
       );
 
-  static double _median(List<double> values) {
-    if (values.isEmpty) return 0;
-    final sorted = [...values]..sort();
-    final mid = sorted.length ~/ 2;
-    if (sorted.length.isOdd) return sorted[mid];
-    return (sorted[mid - 1] + sorted[mid]) / 2;
-  }
+  static double _median(List<double> values) =>
+      SampleStats.medianOr(values, ifEmpty: 0);
 
   static bool _closeEnough(double a, double b) => (a - b).abs() < 0.5;
 }

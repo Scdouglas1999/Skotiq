@@ -24,6 +24,7 @@ import '../../optical_train_diagnostics_service.dart'
     show OpticalTrainDiagnostics;
 import '../../transients/transient_candidate.dart' show TransientCandidate;
 import '../science_status.dart' show ScienceStageResult;
+import '../../../utils/sample_stats.dart';
 
 /// A single point of the auto-grader's accept/reject history. Produced by a
 /// small hook from where the auto-grader runs (so the Narrator does not have to
@@ -315,12 +316,8 @@ bool narratorFrameLooksBlocked(
   NarratorImageStats frame,
   List<NarratorImageStats> sameFilterPrior,
 ) {
-  double? median(Iterable<double> values) {
-    final list = values.where((v) => v.isFinite && v > 0).toList()..sort();
-    if (list.isEmpty) return null;
-    final mid = list.length ~/ 2;
-    return list.length.isOdd ? list[mid] : (list[mid - 1] + list[mid]) / 2;
-  }
+  double? median(Iterable<double> values) =>
+      SampleStats.median(values.where((v) => v.isFinite && v > 0));
 
   final count = frame.starCount;
   final countBase = median(

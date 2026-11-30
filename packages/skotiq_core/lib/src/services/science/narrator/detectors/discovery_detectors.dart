@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import '../narrator_context.dart';
 import '../narrator_detector.dart';
 import '../narrator_event.dart';
+import '../../../../utils/sample_stats.dart';
 
 /// 1. `discovery.moving_object` — a new [MovingObjectCandidate] with confidence
 /// ≥ [minConfidence]. Deduped per candidate id, so a candidate that persists
@@ -125,7 +126,7 @@ class LightCurveEventDetector extends NarratorDetector {
     final baselineMags = baselinePts
         .map((p) => p.differentialMagnitude)
         .toList(growable: false);
-    final baseline = NarratorStats.median(baselineMags)!;
+    final baseline = SampleStats.median(baselineMags)!;
 
     // Combined uncertainty: typical per-point sigma. Fall back to the scatter
     // of the baseline when per-point uncertainties are absent (all zero).
@@ -135,7 +136,7 @@ class LightCurveEventDetector extends NarratorDetector {
         .toList(growable: false);
     // The larger of the stated error bars and the baseline's own scatter, so
     // understated error bars cannot make noise look significant.
-    final stated = NarratorStats.median(sigmas) ?? 0.0;
+    final stated = SampleStats.medianOr(sigmas, ifEmpty: 0);
     final scatter = NarratorStats.stdDev(baselineMags) ?? 0.0;
     final sigma = math.max(stated, scatter);
     if (sigma <= 0) return const [];

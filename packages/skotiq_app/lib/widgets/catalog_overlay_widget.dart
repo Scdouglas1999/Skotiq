@@ -18,7 +18,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show DsoType, DsoTypeExtension;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show DsoKind, DsoType, DsoTypeExtension;
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
@@ -425,15 +426,12 @@ class CatalogOverlayPainter extends CustomPainter {
           highlighted ? _markerStrokeWidth + 1.0 : _markerStrokeWidth
       ..color = color.withValues(alpha: highlighted ? 1.0 : 0.85);
 
-    switch (type) {
-      case DsoType.star:
-      case DsoType.doubleStar:
+    switch (type.kind) {
+      case DsoKind.star:
+      case DsoKind.doubleStar:
         _drawCross(canvas, centre, size, paint);
         break;
-      case DsoType.galaxy:
-      case DsoType.galaxyPair:
-      case DsoType.galaxyTriplet:
-      case DsoType.galaxyGroup:
+      case DsoKind.galaxy:
         canvas.save();
         canvas.translate(centre.dx, centre.dy);
         canvas.drawOval(
@@ -446,21 +444,7 @@ class CatalogOverlayPainter extends CustomPainter {
         );
         canvas.restore();
         break;
-      case DsoType.openCluster:
-        canvas.drawCircle(centre, size / 2, paint);
-        final dotPaint = Paint()
-          ..style = PaintingStyle.fill
-          ..color = paint.color;
-        canvas.drawCircle(
-            centre + Offset(-size * 0.15, -size * 0.1), 1.5, dotPaint);
-        canvas.drawCircle(
-            centre + Offset(size * 0.1, -size * 0.12), 1.5, dotPaint);
-        canvas.drawCircle(
-            centre + Offset(size * 0.12, size * 0.1), 1.5, dotPaint);
-        canvas.drawCircle(
-            centre + Offset(-size * 0.08, size * 0.12), 1.5, dotPaint);
-        break;
-      case DsoType.globularCluster:
+      case DsoKind.cluster when type == DsoType.globularCluster:
         canvas.drawCircle(centre, size / 2, paint);
         // Plus sign through the circle — standard globular notation.
         final crossPaint = Paint()
@@ -478,27 +462,25 @@ class CatalogOverlayPainter extends CustomPainter {
           crossPaint,
         );
         break;
-      case DsoType.planetaryNebula:
+      case DsoKind.cluster:
+        canvas.drawCircle(centre, size / 2, paint);
+        final dotPaint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = paint.color;
+        canvas.drawCircle(
+            centre + Offset(-size * 0.15, -size * 0.1), 1.5, dotPaint);
+        canvas.drawCircle(
+            centre + Offset(size * 0.1, -size * 0.12), 1.5, dotPaint);
+        canvas.drawCircle(
+            centre + Offset(size * 0.12, size * 0.1), 1.5, dotPaint);
+        canvas.drawCircle(
+            centre + Offset(-size * 0.08, size * 0.12), 1.5, dotPaint);
+        break;
+      case DsoKind.planetaryNebula:
         canvas.drawCircle(centre, size / 2, paint);
         canvas.drawCircle(centre, size / 6, paint);
         break;
-      case DsoType.clusterWithNebulosity:
-      case DsoType.clusterWithEmissionNebula:
-      case DsoType.clusterWithReflectionNebula:
-      case DsoType.nebula:
-      case DsoType.emissionNebula:
-      case DsoType.reflectionNebula:
-      case DsoType.hiiRegion:
-      case DsoType.darkNebula:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: centre, width: size, height: size * 0.8),
-            Radius.circular(size * 0.25),
-          ),
-          paint,
-        );
-        break;
-      case DsoType.supernova:
+      case DsoKind.nebula when type == DsoType.supernova:
         canvas.drawCircle(centre, size / 2, paint);
         for (var i = 0; i < 6; i++) {
           final angle = (i / 6) * 2 * math.pi;
@@ -511,11 +493,17 @@ class CatalogOverlayPainter extends CustomPainter {
           );
         }
         break;
-      case DsoType.association:
-      case DsoType.starCloud:
-      case DsoType.asterism:
-      case DsoType.nova:
-      case DsoType.other:
+      case DsoKind.nebula:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: centre, width: size, height: size * 0.8),
+            Radius.circular(size * 0.25),
+          ),
+          paint,
+        );
+        break;
+      case DsoKind.starGroup:
+      case DsoKind.other:
         canvas.drawCircle(centre, size / 2, paint);
         break;
     }

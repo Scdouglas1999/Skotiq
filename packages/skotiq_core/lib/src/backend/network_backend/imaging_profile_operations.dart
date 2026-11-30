@@ -427,10 +427,7 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
     File file,
     _ImageDownloadMetadata metadata,
   ) async {
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(metadata.toJson()), flush: true);
-    await _deleteIfPresent(file);
-    await temporary.rename(file.path);
+    await writeStringAtomically(file, jsonEncode(metadata.toJson()));
   }
 
   Future<void> _deleteIfPresent(File file) async {

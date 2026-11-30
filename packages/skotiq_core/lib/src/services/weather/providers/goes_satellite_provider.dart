@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import '../radar_colormaps.dart';
@@ -102,7 +101,12 @@ class GoesSatelliteProvider extends RadarProvider {
       );
 
       // Geographic bounding box of the analysis FOV around the observer.
-      final fov = _fovBounds(latitude, longitude, radiusKm);
+      final fov = GeoBounds.aroundSite(
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: radiusKm,
+        paddingDeg: _boundsPaddingDeg,
+      );
 
       final frame = await _decodeFrame(timestamp, fov);
 
@@ -162,7 +166,7 @@ class GoesSatelliteProvider extends RadarProvider {
   /// [RadarFrame] with a real per-cell cloud-intensity grid over the FOV.
   /// Returns a no-data frame when the server answers without a usable image;
   /// throws when it cannot be reached.
-  Future<RadarFrame> _decodeFrame(DateTime timestamp, _FovBounds fov) async {
+  Future<RadarFrame> _decodeFrame(DateTime timestamp, GeoBounds fov) async {
     final url = _getMapUrl(fov);
     const wmsOptions = {'transparent': 'true'};
 
@@ -232,7 +236,7 @@ class GoesSatelliteProvider extends RadarProvider {
   }
 
   /// Builds a WMS GetMap URL for the FOV in EPSG:4326 (plate-carrée).
-  String _getMapUrl(_FovBounds fov) {
+  String _getMapUrl(GeoBounds fov) {
     final bbox = '${fov.west},${fov.south},${fov.east},${fov.north}';
     return Uri.parse(_baseWmsUrl)
         .replace(
@@ -252,42 +256,9 @@ class GoesSatelliteProvider extends RadarProvider {
         .toString();
   }
 
-  /// Computes the padded geographic bounding box of a [radiusKm] circle around
-  /// the observer.
-  _FovBounds _fovBounds(double latitude, double longitude, double radiusKm) {
-    const earthRadiusKm = 6371.0;
-    final latDelta = (radiusKm / earthRadiusKm) * 180.0 / math.pi;
-    final cosLat = math.cos(latitude * math.pi / 180.0).abs();
-    final lonDelta = cosLat < 1e-6
-        ? 180.0
-        : (radiusKm / (earthRadiusKm * cosLat)) * 180.0 / math.pi;
-
-    return _FovBounds(
-      north: (latitude + latDelta + _boundsPaddingDeg).clamp(-90.0, 90.0),
-      south: (latitude - latDelta - _boundsPaddingDeg).clamp(-90.0, 90.0),
-      east: (longitude + lonDelta + _boundsPaddingDeg).clamp(-180.0, 180.0),
-      west: (longitude - lonDelta - _boundsPaddingDeg).clamp(-180.0, 180.0),
-    );
-  }
-
   @override
   void dispose() {
     _client.close();
     super.dispose();
   }
-}
-
-/// Padded geographic bounding box of the analysis FOV.
-class _FovBounds {
-  _FovBounds({
-    required this.north,
-    required this.south,
-    required this.east,
-    required this.west,
-  });
-
-  final double north;
-  final double south;
-  final double east;
-  final double west;
 }

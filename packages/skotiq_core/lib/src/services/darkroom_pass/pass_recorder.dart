@@ -22,6 +22,7 @@ import '../../backend/bridge_events.dart'
 import '../../models/backend/event_types.dart';
 import 'pass_log.dart';
 import 'pass_timeline.dart';
+import '../../utils/atomic_file.dart';
 
 /// One pass on disk, for a list.
 class PassRecordSummary {
@@ -197,17 +198,16 @@ class DarkroomPassRecorder implements PassReporter {
     try {
       final dir = await _passesDirectory();
       final file = File(p.join(dir.path, '${_fileStem(runId)}.json'));
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(log.toJson()), flush: true);
-      await tmp.rename(file.path);
+      await writeStringAtomically(file, jsonEncode(log.toJson()));
       if (finished) {
         final rates = PassTimeline.fromLog(log).stageRates();
         if (rates.isNotEmpty) {
           final merged = <String, double>{...await _readRates(), ...rates};
           _rates = merged;
-          await File(
-            p.join(dir.path, 'rates.json'),
-          ).writeAsString(jsonEncode(merged), flush: true);
+          await writeStringAtomically(
+            File(p.join(dir.path, 'rates.json')),
+            jsonEncode(merged),
+          );
         }
       }
     } on Object {

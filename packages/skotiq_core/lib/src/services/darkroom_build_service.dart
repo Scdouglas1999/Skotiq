@@ -20,6 +20,7 @@ import 'darkroom_build_plan.dart';
 import 'darkroom_registration_preview.dart';
 import '../database/rows/frame_gain.dart';
 import '../errors/bridge_error_message.dart';
+import '../utils/atomic_file.dart';
 export 'darkroom_build_plan.dart';
 export 'darkroom_registration_preview.dart';
 
@@ -1396,12 +1397,9 @@ class DarkroomBuildService {
     );
   }
 
-  static Future<void> _write(File file, Map<String, dynamic> data) async {
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(data),
-      flush: true,
-    );
-    await temporary.rename(file.path);
-  }
+  static Future<void> _write(File file, Map<String, dynamic> data) =>
+      writeStringAtomically(
+        file,
+        const JsonEncoder.withIndent('  ').convert(data),
+      );
 }

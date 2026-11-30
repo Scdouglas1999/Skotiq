@@ -1,6 +1,6 @@
 import '../../models/import/canonical_sequence_node.dart';
 import '../../models/import/import_result.dart';
-import 'telescopius_csv_importer.dart' show TelescopiusCsvImporter;
+import '../../utils/coordinate_parser.dart';
 
 /// Importer for iCalendar (.ics) exports.
 ///
@@ -188,8 +188,8 @@ class IcsCalendarImporter {
       caseSensitive: false,
     ).firstMatch(text);
     if (raMatch == null || decMatch == null) return null;
-    final ra = TelescopiusCsvImporter.parseRaToHours(raMatch.group(1)!);
-    final dec = TelescopiusCsvImporter.parseDecToDegrees(decMatch.group(1)!);
+    final ra = CoordinateParser.parseCatalogRa(raMatch.group(1)!);
+    final dec = CoordinateParser.parseCatalogDec(decMatch.group(1)!);
     if (ra == null || dec == null) return null;
     return _Coord(ra, dec);
   }

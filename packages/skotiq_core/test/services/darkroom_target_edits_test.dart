@@ -67,6 +67,33 @@ void main() {
   );
 
   test(
+    'an even number of lights centers on the mean of the two middle ones',
+    () async {
+      final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final edits = DarkroomTargetEdits(
+        db,
+        trash: () async => _NoopFileTrash(),
+      );
+      const hours = [1.0, 2.0, 3.0, 4.0];
+      const decs = [10.0, 20.0, 30.0, 40.0];
+      final frames = [
+        for (var i = 0; i < hours.length; i++)
+          await _frame(db, name: 'even_$i', raHours: hours[i], dec: decs[i]),
+      ];
+
+      final edit = await edits.rename(
+        DarkroomTargetGroup(key: 'Unknown', frames: frames),
+        'NGC 7000',
+      );
+      final target = await db.targetsDao.getTargetById(edit.createdRow!);
+
+      expect(target!.ra, closeTo(2.5, 1e-9));
+      expect(target.dec, closeTo(25, 1e-9));
+    },
+  );
+
+  test(
     'moving more lights than SQLite can bind in one statement still files every light',
     () async {
       final db = SkotiqDatabase.forTesting(NativeDatabase.memory());

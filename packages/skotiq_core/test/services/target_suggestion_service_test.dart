@@ -739,6 +739,51 @@ void main() {
         }
       });
 
+      test('a preferred type selects targets of its kind', () async {
+        final targets = [
+          for (final (i, type) in [
+            'Galaxy Pair',
+            'Cluster + Nebula',
+            'Globular Cluster',
+            'Star Cloud',
+            'Emission Nebula',
+            'Spiral galaxy',
+          ].indexed)
+            createTarget(
+              id: i + 1,
+              name: type,
+              ra: 12.0 + i * 0.2,
+              dec: 50.0,
+              objectType: type,
+              sizeArcmin: 10,
+            ),
+        ];
+        Future<Set<String>> picked(List<String> preferred) async => {
+          for (final s in await service.getSuggestionsForTonight(
+            config: TargetSuggestionConfig(
+              minScore: 0.0,
+              preferredObjectTypes: preferred,
+            ),
+            latitude: 40.0,
+            longitude: -75.0,
+            targets: targets,
+            sessions: [],
+            observationTime: DateTime(2024, 3, 21, 22, 0),
+            floor: AltitudeFloor(horizon: null, minimumDeg: 0.0),
+          ))
+            s.targetName,
+        };
+
+        expect(await picked(['Galaxy']), {'Galaxy Pair', 'Spiral galaxy'});
+        expect(await picked(['cluster']), {'Globular Cluster'});
+        expect(await picked(['Nebula']), {
+          'Cluster + Nebula',
+          'Emission Nebula',
+        });
+        expect(await picked(['Star']), isEmpty);
+        expect(await picked(['Star Group']), {'Star Cloud'});
+      });
+
       test('filters targets below horizon', () async {
         // Create a target that's definitely below the horizon
         // From 40N latitude, a target at Dec -70 is always below horizon
