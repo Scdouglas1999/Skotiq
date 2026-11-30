@@ -381,6 +381,56 @@ async fn a_frame_records_the_read_mode_it_was_read_out_in() {
     }
 }
 
+/// Every abort of a camera ends the frame it is taking, whoever sends it:
+/// the built-in guider stops its guide camera through the device manager's
+/// camera abort, not the run's capture abort.
+#[tokio::test]
+async fn a_camera_abort_from_outside_the_run_cancels_its_frame() {
+    let mgr = get_device_manager();
+    let device_id = "native:test_camera_aborted_elsewhere".to_string();
+    mgr.register_device(
+        DeviceInfo {
+            id: device_id.clone(),
+            name: "Test Camera".to_string(),
+            device_type: DeviceKind::Camera,
+            driver_type: DriverType::Native,
+            description: "Test camera".to_string(),
+            driver_version: "test".to_string(),
+            serial_number: None,
+            unique_id: None,
+            display_name: "Test Camera".to_string(),
+        },
+        false,
+    )
+    .await;
+    mgr.hold_vendor_camera(
+        &device_id.clone(),
+        Box::new(InstantCompleteCamera::never_completing(device_id.clone())),
+    );
+
+    let frame = tokio::spawn({
+        let device_id = device_id.clone();
+        async move {
+            create_unified_device_ops()
+                .camera_start_exposure(skotiq_sequencer::ExposureRequest::new(&device_id, 30.0))
+                .await
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    mgr.camera_abort_exposure(&device_id).await.expect("abort");
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(3), frame).await;
+    cleanup_test_camera(mgr, &device_id).await;
+
+    let result = ended
+        .expect("the frame ends once its camera is aborted")
+        .expect("the frame task finished");
+    assert!(
+        matches!(result, Err(DeviceError::Cancelled(_))),
+        "{:?}",
+        result.map(|frame| frame.width)
+    );
+}
+
 #[tokio::test]
 async fn an_exposure_given_up_mid_frame_announces_that_it_ended() {
     let mgr = get_device_manager();

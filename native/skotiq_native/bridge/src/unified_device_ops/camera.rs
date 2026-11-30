@@ -23,7 +23,7 @@ impl CameraOps for UnifiedDeviceOps {
         tracing::info!("Aborting exposure on camera {}", camera_id);
 
         get_device_manager()
-            .abort_capture(camera_id)
+            .camera_abort_exposure(camera_id)
             .await
             .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Camera))
     }

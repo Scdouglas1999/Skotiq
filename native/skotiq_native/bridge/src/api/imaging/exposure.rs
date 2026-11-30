@@ -202,7 +202,7 @@ pub async fn api_clear_device_image(device_id: String) -> Result<(), SkotiqError
 
 pub async fn api_camera_cancel_exposure(device_id: String) -> Result<(), SkotiqError> {
     get_device_manager()
-        .abort_capture(&device_id)
+        .camera_abort_exposure(&device_id)
         .await
         .map_err(SkotiqError::from)
 }

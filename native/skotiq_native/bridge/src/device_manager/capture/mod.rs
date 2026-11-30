@@ -9,7 +9,7 @@ use crate::event::imaging::ImagingEvent;
 use crate::state::SharedAppState;
 use exposure_wait::{
     claim_camera_acquisition, exposure_abort_generation, exposure_completion_timeout,
-    mark_camera_exposure_aborted, wait_for_camera_exposure_complete,
+    wait_for_camera_exposure_complete,
 };
 use skotiq_sequencer::{DeviceError, DeviceResult, ExposureRequest, ImageData};
 
@@ -59,15 +59,6 @@ impl DeviceManager {
             }
             result => result,
         }
-    }
-
-    /// Stop the frame `camera_id` is taking. The abort generation moves
-    /// first: it is what stops the frame's wait, and some SDKs report a
-    /// finished exposure right after the stop, which must not be downloaded
-    /// as a frame.
-    pub(crate) async fn abort_capture(&self, camera_id: &str) -> Result<(), DeviceOpError> {
-        mark_camera_exposure_aborted(camera_id).await;
-        self.camera_abort_exposure(camera_id).await
     }
 
     /// [`Self::capture`] once: start, wait, download, validate.
