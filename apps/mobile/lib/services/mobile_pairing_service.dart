@@ -4,7 +4,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// This phone's pairing identity (a stable device id and its name) and the
 /// core [RigPairingService] that pairs with it.

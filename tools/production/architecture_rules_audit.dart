@@ -135,7 +135,7 @@ const _dartPackages = <String, _DartPackage>{
         'API under native/skotiq_native/bridge/src/api and regenerate.',
   ),
   'skotiq_plugins': _DartPackage({}),
-  'skotiq_updater': _DartPackage({}),
+  'skotiq_updater': _DartPackage({'skotiq_remote_protocol'}),
   'skotiq_ui': _DartPackage(
     {'skotiq_astro', 'skotiq_design'},
     instead:

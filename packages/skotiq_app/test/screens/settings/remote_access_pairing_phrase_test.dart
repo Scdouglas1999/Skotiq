@@ -8,7 +8,7 @@ import 'package:skotiq_app/screens/settings/paired_devices.dart';
 import 'package:skotiq_app/screens/settings/widgets/remote_access_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 

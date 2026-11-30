@@ -23,7 +23,7 @@ Future<String> getOrCreatePushSecret(
   final secretFile = File(p.join(appData.path, 'push_secret.txt'));
   final secret = await readOrCreateSecretFile(
     secretFile,
-    LanPushReceiver.generatePushSecret,
+    LanUpdateReceiver.generatePushSecret,
   );
   if (secret.created) {
     logger.info(

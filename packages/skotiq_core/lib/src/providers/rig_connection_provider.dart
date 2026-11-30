@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';

@@ -31,7 +31,7 @@ import 'package:skotiq_app/screens/settings/paired_devices.dart';
 import 'package:skotiq_app/screens/settings/widgets/remote_access_settings.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';

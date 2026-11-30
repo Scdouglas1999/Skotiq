@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 class _Pairing extends RigPairingService {
   _Pairing()

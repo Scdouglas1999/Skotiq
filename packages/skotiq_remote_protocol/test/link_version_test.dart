@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
-import 'package:skotiq_remote_protocol/wire.dart' show UpdateApi;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show UpdateApi, LinkSide, LinkVersion, LinkVersionMismatch, skotiqRelease;
 
 void main() {
   group('LinkVersion', () {

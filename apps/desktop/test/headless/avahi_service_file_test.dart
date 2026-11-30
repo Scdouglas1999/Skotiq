@@ -4,7 +4,7 @@
 // and `name=Skotiq` stay as the appliance has always advertised them.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless/headless_discovery_bootstrap.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 void main() {
   HostAdvert advert({String hostName = 'skotiq-pi'}) => HostAdvert(

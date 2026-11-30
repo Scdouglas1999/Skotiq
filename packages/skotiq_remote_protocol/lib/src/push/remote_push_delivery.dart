@@ -32,7 +32,7 @@ import 'package:http/http.dart' as http;
 import 'package:http2/http2.dart';
 import 'package:logging/logging.dart';
 
-import 'lan_push_broadcaster.dart';
+import 'lan_push_frame.dart';
 import 'push_config.dart';
 import 'push_jwt.dart';
 import 'push_token_store.dart';

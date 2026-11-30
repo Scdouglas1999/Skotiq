@@ -196,16 +196,16 @@ void main() {
   test('an update pushed over the LAN is staged in both, and a failed push '
       'is reported without changing either', () async {
     final failures = <String>[];
-    final sub = notifier.lanPushFailures.listen(failures.add);
+    final sub = notifier.lanUpdateFailures.listen(failures.add);
     addTearDown(sub.cancel);
 
-    controller.lanPushFailed('signature mismatch');
+    controller.lanUpdateFailed('signature mismatch');
     await Future<void>.delayed(Duration.zero);
     expect(failures, ['signature mismatch']);
     expect(notifier.state.status, UpdateStatus.idle);
     expect(controller.status.state, UpdateLifecycleState.idle);
 
-    controller.lanPushReceived(offered, '/staged/pushed');
+    controller.lanUpdateReceived(offered, '/staged/pushed');
     expect(controller.status.state, UpdateLifecycleState.staged);
     expect(controller.status.stagedVersion, '2.1.0');
     expect(notifier.state.status, UpdateStatus.staged);

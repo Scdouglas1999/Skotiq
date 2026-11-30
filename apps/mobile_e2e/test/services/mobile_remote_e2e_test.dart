@@ -44,8 +44,8 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
 import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show PairingDatabase, skotiqRelease;
+import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
+import 'package:skotiq_remote_protocol/wire.dart' show skotiqRelease;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Recording double for `MobileNotificationSink`. Same shape as the one in

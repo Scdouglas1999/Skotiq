@@ -22,9 +22,9 @@ void main() {
     await captureAppLog();
     final second = await captureAppLog();
 
-    logging.Logger('skotiq.LanPushReceiver').info('Listening on 8765');
+    logging.Logger('skotiq.LanUpdateReceiver').info('Listening on 8765');
 
-    expect(logFrom(second, 'LanPushReceiver'), hasLength(1));
+    expect(logFrom(second, 'LanUpdateReceiver'), hasLength(1));
   });
 
   test('levels keep their dart:developer meaning', () async {

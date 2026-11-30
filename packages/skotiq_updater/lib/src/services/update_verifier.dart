@@ -79,7 +79,7 @@ class UpdateVerifier {
   /// Whether this verifier has at least one trusted Ed25519 public key that
   /// is compiled in and not revoked.
   ///
-  /// Entry points like the LAN push receiver refuse to start when no key
+  /// Entry points like the LAN update receiver refuse to start when no key
   /// is available — without a key, signature verification cannot run and an
   /// attacker on the LAN could push an unsigned manifest. False here means
   /// "this build cannot authenticate any update; do not accept update
@@ -225,7 +225,7 @@ class UpdateVerifier {
     // must carry an Ed25519 signature that verifies against the trusted key
     // compiled into this build. [verifyManifestSignature] returns false
     // when this build has no trusted key or the manifest is unsigned, so
-    // both of those cases fail closed here, matching the LAN push receiver,
+    // both of those cases fail closed here, matching the LAN update receiver,
     // which refuses to start without a trusted key.
     return verifyManifestSignature(manifest);
   }

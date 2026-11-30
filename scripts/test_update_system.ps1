@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     This script runs the complete test suite for the Skotiq OTA update system:
-    1. Dart unit tests for LAN push protocol
-    2. End-to-end LAN push test with mock receiver
+    1. Dart unit tests for LAN update push protocol
+    2. End-to-end LAN update push test with mock receiver
     3. Optional: Real network test to imaging laptop
 
 .PARAMETER UnitOnly
@@ -69,7 +69,7 @@ try {
             dart pub get 2>&1 | Out-Null
 
             # Run tests
-            $testResult = dart test test/lan_push_test.dart 2>&1
+            $testResult = dart test test/lan_update_push_test.dart 2>&1
             $testResult | ForEach-Object { Write-Host $_ }
 
             if ($LASTEXITCODE -eq 0) {
@@ -98,7 +98,7 @@ try {
         Write-Host ""
 
         try {
-            $e2eResult = & "$PSScriptRoot\test_lan_push.ps1" -MockReceiver -SkipBuild 2>&1
+            $e2eResult = & "$PSScriptRoot\test_lan_update_push.ps1" -MockReceiver -SkipBuild 2>&1
             $e2eResult | ForEach-Object { Write-Host $_ }
 
             if ($LASTEXITCODE -eq 0) {
@@ -127,9 +127,9 @@ try {
 
         try {
             if ($Target) {
-                $networkResult = & "$PSScriptRoot\test_lan_push.ps1" -Target $Target -SkipBuild 2>&1
+                $networkResult = & "$PSScriptRoot\test_lan_update_push.ps1" -Target $Target -SkipBuild 2>&1
             } else {
-                $networkResult = & "$PSScriptRoot\test_lan_push.ps1" -SkipBuild 2>&1
+                $networkResult = & "$PSScriptRoot\test_lan_update_push.ps1" -SkipBuild 2>&1
             }
             $networkResult | ForEach-Object { Write-Host $_ }
 

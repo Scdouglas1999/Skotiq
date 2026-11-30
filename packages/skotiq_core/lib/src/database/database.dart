@@ -6,8 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show pairingDatabaseDirEnv;
+import 'package:skotiq_remote_protocol/wire.dart' show pairingDatabaseDirEnv;
 
 import '../utils/skotiq_data_directory.dart';
 

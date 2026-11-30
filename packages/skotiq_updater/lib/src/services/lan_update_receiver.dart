@@ -6,15 +6,16 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
+import 'package:skotiq_remote_protocol/lan_update_push.dart';
 
 import '../models/update_manifest.dart';
 import 'archive_extraction.dart';
-import 'lan_push_frame_reader.dart';
+import 'lan_update_frame_reader.dart';
 import 'update_compatibility.dart';
 import 'update_service.dart' show persistStagedManifest;
 import 'update_verifier.dart';
 
-final _lanPushReceiverLog = Logger('skotiq.LanPushReceiver');
+final _lanUpdateReceiverLog = Logger('skotiq.LanUpdateReceiver');
 
 typedef PushProgressCallback =
     void Function(
@@ -24,9 +25,9 @@ typedef PushProgressCallback =
       String message,
     );
 
-/// Service for receiving LAN push updates from dev machine
-class LanPushReceiver {
-  static const int pushPort = 45680;
+/// Service for receiving LAN update pushs from dev machine
+class LanUpdateReceiver {
+  static const int pushPort = kLanUpdatePushPort;
 
   /// Maximum time to wait for the authentication message before closing the connection
   static const Duration _authTimeout = Duration(seconds: 10);
@@ -40,7 +41,7 @@ class LanPushReceiver {
   /// [onUpdateReceived] after the receive slot had been released.
   static const Duration defaultIdleTimeout = Duration(seconds: 60);
 
-  /// Hard cap on the total package bytes accepted over a single LAN push
+  /// Hard cap on the total package bytes accepted over a single LAN update push
   /// connection, independent of what the manifest claims. A malicious or
   /// mis-signed manifest can declare a giant `compressedSize` and fill the
   /// filesystem before signature failure is observed; this cap bails out
@@ -72,7 +73,7 @@ class LanPushReceiver {
 
   void Function(String error)? onError;
 
-  LanPushReceiver({
+  LanUpdateReceiver({
     required String currentVersion,
     required int currentBuildNumber,
     required Future<Directory> Function() dataDirectory,
@@ -122,7 +123,7 @@ class LanPushReceiver {
   /// an ephemeral port.
   int? get listeningPort => _server?.port;
 
-  /// Start listening for LAN push connections.
+  /// Start listening for LAN update push connections.
   /// A push secret must be configured via the constructor or [setPushSecret]
   /// before calling this method.
   ///
@@ -135,7 +136,7 @@ class LanPushReceiver {
     if (_server != null) return;
 
     if (!_verifier.hasTrustedPublicKey) {
-      throw LanPushKeyMissing();
+      throw LanUpdateKeyMissing();
     }
 
     if (_pushSecret == null || _pushSecret!.isEmpty) {
@@ -146,12 +147,12 @@ class LanPushReceiver {
     }
 
     _server = await ServerSocket.bind(InternetAddress.anyIPv4, _serverPort);
-    _lanPushReceiverLog.info('Listening on port $_serverPort');
+    _lanUpdateReceiverLog.info('Listening on port $_serverPort');
 
     _server!.listen(
       _handleConnection,
       onError: (error) {
-        _lanPushReceiverLog.severe('Server error: $error');
+        _lanUpdateReceiverLog.severe('Server error: $error');
         onError?.call('Server error: $error');
       },
     );
@@ -169,7 +170,7 @@ class LanPushReceiver {
   /// The server responds with {"auth": "ok"} or {"auth": "rejected"} and closes.
   void _handleConnection(Socket socket) async {
     final remoteAddress = socket.remoteAddress.address;
-    _lanPushReceiverLog.info('Connection from $remoteAddress');
+    _lanUpdateReceiverLog.info('Connection from $remoteAddress');
 
     if (!_tryReserveReceiveSlot()) {
       socket.write(jsonEncode({'error': 'Already receiving update'}));
@@ -177,7 +178,7 @@ class LanPushReceiver {
       return;
     }
 
-    final reader = LanPushFrameReader(socket, idleTimeout: _idleTimeout);
+    final reader = LanUpdateFrameReader(socket, idleTimeout: _idleTimeout);
     try {
       // Authentication phase
       final authenticated = await _authenticateClient(
@@ -194,7 +195,7 @@ class LanPushReceiver {
 
       await _receiveUpdate(reader, socket);
     } catch (e) {
-      _lanPushReceiverLog.severe('Error receiving update: $e');
+      _lanUpdateReceiverLog.severe('Error receiving update: $e');
       onError?.call(e.toString());
     } finally {
       _releaseReceiveSlot();
@@ -223,7 +224,7 @@ class LanPushReceiver {
   /// Protocol: client sends [4-byte big-endian length][JSON {"secret":"..."}].
   /// Returns true if authenticated, false otherwise (socket is closed on failure).
   Future<bool> _authenticateClient(
-    LanPushFrameReader reader,
+    LanUpdateFrameReader reader,
     Socket socket,
     String remoteAddress,
   ) async {
@@ -245,14 +246,16 @@ class LanPushReceiver {
       final clientSecret = authData['secret'] as String?;
       if (clientSecret == null ||
           !_constantTimeCompare(clientSecret, _pushSecret!)) {
-        _lanPushReceiverLog.severe('Invalid push secret from $remoteAddress');
+        _lanUpdateReceiverLog.severe('Invalid push secret from $remoteAddress');
         socket.write(
           jsonEncode({'auth': 'rejected', 'reason': 'invalid secret'}),
         );
         return false;
       }
 
-      _lanPushReceiverLog.info('Authenticated push client from $remoteAddress');
+      _lanUpdateReceiverLog.info(
+        'Authenticated push client from $remoteAddress',
+      );
       socket.write(jsonEncode({'auth': 'ok'}));
       await socket.flush();
       return true;
@@ -260,7 +263,7 @@ class LanPushReceiver {
       socket.write(jsonEncode({'auth': 'rejected', 'reason': 'timeout'}));
       return false;
     } catch (e) {
-      _lanPushReceiverLog.severe('Failed to authenticate $remoteAddress: $e');
+      _lanUpdateReceiverLog.severe('Failed to authenticate $remoteAddress: $e');
       socket.write(jsonEncode({'auth': 'rejected', 'reason': 'parse error'}));
       return false;
     }
@@ -277,7 +280,10 @@ class LanPushReceiver {
   }
 
   /// Receive update data from socket
-  Future<void> _receiveUpdate(LanPushFrameReader reader, Socket socket) async {
+  Future<void> _receiveUpdate(
+    LanUpdateFrameReader reader,
+    Socket socket,
+  ) async {
     // Protocol:
     // 1. Receive manifest length (4 bytes, big-endian)
     // 2. Receive manifest JSON
@@ -366,7 +372,7 @@ class LanPushReceiver {
         try {
           await packageFile.delete();
         } catch (deleteError) {
-          _lanPushReceiverLog.severe(
+          _lanUpdateReceiverLog.severe(
             'Failed to remove partial update.zip after receive error: '
             '$deleteError',
           );
@@ -405,7 +411,7 @@ class LanPushReceiver {
       await socket.flush();
     } catch (e) {
       // Pusher may have disconnected - that's fine, update is complete
-      _lanPushReceiverLog.warning(
+      _lanUpdateReceiverLog.warning(
         'Could not send completion response (pusher disconnected): $e',
       );
     }
@@ -464,7 +470,7 @@ class LanPushReceiver {
     await persistStagedManifest(staging, manifest);
 
     final markerFile = File(path.join(staging.path, 'ready.json'));
-    _lanPushReceiverLog.fine('Writing ready marker to: ${markerFile.path}');
+    _lanUpdateReceiverLog.fine('Writing ready marker to: ${markerFile.path}');
     await markerFile.writeAsString(
       jsonEncode({
         'version': manifest.version,
@@ -474,7 +480,7 @@ class LanPushReceiver {
         'source': 'lan_push',
       }),
     );
-    _lanPushReceiverLog.fine('Ready marker written successfully');
+    _lanUpdateReceiverLog.fine('Ready marker written successfully');
 
     return extractDir.path;
   }
@@ -504,12 +510,12 @@ class LanPushReceiver {
 
 enum _ReceiveState { idle, authenticating, receiving }
 
-/// This build has no trusted update key, so it takes no LAN pushes: an
+/// This build has no trusted update key, so it takes no LAN update pushes: an
 /// unsigned development build, not a failure.
-class LanPushKeyMissing extends StateError {
-  LanPushKeyMissing()
+class LanUpdateKeyMissing extends StateError {
+  LanUpdateKeyMissing()
     : super(
-        'LAN push receiver disabled: no trusted public key compiled in. '
+        'LAN update receiver disabled: no trusted public key compiled in. '
         'Build with --dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=... to enable.',
       );
 }

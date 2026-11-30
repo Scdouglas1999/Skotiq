@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/static_file_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/system_handlers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_core/utils.dart';
 

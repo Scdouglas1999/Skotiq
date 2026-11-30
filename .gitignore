@@ -225,7 +225,7 @@ temp_*.txt
 # Development/Debug Scripts (root level)
 # =============================================================================
 # Temporary PowerShell scripts. Anchored to the root: unanchored globs also
-# hide supported tooling deeper in the tree (scripts/test_lan_push.ps1 and
+# hide supported tooling deeper in the tree (scripts/test_lan_update_push.ps1 and
 # scripts/test_update_system.ps1 are documented in docs/OTA_UPDATE_TESTING.md).
 /check_*.ps1
 /find_*.ps1

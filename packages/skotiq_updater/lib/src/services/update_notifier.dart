@@ -378,11 +378,11 @@ class UpdateNotifier extends StateNotifier<UpdateState> {
 
   /// Why an update pushed over the LAN was refused or broke off, each time
   /// it happens.
-  Stream<String> get lanPushFailures => _controller.events
+  Stream<String> get lanUpdateFailures => _controller.events
       .where(
         (event) =>
             event is UpdateFailedEvent &&
-            event.phase == UpdateController.lanPushPhase,
+            event.phase == UpdateController.lanUpdatePhase,
       )
       .map((event) => (event as UpdateFailedEvent).error);
 

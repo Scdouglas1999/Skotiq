@@ -20,7 +20,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
+import 'package:skotiq_remote_protocol/wire.dart'
     show LinkVersion, computeServerFingerprint;
 import 'package:path/path.dart' as p;
 

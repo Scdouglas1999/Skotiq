@@ -1,6 +1,6 @@
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 /// A headless host has no Remote access screen to show a code on.
 bool hostHasNoScreen(DiscoveredServer host) => host.hostMode == 'headless';

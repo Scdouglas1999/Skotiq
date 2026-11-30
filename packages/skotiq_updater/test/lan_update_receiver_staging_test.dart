@@ -6,20 +6,20 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_updater/src/models/update_manifest.dart';
-import 'package:skotiq_updater/src/services/lan_push_receiver.dart';
+import 'package:skotiq_updater/src/services/lan_update_receiver.dart';
 import 'package:skotiq_updater/src/services/update_service.dart';
 import 'package:skotiq_updater/src/services/update_verifier.dart';
 import 'package:path/path.dart' as path;
 
 import 'support/temp_data_directory.dart';
 
-/// PERSIST-001: a LAN push that fully verifies (signature + size + per-file
+/// PERSIST-001: a LAN update push that fully verifies (signature + size + per-file
 /// hashes) must persist `manifest.json` and a matching
 /// `staged_verified.marker` next to `ready.json`, otherwise
 /// [UpdateService.applyUpdate] always throws 'Staged manifest is missing' /
 /// 'missing the verified marker' and the staged build can never be applied.
 ///
-/// These tests drive [LanPushReceiver.extractVerifyAndStage] — the verify +
+/// These tests drive [LanUpdateReceiver.extractVerifyAndStage] — the verify +
 /// stage tail of the receive protocol — directly. The socket front of
 /// `_receiveUpdate` owns a single-subscription [Socket] that cannot be
 /// re-driven in isolation on this host (re-listening a cancelled
@@ -76,11 +76,11 @@ UpdateManifest _manifest({
 
 void main() {
   late Directory staging;
-  late LanPushReceiver receiver;
+  late LanUpdateReceiver receiver;
 
   setUp(() async {
     staging = await Directory.systemTemp.createTemp('lan_push_staging_');
-    receiver = LanPushReceiver(
+    receiver = LanUpdateReceiver(
       currentVersion: '1.0.0',
       currentBuildNumber: 1,
       dataDirectory: tempDataDirectory(),

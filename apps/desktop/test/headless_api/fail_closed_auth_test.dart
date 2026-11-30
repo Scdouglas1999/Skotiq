@@ -9,7 +9,7 @@ import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_core/providers.dart';
 
 import 'handler_test_helpers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 
 /// Regression coverage for the fail-closed auth posture: an unconfigured
 /// headless server must NOT serve privileged endpoints unauthenticated, but the

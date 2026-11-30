@@ -10,8 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/services/darkroom_delivery/delivery_manifest.dart';
 import 'package:skotiq_core/src/services/darkroom_delivery/peer_pull_service.dart';
 import 'package:skotiq_core/src/services/darkroom_delivery/resumable_artifact_downloader.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show computeServerFingerprint;
+import 'package:skotiq_remote_protocol/wire.dart' show computeServerFingerprint;
 import 'package:path/path.dart' as p;
 
 /// A rig that answers manifest, artifact and acknowledgement requests out of

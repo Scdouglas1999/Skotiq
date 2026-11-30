@@ -3,14 +3,17 @@
 /// nothing that only one side runs.
 library;
 
+export 'src/database_dir_env.dart';
 export 'src/network_uri.dart';
 export 'src/ports.dart';
+export 'src/push/lan_push_frame.dart';
 export 'src/push/notification_payload.dart';
 export 'src/push/push_delivery_targets.dart';
 export 'src/link_version.dart';
 export 'src/host_advert.dart';
 export 'src/pairing_device_type.dart';
 export 'src/server_identity.dart';
+export 'src/update_push_probe.dart';
 
 export 'src/wire/api_error.dart';
 export 'src/wire/api_error_codes.dart';

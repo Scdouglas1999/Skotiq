@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Test the LAN push update functionality.
+    Test the LAN update push functionality.
 
 .DESCRIPTION
-    This script tests the complete LAN push update workflow:
+    This script tests the complete LAN update push workflow:
     1. Builds a test update package
     2. Starts a mock receiver (optional)
     3. Tests network discovery
@@ -26,19 +26,19 @@
     Show detailed output during testing.
 
 .EXAMPLE
-    .\test_lan_push.ps1 -MockReceiver
+    .\test_lan_update_push.ps1 -MockReceiver
     Start a mock receiver and push to it (full local test).
 
 .EXAMPLE
-    .\test_lan_push.ps1 -DiscoveryOnly
+    .\test_lan_update_push.ps1 -DiscoveryOnly
     Only test if Skotiq instances can be discovered on the network.
 
 .EXAMPLE
-    .\test_lan_push.ps1 -Target 192.168.1.50
+    .\test_lan_update_push.ps1 -Target 192.168.1.50
     Push to a specific imaging laptop IP address.
 
 .EXAMPLE
-    .\test_lan_push.ps1 -SkipBuild -Target 192.168.1.50
+    .\test_lan_update_push.ps1 -SkipBuild -Target 192.168.1.50
     Push existing package to a specific machine.
 #>
 
@@ -130,8 +130,8 @@ try {
         Test-Path "tools/update_pusher/push_update.dart"
     }
 
-    Test-Assertion "LAN push receiver exists" {
-        Test-Path "packages/skotiq_updater/lib/src/services/lan_push_receiver.dart"
+    Test-Assertion "LAN update receiver exists" {
+        Test-Path "packages/skotiq_updater/lib/src/services/lan_update_receiver.dart"
     }
 
     # ===========================================

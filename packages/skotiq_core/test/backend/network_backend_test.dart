@@ -18,8 +18,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/imaging/autofocus_request.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show LinkVersion;
+import 'package:skotiq_remote_protocol/wire.dart' show LinkVersion;
 import 'package:image/image.dart' as img;
 import 'package:skotiq_core/src/backend/disconnected_backend.dart';
 import 'package:skotiq_core/src/errors/skotiq_exception.dart';

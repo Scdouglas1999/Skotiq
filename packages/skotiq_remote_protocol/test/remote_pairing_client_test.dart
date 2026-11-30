@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// Minimal in-process HTTP server that emulates the headless pairing surface
 /// so we can exercise [RemotePairingClient] end-to-end over real loopback TCP

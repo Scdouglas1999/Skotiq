@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show RemotePairingClient;
+import 'package:skotiq_remote_protocol/client.dart' show RemotePairingClient;
 
 import '../errors/server_error.dart';
 import '../errors/skotiq_error.dart';

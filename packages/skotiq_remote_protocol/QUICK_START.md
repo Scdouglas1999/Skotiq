@@ -73,7 +73,7 @@ single-use ticket instead:
 | Issue / verify / revoke tokens (desktop) | `TokenManager`, `PairingDatabase` |
 | Confirm host identity | `computeServerFingerprint` |
 | Same release on host and client | `LinkVersion` |
-| Push alerts to paired phones | `push/lan_push_broadcaster.dart` |
+| Push alerts to paired phones | `push/lan_push_broadcaster.dart` (datagram: `push/lan_push_frame.dart`) |
 
 ## Troubleshooting
 

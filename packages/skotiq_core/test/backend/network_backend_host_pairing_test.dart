@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show skotiqRelease;
+import 'package:skotiq_remote_protocol/wire.dart' show skotiqRelease;
 import 'package:skotiq_core/src/backend/network_backend.dart';
 
 /// A host that answers `/api/info` with [info] and accepts the event socket.

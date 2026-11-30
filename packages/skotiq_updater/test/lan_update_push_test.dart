@@ -5,14 +5,14 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 
-/// Integration tests for the LAN push update functionality.
+/// Integration tests for the LAN update push functionality.
 ///
 /// These tests verify:
 /// 1. Discovery protocol (UDP broadcast/response)
 /// 2. Push protocol (TCP manifest + package transfer)
 /// 3. Error handling (busy receiver, connection refused, etc.)
 ///
-/// Run with: dart test packages/skotiq_updater/test/lan_push_test.dart
+/// Run with: dart test packages/skotiq_updater/test/lan_update_push_test.dart
 
 const int testDiscoveryPort =
     45689; // Different from production to avoid conflicts

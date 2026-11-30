@@ -15,7 +15,7 @@ import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 import 'package:skotiq_desktop/headless_api/handlers/broadcast_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/filesystem_handlers.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'handler_test_helpers.dart';

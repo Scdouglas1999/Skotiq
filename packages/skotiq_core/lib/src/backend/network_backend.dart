@@ -62,13 +62,8 @@ import 'bridge_events.dart' as bridge show EquipmentEvent_PropertyChanged;
 // TailnetDetector is the single source of truth for host reachability
 // classification (LAN vs Tailscale tailnet vs public). Reused here so the
 // scheme/timeout tuning matches the QR/pairing validator exactly.
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show
-        PushDeliveryTargets,
-        TailnetDetector,
-        buildSkotiqServerUri,
-        getHostInfo,
-        kDefaultHeadlessPort;
+import 'package:skotiq_remote_protocol/client.dart'
+    show TailnetDetector, getHostInfo;
 import 'package:skotiq_remote_protocol/codec.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:path/path.dart' as p;

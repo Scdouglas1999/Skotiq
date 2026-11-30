@@ -53,7 +53,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
+import 'package:skotiq_remote_protocol/host_stores.dart'
     show PairedDevice, PairingDatabase;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;

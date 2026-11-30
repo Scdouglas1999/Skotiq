@@ -14,7 +14,7 @@ export 'src/services/android_installer.dart';
 export 'src/services/github_release_source.dart';
 export 'src/services/update_prompt_store.dart';
 export 'src/services/update_verifier.dart';
-export 'src/services/lan_push_receiver.dart';
+export 'src/services/lan_update_receiver.dart';
 // The update state machine, and the view of it the windows show.
 export 'src/services/update_controller.dart';
 export 'src/services/update_notifier.dart';

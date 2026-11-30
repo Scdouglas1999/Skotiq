@@ -22,7 +22,7 @@
 /// server's private state (mirrors `PairingHandlers`).
 library;
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/host.dart';
 import 'package:shelf/shelf.dart';
 
 import '../request_context.dart';

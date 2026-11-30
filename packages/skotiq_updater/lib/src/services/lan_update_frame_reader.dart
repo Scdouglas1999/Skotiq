@@ -4,15 +4,17 @@ import 'dart:typed_data';
 /// One subscription shared by authentication and update transfer. TCP can
 /// coalesce both protocol frames into one chunk, so leftover bytes must remain
 /// available when the authentication phase hands off to the manifest phase.
-class LanPushFrameReader {
+class LanUpdateFrameReader {
   final StreamIterator<Uint8List> _chunks;
   final Duration _idleTimeout;
   List<int> _buffer = const [];
   var _cancelled = false;
 
-  LanPushFrameReader(Stream<Uint8List> stream, {required Duration idleTimeout})
-    : _chunks = StreamIterator<Uint8List>(stream),
-      _idleTimeout = idleTimeout;
+  LanUpdateFrameReader(
+    Stream<Uint8List> stream, {
+    required Duration idleTimeout,
+  }) : _chunks = StreamIterator<Uint8List>(stream),
+       _idleTimeout = idleTimeout;
 
   /// The length and payload share one deadline until the peer authenticates.
   Future<Uint8List?> readAuthFrame(Duration timeout) async {
@@ -60,7 +62,7 @@ class LanPushFrameReader {
   Future<bool> _moveNext(Duration limit) async {
     if (_cancelled) {
       throw TimeoutException(
-        'LAN push stalled: no data for ${limit.inSeconds}s',
+        'LAN update push stalled: no data for ${limit.inSeconds}s',
       );
     }
     var timedOut = false;
@@ -72,14 +74,14 @@ class LanPushFrameReader {
       final moved = await _chunks.moveNext();
       if (timedOut || _cancelled) {
         throw TimeoutException(
-          'LAN push stalled: no data for ${limit.inSeconds}s',
+          'LAN update push stalled: no data for ${limit.inSeconds}s',
         );
       }
       return moved;
     } catch (e) {
       if (timedOut || _cancelled || e is TimeoutException) {
         throw TimeoutException(
-          'LAN push stalled: no data for ${limit.inSeconds}s',
+          'LAN update push stalled: no data for ${limit.inSeconds}s',
         );
       }
       rethrow;

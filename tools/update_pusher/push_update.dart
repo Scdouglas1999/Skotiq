@@ -11,10 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-const int discoveryPort = 45679;
-const int pushPort = 45680;
-const String updatePushMessage = 'SKOTIQ_UPDATE_PUSH';
-const String updateResponsePrefix = 'SKOTIQ_UPDATE_TARGET:';
+import '../../packages/skotiq_remote_protocol/lib/lan_update_push.dart';
 
 class UpdateTarget {
   final String host;
@@ -87,7 +84,7 @@ Future<void> main(List<String> args) async {
       }
       await pushToTarget(
         target,
-        pushPort,
+        kLanUpdatePushPort,
         packagePath,
         manifestPath,
         pushSecret,
@@ -170,8 +167,8 @@ Future<List<UpdateTarget>> discoverTargets() async {
         if (datagram != null) {
           try {
             final message = utf8.decode(datagram.data);
-            if (message.startsWith(updateResponsePrefix)) {
-              final jsonStr = message.substring(updateResponsePrefix.length);
+            if (message.startsWith(kUpdatePushReplyPrefix)) {
+              final jsonStr = message.substring(kUpdatePushReplyPrefix.length);
               final info = jsonDecode(jsonStr) as Map<String, dynamic>;
               final host = datagram.address.address;
               final key = '$host:${info['pushPort']}';
@@ -180,7 +177,7 @@ Future<List<UpdateTarget>> discoverTargets() async {
                 seen.add(key);
                 final target = UpdateTarget(
                   host: host,
-                  port: info['pushPort'] as int? ?? pushPort,
+                  port: info['pushPort'] as int? ?? kLanUpdatePushPort,
                   name: info['name'] as String? ?? 'Skotiq',
                   version: info['version'] as String? ?? 'unknown',
                   buildNumber: info['buildNumber'] as int? ?? 0,
@@ -197,11 +194,11 @@ Future<List<UpdateTarget>> discoverTargets() async {
       }
     });
 
-    final discoveryData = utf8.encode(updatePushMessage);
+    final discoveryData = utf8.encode(kUpdatePushProbe);
     socket.send(
       discoveryData,
       InternetAddress('255.255.255.255'),
-      discoveryPort,
+      kDiscoveryPort,
     );
 
     await Future.delayed(const Duration(seconds: 3));

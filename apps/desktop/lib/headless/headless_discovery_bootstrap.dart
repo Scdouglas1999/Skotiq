@@ -1,8 +1,7 @@
 import 'dart:io';
 
 import 'package:skotiq_core/utils.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show HostAdvert;
+import 'package:skotiq_remote_protocol/wire.dart' show HostAdvert;
 
 const _headlessLogSource = 'HeadlessMain';
 

@@ -6,7 +6,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_remote_protocol/host_stores.dart';
 
 import '../../localization/skotiq_localizations.dart';
 import '../../utils/snackbar_helper.dart';

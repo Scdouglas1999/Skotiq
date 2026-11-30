@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 import 'linked_rig_store.dart';
 import 'rig_pairing_service.dart';

@@ -4,7 +4,7 @@
 // its fingerprint would drop every frame of the new rig.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/services/mobile_sequence_hooks.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 DiscoveredServer _rig(String host, {String? fingerprint, int port = 8080}) =>
     DiscoveredServer(

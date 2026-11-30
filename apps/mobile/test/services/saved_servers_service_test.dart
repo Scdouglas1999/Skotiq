@@ -13,7 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_mobile/services/saved_servers_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 
 void main() {
   // Deterministic RNG so generated ids are stable across runs — a

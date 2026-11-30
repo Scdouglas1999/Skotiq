@@ -51,7 +51,7 @@ void main() {
     downloadUrl: 'https://example.invalid/skotiq.zip',
   );
 
-  /// An update a LAN push or an earlier run left staged.
+  /// An update a LAN update push or an earlier run left staged.
   void stageAnUpdate() {
     when(() => updateService.getStagedUpdate()).thenAnswer(
       (_) async => StagedUpdate(

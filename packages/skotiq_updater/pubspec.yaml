@@ -1,5 +1,5 @@
 name: skotiq_updater
-description: Skotiq OTA Update System - Self-hosted updates with LAN push support
+description: Skotiq OTA Update System - Self-hosted updates with LAN update push support
 version: 1.0.0
 publish_to: 'none'
 
@@ -21,6 +21,9 @@ dependencies:
   archive: ^3.4.10
   crypto: ^3.0.3
   cryptography: ^2.7.0
+  # The LAN update-push port.
+  skotiq_remote_protocol:
+    path: ../skotiq_remote_protocol
 
 dev_dependencies:
   # Pinned exact version across all 10 workspace packages to prevent

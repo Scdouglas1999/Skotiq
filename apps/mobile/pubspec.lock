@@ -1363,7 +1363,7 @@ packages:
     source: path
     version: "1.0.0"
   skotiq_bridge:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       path: "../../packages/skotiq_bridge"
       relative: true
@@ -1384,7 +1384,7 @@ packages:
     source: path
     version: "1.0.0"
   skotiq_planetarium:
-    dependency: "direct main"
+    dependency: "direct overridden"
     description:
       path: "../../packages/skotiq_planetarium"
       relative: true
@@ -1419,7 +1419,7 @@ packages:
     source: path
     version: "1.0.0"
   skotiq_updater:
-    dependency: "direct main"
+    dependency: "direct overridden"
     description:
       path: "../../packages/skotiq_updater"
       relative: true

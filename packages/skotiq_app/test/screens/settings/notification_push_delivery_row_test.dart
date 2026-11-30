@@ -12,7 +12,7 @@ import 'package:skotiq_app/screens/settings/widgets/notification_settings.dart';
 import 'package:skotiq_app/screens/settings/push_delivery_targets_provider.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/mock_database.dart';

@@ -15,8 +15,7 @@ import 'package:skotiq_desktop/headless_api/handlers.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 
 import '../headless_api/handler_test_helpers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
-    show PairingDatabase;
+import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
 import 'package:shelf/shelf.dart';
 
 void main() {

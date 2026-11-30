@@ -1,6 +1,6 @@
 # OTA Update System Testing Guide
 
-This document describes how to test the Skotiq OTA (Over-The-Air) update system, specifically the LAN push functionality for pushing updates from your development machine to your imaging laptop.
+This document describes how to test the Skotiq OTA (Over-The-Air) update system, specifically the LAN update push functionality for pushing updates from your development machine to your imaging laptop.
 
 ## Quick Start
 
@@ -10,7 +10,7 @@ Test the complete push workflow without needing a real target machine:
 
 ```powershell
 # From repo root
-.\scripts\test_lan_push.ps1 -MockReceiver
+.\scripts\test_lan_update_push.ps1 -MockReceiver
 ```
 
 This will:
@@ -26,20 +26,20 @@ With Skotiq running on your imaging laptop:
 
 ```powershell
 # Discover Skotiq instances on the network
-.\scripts\test_lan_push.ps1 -DiscoveryOnly
+.\scripts\test_lan_update_push.ps1 -DiscoveryOnly
 
 # Push to a specific machine
-.\scripts\test_lan_push.ps1 -Target 192.168.1.50
+.\scripts\test_lan_update_push.ps1 -Target 192.168.1.50
 
 # Push to all discovered machines
-.\scripts\test_lan_push.ps1
+.\scripts\test_lan_update_push.ps1
 ```
 
 ## Test Scripts
 
-### `test_lan_push.ps1`
+### `test_lan_update_push.ps1`
 
-End-to-end test script for LAN push functionality.
+End-to-end test script for LAN update push functionality.
 
 **Parameters:**
 - `-MockReceiver` - Start a mock receiver for local testing
@@ -52,16 +52,16 @@ End-to-end test script for LAN push functionality.
 
 ```powershell
 # Full local test with mock
-.\scripts\test_lan_push.ps1 -MockReceiver
+.\scripts\test_lan_update_push.ps1 -MockReceiver
 
 # Test discovery only
-.\scripts\test_lan_push.ps1 -DiscoveryOnly
+.\scripts\test_lan_update_push.ps1 -DiscoveryOnly
 
 # Push to imaging laptop
-.\scripts\test_lan_push.ps1 -Target 192.168.1.50 -SkipBuild
+.\scripts\test_lan_update_push.ps1 -Target 192.168.1.50 -SkipBuild
 
 # Verbose output
-.\scripts\test_lan_push.ps1 -MockReceiver -Verbose
+.\scripts\test_lan_update_push.ps1 -MockReceiver -Verbose
 ```
 
 ### `test_update_system.ps1`
@@ -92,12 +92,12 @@ Comprehensive test runner for the entire update system.
 
 ## Dart Unit Tests
 
-The `packages/skotiq_updater` package includes unit tests for the LAN push protocol:
+The `packages/skotiq_updater` package includes unit tests for the LAN update push protocol:
 
 ```powershell
 cd packages/skotiq_updater
 dart pub get
-dart test test/lan_push_test.dart
+dart test test/lan_update_push_test.dart
 ```
 
 Tests cover:
@@ -178,7 +178,7 @@ On the imaging laptop:
 
 1. **Firewall**: Ensure UDP port 45679 and TCP port 45680 are allowed
 2. **Same network**: Both machines must be on the same local network
-3. **Skotiq running**: The target must have Skotiq running with LAN push enabled
+3. **Skotiq running**: The target must have Skotiq running with LAN update push enabled
 
 ```powershell
 # Check if ports are listening on target machine
@@ -206,8 +206,8 @@ netstat -an | Select-String "45679|45680"
 ## OTA signing keys (owner provisioning step)
 
 **OTA auto-update is fail-closed. New builds trust the production public key by default.** Both the HTTPS
-pull path (`UpdateService.downloadAndStage`) and the LAN push receiver
-(`LanPushReceiver.startServer`) refuse to stage an update unless it carries an
+pull path (`UpdateService.downloadAndStage`) and the LAN update receiver
+(`LanUpdateReceiver.startServer`) refuse to stage an update unless it carries an
 Ed25519 signature that verifies against a trusted public key compiled into the
 running build. A correct SHA-256 against an attacker-supplied manifest is **not**
 sufficient — that is the SEC-001 supply-chain hole this guard closes. Update
@@ -352,7 +352,7 @@ the fail-closed contract are documented in
 There is no update server to run. On startup the app asks the GitHub Releases
 API for the newest release on its channel, picks the manifest asset matching
 its own platform and architecture, and hands that manifest to the same
-verification the LAN-push path uses. Setting `SKOTIQ_UPDATE_SERVER`
+verification the LAN update-push path uses. Setting `SKOTIQ_UPDATE_SERVER`
 overrides this with the older `/api/version` + manifest-URL source, which is
 how an appliance is pointed at a private build host and how the tests drive a
 loopback mock.

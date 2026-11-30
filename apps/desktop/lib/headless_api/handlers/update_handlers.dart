@@ -1,6 +1,6 @@
 // Headless OTA update endpoints.
 //
-// The desktop GUI wires `UpdateService` + `LanPushReceiver` through
+// The desktop GUI wires `UpdateService` + `LanUpdateReceiver` through
 // `desktop_app_bootstrap.dart`. These handlers are the REST surface that lets
 // a paired phone drive the same update flow against a headless host:
 //

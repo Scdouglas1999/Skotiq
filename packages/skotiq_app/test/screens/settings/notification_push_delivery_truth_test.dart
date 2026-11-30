@@ -13,7 +13,8 @@ import 'package:drift/native.dart';
 import 'package:skotiq_app/screens/settings/push_delivery_targets_provider.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_remote_protocol/host_stores.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 /// A container whose backend is the local host (FFI), not the default

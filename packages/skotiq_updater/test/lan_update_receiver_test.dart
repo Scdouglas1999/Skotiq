@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_updater/src/services/lan_push_receiver.dart';
+import 'package:skotiq_updater/src/services/lan_update_receiver.dart';
 import 'package:skotiq_updater/src/services/update_verifier.dart';
 
 import 'support/temp_data_directory.dart';
@@ -22,34 +22,37 @@ Future<UpdateVerifier> _verifierWithKey() async {
 }
 
 void main() {
-  test('a build with no trusted key refuses LAN pushes by name', () async {
-    final receiver = LanPushReceiver(
-      currentVersion: '2.0.0',
-      currentBuildNumber: 1,
-      dataDirectory: tempDataDirectory(),
-      pushSecret: 'secret',
-      serverPort: 45699,
-      verifier: UpdateVerifier(trustedPublicKeyBase64: ''),
-    );
-    await expectLater(
-      receiver.startServer(),
-      throwsA(
-        isA<LanPushKeyMissing>()
-            .having((e) => e, 'a StateError', isA<StateError>())
-            .having(
-              (e) => e.message,
-              'message',
-              contains('no trusted public key compiled in'),
-            ),
-      ),
-    );
-  });
+  test(
+    'a build with no trusted key refuses LAN update pushes by name',
+    () async {
+      final receiver = LanUpdateReceiver(
+        currentVersion: '2.0.0',
+        currentBuildNumber: 1,
+        dataDirectory: tempDataDirectory(),
+        pushSecret: 'secret',
+        serverPort: 45699,
+        verifier: UpdateVerifier(trustedPublicKeyBase64: ''),
+      );
+      await expectLater(
+        receiver.startServer(),
+        throwsA(
+          isA<LanUpdateKeyMissing>()
+              .having((e) => e, 'a StateError', isA<StateError>())
+              .having(
+                (e) => e.message,
+                'message',
+                contains('no trusted public key compiled in'),
+              ),
+        ),
+      );
+    },
+  );
 
   test(
     'rejects concurrent connections while authentication is in progress',
     () async {
       final verifier = await _verifierWithKey();
-      final receiver = LanPushReceiver(
+      final receiver = LanUpdateReceiver(
         currentVersion: '2.0.0',
         currentBuildNumber: 1,
         dataDirectory: tempDataDirectory(),
@@ -87,7 +90,7 @@ void main() {
 
   test('releases receive slot after failed authentication', () async {
     final verifier = await _verifierWithKey();
-    final receiver = LanPushReceiver(
+    final receiver = LanUpdateReceiver(
       currentVersion: '2.0.0',
       currentBuildNumber: 1,
       dataDirectory: tempDataDirectory(),
@@ -116,7 +119,7 @@ void main() {
     'preserves a manifest frame coalesced with authentication bytes',
     () async {
       final error = Completer<String>();
-      final receiver = LanPushReceiver(
+      final receiver = LanUpdateReceiver(
         currentVersion: '2.0.0',
         currentBuildNumber: 1,
         dataDirectory: tempDataDirectory(),

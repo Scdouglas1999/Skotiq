@@ -1,11 +1,9 @@
-/// Everything in the package except the route table: the host side
-/// (`host.dart`), the client side (`client.dart`) and the shared identity and
-/// version policy. New code imports the side it is on, and `wire.dart` for
-/// the route declarations.
+/// The client side (`client.dart`) and the shared identity and version
+/// policy. Code imports the side it is on (`client.dart` or `host.dart`) and
+/// `wire.dart` for the shared definitions.
 library;
 
 export 'client.dart';
-export 'host.dart';
 export 'src/network_uri.dart';
 export 'src/ports.dart';
 export 'src/push/notification_payload.dart';
