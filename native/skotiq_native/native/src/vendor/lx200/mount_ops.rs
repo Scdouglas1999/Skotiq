@@ -64,13 +64,10 @@ impl MountDriver for Lx200Mount {
         // worked.
         self.set_target(ra_hours, dec_degrees)?;
 
-        // Meade answers the name of the object it synced on, OnStep `N/A`;
-        // 10Micron says `Match fail: dist. too large` when it refuses.
         let reply = self.send_command(commands::SYNC)?;
-        if reply.trim_start().starts_with("Match fail") {
+        if let Some(why) = self.mount_type.sync_refusal(&reply) {
             return Err(DriverError::SdkError(format!(
-                "Mount refused the sync: {}",
-                reply.trim()
+                "Mount refused the sync: {why}"
             )));
         }
 

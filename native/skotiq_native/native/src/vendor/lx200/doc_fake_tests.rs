@@ -652,13 +652,17 @@ async fn syncs_land_and_refusals_are_errors() {
 }
 
 /// OnStepX answers a refused `:CM#` with `E<n>#` (Goto.command.cpp; INDI's
-/// LX200_OnStep::Sync fails on it). The driver reads it as a success.
-/// Affects the NYX-101, so it is written up for a rig night, not changed.
+/// LX200_OnStep::Sync fails on it).
 #[tokio::test]
-#[ignore = "OnStep sync refusal E<n># is read as success; NYX rig-night item"]
 async fn an_onstep_sync_refusal_is_an_error() {
     let (mut mount, _) = connect(Fw::OnStep, |m| m.parked = true).await;
-    assert!(mount.sync_to_coordinates(3.25, -2.5).await.is_err());
+    let refused = mount.sync_to_coordinates(3.25, -2.5).await;
+    assert!(
+        refused
+            .as_ref()
+            .is_err_and(|e| e.to_string().contains("mount is parked")),
+        "{refused:?}"
+    );
 }
 
 /// Sites on both sides of Greenwich and the equator are written in a shape

@@ -504,6 +504,25 @@ impl Lx200MountType {
         }
     }
 
+    /// Why the mount refused a `:CM#` sync, or `None` when it took it.
+    /// Meade answers the name of the object it synced on and OnStep `N/A`.
+    /// 10Micron says `Match fail: dist. too large`; OnStep answers `E<n>`,
+    /// `n` from the goto error codes `:MS#` uses (OnStepX Goto.command.cpp).
+    pub(crate) fn sync_refusal(&self, reply: &str) -> Option<String> {
+        let reply = reply.trim();
+        if reply.starts_with("Match fail") {
+            return Some(reply.to_string());
+        }
+        let mut code = reply
+            .strip_prefix('E')
+            .filter(|_| self.is_onstep())?
+            .chars();
+        match (code.next(), code.next()) {
+            (Some(digit), None) if digit.is_ascii_digit() => Some(self.slew_refusal_reason(digit)),
+            _ => None,
+        }
+    }
+
     /// What a `:MS#` refusal code means on this firmware. Codes 1 and 2 are
     /// Meade's, and OnStep gives 2 the opposite meaning. 3-9 are OnStep's
     /// (MountGoto.cpp); Meade firmware never sends them, so reading them the
@@ -881,6 +900,28 @@ mod slew_ack_tests {
         assert!(slew_refusal_message(&onstep, '7', "").contains("hardware fault"));
         assert!(slew_refusal_message(&onstep, '1', "Below horizon").contains("Below horizon"));
         assert!(slew_refusal_message(&onstep, 'x', "").contains("status x"));
+    }
+
+    #[test]
+    fn sync_replies_read_as_refusals_only_in_their_dialect() {
+        let onstep = Lx200MountType::OnStep;
+        assert_eq!(onstep.sync_refusal("N/A"), None);
+        assert_eq!(
+            onstep.sync_refusal("E4").as_deref(),
+            Some("mount is parked")
+        );
+        assert_eq!(
+            onstep.sync_refusal("E6").as_deref(),
+            Some("target is outside the mount's limits")
+        );
+        assert_eq!(Lx200MountType::Meade.sync_refusal("E4"), None);
+        assert_eq!(
+            Lx200MountType::Meade.sync_refusal(" M31 EX GAL MAG 3.5 SZ178.0'"),
+            None
+        );
+        assert!(Lx200MountType::TenMicron
+            .sync_refusal("Match fail: dist. too large")
+            .is_some());
     }
 
     /// Code 2 is a low target on Meade firmware and a high one on OnStep.
