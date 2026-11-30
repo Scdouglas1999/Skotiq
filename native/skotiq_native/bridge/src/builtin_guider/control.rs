@@ -12,7 +12,7 @@ use crate::builtin_guider::state::{
     binned_guide_pixel_scale, build_tracked_stars, op_lock, state, BuiltinGuideStatus,
     BuiltinGuiderState, GuideCalibration,
 };
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 use crate::event::equipment::EventSeverity;
 use crate::event::guiding::GuidingEvent;
 use crate::event::system::SystemEvent;
@@ -45,7 +45,7 @@ pub async fn connect() -> Result<(), SkotiqError> {
     let unbinned_pixel_scale = resolve_unbinned_guide_pixel_scale(&camera_id).await?;
     let pixel_scale =
         binned_guide_pixel_scale(unbinned_pixel_scale, config.binning).ok_or_else(|| {
-            SkotiqError::OperationFailed(format!(
+            SkotiqError::operation_failed(format!(
                 "Built-in guider requires positive camera binning, got {}",
                 config.binning
             ))
@@ -303,7 +303,7 @@ pub async fn find_star() -> Result<(f64, f64), SkotiqError> {
             guide_frame.stars.len()
         );
         return Err(SkotiqError::refused(
-            Refusal::NoGuideStarFound,
+            ErrorKind::NoGuideStarFound,
             "No guide star found",
         ));
     };
@@ -363,7 +363,7 @@ pub async fn set_lock_position(x: f64, y: f64) -> Result<(), SkotiqError> {
         GUIDE_MAX_MATCH_DISTANCE_PX * 1.5,
     )
     .ok_or_else(|| {
-        SkotiqError::OperationFailed("No star near requested lock position".to_string())
+        SkotiqError::operation_failed("No star near requested lock position".to_string())
     })?;
 
     let mut guard = state().write().await;
@@ -388,7 +388,7 @@ pub async fn get_lock_position() -> Result<(f64, f64), SkotiqError> {
     if let Some(lock) = guard.manual_lock {
         return Ok((lock.x, lock.y));
     }
-    Err(SkotiqError::OperationFailed(
+    Err(SkotiqError::operation_failed(
         "No guide star is selected".to_string(),
     ))
 }
@@ -404,7 +404,7 @@ pub async fn get_star_image(size: u32) -> Result<GuideStarImage, SkotiqError> {
     let snapshot = guard
         .last_snapshot
         .clone()
-        .ok_or_else(|| SkotiqError::OperationFailed("No guide frame available".to_string()))?;
+        .ok_or_else(|| SkotiqError::operation_failed("No guide frame available".to_string()))?;
 
     Ok(GuideStarImage {
         frame: snapshot.frame,
@@ -442,7 +442,7 @@ pub async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
     {
         let mut guard = state().write().await;
         if !guard.guiding {
-            return Err(SkotiqError::InvalidState(
+            return Err(SkotiqError::invalid_state(
                 "The built-in guider is not guiding, so there is nothing to pause or resume."
                     .to_string(),
             ));

@@ -511,30 +511,8 @@ class ObserverLocation {
 
 ### SkotiqError
 
-Main error type for the Skotiq API.
-
-```dart
-sealed class SkotiqError {
-  const factory SkotiqError.deviceNotFound(String message);
-  const factory SkotiqError.connectionFailed(String message);
-  const factory SkotiqError.alreadyConnected(String message);
-  const factory SkotiqError.notConnected(String message);
-  const factory SkotiqError.timeout(String message);
-  const factory SkotiqError.invalidParameter(String message);
-  const factory SkotiqError.invalidInput(String message);
-  const factory SkotiqError.invalidDeviceId(String message);
-  const factory SkotiqError.operationFailed(String message);
-  const factory SkotiqError.imageError(String message);
-  const factory SkotiqError.ioError(String message);
-  const factory SkotiqError.plateSolveError(String message);
-  const factory SkotiqError.sequenceError(String message);
-  const factory SkotiqError.noImageAvailable();
-  const factory SkotiqError.exposureCancelled();
-  const factory SkotiqError.cancelled();
-  const factory SkotiqError.cameraError(String message);
-  const factory SkotiqError.internal(String message);
-}
-```
+The one native error: `kind` (`ErrorKind`), `message`, `deviceId` (nullable) and
+`retryable`. See [error-handling.md](error-handling.md).
 
 ## Type Aliases
 

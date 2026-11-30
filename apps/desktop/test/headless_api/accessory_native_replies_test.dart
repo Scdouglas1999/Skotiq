@@ -258,10 +258,17 @@ bridge.CoverCalibratorStatus _coverStatus({
   maxBrightness: 255,
 );
 
-const _nativeDown = bridge.SkotiqError.notConnected('dome-1');
-const _nativeBusy = bridge.SkotiqError.deviceBusy(
+const _nativeDown = bridge.SkotiqError(
+  kind: bridge.ErrorKind.notConnected,
+  message: 'dome-1',
   deviceId: 'dome-1',
-  currentOperation: 'slewing',
+  retryable: false,
+);
+const _nativeBusy = bridge.SkotiqError(
+  kind: bridge.ErrorKind.busy,
+  message: 'slewing',
+  deviceId: 'dome-1',
+  retryable: true,
 );
 
 /// One pinned exchange: the request, the devices connected, and what the
@@ -386,8 +393,13 @@ final Map<String, _Row> _rows = {
     body: {'deviceId': 'dome-1', 'azimuth': 10},
     script: {
       'GetDomeCapabilities': () async => _domeCaps(),
-      'DomeSlewToAzimuth': () =>
-          _fails(const bridge.SkotiqError.timeout('slew')),
+      'DomeSlewToAzimuth': () => _fails(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.timeout,
+          message: 'slew',
+          retryable: true,
+        ),
+      ),
     },
   ),
   'dome.sync.enable': _Row(
@@ -524,7 +536,13 @@ final Map<String, _Row> _rows = {
             .where((c) => c['fn'] == 'GetSwitchCapabilities')
             .any((c) => (c['args'] as Map)['deviceId'] == 'switch-2');
         return failSecond
-            ? _fails(const bridge.SkotiqError.timeout('switch-2'))
+            ? _fails(
+                const bridge.SkotiqError(
+                  kind: bridge.ErrorKind.timeout,
+                  message: 'switch-2',
+                  retryable: true,
+                ),
+              )
             : Future.value(_switchCaps);
       },
       'SwitchGetValue': () async => 1.0,
@@ -541,7 +559,13 @@ final Map<String, _Row> _rows = {
         return switch (reads.length) {
           1 => Future.value(0.4),
           2 => Future.value(55.0),
-          _ => _fails(const bridge.SkotiqError.operationFailed('no read')),
+          _ => _fails(
+            const bridge.SkotiqError(
+              kind: bridge.ErrorKind.operationFailed,
+              message: 'no read',
+              retryable: true,
+            ),
+          ),
         };
       },
     },
@@ -779,8 +803,13 @@ final Map<String, _Row> _rows = {
       '/api/post-session/$route',
       body: body,
       script: {
-        native: () =>
-            _fails(const bridge.SkotiqError.invalidInput('bad frame list')),
+        native: () => _fails(
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.invalidInput,
+            message: 'bad frame list',
+            retryable: false,
+          ),
+        ),
       },
     ),
     'post.$route.non_object${body.length}': _Row(
@@ -820,8 +849,13 @@ final Map<String, _Row> _rows = {
     'GET',
     '/api/imaging/fits-dimensions?path=<light>',
     script: {
-      'ReadFitsFile': () =>
-          _fails(const bridge.SkotiqError.ioError('truncated')),
+      'ReadFitsFile': () => _fails(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.io,
+          message: 'truncated',
+          retryable: false,
+        ),
+      ),
     },
   ),
   'imaging.calibrate.ok': _Row(
@@ -846,8 +880,13 @@ final Map<String, _Row> _rows = {
       'outputPath': '<tmp>/out/cal.fits',
     },
     script: {
-      'CalibrateImageFile': () =>
-          _fails(const bridge.SkotiqError.invalidInput('size mismatch')),
+      'CalibrateImageFile': () => _fails(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidInput,
+          message: 'size mismatch',
+          retryable: false,
+        ),
+      ),
     },
   ),
 

@@ -56,7 +56,7 @@ pub async fn api_compute_last_capture_quality_maps(
     let started = Instant::now();
     let raw_info = crate::last_frame::raw(&device_id)
         .await
-        .ok_or(SkotiqError::NoImageAvailable)?;
+        .ok_or(SkotiqError::no_image_available())?;
 
     let width = raw_info.width as usize;
     let height = raw_info.height as usize;
@@ -93,14 +93,14 @@ pub async fn api_compute_fits_quality_maps(
     let started = Instant::now();
     let path = Path::new(&file_path);
     if !path.exists() {
-        return Err(SkotiqError::IoError(format!(
+        return Err(SkotiqError::io_error(format!(
             "File not found: {}",
             file_path
         )));
     }
 
     let (image_data, _header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
     let linear_data = image_data.samples_f64();
 
     let mut result = compute_quality_maps_from_linear_data(

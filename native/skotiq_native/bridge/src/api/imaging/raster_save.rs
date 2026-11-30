@@ -15,7 +15,7 @@ pub async fn api_save_png_file(
 
     let path = Path::new(&file_path);
     skotiq_imaging::write_raster(path, &image_data, skotiq_imaging::RasterFormat::Png)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to write PNG: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to write PNG: {}", e)))?;
 
     tracing::info!("PNG file saved: {}", file_path);
     Ok(())
@@ -33,7 +33,7 @@ pub async fn api_save_png_file(
 ///
 /// The caller guarantees `rgba.len() == width * height * 4`. A mismatch is a
 /// programming error upstream (wrong stride, truncated buffer); we surface it
-/// as [`SkotiqError::ImageError`] rather than silently truncating or
+/// as [`SkotiqError::image_error`] rather than silently truncating or
 /// padding, which would write a corrupt/garbage image that looks plausible.
 pub async fn api_save_rgba_png_file(
     file_path: String,
@@ -61,7 +61,7 @@ pub async fn api_save_rgba_png_file(
 /// leaking whatever color bytes sit under a transparent pixel.
 ///
 /// Length validation matches [`api_save_rgba_png_file`]: a mismatch is an
-/// upstream bug and is surfaced as [`SkotiqError::ImageError`].
+/// upstream bug and is surfaced as [`SkotiqError::image_error`].
 pub async fn api_save_rgba_jpeg_file(
     file_path: String,
     width: u32,
@@ -104,7 +104,7 @@ fn write_rgba(
         range: skotiq_imaging::SampleRange::of(skotiq_imaging::PixelType::U8),
     };
     skotiq_imaging::write_raster(std::path::Path::new(file_path), &image, format)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to write {file_path}: {e}")))
+        .map_err(|e| SkotiqError::image_error(format!("Failed to write {file_path}: {e}")))
 }
 
 #[cfg(test)]

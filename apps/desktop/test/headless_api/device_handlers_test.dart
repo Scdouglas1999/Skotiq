@@ -39,7 +39,11 @@ class _CancelledExposureBackend implements DeviceBackend {
   }) async {
     // This is the exact wrapper emitted by the live NetworkBackend after the
     // native camera reports an operator abort.
-    throw const bridge.SkotiqError.operationFailed('Exposure cancelled');
+    throw const bridge.SkotiqError(
+      kind: bridge.ErrorKind.operationFailed,
+      message: 'Exposure cancelled',
+      retryable: true,
+    );
   }
 
   @override
@@ -147,17 +151,21 @@ DeviceInfo _registryFocuser(String id) => DeviceInfo(
 class _BusyFocuserBackend implements DeviceBackend {
   @override
   Future<void> focuserMoveTo(String deviceId, int position) async {
-    throw bridge.SkotiqError.deviceBusy(
+    throw bridge.SkotiqError(
+      kind: bridge.ErrorKind.busy,
+      message: 'Failed to call method Move: Move Failure',
       deviceId: deviceId,
-      currentOperation: 'Failed to call method Move: Move Failure',
+      retryable: true,
     );
   }
 
   @override
   Future<void> focuserMoveRelative(String deviceId, int delta) async {
-    throw bridge.SkotiqError.deviceBusy(
+    throw bridge.SkotiqError(
+      kind: bridge.ErrorKind.busy,
+      message: 'Failed to call method Move: Move Failure',
       deviceId: deviceId,
-      currentOperation: 'Failed to call method Move: Move Failure',
+      retryable: true,
     );
   }
 
@@ -474,9 +482,11 @@ void main() {
             'indi:Missing CCD',
             fail: DeviceConnectException(
               'indi:Missing CCD',
-              const bridge.SkotiqError.connectionFailed(
+              const bridge.SkotiqError(
+                kind: bridge.ErrorKind.connectionFailed,
+                message: 'INDI device not found: Missing CCD',
                 deviceId: 'indi:Missing CCD',
-                reason: 'INDI device not found: Missing CCD',
+                retryable: true,
               ),
               reason: 'INDI device not found: Missing CCD',
             ),
@@ -770,7 +780,11 @@ void main() {
       test("the driver's own noImageAvailable answers the same", () async {
         await expectScopedRefusal(
           await lastImageJpeg(
-            raise: const bridge.SkotiqError.noImageAvailable(),
+            raise: const bridge.SkotiqError(
+              kind: bridge.ErrorKind.noImageAvailable,
+              message: '',
+              retryable: false,
+            ),
           ),
         );
       });
@@ -779,7 +793,12 @@ void main() {
         'any other backend failure keeps its own status and words',
         () async {
           final response = await lastImageJpeg(
-            raise: const bridge.SkotiqError.notConnected('cam-1'),
+            raise: const bridge.SkotiqError(
+              kind: bridge.ErrorKind.notConnected,
+              message: 'cam-1',
+              deviceId: 'cam-1',
+              retryable: false,
+            ),
           );
 
           expect(

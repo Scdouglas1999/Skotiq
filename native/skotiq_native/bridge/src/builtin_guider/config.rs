@@ -117,7 +117,7 @@ mod guiding_failure_reason_tests {
 
     #[test]
     fn strips_the_generic_operation_failed_label() {
-        let err = SkotiqError::OperationFailed("Calibration star match failed".to_string());
+        let err = SkotiqError::operation_failed("Calibration star match failed".to_string());
         assert_eq!(
             guiding_failure_reason(&err),
             "Guiding stopped: Calibration star match failed"
@@ -126,7 +126,7 @@ mod guiding_failure_reason_tests {
 
     #[test]
     fn keeps_a_message_that_has_no_wrapper_label() {
-        let err = SkotiqError::NotConnected("native:builtin_guider:multi_star".to_string());
+        let err = SkotiqError::not_connected("native:builtin_guider:multi_star".to_string());
         let reason = guiding_failure_reason(&err);
         assert!(reason.starts_with("Guiding stopped: "));
         assert!(reason.contains("not connected"));

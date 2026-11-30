@@ -390,8 +390,12 @@ class FocuserStatus {
   final int position;
   final bool moving;
   final double? temperature;
-  final int maxPosition;
-  final double stepSize;
+
+  /// The travel's last step, or `None` when the driver did not say.
+  final int? maxPosition;
+
+  /// Microns per step, or `None` when the driver did not say.
+  final double? stepSize;
   final bool isAbsolute;
   final bool hasTemperature;
 
@@ -400,8 +404,8 @@ class FocuserStatus {
     required this.position,
     required this.moving,
     this.temperature,
-    required this.maxPosition,
-    required this.stepSize,
+    this.maxPosition,
+    this.stepSize,
     required this.isAbsolute,
     required this.hasTemperature,
   });

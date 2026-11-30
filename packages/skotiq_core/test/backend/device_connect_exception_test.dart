@@ -11,9 +11,11 @@ import 'package:skotiq_remote_protocol/wire.dart';
 
 void main() {
   test('the native failure travels typed with the connect failure', () {
-    const native = bridge.SkotiqError.connectionFailed(
+    const native = bridge.SkotiqError(
+      kind: bridge.ErrorKind.connectionFailed,
+      message: 'USB device busy',
       deviceId: 'native:zwo:0',
-      reason: 'USB device busy',
+      retryable: true,
     );
     const error = DeviceConnectException(
       'native:zwo:0',
@@ -31,9 +33,11 @@ void main() {
   test('a device card reads a native connect failure by its type', () {
     const error = DeviceConnectException(
       'native:zwo:0',
-      bridge.SkotiqError.connectionFailed(
+      bridge.SkotiqError(
+        kind: bridge.ErrorKind.connectionFailed,
+        message: 'USB device busy',
         deviceId: 'native:zwo:0',
-        reason: 'USB device busy',
+        retryable: true,
       ),
       reason: 'USB device busy',
     );
@@ -47,7 +51,12 @@ void main() {
     final notFound = DeviceError.fromException(
       const DeviceConnectException(
         'native:zwo:9',
-        bridge.SkotiqError.deviceNotFound('native:zwo:9'),
+        bridge.SkotiqError(
+          kind: bridge.ErrorKind.deviceNotFound,
+          message: 'native:zwo:9',
+          deviceId: 'native:zwo:9',
+          retryable: false,
+        ),
       ),
     );
     expect(notFound.recoverable, isFalse);

@@ -1726,7 +1726,9 @@ fn a_corrupt_master_fails_with_a_reason_an_operator_can_read() {
     let failures = vec![
         (
             "validate",
-            darkroom_validate(recipe.clone(), context.clone()).err(),
+            darkroom_validate(recipe.clone(), context.clone())
+                .err()
+                .map(|e| e.to_string()),
         ),
         (
             "renderPreview",
@@ -1736,7 +1738,9 @@ fn a_corrupt_master_fails_with_a_reason_an_operator_can_read() {
         ),
         (
             "registry",
-            darkroom_registry(json!({"masterPath": path}).to_string()).err(),
+            darkroom_registry(json!({"masterPath": path}).to_string())
+                .err()
+                .map(|e| e.to_string()),
         ),
     ];
 

@@ -8,7 +8,7 @@
 
 use crate::depthlock_service::engine::{state_label, DepthLockService, IngestOutcome};
 use crate::depthlock_service::store::{GoalDefinition, GoalRecord, StoreError};
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::depthlock::input::{
     AcquisitionSettings, CompatibilityPolicy, ReferenceGeometry,
@@ -21,7 +21,7 @@ use std::sync::Arc;
 fn service() -> Result<&'static Arc<DepthLockService>, SkotiqError> {
     crate::depthlock_service::service().ok_or_else(|| {
         SkotiqError::refused(
-            Refusal::DepthLockUnavailable,
+            ErrorKind::DepthLockUnavailable,
             "DepthLock storage is not initialized; settings storage must be initialized first",
         )
     })
@@ -30,12 +30,12 @@ fn service() -> Result<&'static Arc<DepthLockService>, SkotiqError> {
 fn failed(e: impl Into<StoreError>) -> SkotiqError {
     match e.into() {
         StoreError::GoalNotFound(message) => {
-            SkotiqError::refused(Refusal::DepthLockNoSuchGoal, message)
+            SkotiqError::refused(ErrorKind::DepthLockNoSuchGoal, message)
         }
         StoreError::StaleRevision(message) => {
-            SkotiqError::refused(Refusal::DepthLockStaleRevision, message)
+            SkotiqError::refused(ErrorKind::DepthLockStaleRevision, message)
         }
-        StoreError::Other(message) => SkotiqError::OperationFailed(message),
+        StoreError::Other(message) => SkotiqError::operation_failed(message),
     }
 }
 
@@ -784,22 +784,34 @@ mod refusal_tests {
         let cases = [
             (
                 StoreError::GoalNotFound("DepthLock goal m42 does not exist".into()),
-                Some(Refusal::DepthLockNoSuchGoal),
+                Some(ErrorKind::DepthLockNoSuchGoal),
             ),
             (
                 StoreError::StaleRevision("stale revision for DepthLock goal m42".into()),
-                Some(Refusal::DepthLockStaleRevision),
+                Some(ErrorKind::DepthLockStaleRevision),
             ),
             (StoreError::Other("label must not be empty".into()), None),
         ];
         for (error, kind) in cases {
             let words = error.to_string();
             match (failed(error), kind) {
-                (SkotiqError::Refused { kind: got, message }, Some(kind)) => {
+                (
+                    SkotiqError {
+                        kind: got, message, ..
+                    },
+                    Some(kind),
+                ) => {
                     assert_eq!(got, kind);
                     assert_eq!(message, words);
                 }
-                (SkotiqError::OperationFailed(message), None) => assert_eq!(message, words),
+                (
+                    SkotiqError {
+                        kind: crate::error::ErrorKind::OperationFailed,
+                        message,
+                        ..
+                    },
+                    None,
+                ) => assert_eq!(message, words),
                 (other, kind) => panic!("{other:?} for {kind:?}"),
             }
         }

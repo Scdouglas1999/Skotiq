@@ -58,7 +58,7 @@ fn start_once(
     match started.as_ref() {
         Some(on) if *on == asked => return Ok(()),
         Some(on) => {
-            return Err(SkotiqError::OperationFailed(format!(
+            return Err(SkotiqError::operation_failed(format!(
                 "The native side already runs on {on}; it cannot start again on {asked}"
             )))
         }
@@ -73,7 +73,7 @@ fn start_once(
 /// it.
 fn start_on(paths: &HostPaths) -> Result<(), SkotiqError> {
     crate::data_root::set(std::path::PathBuf::from(&paths.data_directory))
-        .map_err(SkotiqError::OperationFailed)?;
+        .map_err(SkotiqError::operation_failed)?;
     crate::init_panic_handler();
     crate::catch_panic_sync(|| {
         crate::logging::start(Path::new(&paths.log_directory));
@@ -101,7 +101,7 @@ fn start_on(paths: &HostPaths) -> Result<(), SkotiqError> {
         paths.profile_directory
     );
     let profile_directory = Path::new(&paths.profile_directory);
-    open_settings_stores(profile_directory).map_err(SkotiqError::OperationFailed)?;
+    open_settings_stores(profile_directory).map_err(SkotiqError::operation_failed)?;
     crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
 }
 
@@ -175,7 +175,7 @@ mod tests {
     fn a_failed_start_can_be_tried_again() {
         let started = Mutex::new(None);
         start_once(&started, &paths("/srv/a"), |_| {
-            Err(SkotiqError::OperationFailed("disk full".into()))
+            Err(SkotiqError::operation_failed("disk full".into()))
         })
         .expect_err("first start fails");
         let runs = Cell::new(0);

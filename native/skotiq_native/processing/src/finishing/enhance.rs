@@ -27,6 +27,7 @@
 //! deconvolution and star-reduction passes preserve the source pixel type since
 //! they already return a same-layout frame.
 
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::background_extraction::{self, BackgroundConfig};
@@ -43,29 +44,32 @@ use std::path::Path;
 
 /// The work behind the bridge's `api_extract_background`, which describes the request
 /// and the reply.
-pub fn extract_background(args_json: String) -> Result<String, String> {
-    let args: ExtractBackgroundArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid background args: {e}"))?;
-    let result = extract_background_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn extract_background(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<ExtractBackgroundArgs, _>(
+        "background",
+        &args_json,
+        extract_background_impl,
+    )
 }
 
 /// The work behind the bridge's `api_deconvolve_preview`, which describes the request
 /// and the reply.
-pub fn deconvolve_preview(args_json: String) -> Result<String, String> {
-    let args: DeconvolvePreviewArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid deconvolve args: {e}"))?;
-    let result = deconvolve_preview_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn deconvolve_preview(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<DeconvolvePreviewArgs, _>(
+        "deconvolve",
+        &args_json,
+        deconvolve_preview_impl,
+    )
 }
 
 /// The work behind the bridge's `api_reduce_stars_preview`, which describes the request
 /// and the reply.
-pub fn reduce_stars_preview(args_json: String) -> Result<String, String> {
-    let args: ReduceStarsPreviewArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid reduce-stars args: {e}"))?;
-    let result = reduce_stars_preview_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn reduce_stars_preview(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<ReduceStarsPreviewArgs, _>(
+        "reduce-stars",
+        &args_json,
+        reduce_stars_preview_impl,
+    )
 }
 
 /// Tunables for [`extract_background`] (subset of [`BackgroundConfig`]).

@@ -94,12 +94,12 @@ fn sequencer_autofocus_config(
     use skotiq_sequencer::{AutofocusConfig, AutofocusMethod, Binning};
 
     if !config.exposure_time.is_finite() || config.exposure_time <= 0.0 {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus exposure time must be finite and positive".to_string(),
         ));
     }
     if config.step_size <= 0 || !(1..=50).contains(&config.steps_out) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus step size must be positive and steps out must be 1..50".to_string(),
         ));
     }
@@ -107,7 +107,7 @@ fn sequencer_autofocus_config(
         || !(1..=10).contains(&config.number_of_attempts)
         || !(1..=20).contains(&config.exposures_per_point)
     {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus binning, attempts, or exposures-per-point is out of range".to_string(),
         ));
     }
@@ -120,22 +120,22 @@ fn sequencer_autofocus_config(
         || config.inner_crop_ratio < 0.0
         || config.inner_crop_ratio >= config.outer_crop_ratio
     {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus R²/crop settings are invalid".to_string(),
         ));
     }
     if config.focuser_settle_time_ms > 10_000 || config.backlash_in < 0 || config.backlash_out < 0 {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus settle/backlash settings are out of range".to_string(),
         ));
     }
     if !config.failure_hfr_tolerance_ratio.is_finite() || config.failure_hfr_tolerance_ratio < 0.0 {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus failure HFR tolerance must be finite and not negative".to_string(),
         ));
     }
     if config.gain.is_some_and(|gain| gain < 0) || config.offset.is_some_and(|offset| offset < 0) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "autofocus gain and offset cannot be negative".to_string(),
         ));
     }
@@ -145,7 +145,7 @@ fn sequencer_autofocus_config(
         "hyperbolic" => AutofocusMethod::Hyperbolic,
         "parabolic" | "quadratic" => AutofocusMethod::Quadratic,
         other => {
-            return Err(SkotiqError::InvalidParameter(format!(
+            return Err(SkotiqError::invalid_parameter(format!(
                 "Unknown autofocus method '{}' (expected VCurve, Hyperbolic, or Parabolic)",
                 other
             )));
@@ -215,10 +215,8 @@ pub async fn api_run_autofocus(
 
     let af_config = sequencer_autofocus_config(&config)?;
 
-    let autofocus_guard = try_admit_autofocus_run().ok_or_else(|| SkotiqError::DeviceBusy {
-        device_id: device_id.clone(),
-        current_operation: "autofocus".to_string(),
-    })?;
+    let autofocus_guard = try_admit_autofocus_run()
+        .ok_or_else(|| SkotiqError::device_busy(device_id.clone(), "autofocus"))?;
 
     // Reset cancellation token only after admission. A rejected second Start
     // must never clear the active run's pending cancellation request.
@@ -271,14 +269,14 @@ pub async fn api_run_autofocus(
     match result.status {
         NodeStatus::Success => {
             let data = result.data.ok_or_else(|| {
-                SkotiqError::OperationFailed(
+                SkotiqError::operation_failed(
                     "Autofocus completed without a result payload".to_string(),
                 )
             })?;
 
             let af_result = serde_json::from_value::<skotiq_sequencer::AutofocusResult>(data)
                 .map_err(|_| {
-                    SkotiqError::OperationFailed(
+                    SkotiqError::operation_failed(
                         "Autofocus completed but returned an unrecognized payload format"
                             .to_string(),
                     )
@@ -305,11 +303,11 @@ pub async fn api_run_autofocus(
                 backlash_applied: af_result.backlash_applied,
             })
         }
-        NodeStatus::Failure => Err(SkotiqError::OperationFailed(
+        NodeStatus::Failure => Err(SkotiqError::operation_failed(
             result.message.unwrap_or("Autofocus failed".to_string()),
         )),
-        NodeStatus::Cancelled => Err(SkotiqError::Cancelled),
-        _ => Err(SkotiqError::OperationFailed("Unknown error".to_string())),
+        NodeStatus::Cancelled => Err(SkotiqError::cancelled()),
+        _ => Err(SkotiqError::operation_failed("Unknown error".to_string())),
     }
 }
 
@@ -354,7 +352,7 @@ mod autofocus_validation_tests {
             .await
             .expect_err("unknown autofocus method must be rejected");
         assert!(
-            matches!(err, SkotiqError::InvalidParameter(ref msg) if msg.contains("typomethod")),
+            matches!(err, SkotiqError { kind: crate::error::ErrorKind::InvalidParameter, message: ref msg, .. } if msg.contains("typomethod")),
             "expected InvalidParameter mentioning 'typomethod', got {err:?}"
         );
     }

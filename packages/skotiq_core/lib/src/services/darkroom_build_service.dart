@@ -19,6 +19,7 @@ import 'darkroom_autopilot/darkroom_replies.dart' show DarkroomUniformDelivery;
 import 'darkroom_build_plan.dart';
 import 'darkroom_registration_preview.dart';
 import '../database/rows/frame_gain.dart';
+import '../errors/bridge_error_message.dart';
 export 'darkroom_build_plan.dart';
 export 'darkroom_registration_preview.dart';
 
@@ -544,8 +545,10 @@ class DarkroomBuildService {
   Future<void> stop() async {
     _stop = true;
     if (_runId != null) {
-      await bridge.apiPostSessionCancel(
-        argsJson: jsonEncode({'runId': _runId, 'op': 'cancel'}),
+      await bridgeJsonReply(
+        () => bridge.apiPostSessionCancel(
+          argsJson: jsonEncode({'runId': _runId, 'op': 'cancel'}),
+        ),
       );
     }
   }

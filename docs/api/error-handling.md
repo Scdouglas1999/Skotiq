@@ -4,256 +4,61 @@ Complete guide to error handling in the Skotiq API.
 
 ## SkotiqError
 
-All API methods may throw `SkotiqError` exceptions. This is a sealed class with multiple error variants.
-
-### Error Types
-
-#### DeviceNotFound
-
-Device not found.
+Every native call fails with one type, `SkotiqError` from `package:skotiq_bridge`:
 
 ```dart
-SkotiqError.deviceNotFound('Device camera-1 not found')
-```
-
-#### ConnectionFailed
-
-Device connection failed.
-
-```dart
-SkotiqError.connectionFailed('Failed to connect: timeout')
-```
-
-#### AlreadyConnected
-
-Device already connected.
-
-```dart
-SkotiqError.alreadyConnected('Device camera-1 is already connected')
-```
-
-#### NotConnected
-
-Device not connected.
-
-```dart
-SkotiqError.notConnected('Device camera-1 is not connected')
-```
-
-#### Timeout
-
-Operation timed out.
-
-```dart
-SkotiqError.timeout('Exposure timed out after 60 seconds')
-```
-
-#### InvalidParameter
-
-Invalid parameter value.
-
-```dart
-SkotiqError.invalidParameter('Exposure time must be positive')
-```
-
-#### InvalidInput
-
-Invalid input data.
-
-```dart
-SkotiqError.invalidInput('Invalid coordinates: RA must be 0-24 hours')
-```
-
-#### InvalidDeviceId
-
-Invalid device identifier.
-
-```dart
-SkotiqError.invalidDeviceId('Invalid device ID format')
-```
-
-#### OperationFailed
-
-Operation failed.
-
-```dart
-SkotiqError.operationFailed('Slew failed: mount error')
-```
-
-#### ImageError
-
-Image processing error.
-
-```dart
-SkotiqError.imageError('Failed to decode image data')
-```
-
-#### IoError
-
-File I/O error.
-
-```dart
-SkotiqError.ioError('Failed to read file: permission denied')
-```
-
-#### PlateSolveError
-
-Plate solving error.
-
-```dart
-SkotiqError.plateSolveError('Plate solve failed: no stars detected')
-```
-
-#### SequenceError
-
-Sequence execution error.
-
-```dart
-SkotiqError.sequenceError('Sequence node failed: exposure error')
-```
-
-#### NoImageAvailable
-
-No image available.
-
-```dart
-SkotiqError.noImageAvailable()
-```
-
-#### ExposureCancelled
-
-Exposure was cancelled.
-
-```dart
-SkotiqError.exposureCancelled()
-```
-
-#### Cancelled
-
-Operation was cancelled.
-
-```dart
-SkotiqError.cancelled()
-```
-
-#### CameraError
-
-Camera-specific error.
-
-```dart
-SkotiqError.cameraError('Camera temperature too high')
-```
-
-#### Internal
-
-Internal error.
-
-```dart
-SkotiqError.internal('Unexpected error in device driver')
-```
-
-## Error Handling Patterns
-
-### Basic Error Handling
-
-```dart
-try {
-  await backend.connectDevice(DeviceType.camera, 'camera-1');
-} on SkotiqError catch (e) {
-  print('Error: ${e.toString()}');
+class SkotiqError implements FrbException {
+  final ErrorKind kind;     // what went wrong
+  final String message;     // the driver's or the operation's words
+  final String? deviceId;   // the device the failure is about, when one
+  final bool retryable;     // trying again unchanged can work
 }
 ```
 
-### Specific Error Handling
+`ErrorKind` is one enum: `deviceNotFound`, `connectionFailed`, `notConnected`,
+`disconnected`, `hardware`, `timeout`, `invalidParameter`, `invalidInput`,
+`invalidDeviceId`, `operationFailed`, `notSupported`, `busy`, `invalidState`,
+`runStillPaused`, `image`, `noImageAvailable`, `exposureCancelled`,
+`exposureFailed`, `io`, `serialization`, `internal`, `cancelled`,
+`runtimeInitFailed`, the guiding and sequencer refusals (`noLockPosition`,
+`noStarSelected`, `noGuideStarFound`, `executorNotIdle`, `noSequenceLoaded`,
+`runHeldByAction`), the DepthLock refusals (`depthLockNoSuchGoal`,
+`depthLockStaleRevision`, `depthLockUnavailable`), `lightLeak` and the live-stack
+refusals (`liveStackMisaligned`, `liveStackOtherFilter`, `liveStackUnreadable`,
+`liveStackTooFewReferenceStars`).
+
+Read the kind, never the words:
 
 ```dart
 try {
-  await backend.cameraStartExposure(
-    deviceId: 'camera-1',
-    exposureTime: 60.0,
-    frameType: FrameType.light,
-  );
-} on SkotiqError catch (e) {
-  switch (e) {
-    case SkotiqError_NotConnected():
-      print('Camera not connected');
-      break;
-    case SkotiqError_Timeout():
-      print('Exposure timed out');
-      break;
-    case SkotiqError_OperationFailed(field0: final message):
-      print('Operation failed: $message');
-      break;
+  await bridge.apiConnectDevice(deviceType: type, deviceId: id);
+} on bridge.SkotiqError catch (e) {
+  switch (e.kind) {
+    case bridge.ErrorKind.notConnected:
+      // ...
+    case bridge.ErrorKind.timeout:
+      // ...
     default:
-      print('Unknown error: $e');
+      // ...
   }
 }
 ```
 
-### Error Handling with Pattern Matching
+`skotiq_core` turns it into the app's error and sentence in one place,
+`bridgeErrorMessage` (`lib/src/errors/bridge_error_message.dart`); the host
+answers each kind with its own HTTP status (`validation.dart`).
 
-```dart
-try {
-  await backend.mountSlewToCoordinates('mount-1', 5.5, -5.0);
-} on SkotiqError catch (e) {
-  e.when(
-    deviceNotFound: (msg) => showError('Device not found: $msg'),
-    connectionFailed: (msg) => showError('Connection failed: $msg'),
-    notConnected: (msg) => showError('Not connected: $msg'),
-    timeout: (msg) => showError('Timeout: $msg'),
-    operationFailed: (msg) => showError('Operation failed: $msg'),
-    // ... handle other cases
-    orElse: () => showError('Unknown error: $e'),
-  );
-}
-```
-
-### Error Handling in Async Operations
-
-```dart
-Future<void> captureImage() async {
-  try {
-    final image = await backend.cameraGetLastImage('camera-1');
-    if (image == null) {
-      throw SkotiqError.noImageAvailable();
-    }
-    // Process image
-  } on SkotiqError_NoImageAvailable {
-    print('No image available yet');
-  } on SkotiqError_NotConnected {
-    print('Camera not connected');
-  } catch (e) {
-    print('Unexpected error: $e');
-  }
-}
-```
-
-### Error Propagation
-
-```dart
-Future<void> startSequence() async {
-  try {
-    await backend.sequencerStart();
-  } on SkotiqError catch (e) {
-    // Log error
-    logger.error('Sequence start failed', error: e);
-    // Re-throw or handle
-    rethrow;
-  }
-}
-```
+The JSON entry points (post-session, Darkroom, sky atlas, difference image,
+mosaic) fail with the same type: `invalidInput` for a request that does not
+decode, `operationFailed` for the work's own failure, `serialization` for a
+reply that does not encode. Their Dart seams call them through
+`bridgeJsonReply`, which throws the words alone.
 
 ## Error Messages
 
-All error types (except parameterless ones) include a message string that provides details about what went wrong.
-
-```dart
-try {
-  await backend.connectDevice(DeviceType.camera, 'invalid-id');
-} on SkotiqError_ConnectionFailed catch (e) {
-  print(e.field0); // "Connection failed: Device not found"
-}
-```
+`message` holds the driver's or the operation's words; it is empty for the
+kinds that need none (`noImageAvailable`, `exposureCancelled`, `cancelled`).
+`toString()` is `SkotiqError(kind): message`, for logs only.
 
 ## Error Events
 
@@ -281,27 +86,20 @@ backend.eventStream.listen((event) {
 ```dart
 Future<bool> connectCamera(String deviceId) async {
   try {
-    await backend.connectDevice(DeviceType.camera, deviceId);
+    await bridge.apiConnectDevice(deviceType: DeviceType.camera, deviceId: deviceId);
     return true;
-  } on SkotiqError_DeviceNotFound catch (e) {
-    showError('Camera not found: ${e.field0}');
-    return false;
-  } on SkotiqError_ConnectionFailed catch (e) {
-    showError('Connection failed: ${e.field0}');
-    // Retry logic could go here
-    return false;
-  } on SkotiqError_AlreadyConnected {
-    // Already connected, this is OK
-    return true;
-  } on SkotiqError catch (e) {
-    logger.error('Unexpected error connecting camera', error: e);
-    showError('Unexpected error: ${e.toString()}');
-    return false;
-  } catch (e) {
-    logger.error('Non-Skotiq error', error: e);
-    showError('System error: ${e.toString()}');
+  } on bridge.SkotiqError catch (e) {
+    switch (e.kind) {
+      case bridge.ErrorKind.deviceNotFound:
+        showError('Camera not found: ${e.message}');
+      case bridge.ErrorKind.connectionFailed:
+        // e.retryable says whether trying again can work.
+        showError('Connection failed: ${e.message}');
+      default:
+        logger.error('Unexpected error connecting camera', error: e);
+        showError(e.message);
+    }
     return false;
   }
 }
 ```
-

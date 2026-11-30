@@ -310,8 +310,12 @@ class FocuserStatus {
   final int position;
   final bool moving;
   final double? temperature;
-  final int maxPosition;
-  final double stepSize;
+
+  /// The travel's last step, or null when the driver did not say.
+  final int? maxPosition;
+
+  /// Microns per step, or null when the driver did not say.
+  final double? stepSize;
   final bool isAbsolute;
   final bool hasTemperature;
 
@@ -320,8 +324,8 @@ class FocuserStatus {
     required this.position,
     required this.moving,
     this.temperature,
-    required this.maxPosition,
-    required this.stepSize,
+    this.maxPosition,
+    this.stepSize,
     required this.isAbsolute,
     required this.hasTemperature,
   });
@@ -332,8 +336,8 @@ class FocuserStatus {
       position: json['position'] as int? ?? 0,
       moving: json['moving'] as bool? ?? false,
       temperature: json['temperature']?.toDouble(),
-      maxPosition: json['maxPosition'] as int? ?? 0,
-      stepSize: json['stepSize']?.toDouble() ?? 0.0,
+      maxPosition: json['maxPosition'] as int?,
+      stepSize: (json['stepSize'] as num?)?.toDouble(),
       isAbsolute: json['isAbsolute'] ?? false,
       hasTemperature: json['hasTemperature'] ?? (json['temperature'] != null),
     );

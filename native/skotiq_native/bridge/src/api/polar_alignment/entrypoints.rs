@@ -74,7 +74,7 @@ pub async fn api_stop_polar_alignment() -> Result<(), SkotiqError> {
             // running flag set, do NOT publish idle, and put the handle back so
             // a later stop can try again.
             *polar_task_slot().lock().await = Some(h);
-            return Err(SkotiqError::OperationFailed(
+            return Err(SkotiqError::operation_failed(
                 "Polar alignment stop timed out; task is still terminating".to_string(),
             ));
         }
@@ -100,7 +100,7 @@ pub async fn api_stop_polar_alignment() -> Result<(), SkotiqError> {
 /// `acceptance_threshold_arcsec` for 3 seconds; 30″ is the default and is good
 /// for ~3-minute unguided subs. `iteration_cadence_secs` defaults to 3 s.
 ///
-/// Fails with `SkotiqError::OperationFailed` when no plate solver is
+/// Fails with `SkotiqError::operation_failed` when no plate solver is
 /// installed, no camera or mount is connected, or the observer location is not
 /// configured.
 pub async fn api_start_all_sky_polar_alignment(
@@ -123,13 +123,13 @@ pub async fn api_start_all_sky_polar_alignment(
     // Fail loudly if the plate solver isn't installed — the all-sky
     // algorithm is plate-solve-only by design.
     if !skotiq_platesolve::is_solver_available() {
-        return Err(SkotiqError::OperationFailed(
+        return Err(SkotiqError::operation_failed(
             "Plate solver required — install ASTAP and re-run all-sky polar alignment".to_string(),
         ));
     }
 
     let generation = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::OperationFailed("Polar alignment already running".to_string())
+        SkotiqError::operation_failed("Polar alignment already running".to_string())
     })?;
 
     tracing::info!(
@@ -145,14 +145,14 @@ pub async fn api_start_all_sky_polar_alignment(
         .await
         .ok_or_else(|| {
             release_polar_run_if_current(generation);
-            SkotiqError::DeviceNotFound("No camera connected".to_string())
+            SkotiqError::device_not_found("No camera connected".to_string())
         })?;
     let mount_id = get_device_manager()
         .rig_device(RigRole::PolarMount, None)
         .await
         .ok_or_else(|| {
             release_polar_run_if_current(generation);
-            SkotiqError::DeviceNotFound("No mount connected".to_string())
+            SkotiqError::device_not_found("No mount connected".to_string())
         })?;
 
     // Observer location is mandatory for the horizontal-frame projection.
@@ -160,11 +160,11 @@ pub async fn api_start_all_sky_polar_alignment(
         .get_observer_location()
         .map_err(|e| {
             release_polar_run_if_current(generation);
-            SkotiqError::OperationFailed(format!("Failed to read observer location: {}", e))
+            SkotiqError::operation_failed(format!("Failed to read observer location: {}", e))
         })?
         .ok_or_else(|| {
             release_polar_run_if_current(generation);
-            SkotiqError::OperationFailed(
+            SkotiqError::operation_failed(
                 "Observer latitude/longitude is required for all-sky polar alignment".to_string(),
             )
         })?;

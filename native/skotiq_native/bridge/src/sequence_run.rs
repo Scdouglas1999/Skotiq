@@ -13,7 +13,7 @@ use crate::state::get_state;
 /// first act would be a slew, and the mount is not where it says.
 pub(crate) async fn resume() -> Result<(), SkotiqError> {
     if let Some(reason) = crate::device_manager::motion_guard::any_block_reason() {
-        return Err(SkotiqError::OperationFailed(reason));
+        return Err(SkotiqError::operation_failed(reason));
     }
 
     skotiq_sequencer::executor_handle()
@@ -21,7 +21,7 @@ pub(crate) async fn resume() -> Result<(), SkotiqError> {
         .await
         .map_err(|e| match e {
             skotiq_sequencer::RunCommandError::Failed(reason) => {
-                SkotiqError::OperationFailed(format!("Failed to resume sequence: {reason}"))
+                SkotiqError::operation_failed(format!("Failed to resume sequence: {reason}"))
             }
             refused => crate::api::sequencer::lifecycle::run_command_refused(refused),
         })?;

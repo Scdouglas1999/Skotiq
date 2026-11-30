@@ -286,13 +286,13 @@ extension CameraDeviceHandlers on DeviceHandlers {
       final message = error.toString();
       final isBridgeCancellation =
           error is bridge_error.SkotiqError &&
-          error.maybeMap(
-            exposureCancelled: (_) => true,
-            cancelled: (_) => true,
-            operationFailed: (failure) =>
-                failure.field0.trim() == 'Exposure cancelled',
-            orElse: () => false,
-          );
+          switch (error.kind) {
+            bridge_error.ErrorKind.exposureCancelled ||
+            bridge_error.ErrorKind.cancelled => true,
+            bridge_error.ErrorKind.operationFailed =>
+              error.message.trim() == 'Exposure cancelled',
+            _ => false,
+          };
       if (isBridgeCancellation ||
           message == 'Exposure cancelled' ||
           message.endsWith(': Exposure cancelled')) {
@@ -524,11 +524,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
     try {
       image = await backend.cameraGetLastImage(deviceId);
     } on bridge_error.SkotiqError catch (error) {
-      final isEmptyBuffer = error.maybeMap(
-        noImageAvailable: (_) => true,
-        orElse: () => false,
-      );
-      if (!isEmptyBuffer) rethrow;
+      if (error.kind != bridge_error.ErrorKind.noImageAvailable) rethrow;
       image = null;
     }
 
@@ -644,12 +640,12 @@ extension CameraDeviceHandlers on DeviceHandlers {
         },
       );
     } on bridge_error.SkotiqError catch (e) {
-      final message = e.maybeMap(
-        operationFailed: (v) => v.field0,
-        notSupported: (v) =>
-            'Live view is not supported for ${v.deviceId} (${v.operation})',
-        orElse: () => 'Live view capture failed',
-      );
+      final message = switch (e.kind) {
+        bridge_error.ErrorKind.operationFailed => e.message,
+        bridge_error.ErrorKind.notSupported =>
+          'Live view is not supported for ${e.deviceId ?? ''} (${e.message})',
+        _ => 'Live view capture failed',
+      };
       _logInfo('live-view unavailable for $deviceId: $message');
       return jsonServiceUnavailable({
         'error': 'live_view_unavailable',

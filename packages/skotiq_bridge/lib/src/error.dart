@@ -5,12 +5,85 @@
 
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
-part 'error.freezed.dart';
 
-/// Why a request was refused, for a caller that answers each reason its own
-/// way.
-enum Refusal {
+/// What kind of failure an FFI call answered with. Dart switches on it (the
+/// host's HTTP status, a refusal answered its own way); it never reads the
+/// words.
+enum ErrorKind {
+  /// No device has the id.
+  deviceNotFound,
+
+  /// The device did not open.
+  connectionFailed,
+
+  /// The device is not connected.
+  notConnected,
+
+  /// The device dropped its link.
+  disconnected,
+
+  /// The device reported a fault.
+  hardware,
+
+  /// The operation did not finish in the time allowed.
+  timeout,
+
+  /// A caller-supplied parameter is not usable.
+  invalidParameter,
+
+  /// The input data is not usable.
+  invalidInput,
+
+  /// The device id is malformed for its driver.
+  invalidDeviceId,
+
+  /// The operation failed.
+  operationFailed,
+
+  /// The device or driver does not do this.
+  notSupported,
+
+  /// The device is busy with another operation.
+  busy,
+
+  /// The device cannot do this in the state it is in (a dither while
+  /// guiding is paused). The message is the whole sentence, including what
+  /// to do instead.
+  invalidState,
+
+  /// A manual action released its hold, and another pause that took the
+  /// run over meanwhile (weather, a safety or device pause, the operator)
+  /// keeps it paused. The message names that pause in the words its origin
+  /// gave ("weather turned unsafe").
+  runStillPaused,
+
+  /// Image processing failed.
+  image,
+
+  /// No image has been captured yet.
+  noImageAvailable,
+
+  /// The exposure was canceled.
+  exposureCancelled,
+
+  /// The camera delivered an exposure that validation rejected.
+  exposureFailed,
+
+  /// A file could not be read or written.
+  io,
+
+  /// A value could not be encoded or decoded.
+  serialization,
+
+  /// A fault inside Skotiq.
+  internal,
+
+  /// The operation was canceled.
+  cancelled,
+
+  /// The async runtime did not start.
+  runtimeInitFailed,
+
   /// PHD2 answered `get_lock_position` without a numeric x and y.
   noLockPosition,
 
@@ -30,8 +103,7 @@ enum Refusal {
   /// release.
   runHeldByAction,
 
-  /// No DepthLock goal has the id. Named so its rendering holds none of the
-  /// words error text is classified by ("not found", "busy", ...).
+  /// No DepthLock goal has the id.
   depthLockNoSuchGoal,
 
   /// The caller's DepthLock goal revision is not the current one.
@@ -61,162 +133,42 @@ enum Refusal {
   liveStackTooFewReferenceStars,
 }
 
-@freezed
-sealed class SkotiqError with _$SkotiqError implements FrbException {
-  const SkotiqError._();
+/// The failure an FFI call answers with.
+class SkotiqError implements FrbException {
+  final ErrorKind kind;
 
-  const factory SkotiqError.deviceNotFound(String field0) =
-      SkotiqError_DeviceNotFound;
-  const factory SkotiqError.connectionFailed({
-    required String deviceId,
-    required String reason,
-  }) = SkotiqError_ConnectionFailed;
-  const factory SkotiqError.alreadyConnected(String field0) =
-      SkotiqError_AlreadyConnected;
-  const factory SkotiqError.notConnected(String field0) =
-      SkotiqError_NotConnected;
-  const factory SkotiqError.deviceDisconnected({
-    required String deviceId,
-    required String reason,
-  }) = SkotiqError_DeviceDisconnected;
+  /// The sentence a person reads: the driver's or the operation's own
+  /// words, or the device id for the kinds that are about one device and
+  /// nothing else (not found, not connected).
+  final String message;
 
-  /// General hardware error from device
-  const factory SkotiqError.hardwareError({
-    required String deviceId,
-    required String message,
+  /// The device the failure concerns, when one does.
+  final String? deviceId;
 
-    /// Optional vendor-specific error code
-    int? errorCode,
-  }) = SkotiqError_HardwareError;
+  /// Whether trying the same call again can work.
+  final bool retryable;
 
-  /// Hardware communication error
-  const factory SkotiqError.communicationError({
-    required String deviceId,
-    required String message,
-  }) = SkotiqError_CommunicationError;
+  const SkotiqError({
+    required this.kind,
+    required this.message,
+    this.deviceId,
+    required this.retryable,
+  });
 
-  /// Generic timeout error (for backwards compatibility)
-  const factory SkotiqError.timeout(String field0) = SkotiqError_Timeout;
+  @override
+  String toString() => 'SkotiqError(${kind.name}): $message';
 
-  /// Device-specific timeout with details
-  const factory SkotiqError.deviceTimeout({
-    required String deviceId,
-    required String operation,
-    required double timeoutSecs,
-  }) = SkotiqError_DeviceTimeout;
+  @override
+  int get hashCode =>
+      kind.hashCode ^ message.hashCode ^ deviceId.hashCode ^ retryable.hashCode;
 
-  /// Connection timeout
-  const factory SkotiqError.connectionTimeout({
-    required String deviceId,
-    required double timeoutSecs,
-  }) = SkotiqError_ConnectionTimeout;
-  const factory SkotiqError.invalidParameter(String field0) =
-      SkotiqError_InvalidParameter;
-  const factory SkotiqError.invalidInput(String field0) =
-      SkotiqError_InvalidInput;
-  const factory SkotiqError.invalidDeviceId({
-    required String deviceId,
-    required String reason,
-  }) = SkotiqError_InvalidDeviceId;
-  const factory SkotiqError.parameterOutOfRange({
-    required String paramName,
-    required String value,
-    required String min,
-    required String max,
-  }) = SkotiqError_ParameterOutOfRange;
-  const factory SkotiqError.operationFailed(String field0) =
-      SkotiqError_OperationFailed;
-  const factory SkotiqError.notSupported({
-    required String deviceId,
-    required String operation,
-  }) = SkotiqError_NotSupported;
-  const factory SkotiqError.deviceBusy({
-    required String deviceId,
-    required String currentOperation,
-  }) = SkotiqError_DeviceBusy;
-
-  /// A refusal a caller answers by its kind (the host's HTTP status, a
-  /// report's sentence) rather than by its words. It displays as the
-  /// variant these refusals were raised as before they had a kind.
-  const factory SkotiqError.refused({
-    required Refusal kind,
-    required String message,
-  }) = SkotiqError_Refused;
-
-  /// A manual action released its hold, and another pause that took the
-  /// run over meanwhile (weather, a safety or device pause, the operator)
-  /// keeps it paused. `paused_by` names that pause in the words its origin
-  /// gave ("weather turned unsafe"); the sentence around it is the reader's.
-  const factory SkotiqError.runStillPaused({required String pausedBy}) =
-      SkotiqError_RunStillPaused;
-
-  /// The device cannot do this in the state it is in (a dither while
-  /// guiding is paused, say). The message is the whole sentence a person
-  /// reads, including what to do instead.
-  const factory SkotiqError.invalidState(String field0) =
-      SkotiqError_InvalidState;
-  const factory SkotiqError.imageError(String field0) = SkotiqError_ImageError;
-  const factory SkotiqError.cameraError(String field0) =
-      SkotiqError_CameraError;
-  const factory SkotiqError.noImageAvailable() = SkotiqError_NoImageAvailable;
-  const factory SkotiqError.exposureCancelled() = SkotiqError_ExposureCancelled;
-  const factory SkotiqError.exposureFailed({
-    required String cameraId,
-    required String reason,
-  }) = SkotiqError_ExposureFailed;
-  const factory SkotiqError.downloadFailed({
-    required String cameraId,
-    required String reason,
-  }) = SkotiqError_DownloadFailed;
-  const factory SkotiqError.ioError(String field0) = SkotiqError_IoError;
-  const factory SkotiqError.serializationError(String field0) =
-      SkotiqError_SerializationError;
-  const factory SkotiqError.plateSolveError(String field0) =
-      SkotiqError_PlateSolveError;
-  const factory SkotiqError.sequenceError(String field0) =
-      SkotiqError_SequenceError;
-
-  /// ASCOM driver error (Windows only)
-  const factory SkotiqError.ascomError({
-    required String progId,
-    required String message,
-    required int errorCode,
-  }) = SkotiqError_AscomError;
-
-  /// Alpaca REST API error
-  const factory SkotiqError.alpacaError({
-    required String baseUrl,
-    required int deviceNumber,
-    required String message,
-    required int errorCode,
-  }) = SkotiqError_AlpacaError;
-
-  /// INDI protocol error
-  const factory SkotiqError.indiError({
-    required String server,
-    required int port,
-    required String deviceName,
-    required String message,
-  }) = SkotiqError_IndiError;
-
-  /// Native SDK error
-  const factory SkotiqError.nativeError({
-    required String vendor,
-    required String message,
-    required int errorCode,
-  }) = SkotiqError_NativeError;
-
-  /// COM/OLE error (Windows ASCOM)
-  const factory SkotiqError.comError({
-    required String message,
-    required int hresult,
-  }) = SkotiqError_ComError;
-  const factory SkotiqError.internal(String field0) = SkotiqError_Internal;
-  const factory SkotiqError.cancelled() = SkotiqError_Cancelled;
-  const factory SkotiqError.runtimeInitFailed(String field0) =
-      SkotiqError_RuntimeInitFailed;
-  const factory SkotiqError.resourceExhausted({
-    required String resource,
-    required String message,
-  }) = SkotiqError_ResourceExhausted;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SkotiqError &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          message == other.message &&
+          deviceId == other.deviceId &&
+          retryable == other.retryable;
 }

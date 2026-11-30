@@ -22,7 +22,7 @@ pub struct BuiltinGuiderConfig {
 async fn active() -> Result<Guider, SkotiqError> {
     Guider::active()
         .await?
-        .ok_or_else(|| SkotiqError::NotConnected("Guider".to_string()))
+        .ok_or_else(|| SkotiqError::not_connected("Guider".to_string()))
 }
 
 /// Start guiding and wait for it to settle.

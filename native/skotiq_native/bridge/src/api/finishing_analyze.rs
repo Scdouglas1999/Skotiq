@@ -2,6 +2,8 @@
 //!
 //! The work is in [`skotiq_processing::finishing::analyze`].
 
+use crate::error::SkotiqError;
+
 /// Predict the marginal-SNR integration curve and a keep/cull subset
 /// recommendation from per-sub quality descriptors + weights.
 ///
@@ -13,8 +15,8 @@
 ///
 /// `args_json` is an [`AnalyzeNightArgs`]; the result is an
 /// [`AnalyzeNightResult`].
-pub fn api_analyze_night(args_json: String) -> Result<String, String> {
-    skotiq_processing::finishing::analyze::analyze_night(args_json)
+pub fn api_analyze_night(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::finishing::analyze::analyze_night(args_json).map_err(SkotiqError::from)
 }
 
 /// Detect stars on a master and measure each one's per-channel background-
@@ -34,8 +36,9 @@ pub fn api_analyze_night(args_json: String) -> Result<String, String> {
 ///
 /// `args_json` is a [`DetectStarsPhotometryArgs`]; the result is a
 /// [`DetectStarsPhotometryResult`].
-pub fn api_detect_stars_photometry(args_json: String) -> Result<String, String> {
+pub fn api_detect_stars_photometry(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::finishing::analyze::detect_stars_photometry(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Solve a per-channel white balance from the Dart-matched colour-indexed stars
@@ -45,11 +48,11 @@ pub fn api_detect_stars_photometry(args_json: String) -> Result<String, String> 
 /// (Theil–Sen + Tukey-biweight robust per-channel colour-vs-flux fit) then
 /// [`apply_color_calibration`](skotiq_imaging::color_calibration::apply_color_calibration).
 /// All solver errors (too few stars, channel mismatch, degenerate fit) surface
-/// as `Err(String)` — a confidently-wrong white balance is never silently
+/// as an error — a confidently-wrong white balance is never silently
 /// applied, since it would tint every downstream frame.
 ///
 /// `args_json` is a [`ColorCalibrateArgs`]; the result is a
 /// [`ColorCalibrateResult`].
-pub fn api_color_calibrate(args_json: String) -> Result<String, String> {
-    skotiq_processing::finishing::analyze::color_calibrate(args_json)
+pub fn api_color_calibrate(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::finishing::analyze::color_calibrate(args_json).map_err(SkotiqError::from)
 }

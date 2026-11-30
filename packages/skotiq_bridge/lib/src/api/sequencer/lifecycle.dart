@@ -37,7 +37,7 @@ Future<void> apiSequencerResume() =>
 /// longer paused, is left as it is. Returns whether the run was resumed. The
 /// hold ends even when the resume then fails, and the run stays paused. When
 /// another pause took over the run the hold paused, the run stays paused
-/// under it and the call is refused with [`SkotiqError::RunStillPaused`],
+/// under it and the call is refused with a run-still-paused error,
 /// naming that pause.
 Future<bool> apiSequencerEndActionHold({required String holder}) => RustLib
     .instance

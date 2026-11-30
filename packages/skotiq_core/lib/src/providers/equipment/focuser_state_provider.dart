@@ -33,6 +33,31 @@ class FocuserStateNotifier extends DeviceSlotNotifier<FocuserState> {
     );
   }
 
+  /// Connected, with the travel and step size the focuser reported on this
+  /// connect. An unknown one replaces what the slot held, which may be
+  /// another focuser's.
+  void setConnectedReporting({
+    required int? maxPosition,
+    required double? stepSize,
+    required bool isAbsolute,
+    required bool hasTemperature,
+  }) {
+    final s = state;
+    state = FocuserState(
+      connectionState: DeviceConnectionState.connected,
+      deviceId: s.deviceId,
+      deviceName: s.deviceName,
+      position: s.position,
+      maxPosition: maxPosition,
+      stepSize: stepSize,
+      isAbsolute: isAbsolute,
+      hasTemperature: hasTemperature,
+      temperature: s.temperature,
+      isMoving: s.isMoving,
+      autoReconnectEnabled: s.autoReconnectEnabled,
+    );
+  }
+
   void updatePosition(int position) {
     state = state.copyWith(position: position);
   }

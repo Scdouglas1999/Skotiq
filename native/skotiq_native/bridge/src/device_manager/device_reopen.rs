@@ -258,7 +258,7 @@ impl DeviceManager {
             session.reopens += 1;
             session.reopening = false;
         });
-        connected
+        connected.map_err(String::from)
     }
 
     /// Put back what the app last commanded on a device that was just

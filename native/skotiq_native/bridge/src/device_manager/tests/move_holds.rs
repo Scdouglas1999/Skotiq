@@ -130,7 +130,7 @@ impl RotatorDriver for Turner {
 #[async_trait::async_trait]
 impl Rotator for Turner {
     async fn capabilities(&self, _device_id: &str) -> Result<RotatorCapabilities, SkotiqError> {
-        Err(SkotiqError::Internal("test rotator".to_string()))
+        Err(SkotiqError::internal("test rotator".to_string()))
     }
     async fn mechanical_position(&self) -> Result<f64, DriverError> {
         Ok(90.0)

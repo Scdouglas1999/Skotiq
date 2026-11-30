@@ -188,7 +188,7 @@ pub async fn api_score_targets_for_night(
 
 fn instant(unix_ms: i64) -> Result<DateTime<Utc>, SkotiqError> {
     DateTime::from_timestamp_millis(unix_ms)
-        .ok_or_else(|| SkotiqError::InvalidParameter(format!("{unix_ms} ms is not a time")))
+        .ok_or_else(|| SkotiqError::invalid_parameter(format!("{unix_ms} ms is not a time")))
 }
 
 fn profile(floor: Vec<ApiFloorSample>) -> Option<HorizonProfile> {

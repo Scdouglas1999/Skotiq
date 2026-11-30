@@ -1,3 +1,4 @@
+use crate::error::SkotiqError;
 /// Summarise a circular region of the atlas (the tiles a cone covers): aggregate
 /// integration time, frame count, coverage depth, and tile tally — the numbers a
 /// "Your Sky" region card shows.
@@ -10,8 +11,9 @@
 /// //      "meanCoverage": 11.3, "maxCoverage": 30.0,
 /// //      "contributors": ["", "alice"], "lastFoldIso": "2026-06-19" }
 /// ```
-pub fn api_sky_atlas_region_info(args_json: String) -> Result<String, String> {
+pub fn api_sky_atlas_region_info(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::sky_atlas::regions::sky_atlas_region_info(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Report a deepening **growth curve** for a region: per-fold cumulative frame
@@ -27,8 +29,8 @@ pub fn api_sky_atlas_region_info(args_json: String) -> Result<String, String> {
 /// //          "contributor": "" }, … ],
 /// //      "totalFrames": 120, "totalSeconds": 36000.0 }
 /// ```
-pub fn api_sky_atlas_growth(args_json: String) -> Result<String, String> {
-    skotiq_processing::sky_atlas::regions::sky_atlas_growth(args_json)
+pub fn api_sky_atlas_growth(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::sky_atlas::regions::sky_atlas_growth(args_json).map_err(SkotiqError::from)
 }
 
 /// Merge a contributor delta accumulator into a base accumulator (or retract it),
@@ -40,6 +42,7 @@ pub fn api_sky_atlas_growth(args_json: String) -> Result<String, String> {
 /// // -> { "ok": true, "tileId": 42, "totalFramesAfter": 130,
 /// //      "integrationSecondsAfter": 39000.0, "contributorsAfter": 7 }
 /// ```
-pub fn api_sky_atlas_merge_delta(args_json: String) -> Result<String, String> {
+pub fn api_sky_atlas_merge_delta(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::sky_atlas::regions::sky_atlas_merge_delta(args_json)
+        .map_err(SkotiqError::from)
 }

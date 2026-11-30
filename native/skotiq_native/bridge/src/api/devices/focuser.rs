@@ -17,6 +17,21 @@ fn refused_while_moving(device_id: &str, error: DeviceOpError) -> DeviceOpError 
     }
 }
 
+/// The travel and step size as the driver reported them. A driver that did
+/// not answer leaves both unknown, never a travel of 0 steps.
+fn travel_reading(
+    device_id: &str,
+    details: Result<(i32, f64), DeviceOpError>,
+) -> (Option<i32>, Option<f64>) {
+    match details {
+        Ok((max, step)) => (Some(max), Some(step)),
+        Err(e) => {
+            tracing::warn!("focuser {device_id} did not report its travel and step size: {e}");
+            (None, None)
+        }
+    }
+}
+
 // Focuser control
 
 /// Get focuser status
@@ -32,17 +47,8 @@ pub async fn api_get_focuser_status(device_id: String) -> Result<FocuserStatus, 
         .await
         .map_err(SkotiqError::from)?;
     let temperature = mgr.focuser_get_temp(&device_id).await.unwrap_or(None);
-    let (max_position, step_size) = match mgr.focuser_get_details(&device_id).await {
-        Ok(details) => details,
-        Err(e) => {
-            tracing::warn!(
-                "Failed to get focuser details for {}: {:?}. Returning unknown max/step values.",
-                device_id,
-                e
-            );
-            (0, 0.0)
-        }
-    };
+    let (max_position, step_size) =
+        travel_reading(&device_id, mgr.focuser_get_details(&device_id).await);
     let is_absolute = mgr
         .focuser_is_absolute(&device_id)
         .await
@@ -82,4 +88,21 @@ pub async fn api_focuser_halt(device_id: String) -> Result<(), SkotiqError> {
     mgr.focuser_halt(&device_id)
         .await
         .map_err(SkotiqError::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unanswered_travel_reads_as_unknown_not_zero() {
+        let failed = Err(DeviceOpError::Unsupported {
+            detail: "no travel".into(),
+        });
+        assert_eq!(travel_reading("f1", failed), (None, None));
+        assert_eq!(
+            travel_reading("f1", Ok((60000, 4.0))),
+            (Some(60000), Some(4.0))
+        );
+    }
 }

@@ -95,6 +95,6 @@ pub async fn api_filterwheel_set_filter_names(
     let mgr = get_device_manager();
     mgr.filter_wheel_set_filter_names(&device_id, names)
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to set filter names: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to set filter names: {}", e)))?;
     Ok(())
 }

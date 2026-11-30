@@ -384,40 +384,43 @@ void main() {
       /// A 5xx tells an
       /// unattended controller "the appliance broke, retry" about a condition
       /// no retry can clear.
-      test(
-        'the camera pre-flight comes back 400, not 500 internal_error',
-        () async {
-          when(() => sequencer.sequencerStart()).thenThrow(
-            const bridge_error.SkotiqError.operationFailed(
-              'Failed to start sequence: This sequence captures frames but no '
-              'camera is assigned to the run. Connect a camera and assign it '
-              'before starting — every exposure would otherwise fail and the run '
-              'would sit in recovery waiting for a camera it was never given.',
-            ),
-          );
+      test('the camera pre-flight comes back 400, not 500 internal_error', () async {
+        when(() => sequencer.sequencerStart()).thenThrow(
+          const bridge_error.SkotiqError(
+            kind: bridge_error.ErrorKind.operationFailed,
+            message:
+                'Failed to start sequence: This sequence captures frames but no '
+                'camera is assigned to the run. Connect a camera and assign it '
+                'before starting — every exposure would otherwise fail and the run '
+                'would sit in recovery waiting for a camera it was never given.',
+            retryable: true,
+          ),
+        );
 
-          final response = await start();
-          final body =
-              jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+        final response = await start();
+        final body =
+            jsonDecode(await response.readAsString()) as Map<String, dynamic>;
 
-          expect(response.statusCode, 400);
-          expect(body['error'], 'preflight_rejected');
-          expect(body['message'], contains('no camera is assigned'));
-          expect(
-            body['error'],
-            isNot('internal_error'),
-            reason:
-                'a missing camera is the operator\'s to fix, not a host fault',
-          );
-        },
-      );
+        expect(response.statusCode, 400);
+        expect(body['error'], 'preflight_rejected');
+        expect(body['message'], contains('no camera is assigned'));
+        expect(
+          body['error'],
+          isNot('internal_error'),
+          reason:
+              'a missing camera is the operator\'s to fix, not a host fault',
+        );
+      });
 
       test('the same envelope carries the save-path refusal', () async {
         when(() => sequencer.sequencerStart()).thenThrow(
-          const bridge_error.SkotiqError.operationFailed(
-            'Failed to start sequence: This sequence captures frames but no '
-            'save path is configured; every frame would otherwise be captured '
-            'and discarded.',
+          const bridge_error.SkotiqError(
+            kind: bridge_error.ErrorKind.operationFailed,
+            message:
+                'Failed to start sequence: This sequence captures frames but no '
+                'save path is configured; every frame would otherwise be captured '
+                'and discarded.',
+            retryable: true,
           ),
         );
 
@@ -432,10 +435,11 @@ void main() {
 
       test('a busy executor is 409, not 400 — the payload was fine', () async {
         when(() => sequencer.sequencerStart()).thenThrow(
-          const bridge_error.SkotiqError.refused(
-            kind: bridge_error.Refusal.executorNotIdle,
+          const bridge_error.SkotiqError(
+            kind: bridge_error.ErrorKind.executorNotIdle,
             message:
                 'Failed to start sequence: Cannot start: executor is Running',
+            retryable: true,
           ),
         );
 

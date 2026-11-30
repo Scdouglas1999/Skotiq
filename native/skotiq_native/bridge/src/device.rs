@@ -404,8 +404,10 @@ pub struct FocuserStatus {
     pub position: i32,
     pub moving: bool,
     pub temperature: Option<f64>,
-    pub max_position: i32,
-    pub step_size: f64,
+    /// The travel's last step, or `None` when the driver did not say.
+    pub max_position: Option<i32>,
+    /// Microns per step, or `None` when the driver did not say.
+    pub step_size: Option<f64>,
     pub is_absolute: bool,
     pub has_temperature: bool,
 }

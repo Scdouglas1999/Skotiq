@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import '../../errors/bridge_error_message.dart';
 
 /// Injectable seam over the `api_difference_image` FFI surface (Pillar B —
 /// "First Light", `docs/skotiq_5_0_contracts.md`).
@@ -31,14 +32,16 @@ class BridgeDifferenceImageSeam implements DifferenceImageSeam {
 
   @override
   Future<Map<String, dynamic>> difference(Map<String, dynamic> args) async {
-    final raw = await bridge.apiDifferenceImage(argsJson: jsonEncode(args));
+    final raw = await bridgeJsonReply(
+      () => bridge.apiDifferenceImage(argsJson: jsonEncode(args)),
+    );
     return _decode(raw, 'difference', requireOk: true);
   }
 
   @override
   Future<Map<String, dynamic>> tileCenter(Map<String, dynamic> args) async {
-    final raw = await bridge.apiDifferenceTileCenter(
-      argsJson: jsonEncode(args),
+    final raw = await bridgeJsonReply(
+      () => bridge.apiDifferenceTileCenter(argsJson: jsonEncode(args)),
     );
     // tileCenter has no `ok` flag — it always returns `{ tileId, ra, dec }`.
     return _decode(raw, 'tileCenter', requireOk: false);

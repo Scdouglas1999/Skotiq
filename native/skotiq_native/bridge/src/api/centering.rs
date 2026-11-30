@@ -89,10 +89,7 @@ pub async fn api_center_on_target(
 ) -> Result<(), SkotiqError> {
     let config = validated_config(&request)?;
     let Some(_admission) = CenteringAdmission::try_admit() else {
-        return Err(SkotiqError::DeviceBusy {
-            device_id: request.mount_id,
-            current_operation: "centering".to_string(),
-        });
+        return Err(SkotiqError::device_busy(request.mount_id, "centering"));
     };
     let cancel = cancel_token().clone();
     cancel.store(false, Ordering::Relaxed);
@@ -143,7 +140,7 @@ pub async fn api_center_on_target(
         cancelled,
         message,
     })
-    .map_err(|e| SkotiqError::OperationFailed(format!("Centering result not delivered: {e}")))
+    .map_err(|e| SkotiqError::operation_failed(format!("Centering result not delivered: {e}")))
 }
 
 /// Stop the centering run in progress: the exposure or slew under way is
@@ -156,7 +153,7 @@ pub fn api_cancel_centering() {
 }
 
 fn validated_config(request: &ApiCenteringRequest) -> Result<CenterConfig, SkotiqError> {
-    let invalid = |what: &str| Err(SkotiqError::InvalidParameter(what.to_string()));
+    let invalid = |what: &str| Err(SkotiqError::invalid_parameter(what.to_string()));
     if !request.ra_hours.is_finite() || !(0.0..=24.0).contains(&request.ra_hours) {
         return invalid("Target RA must be between 0 and 24 hours");
     }

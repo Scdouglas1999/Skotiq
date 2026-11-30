@@ -123,10 +123,11 @@ void main() {
     (tester) async {
       final service = _MockDeviceService();
       when(() => service.discoverAlpacaAtAddress(any(), any())).thenAnswer(
-        (_) async => throw bridge.SkotiqError.connectionFailed(
-          deviceId: 'localhost:11111',
-          reason: 'Connection refused (os error 111)',
-        ),
+        (_) async => throw bridge.SkotiqError(
+            kind: bridge.ErrorKind.connectionFailed,
+            message: 'Connection refused (os error 111)',
+            deviceId: 'localhost:11111',
+            retryable: true),
       );
 
       await pumpAppScreen(

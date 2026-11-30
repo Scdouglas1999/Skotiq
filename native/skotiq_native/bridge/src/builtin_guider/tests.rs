@@ -1446,7 +1446,7 @@ fn the_guide_camera_is_never_the_imaging_camera() {
 async fn a_failed_guide_frame_is_skipped_until_the_retry_budget_is_spent() {
     let stop = std::sync::atomic::AtomicBool::new(false);
     let mut failures = 0;
-    let fail = || async { Err::<u32, _>(SkotiqError::OperationFailed("download failed".into())) };
+    let fail = || async { Err::<u32, _>(SkotiqError::operation_failed("download failed".into())) };
 
     for retry in 1..=GUIDE_FRAME_RETRIES {
         match next_guiding_frame(fail, &mut failures, Duration::ZERO, &stop).await {
@@ -1482,7 +1482,7 @@ async fn calibration_frames_ride_through_a_failed_download() {
         let n = attempts.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         async move {
             if n < 2 {
-                Err(SkotiqError::OperationFailed("download failed".into()))
+                Err(SkotiqError::operation_failed("download failed".into()))
             } else {
                 Ok::<u32, SkotiqError>(n)
             }
@@ -1490,7 +1490,7 @@ async fn calibration_frames_ride_through_a_failed_download() {
     };
     assert_eq!(retry_guide_frame(flaky, Duration::ZERO).await.unwrap(), 2);
 
-    let broken = || async { Err::<u32, _>(SkotiqError::OperationFailed("camera gone".into())) };
+    let broken = || async { Err::<u32, _>(SkotiqError::operation_failed("camera gone".into())) };
     assert!(retry_guide_frame(broken, Duration::ZERO).await.is_err());
 }
 
@@ -1822,7 +1822,11 @@ async fn a_paused_or_idle_guider_refuses_with_an_invalid_state() {
     state().write().await.connected = true;
 
     match set_paused(true).await {
-        Err(SkotiqError::InvalidState(message)) => {
+        Err(SkotiqError {
+            kind: crate::error::ErrorKind::InvalidState,
+            message,
+            ..
+        }) => {
             assert!(message.contains("not guiding"), "{message}")
         }
         other => panic!("pausing an idle guider: {other:?}"),
@@ -1834,7 +1838,11 @@ async fn a_paused_or_idle_guider_refuses_with_an_invalid_state() {
         guard.paused = true;
     }
     match dither(3.0, false, 1.5, 2.0, 10.0).await {
-        Err(SkotiqError::InvalidState(message)) => {
+        Err(SkotiqError {
+            kind: crate::error::ErrorKind::InvalidState,
+            message,
+            ..
+        }) => {
             assert_eq!(
                 message,
                 "Guiding is paused. Resume guiding before dithering."

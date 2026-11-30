@@ -1,5 +1,6 @@
 //! The Darkroom FFI entry points.
 
+use crate::json_call::{self, JsonCallError};
 use serde_json::{json, Value};
 
 use skotiq_imaging::recipe::ops::crop::{crop_fit, CropRect};
@@ -42,9 +43,12 @@ pub struct DarkroomPreview {
 
 /// The work behind the bridge's `api_darkroom_validate`, which describes the request
 /// and the reply.
-pub fn darkroom_validate(recipe_json: String, context_json: String) -> Result<String, String> {
+pub fn darkroom_validate(
+    recipe_json: String,
+    context_json: String,
+) -> Result<String, JsonCallError> {
     let context: DarkroomContextArgs = serde_json::from_str(&context_json)
-        .map_err(|e| format!("invalid darkroom context: {e}"))?;
+        .map_err(|e| JsonCallError::Args(format!("invalid darkroom context: {e}")))?;
     let recipe = parse_recipe(&recipe_json)?;
     let registry = registry()?;
 
@@ -119,7 +123,7 @@ pub fn darkroom_validate(recipe_json: String, context_json: String) -> Result<St
         reply["findings"] = json!(geometry_findings(&recipe, base.width(), base.height()));
     }
 
-    serde_json::to_string(&reply).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&reply)
 }
 
 /// Every step whose rectangle does not fit the pixels it would be replayed over.
@@ -259,18 +263,21 @@ pub fn darkroom_render_preview(
 
 /// The work behind the bridge's `api_darkroom_render_export`, which describes the request
 /// and the reply.
-pub fn darkroom_render_export(recipe_json: String, args_json: String) -> Result<String, String> {
-    let args: DarkroomExportArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid darkroom export: {e}"))?;
+pub fn darkroom_render_export(
+    recipe_json: String,
+    args_json: String,
+) -> Result<String, JsonCallError> {
+    let args: DarkroomExportArgs = serde_json::from_str(&args_json)
+        .map_err(|e| JsonCallError::Args(format!("invalid darkroom export: {e}")))?;
     let result = run_export(&recipe_json, args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&result)
 }
 
 /// The work behind the bridge's `api_darkroom_registry`, which describes the request
 /// and the reply.
-pub fn darkroom_registry(args_json: String) -> Result<String, String> {
-    let args: DarkroomRegistryArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid darkroom registry: {e}"))?;
+pub fn darkroom_registry(args_json: String) -> Result<String, JsonCallError> {
+    let args: DarkroomRegistryArgs = serde_json::from_str(&args_json)
+        .map_err(|e| JsonCallError::Args(format!("invalid darkroom registry: {e}")))?;
     let registry = registry()?;
 
     let mut reply = json!({
@@ -318,7 +325,7 @@ pub fn darkroom_registry(args_json: String) -> Result<String, String> {
                 reply["composite"] = planned.report;
             }
         }
-        return serde_json::to_string(&reply).map_err(|e| format!("failed to encode result: {e}"));
+        return json_call::encode(&reply);
     }
 
     if let Some(source) = MasterSource::of(&args.master_path, args.live_stack_key.as_deref()) {
@@ -341,17 +348,16 @@ pub fn darkroom_registry(args_json: String) -> Result<String, String> {
         reply["base"] = level_json(&master.pyramid, 0, master.pyramid.base());
     }
 
-    serde_json::to_string(&reply).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&reply)
 }
 
 /// The work behind the bridge's `api_darkroom_cancel`, which describes the request
 /// and the reply.
-pub fn darkroom_cancel(args_json: String) -> Result<String, String> {
-    let args: DarkroomCancelArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid cancel args: {e}"))?;
+pub fn darkroom_cancel(args_json: String) -> Result<String, JsonCallError> {
+    let args: DarkroomCancelArgs = json_call::decode("cancel", &args_json)?;
     let id = args.render_id.trim();
     if id.is_empty() {
-        return Err("renderId is required".to_string());
+        return Err(JsonCallError::Args("renderId is required".to_string()));
     }
     let (op, outcome) = RENDERS.apply(&args.op, id)?;
     let result = DarkroomCancelResult {
@@ -360,5 +366,5 @@ pub fn darkroom_cancel(args_json: String) -> Result<String, String> {
         running: outcome.running,
         cancel_requested: outcome.cancel_requested,
     };
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&result)
 }

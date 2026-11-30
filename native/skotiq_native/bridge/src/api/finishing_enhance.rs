@@ -2,6 +2,8 @@
 //!
 //! The work is in [`skotiq_processing::finishing::enhance`].
 
+use crate::error::SkotiqError;
+
 /// Fit a star-masked, low-order polynomial background model and write the
 /// background-subtracted (flattened) frame as a linear `F32` FITS master.
 ///
@@ -12,9 +14,9 @@
 /// [`background_extraction::extract_and_subtract`]. Every failure — unreadable
 /// input, an empty frame, an unsupported polynomial degree, too few clean
 /// background samples, a singular fit, or a write error — surfaces as
-/// `Err(String)`.
-pub fn api_extract_background(args_json: String) -> Result<String, String> {
-    skotiq_processing::finishing::enhance::extract_background(args_json)
+/// an error.
+pub fn api_extract_background(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::finishing::enhance::extract_background(args_json).map_err(SkotiqError::from)
 }
 
 /// Estimate (or accept) a PSF and run bounded, regularized Richardson–Lucy
@@ -28,9 +30,9 @@ pub fn api_extract_background(args_json: String) -> Result<String, String> {
 /// Wraps [`deconvolution::richardson_lucy`]. The output preserves the input
 /// pixel type. Every failure — unreadable input, an empty frame, too few usable
 /// stars for estimation, a malformed PSF, or a write error — surfaces as
-/// `Err(String)`.
-pub fn api_deconvolve_preview(args_json: String) -> Result<String, String> {
-    skotiq_processing::finishing::enhance::deconvolve_preview(args_json)
+/// an error.
+pub fn api_deconvolve_preview(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::finishing::enhance::deconvolve_preview(args_json).map_err(SkotiqError::from)
 }
 
 /// Mask-confined star-size reduction preview, writing the reduced frame.
@@ -41,7 +43,8 @@ pub fn api_deconvolve_preview(args_json: String) -> Result<String, String> {
 /// residual, confined to a soft star mask that leaves the background
 /// byte-identical). The output preserves the input pixel type. Every failure —
 /// unreadable input, an empty frame, an out-of-range strength, or a write
-/// error — surfaces as `Err(String)`.
-pub fn api_reduce_stars_preview(args_json: String) -> Result<String, String> {
+/// error — surfaces as an error.
+pub fn api_reduce_stars_preview(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::finishing::enhance::reduce_stars_preview(args_json)
+        .map_err(SkotiqError::from)
 }

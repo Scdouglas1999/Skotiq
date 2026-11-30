@@ -1,4 +1,5 @@
 use super::{describe_atlas_error, open_atlas};
+use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use crate::sky_atlas::fold::default_order;
 use crate::sky_atlas::tiles::looks_dated;
@@ -8,11 +9,8 @@ use std::path::Path;
 
 /// The work behind the bridge's `api_sky_atlas_region_info`, which describes the request
 /// and the reply.
-pub fn sky_atlas_region_info(args_json: String) -> Result<String, String> {
-    let args: RegionInfoArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid regionInfo args: {e}"))?;
-    let result = region_info_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn sky_atlas_region_info(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<RegionInfoArgs, _>("regionInfo", &args_json, region_info_impl)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -108,11 +106,8 @@ pub(crate) fn region_info_impl(args: RegionInfoArgs) -> Result<RegionInfoResult,
 
 /// The work behind the bridge's `api_sky_atlas_growth`, which describes the request
 /// and the reply.
-pub fn sky_atlas_growth(args_json: String) -> Result<String, String> {
-    let args: GrowthArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid growth args: {e}"))?;
-    let result = growth_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn sky_atlas_growth(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<GrowthArgs, _>("growth", &args_json, growth_impl)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -240,11 +235,8 @@ pub(crate) fn growth_impl(args: GrowthArgs) -> Result<GrowthResult, String> {
 
 /// The work behind the bridge's `api_sky_atlas_merge_delta`, which describes the request
 /// and the reply.
-pub fn sky_atlas_merge_delta(args_json: String) -> Result<String, String> {
-    let args: MergeDeltaArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid mergeDelta args: {e}"))?;
-    let result = merge_delta_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn sky_atlas_merge_delta(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<MergeDeltaArgs, _>("mergeDelta", &args_json, merge_delta_impl)
 }
 
 #[derive(Debug, Clone, Deserialize)]

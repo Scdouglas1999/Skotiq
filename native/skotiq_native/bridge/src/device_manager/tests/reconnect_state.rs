@@ -415,7 +415,7 @@ async fn a_capture_kept_on_the_camera_is_listed_blocks_no_reconnect_and_is_retri
     // A reconnect is not held for it: it reaches the vendor open (this fake
     // has no SDK), and the record outlives the driver it came from.
     manager.mark_lost(id, true, "lost connection").await;
-    let error = manager.connect_device(id).await.unwrap_err();
+    let error = manager.connect_device(id).await.unwrap_err().to_string();
     assert!(error.contains("Unknown native camera vendor"), "{error}");
     assert_eq!(manager.camera_retained_captures().len(), 1);
 

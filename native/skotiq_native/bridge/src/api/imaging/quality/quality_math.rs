@@ -215,14 +215,14 @@ pub(crate) fn compute_quality_maps_from_linear_data(
     processing_tier: &str,
 ) -> Result<QualityMapsResultApi, SkotiqError> {
     if width == 0 || height == 0 {
-        return Err(SkotiqError::InvalidInput(
+        return Err(SkotiqError::invalid_input(
             "Image dimensions must be non-zero".to_string(),
         ));
     }
 
     let expected = width.saturating_mul(height);
     if linear_data.len() < expected {
-        return Err(SkotiqError::InvalidInput(format!(
+        return Err(SkotiqError::invalid_input(format!(
             "Linear buffer too small: {} < {}",
             linear_data.len(),
             expected

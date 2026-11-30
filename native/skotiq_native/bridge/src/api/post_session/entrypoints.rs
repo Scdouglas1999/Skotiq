@@ -1,4 +1,4 @@
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 
 /// One-shot batch integration of a sub list into a linear FITS master.
 ///
@@ -9,15 +9,16 @@ use crate::error::{Refusal, SkotiqError};
 ///
 /// `args_json` is an [`IntegrateSessionArgs`]; the result is an
 /// [`IntegrateSessionResult`]. All failure modes (no subs, unreadable frame,
-/// no consistent geometry, write failure) surface as `Err(String)` — never a
+/// no consistent geometry, write failure) surface as an error — never a
 /// silent partial stack.
 ///
 /// Passing a non-empty `runId` makes the run cancellable through
 /// [`api_post_session_cancel`]. A cancelled run returns `Err` carrying the JSON
 /// encoding of a [`CancelledOutcome`] (`{"kind":"cancelled", …}`) and writes no
 /// master — cancellation is never reported as a partial success.
-pub fn api_integrate_session(args_json: String) -> Result<String, String> {
+pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::integrate_session(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Multi-night accumulating master. `op` selects the operation:
@@ -44,8 +45,9 @@ pub fn api_integrate_session(args_json: String) -> Result<String, String> {
 /// `add` accepts a `runId` and honours [`api_post_session_cancel`] the same way
 /// [`api_integrate_session`] does: a cancelled fold returns the encoded
 /// [`CancelledOutcome`] and leaves the sidecar untouched.
-pub fn api_master_accumulate(args_json: String) -> Result<String, String> {
+pub fn api_master_accumulate(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::master_accumulate(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Build a unit-mean master flat from raw flats (+ optional bias / dark-flat
@@ -54,8 +56,9 @@ pub fn api_master_accumulate(args_json: String) -> Result<String, String> {
 ///
 /// `args_json` is a [`BuildMasterFlatArgs`]; the result is a
 /// [`BuildMasterFlatResult`].
-pub fn api_build_master_flat(args_json: String) -> Result<String, String> {
+pub fn api_build_master_flat(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::build_master_flat(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Build a dark or bias master from raw frames on disk: a winsorized
@@ -67,7 +70,7 @@ pub fn api_build_master_flat(args_json: String) -> Result<String, String> {
 /// `args_json` is a [`BuildCalibrationMasterArgs`]; the result is a
 /// [`BuildCalibrationMasterResult`]. Frames that cannot make one master (too
 /// few, unreadable, disagreeing) are `InvalidInput` with the reason, and a
-/// light leak is refused as `Refusal::LightLeak`; a master that could not be
+/// light leak is refused as `ErrorKind::LightLeak`; a master that could not be
 /// written is `OperationFailed`.
 pub fn api_build_calibration_master(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::build_calibration_master(args_json)
@@ -79,9 +82,9 @@ fn master_build_failed(
 ) -> SkotiqError {
     use skotiq_imaging::calibration_master_stream::MasterBuildError;
     match e {
-        MasterBuildError::Refused(reason) => SkotiqError::InvalidInput(reason),
-        MasterBuildError::LightLeak(reason) => SkotiqError::refused(Refusal::LightLeak, reason),
-        MasterBuildError::Failed(reason) => SkotiqError::OperationFailed(reason),
+        MasterBuildError::Refused(reason) => SkotiqError::invalid_input(reason),
+        MasterBuildError::LightLeak(reason) => SkotiqError::refused(ErrorKind::LightLeak, reason),
+        MasterBuildError::Failed(reason) => SkotiqError::operation_failed(reason),
     }
 }
 
@@ -91,8 +94,9 @@ fn master_build_failed(
 ///
 /// `args_json` is a [`SaveFitsMasterArgs`]; the result is a
 /// [`SaveFitsMasterResult`].
-pub fn api_save_fits_master(args_json: String) -> Result<String, String> {
+pub fn api_save_fits_master(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::save_fits_master(args_json)
+        .map_err(SkotiqError::from)
 }
 
 /// Set, read, or drop the cancellation flag for a post-session run.
@@ -112,9 +116,10 @@ pub fn api_save_fits_master(args_json: String) -> Result<String, String> {
 ///
 /// `args_json` is a [`PostSessionCancelArgs`]; the result is a
 /// [`PostSessionCancelResult`]. A blank `runId`, an unknown `op`, or clearing a
-/// live run surface as `Err(String)`.
-pub fn api_post_session_cancel(args_json: String) -> Result<String, String> {
+/// live run surface as an error.
+pub fn api_post_session_cancel(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::post_session_cancel(args_json)
+        .map_err(SkotiqError::from)
 }
 
 #[cfg(test)]
@@ -126,16 +131,16 @@ mod master_build_failed_tests {
     fn a_light_leak_is_refused_by_kind_and_reads_as_invalid_input() {
         let leak = master_build_failed(MasterBuildError::LightLeak("light leak: 3 of 9".into()));
         assert!(
-            matches!(&leak, SkotiqError::Refused { kind: Refusal::LightLeak, message }
+            matches!(&leak, SkotiqError { kind: ErrorKind::LightLeak, message, .. }
             if message == "light leak: 3 of 9")
         );
         assert_eq!(
             leak.to_string(),
-            SkotiqError::InvalidInput("light leak: 3 of 9".into()).to_string()
+            SkotiqError::invalid_input("light leak: 3 of 9".into()).to_string()
         );
         assert!(matches!(
             master_build_failed(MasterBuildError::Refused("too few".into())),
-            SkotiqError::InvalidInput(m) if m == "too few"
+            SkotiqError { kind: crate::error::ErrorKind::InvalidInput, message: m, .. } if m == "too few"
         ));
     }
 }

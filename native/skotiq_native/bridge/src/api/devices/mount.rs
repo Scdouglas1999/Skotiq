@@ -189,7 +189,7 @@ pub async fn api_mount_pulse_guide(
     match direction.to_lowercase().as_str() {
         "north" | "n" | "south" | "s" | "east" | "e" | "west" | "w" => {}
         _ => {
-            return Err(SkotiqError::InvalidParameter(format!(
+            return Err(SkotiqError::invalid_parameter(format!(
                 "Unknown direction: {}",
                 direction
             )))

@@ -267,8 +267,10 @@ void main() {
             settleTimeout: any(named: 'settleTimeout'),
           ),
         ).thenThrow(
-          const bridge.SkotiqError.invalidState(
-            'Guiding is paused. Resume guiding before dithering.',
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.invalidState,
+            message: 'Guiding is paused. Resume guiding before dithering.',
+            retryable: false,
           ),
         );
         final hostContainer = ProviderContainer(
@@ -691,18 +693,20 @@ class _CapturingGuidingBackend extends DisconnectedBackend {
 class _NoPHD2SelectionBackend extends DisconnectedBackend {
   @override
   Future<(double, double)> guiderGetLockPosition() {
-    throw const bridge.SkotiqError.refused(
-      kind: bridge.Refusal.noLockPosition,
+    throw const bridge.SkotiqError(
+      kind: bridge.ErrorKind.noLockPosition,
       message:
           'Failed to get lock position: get_lock_position: expected array, got null',
+      retryable: true,
     );
   }
 
   @override
   Future<Phd2StarImage> guiderGetStarImage({int size = 50}) {
-    throw const bridge.SkotiqError.refused(
-      kind: bridge.Refusal.noStarSelected,
+    throw const bridge.SkotiqError(
+      kind: bridge.ErrorKind.noStarSelected,
       message: 'Failed to get star image: PHD2 error: no star selected',
+      retryable: true,
     );
   }
 }

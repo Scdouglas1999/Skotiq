@@ -18,7 +18,7 @@ pub async fn api_calculate_auto_stretch(
 
     let path = Path::new(&file_path);
     let (image_data, _header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let params = skotiq_imaging::auto_stretch_stf(&image_data);
 
@@ -38,7 +38,7 @@ pub async fn api_apply_stretch(
 
     let path = Path::new(&file_path);
     let (image_data, _header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let stretch_params = skotiq_imaging::StretchParams {
         shadows: params.shadows,

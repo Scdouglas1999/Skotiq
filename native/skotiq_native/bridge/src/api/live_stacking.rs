@@ -25,7 +25,7 @@ use skotiq_imaging::{
     read_image, BayerPattern, ColorFilterArray, DebayerAlgorithm, ImageData, StarDetectionConfig,
 };
 
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 
 pub mod broadcast;
 
@@ -361,7 +361,7 @@ fn sync_atomic_counters(registry: &StackerRegistry) {
 }
 
 fn not_started() -> SkotiqError {
-    SkotiqError::ImageError("Live stacker not initialized".to_string())
+    SkotiqError::image_error("Live stacker not initialized".to_string())
 }
 
 fn source_label_from_path(path: &str) -> String {
@@ -453,7 +453,7 @@ fn stacker_config(config: &ApiLiveStackingConfig) -> Result<LiveStackConfig, Sko
             demosaic_algorithm: parse_demosaic_quality(&config.demosaic_quality)?,
         })
     };
-    parsed().map_err(SkotiqError::ImageError)
+    parsed().map_err(SkotiqError::image_error)
 }
 
 fn color_ingest(
@@ -473,7 +473,7 @@ fn color_ingest(
         SensorMode::Osc => pattern
             .map(ingest)
             .map(Some)
-            .ok_or_else(|| SkotiqError::ImageError(missing_pattern.to_string())),
+            .ok_or_else(|| SkotiqError::image_error(missing_pattern.to_string())),
         SensorMode::Auto => Ok(pattern.map(ingest)),
         SensorMode::Mono => Ok(None),
     }
@@ -482,7 +482,7 @@ fn color_ingest(
 fn ingest(image: ImageData, color: Option<ColorIngest>) -> Result<ImageData, SkotiqError> {
     match color {
         Some(c) => debayer_cfa_to_rgb(&image, c.pattern, c.algorithm)
-            .map_err(|e| SkotiqError::ImageError(format!("Failed to debayer frame: {}", e))),
+            .map_err(|e| SkotiqError::image_error(format!("Failed to debayer frame: {}", e))),
         None => Ok(image),
     }
 }
@@ -555,7 +555,7 @@ pub fn api_stacking_start_for_filter(
         filter_key
     );
     let read = read_image(std::path::Path::new(&reference_image_path))
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read reference image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read reference image: {}", e)))?;
     let native = stacker_config(&config)?;
     let color = color_ingest(
         &native,
@@ -596,9 +596,9 @@ fn stack_not_started(error: StackerStartError) -> SkotiqError {
     let message = format!("Failed to initialize stacker: {error}");
     match error {
         StackerStartError::TooFewReferenceStars { .. } => {
-            SkotiqError::refused(Refusal::LiveStackTooFewReferenceStars, message)
+            SkotiqError::refused(ErrorKind::LiveStackTooFewReferenceStars, message)
         }
-        StackerStartError::Unusable(_) => SkotiqError::ImageError(message),
+        StackerStartError::Unusable(_) => SkotiqError::image_error(message),
     }
 }
 
@@ -639,10 +639,10 @@ pub fn api_stacking_start_from_data_for_filter(
     let expected_pixels = (width as usize)
         .checked_mul(height as usize)
         .ok_or_else(|| {
-            SkotiqError::ImageError(format!("Image dimensions overflow: {}x{}", width, height))
+            SkotiqError::image_error(format!("Image dimensions overflow: {}x{}", width, height))
         })?;
     if width == 0 || height == 0 || data.len() != expected_pixels {
-        return Err(SkotiqError::ImageError(format!(
+        return Err(SkotiqError::image_error(format!(
             "Invalid image dimensions or pixel buffer length: {}x{} (got {} pixels)",
             width,
             height,
@@ -707,12 +707,12 @@ enum Admission {
 fn frame_refused(refusal: FrameRefusal) -> SkotiqError {
     match refusal.kind {
         FrameRefusalKind::Misaligned => {
-            SkotiqError::refused(Refusal::LiveStackMisaligned, refusal.message)
+            SkotiqError::refused(ErrorKind::LiveStackMisaligned, refusal.message)
         }
         FrameRefusalKind::OtherFilter => {
-            SkotiqError::refused(Refusal::LiveStackOtherFilter, refusal.message)
+            SkotiqError::refused(ErrorKind::LiveStackOtherFilter, refusal.message)
         }
-        FrameRefusalKind::Incompatible => SkotiqError::ImageError(refusal.message),
+        FrameRefusalKind::Incompatible => SkotiqError::image_error(refusal.message),
     }
 }
 
@@ -726,7 +726,7 @@ fn add_to_slot(
     let (target_key, slot) = {
         let guard = acquire_registry();
         guard.get_handle(filter_key).ok_or_else(|| {
-            SkotiqError::ImageError(
+            SkotiqError::image_error(
                 "Live stacker not initialized. Call stacking_start first.".to_string(),
             )
         })?
@@ -813,7 +813,7 @@ fn add_to_slot(
         sync_atomic_counters(&guard);
     }
     let data = stacked.as_u16().ok_or_else(|| {
-        SkotiqError::ImageError("Failed to convert stacked result to u16".to_string())
+        SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
     })?;
     Ok(ApiLiveStackingResult {
         width: stacked.width,
@@ -840,7 +840,7 @@ pub fn api_stacking_add_frame_for_filter(
     );
     let read = read_image(std::path::Path::new(&image_path)).map_err(|e| {
         SkotiqError::refused(
-            Refusal::LiveStackUnreadable,
+            ErrorKind::LiveStackUnreadable,
             format!("Failed to read frame image: {}", e),
         )
     })?;
@@ -878,13 +878,13 @@ pub fn api_stacking_add_frame_from_data_for_filter(
     let expected = (width as usize)
         .checked_mul(height as usize)
         .ok_or_else(|| {
-            SkotiqError::ImageError(format!(
+            SkotiqError::image_error(format!(
                 "Invalid frame dimensions (overflow): {}x{}",
                 width, height
             ))
         })?;
     if width == 0 || height == 0 || data.len() != expected {
-        return Err(SkotiqError::ImageError(format!(
+        return Err(SkotiqError::image_error(format!(
             "Invalid frame dimensions or buffer length: {}x{} (expected {} samples, got {})",
             width,
             height,
@@ -937,7 +937,7 @@ pub fn api_stacking_get_result_for_filter(
         )
     };
     let data = stacked.as_u16().ok_or_else(|| {
-        SkotiqError::ImageError("Failed to convert stacked result to u16".to_string())
+        SkotiqError::image_error("Failed to convert stacked result to u16".to_string())
     })?;
     Ok(ApiLiveStackingResult {
         width: stacked.width,
@@ -996,13 +996,13 @@ pub fn api_auto_stretch_preview_async(
         .checked_mul(height as usize)
         .and_then(|p| p.checked_mul(ch as usize))
         .ok_or_else(|| {
-            SkotiqError::ImageError(format!(
+            SkotiqError::image_error(format!(
                 "Invalid image dimensions (overflow): {}x{}x{}",
                 width, height, ch
             ))
         })?;
     if width == 0 || height == 0 || data.len() < expected {
-        return Err(SkotiqError::ImageError(format!(
+        return Err(SkotiqError::image_error(format!(
             "Invalid image dimensions or buffer length: {}x{}x{} (got {} samples)",
             width,
             height,
@@ -1012,7 +1012,7 @@ pub fn api_auto_stretch_preview_async(
     }
     let as_f32: Vec<f32> = data[..expected].par_iter().map(|&v| v as f32).collect();
     stretch_live_stack_f32_preview(width, height, ch, &as_f32, 1, max_dimension)
-        .map_err(SkotiqError::ImageError)
+        .map_err(SkotiqError::image_error)
 }
 
 /// Render a stretched, downscaled RGBA8 preview directly from an active native
@@ -1065,7 +1065,7 @@ pub fn api_stacking_render_preview_rgba(
         stacked_frames,
         max_dimension,
     )
-    .map_err(SkotiqError::ImageError)?;
+    .map_err(SkotiqError::image_error)?;
 
     if slot.read_meta().revision == revision {
         *slot.lock_preview_cache() = Some(CachedRgbaPreview {
@@ -1136,7 +1136,7 @@ pub async fn api_stacking_save_master_fits_for_filter(
 ) -> Result<ApiLiveStackingMaster, SkotiqError> {
     tokio::task::spawn_blocking(move || save_master_fits_for_filter(filter_key, file_path))
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {}", e)))?
+        .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {}", e)))?
 }
 
 /// Save the active stack as a FITS master.
@@ -1165,7 +1165,7 @@ fn save_master_fits_for_filter(
         let stacker = slot.lock_stacker();
         let provenance = stacker.provenance().clone();
         if provenance.stacked_frames() == 0 {
-            return Err(SkotiqError::ImageError(
+            return Err(SkotiqError::image_error(
                 "There is no stacked master to save yet".to_string(),
             ));
         }
@@ -1179,7 +1179,7 @@ fn save_master_fits_for_filter(
         &provenance,
         pedestal,
     )
-    .map_err(|e| SkotiqError::ImageError(format!("Failed to write stacked master: {:?}", e)))?;
+    .map_err(|e| SkotiqError::image_error(format!("Failed to write stacked master: {:?}", e)))?;
     tracing::info!(
         "Stacked master saved: {} (filter={}, {} frames, {:.1} s integration)",
         file_path,
@@ -1191,7 +1191,7 @@ fn save_master_fits_for_filter(
         .to_fits_header()
         .get_string("DATE-OBS")
         .ok_or_else(|| {
-            SkotiqError::ImageError("internal: stacked master header lacks DATE-OBS".to_string())
+            SkotiqError::image_error("internal: stacked master header lacks DATE-OBS".to_string())
         })?
         .to_string();
     Ok(ApiLiveStackingMaster {
@@ -1260,7 +1260,7 @@ pub fn api_stacking_update_config(
                     .resolve_existing_key(trimmed)
                     .and_then(|resolved| guard.slots.get(&resolved).map(Arc::clone))
                     .ok_or_else(|| {
-                        SkotiqError::ImageError(format!(
+                        SkotiqError::image_error(format!(
                             "Live stacker not initialized for filter '{trimmed}'"
                         ))
                     })?
@@ -1322,7 +1322,7 @@ pub fn api_stacking_stop_for_filter(filter_key: String) -> Result<(), SkotiqErro
     let mut guard = acquire_registry();
     let trimmed = filter_key.trim();
     let resolved = guard.resolve_existing_key(trimmed).ok_or_else(|| {
-        SkotiqError::ImageError(format!(
+        SkotiqError::image_error(format!(
             "Live stacker not initialized for filter '{trimmed}'"
         ))
     })?;

@@ -662,13 +662,13 @@ backend.eventStream.listen((event) {
 
 ## Error Handling
 
-All methods may throw `SkotiqError` exceptions. Common error types:
+All methods may throw `SkotiqError` exceptions. Common kinds (`e.kind`):
 
-- `SkotiqError.deviceNotFound` - Device not found
-- `SkotiqError.connectionFailed` - Connection failed
-- `SkotiqError.notConnected` - Device not connected
-- `SkotiqError.timeout` - Operation timed out
-- `SkotiqError.operationFailed` - Operation failed
+- `ErrorKind.deviceNotFound` - Device not found
+- `ErrorKind.connectionFailed` - Connection failed
+- `ErrorKind.notConnected` - Device not connected
+- `ErrorKind.timeout` - Operation timed out
+- `ErrorKind.operationFailed` - Operation failed
 
 **Example:**
 ```dart

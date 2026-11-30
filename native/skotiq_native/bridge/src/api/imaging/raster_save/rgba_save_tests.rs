@@ -74,7 +74,13 @@ async fn short_png_buffer_is_rejected() {
         .await
         .expect_err("short RGBA buffer must be rejected, not silently truncated");
 
-    assert!(matches!(err, SkotiqError::ImageError(_)));
+    assert!(matches!(
+        err,
+        SkotiqError {
+            kind: crate::error::ErrorKind::Image,
+            ..
+        }
+    ));
     // Nothing should have been written for an invalid input.
     assert!(
         !path.exists(),
@@ -91,7 +97,13 @@ async fn short_jpeg_buffer_is_rejected() {
         .await
         .expect_err("short RGBA buffer must be rejected, not silently truncated");
 
-    assert!(matches!(err, SkotiqError::ImageError(_)));
+    assert!(matches!(
+        err,
+        SkotiqError {
+            kind: crate::error::ErrorKind::Image,
+            ..
+        }
+    ));
     assert!(
         !path.exists(),
         "no file should be created on validation failure"

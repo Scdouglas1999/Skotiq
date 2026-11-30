@@ -16,6 +16,7 @@
 //! unknown transient) happens Dart-side; this call deliberately stops at the
 //! geometry + photometry, leaving `catalogMatch` null for the Dart layer to fill.
 
+use crate::json_call::{self, JsonCallError};
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::difference_image::{
     difference_against_decoded, DecodedFrame, DifferenceOptions, DifferenceRejections,
@@ -250,11 +251,8 @@ impl RejectionsJson {
 
 /// The work behind the bridge's `api_difference_image`, which describes the request
 /// and the reply.
-pub fn difference_image(args_json: String) -> Result<String, String> {
-    let args: DifferenceArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid difference args: {e}"))?;
-    let result = difference_impl(args)?;
-    serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+pub fn difference_image(args_json: String) -> Result<String, JsonCallError> {
+    json_call::json_call::<DifferenceArgs, _>("difference", &args_json, difference_impl)
 }
 
 fn difference_impl(args: DifferenceArgs) -> Result<DifferenceResultJson, String> {
@@ -515,12 +513,10 @@ fn candidate_json(tile_id: TileId, c: &TransientCandidate) -> CandidateJson {
 
 /// The work behind the bridge's `api_difference_tile_center`, which describes the request
 /// and the reply.
-pub fn difference_tile_center(args_json: String) -> Result<String, String> {
-    let args: TileCenterArgs =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid tileCenter args: {e}"))?;
+pub fn difference_tile_center(args_json: String) -> Result<String, JsonCallError> {
+    let args: TileCenterArgs = json_call::decode("tileCenter", &args_json)?;
     let (ra, dec) = tile_center(args.tile_id, args.order);
-    serde_json::to_string(&serde_json::json!({ "tileId": args.tile_id, "ra": ra, "dec": dec }))
-        .map_err(|e| format!("failed to encode result: {e}"))
+    json_call::encode(&serde_json::json!({ "tileId": args.tile_id, "ra": ra, "dec": dec }))
 }
 
 #[derive(Debug, Clone, Deserialize)]

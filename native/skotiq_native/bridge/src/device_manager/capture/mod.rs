@@ -33,6 +33,7 @@ pub(crate) fn sequencer_error<E: Into<DeviceOpError>>(
             DeviceOpError::Hardware { .. }
             | DeviceOpError::Busy { .. }
             | DeviceOpError::FileGone { .. }
+            | DeviceOpError::ConnectFailed { .. }
             | DeviceOpError::Message(_) => DeviceError::Failed(message),
         }
     }

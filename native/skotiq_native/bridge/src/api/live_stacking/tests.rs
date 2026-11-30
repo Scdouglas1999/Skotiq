@@ -510,7 +510,7 @@ fn a_frame_file_of_another_filter_does_not_enter_the_stack() {
 
     let refusal = api_stacking_add_frame(other).expect_err("an R frame is left out");
     assert!(
-        matches!(&refusal, SkotiqError::Refused { kind: crate::error::Refusal::LiveStackOtherFilter, message }
+        matches!(&refusal, SkotiqError { kind: crate::error::ErrorKind::LiveStackOtherFilter, message, .. }
             if message.starts_with(skotiq_imaging::stacking::OTHER_FILTER_REFUSAL)),
         "unexpected refusal: {refusal}"
     );
@@ -882,7 +882,7 @@ fn buffer_length_mismatch_and_filter_alias_routing_behave_safely() {
 /// image error it was raised as before, so logs and the GUI read the same.
 #[test]
 fn a_left_out_frame_is_raised_by_its_kind() {
-    use crate::error::Refusal;
+    use crate::error::ErrorKind;
     use skotiq_imaging::stacking::{FrameRefusal, FrameRefusalKind};
     let refusal = |kind, message: &str| {
         frame_refused(FrameRefusal {
@@ -896,8 +896,8 @@ fn a_left_out_frame_is_raised_by_its_kind() {
     );
     assert!(matches!(
         &misaligned,
-        SkotiqError::Refused {
-            kind: Refusal::LiveStackMisaligned,
+        SkotiqError {
+            kind: ErrorKind::LiveStackMisaligned,
             ..
         }
     ));
@@ -911,14 +911,14 @@ fn a_left_out_frame_is_raised_by_its_kind() {
             FrameRefusalKind::OtherFilter,
             "Frame of another filter not stacked: x"
         ),
-        SkotiqError::Refused {
-            kind: Refusal::LiveStackOtherFilter,
+        SkotiqError {
+            kind: ErrorKind::LiveStackOtherFilter,
             ..
         }
     ));
     assert!(matches!(
         refusal(FrameRefusalKind::Incompatible, "Frame dimensions 2x2 don't match"),
-        SkotiqError::ImageError(m) if m == "Frame dimensions 2x2 don't match"
+        SkotiqError { kind: crate::error::ErrorKind::Image, message: m, .. } if m == "Frame dimensions 2x2 don't match"
     ));
 }
 
@@ -927,7 +927,7 @@ fn a_frame_file_that_cannot_be_read_is_raised_as_unreadable() {
     let error = api_stacking_add_frame("/nonexistent/skotiq/frame.fits".to_string())
         .expect_err("no such file");
     assert!(
-        matches!(&error, SkotiqError::Refused { kind: crate::error::Refusal::LiveStackUnreadable, message }
+        matches!(&error, SkotiqError { kind: crate::error::ErrorKind::LiveStackUnreadable, message, .. }
             if message.starts_with("Failed to read frame image: ")),
         "{error:?}"
     );
@@ -949,9 +949,10 @@ fn a_reference_with_too_few_stars_is_refused_with_both_counts() {
         detected: 3,
         required: 8,
     });
-    let SkotiqError::Refused {
-        kind: Refusal::LiveStackTooFewReferenceStars,
+    let SkotiqError {
+        kind: ErrorKind::LiveStackTooFewReferenceStars,
         message,
+        ..
     } = &error
     else {
         panic!("{error:?}");
@@ -980,13 +981,13 @@ fn a_starless_reference_does_not_start_the_stack() {
     let error =
         api_stacking_start_from_data(IMG_W, IMG_H, blank, 0.0, config()).expect_err("no stars");
     assert!(
-        matches!(&error, SkotiqError::Refused { kind: Refusal::LiveStackTooFewReferenceStars, message }
+        matches!(&error, SkotiqError { kind: ErrorKind::LiveStackTooFewReferenceStars, message, .. }
             if message == "Failed to initialize stacker: Reference frame has only 0 stars, need \
                            at least 5 for alignment"),
         "{error:?}"
     );
     assert!(matches!(
         stack_not_started(StackerStartError::Unusable("Reference frame is empty".into())),
-        SkotiqError::ImageError(m) if m == "Failed to initialize stacker: Reference frame is empty"
+        SkotiqError { kind: crate::error::ErrorKind::Image, message: m, .. } if m == "Failed to initialize stacker: Reference frame is empty"
     ));
 }

@@ -19,6 +19,7 @@
 //! failure mode (bad action, unreadable frame, degenerate WCS, no coverage, write
 //! failure) surfaces as `Err(String)` — never a silent partial fold.
 
+use crate::json_call::{self, JsonCallError};
 use crate::sky_atlas::fold::{default_order, finalize_impl, fold_impl, FinalizeArgs, FoldArgs};
 use crate::sky_atlas::tiles::{
     coverage_impl, export_delta_impl, info_impl, tile_png_impl, CoverageArgs, ExportDeltaArgs,
@@ -122,60 +123,40 @@ struct CompactArgs {
 
 /// The work behind the bridge's `api_sky_atlas`, which describes the request
 /// and the reply.
-pub fn sky_atlas(args_json: String) -> Result<String, String> {
-    let action: AtlasAction =
-        serde_json::from_str(&args_json).map_err(|e| format!("invalid atlas args: {e}"))?;
+pub fn sky_atlas(args_json: String) -> Result<String, JsonCallError> {
+    let action: AtlasAction = json_call::decode("atlas", &args_json)?;
     match action.action.as_str() {
         "fold" => {
-            let args: FoldArgs =
-                serde_json::from_str(&args_json).map_err(|e| format!("invalid fold args: {e}"))?;
-            let result = fold_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<FoldArgs, _>("fold", &args_json, fold_impl)
         }
         "finalize" => {
-            let args: FinalizeArgs = serde_json::from_str(&args_json)
-                .map_err(|e| format!("invalid finalize args: {e}"))?;
-            let result = finalize_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<FinalizeArgs, _>("finalize", &args_json, finalize_impl)
         }
         "tilePng" => {
-            let args: TilePngArgs = serde_json::from_str(&args_json)
-                .map_err(|e| format!("invalid tilePng args: {e}"))?;
-            let result = tile_png_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<TilePngArgs, _>("tilePng", &args_json, tile_png_impl)
         }
         "coverage" => {
-            let args: CoverageArgs = serde_json::from_str(&args_json)
-                .map_err(|e| format!("invalid coverage args: {e}"))?;
-            let result = coverage_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<CoverageArgs, _>("coverage", &args_json, coverage_impl)
         }
         "exportDelta" => {
-            let args: ExportDeltaArgs = serde_json::from_str(&args_json)
-                .map_err(|e| format!("invalid exportDelta args: {e}"))?;
-            let result = export_delta_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<ExportDeltaArgs, _>("exportDelta", &args_json, export_delta_impl)
         }
         "info" => {
-            let args: InfoArgs =
-                serde_json::from_str(&args_json).map_err(|e| format!("invalid info args: {e}"))?;
-            let result = info_impl(args)?;
-            serde_json::to_string(&result).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::json_call::<InfoArgs, _>("info", &args_json, info_impl)
         }
         "compact" => {
-            let args: CompactArgs = serde_json::from_str(&args_json)
-                .map_err(|e| format!("invalid compact args: {e}"))?;
+            let args: CompactArgs = json_call::decode("compact", &args_json)?;
             let stats = open_atlas(&args.atlas_root, args.order)?
                 .compact_sidecars()
                 .map_err(|e| describe_atlas_error(&e))?;
             let mut value =
-                serde_json::to_value(&stats).map_err(|e| format!("failed to encode result: {e}"))?;
+                serde_json::to_value(&stats).map_err(|e| JsonCallError::Encode(format!("failed to encode result: {e}")))?;
             value["ok"] = serde_json::Value::Bool(true);
-            serde_json::to_string(&value).map_err(|e| format!("failed to encode result: {e}"))
+            json_call::encode(&value)
         }
-        other => Err(format!(
+        other => Err(JsonCallError::Args(format!(
             "unknown atlas action '{other}'; expected fold/finalize/tilePng/coverage/exportDelta/info/compact"
-        )),
+        ))),
     }
 }
 

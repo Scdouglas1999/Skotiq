@@ -21,7 +21,7 @@ pub fn api_calibrate_image_file(
     use std::path::Path;
 
     let light_result = skotiq_imaging::read_image(Path::new(&light_path)).map_err(|e| {
-        SkotiqError::ImageError(format!(
+        SkotiqError::image_error(format!(
             "Failed to read light frame '{}': {}",
             light_path, e
         ))
@@ -34,7 +34,7 @@ pub fn api_calibrate_image_file(
         &bias_path,
     )?;
     if calibrated.already_calibrated {
-        return Err(SkotiqError::ImageError(format!(
+        return Err(SkotiqError::image_error(format!(
             "'{light_path}' is already calibrated (its header says so), so it was not calibrated again"
         )));
     }
@@ -57,7 +57,7 @@ pub fn api_calibrate_image_file(
                 )
             };
             skotiq_imaging::write_raster(out, &zero_based, format).map_err(|e| {
-                SkotiqError::ImageError(format!("Failed to write the calibrated image: {e}"))
+                SkotiqError::image_error(format!("Failed to write the calibrated image: {e}"))
             })?;
         }
         None => {
@@ -82,7 +82,7 @@ pub fn api_calibrate_image_file(
                 }
             }
             skotiq_imaging::write_frame(out, &calibrated, &header).map_err(|e| {
-                SkotiqError::ImageError(format!("Failed to write the calibrated frame: {e}"))
+                SkotiqError::image_error(format!("Failed to write the calibrated frame: {e}"))
             })?;
         }
     }
@@ -123,10 +123,10 @@ pub fn api_calibrated_light_pixels(
     bias_path: Option<String>,
 ) -> Result<ApiCalibratedPixels, SkotiqError> {
     let read = skotiq_imaging::read_image(std::path::Path::new(&light_path)).map_err(|e| {
-        SkotiqError::ImageError(format!("Failed to read light frame '{light_path}': {e}"))
+        SkotiqError::image_error(format!("Failed to read light frame '{light_path}': {e}"))
     })?;
     if read.image.channels != 1 {
-        return Err(SkotiqError::ImageError(format!(
+        return Err(SkotiqError::image_error(format!(
             "'{light_path}' has {} channels; a single-plane light was expected",
             read.image.channels
         )));
@@ -139,7 +139,7 @@ pub fn api_calibrated_light_pixels(
         &bias_path,
     )?;
     let data = calibrated.sixteen_bit.as_u16().ok_or_else(|| {
-        SkotiqError::ImageError(
+        SkotiqError::image_error(
             "Failed to extract u16 pixel data from calibrated image".to_string(),
         )
     })?;
@@ -160,7 +160,7 @@ fn calibrate_light(
 ) -> Result<skotiq_processing::post_session::CalibratedLight, SkotiqError> {
     skotiq_processing::post_session::LightCalibration::load(dark_path, flat_path, bias_path)
         .and_then(|masters| masters.apply(light, header, None))
-        .map_err(SkotiqError::ImageError)
+        .map_err(SkotiqError::image_error)
 }
 
 #[cfg(test)]

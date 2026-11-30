@@ -249,7 +249,7 @@ impl crate::device_manager::rig::camera::Camera for GatedProbe {
         &self,
         _device_id: &str,
     ) -> Result<skotiq_device::CameraDescription, crate::error::SkotiqError> {
-        Err(crate::error::SkotiqError::NotConnected(
+        Err(crate::error::SkotiqError::not_connected(
             "unused".to_string(),
         ))
     }

@@ -9,19 +9,10 @@
 //! category* of failure it was (not-connected vs. invalid-parameter vs. timeout
 //! vs. unsupported), and whether retrying could plausibly help.
 //!
-//! What Dart sees is fixed by two rules:
-//!
-//! * Every `DeviceOpError` variant's `Display` is the wire string, so the
-//!   message text is a contract, not an implementation detail.
-//! * `From<DeviceOpError> for SkotiqError` maps to
-//!   `SkotiqError::OperationFailed(self.to_string())`, except for the
-//!   variants forwarded structurally (see the FFI edge mapping below).
-//!
-//! Both directions of `String` conversion exist so sub-helpers that return
-//! `Result<_, String>` (the Alpaca trait methods, the `sim_gate` connection
-//! gates, INDI client errors) keep flowing through `?`: `From<String>` lands in
-//! [`DeviceOpError::Message`], and `From<DeviceOpError> for String` lets a
-//! `String`-typed caller compile.
+//! At the FFI edge each variant becomes the [`SkotiqError`] kind of the same
+//! meaning. `From<String>` lands in [`DeviceOpError::Message`] so sub-helpers
+//! that return `Result<_, String>` (the Alpaca trait methods, the `sim_gate`
+//! connection gates, INDI client errors) keep flowing through `?`.
 
 use crate::error::SkotiqError;
 use thiserror::Error;
@@ -109,6 +100,16 @@ pub enum DeviceOpError {
     #[error("{detail}")]
     Timeout {
         device_id: Option<String>,
+        detail: String,
+    },
+
+    /// A connect that did not open the device, in the connect path's words
+    /// (the driver's, a canceled attempt's, an identity conflict's).
+    #[error("{detail}")]
+    ConnectFailed {
+        /// Device id the connect was for.
+        device_id: String,
+        /// Why it did not connect.
         detail: String,
     },
 
@@ -246,6 +247,10 @@ impl DeviceOpError {
                 device_id: device_id.or(own),
                 detail,
             },
+            DeviceOpError::ConnectFailed { device_id: own, .. } => DeviceOpError::ConnectFailed {
+                device_id: device_id.unwrap_or(own),
+                detail,
+            },
             DeviceOpError::Message(_) => DeviceOpError::Hardware { device_id, detail },
         }
     }
@@ -266,6 +271,7 @@ impl DeviceOpError {
             DeviceOpError::Busy { .. } => K::Busy,
             DeviceOpError::InvalidState { .. }
             | DeviceOpError::Hardware { .. }
+            | DeviceOpError::ConnectFailed { .. }
             | DeviceOpError::Message(_) => K::Fault,
         }
     }
@@ -315,55 +321,29 @@ impl From<skotiq_ascom::AscomError> for DeviceOpError {
     }
 }
 
-/// FFI edge mapping. Most variants render through `Display` into
-/// `SkotiqError::OperationFailed`; not-connected and device-not-found are
-/// forwarded structurally, because the headless API maps the bridge error enum
-/// to an HTTP status (`_httpStatusForBackendError`: notConnected -> 409,
-/// deviceNotFound -> 404, ... orElse -> 500). Collapsed into `OperationFailed`
-/// they answer 500 `internal_error`, and a 5xx on a device precondition invites
-/// the client to auto-retry straight back into the serial bus.
-///
-/// Message compatibility: `DeviceNotFound` renders identically in both enums
-/// (`"Device not found: {id}"`). The not-connected arm reads `"Device not
-/// connected: {id}"`, which keeps the `not connected` substring the Dart
-/// classifiers key on (`SkotiqError.fromString`,
-/// `skotiq_exception.dart`) and additionally names the device.
+/// FFI edge mapping: each ops-layer kind as the FFI kind the host answers
+/// with its own HTTP status (not found 404, not connected 409, unsupported
+/// 501, bad parameter or id 400, state conflict 409, timeout 504). A 5xx on a
+/// device precondition would invite a retry-on-5xx client to reissue a call
+/// that cannot succeed. Hardware faults stay `OperationFailed`.
 impl From<DeviceOpError> for SkotiqError {
     fn from(e: DeviceOpError) -> Self {
         match e {
-            DeviceOpError::DeviceNotFound(id) => SkotiqError::DeviceNotFound(id),
+            DeviceOpError::DeviceNotFound(id) => SkotiqError::device_not_found(id),
             DeviceOpError::NotConnected { device_id, detail } => {
-                // Prefer the id (clean "Device not connected: <id>"); fall back
-                // to the driver's own phrasing for the arms that omit it.
-                SkotiqError::NotConnected(device_id.unwrap_or(detail))
+                SkotiqError::not_connected(device_id.unwrap_or(detail))
             }
-            // The HTTP layer already knows what to do with these categories
-            // (`_httpStatusForBackendError` maps `notSupported` -> 501 and
-            // `invalidParameter`/`invalidDeviceId` -> 400), and the driver has
-            // already classified the failure — an unsupported readout mode or a
-            // 9x9 binning request cannot succeed on retry, so answering 500
-            // would invite a retry-on-5xx client to reissue it forever.
-            // `Hardware` and `Message` stay `OperationFailed`: they are genuine
-            // 500s, and re-shaping them would change wording that Dart string
-            // classifiers key on for no status-code gain.
-            DeviceOpError::Unsupported { detail } => SkotiqError::NotSupported {
-                device_id: String::new(),
-                operation: detail,
-            },
-            DeviceOpError::InvalidParameter { detail } => SkotiqError::InvalidParameter(detail),
-            // A state conflict, not a fault: the HTTP layer answers
-            // `deviceBusy` with 409, which is what tells a client "change the
-            // device's state, then ask again" rather than "retry later".
-            DeviceOpError::InvalidState { device_id, detail } => SkotiqError::DeviceBusy {
-                device_id,
-                current_operation: detail,
-            },
-            DeviceOpError::InvalidDeviceId { detail } => SkotiqError::InvalidDeviceId {
-                device_id: String::new(),
-                reason: detail,
-            },
-            DeviceOpError::Timeout { detail, .. } => SkotiqError::Timeout(detail),
-            other => SkotiqError::OperationFailed(other.to_string()),
+            DeviceOpError::Unsupported { detail } => SkotiqError::not_supported("", detail),
+            DeviceOpError::InvalidParameter { detail } => SkotiqError::invalid_parameter(detail),
+            DeviceOpError::InvalidState { device_id, detail } => {
+                SkotiqError::device_busy(device_id, detail)
+            }
+            DeviceOpError::InvalidDeviceId { detail } => SkotiqError::invalid_device_id("", detail),
+            DeviceOpError::Timeout { detail, .. } => SkotiqError::timeout(detail),
+            DeviceOpError::ConnectFailed { device_id, detail } => {
+                SkotiqError::connection_failed(device_id, detail)
+            }
+            other => SkotiqError::operation_failed(other.to_string()),
         }
     }
 }
@@ -380,26 +360,22 @@ impl From<DeviceOpError> for skotiq_device::DriverError {
 /// answer through the FFI functions.
 impl From<SkotiqError> for DeviceOpError {
     fn from(e: SkotiqError) -> Self {
+        use crate::error::ErrorKind as K;
         let detail = e.to_string();
-        match e {
-            SkotiqError::DeviceNotFound(id) => DeviceOpError::DeviceNotFound(id),
-            SkotiqError::NotConnected(_) | SkotiqError::DeviceDisconnected { .. } => {
-                DeviceOpError::NotConnected {
-                    device_id: None,
-                    detail,
-                }
-            }
-            SkotiqError::NotSupported { .. } => DeviceOpError::Unsupported { detail },
-            SkotiqError::InvalidParameter(_)
-            | SkotiqError::InvalidInput(_)
-            | SkotiqError::ParameterOutOfRange { .. } => DeviceOpError::InvalidParameter { detail },
-            SkotiqError::InvalidDeviceId { .. } => DeviceOpError::InvalidDeviceId { detail },
-            SkotiqError::DeviceBusy { device_id, .. } => {
-                DeviceOpError::InvalidState { device_id, detail }
-            }
-            SkotiqError::Timeout(_)
-            | SkotiqError::DeviceTimeout { .. }
-            | SkotiqError::ConnectionTimeout { .. } => DeviceOpError::Timeout {
+        match e.kind {
+            K::DeviceNotFound => DeviceOpError::DeviceNotFound(e.message),
+            K::NotConnected | K::Disconnected => DeviceOpError::NotConnected {
+                device_id: None,
+                detail,
+            },
+            K::NotSupported => DeviceOpError::Unsupported { detail },
+            K::InvalidParameter | K::InvalidInput => DeviceOpError::InvalidParameter { detail },
+            K::InvalidDeviceId => DeviceOpError::InvalidDeviceId { detail },
+            K::Busy => DeviceOpError::InvalidState {
+                device_id: e.device_id.unwrap_or_default(),
+                detail,
+            },
+            K::Timeout => DeviceOpError::Timeout {
                 device_id: None,
                 detail,
             },
@@ -422,6 +398,21 @@ impl From<DeviceOpError> for String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_connect_crosses_the_ffi_as_a_connection_failure_of_its_device() {
+        let failed = SkotiqError::from(DeviceOpError::ConnectFailed {
+            device_id: "native:zwo:1".into(),
+            detail: "camera in use".into(),
+        });
+        assert_eq!(failed.kind, crate::error::ErrorKind::ConnectionFailed);
+        assert_eq!(failed.device_id.as_deref(), Some("native:zwo:1"));
+        assert_eq!(failed.message, "camera in use");
+        assert_eq!(
+            failed.to_string(),
+            "Device connection failed: native:zwo:1 - camera in use"
+        );
+    }
 
     #[test]
     fn display_matches_legacy_strings() {
@@ -447,7 +438,11 @@ mod tests {
         );
         let mapped: SkotiqError = err.into();
         match mapped {
-            SkotiqError::OperationFailed(s) => {
+            SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                message: s,
+                ..
+            } => {
                 assert_eq!(s, "Failed to park Alpaca mount: boom");
             }
             other => panic!("expected OperationFailed, got {other:?}"),
@@ -465,10 +460,14 @@ mod tests {
         );
         let mapped: SkotiqError = err.into();
         match mapped {
-            SkotiqError::NotConnected(id) => {
+            SkotiqError {
+                kind: crate::error::ErrorKind::NotConnected,
+                message: id,
+                ..
+            } => {
                 assert_eq!(id, "ascom:ASCOM.PegasusAstroNYX101.Telescope");
                 // The Dart-side classifiers key on this substring.
-                assert!(SkotiqError::NotConnected(id)
+                assert!(SkotiqError::not_connected(id)
                     .to_string()
                     .to_lowercase()
                     .contains("not connected"));
@@ -484,7 +483,11 @@ mod tests {
         let err = DeviceOpError::not_connected(None, "INDI client not connected for ccd");
         let mapped: SkotiqError = err.into();
         match mapped {
-            SkotiqError::NotConnected(detail) => {
+            SkotiqError {
+                kind: crate::error::ErrorKind::NotConnected,
+                message: detail,
+                ..
+            } => {
                 assert_eq!(detail, "INDI client not connected for ccd");
             }
             other => panic!("expected NotConnected, got {other:?}"),
@@ -499,7 +502,10 @@ mod tests {
         let legacy = op_err.to_string();
         let mapped: SkotiqError = op_err.into();
         match mapped {
-            SkotiqError::DeviceNotFound(_) => {
+            SkotiqError {
+                kind: crate::error::ErrorKind::DeviceNotFound,
+                ..
+            } => {
                 assert_eq!(mapped.to_string(), legacy);
                 assert_eq!(mapped.to_string(), "Device not found: ascom:Foo");
             }

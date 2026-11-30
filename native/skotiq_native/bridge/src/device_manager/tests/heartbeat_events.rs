@@ -326,7 +326,10 @@ async fn disconnect_during_requested_connect_still_cancels_it() {
         .await
         .status
         .connected = false;
-    assert_eq!(result, Err(RECONNECT_CANCELED_MSG.to_string()));
+    assert_eq!(
+        result.map_err(|e| e.to_string()),
+        Err(RECONNECT_CANCELED_MSG.to_string())
+    );
 }
 
 // The NYX-101 night: a mount whose status reads fail while its heartbeat

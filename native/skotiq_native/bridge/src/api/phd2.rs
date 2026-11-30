@@ -17,7 +17,7 @@ pub async fn api_phd2_disconnect() -> Result<(), SkotiqError> {
 /// Start the PHD2 program installed on this machine.
 pub fn api_launch_phd2() -> Result<(), SkotiqError> {
     skotiq_phd2::launch_phd2()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to launch PHD2: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to launch PHD2: {}", e)))
 }
 
 /// The names of PHD2's guide algorithm parameters for `axis` ("ra" or "dec").

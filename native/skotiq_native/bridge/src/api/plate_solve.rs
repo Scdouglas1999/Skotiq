@@ -195,7 +195,7 @@ pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo,
             flavour: info.flavour,
             version_line: info.version_line,
         }),
-        Err(e) => Err(SkotiqError::OperationFailed(e.to_string())),
+        Err(e) => Err(SkotiqError::operation_failed(e.to_string())),
     }
 }
 
@@ -203,7 +203,7 @@ pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo,
 /// the storage was never written.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_platesolve_get_config() -> Result<PlateSolverPreference, SkotiqError> {
-    crate::solver::preference::load().map_err(SkotiqError::OperationFailed)
+    crate::solver::preference::load().map_err(SkotiqError::operation_failed)
 }
 
 /// Persist a new plate-solver configuration. Immediately propagates the new
@@ -214,7 +214,7 @@ pub fn api_platesolve_get_config() -> Result<PlateSolverPreference, SkotiqError>
 /// filesystem with the new paths.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_platesolve_set_config(config: PlateSolverPreference) -> Result<(), SkotiqError> {
-    crate::solver::preference::save(&config).map_err(SkotiqError::OperationFailed)?;
+    crate::solver::preference::save(&config).map_err(SkotiqError::operation_failed)?;
     skotiq_platesolve::invalidate_solver_availability_cache();
     Ok(())
 }

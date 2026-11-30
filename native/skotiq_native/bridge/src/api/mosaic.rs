@@ -2,6 +2,8 @@
 //!
 //! The work is in [`skotiq_processing::mosaic`].
 
+use crate::error::SkotiqError;
+
 /// Stitch N plate-solved panel masters into one mosaic master.
 ///
 /// Each panel is read from FITS; its WCS is taken from the explicit `wcs` block
@@ -14,7 +16,7 @@
 /// stretched preview are written too.
 ///
 /// `args_json` is a [`StitchMosaicArgs`]; the result is a [`StitchMosaicResult`].
-/// Every failure surfaces as `Err(String)` rather than a partial mosaic.
-pub fn api_stitch_mosaic(args_json: String) -> Result<String, String> {
-    skotiq_processing::mosaic::stitch_mosaic(args_json)
+/// Every failure is an error rather than a partial mosaic.
+pub fn api_stitch_mosaic(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::mosaic::stitch_mosaic(args_json).map_err(SkotiqError::from)
 }

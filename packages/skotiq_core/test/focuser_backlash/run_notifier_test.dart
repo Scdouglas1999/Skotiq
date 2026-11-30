@@ -328,7 +328,13 @@ void main() {
 
   test('the operator canceling is not reported as a failure', () async {
     final backend = CalibrationBackend(
-      error: skotiqErrorFromBridge(const bridge.SkotiqError.cancelled()),
+      error: skotiqErrorFromBridge(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.cancelled,
+          message: '',
+          retryable: false,
+        ),
+      ),
     );
     final container = buildContainer(backend);
     await container.read(appSettingsProvider.future);

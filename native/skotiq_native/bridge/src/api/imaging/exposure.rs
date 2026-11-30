@@ -59,7 +59,7 @@ pub async fn api_camera_start_exposure_configured(
         let width = width.expect("checked above");
         let height = height.expect("checked above");
         if width == 0 || height == 0 {
-            return Err(SkotiqError::InvalidParameter(
+            return Err(SkotiqError::invalid_parameter(
                 "Camera subframe width and height must be positive".to_string(),
             ));
         }
@@ -70,7 +70,7 @@ pub async fn api_camera_start_exposure_configured(
             height,
         })
     } else if supplied.iter().any(|value| *value) {
-        return Err(SkotiqError::InvalidParameter(
+        return Err(SkotiqError::invalid_parameter(
             "Camera subframe requires start_x, start_y, width, and height together".to_string(),
         ));
     } else {
@@ -143,28 +143,22 @@ pub(crate) async fn camera_start_exposure_opt(
 /// still describes it.
 ///
 /// A frame rejected by image validation (saturated, all-zero) is the operator's
-/// exposure to fix, not a fault: it becomes [`SkotiqError::ExposureFailed`],
+/// exposure to fix, not a fault: it becomes an exposure-failed error,
 /// which the headless mapper renders as 422. Everything else falls through to
-/// [`SkotiqError::OperationFailed`] (HTTP 500). The split matters because a
+/// an operation failure (HTTP 500). The split matters because a
 /// client retrying on 5xx would otherwise retry a request that can only fail again.
 fn classify_exposure_failure(device_id: &str, error: skotiq_sequencer::DeviceError) -> SkotiqError {
     use skotiq_sequencer::DeviceError;
     match error {
-        DeviceError::InvalidFrame(reason) => SkotiqError::ExposureFailed {
-            camera_id: device_id.to_string(),
-            reason,
-        },
-        DeviceError::NotConnected { .. } => SkotiqError::NotConnected(device_id.to_string()),
-        DeviceError::Unsupported(operation) => SkotiqError::NotSupported {
-            device_id: device_id.to_string(),
-            operation,
-        },
-        DeviceError::Rejected(reason) => SkotiqError::InvalidParameter(reason),
-        DeviceError::Timeout(reason) => SkotiqError::Timeout(reason),
-        DeviceError::Cancelled(_) => SkotiqError::ExposureCancelled,
+        DeviceError::InvalidFrame(reason) => SkotiqError::exposure_failed(device_id, reason),
+        DeviceError::NotConnected { .. } => SkotiqError::not_connected(device_id.to_string()),
+        DeviceError::Unsupported(operation) => SkotiqError::not_supported(device_id, operation),
+        DeviceError::Rejected(reason) => SkotiqError::invalid_parameter(reason),
+        DeviceError::Timeout(reason) => SkotiqError::timeout(reason),
+        DeviceError::Cancelled(_) => SkotiqError::exposure_cancelled(),
         other @ (DeviceError::NotConfigured { .. }
         | DeviceError::Failed(_)
-        | DeviceError::SessionLost(_)) => SkotiqError::OperationFailed(other.to_string()),
+        | DeviceError::SessionLost(_)) => SkotiqError::operation_failed(other.to_string()),
     }
 }
 
@@ -210,7 +204,7 @@ pub async fn api_get_last_image(device_id: String) -> Result<CapturedImageResult
     tracing::debug!("API: api_get_last_image called for device: {}", device_id);
     crate::last_frame::display(&device_id)
         .await
-        .ok_or(SkotiqError::NoImageAvailable)
+        .ok_or(SkotiqError::no_image_available())
 }
 
 /// The device's last captured frame as the camera delivered it (u16).
@@ -218,7 +212,7 @@ pub async fn api_get_last_raw_image_data(device_id: String) -> Result<Vec<u16>, 
     crate::last_frame::raw(&device_id)
         .await
         .map(|frame| frame.data)
-        .ok_or(SkotiqError::NoImageAvailable)
+        .ok_or(SkotiqError::no_image_available())
 }
 
 /// Free the device's stored frame (camera disconnected or on request).

@@ -1,5 +1,5 @@
 use super::SequencerState;
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::sequencer::SequencerEvent;
@@ -13,7 +13,7 @@ use skotiq_sequencer::{ExecutorState, SequenceDefinition, StartError};
 fn acquire_run_start_guard() -> Result<tokio::sync::MutexGuard<'static, ()>, SkotiqError> {
     static GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     GATE.try_lock().map_err(|_| {
-        SkotiqError::OperationFailed(
+        SkotiqError::operation_failed(
             "Cannot start: a standalone meridian flip or sequence start is already in progress"
                 .into(),
         )
@@ -25,12 +25,12 @@ pub async fn api_sequencer_load_json(json: String) -> Result<(), SkotiqError> {
     tracing::info!("Loading sequence from JSON");
 
     let definition: SequenceDefinition = serde_json::from_str(&json)
-        .map_err(|e| SkotiqError::InvalidInput(format!("Failed to parse sequence JSON: {}", e)))?;
+        .map_err(|e| SkotiqError::invalid_input(format!("Failed to parse sequence JSON: {}", e)))?;
 
     let mut executor = skotiq_sequencer::get_executor().write().await;
     executor
         .load_sequence(definition)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to load sequence: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to load sequence: {}", e)))?;
 
     tracing::info!("Sequence loaded successfully");
     Ok(())
@@ -77,9 +77,9 @@ fn install_rig_device_ops(executor: &mut skotiq_sequencer::SequenceExecutor) {
 fn start_refused(e: StartError) -> SkotiqError {
     let message = format!("Failed to start sequence: {e}");
     match e {
-        StartError::NotIdle(_) => SkotiqError::refused(Refusal::ExecutorNotIdle, message),
-        StartError::NoSequence => SkotiqError::refused(Refusal::NoSequenceLoaded, message),
-        StartError::Refused(_) => SkotiqError::OperationFailed(message),
+        StartError::NotIdle(_) => SkotiqError::refused(ErrorKind::ExecutorNotIdle, message),
+        StartError::NoSequence => SkotiqError::refused(ErrorKind::NoSequenceLoaded, message),
+        StartError::Refused(_) => SkotiqError::operation_failed(message),
     }
 }
 
@@ -93,7 +93,7 @@ pub async fn api_sequencer_pause(origin: Option<String>) -> Result<(), SkotiqErr
     executor
         .pause_from(origin)
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to pause sequence: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to pause sequence: {}", e)))?;
 
     // The executor announces the pause itself when its run state turns
     // Paused (see `event_bridge`), as it does for a pause a trigger makes.
@@ -112,7 +112,7 @@ pub async fn api_sequencer_resume() -> Result<(), SkotiqError> {
 /// longer paused, is left as it is. Returns whether the run was resumed. The
 /// hold ends even when the resume then fails, and the run stays paused. When
 /// another pause took over the run the hold paused, the run stays paused
-/// under it and the call is refused with [`SkotiqError::RunStillPaused`],
+/// under it and the call is refused with a run-still-paused error,
 /// naming that pause.
 pub async fn api_sequencer_end_action_hold(holder: String) -> Result<bool, SkotiqError> {
     tracing::info!(
@@ -158,12 +158,12 @@ pub fn api_sequencer_release_action_hold(holder: String) -> bool {
 pub(crate) fn run_command_refused(e: skotiq_sequencer::RunCommandError) -> SkotiqError {
     match e {
         skotiq_sequencer::RunCommandError::HeldByAction => {
-            SkotiqError::refused(Refusal::RunHeldByAction, e.to_string())
+            SkotiqError::refused(ErrorKind::RunHeldByAction, e.to_string())
         }
         skotiq_sequencer::RunCommandError::StillPaused(paused_by) => {
-            SkotiqError::RunStillPaused { paused_by }
+            SkotiqError::run_still_paused(paused_by)
         }
-        skotiq_sequencer::RunCommandError::Failed(reason) => SkotiqError::OperationFailed(reason),
+        skotiq_sequencer::RunCommandError::Failed(reason) => SkotiqError::operation_failed(reason),
     }
 }
 
@@ -188,7 +188,7 @@ pub async fn api_sequencer_stop(origin: Option<String>) -> Result<(), SkotiqErro
     stopping
         .finished()
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to stop sequence: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to stop sequence: {}", e)))?;
 
     // tear down any active LiveStacking broadcast so a
     // stopped sequence does not leave a stale `/broadcast` page
@@ -230,7 +230,7 @@ pub async fn api_sequencer_skip() -> Result<(), SkotiqError> {
         .await
         .map_err(|e| match e {
             skotiq_sequencer::RunCommandError::Failed(reason) => {
-                SkotiqError::OperationFailed(format!("Failed to skip: {reason}"))
+                SkotiqError::operation_failed(format!("Failed to skip: {reason}"))
             }
             held => run_command_refused(held),
         })?;
@@ -249,7 +249,7 @@ pub async fn api_sequencer_skip_to_node(node_id: String) -> Result<(), SkotiqErr
     let executor = skotiq_sequencer::executor_handle();
     executor.skip_to_node(node_id).await.map_err(|e| match e {
         skotiq_sequencer::RunCommandError::Failed(reason) => {
-            SkotiqError::OperationFailed(format!("Failed to skip to node: {reason}"))
+            SkotiqError::operation_failed(format!("Failed to skip to node: {reason}"))
         }
         held => run_command_refused(held),
     })?;
@@ -297,7 +297,7 @@ pub async fn api_sequencer_plugin_node_finished(
         .plugin_node_finished(node_id, success, message, structured_detail_json)
         .await
         .map_err(|e| {
-            SkotiqError::OperationFailed(format!("Failed to deliver plugin node verdict: {}", e))
+            SkotiqError::operation_failed(format!("Failed to deliver plugin node verdict: {}", e))
         })?;
     Ok(())
 }
@@ -372,7 +372,7 @@ pub async fn api_sequencer_resume_from_checkpoint() -> Result<(), SkotiqError> {
     executor
         .resume_from_checkpoint()
         .await
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }
 
 /// Ask the RUNNING sequence to flip at its next safe point.
@@ -390,7 +390,7 @@ pub async fn api_sequencer_request_meridian_flip() -> Result<(), SkotiqError> {
     executor
         .request_meridian_flip()
         .await
-        .map_err(SkotiqError::OperationFailed)
+        .map_err(SkotiqError::operation_failed)
 }
 
 /// Standalone meridian flip — runs the canonical [`MeridianFlipExecutor`]
@@ -431,7 +431,7 @@ pub async fn api_perform_meridian_flip(
             | ExecutorState::Paused
             | ExecutorState::Stopping
             | ExecutorState::Recovering => {
-                return Err(SkotiqError::OperationFailed(format!(
+                return Err(SkotiqError::operation_failed(format!(
                     "Cannot run a standalone meridian flip while the sequencer is {:?} — \
                      the in-sequence meridian trigger owns flips during a sequence.",
                     state
@@ -500,11 +500,11 @@ pub async fn api_perform_meridian_flip(
         skotiq_sequencer::FlipResult::Failed {
             error,
             action_taken,
-        } => Err(SkotiqError::OperationFailed(format!(
+        } => Err(SkotiqError::operation_failed(format!(
             "Meridian flip failed: {} (configured failure action: {:?})",
             error, action_taken
         ))),
-        skotiq_sequencer::FlipResult::Aborted { reason } => Err(SkotiqError::OperationFailed(
+        skotiq_sequencer::FlipResult::Aborted { reason } => Err(SkotiqError::operation_failed(
             format!("Meridian flip aborted: {}", reason),
         )),
     }
@@ -517,7 +517,7 @@ pub async fn api_sequencer_save_checkpoint() -> Result<(), SkotiqError> {
     executor
         .save_checkpoint()
         .await
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(|e| SkotiqError::operation_failed(e))
 }
 
 /// Clear/discard checkpoint (call when sequence completes normally or user discards)
@@ -526,7 +526,7 @@ pub fn api_sequencer_clear_checkpoint() -> Result<(), SkotiqError> {
     let executor = skotiq_sequencer::get_executor().blocking_read();
     executor
         .clear_checkpoint()
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(|e| SkotiqError::operation_failed(e))
 }
 
 #[cfg(test)]
@@ -545,7 +545,12 @@ mod still_paused_tests {
         let error = run_command_refused(skotiq_sequencer::RunCommandError::StillPaused(
             "weather turned unsafe".to_string(),
         ));
-        let SkotiqError::RunStillPaused { paused_by } = &error else {
+        let SkotiqError {
+            kind: crate::error::ErrorKind::RunStillPaused,
+            message: paused_by,
+            ..
+        } = &error
+        else {
             panic!("{error:?}");
         };
         skotiq_wire_fixtures::pin_json(
@@ -572,12 +577,12 @@ mod start_refusal_tests {
         let cases = [
             (
                 StartError::NotIdle(ExecutorState::Running),
-                Some(Refusal::ExecutorNotIdle),
+                Some(ErrorKind::ExecutorNotIdle),
                 "Failed to start sequence: Cannot start: executor is Running",
             ),
             (
                 StartError::NoSequence,
-                Some(Refusal::NoSequenceLoaded),
+                Some(ErrorKind::NoSequenceLoaded),
                 "Failed to start sequence: No sequence loaded",
             ),
             (
@@ -590,11 +595,23 @@ mod start_refusal_tests {
             let refused = start_refused(error);
             assert_eq!(refused.to_string(), format!("Operation failed: {words}"));
             match (refused, kind) {
-                (SkotiqError::Refused { kind: got, message }, Some(kind)) => {
+                (
+                    SkotiqError {
+                        kind: got, message, ..
+                    },
+                    Some(kind),
+                ) => {
                     assert_eq!(got, kind);
                     assert_eq!(message, words);
                 }
-                (SkotiqError::OperationFailed(message), None) => assert_eq!(message, words),
+                (
+                    SkotiqError {
+                        kind: crate::error::ErrorKind::OperationFailed,
+                        message,
+                        ..
+                    },
+                    None,
+                ) => assert_eq!(message, words),
                 (other, kind) => panic!("{other:?} for {kind:?}"),
             }
         }

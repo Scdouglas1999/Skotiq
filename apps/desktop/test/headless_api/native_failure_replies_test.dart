@@ -28,142 +28,217 @@ import 'handler_test_helpers.dart';
 /// `SKOTIQ_RECORD_REPLIES=1` rewrites the fixture.
 final Map<String, Object> _failures = {
   // GET /api/guider/lock-position
-  'lock.phd2_null': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noLockPosition,
+  'lock.phd2_null': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noLockPosition,
     message:
         'Failed to get lock position: get_lock_position: expected array, got null',
+    retryable: true,
   ),
-  'lock.phd2_missing_x': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noLockPosition,
+  'lock.phd2_missing_x': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noLockPosition,
     message:
         'Failed to get lock position: get_lock_position: missing or non-numeric X',
+    retryable: true,
   ),
-  'lock.phd2_missing_y': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noLockPosition,
+  'lock.phd2_missing_y': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noLockPosition,
     message:
         'Failed to get lock position: get_lock_position: missing or non-numeric Y',
+    retryable: true,
   ),
-  'lock.phd2_not_array': const bridge.SkotiqError.operationFailed(
-    'Failed to get lock position: get_lock_position: expected array, got 5',
+  'lock.phd2_not_array': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message:
+        'Failed to get lock position: get_lock_position: expected array, got 5',
+    retryable: true,
   ),
-  'lock.phd2_refused': const bridge.SkotiqError.operationFailed(
-    'Failed to get lock position: PHD2 error: method not found',
+  'lock.phd2_refused': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'Failed to get lock position: PHD2 error: method not found',
+    retryable: true,
   ),
-  'lock.phd2_not_connected': const bridge.SkotiqError.notConnected('PHD2'),
-  'lock.builtin_none': const bridge.SkotiqError.operationFailed(
-    'No guide star is selected',
+  'lock.phd2_not_connected': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.notConnected,
+    message: 'PHD2',
+    deviceId: 'PHD2',
+    retryable: false,
+  ),
+  'lock.builtin_none': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'No guide star is selected',
+    retryable: true,
   ),
   'lock.dart_error': StateError('guider gone'),
   // GET /api/guider/star-image
-  'star_image.phd2_no_star': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noStarSelected,
+  'star_image.phd2_no_star': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noStarSelected,
     message: 'Failed to get star image: PHD2 error: no star selected',
+    retryable: true,
   ),
-  'star_image.phd2_refused': const bridge.SkotiqError.operationFailed(
-    'Failed to get star image: PHD2 error: camera not connected',
+  'star_image.phd2_refused': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'Failed to get star image: PHD2 error: camera not connected',
+    retryable: true,
   ),
-  'star_image.phd2_malformed': const bridge.SkotiqError.operationFailed(
-    "Failed to get star image: get_star_image: missing or non-integer 'frame'",
+  'star_image.phd2_malformed': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message:
+        "Failed to get star image: get_star_image: missing or non-integer 'frame'",
+    retryable: true,
   ),
-  'star_image.builtin_busy': const bridge.SkotiqError.invalidState(
-    'The guide camera is busy with the guiding loop.',
+  'star_image.builtin_busy': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.invalidState,
+    message: 'The guide camera is busy with the guiding loop.',
+    retryable: false,
   ),
   'star_image.dart_error': StateError('no star selected'),
   // POST /api/guider/find-star
-  'find_star.builtin_none': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noGuideStarFound,
+  'find_star.builtin_none': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noGuideStarFound,
     message: 'No guide star found',
+    retryable: true,
   ),
-  'find_star.phd2_refused': const bridge.SkotiqError.operationFailed(
-    'Failed to find star: PHD2 error: could not find a suitable star',
+  'find_star.phd2_refused': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'Failed to find star: PHD2 error: could not find a suitable star',
+    retryable: true,
   ),
-  'find_star.phd2_not_connected': const bridge.SkotiqError.notConnected('PHD2'),
+  'find_star.phd2_not_connected': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.notConnected,
+    message: 'PHD2',
+    deviceId: 'PHD2',
+    retryable: false,
+  ),
   'find_star.dart_no_star': Exception('No guide star found'),
   'find_star.dart_error': StateError('guider gone'),
   // POST /api/sequencer/start, the loaded-run path
-  'start.not_idle': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.executorNotIdle,
+  'start.not_idle': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.executorNotIdle,
     message: 'Failed to start sequence: Cannot start: executor is Running',
+    retryable: true,
   ),
-  'start.not_idle_completed': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.executorNotIdle,
+  'start.not_idle_completed': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.executorNotIdle,
     message: 'Failed to start sequence: Cannot start: executor is Completed',
+    retryable: true,
   ),
-  'start.no_sequence': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.noSequenceLoaded,
+  'start.no_sequence': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.noSequenceLoaded,
     message: 'Failed to start sequence: No sequence loaded',
+    retryable: true,
   ),
-  'start.no_device_ops': const bridge.SkotiqError.operationFailed(
-    'Failed to start sequence: No device operations configured. Call '
-    'set_device_ops() before starting a sequence. This ensures all device '
-    'operations use real hardware instead of silently doing nothing.',
+  'start.no_device_ops': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message:
+        'Failed to start sequence: No device operations configured. Call '
+        'set_device_ops() before starting a sequence. This ensures all device '
+        'operations use real hardware instead of silently doing nothing.',
+    retryable: true,
   ),
-  'start.no_save_path': const bridge.SkotiqError.operationFailed(
-    'Failed to start sequence: This sequence captures frames but no save '
-    'path is configured; every frame would otherwise be captured and '
-    'discarded.',
+  'start.no_save_path': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message:
+        'Failed to start sequence: This sequence captures frames but no save '
+        'path is configured; every frame would otherwise be captured and '
+        'discarded.',
+    retryable: true,
   ),
-  'start.internal': const bridge.SkotiqError.internal('Task panicked'),
+  'start.internal': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.internal,
+    message: 'Task panicked',
+    retryable: false,
+  ),
   'start.dart_error': StateError('bridge is gone'),
   // GET /api/depthlock/goals/<id>
-  'depthlock.not_found': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.depthLockNoSuchGoal,
+  'depthlock.not_found': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockNoSuchGoal,
     message: 'DepthLock goal m42-ha does not exist',
+    retryable: true,
   ),
-  'depthlock.stale': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.depthLockStaleRevision,
+  'depthlock.stale': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockStaleRevision,
     message: 'stale revision for DepthLock goal m42-ha',
+    retryable: true,
   ),
-  'depthlock.unavailable': const bridge.SkotiqError.refused(
-    kind: bridge.Refusal.depthLockUnavailable,
+  'depthlock.unavailable': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.depthLockUnavailable,
     message:
         'DepthLock storage is not initialized; settings storage must be '
         'initialized first',
+    retryable: true,
   ),
-  'depthlock.removed': const bridge.SkotiqError.operationFailed(
-    'DepthLock goal m42-ha was removed',
+  'depthlock.removed': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'DepthLock goal m42-ha was removed',
+    retryable: true,
   ),
-  'depthlock.invalid': const bridge.SkotiqError.operationFailed(
-    'automaticCompletion requires enabled',
+  'depthlock.invalid': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'automaticCompletion requires enabled',
+    retryable: true,
   ),
-  'depthlock.raw_reference_missing': const bridge.SkotiqError.operationFailed(
-    'Cannot read /data/m42/ref.cr2: /data/m42/ref.cr2 does not exist',
+  'depthlock.raw_reference_missing': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'Cannot read /data/m42/ref.cr2: /data/m42/ref.cr2 does not exist',
+    retryable: true,
   ),
-  'depthlock.fits_reference_missing': const bridge.SkotiqError.operationFailed(
-    'Cannot read /data/m42/ref.fits: No such file or directory (os error 2)',
+  'depthlock.fits_reference_missing': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message:
+        'Cannot read /data/m42/ref.fits: No such file or directory (os error 2)',
+    retryable: true,
   ),
-  'depthlock.io': const bridge.SkotiqError.ioError('disk gone'),
+  'depthlock.io': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.io,
+    message: 'disk gone',
+    retryable: false,
+  ),
   'depthlock.dart_error': StateError('store gone'),
   // POST /api/focuser/move-to: the bridge's focuser move answers a driver
   // that refuses because the focuser is moving as deviceBusy, with the
   // driver's words as the current operation.
-  'focuser.ascom_move_failure': const bridge.SkotiqError.deviceBusy(
-    deviceId: 'focuser-1',
-    currentOperation:
+  'focuser.ascom_move_failure': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message:
         'Failed to move ASCOM focuser focuser-1 to position 100: '
         'Failed to call method Move: Move Failure',
-  ),
-  'focuser.already_moving': const bridge.SkotiqError.deviceBusy(
     deviceId: 'focuser-1',
-    currentOperation: 'Focuser already moving',
+    retryable: true,
   ),
-  'focuser.device_busy_words': const bridge.SkotiqError.deviceBusy(
+  'focuser.already_moving': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message: 'Focuser already moving',
     deviceId: 'focuser-1',
-    currentOperation: 'Device busy, try later',
+    retryable: true,
   ),
-  'focuser.focuser_is_busy': const bridge.SkotiqError.deviceBusy(
+  'focuser.device_busy_words': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message: 'Device busy, try later',
     deviceId: 'focuser-1',
-    currentOperation: 'The focuser is busy',
+    retryable: true,
   ),
-  'focuser.device_busy_variant': const bridge.SkotiqError.deviceBusy(
+  'focuser.focuser_is_busy': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message: 'The focuser is busy',
     deviceId: 'focuser-1',
-    currentOperation: 'moving',
+    retryable: true,
   ),
-  'focuser.driver_words_without_a_kind':
-      const bridge.SkotiqError.operationFailed(
-        'Failed to call method Move: Move Failure',
-      ),
-  'focuser.other': const bridge.SkotiqError.operationFailed('sdk blew up'),
+  'focuser.device_busy_variant': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.busy,
+    message: 'moving',
+    deviceId: 'focuser-1',
+    retryable: true,
+  ),
+  'focuser.driver_words_without_a_kind': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'Failed to call method Move: Move Failure',
+    retryable: true,
+  ),
+  'focuser.other': const bridge.SkotiqError(
+    kind: bridge.ErrorKind.operationFailed,
+    message: 'sdk blew up',
+    retryable: true,
+  ),
   'focuser.dart_busy': StateError('focuser is busy'),
 };
 

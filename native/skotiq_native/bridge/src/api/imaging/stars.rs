@@ -73,7 +73,7 @@ pub async fn api_detect_stars_in_file(
 ) -> Result<StarDetectionResultApi, SkotiqError> {
     tokio::task::spawn_blocking(move || detect_stars_in_file_blocking(&file_path, config))
         .await
-        .map_err(|e| SkotiqError::OperationFailed(format!("Task join error: {e}")))?
+        .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {e}")))?
 }
 
 fn detect_stars_in_file_blocking(
@@ -86,7 +86,7 @@ fn detect_stars_in_file_blocking(
 
     let path = Path::new(&file_path);
     let (image_data, _header) = skotiq_imaging::read_frame(path)
-        .map_err(|e| SkotiqError::ImageError(format!("Failed to read the image: {}", e)))?;
+        .map_err(|e| SkotiqError::image_error(format!("Failed to read the image: {}", e)))?;
 
     let config = config.unwrap_or_default();
     let detection_config = skotiq_imaging::StarDetectionConfig {
@@ -177,7 +177,7 @@ pub async fn api_get_star_crops_from_last_image(
 
     let raw = crate::last_frame::raw(&device_id)
         .await
-        .ok_or(SkotiqError::NoImageAvailable)?;
+        .ok_or(SkotiqError::no_image_available())?;
     let img = skotiq_imaging::ImageData::from_u16(raw.width, raw.height, 1, &raw.data);
 
     let config = skotiq_imaging::StarDetectionConfig::default();

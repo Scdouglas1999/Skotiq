@@ -120,11 +120,11 @@ async fn refuse_unless_the_mount_tracks() -> Result<(), SkotiqError> {
     match manager.mount_get_status(&mount).await {
         Ok(status) if status.parked => {
             tracing::warn!("[GUIDING] Start refused: mount {mount} is parked");
-            Err(SkotiqError::InvalidState(PARKED_MOUNT_REFUSAL.to_string()))
+            Err(SkotiqError::invalid_state(PARKED_MOUNT_REFUSAL.to_string()))
         }
         Ok(status) if !status.tracking => {
             tracing::warn!("[GUIDING] Start refused: mount {mount} is not tracking");
-            Err(SkotiqError::InvalidState(
+            Err(SkotiqError::invalid_state(
                 UNTRACKED_MOUNT_REFUSAL.to_string(),
             ))
         }
@@ -149,7 +149,7 @@ impl Guider {
         if device_id == crate::builtin_guider::control::device_id() {
             return Ok(Self::Builtin);
         }
-        Err(SkotiqError::OperationFailed(format!(
+        Err(SkotiqError::operation_failed(format!(
             "Unsupported guider device: {}",
             device_id
         )))
@@ -457,7 +457,11 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_parked_mount_refuses_the_start_of_guiding() {
         match start_on_the_sim_mount(true, false).await {
-            Err(SkotiqError::InvalidState(message)) => {
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::InvalidState,
+                message,
+                ..
+            }) => {
                 assert_eq!(message, PARKED_MOUNT_REFUSAL)
             }
             other => panic!("a start on a parked mount was not refused: {other:?}"),
@@ -470,7 +474,11 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_mount_that_is_not_tracking_refuses_the_start_of_guiding() {
         match start_on_the_sim_mount(false, false).await {
-            Err(SkotiqError::InvalidState(message)) => {
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::InvalidState,
+                message,
+                ..
+            }) => {
                 assert_eq!(message, UNTRACKED_MOUNT_REFUSAL)
             }
             other => panic!("a start on an untracked mount was not refused: {other:?}"),
@@ -480,7 +488,11 @@ mod tests {
     fn backend_name(device_id: &str) -> Result<&'static str, String> {
         match Guider::for_device(device_id) {
             Ok(guider) => Ok(guider.name()),
-            Err(SkotiqError::OperationFailed(msg)) => Err(msg),
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                message: msg,
+                ..
+            }) => Err(msg),
             Err(other) => panic!("unexpected error variant: {:?}", other),
         }
     }

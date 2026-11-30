@@ -193,11 +193,15 @@ Future<CalibrationMasterBuildResult> buildCalibrationMasterNative(
     out = await bridge.apiBuildCalibrationMaster(
       argsJson: jsonEncode(request.toJson()),
     );
-  } on bridge.SkotiqError_InvalidInput catch (e) {
-    throw CalibrationMasterRefused(e.field0);
-  } on bridge.SkotiqError_Refused catch (e) {
-    if (e.kind != bridge.Refusal.lightLeak) rethrow;
-    throw CalibrationMasterRefused(e.message, lightLeak: true);
+  } on bridge.SkotiqError catch (e) {
+    switch (e.kind) {
+      case bridge.ErrorKind.invalidInput:
+        throw CalibrationMasterRefused(e.message);
+      case bridge.ErrorKind.lightLeak:
+        throw CalibrationMasterRefused(e.message, lightLeak: true);
+      default:
+        rethrow;
+    }
   }
   return CalibrationMasterBuildResult.fromJson(
     Map<String, dynamic>.from(jsonDecode(out) as Map),

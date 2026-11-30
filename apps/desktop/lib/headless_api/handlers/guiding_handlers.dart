@@ -229,8 +229,8 @@ class GuidingHandlers implements RouteSource {
     "decRate": data.decRate,
   };
 
-  static bool _isRefused(Object error, bridge.Refusal kind) =>
-      error is bridge.SkotiqError_Refused && error.kind == kind;
+  static bool _isRefused(Object error, bridge.ErrorKind kind) =>
+      error is bridge.SkotiqError && error.kind == kind;
 
   Future<Response> handlePhd2GetAlgoParamNames(Request request) async {
     final axis = request.url.queryParameters['axis'];
@@ -391,7 +391,7 @@ class GuidingHandlers implements RouteSource {
       // chained network backend re-raises the host's message without the
       // bridge type. Neither is placed in a response body.
       final isNoStarFound = error is bridge.SkotiqError
-          ? _isRefused(error, bridge.Refusal.noGuideStarFound)
+          ? _isRefused(error, bridge.ErrorKind.noGuideStarFound)
           : error.toString().toLowerCase().contains('no guide star found');
       if (isNoStarFound) {
         throw HandlerFailure(
@@ -450,7 +450,7 @@ class GuidingHandlers implements RouteSource {
       final (x, y) = await backend.guiderGetLockPosition();
       return jsonOk({"x": x, "y": y});
     } catch (error) {
-      if (_isRefused(error, bridge.Refusal.noLockPosition)) {
+      if (_isRefused(error, bridge.ErrorKind.noLockPosition)) {
         return jsonError(
           code: 'no_lock_position',
           message: 'The guider has no guide-star lock position.',
@@ -487,7 +487,7 @@ class GuidingHandlers implements RouteSource {
       image = await backend.guiderGetStarImage(size: size);
     } catch (error) {
       // Looping with no star selected is a normal state, not a server failure.
-      if (_isRefused(error, bridge.Refusal.noStarSelected)) {
+      if (_isRefused(error, bridge.ErrorKind.noStarSelected)) {
         return jsonError(
           code: 'no_star_selected',
           message: 'The guider has no guide star selected.',

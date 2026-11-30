@@ -641,16 +641,16 @@ class LinkedLiveStackingService extends LiveStackingService {
 /// the native refusal, or the [LiveStackingFrameRejected] it was counted as.
 LiveStackRefusal? liveStackRefusalOf(Object error) => switch (error) {
   LiveStackingFrameRejected(:final refusal) => refusal,
-  bridge.SkotiqError_Refused(:final kind, :final message) => switch (kind) {
-    bridge.Refusal.liveStackMisaligned => LiveStackRefusal(
+  bridge.SkotiqError(:final kind, :final message) => switch (kind) {
+    bridge.ErrorKind.liveStackMisaligned => LiveStackRefusal(
       LiveStackRefusalKind.misaligned,
       message,
     ),
-    bridge.Refusal.liveStackOtherFilter => LiveStackRefusal(
+    bridge.ErrorKind.liveStackOtherFilter => LiveStackRefusal(
       LiveStackRefusalKind.otherFilter,
       message,
     ),
-    bridge.Refusal.liveStackUnreadable => LiveStackRefusal(
+    bridge.ErrorKind.liveStackUnreadable => LiveStackRefusal(
       LiveStackRefusalKind.unreadable,
       message,
     ),
@@ -663,8 +663,8 @@ LiveStackRefusal? liveStackRefusalOf(Object error) => switch (error) {
 /// one.
 LiveStackReferenceRefusal? liveStackReferenceRefusalOf(Object error) =>
     switch (error) {
-      bridge.SkotiqError_Refused(
-        kind: bridge.Refusal.liveStackTooFewReferenceStars,
+      bridge.SkotiqError(
+        kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
         :final message,
       ) =>
         LiveStackReferenceRefusal.fromMessage(message),

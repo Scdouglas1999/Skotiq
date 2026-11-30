@@ -220,7 +220,7 @@ async fn connect_device_expecting(
     device_manager
         .connect_device_expecting(&device_id, expected_model.as_deref())
         .await
-        .map_err(|e| SkotiqError::connection_failed(&device_id, e))
+        .map_err(SkotiqError::from)
 }
 
 /// Disconnect from a device
@@ -238,7 +238,7 @@ pub async fn api_disconnect_device(
     get_device_manager()
         .disconnect_device(&device_id)
         .await
-        .map_err(|e| SkotiqError::OperationFailed(e))
+        .map_err(|e| SkotiqError::operation_failed(e))
 }
 
 /// Get list of connected devices

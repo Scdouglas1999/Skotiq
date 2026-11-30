@@ -329,7 +329,14 @@ void main() {
   group('describeError of a typed core error', () {
     test('user message, reconnect hint, its own recoverability', () {
       final text = describeError(
-        skotiqErrorFromBridge(const bridge.SkotiqError.notConnected('cam')),
+        skotiqErrorFromBridge(
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.notConnected,
+            message: 'cam',
+            deviceId: 'cam',
+            retryable: false,
+          ),
+        ),
         domain: ErrorDomain.device,
       );
       expect(text.message, 'Device not connected: cam');
@@ -342,7 +349,11 @@ void main() {
     test('both spellings, any family', () {
       expect(
         skotiqErrorFromBridge(
-          const bridge.SkotiqError.cancelled(),
+          const bridge.SkotiqError(
+            kind: bridge.ErrorKind.cancelled,
+            message: '',
+            retryable: false,
+          ),
         ).isCancellation,
         isTrue,
       );
@@ -352,178 +363,384 @@ void main() {
     });
   });
 
-  group('bridgeErrorMessage per variant', () {
+  group('bridgeErrorMessage per kind', () {
     final rows = <(bridge.SkotiqError, String?)>[
       (
-        const bridge.SkotiqError.deviceNotFound('c'),
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.deviceNotFound,
+          message: 'c',
+          deviceId: 'c',
+          retryable: false,
+        ),
         "Device 'c' was not found",
       ),
       (
-        const bridge.SkotiqError.connectionFailed(deviceId: 'c', reason: 'r'),
-        'r',
-      ),
-      (
-        const bridge.SkotiqError.alreadyConnected('c'),
-        "'c' is already connected",
-      ),
-      (const bridge.SkotiqError.notConnected('c'), "'c' is not connected"),
-      (
-        const bridge.SkotiqError.deviceDisconnected(deviceId: 'c', reason: 'r'),
-        'r',
-      ),
-      (
-        const bridge.SkotiqError.hardwareError(deviceId: 'c', message: 'm'),
-        'm',
-      ),
-      (
-        const bridge.SkotiqError.communicationError(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.connectionFailed,
+          message: 'r',
           deviceId: 'c',
+          retryable: true,
+        ),
+        'r',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.notConnected,
+          message: 'c',
+          deviceId: 'c',
+          retryable: false,
+        ),
+        "'c' is not connected",
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.disconnected,
+          message: 'r',
+          deviceId: 'c',
+          retryable: true,
+        ),
+        'r',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.hardware,
           message: 'm',
+          deviceId: 'c',
+          retryable: true,
         ),
         'm',
       ),
-      (const bridge.SkotiqError.timeout('m'), 'm'),
       (
-        const bridge.SkotiqError.deviceTimeout(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.timeout,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.timeout,
+          message: 'c timed out after 2s during o',
           deviceId: 'c',
-          operation: 'o',
-          timeoutSecs: 2,
+          retryable: true,
         ),
         null,
       ),
       (
-        const bridge.SkotiqError.connectionTimeout(
-          deviceId: 'c',
-          timeoutSecs: 2,
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidParameter,
+          message: 'm',
+          retryable: false,
         ),
-        null,
+        'm',
       ),
-      (const bridge.SkotiqError.invalidParameter('m'), 'm'),
-      (const bridge.SkotiqError.invalidInput('m'), 'm'),
       (
-        const bridge.SkotiqError.invalidDeviceId(deviceId: 'c', reason: 'r'),
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidInput,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidDeviceId,
+          message: 'r',
+          deviceId: 'c',
+          retryable: false,
+        ),
         'r',
       ),
       (
-        const bridge.SkotiqError.parameterOutOfRange(
-          paramName: 'g',
-          value: '1',
-          min: '2',
-          max: '3',
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.operationFailed,
+          message: 'm',
+          retryable: true,
         ),
-        null,
+        'm',
       ),
-      (const bridge.SkotiqError.operationFailed('m'), 'm'),
       (
-        const bridge.SkotiqError.notSupported(deviceId: 'c', operation: 'o'),
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.notSupported,
+          message: 'o',
+          deviceId: 'c',
+          retryable: false,
+        ),
         "'c' does not support o",
       ),
       (
-        const bridge.SkotiqError.deviceBusy(
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.busy,
+          message: 'o',
           deviceId: 'c',
-          currentOperation: 'o',
+          retryable: true,
         ),
         "'c' is busy with o",
       ),
-      (const bridge.SkotiqError.invalidState('m'), 'm'),
-      (const bridge.SkotiqError.imageError('m'), 'm'),
-      (const bridge.SkotiqError.cameraError('m'), 'm'),
-      (const bridge.SkotiqError.noImageAvailable(), null),
-      (const bridge.SkotiqError.exposureCancelled(), null),
       (
-        const bridge.SkotiqError.exposureFailed(cameraId: 'c', reason: 'r'),
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.invalidState,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.image,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.noImageAvailable,
+          message: '',
+          retryable: false,
+        ),
+        null,
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.exposureCancelled,
+          message: '',
+          retryable: false,
+        ),
+        null,
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.exposureFailed,
+          message: 'r',
+          deviceId: 'c',
+          retryable: false,
+        ),
         'r',
       ),
       (
-        const bridge.SkotiqError.downloadFailed(cameraId: 'c', reason: 'r'),
-        'r',
-      ),
-      (const bridge.SkotiqError.ioError('m'), 'm'),
-      (const bridge.SkotiqError.serializationError('m'), 'm'),
-      (const bridge.SkotiqError.plateSolveError('m'), 'm'),
-      (const bridge.SkotiqError.sequenceError('m'), 'm'),
-      (
-        const bridge.SkotiqError.ascomError(
-          progId: 'p',
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.io,
           message: 'm',
-          errorCode: 1,
+          retryable: false,
         ),
         'm',
       ),
       (
-        const bridge.SkotiqError.alpacaError(
-          baseUrl: 'u',
-          deviceNumber: 0,
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.serialization,
           message: 'm',
-          errorCode: 1,
+          retryable: false,
         ),
         'm',
       ),
       (
-        const bridge.SkotiqError.indiError(
-          server: 's',
-          port: 1,
-          deviceName: 'd',
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.internal,
           message: 'm',
+          retryable: false,
         ),
         'm',
       ),
       (
-        const bridge.SkotiqError.nativeError(
-          vendor: 'v',
-          message: 'm',
-          errorCode: 1,
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.cancelled,
+          message: '',
+          retryable: false,
         ),
-        'm',
-      ),
-      (const bridge.SkotiqError.comError(message: 'm', hresult: 5), 'm'),
-      (const bridge.SkotiqError.internal('m'), 'm'),
-      (const bridge.SkotiqError.cancelled(), null),
-      (const bridge.SkotiqError.runtimeInitFailed('m'), 'm'),
-      (
-        const bridge.SkotiqError.resourceExhausted(resource: 'r', message: 'm'),
-        'm',
+        null,
       ),
       (
-        const bridge.SkotiqError.refused(
-          kind: bridge.Refusal.noLockPosition,
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.runtimeInitFailed,
           message: 'm',
+          retryable: false,
         ),
         'm',
       ),
       (
-        const bridge.SkotiqError.runStillPaused(pausedBy: 'm'),
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.noLockPosition,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.runStillPaused,
+          message: 'm',
+          retryable: true,
+        ),
         'The run is still paused: m.',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.noStarSelected,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.noGuideStarFound,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.executorNotIdle,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.noSequenceLoaded,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.runHeldByAction,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.depthLockNoSuchGoal,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.depthLockStaleRevision,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.depthLockUnavailable,
+          message: 'm',
+          retryable: true,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.lightLeak,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.liveStackMisaligned,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.liveStackOtherFilter,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.liveStackUnreadable,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
+      ),
+      (
+        const bridge.SkotiqError(
+          kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
+          message: 'm',
+          retryable: false,
+        ),
+        'm',
       ),
     ];
     for (final (error, expected) in rows) {
-      test('${error.runtimeType}', () {
+      test('${error.kind}${error.deviceId == null ? '' : ' on a device'}', () {
         expect(bridgeErrorMessage(error), expected);
       });
     }
-    test('every variant has a row', () {
-      expect(rows.map((r) => r.$1.runtimeType).toSet(), hasLength(39));
+    test('every kind has a row', () {
+      expect(
+        rows.map((r) => r.$1.kind).toSet(),
+        bridge.ErrorKind.values.toSet(),
+      );
     });
   });
 
-  // A refusal is classified as the variant it was raised as before it had a
-  // kind, whether read typed or after something turned it into text.
-  group('a refusal classifies as the variant it replaced', () {
-    for (final kind in bridge.Refusal.values) {
+  // A refusal is classified as the kind it was raised as before it had a
+  // kind of its own, whether read typed or after something turned it into
+  // text.
+  group('a refusal classifies as the kind it replaced', () {
+    for (final kind in const [
+      bridge.ErrorKind.noLockPosition,
+      bridge.ErrorKind.noStarSelected,
+      bridge.ErrorKind.noGuideStarFound,
+      bridge.ErrorKind.executorNotIdle,
+      bridge.ErrorKind.noSequenceLoaded,
+      bridge.ErrorKind.runHeldByAction,
+      bridge.ErrorKind.depthLockNoSuchGoal,
+      bridge.ErrorKind.depthLockStaleRevision,
+      bridge.ErrorKind.depthLockUnavailable,
+      bridge.ErrorKind.lightLeak,
+      bridge.ErrorKind.liveStackMisaligned,
+      bridge.ErrorKind.liveStackOtherFilter,
+      bridge.ErrorKind.liveStackUnreadable,
+      bridge.ErrorKind.liveStackTooFewReferenceStars,
+    ]) {
       test('$kind', () {
         const words = 'Failed to start sequence: Cannot start: busy';
-        final refused = bridge.SkotiqError.refused(kind: kind, message: words);
         final before = switch (kind) {
-          bridge.Refusal.lightLeak => const bridge.SkotiqError.invalidInput(
-            words,
+          bridge.ErrorKind.lightLeak => const bridge.SkotiqError(
+            kind: bridge.ErrorKind.invalidInput,
+            message: words,
+            retryable: false,
           ),
-          bridge.Refusal.liveStackMisaligned ||
-          bridge.Refusal.liveStackOtherFilter ||
-          bridge.Refusal.liveStackUnreadable ||
-          bridge.Refusal.liveStackTooFewReferenceStars =>
-            const bridge.SkotiqError.imageError(words),
-          _ => const bridge.SkotiqError.operationFailed(words),
+          bridge.ErrorKind.liveStackMisaligned ||
+          bridge.ErrorKind.liveStackOtherFilter ||
+          bridge.ErrorKind.liveStackUnreadable ||
+          bridge.ErrorKind.liveStackTooFewReferenceStars =>
+            const bridge.SkotiqError(
+              kind: bridge.ErrorKind.image,
+              message: words,
+              retryable: false,
+            ),
+          _ => const bridge.SkotiqError(
+            kind: bridge.ErrorKind.operationFailed,
+            message: words,
+            retryable: true,
+          ),
         };
+        final refused = bridge.SkotiqError(
+          kind: kind,
+          message: words,
+          retryable: before.retryable,
+        );
         // The message of an error read from text is that text itself.
         String core(SkotiqError e) =>
             '${e.category} ${e.isRecoverable} ${e.shouldReconnect} '

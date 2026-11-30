@@ -204,7 +204,10 @@ async fn a_parked_mount_is_refused_and_stays_parked() {
     // API answers with 409.
     assert!(matches!(
         crate::error::SkotiqError::from(err),
-        crate::error::SkotiqError::DeviceBusy { .. }
+        crate::error::SkotiqError {
+            kind: crate::error::ErrorKind::Busy,
+            ..
+        }
     ));
 
     disconnect_sim_mount().await;

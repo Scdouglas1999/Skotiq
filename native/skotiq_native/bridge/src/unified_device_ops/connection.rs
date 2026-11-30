@@ -24,7 +24,7 @@ impl ConnectionOps for UnifiedDeviceOps {
         let mgr = get_device_manager();
         mgr.connect_device_automatically(&mgr.current_id(device_id))
             .await
-            .map_err(Into::into)
+            .map_err(|e| DeviceError::Failed(e.to_string()))
     }
 
     async fn reopen_camera_after(

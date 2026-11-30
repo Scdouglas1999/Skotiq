@@ -126,12 +126,12 @@ pub async fn dither(
         // `apply_settle_state`; otherwise nothing ever clears `dither_pending`
         // and we would block forever. Fail closed.
         if !guard.guiding {
-            return Err(SkotiqError::OperationFailed(
+            return Err(SkotiqError::operation_failed(
                 "Built-in guider dither requires active guiding; not guiding".to_string(),
             ));
         }
         if guard.paused {
-            return Err(SkotiqError::InvalidState(
+            return Err(SkotiqError::invalid_state(
                 "Guiding is paused. Resume guiding before dithering.".to_string(),
             ));
         }
@@ -195,7 +195,7 @@ pub async fn dither(
                 // but guiding survived it. Report the failed dither without
                 // claiming the settle succeeded.
                 if guard.dither_abandoned {
-                    return Err(SkotiqError::OperationFailed(
+                    return Err(SkotiqError::operation_failed(
                         "Built-in guider dither was abandoned and rolled back; guiding continues"
                             .to_string(),
                     ));
@@ -206,13 +206,13 @@ pub async fn dither(
                 }
                 // Loop is no longer guiding: the dither settle could not be
                 // completed (loop aborted / was stopped). Fail closed.
-                return Err(SkotiqError::OperationFailed(
+                return Err(SkotiqError::operation_failed(
                     "Built-in guider dither did not settle: guiding stopped before settle completed"
                         .to_string(),
                 ));
             }
             if !guard.guiding {
-                return Err(SkotiqError::OperationFailed(
+                return Err(SkotiqError::operation_failed(
                     "Built-in guider dither did not settle: guiding loop stopped".to_string(),
                 ));
             }
@@ -224,7 +224,7 @@ pub async fn dither(
             guard.settle_deadline = None;
             guard.settle_timeout_deadline = None;
             guard.settling = false;
-            return Err(SkotiqError::Timeout(format!(
+            return Err(SkotiqError::timeout(format!(
                 "Built-in guider dither did not settle within {:.0}s",
                 timeout_secs + 10.0
             )));

@@ -5,7 +5,7 @@
 use super::{stop_reason, GuideStarImage, GuiderCalibration, GuiderStatus};
 use crate::device::{DeviceInfo, DeviceType, DriverType};
 use crate::device_manager::get_device_manager;
-use crate::error::{Refusal, SkotiqError};
+use crate::error::{ErrorKind, SkotiqError};
 use crate::event::equipment::EventSeverity;
 use crate::event::guiding::GuidingEvent;
 use crate::guider::GuiderActivity;
@@ -88,18 +88,18 @@ pub(crate) async fn reconnect_equipment(reason: &str) -> Result<(), SkotiqError>
         {
             let mut client = phd2_client().await?;
             client.set_connected(false).map_err(|e| {
-                SkotiqError::OperationFailed(format!("PHD2 did not disconnect its equipment: {e}"))
+                SkotiqError::operation_failed(format!("PHD2 did not disconnect its equipment: {e}"))
             })?;
             client.set_connected(true).map_err(|e| {
-                SkotiqError::OperationFailed(format!("PHD2 did not reconnect its equipment: {e}"))
+                SkotiqError::operation_failed(format!("PHD2 did not reconnect its equipment: {e}"))
             })?;
         }
         let connected = phd2_client()
             .await?
             .get_connected()
-            .map_err(|e| SkotiqError::OperationFailed(e.into()))?;
+            .map_err(|e| SkotiqError::operation_failed(e.into()))?;
         if !connected {
-            return Err(SkotiqError::OperationFailed(
+            return Err(SkotiqError::operation_failed(
                 "PHD2 says its equipment is still not connected".to_string(),
             ));
         }
@@ -165,7 +165,7 @@ async fn phd2_client(
 ) -> Result<tokio::sync::RwLockMappedWriteGuard<'static, skotiq_phd2::Phd2Client>, SkotiqError> {
     let storage = client_slot().write().await;
     tokio::sync::RwLockWriteGuard::try_map(storage, |slot| slot.as_mut())
-        .map_err(|_| SkotiqError::NotConnected("PHD2".to_string()))
+        .map_err(|_| SkotiqError::not_connected("PHD2".to_string()))
 }
 
 /// Waits between attempts to reach a PHD2 whose socket closed. Short first
@@ -597,13 +597,13 @@ async fn stop_capture_and_wait(exposure: Duration) -> Result<bool, SkotiqError> 
     phd2_client()
         .await?
         .stop_capture()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to stop PHD2 capture: {e}")))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to stop PHD2 capture: {e}")))?;
     let deadline = tokio::time::Instant::now() + exposure + STOP_GRACE;
     loop {
         let state = {
             let mut client = phd2_client().await?;
             if !client.is_connected() {
-                return Err(SkotiqError::NotConnected("PHD2".into()));
+                return Err(SkotiqError::not_connected("PHD2".into()));
             }
             client.get_app_state_name()
         };
@@ -628,7 +628,7 @@ async fn stop_capture_completely(exposure: Duration) -> Result<(), SkotiqError> 
     if stop_capture_and_wait(exposure).await? {
         Ok(())
     } else {
-        Err(SkotiqError::OperationFailed(
+        Err(SkotiqError::operation_failed(
             "PHD2 did not stop its capture".to_string(),
         ))
     }
@@ -681,8 +681,8 @@ impl SettleEnd {
     fn into_error(self, what: &str) -> SkotiqError {
         let text = format!("{what}: {self}");
         match self {
-            Self::Phd2(error) if error.ran_out_of_time() => SkotiqError::Timeout(text),
-            _ => SkotiqError::OperationFailed(text),
+            Self::Phd2(error) if error.ran_out_of_time() => SkotiqError::timeout(text),
+            _ => SkotiqError::operation_failed(text),
         }
     }
 }
@@ -725,7 +725,7 @@ pub(crate) async fn start_guiding(
     let waiter = phd2_client()
         .await?
         .guide_arm(settle_pixels, settle_time, settle_timeout)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to start guiding: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to start guiding: {}", e)))?;
     let settle_wait = skotiq_phd2::Phd2Client::settle_wait_duration(settle_time, settle_timeout);
     if let Err(error) = await_settle(waiter, settle_wait, stop_generation).await {
         if LINK.stop_generation() != stop_generation {
@@ -743,7 +743,7 @@ pub(crate) async fn start_guiding(
             return Ok(());
         }
         client.stop_capture().map_err(|stop| {
-            SkotiqError::OperationFailed(format!(
+            SkotiqError::operation_failed(format!(
                 "Guiding did not settle: {error}; stopping guiding also failed: {stop}"
             ))
         })?;
@@ -766,9 +766,11 @@ pub(crate) async fn stop_guiding() -> Result<(), SkotiqError> {
     stop_capture_completely(guide_exposure().await?)
         .await
         .map_err(|e| match e {
-            SkotiqError::OperationFailed(message) => {
-                SkotiqError::OperationFailed(format!("Failed to stop guiding: {message}"))
-            }
+            SkotiqError {
+                kind: crate::error::ErrorKind::OperationFailed,
+                message,
+                ..
+            } => SkotiqError::operation_failed(format!("Failed to stop guiding: {message}")),
             other => other,
         })?;
 
@@ -793,7 +795,7 @@ pub(crate) async fn dither(
     let waiter = phd2_client()
         .await?
         .dither_arm(amount, ra_only, settle_pixels, settle_time, settle_timeout)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to dither: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to dither: {}", e)))?;
 
     get_state().publish_guiding_event(
         GuidingEvent::DitherStarted { pixels: amount },
@@ -828,7 +830,7 @@ pub(crate) async fn status() -> Result<GuiderStatus, SkotiqError> {
             skotiq_phd2::Phd2State::Unknown(PHD2_NOT_RESPONDING.to_string())
         }
         Err(e) => {
-            return Err(SkotiqError::OperationFailed(format!(
+            return Err(SkotiqError::operation_failed(format!(
                 "Failed to get PHD2 state: {}",
                 e
             )))
@@ -882,7 +884,7 @@ pub(crate) async fn star_image(size: u32) -> Result<GuideStarImage, SkotiqError>
         refused_in_phd2_words(
             &e,
             "no star selected",
-            Refusal::NoStarSelected,
+            ErrorKind::NoStarSelected,
             format!("Failed to get star image: {e}"),
         )
     })?;
@@ -900,9 +902,9 @@ pub(crate) async fn star_image(size: u32) -> Result<GuideStarImage, SkotiqError>
 pub(crate) async fn algo_param_names(axis: &str) -> Result<Vec<String>, SkotiqError> {
     let mut client = phd2_client().await?;
 
-    client
-        .get_algo_param_names(axis)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to get algo param names: {}", e)))
+    client.get_algo_param_names(axis).map_err(|e| {
+        SkotiqError::operation_failed(format!("Failed to get algo param names: {}", e))
+    })
 }
 
 pub(crate) async fn algo_param(axis: &str, name: &str) -> Result<f64, SkotiqError> {
@@ -910,7 +912,7 @@ pub(crate) async fn algo_param(axis: &str, name: &str) -> Result<f64, SkotiqErro
 
     client
         .get_algo_param(axis, name)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to get algo param: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to get algo param: {}", e)))
 }
 
 pub(crate) async fn set_algo_param(axis: &str, name: &str, value: f64) -> Result<(), SkotiqError> {
@@ -918,7 +920,7 @@ pub(crate) async fn set_algo_param(axis: &str, name: &str, value: f64) -> Result
 
     client
         .set_algo_param(axis, name, value)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to set algo param: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to set algo param: {}", e)))
 }
 
 pub(crate) async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
@@ -926,7 +928,7 @@ pub(crate) async fn set_paused(paused: bool) -> Result<(), SkotiqError> {
 
     client
         .set_paused(paused)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to set paused: {}", e)))?;
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to set paused: {}", e)))?;
 
     get_state().publish_guiding_event(
         if paused {
@@ -945,7 +947,7 @@ pub(crate) async fn clear_calibration(which: &str) -> Result<(), SkotiqError> {
 
     client
         .clear_calibration(which)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to clear calibration: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to clear calibration: {}", e)))
 }
 
 pub(crate) async fn flip_calibration() -> Result<(), SkotiqError> {
@@ -953,7 +955,7 @@ pub(crate) async fn flip_calibration() -> Result<(), SkotiqError> {
 
     client
         .flip_calibration()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to flip calibration: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to flip calibration: {}", e)))
 }
 
 pub(crate) async fn calibration() -> Result<GuiderCalibration, SkotiqError> {
@@ -966,7 +968,7 @@ pub(crate) async fn calibration() -> Result<GuiderCalibration, SkotiqError> {
     // only relevant to adaptive-optics rigs, which report through a separate
     // device.
     let result = client.get_calibration_data("Mount").map_err(|e| {
-        SkotiqError::OperationFailed(format!("Failed to get calibration data: {}", e))
+        SkotiqError::operation_failed(format!("Failed to get calibration data: {}", e))
     })?;
 
     // PHD2's get_calibration_data returns a JSON object with a `calibrated`
@@ -1006,7 +1008,7 @@ pub(crate) async fn find_star() -> Result<(f64, f64), SkotiqError> {
         refused_in_phd2_words(
             &e,
             "no guide star found",
-            Refusal::NoGuideStarFound,
+            ErrorKind::NoGuideStarFound,
             format!("Failed to find star: {e}"),
         )
     })
@@ -1016,9 +1018,9 @@ fn lock_position_failed(e: skotiq_phd2::Phd2Error) -> SkotiqError {
     let message = format!("Failed to get lock position: {e}");
     match e {
         skotiq_phd2::Phd2Error::NoLockPosition(_) => {
-            SkotiqError::refused(Refusal::NoLockPosition, message)
+            SkotiqError::refused(ErrorKind::NoLockPosition, message)
         }
-        _ => SkotiqError::OperationFailed(message),
+        _ => SkotiqError::operation_failed(message),
     }
 }
 
@@ -1028,13 +1030,13 @@ fn lock_position_failed(e: skotiq_phd2::Phd2Error) -> SkotiqError {
 fn refused_in_phd2_words(
     error: &skotiq_phd2::Phd2Error,
     words: &str,
-    kind: Refusal,
+    kind: ErrorKind,
     message: String,
 ) -> SkotiqError {
     if error.message().to_lowercase().contains(words) {
         SkotiqError::refused(kind, message)
     } else {
-        SkotiqError::OperationFailed(message)
+        SkotiqError::operation_failed(message)
     }
 }
 
@@ -1043,7 +1045,7 @@ pub(crate) async fn set_lock_position(x: f64, y: f64, exact: bool) -> Result<(),
 
     client
         .set_lock_position(x, y, exact)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to set lock position: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to set lock position: {}", e)))
 }
 
 pub(crate) async fn lock_position() -> Result<(f64, f64), SkotiqError> {
@@ -1057,7 +1059,7 @@ pub(crate) async fn loop_exposures() -> Result<(), SkotiqError> {
 
     client
         .loop_exposures()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to start looping: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to start looping: {}", e)))
 }
 
 pub(crate) async fn deselect_star() -> Result<(), SkotiqError> {
@@ -1065,7 +1067,7 @@ pub(crate) async fn deselect_star() -> Result<(), SkotiqError> {
 
     client
         .deselect_star()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to deselect star: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to deselect star: {}", e)))
 }
 
 pub(crate) async fn exposure_ms() -> Result<u32, SkotiqError> {
@@ -1073,7 +1075,7 @@ pub(crate) async fn exposure_ms() -> Result<u32, SkotiqError> {
 
     client
         .get_exposure()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to get exposure: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to get exposure: {}", e)))
 }
 
 pub(crate) async fn set_exposure_ms(exposure_ms: u32) -> Result<(), SkotiqError> {
@@ -1081,7 +1083,7 @@ pub(crate) async fn set_exposure_ms(exposure_ms: u32) -> Result<(), SkotiqError>
 
     client
         .set_exposure(exposure_ms)
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to set exposure: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to set exposure: {}", e)))
 }
 
 pub(crate) async fn profile() -> Result<String, SkotiqError> {
@@ -1089,7 +1091,7 @@ pub(crate) async fn profile() -> Result<String, SkotiqError> {
 
     client
         .get_profile()
-        .map_err(|e| SkotiqError::OperationFailed(format!("Failed to get profile: {}", e)))
+        .map_err(|e| SkotiqError::operation_failed(format!("Failed to get profile: {}", e)))
 }
 
 /// How many guide frames a fresh star selection waits for before giving up.
@@ -1105,7 +1107,7 @@ async fn wait_for_looping_frame(after: u64, exposure: Duration) -> Result<u64, S
         let frame = {
             let client = phd2_client().await?;
             if !client.is_connected() {
-                return Err(SkotiqError::NotConnected("PHD2".into()));
+                return Err(SkotiqError::not_connected("PHD2".into()));
             }
             client.looping_frame_count()
         };
@@ -1113,7 +1115,7 @@ async fn wait_for_looping_frame(after: u64, exposure: Duration) -> Result<u64, S
             return Ok(frame);
         }
         if tokio::time::Instant::now() >= deadline {
-            return Err(SkotiqError::OperationFailed(
+            return Err(SkotiqError::operation_failed(
                 "PHD2 did not deliver a fresh guide frame".into(),
             ));
         }
@@ -1150,7 +1152,7 @@ pub(crate) async fn select_fresh_star(
         let stopped = phd2_client().await.and_then(|mut client| {
             client
                 .stop_capture()
-                .map_err(|e| SkotiqError::OperationFailed(e.to_string()))
+                .map_err(|e| SkotiqError::operation_failed(e.to_string()))
         });
         if let Err(error) = stopped {
             tracing::warn!(
@@ -1173,7 +1175,7 @@ async fn find_fresh_star(
         let mut client = phd2_client().await?;
         let frame = client.looping_frame_count();
         client.loop_exposures().map_err(|e| {
-            SkotiqError::OperationFailed(format!("Failed to start PHD2 looping: {}", e))
+            SkotiqError::operation_failed(format!("Failed to start PHD2 looping: {}", e))
         })?;
         frame
     };
@@ -1228,7 +1230,7 @@ async fn find_fresh_star(
         );
         return Ok((x, y));
     }
-    Err(SkotiqError::OperationFailed(format!(
+    Err(SkotiqError::operation_failed(format!(
         "PHD2 found no guide star in {FRESH_STAR_ATTEMPTS} fresh frames ({last_error})"
     )))
 }
@@ -1248,26 +1250,26 @@ mod refusal_tests {
             match refused_in_phd2_words(
                 &error,
                 "no star selected",
-                Refusal::NoStarSelected,
+                ErrorKind::NoStarSelected,
                 message(),
             ) {
-                SkotiqError::Refused {
-                    kind,
+                SkotiqError {
+                    kind: ErrorKind::NoStarSelected,
                     message: words,
-                } => {
-                    assert_eq!(kind, Refusal::NoStarSelected);
-                    assert_eq!(words, message());
-                }
+                    ..
+                } => assert_eq!(words, message()),
                 other => panic!("{other:?}"),
             }
         }
         let other = refused_in_phd2_words(
             &Phd2Error::Refused("PHD2 error: camera not connected".into()),
             "no star selected",
-            Refusal::NoStarSelected,
+            ErrorKind::NoStarSelected,
             message(),
         );
-        assert!(matches!(other, SkotiqError::OperationFailed(m) if m == message()));
+        assert!(
+            matches!(other, SkotiqError { kind: crate::error::ErrorKind::OperationFailed, message: m, .. } if m == message())
+        );
     }
 
     #[test]
@@ -1276,17 +1278,20 @@ mod refusal_tests {
         match lock_position_failed(Phd2Error::NoLockPosition(
             "get_lock_position: expected array, got null".into(),
         )) {
-            SkotiqError::Refused { kind, message } => {
-                assert_eq!(kind, Refusal::NoLockPosition);
-                assert_eq!(message, words);
-            }
+            SkotiqError {
+                kind: ErrorKind::NoLockPosition,
+                message,
+                ..
+            } => assert_eq!(message, words),
             other => panic!("{other:?}"),
         }
         let other = lock_position_failed(Phd2Error::Protocol(
             "get_lock_position: expected array, got 5".into(),
         ));
-        assert!(matches!(other, SkotiqError::OperationFailed(m)
-            if m == "Failed to get lock position: get_lock_position: expected array, got 5"));
+        assert!(
+            matches!(other, SkotiqError { kind: crate::error::ErrorKind::OperationFailed, message: m, .. }
+            if m == "Failed to get lock position: get_lock_position: expected array, got 5")
+        );
     }
 }
 
@@ -1326,7 +1331,11 @@ mod client_slot_tests {
         assert!(client_slot().read().await.is_none());
         match phd2_client().await {
             Ok(_) => panic!("expected NotConnected with no PHD2 client stored"),
-            Err(SkotiqError::NotConnected(who)) => assert_eq!(who, "PHD2"),
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::NotConnected,
+                message: who,
+                ..
+            }) => assert_eq!(who, "PHD2"),
             Err(other) => panic!("unexpected error variant: {:?}", other),
         }
     }
