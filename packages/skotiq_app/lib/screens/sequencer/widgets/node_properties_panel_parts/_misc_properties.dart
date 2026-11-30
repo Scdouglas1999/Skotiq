@@ -48,8 +48,8 @@ class _ScriptProperties extends ConsumerWidget {
             colors: colors,
             value: node.effectiveTimeoutSecs.toDouble(),
             suffix: 's',
-            min: 1,
-            max: 3600,
+            min: NodeFieldLimits.scriptTimeoutSecs.min,
+            max: NodeFieldLimits.scriptTimeoutSecs.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(timeoutSecs: value.toInt()),
@@ -251,8 +251,8 @@ class _OpenCoverProperties extends ConsumerWidget {
         _CoverCalibratorTimeoutField(
           colors: colors,
           timeoutSecs: node.timeoutSecs,
-          min: 5,
-          max: 300,
+          min: NodeFieldLimits.coverTimeoutSecs.min,
+          max: NodeFieldLimits.coverTimeoutSecs.max,
           onChanged: (value) {
             ref
                 .read(currentSequenceProvider.notifier)
@@ -282,8 +282,8 @@ class _CloseCoverProperties extends ConsumerWidget {
         _CoverCalibratorTimeoutField(
           colors: colors,
           timeoutSecs: node.timeoutSecs,
-          min: 5,
-          max: 300,
+          min: NodeFieldLimits.coverTimeoutSecs.min,
+          max: NodeFieldLimits.coverTimeoutSecs.max,
           onChanged: (value) {
             ref
                 .read(currentSequenceProvider.notifier)
@@ -321,8 +321,8 @@ class _CalibratorOnProperties extends ConsumerWidget {
                   Expanded(
                     child: Slider(
                       value: node.brightness.toDouble().clamp(0.0, 255.0),
-                      min: 0,
-                      max: 255,
+                      min: NodeFieldLimits.calibratorBrightness.min,
+                      max: NodeFieldLimits.calibratorBrightness.max,
                       divisions: 255,
                       onChanged: (value) {
                         ref.read(currentSequenceProvider.notifier).updateNode(
@@ -354,8 +354,8 @@ class _CalibratorOnProperties extends ConsumerWidget {
         _CoverCalibratorTimeoutField(
           colors: colors,
           timeoutSecs: node.timeoutSecs,
-          min: 5,
-          max: 120,
+          min: NodeFieldLimits.calibratorTimeoutSecs.min,
+          max: NodeFieldLimits.calibratorTimeoutSecs.max,
           onChanged: (value) {
             ref
                 .read(currentSequenceProvider.notifier)
@@ -385,8 +385,8 @@ class _CalibratorOffProperties extends ConsumerWidget {
         _CoverCalibratorTimeoutField(
           colors: colors,
           timeoutSecs: node.timeoutSecs,
-          min: 5,
-          max: 120,
+          min: NodeFieldLimits.calibratorTimeoutSecs.min,
+          max: NodeFieldLimits.calibratorTimeoutSecs.max,
           onChanged: (value) {
             ref
                 .read(currentSequenceProvider.notifier)

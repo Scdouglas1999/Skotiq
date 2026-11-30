@@ -148,8 +148,8 @@ class _AdaptiveExposureSectionState
                 child: NodeNumberInput(
                   colors: colors,
                   value: cfg.targetSnr,
-                  min: 1,
-                  max: 1000,
+                  min: NodeFieldLimits.adaptiveTargetSnr.min,
+                  max: NodeFieldLimits.adaptiveTargetSnr.max,
                   decimals: 0,
                   onChanged: (v) => _update(cfg.copyWith(targetSnr: v)),
                 ),
@@ -167,8 +167,8 @@ class _AdaptiveExposureSectionState
                 child: NodeNumberInput(
                   colors: colors,
                   value: cfg.referenceSkyBrightnessMag,
-                  min: 14,
-                  max: 24,
+                  min: NodeFieldLimits.adaptiveReferenceSkyMag.min,
+                  max: NodeFieldLimits.adaptiveReferenceSkyMag.max,
                   decimals: 2,
                   onChanged: (v) =>
                       _update(cfg.copyWith(referenceSkyBrightnessMag: v)),
@@ -186,8 +186,8 @@ class _AdaptiveExposureSectionState
                 child: NodeNumberInput(
                   colors: colors,
                   value: cfg.minExposureSecs,
-                  min: 0.001,
-                  max: 7200,
+                  min: NodeFieldLimits.adaptiveExposureSecs.min,
+                  max: NodeFieldLimits.adaptiveExposureSecs.max,
                   decimals: 1,
                   onChanged: (v) => _update(cfg.copyWith(minExposureSecs: v)),
                 ),
@@ -201,8 +201,8 @@ class _AdaptiveExposureSectionState
                 child: NodeNumberInput(
                   colors: colors,
                   value: cfg.maxExposureSecs,
-                  min: 0.001,
-                  max: 7200,
+                  min: NodeFieldLimits.adaptiveExposureSecs.min,
+                  max: NodeFieldLimits.adaptiveExposureSecs.max,
                   decimals: 1,
                   onChanged: (v) => _update(cfg.copyWith(maxExposureSecs: v)),
                 ),
@@ -409,8 +409,8 @@ class _PerFilterRow extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: min ?? cfg.minExposureSecs,
-              min: 0.001,
-              max: 7200,
+              min: NodeFieldLimits.adaptiveExposureSecs.min,
+              max: NodeFieldLimits.adaptiveExposureSecs.max,
               decimals: 1,
               suffix: 's min',
               onChanged: (v) {
@@ -426,8 +426,8 @@ class _PerFilterRow extends StatelessWidget {
             child: NodeNumberInput(
               colors: colors,
               value: max ?? cfg.maxExposureSecs,
-              min: 0.001,
-              max: 7200,
+              min: NodeFieldLimits.adaptiveExposureSecs.min,
+              max: NodeFieldLimits.adaptiveExposureSecs.max,
               decimals: 1,
               suffix: 's max',
               onChanged: (v) {

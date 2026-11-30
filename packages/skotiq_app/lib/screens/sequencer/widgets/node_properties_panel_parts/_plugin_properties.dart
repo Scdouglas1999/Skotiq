@@ -151,8 +151,8 @@ class _PluginInstructionPropertiesState
             colors: colors,
             value: node.effectiveTimeoutSecs.toDouble(),
             suffix: 's',
-            min: 0,
-            max: 7200,
+            min: NodeFieldLimits.pluginTimeoutSecs.min,
+            max: NodeFieldLimits.pluginTimeoutSecs.max,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
                     node.copyWith(timeoutSecs: value.toInt()),

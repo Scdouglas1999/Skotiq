@@ -36,8 +36,8 @@ class _CoolCameraProperties extends ConsumerWidget {
             colors: colors,
             value: node.durationMins ?? 10,
             suffix: 'min',
-            min: 1,
-            max: 60,
+            min: NodeFieldLimits.coolDurationMins.min,
+            max: NodeFieldLimits.coolDurationMins.max,
             // Surface that 10 is the implicit fallback (not an explicit choice)
             // when the field has never been set.
             helperText: node.durationMins == null ? 'Default: 10 min' : null,
@@ -221,8 +221,8 @@ class _WarmCameraProperties extends ConsumerWidget {
             colors: colors,
             value: node.ratePerMin,
             suffix: '\u00B0C/min',
-            min: 0.5,
-            max: 10,
+            min: NodeFieldLimits.warmRatePerMin.min,
+            max: NodeFieldLimits.warmRatePerMin.max,
             decimals: 1,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(
@@ -238,8 +238,8 @@ class _WarmCameraProperties extends ConsumerWidget {
             colors: colors,
             value: node.targetTemp,
             suffix: '\u00B0C',
-            min: 0,
-            max: 35,
+            min: NodeFieldLimits.warmTargetC.min,
+            max: NodeFieldLimits.warmTargetC.max,
             decimals: 1,
             onChanged: (value) {
               ref.read(currentSequenceProvider.notifier).updateNode(

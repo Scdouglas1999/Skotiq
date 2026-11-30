@@ -135,8 +135,8 @@ class _DitherProperties extends ConsumerWidget {
             child: NodeNumberInput(
               colors: colors,
               value: node.gridSize.toDouble(),
-              min: 2,
-              max: 9,
+              min: NodeFieldLimits.ditherGridSize.min,
+              max: NodeFieldLimits.ditherGridSize.max,
               suffix: 'x N',
               onChanged: (value) {
                 final n = value.round().clamp(2, 9);
