@@ -6,9 +6,9 @@ import '../tables/sky_atlas_tables.dart' show skyAtlasHealpixOrder;
 
 part 'constellation_contributions_dao.g.dart';
 
-/// Data access for [ConstellationContributions] (Pillar C — "Constellation").
+/// Data access for [ConstellationContributions], the Constellation federation receipts.
 ///
-/// One receipt row per `(hubKey, tileId, healpixOrder)`. The DAO exposes three
+/// One receipt row per `(hubKey, tileId, healpixOrder)`. The DAO exposes two
 /// concerns over the same row so the federation stays idempotent and honest:
 ///
 ///   * CONTRIBUTION high-water — [getContribution] / [upsertContribution]: the
@@ -17,14 +17,15 @@ part 'constellation_contributions_dao.g.dart';
 ///   * PULL high-water — [getPulledHighWater] / [upsertPulledHighWater]: the
 ///     last community depth pulled, so a re-pull with no new community frames is
 ///     a cheap no-op instead of re-folding the whole community stack.
-///   * JOIN rehydration — [getJoined] / [upsertJoined]: the joined-target state
-///     a remote companion (or a relaunched host) re-renders without a live hub.
 ///
-/// All writers funnel through [_upsert], which keys on the unique
+/// Both writers funnel through [_upsert], which keys on the unique
 /// `(hubKey, tileId, healpixOrder)` index and only overwrites the fields a given
-/// concern owns — so a pull does not clobber a contribution receipt and vice
+/// concern owns, so a pull does not clobber a contribution receipt and vice
 /// versa.
-@DriftAccessor(tables: [ConstellationContributions])
+///
+/// The joined shared targets ([ConstellationJoinedTargets]) live beside the
+/// receipts: [joinedTargets], [saveJoinedTarget], [deleteJoinedTarget].
+@DriftAccessor(tables: [ConstellationContributions, ConstellationJoinedTargets])
 class ConstellationContributionsDao extends DatabaseAccessor<SkotiqDatabase>
     with _$ConstellationContributionsDaoMixin {
   ConstellationContributionsDao(super.db);
@@ -48,17 +49,7 @@ class ConstellationContributionsDao extends DatabaseAccessor<SkotiqDatabase>
     return _byKey(hubKey, tileId, healpixOrder).getSingleOrNull();
   }
 
-  /// The joined-target rehydration row for [tileId] at [hubKey].
-  Future<ConstellationContributionRow?> getJoined(
-    String hubKey,
-    int tileId, {
-    int healpixOrder = skyAtlasHealpixOrder,
-  }) {
-    return _byKey(hubKey, tileId, healpixOrder).getSingleOrNull();
-  }
-
-  /// Every receipt at [hubKey] (used to rehydrate the federation view for a hub
-  /// without a live round-trip).
+  /// Every receipt at [hubKey].
   Future<List<ConstellationContributionRow>> getAllForHub(String hubKey) {
     return (select(
       constellationContributions,
@@ -68,8 +59,8 @@ class ConstellationContributionsDao extends DatabaseAccessor<SkotiqDatabase>
   /// The tiles this device has contributed to [hubKey] — i.e. rows carrying a
   /// remote [ConstellationContributions.contributionId] receipt. These are the
   /// exact units the privacy "Retract" action can subtract back off the hub
-  /// (newest contribution first). Rows with a null id (pull-only / join-only)
-  /// are excluded: there is nothing to retract.
+  /// (newest contribution first). Pull-only rows (null id) are excluded: there
+  /// is nothing to retract.
   Future<List<ConstellationContributionRow>> getContributedTilesForHub(
     String hubKey,
   ) async {
@@ -143,28 +134,39 @@ class ConstellationContributionsDao extends DatabaseAccessor<SkotiqDatabase>
     );
   }
 
-  /// Update-or-insert the JOIN rehydration row. Contribution/pull fields on the
-  /// row are untouched.
-  Future<void> upsertJoined(
+  /// The targets joined on [hubKey], highest target id first.
+  Future<List<ConstellationJoinedTargetRow>> joinedTargets(String hubKey) {
+    return (select(constellationJoinedTargets)
+          ..where((t) => t.hubKey.equals(hubKey))
+          ..orderBy([(t) => OrderingTerm.desc(t.targetId)]))
+        .get();
+  }
+
+  /// Record that [targetId] is joined on [hubKey], with what the hub said of it.
+  Future<void> saveJoinedTarget(
     String hubKey,
-    int tileId, {
-    int healpixOrder = skyAtlasHealpixOrder,
-    required bool joined,
-    String? targetName,
-    double? targetRaDeg,
-    double? targetDecDeg,
+    int targetId, {
+    String? name,
+    double? raDeg,
+    double? decDeg,
   }) {
-    return _upsert(
-      hubKey,
-      tileId,
-      healpixOrder,
-      ConstellationContributionsCompanion(
-        joined: Value(joined),
-        targetName: Value(targetName),
-        targetRaDeg: Value(targetRaDeg),
-        targetDecDeg: Value(targetDecDeg),
+    return into(constellationJoinedTargets).insertOnConflictUpdate(
+      ConstellationJoinedTargetsCompanion.insert(
+        hubKey: hubKey,
+        targetId: targetId,
+        name: Value(name),
+        raDeg: Value(raDeg),
+        decDeg: Value(decDeg),
+        updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  /// Forget that [targetId] is joined on [hubKey].
+  Future<int> deleteJoinedTarget(String hubKey, int targetId) {
+    return (delete(constellationJoinedTargets)
+          ..where((t) => t.hubKey.equals(hubKey) & t.targetId.equals(targetId)))
+        .go();
   }
 
   /// Delete the receipt for [tileId] at [hubKey] (e.g. after a full retract).

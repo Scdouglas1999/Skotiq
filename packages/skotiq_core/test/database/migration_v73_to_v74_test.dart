@@ -1,7 +1,7 @@
 // Schema 74: the settings rules that ran on every open (retired keys pruned,
 // Your Sky opt-in, relative grading) run once, as an upgrade step. A schema-73
 // database comes out of the upgrade with the rows those rules left, and a
-// schema-74 database is never touched by them again.
+// database past schema 73 is never touched by them again.
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -56,7 +56,7 @@ void main() {
     );
     final db = SkotiqDatabase.forTesting(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 74);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect(
       (await db.customSelect('SELECT name FROM targets').getSingle())
           .read<String>('name'),
@@ -111,7 +111,7 @@ void main() {
     expect(settings.containsKey('science.sky_atlas.off_notice'), isFalse);
   });
 
-  test('the rules never run on a schema-74 database again', () async {
+  test('the rules never run again on an upgraded database', () async {
     final dir = await Directory.systemTemp.createTemp('skotiq_v74_');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/skotiq.db');

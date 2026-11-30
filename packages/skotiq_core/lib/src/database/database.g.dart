@@ -49914,52 +49914,6 @@ class $ConstellationContributionsTable extends ConstellationContributions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _joinedMeta = const VerificationMeta('joined');
-  @override
-  late final GeneratedColumn<bool> joined = GeneratedColumn<bool>(
-    'joined',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("joined" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _targetNameMeta = const VerificationMeta(
-    'targetName',
-  );
-  @override
-  late final GeneratedColumn<String> targetName = GeneratedColumn<String>(
-    'target_name',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _targetRaDegMeta = const VerificationMeta(
-    'targetRaDeg',
-  );
-  @override
-  late final GeneratedColumn<double> targetRaDeg = GeneratedColumn<double>(
-    'target_ra_deg',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _targetDecDegMeta = const VerificationMeta(
-    'targetDecDeg',
-  );
-  @override
-  late final GeneratedColumn<double> targetDecDeg = GeneratedColumn<double>(
-    'target_dec_deg',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -49987,10 +49941,6 @@ class $ConstellationContributionsTable extends ConstellationContributions
     lastPulledIntegrationSeconds,
     lastPulledAt,
     sessionId,
-    joined,
-    targetName,
-    targetRaDeg,
-    targetDecDeg,
     updatedAt,
   ];
   @override
@@ -50113,36 +50063,6 @@ class $ConstellationContributionsTable extends ConstellationContributions
         sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
       );
     }
-    if (data.containsKey('joined')) {
-      context.handle(
-        _joinedMeta,
-        joined.isAcceptableOrUnknown(data['joined']!, _joinedMeta),
-      );
-    }
-    if (data.containsKey('target_name')) {
-      context.handle(
-        _targetNameMeta,
-        targetName.isAcceptableOrUnknown(data['target_name']!, _targetNameMeta),
-      );
-    }
-    if (data.containsKey('target_ra_deg')) {
-      context.handle(
-        _targetRaDegMeta,
-        targetRaDeg.isAcceptableOrUnknown(
-          data['target_ra_deg']!,
-          _targetRaDegMeta,
-        ),
-      );
-    }
-    if (data.containsKey('target_dec_deg')) {
-      context.handle(
-        _targetDecDegMeta,
-        targetDecDeg.isAcceptableOrUnknown(
-          data['target_dec_deg']!,
-          _targetDecDegMeta,
-        ),
-      );
-    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -50212,22 +50132,6 @@ class $ConstellationContributionsTable extends ConstellationContributions
       sessionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}session_id'],
-      ),
-      joined: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}joined'],
-      )!,
-      targetName: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}target_name'],
-      ),
-      targetRaDeg: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}target_ra_deg'],
-      ),
-      targetDecDeg: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}target_dec_deg'],
       ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -50304,12 +50208,6 @@ class ConstellationContributionRow extends DataClass
   /// contribution. The session's own membership row lives in
   /// [CoImagingSessions], keyed by the same `(hubKey, sessionId)`.
   final String? sessionId;
-
-  /// Whether the user has joined the target this tile belongs to on this hub.
-  final bool joined;
-  final String? targetName;
-  final double? targetRaDeg;
-  final double? targetDecDeg;
   final DateTime updatedAt;
   const ConstellationContributionRow({
     required this.id,
@@ -50325,10 +50223,6 @@ class ConstellationContributionRow extends DataClass
     this.lastPulledIntegrationSeconds,
     this.lastPulledAt,
     this.sessionId,
-    required this.joined,
-    this.targetName,
-    this.targetRaDeg,
-    this.targetDecDeg,
     required this.updatedAt,
   });
   @override
@@ -50365,16 +50259,6 @@ class ConstellationContributionRow extends DataClass
     if (!nullToAbsent || sessionId != null) {
       map['session_id'] = Variable<String>(sessionId);
     }
-    map['joined'] = Variable<bool>(joined);
-    if (!nullToAbsent || targetName != null) {
-      map['target_name'] = Variable<String>(targetName);
-    }
-    if (!nullToAbsent || targetRaDeg != null) {
-      map['target_ra_deg'] = Variable<double>(targetRaDeg);
-    }
-    if (!nullToAbsent || targetDecDeg != null) {
-      map['target_dec_deg'] = Variable<double>(targetDecDeg);
-    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -50409,16 +50293,6 @@ class ConstellationContributionRow extends DataClass
       sessionId: sessionId == null && nullToAbsent
           ? const Value.absent()
           : Value(sessionId),
-      joined: Value(joined),
-      targetName: targetName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(targetName),
-      targetRaDeg: targetRaDeg == null && nullToAbsent
-          ? const Value.absent()
-          : Value(targetRaDeg),
-      targetDecDeg: targetDecDeg == null && nullToAbsent
-          ? const Value.absent()
-          : Value(targetDecDeg),
       updatedAt: Value(updatedAt),
     );
   }
@@ -50450,10 +50324,6 @@ class ConstellationContributionRow extends DataClass
       ),
       lastPulledAt: serializer.fromJson<DateTime?>(json['lastPulledAt']),
       sessionId: serializer.fromJson<String?>(json['sessionId']),
-      joined: serializer.fromJson<bool>(json['joined']),
-      targetName: serializer.fromJson<String?>(json['targetName']),
-      targetRaDeg: serializer.fromJson<double?>(json['targetRaDeg']),
-      targetDecDeg: serializer.fromJson<double?>(json['targetDecDeg']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -50478,10 +50348,6 @@ class ConstellationContributionRow extends DataClass
       ),
       'lastPulledAt': serializer.toJson<DateTime?>(lastPulledAt),
       'sessionId': serializer.toJson<String?>(sessionId),
-      'joined': serializer.toJson<bool>(joined),
-      'targetName': serializer.toJson<String?>(targetName),
-      'targetRaDeg': serializer.toJson<double?>(targetRaDeg),
-      'targetDecDeg': serializer.toJson<double?>(targetDecDeg),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -50500,10 +50366,6 @@ class ConstellationContributionRow extends DataClass
     Value<double?> lastPulledIntegrationSeconds = const Value.absent(),
     Value<DateTime?> lastPulledAt = const Value.absent(),
     Value<String?> sessionId = const Value.absent(),
-    bool? joined,
-    Value<String?> targetName = const Value.absent(),
-    Value<double?> targetRaDeg = const Value.absent(),
-    Value<double?> targetDecDeg = const Value.absent(),
     DateTime? updatedAt,
   }) => ConstellationContributionRow(
     id: id ?? this.id,
@@ -50530,10 +50392,6 @@ class ConstellationContributionRow extends DataClass
         : this.lastPulledIntegrationSeconds,
     lastPulledAt: lastPulledAt.present ? lastPulledAt.value : this.lastPulledAt,
     sessionId: sessionId.present ? sessionId.value : this.sessionId,
-    joined: joined ?? this.joined,
-    targetName: targetName.present ? targetName.value : this.targetName,
-    targetRaDeg: targetRaDeg.present ? targetRaDeg.value : this.targetRaDeg,
-    targetDecDeg: targetDecDeg.present ? targetDecDeg.value : this.targetDecDeg,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   ConstellationContributionRow copyWithCompanion(
@@ -50571,16 +50429,6 @@ class ConstellationContributionRow extends DataClass
           ? data.lastPulledAt.value
           : this.lastPulledAt,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
-      joined: data.joined.present ? data.joined.value : this.joined,
-      targetName: data.targetName.present
-          ? data.targetName.value
-          : this.targetName,
-      targetRaDeg: data.targetRaDeg.present
-          ? data.targetRaDeg.value
-          : this.targetRaDeg,
-      targetDecDeg: data.targetDecDeg.present
-          ? data.targetDecDeg.value
-          : this.targetDecDeg,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -50605,10 +50453,6 @@ class ConstellationContributionRow extends DataClass
           )
           ..write('lastPulledAt: $lastPulledAt, ')
           ..write('sessionId: $sessionId, ')
-          ..write('joined: $joined, ')
-          ..write('targetName: $targetName, ')
-          ..write('targetRaDeg: $targetRaDeg, ')
-          ..write('targetDecDeg: $targetDecDeg, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -50629,10 +50473,6 @@ class ConstellationContributionRow extends DataClass
     lastPulledIntegrationSeconds,
     lastPulledAt,
     sessionId,
-    joined,
-    targetName,
-    targetRaDeg,
-    targetDecDeg,
     updatedAt,
   );
   @override
@@ -50654,10 +50494,6 @@ class ConstellationContributionRow extends DataClass
               this.lastPulledIntegrationSeconds &&
           other.lastPulledAt == this.lastPulledAt &&
           other.sessionId == this.sessionId &&
-          other.joined == this.joined &&
-          other.targetName == this.targetName &&
-          other.targetRaDeg == this.targetRaDeg &&
-          other.targetDecDeg == this.targetDecDeg &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -50676,10 +50512,6 @@ class ConstellationContributionsCompanion
   final Value<double?> lastPulledIntegrationSeconds;
   final Value<DateTime?> lastPulledAt;
   final Value<String?> sessionId;
-  final Value<bool> joined;
-  final Value<String?> targetName;
-  final Value<double?> targetRaDeg;
-  final Value<double?> targetDecDeg;
   final Value<DateTime> updatedAt;
   const ConstellationContributionsCompanion({
     this.id = const Value.absent(),
@@ -50695,10 +50527,6 @@ class ConstellationContributionsCompanion
     this.lastPulledIntegrationSeconds = const Value.absent(),
     this.lastPulledAt = const Value.absent(),
     this.sessionId = const Value.absent(),
-    this.joined = const Value.absent(),
-    this.targetName = const Value.absent(),
-    this.targetRaDeg = const Value.absent(),
-    this.targetDecDeg = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   ConstellationContributionsCompanion.insert({
@@ -50715,10 +50543,6 @@ class ConstellationContributionsCompanion
     this.lastPulledIntegrationSeconds = const Value.absent(),
     this.lastPulledAt = const Value.absent(),
     this.sessionId = const Value.absent(),
-    this.joined = const Value.absent(),
-    this.targetName = const Value.absent(),
-    this.targetRaDeg = const Value.absent(),
-    this.targetDecDeg = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : hubKey = Value(hubKey),
        tileId = Value(tileId),
@@ -50737,10 +50561,6 @@ class ConstellationContributionsCompanion
     Expression<double>? lastPulledIntegrationSeconds,
     Expression<DateTime>? lastPulledAt,
     Expression<String>? sessionId,
-    Expression<bool>? joined,
-    Expression<String>? targetName,
-    Expression<double>? targetRaDeg,
-    Expression<double>? targetDecDeg,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -50760,10 +50580,6 @@ class ConstellationContributionsCompanion
         'last_pulled_integration_seconds': lastPulledIntegrationSeconds,
       if (lastPulledAt != null) 'last_pulled_at': lastPulledAt,
       if (sessionId != null) 'session_id': sessionId,
-      if (joined != null) 'joined': joined,
-      if (targetName != null) 'target_name': targetName,
-      if (targetRaDeg != null) 'target_ra_deg': targetRaDeg,
-      if (targetDecDeg != null) 'target_dec_deg': targetDecDeg,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -50782,10 +50598,6 @@ class ConstellationContributionsCompanion
     Value<double?>? lastPulledIntegrationSeconds,
     Value<DateTime?>? lastPulledAt,
     Value<String?>? sessionId,
-    Value<bool>? joined,
-    Value<String?>? targetName,
-    Value<double?>? targetRaDeg,
-    Value<double?>? targetDecDeg,
     Value<DateTime>? updatedAt,
   }) {
     return ConstellationContributionsCompanion(
@@ -50804,10 +50616,6 @@ class ConstellationContributionsCompanion
           lastPulledIntegrationSeconds ?? this.lastPulledIntegrationSeconds,
       lastPulledAt: lastPulledAt ?? this.lastPulledAt,
       sessionId: sessionId ?? this.sessionId,
-      joined: joined ?? this.joined,
-      targetName: targetName ?? this.targetName,
-      targetRaDeg: targetRaDeg ?? this.targetRaDeg,
-      targetDecDeg: targetDecDeg ?? this.targetDecDeg,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -50860,18 +50668,6 @@ class ConstellationContributionsCompanion
     if (sessionId.present) {
       map['session_id'] = Variable<String>(sessionId.value);
     }
-    if (joined.present) {
-      map['joined'] = Variable<bool>(joined.value);
-    }
-    if (targetName.present) {
-      map['target_name'] = Variable<String>(targetName.value);
-    }
-    if (targetRaDeg.present) {
-      map['target_ra_deg'] = Variable<double>(targetRaDeg.value);
-    }
-    if (targetDecDeg.present) {
-      map['target_dec_deg'] = Variable<double>(targetDecDeg.value);
-    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -50898,11 +50694,427 @@ class ConstellationContributionsCompanion
           )
           ..write('lastPulledAt: $lastPulledAt, ')
           ..write('sessionId: $sessionId, ')
-          ..write('joined: $joined, ')
-          ..write('targetName: $targetName, ')
-          ..write('targetRaDeg: $targetRaDeg, ')
-          ..write('targetDecDeg: $targetDecDeg, ')
           ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConstellationJoinedTargetsTable extends ConstellationJoinedTargets
+    with
+        TableInfo<
+          $ConstellationJoinedTargetsTable,
+          ConstellationJoinedTargetRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConstellationJoinedTargetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _hubKeyMeta = const VerificationMeta('hubKey');
+  @override
+  late final GeneratedColumn<String> hubKey = GeneratedColumn<String>(
+    'hub_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<int> targetId = GeneratedColumn<int>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _raDegMeta = const VerificationMeta('raDeg');
+  @override
+  late final GeneratedColumn<double> raDeg = GeneratedColumn<double>(
+    'ra_deg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _decDegMeta = const VerificationMeta('decDeg');
+  @override
+  late final GeneratedColumn<double> decDeg = GeneratedColumn<double>(
+    'dec_deg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    hubKey,
+    targetId,
+    name,
+    raDeg,
+    decDeg,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'constellation_joined_targets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConstellationJoinedTargetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('hub_key')) {
+      context.handle(
+        _hubKeyMeta,
+        hubKey.isAcceptableOrUnknown(data['hub_key']!, _hubKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hubKeyMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('ra_deg')) {
+      context.handle(
+        _raDegMeta,
+        raDeg.isAcceptableOrUnknown(data['ra_deg']!, _raDegMeta),
+      );
+    }
+    if (data.containsKey('dec_deg')) {
+      context.handle(
+        _decDegMeta,
+        decDeg.isAcceptableOrUnknown(data['dec_deg']!, _decDegMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {hubKey, targetId};
+  @override
+  ConstellationJoinedTargetRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConstellationJoinedTargetRow(
+      hubKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hub_key'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      raDeg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ra_deg'],
+      ),
+      decDeg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}dec_deg'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ConstellationJoinedTargetsTable createAlias(String alias) {
+    return $ConstellationJoinedTargetsTable(attachedDatabase, alias);
+  }
+}
+
+class ConstellationJoinedTargetRow extends DataClass
+    implements Insertable<ConstellationJoinedTargetRow> {
+  /// Federation endpoint identity, the normalized hub base URL.
+  final String hubKey;
+
+  /// The hub's id of the shared target.
+  final int targetId;
+  final String? name;
+  final double? raDeg;
+  final double? decDeg;
+  final DateTime updatedAt;
+  const ConstellationJoinedTargetRow({
+    required this.hubKey,
+    required this.targetId,
+    this.name,
+    this.raDeg,
+    this.decDeg,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['hub_key'] = Variable<String>(hubKey);
+    map['target_id'] = Variable<int>(targetId);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || raDeg != null) {
+      map['ra_deg'] = Variable<double>(raDeg);
+    }
+    if (!nullToAbsent || decDeg != null) {
+      map['dec_deg'] = Variable<double>(decDeg);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ConstellationJoinedTargetsCompanion toCompanion(bool nullToAbsent) {
+    return ConstellationJoinedTargetsCompanion(
+      hubKey: Value(hubKey),
+      targetId: Value(targetId),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      raDeg: raDeg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(raDeg),
+      decDeg: decDeg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decDeg),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ConstellationJoinedTargetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConstellationJoinedTargetRow(
+      hubKey: serializer.fromJson<String>(json['hubKey']),
+      targetId: serializer.fromJson<int>(json['targetId']),
+      name: serializer.fromJson<String?>(json['name']),
+      raDeg: serializer.fromJson<double?>(json['raDeg']),
+      decDeg: serializer.fromJson<double?>(json['decDeg']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'hubKey': serializer.toJson<String>(hubKey),
+      'targetId': serializer.toJson<int>(targetId),
+      'name': serializer.toJson<String?>(name),
+      'raDeg': serializer.toJson<double?>(raDeg),
+      'decDeg': serializer.toJson<double?>(decDeg),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ConstellationJoinedTargetRow copyWith({
+    String? hubKey,
+    int? targetId,
+    Value<String?> name = const Value.absent(),
+    Value<double?> raDeg = const Value.absent(),
+    Value<double?> decDeg = const Value.absent(),
+    DateTime? updatedAt,
+  }) => ConstellationJoinedTargetRow(
+    hubKey: hubKey ?? this.hubKey,
+    targetId: targetId ?? this.targetId,
+    name: name.present ? name.value : this.name,
+    raDeg: raDeg.present ? raDeg.value : this.raDeg,
+    decDeg: decDeg.present ? decDeg.value : this.decDeg,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ConstellationJoinedTargetRow copyWithCompanion(
+    ConstellationJoinedTargetsCompanion data,
+  ) {
+    return ConstellationJoinedTargetRow(
+      hubKey: data.hubKey.present ? data.hubKey.value : this.hubKey,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      name: data.name.present ? data.name.value : this.name,
+      raDeg: data.raDeg.present ? data.raDeg.value : this.raDeg,
+      decDeg: data.decDeg.present ? data.decDeg.value : this.decDeg,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConstellationJoinedTargetRow(')
+          ..write('hubKey: $hubKey, ')
+          ..write('targetId: $targetId, ')
+          ..write('name: $name, ')
+          ..write('raDeg: $raDeg, ')
+          ..write('decDeg: $decDeg, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(hubKey, targetId, name, raDeg, decDeg, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConstellationJoinedTargetRow &&
+          other.hubKey == this.hubKey &&
+          other.targetId == this.targetId &&
+          other.name == this.name &&
+          other.raDeg == this.raDeg &&
+          other.decDeg == this.decDeg &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ConstellationJoinedTargetsCompanion
+    extends UpdateCompanion<ConstellationJoinedTargetRow> {
+  final Value<String> hubKey;
+  final Value<int> targetId;
+  final Value<String?> name;
+  final Value<double?> raDeg;
+  final Value<double?> decDeg;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ConstellationJoinedTargetsCompanion({
+    this.hubKey = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.raDeg = const Value.absent(),
+    this.decDeg = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConstellationJoinedTargetsCompanion.insert({
+    required String hubKey,
+    required int targetId,
+    this.name = const Value.absent(),
+    this.raDeg = const Value.absent(),
+    this.decDeg = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : hubKey = Value(hubKey),
+       targetId = Value(targetId);
+  static Insertable<ConstellationJoinedTargetRow> custom({
+    Expression<String>? hubKey,
+    Expression<int>? targetId,
+    Expression<String>? name,
+    Expression<double>? raDeg,
+    Expression<double>? decDeg,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (hubKey != null) 'hub_key': hubKey,
+      if (targetId != null) 'target_id': targetId,
+      if (name != null) 'name': name,
+      if (raDeg != null) 'ra_deg': raDeg,
+      if (decDeg != null) 'dec_deg': decDeg,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConstellationJoinedTargetsCompanion copyWith({
+    Value<String>? hubKey,
+    Value<int>? targetId,
+    Value<String?>? name,
+    Value<double?>? raDeg,
+    Value<double?>? decDeg,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ConstellationJoinedTargetsCompanion(
+      hubKey: hubKey ?? this.hubKey,
+      targetId: targetId ?? this.targetId,
+      name: name ?? this.name,
+      raDeg: raDeg ?? this.raDeg,
+      decDeg: decDeg ?? this.decDeg,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (hubKey.present) {
+      map['hub_key'] = Variable<String>(hubKey.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<int>(targetId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (raDeg.present) {
+      map['ra_deg'] = Variable<double>(raDeg.value);
+    }
+    if (decDeg.present) {
+      map['dec_deg'] = Variable<double>(decDeg.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConstellationJoinedTargetsCompanion(')
+          ..write('hubKey: $hubKey, ')
+          ..write('targetId: $targetId, ')
+          ..write('name: $name, ')
+          ..write('raDeg: $raDeg, ')
+          ..write('decDeg: $decDeg, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -53845,6 +54057,8 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
   late final $SkyAtlasFoldsTable skyAtlasFolds = $SkyAtlasFoldsTable(this);
   late final $ConstellationContributionsTable constellationContributions =
       $ConstellationContributionsTable(this);
+  late final $ConstellationJoinedTargetsTable constellationJoinedTargets =
+      $ConstellationJoinedTargetsTable(this);
   late final $CoImagingSessionsTable coImagingSessions =
       $CoImagingSessionsTable(this);
   late final $TransientDetectionsTable transientDetections =
@@ -54456,6 +54670,7 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
     skyTiles,
     skyAtlasFolds,
     constellationContributions,
+    constellationJoinedTargets,
     coImagingSessions,
     transientDetections,
     livingSkyRetention,
@@ -93184,10 +93399,6 @@ typedef $$ConstellationContributionsTableCreateCompanionBuilder =
       Value<double?> lastPulledIntegrationSeconds,
       Value<DateTime?> lastPulledAt,
       Value<String?> sessionId,
-      Value<bool> joined,
-      Value<String?> targetName,
-      Value<double?> targetRaDeg,
-      Value<double?> targetDecDeg,
       Value<DateTime> updatedAt,
     });
 typedef $$ConstellationContributionsTableUpdateCompanionBuilder =
@@ -93205,10 +93416,6 @@ typedef $$ConstellationContributionsTableUpdateCompanionBuilder =
       Value<double?> lastPulledIntegrationSeconds,
       Value<DateTime?> lastPulledAt,
       Value<String?> sessionId,
-      Value<bool> joined,
-      Value<String?> targetName,
-      Value<double?> targetRaDeg,
-      Value<double?> targetDecDeg,
       Value<DateTime> updatedAt,
     });
 
@@ -93283,26 +93490,6 @@ class $$ConstellationContributionsTableFilterComposer
 
   ColumnFilters<String> get sessionId => $composableBuilder(
     column: $table.sessionId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get joined => $composableBuilder(
-    column: $table.joined,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get targetName => $composableBuilder(
-    column: $table.targetName,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get targetRaDeg => $composableBuilder(
-    column: $table.targetRaDeg,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get targetDecDeg => $composableBuilder(
-    column: $table.targetDecDeg,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -93388,26 +93575,6 @@ class $$ConstellationContributionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get joined => $composableBuilder(
-    column: $table.joined,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get targetName => $composableBuilder(
-    column: $table.targetName,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get targetRaDeg => $composableBuilder(
-    column: $table.targetRaDeg,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get targetDecDeg => $composableBuilder(
-    column: $table.targetDecDeg,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -93482,24 +93649,6 @@ class $$ConstellationContributionsTableAnnotationComposer
   GeneratedColumn<String> get sessionId =>
       $composableBuilder(column: $table.sessionId, builder: (column) => column);
 
-  GeneratedColumn<bool> get joined =>
-      $composableBuilder(column: $table.joined, builder: (column) => column);
-
-  GeneratedColumn<String> get targetName => $composableBuilder(
-    column: $table.targetName,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get targetRaDeg => $composableBuilder(
-    column: $table.targetRaDeg,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get targetDecDeg => $composableBuilder(
-    column: $table.targetDecDeg,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -93565,10 +93714,6 @@ class $$ConstellationContributionsTableTableManager
                     const Value.absent(),
                 Value<DateTime?> lastPulledAt = const Value.absent(),
                 Value<String?> sessionId = const Value.absent(),
-                Value<bool> joined = const Value.absent(),
-                Value<String?> targetName = const Value.absent(),
-                Value<double?> targetRaDeg = const Value.absent(),
-                Value<double?> targetDecDeg = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ConstellationContributionsCompanion(
                 id: id,
@@ -93584,10 +93729,6 @@ class $$ConstellationContributionsTableTableManager
                 lastPulledIntegrationSeconds: lastPulledIntegrationSeconds,
                 lastPulledAt: lastPulledAt,
                 sessionId: sessionId,
-                joined: joined,
-                targetName: targetName,
-                targetRaDeg: targetRaDeg,
-                targetDecDeg: targetDecDeg,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -93607,10 +93748,6 @@ class $$ConstellationContributionsTableTableManager
                     const Value.absent(),
                 Value<DateTime?> lastPulledAt = const Value.absent(),
                 Value<String?> sessionId = const Value.absent(),
-                Value<bool> joined = const Value.absent(),
-                Value<String?> targetName = const Value.absent(),
-                Value<double?> targetRaDeg = const Value.absent(),
-                Value<double?> targetDecDeg = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ConstellationContributionsCompanion.insert(
                 id: id,
@@ -93626,10 +93763,6 @@ class $$ConstellationContributionsTableTableManager
                 lastPulledIntegrationSeconds: lastPulledIntegrationSeconds,
                 lastPulledAt: lastPulledAt,
                 sessionId: sessionId,
-                joined: joined,
-                targetName: targetName,
-                targetRaDeg: targetRaDeg,
-                targetDecDeg: targetDecDeg,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -93659,6 +93792,244 @@ typedef $$ConstellationContributionsTableProcessedTableManager =
         >,
       ),
       ConstellationContributionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ConstellationJoinedTargetsTableCreateCompanionBuilder =
+    ConstellationJoinedTargetsCompanion Function({
+      required String hubKey,
+      required int targetId,
+      Value<String?> name,
+      Value<double?> raDeg,
+      Value<double?> decDeg,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ConstellationJoinedTargetsTableUpdateCompanionBuilder =
+    ConstellationJoinedTargetsCompanion Function({
+      Value<String> hubKey,
+      Value<int> targetId,
+      Value<String?> name,
+      Value<double?> raDeg,
+      Value<double?> decDeg,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ConstellationJoinedTargetsTableFilterComposer
+    extends Composer<_$SkotiqDatabase, $ConstellationJoinedTargetsTable> {
+  $$ConstellationJoinedTargetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get hubKey => $composableBuilder(
+    column: $table.hubKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get raDeg => $composableBuilder(
+    column: $table.raDeg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get decDeg => $composableBuilder(
+    column: $table.decDeg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConstellationJoinedTargetsTableOrderingComposer
+    extends Composer<_$SkotiqDatabase, $ConstellationJoinedTargetsTable> {
+  $$ConstellationJoinedTargetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get hubKey => $composableBuilder(
+    column: $table.hubKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get raDeg => $composableBuilder(
+    column: $table.raDeg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get decDeg => $composableBuilder(
+    column: $table.decDeg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConstellationJoinedTargetsTableAnnotationComposer
+    extends Composer<_$SkotiqDatabase, $ConstellationJoinedTargetsTable> {
+  $$ConstellationJoinedTargetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get hubKey =>
+      $composableBuilder(column: $table.hubKey, builder: (column) => column);
+
+  GeneratedColumn<int> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get raDeg =>
+      $composableBuilder(column: $table.raDeg, builder: (column) => column);
+
+  GeneratedColumn<double> get decDeg =>
+      $composableBuilder(column: $table.decDeg, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ConstellationJoinedTargetsTableTableManager
+    extends
+        RootTableManager<
+          _$SkotiqDatabase,
+          $ConstellationJoinedTargetsTable,
+          ConstellationJoinedTargetRow,
+          $$ConstellationJoinedTargetsTableFilterComposer,
+          $$ConstellationJoinedTargetsTableOrderingComposer,
+          $$ConstellationJoinedTargetsTableAnnotationComposer,
+          $$ConstellationJoinedTargetsTableCreateCompanionBuilder,
+          $$ConstellationJoinedTargetsTableUpdateCompanionBuilder,
+          (
+            ConstellationJoinedTargetRow,
+            BaseReferences<
+              _$SkotiqDatabase,
+              $ConstellationJoinedTargetsTable,
+              ConstellationJoinedTargetRow
+            >,
+          ),
+          ConstellationJoinedTargetRow,
+          PrefetchHooks Function()
+        > {
+  $$ConstellationJoinedTargetsTableTableManager(
+    _$SkotiqDatabase db,
+    $ConstellationJoinedTargetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConstellationJoinedTargetsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ConstellationJoinedTargetsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConstellationJoinedTargetsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> hubKey = const Value.absent(),
+                Value<int> targetId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<double?> raDeg = const Value.absent(),
+                Value<double?> decDeg = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConstellationJoinedTargetsCompanion(
+                hubKey: hubKey,
+                targetId: targetId,
+                name: name,
+                raDeg: raDeg,
+                decDeg: decDeg,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String hubKey,
+                required int targetId,
+                Value<String?> name = const Value.absent(),
+                Value<double?> raDeg = const Value.absent(),
+                Value<double?> decDeg = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConstellationJoinedTargetsCompanion.insert(
+                hubKey: hubKey,
+                targetId: targetId,
+                name: name,
+                raDeg: raDeg,
+                decDeg: decDeg,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConstellationJoinedTargetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$SkotiqDatabase,
+      $ConstellationJoinedTargetsTable,
+      ConstellationJoinedTargetRow,
+      $$ConstellationJoinedTargetsTableFilterComposer,
+      $$ConstellationJoinedTargetsTableOrderingComposer,
+      $$ConstellationJoinedTargetsTableAnnotationComposer,
+      $$ConstellationJoinedTargetsTableCreateCompanionBuilder,
+      $$ConstellationJoinedTargetsTableUpdateCompanionBuilder,
+      (
+        ConstellationJoinedTargetRow,
+        BaseReferences<
+          _$SkotiqDatabase,
+          $ConstellationJoinedTargetsTable,
+          ConstellationJoinedTargetRow
+        >,
+      ),
+      ConstellationJoinedTargetRow,
       PrefetchHooks Function()
     >;
 typedef $$CoImagingSessionsTableCreateCompanionBuilder =
@@ -95195,6 +95566,12 @@ class $SkotiqDatabaseManager {
       $$ConstellationContributionsTableTableManager(
         _db,
         _db.constellationContributions,
+      );
+  $$ConstellationJoinedTargetsTableTableManager
+  get constellationJoinedTargets =>
+      $$ConstellationJoinedTargetsTableTableManager(
+        _db,
+        _db.constellationJoinedTargets,
       );
   $$CoImagingSessionsTableTableManager get coImagingSessions =>
       $$CoImagingSessionsTableTableManager(_db, _db.coImagingSessions);
