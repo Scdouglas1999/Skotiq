@@ -996,7 +996,7 @@ impl MeridianFlipExecutor {
                 FlipStep::PlateSolvingAndCentering => self.plate_solve_and_center(ctx).await,
                 FlipStep::Refocusing => self.run_autofocus(ctx, idx, total_steps).await,
                 FlipStep::ResumingGuider => self.resume_guider(ctx).await,
-                FlipStep::Settling => self.wait_settle(ctx).await,
+                FlipStep::Settling => self.wait_for_mount_to_settle(ctx).await,
             };
 
             let duration = step_start.elapsed().as_secs_f64();
@@ -1654,12 +1654,12 @@ impl MeridianFlipExecutor {
         .await;
     }
 
-    /// Wait for the mount to come to rest before a solve frame: not slewing,
-    /// tracking, and its pointing holding still. A mount can report a slew
-    /// done while it is still swinging in, and a frame taken then trails.
-    /// Never shorter than the configured settle time, which is what a fixed
-    /// wait gave the mount before. Bounded; on the bound the frame is taken
-    /// anyway and the solve judges.
+    /// Wait for the mount to come to rest: not slewing, tracking, and its
+    /// pointing holding still. A mount can report a slew done while it is
+    /// still swinging in, and a frame taken then trails. Used before each
+    /// solve frame and as the flip's last step. Never shorter than the
+    /// configured settle time. Bounded; on the bound the flip goes on and the
+    /// next frame or solve judges.
     async fn wait_for_mount_to_settle(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let min = std::time::Duration::from_secs_f64(self.config.settle_time.max(0.0));
         let max = crate::tracking_check::settle_bound(min);
@@ -1944,29 +1944,6 @@ impl MeridianFlipExecutor {
                 state.write().await.target.guide_star_reference = Some(star);
             }
         }
-        Ok(())
-    }
-
-    async fn wait_settle(&self, ctx: &Flip<'_>) -> Result<(), String> {
-        let settle_time = self.config.settle_time;
-        tracing::info!("[MERIDIAN] Waiting for settle ({:.0}s)...", settle_time);
-
-        let settle_duration = std::time::Duration::from_secs_f64(settle_time);
-        let check_interval = std::time::Duration::from_millis(500);
-        let mut elapsed = std::time::Duration::ZERO;
-
-        while elapsed < settle_duration {
-            // Why: check both internal abort and the shared sequence cancellation
-            // token so a Stop request during settle returns immediately instead
-            // of waiting out the full settle time.
-            if self.is_cancelled(ctx) {
-                return Err("Abort requested during settle".to_string());
-            }
-
-            tokio::time::sleep(check_interval).await;
-            elapsed += check_interval;
-        }
-
         Ok(())
     }
 
@@ -3920,6 +3897,61 @@ mod tests {
 
     /// when cancellation is requested mid-settle, tracking should
     /// be restored back to its pre-flip state rather than left off.
+    /// The flip's last settle waits for the mount to come to rest, not for a
+    /// fixed time: a mount still swinging in when the settle starts holds the
+    /// flip until it is still.
+    #[tokio::test(start_paused = true)]
+    async fn the_last_settle_waits_for_a_mount_still_moving() {
+        let state = Arc::new(MockDeviceOpsState::default());
+        state.pier_sides.lock().unwrap().extend([
+            crate::meridian::PierSide::East,
+            crate::meridian::PierSide::West,
+        ]);
+        let (tx, mut rx) = broadcast::channel(256);
+        let mut executor = flip_reporting_to(
+            MeridianFlipConfig {
+                pause_guiding: false,
+                auto_center: false,
+                refocus_after: false,
+                resume_guiding: false,
+                settle_time: 1.0,
+                max_retries: 0,
+                ..Default::default()
+            },
+            Arc::new(MockDeviceOps::new(state.clone())),
+            tx,
+        );
+        let mount = state.clone();
+        let came_to_rest = tokio::spawn(async move {
+            while let Ok(event) = rx.recv().await {
+                let ExecutorEvent::MeridianFlipProgress { detail_json } = event else {
+                    continue;
+                };
+                if let Ok(MeridianFlipEvent::StepStarted {
+                    step: FlipStep::Settling,
+                    ..
+                }) = serde_json::from_str(&detail_json)
+                {
+                    mount.is_slewing.store(true, Ordering::Relaxed);
+                    tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+                    mount.is_slewing.store(false, Ordering::Relaxed);
+                    return Some(tokio::time::Instant::now());
+                }
+            }
+            None
+        });
+
+        let result = executor.execute(&make_ctx(&state)).await;
+        let done = tokio::time::Instant::now();
+
+        assert!(matches!(result, FlipResult::Success { .. }), "{result:?}");
+        let at_rest = came_to_rest.await.unwrap().expect("the settle started");
+        assert!(
+            done >= at_rest,
+            "the flip ended while the mount still moved"
+        );
+    }
+
     #[tokio::test(start_paused = true)]
     async fn test_cancel_during_settle_restores_tracking() {
         let state = Arc::new(MockDeviceOpsState::default());
