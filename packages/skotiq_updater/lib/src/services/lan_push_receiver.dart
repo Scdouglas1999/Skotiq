@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
+import 'package:skotiq_remote_protocol/lan_update_push.dart';
 
 import '../models/update_manifest.dart';
 import 'archive_extraction.dart';
@@ -26,7 +27,7 @@ typedef PushProgressCallback =
 
 /// Service for receiving LAN push updates from dev machine
 class LanPushReceiver {
-  static const int pushPort = 45680;
+  static const int pushPort = kLanUpdatePushPort;
 
   /// Maximum time to wait for the authentication message before closing the connection
   static const Duration _authTimeout = Duration(seconds: 10);

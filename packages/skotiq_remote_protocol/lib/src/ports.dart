@@ -9,8 +9,7 @@ const int kDefaultSignalingPort = 45678;
 /// UDP port hosts listen on for discovery probes and update-push probes.
 const int kDiscoveryPort = 45679;
 
-/// TCP port of a host's LAN update-push receiver (`skotiq_updater`). Installed
-/// releases listen here, so the number never changes.
+/// TCP port of a host's LAN update-push receiver (`skotiq_updater`).
 const int kLanUpdatePushPort = 45680;
 
 /// UDP port of the LAN alert datagram a host broadcasts to paired clients.

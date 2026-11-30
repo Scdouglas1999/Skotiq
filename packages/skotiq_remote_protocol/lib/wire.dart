@@ -13,6 +13,7 @@ export 'src/link_version.dart';
 export 'src/host_advert.dart';
 export 'src/pairing_device_type.dart';
 export 'src/server_identity.dart';
+export 'src/update_push_probe.dart';
 
 export 'src/wire/api_error.dart';
 export 'src/wire/api_error_codes.dart';

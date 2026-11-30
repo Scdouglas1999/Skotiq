@@ -8,6 +8,7 @@ import 'host_advert.dart';
 import 'link_version.dart';
 import 'network_uri.dart';
 import 'ports.dart';
+import 'update_push_probe.dart';
 
 final _skotiqDiscoveryLog = Logger('skotiq.SkotiqDiscovery');
 final _updatePushDiscoveryLog = Logger('skotiq.UpdatePushDiscovery');
@@ -638,8 +639,6 @@ class DiscoveredUpdateTarget {
 class UpdatePushDiscovery {
   static const int _discoveryPort = SkotiqDiscovery.discoveryPort;
   static const int _pushPort = kLanUpdatePushPort;
-  static const String _updatePushMessage = 'SKOTIQ_UPDATE_PUSH';
-  static const String _updateResponsePrefix = 'SKOTIQ_UPDATE_TARGET:';
 
   static Future<List<DiscoveredUpdateTarget>> discoverTargets({
     Duration timeout = const Duration(seconds: 3),
@@ -662,8 +661,10 @@ class UpdatePushDiscovery {
           if (datagram != null) {
             try {
               final message = utf8.decode(datagram.data);
-              if (message.startsWith(_updateResponsePrefix)) {
-                final jsonStr = message.substring(_updateResponsePrefix.length);
+              if (message.startsWith(kUpdatePushReplyPrefix)) {
+                final jsonStr = message.substring(
+                  kUpdatePushReplyPrefix.length,
+                );
                 final info = jsonDecode(jsonStr) as Map<String, dynamic>;
 
                 final host = datagram.address.address;
@@ -691,7 +692,7 @@ class UpdatePushDiscovery {
       });
 
       _updatePushDiscoveryLog.fine('Sending discovery broadcast...');
-      final discoveryData = utf8.encode(_updatePushMessage);
+      final discoveryData = utf8.encode(kUpdatePushProbe);
       socket.send(
         discoveryData,
         InternetAddress('255.255.255.255'),
@@ -724,7 +725,7 @@ class UpdatePushDiscovery {
     final lease = await DiscoveryPortMux.acquire(
       port: _discoveryPort,
       handler: (message, datagram, socket) {
-        if (message != _updatePushMessage) return false;
+        if (message != kUpdatePushProbe) return false;
         final info = {
           'name': name,
           'version': version,
@@ -732,7 +733,7 @@ class UpdatePushDiscovery {
           'pushPort': _pushPort,
           'isReceiving': isReceivingCallback(),
         };
-        final response = '$_updateResponsePrefix${jsonEncode(info)}';
+        final response = '$kUpdatePushReplyPrefix${jsonEncode(info)}';
         socket.send(utf8.encode(response), datagram.address, datagram.port);
         _updatePushDiscoveryLog.fine(
           'Responded to discovery from ${datagram.address.address}',
