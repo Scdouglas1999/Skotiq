@@ -67,7 +67,6 @@ mod onstep_status_tests {
 
     #[test]
     fn leading_n_is_not_slewing_n_flag() {
-        // Old bug: contains('N') is false for "n..." but inverted logic treated N as slewing.
         // Positional: 'n' at 0 is not-tracking; next char is park 'p', not slewing.
         let (tracking, slewing, parked, _, _) = parse_onstep_status_fields("np");
         assert!(!tracking);

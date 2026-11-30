@@ -106,11 +106,9 @@ impl Lx200Mount {
         Self::new(port, Lx200MountType::Meade, None)
     }
 
-    /// Every command starts from an empty input buffer. Firmware answers
-    /// some commands this driver does not read (OnStep's `1` after a park, a
-    /// reply that arrived after its command timed out), and left in the
-    /// buffer that byte becomes the first byte of the next reply: `:GU#` then
-    /// read a parked mount as unparked, and `:GR#` an RA of 105 hours.
+    /// Every command starts from an empty input buffer: a byte the firmware
+    /// sent that nothing read (a reply that arrived after its command timed
+    /// out) would otherwise be the first byte of the next reply.
     pub(crate) fn send_command(&self, command: &str) -> Result<String, DriverError> {
         self.link.exchange(|io| {
             io.discard_input()?;

@@ -1,6 +1,7 @@
 //! The serial transport shared by the Sky-Watcher, iOptron and LX200 mount
-//! drivers: opening a port, exchanging commands over it, scanning the
-//! machine's ports for a mount, and the cancellable pulse-guide wait.
+//! drivers and the Gemini accessories: connecting to a port, exchanging
+//! commands over it, scanning the machine's ports, and the cancellable
+//! pulse-guide wait.
 //!
 //! Each protocol passes its own framing, deadlines, baud rates and probes;
 //! nothing here knows a command.
