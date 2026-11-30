@@ -175,4 +175,31 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a derived pixel pitch reads to two decimals', (tester) async {
+    final db = _newDb();
+    addTearDown(db.close);
+
+    await _pumpHost(
+      tester,
+      db: db,
+      open: HardwarePresetPickerDialog.showCamera,
+      onResult: (_) {},
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Canon publishes the EOS Ra's image area, not its pitch: 36 mm / 6720.
+    final line =
+        find.textContaining('µm · Canon CMOS (full frame) color · 6720×4480');
+    await tester.scrollUntilVisible(
+      line,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(
+      find.textContaining('5.36µm · Canon CMOS (full frame) color · 6720×4480'),
+      findsOneWidget,
+    );
+  });
 }
