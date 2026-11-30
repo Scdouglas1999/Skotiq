@@ -46,7 +46,7 @@ use skotiq_device::{
 use skotiq_frame::ColorFilterArray;
 use std::fmt::Debug;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use crate::ascom_exposure_apply::ExposureApplyTarget;
@@ -595,8 +595,8 @@ pub struct AscomCameraWrapper {
     name: String,
     device: StaDevice<Worker>,
     connected: AtomicBool,
-    cached_capabilities: RwLock<CameraCapabilities>,
-    cached_sensor_info: RwLock<SensorInfo>,
+    cached_capabilities: Arc<RwLock<CameraCapabilities>>,
+    cached_sensor_info: Arc<RwLock<SensorInfo>>,
     cached_readout_modes: RwLock<Vec<ReadoutMode>>,
     cached_controls: RwLock<CameraControls>,
     cached_description: RwLock<CameraDescription>,
@@ -634,8 +634,8 @@ impl AscomCameraWrapper {
                 DeviceOpError::Message("Unknown error: Worker thread dead".to_string())
             }),
             connected: AtomicBool::new(false),
-            cached_capabilities: RwLock::new(CameraCapabilities::default()),
-            cached_sensor_info: RwLock::new(SensorInfo::default()),
+            cached_capabilities: Arc::default(),
+            cached_sensor_info: Arc::default(),
             cached_readout_modes: RwLock::new(Vec::new()),
             cached_controls: RwLock::new(CameraControls::default()),
             cached_description: RwLock::new(CameraDescription::default()),
@@ -715,6 +715,15 @@ impl AscomCameraWrapper {
             can_asymmetric_bin: caps.can_asymmetric_bin,
             sensor_type: caps.sensor_name.clone(),
         }
+    }
+
+    /// What connect last read of the capabilities and the sensor, shared
+    /// with whoever answers for the camera without its lock.
+    pub(crate) fn cached(&self) -> (Arc<RwLock<CameraCapabilities>>, Arc<RwLock<SensorInfo>>) {
+        (
+            Arc::clone(&self.cached_capabilities),
+            Arc::clone(&self.cached_sensor_info),
+        )
     }
 
     fn update_capability_cache(&self, caps: &AscomCameraCapabilities) {

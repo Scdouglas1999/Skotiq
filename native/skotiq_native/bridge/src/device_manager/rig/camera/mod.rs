@@ -2,10 +2,10 @@
 //!
 //! An exposure is three calls from whoever runs it: `start_exposure`, a poll
 //! of `is_exposure_complete`, then [`download`]. A vendor SDK camera, an
-//! Alpaca camera and an INDI camera are a `skotiq_device::CameraDriver`
-//! behind [`DriverCamera`]; an ASCOM COM camera and the simulator answer here
-//! themselves. A vendor camera and a COM camera are reached under their
-//! device lock.
+//! Alpaca camera, an INDI camera and an ASCOM camera over COM are a
+//! `skotiq_device::CameraDriver` behind [`DriverCamera`]; the simulator
+//! answers here itself. A vendor camera and a COM camera are reached under
+//! their device lock.
 //!
 //! # Abort
 //!
@@ -29,9 +29,6 @@
 #[cfg(windows)]
 mod com;
 pub(crate) mod driver;
-
-#[cfg(windows)]
-pub(crate) use com::ComCamera;
 
 use super::RigDriver;
 use crate::device::DriverType;

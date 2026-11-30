@@ -3,7 +3,8 @@
 
 use crate::ascom_wrapper::camera::scripted_camera_wrapper;
 use crate::ascom_wrapper::fake_com::{camera, refused};
-use crate::device_manager::rig::camera::{Camera, ComCamera};
+use crate::device_manager::rig::camera::driver::DriverCamera;
+use crate::device_manager::rig::camera::Camera;
 use skotiq_device::DeviceDriver;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -24,7 +25,7 @@ async fn connected(refuse: &'static [&'static str], refuse_size: Arc<AtomicBool>
         |_| {},
     );
     wrapper.connect().await.expect("connect");
-    ComCamera::new(ID, wrapper)
+    DriverCamera::ascom(ID, wrapper)
 }
 
 /// A read mode the driver refuses is reported with the mode asked for, as

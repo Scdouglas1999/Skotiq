@@ -1,5 +1,5 @@
-//! A camera behind a [`CameraDriver`]: a vendor SDK camera, an Alpaca camera
-//! or an INDI camera.
+//! A camera behind a [`CameraDriver`]: a vendor SDK camera, an Alpaca camera,
+//! an INDI camera or an ASCOM camera over COM.
 //!
 //! Which requests an operation makes of the camera is the driver's; this
 //! file adds what is the same for every driver: the sentences an operator
@@ -25,30 +25,55 @@ type Driver = dyn CameraDriver + Send + Sync;
 
 /// What differs by protocol around a [`CameraDriver`].
 struct Protocol {
-    /// "Native", "Alpaca", "INDI": in "Native camera not connected".
+    /// "Native", "Alpaca", "INDI", "ASCOM": in "Native camera not connected".
     name: &'static str,
-    /// The protocol inside a sentence: "native SDK", "Alpaca", "INDI".
+    /// The protocol inside a sentence: "native SDK", "Alpaca", "INDI",
+    /// "ASCOM".
     in_sentence: &'static str,
     /// What a camera without live view is said to be driven by.
     driver_type: DriverType,
+    identity: Identity,
+}
+
+/// What a connected camera says it is.
+enum Identity {
+    /// Its address is all there is: a server's camera.
+    None,
+    /// Its model, serial number and sensor.
+    Driver,
+    /// Its sensor geometry only: an ASCOM driver's name is the ProgID it was
+    /// created by, which two bodies behind one driver share.
+    #[cfg(windows)]
+    Sensor,
 }
 
 const VENDOR: Protocol = Protocol {
     name: "Native",
     in_sentence: "native SDK",
     driver_type: DriverType::Native,
+    identity: Identity::Driver,
 };
 
 const ALPACA: Protocol = Protocol {
     name: "Alpaca",
     in_sentence: "Alpaca",
     driver_type: DriverType::Alpaca,
+    identity: Identity::None,
 };
 
 const INDI: Protocol = Protocol {
     name: "INDI",
     in_sentence: "INDI",
     driver_type: DriverType::Indi,
+    identity: Identity::None,
+};
+
+#[cfg(windows)]
+const ASCOM: Protocol = Protocol {
+    name: "ASCOM",
+    in_sentence: "ASCOM",
+    driver_type: DriverType::Ascom,
+    identity: Identity::Sensor,
 };
 
 pub(crate) struct DriverCamera {
@@ -102,6 +127,25 @@ impl DriverCamera {
         }
     }
 
+    /// An ASCOM camera over COM: a clone of the driver shares the wrapper
+    /// and the lock that orders its calls.
+    #[cfg(windows)]
+    pub(crate) fn ascom(
+        device_id: &str,
+        camera: crate::ascom_wrapper::camera::AscomCameraWrapper,
+    ) -> Self {
+        let camera = super::com::ComCameraDriver::new(device_id, camera);
+        Self {
+            device_id: device_id.to_string(),
+            give_up: None,
+            driver: Arc::new(Slot::per_call(move || {
+                Box::new(camera.clone()) as Box<Driver>
+            })),
+            aborts: ExposureAborts::new(),
+            protocol: &ASCOM,
+        }
+    }
+
     fn gone(&self) -> DeviceOpError {
         DeviceOpError::not_connected(
             Some(self.device_id.clone()),
@@ -140,14 +184,26 @@ impl RigDriver for DriverCamera {
     }
 
     async fn identity(&self) -> Option<DeviceIdentity> {
-        if self.protocol.driver_type != DriverType::Native {
+        if let Identity::None = self.protocol.identity {
             return None;
         }
         let camera = self.driver.read().await?;
-        Some(DeviceManager::identity_from_camera(
-            &self.device_id,
-            &*camera,
-        ))
+        Some(match self.protocol.identity {
+            #[cfg(windows)]
+            Identity::Sensor => {
+                let sensor = camera.get_sensor_info();
+                DeviceIdentity {
+                    model: None,
+                    serial_number: None,
+                    sensor: DeviceIdentity::sensor_fingerprint(
+                        sensor.width,
+                        sensor.height,
+                        sensor.pixel_size_x,
+                    ),
+                }
+            }
+            _ => DeviceManager::identity_from_camera(&self.device_id, &*camera),
+        })
     }
 }
 
