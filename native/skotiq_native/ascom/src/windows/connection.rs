@@ -6,9 +6,9 @@ use crate::connect_verify::{
     verify_connected_readback, CONNECT_VERIFY_POLL, CONNECT_VERIFY_TIMEOUT,
 };
 use crate::error::{AscomError, AscomResult};
-use crate::health::{ConnectionHealth, HealthMonitor};
 use crate::AscomDevice;
 use std::ptr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use windows::{
     core::{GUID, PCWSTR, PWSTR},
     Win32::System::{
@@ -272,7 +272,7 @@ unsafe fn get_driver_description(parent_key: &HKEY, prog_id: &str) -> Option<Str
 /// This struct provides a safe wrapper around COM IDispatch for ASCOM devices.
 /// It includes:
 /// - Connection state tracking
-/// - Health monitoring for detecting disconnected devices
+/// - Whether the driver answered its last connect or heartbeat
 /// - RAII cleanup via Drop trait
 pub struct AscomDeviceConnection {
     // Private on purpose: every driver call goes through
@@ -281,7 +281,8 @@ pub struct AscomDeviceConnection {
     // of the failure, so the field stays unreachable outside this file.
     dispatch: IDispatch,
     connected: bool,
-    health: HealthMonitor,
+    /// Whether the last connect or heartbeat succeeded.
+    answered: AtomicBool,
     /// ProgID for logging/diagnostics
     prog_id: String,
 }
@@ -356,22 +357,15 @@ impl AscomDeviceConnection {
             Ok(Self {
                 dispatch,
                 connected: false,
-                health: HealthMonitor::default(),
+                answered: AtomicBool::new(true),
                 prog_id: prog_id.to_string(),
             })
         }
     }
 
-    pub fn get_health(&self) -> ConnectionHealth {
-        self.health.get_health()
-    }
-
-    /// Check if the device is healthy (responding to commands)
+    /// Whether the last connect or heartbeat succeeded.
     pub fn is_healthy(&self) -> bool {
-        matches!(
-            self.health.get_health(),
-            ConnectionHealth::Healthy | ConnectionHealth::Unknown
-        )
+        self.answered.load(Ordering::SeqCst)
     }
 
     pub fn connect(&mut self) -> AscomResult<()> {
@@ -563,15 +557,13 @@ impl ComDispatch for AscomDeviceConnection {
     /// take a moment to come up, and rejecting a slow-but-genuine device would
     /// trade one false report for another.
     fn connect(&mut self) -> AscomResult<()> {
-        self.health.reset(); // Reset health state on new connection
-
         // A failed write is already conclusive; only a *silent* write needs
         // verifying. Mark the object down first so every early return below
         // leaves `self.connected` accurate — on a reconnect the field still
         // holds `true` from the last successful session.
         self.connected = false;
         if let Err(e) = self.put("Connected", true) {
-            self.health.mark_failed();
+            self.answered.store(false, Ordering::SeqCst);
             return Err(e);
         }
 
@@ -591,20 +583,13 @@ impl ComDispatch for AscomDeviceConnection {
             // mount: this write is accepted without an exception, so the
             // cleanup is real and not merely hopeful.
             let _ = self.put("Connected", false);
-            // The health monitor was reset to "healthy" at the top of this
-            // function. Leaving it there would have `is_healthy()` vouch for a
-            // device that just failed to connect. `record_failure()` is NOT
-            // enough here: it needs three strikes before it flips the flag, so
-            // one call leaves the monitor answering `Unknown`, which
-            // `is_healthy()` reads as fine (measured on the phantom ASI Mount,
-            // 2026-08-09). A refused connect is conclusive, so say so.
-            self.health.mark_failed();
+            self.answered.store(false, Ordering::SeqCst);
             tracing::warn!("ASCOM device {} failed to come online", self.prog_id);
             return Err(AscomError::NotOnline(message));
         }
 
         self.connected = true;
-        self.health.record_success();
+        self.answered.store(true, Ordering::SeqCst);
         tracing::info!("ASCOM device {} connected", self.prog_id);
         Ok(())
     }
@@ -616,23 +601,10 @@ impl ComDispatch for AscomDeviceConnection {
         Ok(())
     }
 
-    /// Perform a heartbeat check by reading the Connected property
-    /// This should be called periodically to verify device is still responding
     fn heartbeat(&self) -> AscomResult<()> {
-        match self.get::<bool>("Connected") {
-            Ok(_) => {
-                self.health.record_success();
-                Ok(())
-            }
-            Err(e) => {
-                self.health.record_failure();
-                Err(e)
-            }
-        }
-    }
-
-    fn health(&self) -> ConnectionHealth {
-        self.health.get_health()
+        let read = self.get::<bool>("Connected").map(|_| ());
+        self.answered.store(read.is_ok(), Ordering::SeqCst);
+        read
     }
 }
 
@@ -826,7 +798,7 @@ pub(crate) mod excepinfo_recovery_tests {
         let device = AscomDeviceConnection {
             dispatch,
             connected: false,
-            health: HealthMonitor::default(),
+            answered: AtomicBool::new(true),
             prog_id: "ASCOM.PegasusAstroNYX101.Telescope".to_string(),
         };
 

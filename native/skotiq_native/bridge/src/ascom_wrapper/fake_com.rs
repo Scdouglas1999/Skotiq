@@ -4,7 +4,7 @@
 
 use super::com::Com;
 use skotiq_ascom::com::{ComArg, ComCall, ComDispatch, ComValue, Dispatch};
-use skotiq_ascom::{AscomError, AscomResult, ConnectionHealth};
+use skotiq_ascom::{AscomError, AscomResult};
 
 /// How a scripted driver answers one call: the value, or a refusal.
 pub(crate) type Answer = AscomResult<ComValue>;
@@ -146,10 +146,6 @@ impl ComDispatch for Scripted {
     fn heartbeat(&self) -> AscomResult<()> {
         (self.saw)("connection.heartbeat".to_string());
         Ok(())
-    }
-
-    fn health(&self) -> ConnectionHealth {
-        ConnectionHealth::Healthy
     }
 }
 

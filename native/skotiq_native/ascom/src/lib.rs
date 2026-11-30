@@ -20,7 +20,6 @@ mod dome;
 mod error;
 mod filter_wheel;
 mod focuser;
-mod health;
 mod mount;
 mod observing_conditions;
 mod rotator;
@@ -66,7 +65,6 @@ pub use dome::Dome;
 pub use error::{AscomError, AscomResult};
 pub use filter_wheel::FilterWheel;
 pub use focuser::Focuser;
-pub use health::{ConnectionHealth, HealthMonitor};
 pub use mount::{
     Mount, MountCapabilities, MountFullStatus, MountGuideRates, MountMotionStatus,
     MountPositionStatus, MountSiteStatus,

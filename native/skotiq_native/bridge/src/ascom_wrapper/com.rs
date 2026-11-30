@@ -2,7 +2,7 @@
 //! driver's COM object, or a test's stand-in for one.
 
 use skotiq_ascom::com::{ComCall, ComDispatch, ComValue};
-use skotiq_ascom::{AscomResult, ConnectionHealth};
+use skotiq_ascom::AscomResult;
 
 /// What [`ComDispatch`] requires, in a form that can be boxed.
 pub(crate) trait Link {
@@ -10,7 +10,6 @@ pub(crate) trait Link {
     fn connect(&mut self) -> AscomResult<()>;
     fn disconnect(&mut self) -> AscomResult<()>;
     fn heartbeat(&self) -> AscomResult<()>;
-    fn health(&self) -> ConnectionHealth;
 }
 
 impl<T: ComDispatch> Link for T {
@@ -25,9 +24,6 @@ impl<T: ComDispatch> Link for T {
     }
     fn heartbeat(&self) -> AscomResult<()> {
         ComDispatch::heartbeat(self)
-    }
-    fn health(&self) -> ConnectionHealth {
-        ComDispatch::health(self)
     }
 }
 
@@ -59,9 +55,6 @@ impl ComDispatch for Com {
     }
     fn heartbeat(&self) -> AscomResult<()> {
         self.0.heartbeat()
-    }
-    fn health(&self) -> ConnectionHealth {
-        self.0.health()
     }
 }
 

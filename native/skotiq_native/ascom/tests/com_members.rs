@@ -17,8 +17,8 @@
 
 use skotiq_ascom::com::{ComArg, ComCall, ComDispatch, ComKind, ComValue, Dispatch};
 use skotiq_ascom::{
-    AscomResult, Camera, ConnectionHealth, CoverCalibrator, Dome, FilterWheel, Focuser, Mount,
-    ObservingConditions, Rotator, SafetyMonitor, Switch,
+    AscomResult, Camera, CoverCalibrator, Dome, FilterWheel, Focuser, Mount, ObservingConditions,
+    Rotator, SafetyMonitor, Switch,
 };
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -127,11 +127,6 @@ impl ComDispatch for Recorder {
     fn heartbeat(&self) -> AscomResult<()> {
         self.note("connection.heartbeat");
         Ok(())
-    }
-
-    fn health(&self) -> ConnectionHealth {
-        self.note("connection.get_health");
-        ConnectionHealth::Healthy
     }
 }
 

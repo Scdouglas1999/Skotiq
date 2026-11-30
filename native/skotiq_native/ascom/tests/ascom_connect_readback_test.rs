@@ -109,19 +109,11 @@ fn connect_refuses_a_driver_that_never_reports_connected() {
          the message above. Lower CONNECT_VERIFY_TIMEOUT."
     );
 
-    // The health monitor must not go on vouching for it either. `connect()`
-    // calls `HealthMonitor::reset()` on entry, which stores `is_healthy = true`
-    // and zeroes `last_success`; a single `record_failure()` afterwards is
-    // swallowed by the 3-strike `max_failures` threshold, so `get_health()`
-    // returns `Unknown` and `is_healthy()` — which treats `Unknown` as fine —
-    // answers `true` for a device that just demonstrably failed to come up.
-    // That is the same "the app states something untrue" shape as the bug this
-    // whole check exists to kill, one layer down.
+    // A refused connect is not an answer: the connection does not vouch for
+    // the phantom.
     assert!(
         !device.is_healthy(),
-        "REGRESSION: is_healthy() still reports true after a failed connect \
-         (health = {:?}); the health monitor is vouching for a phantom.",
-        device.get_health()
+        "REGRESSION: is_healthy() still reports true after a failed connect"
     );
 
     // And it must have put the driver back down rather than leaving a

@@ -158,17 +158,6 @@ fn bin_or_commanded(
     })
 }
 
-/// Connection health status for ASCOM devices
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CameraConnectionHealth {
-    /// Device is healthy and responding
-    Healthy,
-    /// Device is not responding but may recover
-    Degraded,
-    Failed,
-    Unknown,
-}
-
 /// ASCOM camera capabilities returned from the device
 #[derive(Debug, Clone, Default)]
 pub struct AscomCameraCapabilities {
@@ -590,17 +579,13 @@ impl Worker {
         outcome.map_err(|e| super::ascom_error_in("Failed to set cooler", e))
     }
 
-    fn heartbeat(&self) -> CameraConnectionHealth {
+    /// Whether the driver answers a `Connected` read.
+    fn heartbeat(&self) -> bool {
         match self.cam.heartbeat() {
-            Ok(()) => match self.cam.get_health() {
-                skotiq_ascom::ConnectionHealth::Healthy => CameraConnectionHealth::Healthy,
-                skotiq_ascom::ConnectionHealth::Degraded => CameraConnectionHealth::Degraded,
-                skotiq_ascom::ConnectionHealth::Failed => CameraConnectionHealth::Failed,
-                skotiq_ascom::ConnectionHealth::Unknown => CameraConnectionHealth::Unknown,
-            },
+            Ok(()) => true,
             Err(e) => {
                 tracing::warn!("ASCOM heartbeat failed: {}", e);
-                CameraConnectionHealth::Degraded
+                false
             }
         }
     }
@@ -789,7 +774,7 @@ impl AscomCameraWrapper {
     ///
     /// This should be called periodically (e.g., every 30 seconds) to detect
     /// if the device has become unresponsive. Returns the current health status.
-    pub async fn heartbeat(&self) -> Result<CameraConnectionHealth, DriverError> {
+    pub async fn heartbeat(&self) -> Result<bool, DriverError> {
         self.device
             .run_as("heartbeat", Timeouts::heartbeat(), |w| Ok(w.heartbeat()))
             .await
