@@ -180,196 +180,12 @@ pub(crate) async fn execute_instruction(
 mod tests {
     use super::*;
 
-    /// One value of every `NodeType` variant, with its wire tag and display name.
-    fn every_variant() -> Vec<(NodeType, &'static str, &'static str)> {
-        vec![
-            (
-                NodeType::TargetHeader(Default::default()),
-                "TargetHeader",
-                "Target",
-            ),
-            (
-                NodeType::TargetGroup(Default::default()),
-                "TargetGroup",
-                "Target",
-            ),
-            (NodeType::Loop(Default::default()), "Loop", "Loop"),
-            (
-                NodeType::Parallel(Default::default()),
-                "Parallel",
-                "Parallel",
-            ),
-            (
-                NodeType::Conditional(Default::default()),
-                "Conditional",
-                "Conditional",
-            ),
-            (
-                NodeType::Recovery(Default::default()),
-                "Recovery",
-                "Recovery",
-            ),
-            (
-                NodeType::SlewToTarget(Default::default()),
-                "SlewToTarget",
-                "Slew",
-            ),
-            (
-                NodeType::CenterTarget(Default::default()),
-                "CenterTarget",
-                "Center Target",
-            ),
-            (
-                NodeType::TakeExposure(Default::default()),
-                "TakeExposure",
-                "Exposure",
-            ),
-            (
-                NodeType::Autofocus(Default::default()),
-                "Autofocus",
-                "Autofocus",
-            ),
-            (
-                NodeType::TemperatureCompensation(Default::default()),
-                "TemperatureCompensation",
-                "Temperature Compensation",
-            ),
-            (NodeType::Dither(Default::default()), "Dither", "Dither"),
-            (
-                NodeType::StartGuiding(Default::default()),
-                "StartGuiding",
-                "Start Guiding",
-            ),
-            (NodeType::StopGuiding, "StopGuiding", "Stop Guiding"),
-            (
-                NodeType::ChangeFilter(Default::default()),
-                "ChangeFilter",
-                "Change Filter",
-            ),
-            (
-                NodeType::CoolCamera(Default::default()),
-                "CoolCamera",
-                "Cool Camera",
-            ),
-            (
-                NodeType::WarmCamera(Default::default()),
-                "WarmCamera",
-                "Warm Camera",
-            ),
-            (
-                NodeType::MoveRotator(Default::default()),
-                "MoveRotator",
-                "Move Rotator",
-            ),
-            (NodeType::Park, "Park", "Park"),
-            (NodeType::Unpark, "Unpark", "Unpark"),
-            (NodeType::HomeMount, "HomeMount", "Home Mount"),
-            (
-                NodeType::WaitForTime(Default::default()),
-                "WaitForTime",
-                "Wait For Time",
-            ),
-            (NodeType::Delay(Default::default()), "Delay", "Delay"),
-            (
-                NodeType::Notification(Default::default()),
-                "Notification",
-                "Notification",
-            ),
-            (
-                NodeType::RunScript(Default::default()),
-                "RunScript",
-                "Run Script",
-            ),
-            (
-                NodeType::PolarAlignment(Default::default()),
-                "PolarAlignment",
-                "Polar Alignment",
-            ),
-            (
-                NodeType::MeridianFlip(Default::default()),
-                "MeridianFlip",
-                "Meridian Flip",
-            ),
-            (
-                NodeType::OpenDome(Default::default()),
-                "OpenDome",
-                "Open Dome",
-            ),
-            (
-                NodeType::CloseDome(Default::default()),
-                "CloseDome",
-                "Close Dome",
-            ),
-            (
-                NodeType::ParkDome(Default::default()),
-                "ParkDome",
-                "Park Dome",
-            ),
-            (
-                NodeType::FlatWizard(Default::default()),
-                "FlatWizard",
-                "Flat Wizard",
-            ),
-            (
-                NodeType::OpenCover(Default::default()),
-                "OpenCover",
-                "Open Cover",
-            ),
-            (
-                NodeType::CloseCover(Default::default()),
-                "CloseCover",
-                "Close Cover",
-            ),
-            (
-                NodeType::CalibratorOn(Default::default()),
-                "CalibratorOn",
-                "Calibrator On",
-            ),
-            (
-                NodeType::CalibratorOff(Default::default()),
-                "CalibratorOff",
-                "Calibrator Off",
-            ),
-            (
-                NodeType::TargetScheduler(Default::default()),
-                "TargetScheduler",
-                "Target Scheduler",
-            ),
-            (
-                NodeType::SmartExposure(Default::default()),
-                "SmartExposure",
-                "Smart Exposure",
-            ),
-            (
-                NodeType::PluginNode {
-                    plugin_id: "com.example.test".to_string(),
-                    node_type_id: "noop".to_string(),
-                    config_json: String::new(),
-                    display_name: None,
-                    timeout_secs: None,
-                },
-                "PluginNode",
-                "Plugin Node",
-            ),
-            (
-                NodeType::LiveStacking(Default::default()),
-                "LiveStacking",
-                "Live Stacking",
-            ),
-            (
-                NodeType::SciencePhotometry(Default::default()),
-                "SciencePhotometry",
-                "Science Photometry",
-            ),
-        ]
-    }
-
     /// Saved sequences and the app's JSON carry these tags; they must not
     /// change, and `wire_name` must say what serde writes.
     #[test]
     fn wire_names_are_the_serialized_type_tags() {
-        for (node_type, wire, _) in every_variant() {
-            assert_eq!(node_type.wire_name(), wire);
+        for node_type in crate::node_type_facts::every_kind() {
+            let wire = node_type.wire_name();
             let json = serde_json::to_value(&node_type).expect("node type serializes");
             assert_eq!(json["type"], wire, "{wire}");
             let back: NodeType = serde_json::from_value(json).expect("node type deserializes");
@@ -377,26 +193,19 @@ mod tests {
         }
     }
 
-    /// The name a step's failure is reported under.
-    #[test]
-    fn display_names_are_pinned() {
-        for (node_type, wire, display) in every_variant() {
-            assert_eq!(node_type.display_name(), display, "{wire}");
-        }
-    }
-
     /// A container runs no instruction; every leaf variant has one, which
     /// the exhaustive match enforces.
     #[tokio::test]
     async fn a_container_runs_no_instruction() {
-        for (node_type, wire, _) in every_variant() {
+        for node_type in crate::node_type_facts::every_kind() {
             if node_type.accepts_children() {
                 let mut context = ExecutionContext::new_for_test("n".to_string());
                 assert!(
                     execute_instruction("n", &node_type, &mut context)
                         .await
                         .is_none(),
-                    "{wire}"
+                    "{}",
+                    node_type.wire_name()
                 );
             }
         }

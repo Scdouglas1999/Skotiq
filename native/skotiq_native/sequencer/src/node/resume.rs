@@ -291,13 +291,7 @@ fn collect_notifications(node: &dyn Node, out: &mut HashSet<NodeId>) {
 
 /// Whether `node` takes frames; collects it and every descendant that does.
 fn collect_imaging_steps(node: &dyn Node, out: &mut HashSet<NodeId>) -> bool {
-    let mut takes_frames = matches!(
-        node.node_type(),
-        NodeType::TakeExposure(_)
-            | NodeType::SmartExposure(_)
-            | NodeType::SciencePhotometry(_)
-            | NodeType::FlatWizard(_)
-    );
+    let mut takes_frames = node.node_type().takes_frames();
     for child in node.children() {
         takes_frames |= collect_imaging_steps(child.as_ref(), out);
     }

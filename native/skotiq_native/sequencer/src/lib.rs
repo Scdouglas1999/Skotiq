@@ -31,6 +31,7 @@ pub mod meridian;
 pub mod meridian_events;
 pub mod meridian_flip_executor;
 mod node;
+mod node_type_facts;
 mod polar_align;
 pub mod quality;
 pub mod recovery;
@@ -75,6 +76,7 @@ pub use instructions::*;
 pub use meridian_events::*;
 pub use meridian_flip_executor::*;
 pub use node::*;
+pub use node_type_facts::StepDevice;
 pub use polar_align::*;
 pub use recovery::{
     compute_max_attempts, AttemptOutcome, RecoveryCause, RecoveryContext, RecoveryHistoryEntry,

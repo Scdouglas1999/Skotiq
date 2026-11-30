@@ -2,19 +2,13 @@
 
 use super::*;
 
-// Script instruction
-
-/// Effective timeout applied to a Run Script node that carries no explicit
-/// `timeout_secs`.
-///
-/// This is the single source of truth for "how long may an unconfigured script
-/// run". The Dart node editor renders the same 300 s as the field's value, so
-/// the number the operator reads is the number the executor enforces; the
-/// duration estimator and the node's Timing card must use this value too.
+/// How long a Run Script step with no timeout of its own may run. The app's
+/// editor, timing card and estimate read it from
+/// `test_fixtures/node_facts/node_types.json`.
 pub const DEFAULT_SCRIPT_TIMEOUT_SECS: u32 = 300;
 
-/// Execute script. expanded the env-var contract: every variable
-/// declared in `expressions::catalog` is exposed as `SKOTIQ_<NAME>`
+/// Run the step's script. Every variable declared in `expressions::catalog`
+/// is exposed as `SKOTIQ_<NAME>`
 /// where `NAME` is the dotted variable converted to UPPER_SNAKE
 /// (e.g. `target.alt` → `SKOTIQ_TARGET_ALT`). Variables that fail to
 /// resolve are simply omitted (a missing env var is a normal "no data"
@@ -36,15 +30,9 @@ pub async fn execute_script(
         return result;
     }
 
-    // Set timeout. An absent timeout is NOT an unsafe state: the bounded
-    // [`DEFAULT_SCRIPT_TIMEOUT_SECS`] fallback is itself fail-closed (the child
-    // is still killed and reaped), and it is the value the node editor shows as
-    // the effective timeout. Rejecting `None` outright — as the 2026-02
-    // fail-closed sweep did — made every freshly added Run Script node refuse to
-    // run with "timeout_secs is required" while the panel displayed 300, so the
-    // node was unusable until the operator retyped the number it already showed.
-    // An explicit zero stays an error: that is a real contradiction (run the
-    // script, but kill it immediately), not a missing value.
+    // No timeout runs with the default, still killed and reaped at the end
+    // of it; an explicit zero (run the script but kill it at once) is an
+    // error.
     let timeout = match config.timeout_secs {
         Some(v) if v > 0 => u64::from(v),
         Some(_) => {

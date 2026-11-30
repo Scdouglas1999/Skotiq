@@ -1,0 +1,719 @@
+[
+  {
+    "devices": [],
+    "node": {
+      "brightness_tier_hint": null,
+      "dec_degrees": 0.0,
+      "end_before": null,
+      "end_when": null,
+      "integration_budget": null,
+      "max_altitude": null,
+      "min_altitude": null,
+      "mosaic_panel": null,
+      "priority": 0,
+      "ra_hours": 0.0,
+      "rotation": null,
+      "start_after": null,
+      "start_when": null,
+      "target_name": "",
+      "trigger_poll_interval_secs": 30,
+      "type": "TargetHeader"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "brightness_tier_hint": null,
+      "dec_degrees": 0.0,
+      "end_before": null,
+      "end_when": null,
+      "integration_budget": null,
+      "max_altitude": null,
+      "min_altitude": null,
+      "mosaic_panel": null,
+      "priority": 0,
+      "ra_hours": 0.0,
+      "rotation": null,
+      "start_after": null,
+      "start_when": null,
+      "target_name": "",
+      "trigger_poll_interval_secs": 30,
+      "type": "TargetGroup"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "condition": "Count",
+      "condition_value": null,
+      "horizon_profile": null,
+      "iterations": 1,
+      "type": "Loop"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "required_successes": null,
+      "type": "Parallel"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "condition": {
+        "type": "Always"
+      },
+      "safety_monitor_id": null,
+      "type": "Conditional"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "max_retries": 3,
+      "recovery_action": "Continue",
+      "trigger": null,
+      "type": "Recovery"
+    }
+  },
+  {
+    "devices": [
+      "mount"
+    ],
+    "node": {
+      "custom_dec": null,
+      "custom_ra": null,
+      "type": "SlewToTarget",
+      "use_target_coords": true
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "mount"
+    ],
+    "node": {
+      "accuracy_arcsec": null,
+      "custom_dec": null,
+      "custom_ra": null,
+      "exposure_duration": 5.0,
+      "filter": null,
+      "max_attempts": 5,
+      "sync_mount": true,
+      "type": "CenterTarget",
+      "use_target_coords": true
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "adaptive_exposure": null,
+      "binning": "One",
+      "count": 10,
+      "dither_every": 1,
+      "dither_pixels": 5.0,
+      "dither_ra_only": false,
+      "dither_settle_pixels": 1.5,
+      "dither_settle_time": 30.0,
+      "dither_settle_timeout": 120.0,
+      "duration_secs": 60.0,
+      "filter": null,
+      "filter_index": null,
+      "frame_type": "Light",
+      "gain": null,
+      "offset": null,
+      "quality_check": null,
+      "readout_mode": null,
+      "save_to": null,
+      "triggers": [],
+      "type": "TakeExposure"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "focuser"
+    ],
+    "node": {
+      "backlash_compensation": 0,
+      "backlash_out_compensation": 0,
+      "binning": "One",
+      "disable_guiding_during_af": false,
+      "exposure_duration": 3.0,
+      "exposures_per_point": 1,
+      "failure_hfr_tolerance_ratio": 1.6,
+      "filter": null,
+      "filter_settings": {},
+      "focuser_settle_time_ms": 500,
+      "gain": null,
+      "inner_crop_ratio": 0.0,
+      "max_duration_secs": 600.0,
+      "measured_backlash_in": null,
+      "method": "VCurve",
+      "min_star_count": 10,
+      "number_of_attempts": 2,
+      "offset": null,
+      "outer_crop_ratio": 1.0,
+      "outlier_rejection_sigma": 3.0,
+      "r_squared_threshold": 0.7,
+      "step_size": 100,
+      "steps_out": 7,
+      "type": "Autofocus",
+      "use_brightest_n_stars": 10
+    }
+  },
+  {
+    "devices": [
+      "focuser"
+    ],
+    "node": {
+      "min_step_change": 5,
+      "min_temp_change": 0.5,
+      "mode": "Relative",
+      "reset_baseline_after_move": true,
+      "thermal_coefficient": -20.0,
+      "timeout_secs": 120,
+      "type": "TemperatureCompensation"
+    }
+  },
+  {
+    "devices": [
+      "guider"
+    ],
+    "node": {
+      "grid_size": 3,
+      "pattern": "Random",
+      "pixels": 5.0,
+      "ra_only": false,
+      "settle_pixels": 1.5,
+      "settle_time": 30.0,
+      "settle_timeout": 120.0,
+      "type": "Dither"
+    }
+  },
+  {
+    "devices": [
+      "guider"
+    ],
+    "node": {
+      "auto_select_star": true,
+      "max_calibration_axis_error_deg": 20.0,
+      "max_post_settle_rms_pixels": 3.0,
+      "settle_pixels": 1.5,
+      "settle_time": 10.0,
+      "settle_timeout": 60.0,
+      "type": "StartGuiding",
+      "validate_calibration": true
+    }
+  },
+  {
+    "devices": [
+      "guider"
+    ],
+    "node": {
+      "type": "StopGuiding"
+    }
+  },
+  {
+    "devices": [
+      "filterWheel"
+    ],
+    "node": {
+      "filter_index": null,
+      "filter_name": "",
+      "timeout_secs": null,
+      "type": "ChangeFilter"
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "duration_mins": 10.0,
+      "target_temp": -10.0,
+      "type": "CoolCamera"
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "defer_to_calibration": false,
+      "rate_per_min": 2.0,
+      "target_temp": null,
+      "type": "WarmCamera"
+    }
+  },
+  {
+    "devices": [
+      "rotator"
+    ],
+    "node": {
+      "relative": false,
+      "target_angle": 0.0,
+      "type": "MoveRotator"
+    }
+  },
+  {
+    "devices": [
+      "mount"
+    ],
+    "node": {
+      "type": "Park"
+    }
+  },
+  {
+    "devices": [
+      "mount"
+    ],
+    "node": {
+      "type": "Unpark"
+    }
+  },
+  {
+    "devices": [
+      "mount"
+    ],
+    "node": {
+      "type": "HomeMount"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "type": "WaitForTime",
+      "wait_for_twilight": null,
+      "wait_until": null
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "seconds": 5.0,
+      "type": "Delay"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "level": "Info",
+      "message": "",
+      "title": "",
+      "type": "Notification"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "arguments": [],
+      "script_path": "",
+      "timeout_secs": null,
+      "type": "RunScript"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "mount"
+    ],
+    "node": {
+      "auto_complete_threshold": 30.0,
+      "binning": 2,
+      "exposure_time": 5.0,
+      "gain": null,
+      "is_north": true,
+      "manual_rotation": false,
+      "offset": null,
+      "rotate_east": true,
+      "solve_timeout": 30.0,
+      "start_from_current": true,
+      "step_size": 15.0,
+      "type": "PolarAlignment"
+    }
+  },
+  {
+    "devices": [
+      "mount"
+    ],
+    "node": {
+      "auto_center": true,
+      "failure_action": "PauseAndAlert",
+      "flip_coordinate_tolerance_deg": 0.016666666666666666,
+      "guider_settle_pixels": 1.5,
+      "guider_settle_time": 10.0,
+      "guider_settle_timeout": 60.0,
+      "hour_angle_threshold": 0.5,
+      "max_post_settle_rms_pixels": 3.0,
+      "max_retries": 3,
+      "min_post_flip_altitude_deg": 10.0,
+      "minutes_before_limit": 10.0,
+      "minutes_past_meridian": 5.0,
+      "pause_before_meridian_minutes": 0.0,
+      "pause_guiding": true,
+      "refocus_after": false,
+      "resume_guiding": true,
+      "retry_delays_secs": [
+        30.0,
+        60.0,
+        120.0
+      ],
+      "safety_action_retry_count": 3,
+      "safety_action_retry_delay_secs": 5.0,
+      "settle_time": 10.0,
+      "tracking_limit_policy": "FlipEarly",
+      "tracking_limit_wait_minutes": 0.0,
+      "trigger_method": "MinutesPastMeridian",
+      "type": "MeridianFlip"
+    }
+  },
+  {
+    "devices": [
+      "dome"
+    ],
+    "node": {
+      "shutter_only": false,
+      "type": "OpenDome"
+    }
+  },
+  {
+    "devices": [
+      "dome"
+    ],
+    "node": {
+      "shutter_only": false,
+      "type": "CloseDome"
+    }
+  },
+  {
+    "devices": [
+      "dome"
+    ],
+    "node": {
+      "shutter_only": false,
+      "type": "ParkDome"
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "auto_adjust_brightness": false,
+      "brightness": 128,
+      "filter": null,
+      "filter_index": null,
+      "flat_count": 30,
+      "max_brightness": 255,
+      "max_exposure": 10.0,
+      "max_iterations": 20,
+      "min_brightness": 10,
+      "min_exposure": 0.001,
+      "panel_location": "DuskSky",
+      "target_adu": 32000,
+      "tolerance_percent": 5.0,
+      "type": "FlatWizard"
+    }
+  },
+  {
+    "devices": [
+      "coverCalibrator"
+    ],
+    "node": {
+      "timeout_secs": 0,
+      "type": "OpenCover"
+    }
+  },
+  {
+    "devices": [
+      "coverCalibrator"
+    ],
+    "node": {
+      "timeout_secs": 0,
+      "type": "CloseCover"
+    }
+  },
+  {
+    "devices": [
+      "coverCalibrator"
+    ],
+    "node": {
+      "brightness": 128,
+      "timeout_secs": 30,
+      "type": "CalibratorOn"
+    }
+  },
+  {
+    "devices": [
+      "coverCalibrator"
+    ],
+    "node": {
+      "timeout_secs": 0,
+      "type": "CalibratorOff"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "airmass_weight": 0.15,
+      "altitude_weight": 0.25,
+      "brightness_tier_preferences": {
+        "bright_min_score": 30.0,
+        "faint_min_score": 70.0,
+        "medium_min_score": 50.0
+      },
+      "darkness_weight": 0.15,
+      "filter_cycle_mode": {
+        "mode": "single_filter"
+      },
+      "finish_iteration_on_switch": true,
+      "horizon_profile": null,
+      "max_conditions_score_age_secs": 300,
+      "min_moon_separation_deg": null,
+      "min_score_to_run": 30.0,
+      "moon_distance_weight": 0.25,
+      "recompute_every_n_exposures": 5,
+      "swap_hysteresis_secs": 180.0,
+      "swap_on_conditions_below": null,
+      "transit_proximity_weight": 0.2,
+      "type": "TargetScheduler"
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "batch_size": 1,
+      "dither_on_filter_change": false,
+      "integration_budget_secs": 0.0,
+      "loop_until_stopped": false,
+      "plans": [],
+      "rotate_filters": true,
+      "type": "SmartExposure"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "config_json": "",
+      "display_name": null,
+      "node_type_id": "noop",
+      "plugin_id": "com.example.test",
+      "timeout_secs": null,
+      "type": "PluginNode"
+    }
+  },
+  {
+    "devices": [],
+    "node": {
+      "auth_token": null,
+      "broadcast_enabled": true,
+      "max_frames_to_stack": 0,
+      "mode": "broadcast_only",
+      "stack_method": "average",
+      "thumbnail_height": 720,
+      "thumbnail_width": 1280,
+      "type": "LiveStacking",
+      "watermark_text": null
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "apply_differential": true,
+      "binning": "One",
+      "count": 60,
+      "exposure_secs": 60.0,
+      "filter": "Clear",
+      "gain": null,
+      "max_cadence_gap_secs": 2.0,
+      "offset": null,
+      "quality": {
+        "max_airmass": 2.5,
+        "max_fwhm_arcsec": 5.0,
+        "min_snr": 50.0,
+        "require_all_refs_visible": true
+      },
+      "reduce_live": true,
+      "reference_stars": [],
+      "target_designation": "",
+      "type": "SciencePhotometry"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "filterWheel"
+    ],
+    "node": {
+      "adaptive_exposure": null,
+      "binning": "One",
+      "count": 10,
+      "dither_every": 1,
+      "dither_pixels": 5.0,
+      "dither_ra_only": false,
+      "dither_settle_pixels": 1.5,
+      "dither_settle_time": 30.0,
+      "dither_settle_timeout": 120.0,
+      "duration_secs": 60.0,
+      "filter": "Ha",
+      "filter_index": null,
+      "frame_type": "Light",
+      "gain": null,
+      "offset": null,
+      "quality_check": null,
+      "readout_mode": null,
+      "save_to": null,
+      "triggers": [],
+      "type": "TakeExposure"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "filterWheel"
+    ],
+    "node": {
+      "adaptive_exposure": null,
+      "binning": "One",
+      "count": 10,
+      "dither_every": 1,
+      "dither_pixels": 5.0,
+      "dither_ra_only": false,
+      "dither_settle_pixels": 1.5,
+      "dither_settle_time": 30.0,
+      "dither_settle_timeout": 120.0,
+      "duration_secs": 60.0,
+      "filter": null,
+      "filter_index": 2,
+      "frame_type": "Light",
+      "gain": null,
+      "offset": null,
+      "quality_check": null,
+      "readout_mode": null,
+      "save_to": null,
+      "triggers": [],
+      "type": "TakeExposure"
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "adaptive_exposure": null,
+      "binning": "One",
+      "count": 10,
+      "dither_every": 1,
+      "dither_pixels": 5.0,
+      "dither_ra_only": false,
+      "dither_settle_pixels": 1.5,
+      "dither_settle_time": 30.0,
+      "dither_settle_timeout": 120.0,
+      "duration_secs": 60.0,
+      "filter": "  ",
+      "filter_index": null,
+      "frame_type": "Light",
+      "gain": null,
+      "offset": null,
+      "quality_check": null,
+      "readout_mode": null,
+      "save_to": null,
+      "triggers": [],
+      "type": "TakeExposure"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "filterWheel"
+    ],
+    "node": {
+      "batch_size": 1,
+      "dither_on_filter_change": false,
+      "integration_budget_secs": 0.0,
+      "loop_until_stopped": false,
+      "plans": [
+        {
+          "binning": "One",
+          "count": 10,
+          "dither_every": null,
+          "duration_secs": 60.0,
+          "filter_index": null,
+          "filter_name": "",
+          "gain": null,
+          "offset": null,
+          "save_to": null
+        }
+      ],
+      "rotate_filters": true,
+      "type": "SmartExposure"
+    }
+  },
+  {
+    "devices": [
+      "camera",
+      "focuser",
+      "filterWheel"
+    ],
+    "node": {
+      "backlash_compensation": 0,
+      "backlash_out_compensation": 0,
+      "binning": "One",
+      "disable_guiding_during_af": false,
+      "exposure_duration": 3.0,
+      "exposures_per_point": 1,
+      "failure_hfr_tolerance_ratio": 1.6,
+      "filter": "L",
+      "filter_settings": {},
+      "focuser_settle_time_ms": 500,
+      "gain": null,
+      "inner_crop_ratio": 0.0,
+      "max_duration_secs": 600.0,
+      "measured_backlash_in": null,
+      "method": "VCurve",
+      "min_star_count": 10,
+      "number_of_attempts": 2,
+      "offset": null,
+      "outer_crop_ratio": 1.0,
+      "outlier_rejection_sigma": 3.0,
+      "r_squared_threshold": 0.7,
+      "step_size": 100,
+      "steps_out": 7,
+      "type": "Autofocus",
+      "use_brightest_n_stars": 10
+    }
+  },
+  {
+    "devices": [
+      "camera"
+    ],
+    "node": {
+      "apply_differential": true,
+      "binning": "One",
+      "count": 60,
+      "exposure_secs": 60.0,
+      "filter": "V",
+      "gain": null,
+      "max_cadence_gap_secs": 2.0,
+      "offset": null,
+      "quality": {
+        "max_airmass": 2.5,
+        "max_fwhm_arcsec": 5.0,
+        "min_snr": 50.0,
+        "require_all_refs_visible": true
+      },
+      "reduce_live": true,
+      "reference_stars": [],
+      "target_designation": "",
+      "type": "SciencePhotometry"
+    }
+  }
+]
