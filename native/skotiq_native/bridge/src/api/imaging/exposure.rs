@@ -90,32 +90,6 @@ pub async fn api_camera_start_exposure_configured(
     .await
 }
 
-/// Start a camera exposure with *optional* gain/offset.
-///
-/// `None` takes the gain or offset stated for the camera (its profile's
-/// default) and is never collapsed to `0`, which on drivers that honor it
-/// would command a gain or offset of zero.
-pub(crate) async fn camera_start_exposure_opt(
-    device_id: String,
-    duration_secs: f64,
-    gain: Option<i32>,
-    offset: Option<i32>,
-    bin_x: i32,
-    bin_y: i32,
-) -> Result<(), SkotiqError> {
-    camera_start_exposure_configured_opt(
-        device_id,
-        duration_secs,
-        gain,
-        offset,
-        bin_x,
-        bin_y,
-        None,
-        skotiq_device::FrameType::Light,
-    )
-    .await
-}
-
 /// Turn a `DeviceOps` capture error into the narrowest `SkotiqError` that
 /// still describes it.
 ///

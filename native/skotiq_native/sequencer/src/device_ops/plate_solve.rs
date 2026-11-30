@@ -21,6 +21,31 @@ pub struct PlateSolveResult {
     pub wcs: Option<skotiq_imaging::SipWcs>,
 }
 
+/// Where a solve searches: `radius_deg` around a position, J2000 degrees.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SolveCone {
+    pub ra_degrees: f64,
+    pub dec_degrees: f64,
+    pub radius_deg: f64,
+}
+
+/// One frame to solve with its own position hint, scale source and budget.
+#[derive(Debug, Clone, Copy)]
+pub struct FrameSolve<'a> {
+    /// Names the frame in the log and in a failure ("point 2").
+    pub what: &'a str,
+    pub image: &'a ImageData,
+    /// The camera the frame came from: its pixel pitch sets the field scale.
+    pub camera_id: &'a str,
+    /// The binning the frame was taken at.
+    pub binning: i32,
+    /// `None` solves blind.
+    pub position: Option<SolveCone>,
+    /// The solver's downsample factor; 1 reads the frame as it is.
+    pub downsample: u32,
+    pub timeout_secs: f64,
+}
+
 #[async_trait]
 pub trait PlateSolveOps: Send + Sync {
     /// Whether a plate solver program is installed for this rig's solves.
@@ -36,4 +61,19 @@ pub trait PlateSolveOps: Send + Sync {
         hint_dec: Option<f64>,
         hint_scale: Option<f64>,
     ) -> DeviceResult<PlateSolveResult>;
+
+    /// Solve `request.image` searching `request.position` (hinted first,
+    /// blind as the fallback) within `request.timeout_secs`. `Ok` only for a
+    /// solved frame; a frame that did not solve is an error naming
+    /// `request.what`. Defaulted to [`Self::plate_solve`] for the test
+    /// doubles; the device layer overrides it.
+    async fn plate_solve_frame(&self, request: FrameSolve<'_>) -> DeviceResult<PlateSolveResult> {
+        let (ra, dec) = request.position.map_or((None, None), |cone| {
+            (Some(cone.ra_degrees), Some(cone.dec_degrees))
+        });
+        match self.plate_solve(request.image, ra, dec, None).await? {
+            solved if solved.success => Ok(solved),
+            _ => Err(format!("Plate solve failed for {}: no solution found", request.what).into()),
+        }
+    }
 }

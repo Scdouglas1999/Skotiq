@@ -14,12 +14,31 @@ pub struct PolarAlignmentEvent {
     pub target_dec: f64,
 }
 
+pub use skotiq_sequencer::PolarAlignStep;
+
+/// What a polar alignment run is doing.
+#[frb(mirror(PolarAlignStep))]
+pub enum _PolarAlignStep {
+    SlewToPole,
+    Capture,
+    Solve,
+    Rotate,
+    RotateByHand,
+    Calculate,
+    Adjust,
+    Complete,
+    Stopped,
+    Failed,
+}
+
 /// Polar alignment status update
 #[frb]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PolarAlignmentStatus {
     pub status: String,
     pub phase: String,
+    /// The step the status names; `point` is the measurement point it is at.
+    pub step: PolarAlignStep,
     pub point: i32,
 }
 

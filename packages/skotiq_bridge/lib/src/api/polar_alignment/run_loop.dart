@@ -7,17 +7,12 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjustment_binning`, `adjustment_solve_hint`, `run_polar_alignment`, `write_polar_solve_frame`
-
-/// Start three-point polar alignment
+/// Start three-point polar alignment on the polar camera and mount.
 ///
-/// This initiates the polar alignment process which will:
-/// 1. Capture 3 images at different mount rotations
-/// 2. Plate solve each image
-/// 3. Calculate the center of rotation
-/// 4. Enter adjustment mode with real-time error updates
-///
-/// Note: Requires connected camera and mount devices.
+/// The run (`skotiq_sequencer::perform_polar_alignment`) captures and solves
+/// three points at different mount rotations, fits the rotation axis, then
+/// reports the live error while the operator adjusts. Its status lines and
+/// measurements arrive as polar alignment events.
 Future<void> apiStartPolarAlignment({
   required double exposureTime,
   required double stepSize,

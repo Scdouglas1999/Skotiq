@@ -19,6 +19,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
 import '../../harness/pump_app_screen.dart';
 
@@ -107,9 +108,9 @@ void main() {
         config: _config,
         startedAt: DateTime(2026, 8, 13, 22, 52),
         // Exactly what the run published at the instant the audit sampled it:
-        // the message names point 2, `currentPoint` still holds the point that
-        // has been MEASURED.
+        // a rotation toward point 2, from point 1, the point it has measured.
         statusMessage: 'Slewing to point 2...',
+        step: PolarAlignStep.rotate,
         currentPoint: 1,
       ),
     );

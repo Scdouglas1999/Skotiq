@@ -745,7 +745,14 @@ void main() {
 
     sk.EventPayload status(String text, String phase) =>
         sk.EventPayload.polarAlignmentStatus(
-          sk.PolarAlignmentStatus(status: text, phase: phase, point: 0),
+          sk.PolarAlignmentStatus(
+            status: text,
+            phase: phase,
+            step: phase == 'error'
+                ? sk.PolarAlignStep.failed
+                : sk.PolarAlignStep.capture,
+            point: 0,
+          ),
         );
 
     test('a polar alignment that ends in error pages the phone', () async {

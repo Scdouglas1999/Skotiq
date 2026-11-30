@@ -1591,6 +1591,7 @@ Map<String, Object?> encodePolarAlignmentStatus(PolarAlignmentStatus value) =>
     <String, Object?>{
       'status': value.status,
       'phase': value.phase,
+      'step': encodePolarAlignStep(value.step),
       'point': value.point,
     };
 
@@ -1598,6 +1599,7 @@ PolarAlignmentStatus decodePolarAlignmentStatus(Map<String, Object?> d) =>
     PolarAlignmentStatus(
       status: wireString(d, 'status'),
       phase: wireString(d, 'phase'),
+      step: wireRequired(decodePolarAlignStep(d['step']), 'step'),
       point: wireInt(d, 'point'),
     );
 
@@ -1950,6 +1952,33 @@ HeartbeatStatus? decodeHeartbeatStatus(Object? raw) => switch (raw) {
   'disconnected' => HeartbeatStatus.disconnected,
   'reconnecting' => HeartbeatStatus.reconnecting,
   'reconnected' => HeartbeatStatus.reconnected,
+  _ => null,
+};
+
+String encodePolarAlignStep(PolarAlignStep value) => switch (value) {
+  PolarAlignStep.slewToPole => 'slew_to_pole',
+  PolarAlignStep.capture => 'capture',
+  PolarAlignStep.solve => 'solve',
+  PolarAlignStep.rotate => 'rotate',
+  PolarAlignStep.rotateByHand => 'rotate_by_hand',
+  PolarAlignStep.calculate => 'calculate',
+  PolarAlignStep.adjust => 'adjust',
+  PolarAlignStep.complete => 'complete',
+  PolarAlignStep.stopped => 'stopped',
+  PolarAlignStep.failed => 'failed',
+};
+
+PolarAlignStep? decodePolarAlignStep(Object? raw) => switch (raw) {
+  'slew_to_pole' => PolarAlignStep.slewToPole,
+  'capture' => PolarAlignStep.capture,
+  'solve' => PolarAlignStep.solve,
+  'rotate' => PolarAlignStep.rotate,
+  'rotate_by_hand' => PolarAlignStep.rotateByHand,
+  'calculate' => PolarAlignStep.calculate,
+  'adjust' => PolarAlignStep.adjust,
+  'complete' => PolarAlignStep.complete,
+  'stopped' => PolarAlignStep.stopped,
+  'failed' => PolarAlignStep.failed,
   _ => null,
 };
 

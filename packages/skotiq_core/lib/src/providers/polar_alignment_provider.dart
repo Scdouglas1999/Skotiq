@@ -313,6 +313,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       phase: phase,
       currentPoint: point,
       statusMessage: statusStr,
+      step: status.step,
       // Preserve initial error if we already have it
       initialError: _capturedInitialError ?? state.initialError,
     );
@@ -618,7 +619,10 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
     // of a screen that would otherwise look exactly like a dropped click. The
     // phase stays active because the run still owns the hardware.
     if (mounted && state.isRunning) {
-      state = state.copyWith(statusMessage: 'Stopping polar alignment…');
+      state = state.copyWith(
+        statusMessage: 'Stopping polar alignment…',
+        step: null,
+      );
     }
 
     final future = _doStop();

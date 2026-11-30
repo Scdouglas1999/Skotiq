@@ -15,6 +15,7 @@ import 'package:skotiq_core/providers.dart'
         polarAlignmentStateProvider;
 import 'package:skotiq_app/screens/night_control/center/manual_action_bar.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
 import '../fixtures/night_fixtures.dart';
 import 'center_test_support.dart';
@@ -269,8 +270,9 @@ void main() {
             ref,
             const PolarAlignmentState(
               phase: PolarAlignPhase.measuring,
-              currentPoint: 1,
+              currentPoint: 2,
               statusMessage: 'Capturing point 2/3...',
+              step: PolarAlignStep.capture,
             ),
           ),
         ),

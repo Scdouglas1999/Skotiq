@@ -61,6 +61,25 @@ impl FramePreview {
     }
 }
 
+impl FramePreview {
+    pub(crate) fn emit_to(
+        &self,
+        report: &dyn super::PolarAlignReport,
+        solved_ra: Option<f64>,
+        solved_dec: Option<f64>,
+        point: i32,
+        phase: &str,
+    ) {
+        self.emit(
+            &|image| report.image(image),
+            solved_ra,
+            solved_dec,
+            point,
+            phase,
+        );
+    }
+}
+
 /// `image` as the screen shows it, as a JPEG.
 fn preview_jpeg(
     image: &ImagingImageData,

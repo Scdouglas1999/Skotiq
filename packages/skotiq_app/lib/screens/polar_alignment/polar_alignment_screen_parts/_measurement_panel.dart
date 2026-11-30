@@ -5,9 +5,6 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
   /// run's own status line or the solve timer under it.
   Widget _buildMeasuringCard(SkotiqColors colors, PolarAlignmentState state) {
     final status = state.statusMessage;
-    // One number for the whole panel: the progress rail and the activity line
-    // are describing the same instant, so they resolve the point the same way.
-    final point = polarRunEffectivePoint(status, state.currentPoint);
 
     return SkotiqCard(
       variant: CardVariant.subtle,
@@ -35,7 +32,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    polarRunActivityLabel(status, point),
+                    polarRunActivityLabel(state.step, state.currentPoint),
                     style: TextStyle(
                       fontSize: SkotiqTypography.fontSize11,
                       color: colors.textPrimary,
@@ -46,7 +43,7 @@ extension _MeasurementPanel on _PolarAlignmentScreenState {
             ),
           ),
           const SizedBox(height: SkotiqTokens.spaceMd),
-          if (status.toLowerCase().contains('solv'))
+          if (polarRunIsSolving(state))
             _SolveProgressIndicator(colors: colors, status: status)
           else
             Text(

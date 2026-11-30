@@ -258,13 +258,15 @@ async fn camera_left_at_gain_600(device_id: &str) -> Arc<Mutex<Sensor>> {
         }),
     );
     api_camera_state_frame_defaults(device_id.to_string(), Some(139), Some(21), None);
-    crate::api::imaging::exposure::camera_start_exposure_opt(
+    crate::api::imaging::exposure::camera_start_exposure_configured_opt(
         device_id.to_string(),
         0.01,
         Some(600),
         Some(21),
         2,
         2,
+        None,
+        skotiq_device::FrameType::Light,
     )
     .await
     .expect("manual frame");

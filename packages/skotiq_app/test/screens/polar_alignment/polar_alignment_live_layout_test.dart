@@ -13,6 +13,7 @@ import 'package:skotiq_app/tours/tour_target.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
 import '../../harness/pump_app_screen.dart';
 
@@ -48,6 +49,7 @@ PolarAlignmentState _measuring() => PolarAlignmentState(
       startedAt: DateTime(2026, 11, 7, 20),
       currentPoint: 1,
       statusMessage: 'Plate solving point 1/3...',
+      step: PolarAlignStep.solve,
     );
 
 Future<void> _pump(

@@ -41,7 +41,12 @@ SkotiqEvent _statusEvent(String phase, {String status = ''}) => SkotiqEvent(
   severity: EventSeverity.info,
   category: EventCategory.polarAlignment,
   eventType: 'PolarAlignmentStatus',
-  data: {'status': status, 'phase': phase, 'point': 1},
+  data: {
+    'status': status,
+    'phase': phase,
+    'step': _wireStep(phase, status),
+    'point': 1,
+  },
 );
 
 void _whenStartTppa(SkotiqBackend backend) {
@@ -175,3 +180,12 @@ void main() {
     expect(state.statusMessage, 'Polar alignment stopped');
   });
 }
+
+/// The step a native status in [phase] names (the solve when [status] is one).
+String _wireStep(String phase, String status) => switch (phase) {
+  'measuring' => status.contains('solving') ? 'solve' : 'capture',
+  'adjusting' => 'adjust',
+  'complete' => 'complete',
+  'error' => 'failed',
+  _ => 'stopped',
+};

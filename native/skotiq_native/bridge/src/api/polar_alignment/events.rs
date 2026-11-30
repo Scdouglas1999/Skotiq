@@ -1,54 +1,74 @@
-use crate::api::imaging::exposure::CapturedImageResult;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::{PolarAlignmentEvent, PolarAlignmentImageEvent, PolarAlignmentStatus};
 use crate::state::get_state;
+use skotiq_sequencer::{
+    PolarAlignReport, PolarAlignStatus, PolarAlignStep, PolarAlignmentImageData,
+};
 
-/// Announce that a stop this run believed it issued was REFUSED by the mount.
-///
-/// The cancel and supersede arms of the pole-region slew return a *successful*
-/// outcome to their caller — the run is over — so when the abort itself failed
-/// there was nothing at all, on screen or in the log, to say the mount was
-/// still slewing. `reason` names the arm that issued the stop; `error` is the
-/// driver's own message. Warning severity so it is not lost in the Info-level
-/// status stream the UI overwrites on every phase change.
-pub(crate) fn emit_polar_stop_refused(reason: &str, phase: &str, error: &str) {
-    let status = format!(
-        "{reason}, but the mount did not accept the stop command ({error}). It may still \
-         be slewing — stop it from the mount controls before starting another run."
-    );
-    tracing::error!("Polar alignment: {} (phase={})", status, phase);
+/// Publish a polar alignment status line.
+pub(crate) fn emit_polar_status(step: PolarAlignStep, status: &str, point: i32) {
+    publish_status(&PolarAlignStatus::new(step, point, status));
+}
+
+fn publish_status(status: &PolarAlignStatus) {
+    let phase = status.step.phase();
+    let severity = if status.warning {
+        tracing::error!("Polar alignment: {} (phase={})", status.text, phase);
+        EventSeverity::Warning
+    } else {
+        tracing::info!(
+            "Polar alignment: {} (phase={}, point={})",
+            status.text,
+            phase,
+            status.point
+        );
+        EventSeverity::Info
+    };
     get_state().publish_event(SkotiqEvent::new(
-        EventSeverity::Warning,
+        severity,
         EventCategory::PolarAlignment,
         EventPayload::PolarAlignmentStatus(PolarAlignmentStatus {
-            status,
+            status: status.text.clone(),
             phase: phase.to_string(),
-            point: 0,
+            step: status.step,
+            point: status.point,
         }),
     ));
 }
 
-/// Emit a polar alignment status update (JSON-serializable for Dart)
-pub(crate) fn emit_polar_status(status: &str, phase: &str, point: i32) {
-    tracing::info!(
-        "Polar alignment: {} (phase={}, point={})",
-        status,
-        phase,
-        point
-    );
+/// Publish a polar alignment preview.
+pub(crate) fn emit_polar_image(image: skotiq_sequencer::PolarAlignmentImageData) {
     get_state().publish_event(SkotiqEvent::new(
         EventSeverity::Info,
         EventCategory::PolarAlignment,
-        EventPayload::PolarAlignmentStatus(PolarAlignmentStatus {
-            status: status.to_string(),
-            phase: phase.to_string(),
-            point,
+        EventPayload::PolarAlignmentImage(PolarAlignmentImageEvent {
+            image_data: image.image_data,
+            width: image.width,
+            height: image.height,
+            solved_ra: image.solved_ra,
+            solved_dec: image.solved_dec,
+            point: image.point,
+            phase: image.phase,
         }),
     ));
 }
 
-/// Emit polar alignment error update
+/// The Polar Alignment screen's view of a run: every status line and preview
+/// is an event.
+pub(crate) struct ScreenReport;
+
+impl PolarAlignReport for ScreenReport {
+    fn status(&self, status: PolarAlignStatus) {
+        publish_status(&status);
+    }
+
+    fn image(&self, image: PolarAlignmentImageData) {
+        emit_polar_image(image);
+    }
+}
+
+/// Publish a polar alignment error measurement.
 pub(crate) fn emit_polar_error(
     az: f64,
     alt: f64,
@@ -69,67 +89,6 @@ pub(crate) fn emit_polar_error(
             current_dec: cur_dec,
             target_ra: tgt_ra,
             target_dec: tgt_dec,
-        }),
-    ));
-}
-
-/// Unit boundary for plate-solve output consumed by polar geometry. The
-/// bridge result already reports RA in degrees; keep that explicit so this
-/// path cannot silently reintroduce the historical hours-to-degrees multiply.
-pub(crate) fn plate_solve_ra_degrees(ra_degrees: f64) -> f64 {
-    ra_degrees
-}
-
-/// Emit polar alignment image for UI display
-/// Encodes the display data to JPEG for efficient transmission
-pub(crate) fn emit_polar_image(
-    image: &CapturedImageResult,
-    point: i32,
-    phase: &str,
-    solved_ra: Option<f64>,
-    solved_dec: Option<f64>,
-) {
-    use image::ImageEncoder;
-
-    // Encode display_data (RGBA) to JPEG
-    let mut buffer = Vec::new();
-    {
-        let mut cursor = std::io::Cursor::new(&mut buffer);
-        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 85);
-        if let Err(e) = encoder.write_image(
-            &image.display_data,
-            image.width as u32,
-            image.height as u32,
-            image::ColorType::Rgba8,
-        ) {
-            tracing::warn!("Failed to encode polar alignment image: {}", e);
-            return;
-        }
-    }
-    let color_type = image::ColorType::Rgba8;
-    let jpeg_data = buffer;
-
-    tracing::debug!(
-        "Emitting polar alignment image: {}x{}, {:?}, point={}, phase={}, solved={:?}",
-        image.width,
-        image.height,
-        color_type,
-        point,
-        phase,
-        solved_ra.is_some()
-    );
-
-    get_state().publish_event(SkotiqEvent::new(
-        EventSeverity::Info,
-        EventCategory::PolarAlignment,
-        EventPayload::PolarAlignmentImage(PolarAlignmentImageEvent {
-            image_data: jpeg_data,
-            width: image.width as u32,
-            height: image.height as u32,
-            solved_ra,
-            solved_dec,
-            point,
-            phase: phase.to_string(),
         }),
     ));
 }

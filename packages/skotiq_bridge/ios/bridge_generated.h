@@ -1226,6 +1226,7 @@ typedef struct wire_cst_polar_alignment_image_event {
 typedef struct wire_cst_polar_alignment_status {
   struct wire_cst_list_prim_u_8_strict *status;
   struct wire_cst_list_prim_u_8_strict *phase;
+  int32_t step;
   int32_t point;
 } wire_cst_polar_alignment_status;
 
