@@ -288,10 +288,10 @@ Map<String, List<int>> darkroomBuildLightIds(
       ? null
       : {for (final f in preview.included) f.path};
   final byFilter = <String, List<int>>{};
-  for (final g in plan.toJson()['groups'] as List) {
-    for (final l in (g as Map)['lights'] as List) {
-      if (included != null && !included.contains(l['path'])) continue;
-      byFilter.putIfAbsent(g['filter'] as String, () => []).add(l['id'] as int);
+  for (final g in plan.groups) {
+    for (final l in g.lights) {
+      if (included != null && !included.contains(l.path)) continue;
+      byFilter.putIfAbsent(g.filter, () => []).add(l.id);
     }
   }
   return byFilter;
@@ -628,92 +628,70 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
   }
 
   /// [edited] was built from [baseline]. Apply that light-list delta, and any
-  /// framing field [edited] changed, onto [current] so an edit that started
-  /// from an older plan does not put back lights a concurrent edit removed.
+  /// other part [edited] changed, onto [current] so an edit that started from
+  /// an older plan does not put back lights a concurrent edit removed.
   DarkroomBuildPlan _composeLightEdits({
     required DarkroomBuildPlan baseline,
     required DarkroomBuildPlan edited,
     required DarkroomBuildPlan current,
   }) {
-    String pathOf(Map<String, dynamic> light) => light['path'] as String;
-    final basePaths = baseline.lights.map(pathOf).toSet();
-    final editedPaths = edited.lights.map(pathOf).toSet();
+    final basePaths = {for (final l in baseline.lights) l.path};
+    final editedPaths = {for (final l in edited.lights) l.path};
     final removed = basePaths.difference(editedPaths);
     final added = editedPaths.difference(basePaths);
-    final reference = current.referencePath;
-    removed.remove(reference);
+    removed.remove(current.referencePath);
 
-    final currentValue = current.toJson();
-    final groups = <Map<String, dynamic>>[];
+    final groups = <DarkroomPlanGroup>[];
     final kept = <String>{};
-    for (final raw in currentValue['groups'] as List) {
-      final group = Map<String, dynamic>.from(raw as Map);
-      final lights = <Map<String, dynamic>>[];
-      for (final rawLight in group['lights'] as List) {
-        final light = Map<String, dynamic>.from(rawLight as Map);
-        final path = pathOf(light);
-        if (removed.contains(path)) continue;
-        lights.add(light);
-        kept.add(path);
-      }
-      if (lights.isNotEmpty) groups.add({...group, 'lights': lights});
+    for (final group in current.groups) {
+      final lights = [
+        for (final light in group.lights)
+          if (!removed.contains(light.path)) light,
+      ];
+      kept.addAll(lights.map((l) => l.path));
+      if (lights.isNotEmpty) groups.add(group.withLights(lights));
     }
 
     if (added.isNotEmpty) {
-      for (final raw in edited.toJson()['groups'] as List) {
-        final group = Map<String, dynamic>.from(raw as Map);
-        final extras = <Map<String, dynamic>>[];
-        for (final rawLight in group['lights'] as List) {
-          final light = Map<String, dynamic>.from(rawLight as Map);
-          final path = pathOf(light);
-          if (added.contains(path) && kept.add(path)) extras.add(light);
-        }
+      for (final group in edited.groups) {
+        final extras = [
+          for (final light in group.lights)
+            if (added.contains(light.path) && kept.add(light.path)) light,
+        ];
         if (extras.isEmpty) continue;
-        final index = groups.indexWhere(
-          (g) => g['groupId'] == group['groupId'],
-        );
+        final index = groups.indexWhere((g) => g.groupId == group.groupId);
         if (index >= 0) {
-          groups[index] = {
-            ...groups[index],
-            'lights': [...groups[index]['lights'] as List, ...extras],
-          };
+          groups[index] = groups[index].withLights([
+            ...groups[index].lights,
+            ...extras,
+          ]);
         } else {
-          groups.add({...group, 'lights': extras});
+          groups.add(group.withLights(extras));
         }
       }
     }
 
-    final excluded = <Map<String, dynamic>>[];
+    final excluded = <DarkroomExcludedLight>[];
     final seenExcluded = <String>{};
-    void takeExcluded(Object? rawList, bool Function(String path) include) {
-      for (final raw in rawList as List? ?? const []) {
-        final item = Map<String, dynamic>.from(raw as Map);
-        final path = item['path'] as String;
-        if (!include(path) || !seenExcluded.add(path)) continue;
+    void takeExcluded(
+      List<DarkroomExcludedLight> from,
+      bool Function(String path) include,
+    ) {
+      for (final item in from) {
+        if (!include(item.path) || !seenExcluded.add(item.path)) continue;
         excluded.add(item);
       }
     }
 
-    takeExcluded(currentValue['excluded'], (path) => !added.contains(path));
-    takeExcluded(edited.toJson()['excluded'], removed.contains);
+    takeExcluded(current.excluded, (path) => !added.contains(path));
+    takeExcluded(edited.excluded, removed.contains);
 
-    final baselineValue = baseline.toJson();
-    final editedValue = edited.toJson();
-    final merged = Map<String, dynamic>.from(currentValue);
-    for (final key in const [
-      'minRetainedArea',
-      'minOverlap',
-      'maxEccentricity',
-      'referencePath',
-    ]) {
-      if (editedValue[key] != baselineValue[key]) {
-        merged[key] = editedValue[key];
-      }
-    }
-    merged['groups'] = groups;
-    merged['excluded'] = excluded;
-    merged['processing'] = currentValue['processing'];
-    return DarkroomBuildPlan.fromJson(merged);
+    return current.withEdit(
+      baseline: baseline,
+      edited: edited,
+      groups: groups,
+      excluded: excluded,
+    );
   }
 
   static bool _isStoppedError(Object e) => '$e'.contains('Stopped');

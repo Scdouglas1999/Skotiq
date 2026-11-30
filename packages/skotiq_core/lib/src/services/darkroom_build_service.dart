@@ -502,39 +502,36 @@ class DarkroomBuildService {
     DarkroomBuildPlan buildPlan, {
     DarkroomRegistrationPreview? previous,
   }) async {
-    final plan = buildPlan.toJson();
     final known = {
       for (final f in previous?.frames ?? const <DarkroomFramePreview>[])
         f.path: f.raw,
     };
-    final allKnown =
-        plan['groups'] is List &&
-        buildPlan.lights.every((l) => known.containsKey(l['path']));
+    final allKnown = buildPlan.lights.every((l) => known.containsKey(l.path));
     _runId = 'darkroom-framing-${DateTime.now().microsecondsSinceEpoch}';
     try {
       final result = await operation({
         'op': 'registrationPreview',
         'runId': _runId,
-        'gridReference': {'path': plan['referencePath']},
+        'gridReference': {'path': buildPlan.referencePath},
         if (allKnown && previous != null)
           'gridSize': [previous.width, previous.height],
         'groups': [
-          for (final g in plan['groups'] as List)
+          for (final g in buildPlan.groups)
             {
-              'label': g['label'],
+              'label': g.label,
               'lights': [
-                for (final l in g['lights'] as List)
+                for (final l in g.lights)
                   {
-                    'path': l['path'],
-                    if (l['side'] != null) 'side': l['side'],
-                    if (known[l['path']] != null) 'known': known[l['path']],
+                    'path': l.path,
+                    if (l.side != null) 'side': l.side,
+                    if (known[l.path] != null) 'known': known[l.path],
                   },
               ],
             },
         ],
         'settings': {'align': _align()},
-        'minOverlap': plan['minOverlap'],
-        'minRetainedArea': plan['minRetainedArea'],
+        'minOverlap': buildPlan.minOverlap,
+        'minRetainedArea': buildPlan.minRetainedArea,
       });
       return DarkroomRegistrationPreview.fromJson(result);
     } finally {
@@ -585,47 +582,37 @@ class DarkroomBuildService {
   /// Everything a filter's master depends on, per filter, as one string: its
   /// groups' lights and calibration and those files' sizes and times. Two
   /// plans build the same master for a filter exactly when these match.
-  static Map<String, String> _filterInputs(Map plan, Map inputs) {
+  static Map<String, String> _filterInputs(DarkroomBuildPlan plan, Map inputs) {
     final groups = <String, List<Map<String, dynamic>>>{};
-    for (final g in plan['groups'] as List) {
-      final group = g as Map;
-      final lights = [
-        for (final l in group['lights'] as List) (l as Map)['path'] as String,
-      ]..sort();
-      final calibration = Map<String, dynamic>.from(
-        group['calibration'] as Map,
-      );
+    for (final group in plan.groups) {
+      final lights = [for (final l in group.lights) l.path]..sort();
       final files = [
         ...lights,
-        for (final kind in ['dark', 'bias', 'flat'])
-          if (calibration[kind] is String) calibration[kind] as String,
+        for (final kind in darkroomCalibrationKinds)
+          if (group.master(kind) case final String path) path,
       ];
-      groups.putIfAbsent(group['filter'] as String, () => []).add({
-        'label': group['label'],
-        'calibration': calibration,
+      groups.putIfAbsent(group.filter, () => []).add({
+        'label': group.label,
+        'calibration': group.calibration,
         'lights': lights,
         'files': {for (final f in files) f: inputs[f]},
       });
     }
-    final referenceGroup = (plan['groups'] as List).cast<Map>().firstWhere(
-      (g) =>
-          (g['lights'] as List).any((l) => l['path'] == plan['referencePath']),
-    );
-    final referenceCalibration = referenceGroup['calibration'] as Map;
+    final referenceGroup = plan.referenceGroup;
     return {
       for (final entry in groups.entries)
         entry.key: jsonEncode({
-          'referencePath': plan['referencePath'],
-          'referenceInput': inputs[plan['referencePath']],
-          'referenceCalibration': referenceCalibration,
+          'referencePath': plan.referencePath,
+          'referenceInput': inputs[plan.referencePath],
+          'referenceCalibration': referenceGroup.calibration,
           'referenceCalibrationInputs': {
-            for (final kind in ['dark', 'bias', 'flat'])
-              if (referenceCalibration[kind] is String)
-                kind: inputs[referenceCalibration[kind]],
+            for (final kind in darkroomCalibrationKinds)
+              if (referenceGroup.master(kind) case final String path)
+                kind: inputs[path],
           },
-          'minOverlap': plan['minOverlap'],
-          'maxEccentricity': plan['maxEccentricity'],
-          'processing': plan['processing'],
+          'minOverlap': plan.minOverlap,
+          'maxEccentricity': plan.maxEccentricity,
+          'processing': plan.processing.toJson(),
           'groups': entry.value
             ..sort(
               (a, b) => (a['label'] as String).compareTo(b['label'] as String),
@@ -660,21 +647,21 @@ class DarkroomBuildService {
     _stop = false;
     try {
       await directory.create(recursive: true);
-      final inputs = await _inputs(plan);
+      final inputs = await _inputs(buildPlan);
       final journal = File(p.join(directory.path, 'plan.json'));
       if (await journal.exists()) {
         final saved = jsonDecode(await journal.readAsString()) as Map;
         final savedPlan = DarkroomBuildPlan.fromJson(
           Map<String, dynamic>.from(saved['plan'] as Map),
-        ).toJson();
+        );
         final savedInputs = saved['inputs'] as Map;
         final before = _filterInputs(savedPlan, savedInputs);
-        final after = _filterInputs(plan, inputs);
+        final after = _filterInputs(buildPlan, inputs);
         final unchanged =
-            jsonEncode(savedPlan) == jsonEncode(plan) &&
+            jsonEncode(savedPlan.toJson()) == jsonEncode(plan) &&
             jsonEncode(before) == jsonEncode(after);
         if (!unchanged) {
-          if (!_sameBuild(savedPlan, plan)) {
+          if (!_sameBuild(savedPlan.toJson(), plan)) {
             throw StateError(
               'The saved plan or its input files changed. Start a new build to avoid mixing different data.',
             );
@@ -714,12 +701,10 @@ class DarkroomBuildService {
           'framing': _framingRecord(accepted),
         });
       }
-      final groups = (plan['groups'] as List).cast<Map<String, dynamic>>();
+      final groups = buildPlan.groups;
       final filters = buildPlan.filters;
-      final referencePath = plan['referencePath'] as String;
-      final referenceGroup = groups.firstWhere(
-        (g) => (g['lights'] as List).any((f) => f['path'] == referencePath),
-      );
+      final referencePath = buildPlan.referencePath;
+      final referenceGroup = buildPlan.referenceGroup;
       await _checkWorkingSpace(
         directory,
         referencePath: referencePath,
@@ -730,8 +715,8 @@ class DarkroomBuildService {
               p.join(directory.path, 'filter-${_filterKey(filter)}.json'),
             ).exists())
               filter: groups
-                  .where((g) => g['filter'] == filter)
-                  .fold<int>(0, (n, g) => n + (g['lights'] as List).length),
+                  .where((g) => g.filter == filter)
+                  .fold<int>(0, (n, g) => n + g.lights.length),
         },
       );
       final results = <Map<String, dynamic>>[];
@@ -745,11 +730,8 @@ class DarkroomBuildService {
         }
         final filter = filters[i];
         final key = _filterKey(filter);
-        final selected = groups.where((g) => g['filter'] == filter).toList();
-        final lights = selected.fold<int>(
-          0,
-          (n, g) => n + (g['lights'] as List).length,
-        );
+        final selected = groups.where((g) => g.filter == filter).toList();
+        final lights = selected.fold<int>(0, (n, g) => n + g.lights.length);
         final receipt = File(p.join(directory.path, 'filter-$key.json'));
         if (await receipt.exists()) {
           final result = Map<String, dynamic>.from(
@@ -783,19 +765,19 @@ class DarkroomBuildService {
           final result = await operation({
             'op': 'build',
             'runId': _runId,
-            'target': plan['target'],
+            'target': buildPlan.target,
             'filter': filter,
             'gridReference': {
               'path': referencePath,
-              'calibration': referenceGroup['calibration'],
+              'calibration': referenceGroup.calibration,
             },
             'normalizationReference': {
-              'path': (selected.first['lights'] as List).first['path'],
-              'calibration': selected.first['calibration'],
+              'path': selected.first.lights.first.path,
+              'calibration': selected.first.calibration,
             },
-            'groups': selected,
-            'minOverlap': plan['minOverlap'],
-            'maxEccentricity': plan['maxEccentricity'],
+            'groups': [for (final g in selected) g.toJson()],
+            'minOverlap': buildPlan.minOverlap,
+            'maxEccentricity': buildPlan.maxEccentricity,
             'validateFlats': true,
             'settings': {
               'align': _align(),
@@ -864,7 +846,7 @@ class DarkroomBuildService {
               directory.path,
               'masters-${DateTime.now().microsecondsSinceEpoch}',
             ),
-            'minRetainedArea': plan['minRetainedArea'],
+            'minRetainedArea': buildPlan.minRetainedArea,
             'masters': [
               for (final r in results)
                 {
@@ -885,7 +867,7 @@ class DarkroomBuildService {
         }
         await _write(deliveryReceipt, delivery);
       }
-      await _registerMasters(directory, plan, groups, results, delivery);
+      await _registerMasters(directory, buildPlan, results, delivery);
       final pruneFailures = newExport
           ? await _pruneExports(directory)
           : const <String>[];
@@ -897,7 +879,7 @@ class DarkroomBuildService {
         if (pruneFailures.isNotEmpty) 'pruneFailures': pruneFailures,
       };
       await _write(File(p.join(directory.path, 'report.json')), report);
-      await _writeAudit(directory, plan, results);
+      await _writeAudit(directory, buildPlan, results);
       onStep?.call(
         DarkroomBuildStep(
           stage: 'done',
@@ -924,16 +906,14 @@ class DarkroomBuildService {
     if (await file.exists()) await file.delete();
   }
 
-  static Future<Map<String, dynamic>> _inputs(Map<String, dynamic> plan) async {
+  static Future<Map<String, dynamic>> _inputs(DarkroomBuildPlan plan) async {
     final inputPaths = <String>{};
-    for (final group in plan['groups'] as List) {
-      for (final light in group['lights'] as List) {
-        inputPaths.add(light['path'] as String);
+    for (final group in plan.groups) {
+      for (final light in group.lights) {
+        inputPaths.add(light.path);
       }
-      for (final kind in ['dark', 'bias', 'flat']) {
-        if (group['calibration'][kind] != null) {
-          inputPaths.add(group['calibration'][kind] as String);
-        }
+      for (final kind in darkroomCalibrationKinds) {
+        if (group.master(kind) case final String path) inputPaths.add(path);
       }
     }
     final inputs = <String, dynamic>{};
@@ -1025,16 +1005,13 @@ class DarkroomBuildService {
 
   Future<void> _registerMasters(
     Directory directory,
-    Map<String, dynamic> plan,
-    List<Map<String, dynamic>> groups,
+    DarkroomBuildPlan plan,
     List<Map<String, dynamic>> results,
     Map<String, dynamic> delivery,
   ) async {
     final library = await masters.getAll();
     final inputsByPath = <String, int>{
-      for (final group in groups)
-        for (final light in group['lights'] as List)
-          light['path'] as String: light['id'] as int,
+      for (final light in plan.lights) light.path: light.id,
     };
     final delivered = DarkroomUniformDelivery(delivery);
     for (var i = 0; i < results.length; i++) {
@@ -1050,7 +1027,7 @@ class DarkroomBuildService {
           .firstOrNull;
       if (existing != null) continue;
       final masterId = await masters.insertMaster(
-        name: '${plan['target']} $filter',
+        name: '${plan.target} $filter',
         masterFitsPath: file.path,
         previewPngPath: file.previewPath,
         filter: filter,
@@ -1062,7 +1039,7 @@ class DarkroomBuildService {
         frameCount: results[i]['frameCount'] as int,
         totalIntegrationSeconds: (results[i]['totalIntegrationSec'] as num)
             .toDouble(),
-        settingsJson: jsonEncode(plan),
+        settingsJson: jsonEncode(plan.toJson()),
         statsJson: jsonEncode(results[i]),
       );
       await _replaceEarlier(directory, library, filter, masterId, file.path);
@@ -1097,7 +1074,7 @@ class DarkroomBuildService {
   /// combines. Registered once per file, so a resumed build adds nothing.
   Future<void> _registerComposites(
     Directory directory,
-    Map<String, dynamic> plan,
+    DarkroomBuildPlan plan,
     List<Map<String, dynamic>> results,
     Map<String, dynamic> delivery,
     List<IntegratedMaster> library,
@@ -1129,7 +1106,7 @@ class DarkroomBuildService {
       ];
       final preview = composites[previewKey];
       final compositeId = await masters.insertMaster(
-        name: '${plan['target']} $kind',
+        name: '${plan.target} $kind',
         masterFitsPath: path,
         previewPngPath: preview is String ? preview : null,
         filter: kind,
@@ -1143,7 +1120,7 @@ class DarkroomBuildService {
           0,
           (n, r) => n + (r['totalIntegrationSec'] as num).toDouble(),
         ),
-        settingsJson: jsonEncode(plan),
+        settingsJson: jsonEncode(plan.toJson()),
         statsJson: jsonEncode({
           'composite': kind,
           'filters': [for (final r in used) r['filter']],
@@ -1156,14 +1133,14 @@ class DarkroomBuildService {
 
   static Future<void> _writeAudit(
     Directory directory,
-    Map<String, dynamic> plan,
+    DarkroomBuildPlan plan,
     List<Map<String, dynamic>> results,
   ) async {
     final audit = StringBuffer('Filter,Path,Included,Reason\n');
     String cell(Object? value) => '"${value.toString().replaceAll('"', '""')}"';
-    for (final f in (plan['excluded'] as List? ?? const [])) {
+    for (final f in plan.excluded) {
       audit.writeln(
-        '${cell(f['filter'])},${cell(f['path'])},false,${cell(f['reason'])}',
+        '${cell(f.filter)},${cell(f.path)},false,${cell(f.reason)}',
       );
     }
     for (final r in results) {

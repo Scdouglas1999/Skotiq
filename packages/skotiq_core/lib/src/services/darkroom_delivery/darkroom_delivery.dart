@@ -11,6 +11,7 @@ library;
 export 'artifact_transport.dart';
 export 'atomic_file_write.dart';
 export 'delivery_artifact.dart';
+export 'delivery_destination_config.dart';
 export 'delivery_failure.dart';
 export 'delivery_manifest.dart';
 export 'delivery_naming.dart';

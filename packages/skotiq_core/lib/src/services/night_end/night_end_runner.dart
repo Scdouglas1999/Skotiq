@@ -497,12 +497,7 @@ class NightEndRunner {
   }
 
   static int? _nights(DarkroomBuildJob job) {
-    final plan = job.plan?.toJson();
-    if (plan == null) return null;
-    return {
-      for (final g in plan['groups'] as List)
-        ((g as Map)['label'] as String).split(' · ').first,
-    }.length;
+    return job.plan?.nights.length;
   }
 
   Future<NightEndStep> _deliver(

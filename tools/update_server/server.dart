@@ -6,6 +6,7 @@
 /// Usage:
 ///   dart run tools/update_server/server.dart
 ///   dart run tools/update_server/server.dart --port 8090 --releases ./releases
+library;
 
 import 'dart:convert';
 import 'dart:io';
@@ -14,6 +15,8 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
 import 'package:path/path.dart' as path;
+
+import 'package:skotiq_update_server/version_index.dart';
 
 const defaultPort = 8090;
 const defaultReleasesDir = 'releases';
@@ -91,29 +94,23 @@ const _corsHeaders = {
 };
 
 Future<Response> _handleVersion(Request request) async {
-  final channels = <String, dynamic>{};
-
+  final listings = <ManifestListing>[];
   final manifestDir = Directory(manifestsDir);
   if (await manifestDir.exists()) {
     await for (final entity in manifestDir.list()) {
       if (entity is File && entity.path.endsWith('.json')) {
         try {
-          final content = await entity.readAsString();
-          final manifest = jsonDecode(content) as Map<String, dynamic>;
-          final version = manifest['version'] as String;
-
-          String channel = 'stable';
-          if (version.contains('beta')) {
-            channel = 'beta';
-          } else if (version.contains('alpha')) {
-            channel = 'alpha';
+          final manifest =
+              jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
+          if (manifest['version'] is! String) {
+            throw const FormatException('no version');
           }
-
-          final fileName = path.basename(entity.path);
-          channels[channel] = {
-            'version': version,
-            'manifestUrl': '/manifests/$fileName',
-          };
+          listings.add(
+            ManifestListing(
+              fileName: path.basename(entity.path),
+              manifest: manifest,
+            ),
+          );
         } catch (e) {
           print('Error reading manifest ${entity.path}: $e');
         }
@@ -121,34 +118,8 @@ Future<Response> _handleVersion(Request request) async {
     }
   }
 
-  String? latestVersion;
-  int? latestBuildNumber;
-
-  if (channels.containsKey('stable')) {
-    latestVersion = channels['stable']['version'] as String;
-
-    final manifestPath = path.join(manifestsDir, '$latestVersion.json');
-    if (await File(manifestPath).exists()) {
-      try {
-        final content = await File(manifestPath).readAsString();
-        final manifest = jsonDecode(content) as Map<String, dynamic>;
-        latestBuildNumber = manifest['buildNumber'] as int?;
-      } catch (e) {
-        // Ignore
-      }
-    }
-  }
-
-  final versionInfo = {
-    'latestVersion': latestVersion ?? '0.0.0',
-    'latestBuildNumber': latestBuildNumber ?? 0,
-    'channels': channels,
-    'minSupportedVersion': '2.0.0',
-    'serverVersion': '1.0.0',
-  };
-
   return Response.ok(
-    jsonEncode(versionInfo),
+    jsonEncode(VersionIndex.of(listings).toJson()),
     headers: {'Content-Type': 'application/json'},
   );
 }

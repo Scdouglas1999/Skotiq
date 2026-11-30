@@ -148,6 +148,30 @@ void main() {
     expect(line.sentence, contains('Nothing selected'));
   });
 
+  test('an SFTP destination without a user never reads ready', () {
+    final line = DeliveryStatusLine.of(
+      DeliveryDestinationView(
+        destination: ArtifactDestination(
+          id: 9,
+          name: 'observatory-nas',
+          kind: ArtifactDestinationKind.sftp,
+          configJson: '{"host":"nas.example.invalid","port":22,'
+              '"remoteDir":"/srv/skotiq"}',
+          enabled: true,
+          content: const {ArtifactContent.linearMasters},
+          secretRef: 'delivery.9.key',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        journal: const [],
+        secret: StoredSecretState.present,
+      ),
+    );
+
+    expect(line.kind, DeliveryStatusKind.incomplete);
+    expect(line.sentence, 'No user set: nothing can be sent.');
+  });
+
   test('a configured destination with no journal rows still says never run',
       () {
     final line = DeliveryStatusLine.of(

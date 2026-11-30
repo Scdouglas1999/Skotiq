@@ -40,7 +40,6 @@
 // that editor for the whole of the pre-handshake window and after every drop.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';

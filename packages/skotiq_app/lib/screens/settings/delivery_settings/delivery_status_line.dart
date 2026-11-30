@@ -179,11 +179,9 @@ class DeliveryStatusLine {
   /// The reason this destination cannot deliver as configured, or null when
   /// nothing structural is in the way.
   static String? _configurationBlocker(DeliveryDestinationView view) {
-    final destination = view.destination;
-    final config = decodeDestinationConfig(destination.configJson);
-    switch (destination.kind) {
-      case ArtifactDestinationKind.watchedFolder:
-        final path = configString(config, 'path').trim();
+    switch (DeliveryDestinationConfig.of(view.destination)) {
+      case WatchedFolderConfig(path: final stored):
+        final path = stored.trim();
         if (path.isEmpty) {
           return 'No folder set: nothing can be written.';
         }
@@ -205,12 +203,14 @@ class DeliveryStatusLine {
           case WatchedFolderState.notProbed:
             return null;
         }
-      case ArtifactDestinationKind.sftp:
-        if (configString(config, 'host').trim().isEmpty) {
-          return 'No host set: nothing can be sent.';
-        }
-        if (configString(config, 'remoteDir').trim().isEmpty) {
-          return 'No remote directory set. Nothing can be sent.';
+      case final SftpConfig config:
+        switch (config.missingFields().firstOrNull) {
+          case DeliveryConfigKey.host:
+            return 'No host set: nothing can be sent.';
+          case DeliveryConfigKey.user:
+            return 'No user set: nothing can be sent.';
+          case DeliveryConfigKey.remoteDir:
+            return 'No remote directory set. Nothing can be sent.';
         }
         switch (view.secret) {
           case StoredSecretState.absent:
@@ -226,8 +226,8 @@ class DeliveryStatusLine {
           case StoredSecretState.present:
             return null;
         }
-      case ArtifactDestinationKind.peer:
-        if (configString(config, 'peerId').trim().isEmpty) {
+      case PeerConfig(:final peerId):
+        if (peerId.trim().isEmpty) {
           return 'No peer id: no paired desktop can claim these files.';
         }
         return null;
@@ -295,8 +295,8 @@ class DeliveryStatusLine {
       );
     }
     if (awaitingPull.isNotEmpty) {
-      final config = decodeDestinationConfig(view.destination.configJson);
-      final peer = configString(config, 'peerId').trim();
+      final config = DeliveryDestinationConfig.of(view.destination);
+      final peer = config is PeerConfig ? config.peerId.trim() : '';
       final who = peer.isEmpty ? 'the paired desktop' : peer;
       return DeliveryStatusLine(
         DeliveryStatusKind.awaitingPull,

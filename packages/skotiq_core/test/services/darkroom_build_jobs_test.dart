@@ -177,10 +177,8 @@ void main() {
       expect(job.stage, DarkroomJobStage.awaitingReview);
       expect(job.preview!.frames, hasLength(6));
 
-      final r2 = plan.lights.firstWhere(
-        (l) => '${l['path']}'.endsWith('R_2.fits'),
-      );
-      await jobs.exclude({r2['path'] as String: 'Limits the crop'});
+      final r2 = plan.lights.firstWhere((l) => l.path.endsWith('R_2.fits'));
+      await jobs.exclude({r2.path: 'Limits the crop'});
       job = container.read(darkroomBuildJobsProvider)!;
       expect(job.plan!.lights, hasLength(5));
       expect(job.preview!.frames, hasLength(5));
@@ -189,16 +187,30 @@ void main() {
     },
   );
 
+  test('a replan keeps every plan part the edit changed', () async {
+    final jobs = container.read(darkroomBuildJobsProvider.notifier);
+    final plan = await planFor();
+    await jobs.checkFraming(target: 'NGC891', plan: plan);
+    final waiting = container.read(darkroomBuildJobsProvider)!.plan!;
+    final edited = DarkroomBuildPlan.fromJson({
+      ...waiting.toJson(),
+      'noFlatFilters': ['L'],
+      'stackNote': 'edited',
+    });
+
+    await jobs.replan(edited);
+
+    final after = container.read(darkroomBuildJobsProvider)!.plan!;
+    expect(after.noFlatFilters, ['L']);
+    expect(after.toJson()['stackNote'], 'edited');
+  });
+
   test('a light put back is re-evaluated from its known footprint', () async {
     final jobs = container.read(darkroomBuildJobsProvider.notifier);
     final plan = await planFor();
     await jobs.checkFraming(target: 'NGC891', plan: plan);
     final first = container.read(darkroomBuildJobsProvider)!.preview!;
-    final r2 =
-        plan.lights.firstWhere(
-              (l) => '${l['path']}'.endsWith('R_2.fits'),
-            )['path']
-            as String;
+    final r2 = plan.lights.firstWhere((l) => l.path.endsWith('R_2.fits')).path;
     await jobs.exclude({r2: 'Limits the crop'});
     expect(
       container.read(darkroomBuildJobsProvider)!.plan!.lights,

@@ -305,15 +305,13 @@ class _DarkroomFramingCheckState extends ConsumerState<DarkroomFramingCheck> {
       _run(() async {
         final next = session.copyWith(leftOut: leftOut);
         ref.read(darkroomFramingSessionProvider(_key).notifier).state = next;
-        var plan = session.original.withoutLights(leftOut);
-        final current = job.plan!.toJson();
-        plan = DarkroomBuildPlan.fromJson({
-          ...plan.toJson(),
-          'minOverlap': current['minOverlap'],
-          'maxEccentricity': current['maxEccentricity'],
-          'minRetainedArea': current['minRetainedArea'],
-          'processing': current['processing'],
-        });
+        final current = job.plan!;
+        final plan = session.original.withoutLights(leftOut).copyWith(
+              minOverlap: current.minOverlap,
+              maxEccentricity: current.maxEccentricity,
+              minRetainedArea: current.minRetainedArea,
+              processing: current.processing,
+            );
         await _jobs.replan(plan, known: next.known(job.preview));
       });
 
@@ -707,8 +705,7 @@ class _Review extends ConsumerWidget {
     final lights = plan.lights;
     final nights = {
       for (final l in lights)
-        if (byPath[l['path']] != null)
-          observingNight(byPath[l['path']]!.capturedAt),
+        if (byPath[l.path] != null) observingNight(byPath[l.path]!.capturedAt),
     };
     final reference = plan.referencePath;
     final limiting = framingLimitingSubs(
