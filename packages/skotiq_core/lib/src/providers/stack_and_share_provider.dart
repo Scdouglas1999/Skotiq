@@ -9,13 +9,41 @@ import '../errors/error_text.dart';
 import 'database_provider.dart';
 import '../models/imaging/stack_and_share_models.dart';
 import '../utils/logging_service.dart';
+import '../services/live_stacking_service.dart'
+    show liveStackReferenceRefusalOf;
 import '../services/stack_and_share_service.dart';
+import '../services/stack_light_selector.dart' show NoLightsToStackException;
 import 'backend_provider.dart';
 import 'logging_service_provider.dart';
 import 'stack_and_share_service_provider.dart';
 import 'stack_share_export_service_provider.dart';
 import '../models/backend/remote_stacked_result.dart';
 import '../models/imaging/live_stacking_state.dart';
+
+/// Why a Stack & Share run failed, for a failure whose cause the operator can
+/// act on.
+enum StackAndShareFailureKind {
+  /// No light frame of the session passed the selection gates.
+  noLights,
+
+  /// The reference frame holds fewer stars than alignment needs.
+  referenceTooFewStars,
+
+  /// The stacker refused every frame but the reference.
+  allFramesRejected,
+}
+
+/// The kind of a failed run's [error], or null for a failure with no named
+/// cause.
+StackAndShareFailureKind? stackAndShareFailureKindOf(Object error) =>
+    switch (error) {
+      NoLightsToStackException() => StackAndShareFailureKind.noLights,
+      StackAndShareAllFramesRejectedException() =>
+        StackAndShareFailureKind.allFramesRejected,
+      _ when liveStackReferenceRefusalOf(error) != null =>
+        StackAndShareFailureKind.referenceTooFewStars,
+      _ => null,
+    };
 
 /// UI-facing state for the **Stack-and-Share Loop** orchestrator (component C7).
 ///
@@ -70,6 +98,9 @@ class StackAndShareState {
   /// [StackAndSharePhase.error], else null.
   final String? errorMessage;
 
+  /// What kind of failure [errorMessage] reports, when it names a cause.
+  final StackAndShareFailureKind? failureKind;
+
   const StackAndShareState({
     this.progress = const StackAndShareProgress(),
     this.result,
@@ -79,6 +110,7 @@ class StackAndShareState {
     this.resultMono,
     this.resultChannels = 1,
     this.errorMessage,
+    this.failureKind,
   });
 
   /// Whether [resultMono] holds an interleaved RGB16 (OSC) integration rather
@@ -106,6 +138,7 @@ class StackAndShareState {
     Uint16List? resultMono,
     int? resultChannels,
     String? errorMessage,
+    StackAndShareFailureKind? failureKind,
   }) {
     return StackAndShareState(
       progress: progress ?? this.progress,
@@ -116,6 +149,7 @@ class StackAndShareState {
       resultMono: resultMono ?? this.resultMono,
       resultChannels: resultChannels ?? this.resultChannels,
       errorMessage: errorMessage ?? this.errorMessage,
+      failureKind: failureKind ?? this.failureKind,
     );
   }
 }
@@ -236,6 +270,7 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
             ? state.progress
             : state.progress.copyWith(phase: StackAndSharePhase.error),
         errorMessage: userFacingError(e),
+        failureKind: stackAndShareFailureKindOf(e),
       );
       _logger.error(
         'Stack-and-Share run failed for session $sessionId: $e',

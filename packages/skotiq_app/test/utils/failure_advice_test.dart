@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/stack_result/stack_and_share_dialog.dart';
+import 'package:skotiq_app/utils/failure_advice.dart';
 
 void main() {
   test('unwraps the flutter_rust_bridge union around a native failure', () {

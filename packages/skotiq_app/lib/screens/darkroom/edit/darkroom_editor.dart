@@ -37,9 +37,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/darkroom_navigation.dart';
 import '../../../utils/exported_file_reveal.dart';
+import '../../../utils/failure_advice.dart';
 import '../../../widgets/red_night_filter.dart';
-import '../../stack_result/stack_and_share_dialog.dart'
-    show describeStackShareFailure;
 import '../darkroom_branch_controller.dart';
 import '../darkroom_controller.dart';
 import '../darkroom_measured_values.dart';
