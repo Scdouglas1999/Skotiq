@@ -34,6 +34,8 @@ pub enum Setback {
     SunUp,
     /// The target has no coordinates.
     TargetUnset,
+    /// The step was stopped on request before it finished.
+    Cancelled,
 }
 
 /// Result of an instruction execution
@@ -96,14 +98,17 @@ impl InstructionResult {
 
     /// This failure came from `error`. A device that is not connected makes
     /// it a disconnect whatever the instruction was doing: a device that
-    /// dropped is reconnected before anything else is judged.
+    /// dropped is reconnected before anything else is judged. An operation
+    /// stopped on request makes it a cancellation.
     pub fn caused_by(self, error: &crate::device_ops::DeviceError) -> Self {
-        match error {
-            crate::device_ops::DeviceError::NotConnected { .. } => Self {
-                setback: Some(Setback::Disconnected),
-                ..self
-            },
-            _ => self,
+        let setback = match error {
+            crate::device_ops::DeviceError::NotConnected { .. } => Setback::Disconnected,
+            crate::device_ops::DeviceError::Cancelled(_) => Setback::Cancelled,
+            _ => return self,
+        };
+        Self {
+            setback: Some(setback),
+            ..self
         }
     }
 
@@ -221,6 +226,7 @@ impl InstructionResult {
                 let _ = event_tx.send(crate::executor::ExecutorEvent::InstructionFailed {
                     node_name: node_name.to_string(),
                     message: message.to_string(),
+                    cancelled: self.setback() == Some(Setback::Cancelled),
                 });
             }
         }

@@ -753,12 +753,14 @@ async fn the_reported_reason_is_the_first_fault_not_the_cancelled_cleanup() {
     let _ = tx.send(ExecutorEvent::InstructionFailed {
         node_name: "Take Exposures".to_string(),
         message: "Daylight gate: refusing light-frame exposure".to_string(),
+        cancelled: false,
     });
     // What the executor's cancellation cascade adds on the way out, and what
     // the owner was shown instead of the line above.
     let _ = tx.send(ExecutorEvent::InstructionFailed {
         node_name: "Change Filter".to_string(),
         message: "Operation cancelled".to_string(),
+        cancelled: false,
     });
 
     let report = collector.finish(None).await;

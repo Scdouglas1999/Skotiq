@@ -272,7 +272,10 @@ async fn a_retried_node_reports_its_failure_once_not_once_per_attempt() {
 
     let mut reported = Vec::new();
     while let Ok(event) = event_rx.try_recv() {
-        if let crate::executor::ExecutorEvent::InstructionFailed { node_name, message } = event {
+        if let crate::executor::ExecutorEvent::InstructionFailed {
+            node_name, message, ..
+        } = event
+        {
             reported.push(format!("{node_name}: {message}"));
         }
     }

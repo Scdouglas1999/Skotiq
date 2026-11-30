@@ -430,14 +430,16 @@ pub async fn execute_autofocus_admitted_with_pause(
 }
 
 /// A failed sweep that neither lost a device nor left the guider stopped
-/// missed focus: the focuser is back where it started and the run carries on
-/// at that focus (owner decision 2026-10-06: a failed autofocus never parks
-/// the rig or ends the night).
+/// missed focus, a stopped one included: the focuser is back where it started
+/// and the run carries on at that focus (a failed autofocus never parks the
+/// rig or ends the night).
 fn focus_not_found_when_missed(
     mut result: InstructionResult,
     focuser_before: Option<i32>,
 ) -> InstructionResult {
-    if result.status == NodeStatus::Failure && result.setback().is_none() {
+    if result.status == NodeStatus::Failure
+        && matches!(result.setback(), None | Some(Setback::Cancelled))
+    {
         result.setback = Some(Setback::FocusNotFound { focuser_before });
     }
     result
