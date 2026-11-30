@@ -302,14 +302,15 @@ final class _SchemaField {
   final List<String> choices;
 }
 
-/// The keys a Smart Exposure plan is read from ([FilterPlan.fromJson]).
-final String _planKeys = () {
+/// The Smart Exposure plan keys the model is shown and writes, checked
+/// against the keys a plan is read from ([FilterPlan.fromJson]).
+final List<String> promptPlanKeys = () {
   const keys = ['filter_name', 'count', 'duration_secs', 'dither_every'];
   final read = const FilterPlan().toJson().keys.toSet();
   for (final key in keys) {
     if (!read.contains(key)) throw StateError('FilterPlan reads no $key');
   }
-  return keys.join(', ');
+  return keys;
 }();
 
 final List<_SchemaNode> _schema = [
@@ -354,7 +355,7 @@ final List<_SchemaNode> _schema = [
     'Per-filter exposure rotation. Preferred over individual Exposure '
     'nodes for multi-filter imaging.',
     [
-      _SchemaField('plans', 'array of {$_planKeys}'),
+      _SchemaField('plans', 'array of {${promptPlanKeys.join(', ')}}'),
       const _SchemaField('rotateFilters', 'bool'),
       const _SchemaField('ditherOnFilterChange', 'bool'),
       const _SchemaField('integrationBudgetSecs', 'number'),

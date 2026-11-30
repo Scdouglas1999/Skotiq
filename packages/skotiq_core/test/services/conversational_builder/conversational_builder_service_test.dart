@@ -7,6 +7,8 @@
 //   * Give-up: invalid for every round inside the budget.
 //   * Refine: a prior result is threaded into the next user prompt.
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
@@ -194,6 +196,46 @@ void main() {
       expect(firstUserPrompt, contains('use 300s subs instead'));
     });
 
+    // The prior sequence is shown to the model as it would write it, so a
+    // Smart Exposure plan is spelled with the keys a plan is read from.
+    test('refine shows a prior Smart Exposure plan in the keys it is read '
+        'from', () async {
+      final first =
+          await ConversationalBuilderService(
+            provider: _FakeLlmProvider(replies: [_stockSmartSequence]),
+            fileService: SequenceFileService(),
+          ).buildSequenceFromPrompt(
+            userPrompt: 'initial',
+            context: ConversationalBuilderContext(profile: profile),
+          );
+      expect(first.isValid, isTrue);
+
+      final refineProvider = _FakeLlmProvider(replies: [_stockSmartSequence]);
+      await ConversationalBuilderService(
+        provider: refineProvider,
+        fileService: SequenceFileService(),
+      ).buildSequenceFromPrompt(
+        userPrompt: 'more Ha',
+        context: ConversationalBuilderContext(
+          profile: profile,
+          refineFrom: first,
+        ),
+      );
+      final shown =
+          jsonDecode(extractJsonObject(refineProvider.userPromptsSeen.single))
+              as Map<String, dynamic>;
+      final smart = (shown['nodes'] as Map<String, dynamic>).values
+          .cast<Map<String, dynamic>>()
+          .singleWhere((n) => n['nodeType'] == 'SmartExposure');
+      final plans = [
+        for (final plan in smart['plans'] as List)
+          FilterPlan.fromJson(plan as Map<String, dynamic>),
+      ];
+      expect([for (final p in plans) p.filterName], ['Ha']);
+      expect([for (final p in plans) p.durationSecs], [300.0]);
+      expect([for (final p in plans) p.ditherEvery], [3]);
+    });
+
     test(
       'wire-level provider error surfaces as ConversationalBuilderException',
       () async {
@@ -273,6 +315,28 @@ const String _stockValidSequence = '''
       "isEnabled": true,
       "durationSecs": 300, "count": 24, "frameType": "light",
       "filter": "Ha", "binning": "one"}
+  }
+}
+''';
+
+const String _stockSmartSequence = '''
+{
+  "schemaVersion": 1,
+  "name": "Heart Ha",
+  "rootNodeId": "root",
+  "nodes": {
+    "root": {"id": "root", "nodeType": "InstructionSet", "name": "Root",
+      "parentId": null, "childIds": ["tgt"], "orderIndex": 0,
+      "isEnabled": true},
+    "tgt": {"id": "tgt", "nodeType": "TargetHeader", "name": "Heart",
+      "parentId": "root", "childIds": ["smart"], "orderIndex": 0,
+      "isEnabled": true,
+      "targetName": "Heart Nebula", "raHours": 2.55, "decDegrees": 61.45},
+    "smart": {"id": "smart", "nodeType": "SmartExposure", "name": "Ha",
+      "parentId": "tgt", "childIds": [], "orderIndex": 0,
+      "isEnabled": true,
+      "plans": [{"filter_name": "Ha", "count": 18, "duration_secs": 300,
+        "dither_every": 3}]}
   }
 }
 ''';

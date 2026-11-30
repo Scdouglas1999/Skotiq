@@ -569,14 +569,10 @@ Map<String, dynamic> _nodeOutline(SequenceNode node) {
     },
     SmartExposureNode() => <String, dynamic>{
       'plans': node.plans
-          .map(
-            (p) => {
-              'filterName': p.filterName,
-              'count': p.count,
-              'durationSecs': p.durationSecs,
-              'ditherEvery': p.ditherEvery,
-            },
-          )
+          .map((p) {
+            final json = p.toJson();
+            return {for (final key in promptPlanKeys) key: json[key]};
+          })
           .toList(growable: false),
       'rotateFilters': node.rotateFilters,
       'integrationBudgetSecs': node.integrationBudgetSecs,
