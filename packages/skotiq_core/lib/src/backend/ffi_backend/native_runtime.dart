@@ -41,17 +41,17 @@ final class NativeDiscovery {
     bool Function()? canCache,
   }) : _canCache = canCache;
 
-  final Future<Map<bridge.DeviceType, List<bridge.DeviceInfo>>> Function()
+  final Future<Map<bridge.DeviceKind, List<bridge.DeviceInfo>>> Function()
   _sweep;
   final Duration ttl;
   final bool Function()? _canCache;
 
-  final Map<bridge.DeviceType, List<bridge.DeviceInfo>> _cache = {};
+  final Map<bridge.DeviceKind, List<bridge.DeviceInfo>> _cache = {};
   DateTime? _cachedAt;
   int _generation = 0;
   Completer<void>? _running;
 
-  Future<List<bridge.DeviceInfo>> devices(bridge.DeviceType deviceType) async {
+  Future<List<bridge.DeviceInfo>> devices(bridge.DeviceKind deviceType) async {
     while (true) {
       final cachedAt = _cachedAt;
       if (cachedAt != null &&
@@ -77,7 +77,7 @@ final class NativeDiscovery {
       final sweepGen = _generation;
       final sweep = Completer<void>();
       _running = sweep;
-      Map<bridge.DeviceType, List<bridge.DeviceInfo>> found;
+      Map<bridge.DeviceKind, List<bridge.DeviceInfo>> found;
       try {
         found = await _sweep();
         if (sweepGen == _generation) {
@@ -110,15 +110,15 @@ final class NativeDiscovery {
   }
 }
 
-Future<Map<bridge.DeviceType, List<bridge.DeviceInfo>>>
+Future<Map<bridge.DeviceKind, List<bridge.DeviceInfo>>>
 _sweepNativeDiscovery() async {
-  final found = <bridge.DeviceType, List<bridge.DeviceInfo>>{
-    for (final type in bridge.DeviceType.values) type: <bridge.DeviceInfo>[],
+  final found = <bridge.DeviceKind, List<bridge.DeviceInfo>>{
+    for (final type in bridge.DeviceKind.values) type: <bridge.DeviceInfo>[],
   };
 
   if (bridge.NativeBridge.isNativeAvailable) {
     await Future.wait([
-      for (final type in bridge.DeviceType.values)
+      for (final type in bridge.DeviceKind.values)
         () async {
           try {
             final devices = await bridge.apiDiscoverDevices(deviceType: type);

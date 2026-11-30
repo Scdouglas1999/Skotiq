@@ -10,7 +10,7 @@ async fn attach_sim_camera(device_id: &str) {
         crate::device::DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: crate::device::DeviceType::Camera,
+            device_type: crate::device::DeviceKind::Camera,
             driver_type: crate::device::DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),

@@ -222,6 +222,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AutofocusConfigApi dco_decode_autofocus_config_api(dynamic raw);
 
   @protected
+  AutofocusMethod dco_decode_autofocus_method(dynamic raw);
+
+  @protected
   AutofocusResultApi dco_decode_autofocus_result_api(dynamic raw);
 
   @protected
@@ -280,7 +283,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorState dco_decode_box_autoadd_calibrator_state(dynamic raw);
+  CalibratorStatus dco_decode_box_autoadd_calibrator_status(dynamic raw);
 
   @protected
   CameraCapabilities dco_decode_box_autoadd_camera_capabilities(dynamic raw);
@@ -293,7 +296,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_cover_calibrator_capabilities(dynamic raw);
 
   @protected
-  CoverState dco_decode_box_autoadd_cover_state(dynamic raw);
+  CoverStatus dco_decode_box_autoadd_cover_status(dynamic raw);
 
   @protected
   DepthLockEvent dco_decode_box_autoadd_depth_lock_event(dynamic raw);
@@ -458,7 +461,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuiltinGuiderConfig dco_decode_builtin_guider_config(dynamic raw);
 
   @protected
-  CalibratorState dco_decode_calibrator_state(dynamic raw);
+  CalibratorStatus dco_decode_calibrator_status(dynamic raw);
 
   @protected
   CameraCapabilities dco_decode_camera_capabilities(dynamic raw);
@@ -487,7 +490,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoverCalibratorStatus dco_decode_cover_calibrator_status(dynamic raw);
 
   @protected
-  CoverState dco_decode_cover_state(dynamic raw);
+  CoverStatus dco_decode_cover_status(dynamic raw);
 
   @protected
   DarkroomPreview dco_decode_darkroom_preview(dynamic raw);
@@ -505,7 +508,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
-  DeviceType dco_decode_device_type(dynamic raw);
+  DeviceKind dco_decode_device_kind(dynamic raw);
 
   @protected
   DomeCapabilities dco_decode_dome_capabilities(dynamic raw);
@@ -660,7 +663,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
 
   @protected
-  List<DeviceType> dco_decode_list_device_type(dynamic raw);
+  List<DeviceKind> dco_decode_list_device_kind(dynamic raw);
 
   @protected
   List<FocusDataPoint> dco_decode_list_focus_data_point(dynamic raw);
@@ -816,7 +819,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorState? dco_decode_opt_box_autoadd_calibrator_state(dynamic raw);
+  CalibratorStatus? dco_decode_opt_box_autoadd_calibrator_status(dynamic raw);
 
   @protected
   CheckpointInfoApi? dco_decode_opt_box_autoadd_checkpoint_info_api(
@@ -824,7 +827,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState? dco_decode_opt_box_autoadd_cover_state(dynamic raw);
+  CoverStatus? dco_decode_opt_box_autoadd_cover_status(dynamic raw);
 
   @protected
   EquipmentProfile? dco_decode_opt_box_autoadd_equipment_profile(dynamic raw);
@@ -1262,6 +1265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  AutofocusMethod sse_decode_autofocus_method(SseDeserializer deserializer);
+
+  @protected
   AutofocusResultApi sse_decode_autofocus_result_api(
     SseDeserializer deserializer,
   );
@@ -1338,7 +1344,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorState sse_decode_box_autoadd_calibrator_state(
+  CalibratorStatus sse_decode_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   );
 
@@ -1359,7 +1365,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState sse_decode_box_autoadd_cover_state(SseDeserializer deserializer);
+  CoverStatus sse_decode_box_autoadd_cover_status(SseDeserializer deserializer);
 
   @protected
   DepthLockEvent sse_decode_box_autoadd_depth_lock_event(
@@ -1574,7 +1580,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CalibratorState sse_decode_calibrator_state(SseDeserializer deserializer);
+  CalibratorStatus sse_decode_calibrator_status(SseDeserializer deserializer);
 
   @protected
   CameraCapabilities sse_decode_camera_capabilities(
@@ -1613,7 +1619,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState sse_decode_cover_state(SseDeserializer deserializer);
+  CoverStatus sse_decode_cover_status(SseDeserializer deserializer);
 
   @protected
   DarkroomPreview sse_decode_darkroom_preview(SseDeserializer deserializer);
@@ -1633,7 +1639,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
-  DeviceType sse_decode_device_type(SseDeserializer deserializer);
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
 
   @protected
   DomeCapabilities sse_decode_dome_capabilities(SseDeserializer deserializer);
@@ -1814,7 +1820,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
 
   @protected
-  List<DeviceType> sse_decode_list_device_type(SseDeserializer deserializer);
+  List<DeviceKind> sse_decode_list_device_kind(SseDeserializer deserializer);
 
   @protected
   List<FocusDataPoint> sse_decode_list_focus_data_point(
@@ -2006,7 +2012,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorState? sse_decode_opt_box_autoadd_calibrator_state(
+  CalibratorStatus? sse_decode_opt_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   );
 
@@ -2016,7 +2022,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState? sse_decode_opt_box_autoadd_cover_state(
+  CoverStatus? sse_decode_opt_box_autoadd_cover_status(
     SseDeserializer deserializer,
   );
 
@@ -2561,12 +2567,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_calibrator_state(
-    CalibratorState raw,
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_calibrator_status(
+    CalibratorStatus raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_calibrator_state(
-      cst_encode_calibrator_state(raw),
+    return wire.cst_new_box_autoadd_calibrator_status(
+      cst_encode_calibrator_status(raw),
     );
   }
 
@@ -2600,9 +2606,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_cover_state(CoverState raw) {
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_cover_status(CoverStatus raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_cover_state(cst_encode_cover_state(raw));
+    return wire.cst_new_box_autoadd_cover_status(cst_encode_cover_status(raw));
   }
 
   @protected
@@ -3155,13 +3161,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<wire_cst_list_device_type> cst_encode_list_device_type(
-    List<DeviceType> raw,
+  ffi.Pointer<wire_cst_list_device_kind> cst_encode_list_device_kind(
+    List<DeviceKind> raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_device_type(raw.length);
+    final ans = wire.cst_new_list_device_kind(raw.length);
     for (var i = 0; i < raw.length; ++i) {
-      ans.ref.ptr[i] = cst_encode_device_type(raw[i]);
+      ans.ref.ptr[i] = cst_encode_device_kind(raw[i]);
     }
     return ans;
   }
@@ -3531,13 +3537,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_calibrator_state(
-    CalibratorState? raw,
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_calibrator_status(
+    CalibratorStatus? raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null
         ? ffi.nullptr
-        : cst_encode_box_autoadd_calibrator_state(raw);
+        : cst_encode_box_autoadd_calibrator_status(raw);
   }
 
   @protected
@@ -3550,11 +3556,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_cover_state(
-    CoverState? raw,
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_cover_status(
+    CoverStatus? raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_cover_state(raw);
+    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_cover_status(raw);
   }
 
   @protected
@@ -4330,7 +4336,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.exposure_time = cst_encode_f_64(apiObj.exposureTime);
     wireObj.step_size = cst_encode_i_32(apiObj.stepSize);
     wireObj.steps_out = cst_encode_i_32(apiObj.stepsOut);
-    wireObj.method = cst_encode_String(apiObj.method);
+    wireObj.method = cst_encode_autofocus_method(apiObj.method);
     wireObj.binning = cst_encode_i_32(apiObj.binning);
     wireObj.gain = cst_encode_opt_box_autoadd_i_32(apiObj.gain);
     wireObj.offset = cst_encode_opt_box_autoadd_i_32(apiObj.offset);
@@ -4343,7 +4349,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.focuser_settle_time_ms = cst_encode_u_64(
       apiObj.focuserSettleTimeMs,
     );
-    wireObj.backlash_comp_method = cst_encode_String(apiObj.backlashCompMethod);
+    wireObj.backlash_compensation = cst_encode_bool(
+      apiObj.backlashCompensation,
+    );
     wireObj.backlash_in = cst_encode_i_32(apiObj.backlashIn);
     wireObj.backlash_out = cst_encode_i_32(apiObj.backlashOut);
     wireObj.measured_backlash_in = cst_encode_opt_box_autoadd_i_32(
@@ -4927,10 +4935,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.max_brightness = cst_encode_i_32(apiObj.maxBrightness);
     wireObj.cover_present = cst_encode_bool(apiObj.coverPresent);
     wireObj.calibrator_present = cst_encode_bool(apiObj.calibratorPresent);
-    wireObj.cover_state = cst_encode_opt_box_autoadd_cover_state(
+    wireObj.cover_state = cst_encode_opt_box_autoadd_cover_status(
       apiObj.coverState,
     );
-    wireObj.calibrator_state = cst_encode_opt_box_autoadd_calibrator_state(
+    wireObj.calibrator_state = cst_encode_opt_box_autoadd_calibrator_status(
       apiObj.calibratorState,
     );
     wireObj.brightness = cst_encode_opt_box_autoadd_i_32(apiObj.brightness);
@@ -4942,8 +4950,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wire_cst_cover_calibrator_status wireObj,
   ) {
     wireObj.connected = cst_encode_bool(apiObj.connected);
-    wireObj.cover_state = cst_encode_cover_state(apiObj.coverState);
-    wireObj.calibrator_state = cst_encode_calibrator_state(
+    wireObj.cover_state = cst_encode_cover_status(apiObj.coverState);
+    wireObj.calibrator_state = cst_encode_calibrator_status(
       apiObj.calibratorState,
     );
     wireObj.brightness = cst_encode_i_32(apiObj.brightness);
@@ -5148,7 +5156,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ) {
     wireObj.id = cst_encode_String(apiObj.id);
     wireObj.name = cst_encode_String(apiObj.name);
-    wireObj.device_type = cst_encode_device_type(apiObj.deviceType);
+    wireObj.device_type = cst_encode_device_kind(apiObj.deviceType);
     wireObj.driver_type = cst_encode_driver_type(apiObj.driverType);
     wireObj.description = cst_encode_String(apiObj.description);
     wireObj.driver_version = cst_encode_String(apiObj.driverVersion);
@@ -7838,19 +7846,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  int cst_encode_autofocus_method(AutofocusMethod raw);
+
+  @protected
   bool cst_encode_bool(bool raw);
 
   @protected
-  int cst_encode_calibrator_state(CalibratorState raw);
+  int cst_encode_calibrator_status(CalibratorStatus raw);
 
   @protected
   int cst_encode_camera_state(CameraState raw);
 
   @protected
-  int cst_encode_cover_state(CoverState raw);
+  int cst_encode_cover_status(CoverStatus raw);
 
   @protected
-  int cst_encode_device_type(DeviceType raw);
+  int cst_encode_device_kind(DeviceKind raw);
 
   @protected
   int cst_encode_driver_type(DriverType raw);
@@ -8156,6 +8167,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_autofocus_method(
+    AutofocusMethod self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_autofocus_result_api(
     AutofocusResultApi self,
     SseSerializer serializer,
@@ -8246,8 +8263,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_calibrator_state(
-    CalibratorState self,
+  void sse_encode_box_autoadd_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   );
 
@@ -8270,8 +8287,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_cover_state(
-    CoverState self,
+  void sse_encode_box_autoadd_cover_status(
+    CoverStatus self,
     SseSerializer serializer,
   );
 
@@ -8540,8 +8557,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_calibrator_state(
-    CalibratorState self,
+  void sse_encode_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   );
 
@@ -8588,7 +8605,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_cover_state(CoverState self, SseSerializer serializer);
+  void sse_encode_cover_status(CoverStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_darkroom_preview(
@@ -8618,7 +8635,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_device_type(DeviceType self, SseSerializer serializer);
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_dome_capabilities(
@@ -8858,8 +8875,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_device_type(
-    List<DeviceType> self,
+  void sse_encode_list_device_kind(
+    List<DeviceKind> self,
     SseSerializer serializer,
   );
 
@@ -9122,8 +9139,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_calibrator_state(
-    CalibratorState? self,
+  void sse_encode_opt_box_autoadd_calibrator_status(
+    CalibratorStatus? self,
     SseSerializer serializer,
   );
 
@@ -9134,8 +9151,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_cover_state(
-    CoverState? self,
+  void sse_encode_opt_box_autoadd_cover_status(
+    CoverStatus? self,
     SseSerializer serializer,
   );
 
@@ -10183,7 +10200,7 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<ffi.Uint32> start_y,
     ffi.Pointer<ffi.Uint32> width,
     ffi.Pointer<ffi.Uint32> height,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> frame_type,
+    int frame_type,
   ) {
     return _wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
       port_,
@@ -10216,7 +10233,7 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<ffi.Uint32>,
             ffi.Pointer<ffi.Uint32>,
             ffi.Pointer<ffi.Uint32>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Int32,
           )
         >
       >(
@@ -10237,7 +10254,7 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<ffi.Uint32>,
               ffi.Pointer<ffi.Uint32>,
               ffi.Pointer<ffi.Uint32>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
             )
           >();
 
@@ -15871,10 +15888,12 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_add_frame(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> image_path,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame(
       port_,
+      filter_key,
       image_path,
     );
   }
@@ -15885,6 +15904,7 @@ class RustLibWire implements BaseWire {
           ffi.Void Function(
             ffi.Int64,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -15892,36 +15912,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_add_frame =
       _wire__crate__api__live_stacking__api_stacking_add_framePtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> image_path,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-      port_,
-      filter_key,
-      image_path,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_add_frame_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -15932,6 +15922,7 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
@@ -15939,6 +15930,7 @@ class RustLibWire implements BaseWire {
   ) {
     return _wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
       port_,
+      filter_key,
       width,
       height,
       data,
@@ -15951,6 +15943,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Uint32,
             ffi.Uint32,
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
@@ -15962,52 +15955,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data =
       _wire__crate__api__live_stacking__api_stacking_add_frame_from_dataPtr
-          .asFunction<
-            void Function(
-              int,
-              int,
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-              double,
-            )
-          >();
-
-  void
-  wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    int width,
-    int height,
-    ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
-    double pedestal,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
-      port_,
-      filter_key,
-      width,
-      height,
-      data,
-      pedestal,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-            ffi.Double,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -16032,68 +15979,44 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__live_stacking__api_stacking_frame_countPtr
           .asFunction<WireSyncRust2DartDco Function()>();
 
-  void wire__crate__api__live_stacking__api_stacking_get_result(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_get_result(port_);
+  void wire__crate__api__live_stacking__api_stacking_get_result(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
+  ) {
+    return _wire__crate__api__live_stacking__api_stacking_get_result(
+      port_,
+      filter_key,
+    );
   }
 
   late final _wire__crate__api__live_stacking__api_stacking_get_resultPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
         'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result',
       );
   late final _wire__crate__api__live_stacking__api_stacking_get_result =
       _wire__crate__api__live_stacking__api_stacking_get_resultPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-      port_,
-      filter_key,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_result_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_result_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_result_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_get_result_for_filterPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_get_stats(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_get_stats(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_get_statsPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats =
-      _wire__crate__api__live_stacking__api_stacking_get_statsPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_get_stats(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_get_stats(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_get_statsPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16102,10 +16025,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_get_stats',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_get_stats_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_get_stats_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_get_stats =
+      _wire__crate__api__live_stacking__api_stacking_get_statsPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -16165,29 +16088,17 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_reset(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_reset(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_resetPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_reset =
-      _wire__crate__api__live_stacking__api_stacking_resetPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_reset_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_reset(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_reset_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_reset(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_reset_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_resetPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16196,20 +16107,22 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_reset',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_reset_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_reset_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_reset =
+      _wire__crate__api__live_stacking__api_stacking_resetPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__live_stacking__api_stacking_save_master_fits(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_save_master_fits(
       port_,
+      filter_key,
       file_path,
     );
   }
@@ -16220,6 +16133,7 @@ class RustLibWire implements BaseWire {
           ffi.Void Function(
             ffi.Int64,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
           )
         >
       >(
@@ -16227,37 +16141,6 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__live_stacking__api_stacking_save_master_fits =
       _wire__crate__api__live_stacking__api_stacking_save_master_fitsPtr
-          .asFunction<
-            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
-          >();
-
-  void
-  wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
-      port_,
-      filter_key,
-      file_path,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filterPtr
           .asFunction<
             void Function(
               int,
@@ -16268,11 +16151,13 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_start(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> reference_image_path,
     ffi.Pointer<wire_cst_api_live_stacking_config> config,
   ) {
     return _wire__crate__api__live_stacking__api_stacking_start(
       port_,
+      filter_key,
       reference_image_path,
       config,
     );
@@ -16283,6 +16168,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Pointer<wire_cst_api_live_stacking_config>,
           )
@@ -16296,43 +16182,6 @@ class RustLibWire implements BaseWire {
             void Function(
               int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_api_live_stacking_config>,
-            )
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_start_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> reference_image_path,
-    ffi.Pointer<wire_cst_api_live_stacking_config> config,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_start_for_filter(
-      port_,
-      filter_key,
-      reference_image_path,
-      config,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_start_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_api_live_stacking_config>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_start_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_start_for_filterPtr
-          .asFunction<
-            void Function(
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_api_live_stacking_config>,
             )
@@ -16340,6 +16189,7 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__live_stacking__api_stacking_start_from_data(
     int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
     int width,
     int height,
     ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
@@ -16348,6 +16198,7 @@ class RustLibWire implements BaseWire {
   ) {
     return _wire__crate__api__live_stacking__api_stacking_start_from_data(
       port_,
+      filter_key,
       width,
       height,
       data,
@@ -16361,6 +16212,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Uint32,
             ffi.Uint32,
             ffi.Pointer<wire_cst_list_prim_u_16_loose>,
@@ -16376,55 +16228,6 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
-              int,
-              int,
-              ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-              double,
-              ffi.Pointer<wire_cst_api_live_stacking_config>,
-            )
-          >();
-
-  void wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
-    int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
-    int width,
-    int height,
-    ffi.Pointer<wire_cst_list_prim_u_16_loose> data,
-    double pedestal,
-    ffi.Pointer<wire_cst_api_live_stacking_config> config,
-  ) {
-    return _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
-      port_,
-      filter_key,
-      width,
-      height,
-      data,
-      pedestal,
-      config,
-    );
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filterPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<wire_cst_list_prim_u_16_loose>,
-            ffi.Double,
-            ffi.Pointer<wire_cst_api_live_stacking_config>,
-          )
-        >
-      >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_start_from_data_for_filterPtr
-          .asFunction<
-            void Function(
-              int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               int,
               int,
@@ -16434,29 +16237,17 @@ class RustLibWire implements BaseWire {
             )
           >();
 
-  void wire__crate__api__live_stacking__api_stacking_stop(int port_) {
-    return _wire__crate__api__live_stacking__api_stacking_stop(port_);
-  }
-
-  late final _wire__crate__api__live_stacking__api_stacking_stopPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop',
-      );
-  late final _wire__crate__api__live_stacking__api_stacking_stop =
-      _wire__crate__api__live_stacking__api_stacking_stopPtr
-          .asFunction<void Function(int)>();
-
-  void wire__crate__api__live_stacking__api_stacking_stop_for_filter(
+  void wire__crate__api__live_stacking__api_stacking_stop(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> filter_key,
   ) {
-    return _wire__crate__api__live_stacking__api_stacking_stop_for_filter(
+    return _wire__crate__api__live_stacking__api_stacking_stop(
       port_,
       filter_key,
     );
   }
 
-  late final _wire__crate__api__live_stacking__api_stacking_stop_for_filterPtr =
+  late final _wire__crate__api__live_stacking__api_stacking_stopPtr =
       _lookup<
         ffi.NativeFunction<
           ffi.Void Function(
@@ -16465,10 +16256,10 @@ class RustLibWire implements BaseWire {
           )
         >
       >(
-        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop_for_filter',
+        'frbgen_skotiq_bridge_wire__crate__api__live_stacking__api_stacking_stop',
       );
-  late final _wire__crate__api__live_stacking__api_stacking_stop_for_filter =
-      _wire__crate__api__live_stacking__api_stacking_stop_for_filterPtr
+  late final _wire__crate__api__live_stacking__api_stacking_stop =
+      _wire__crate__api__live_stacking__api_stacking_stopPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
@@ -17634,16 +17425,16 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_bool = _cst_new_box_autoadd_boolPtr
       .asFunction<ffi.Pointer<ffi.Bool> Function(bool)>();
 
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_calibrator_state(int value) {
-    return _cst_new_box_autoadd_calibrator_state(value);
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_calibrator_status(int value) {
+    return _cst_new_box_autoadd_calibrator_status(value);
   }
 
-  late final _cst_new_box_autoadd_calibrator_statePtr =
+  late final _cst_new_box_autoadd_calibrator_statusPtr =
       _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_state',
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status',
       );
-  late final _cst_new_box_autoadd_calibrator_state =
-      _cst_new_box_autoadd_calibrator_statePtr
+  late final _cst_new_box_autoadd_calibrator_status =
+      _cst_new_box_autoadd_calibrator_statusPtr
           .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_camera_capabilities>
@@ -17691,16 +17482,16 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_cover_calibrator_capabilities> Function()
           >();
 
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_cover_state(int value) {
-    return _cst_new_box_autoadd_cover_state(value);
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_cover_status(int value) {
+    return _cst_new_box_autoadd_cover_status(value);
   }
 
-  late final _cst_new_box_autoadd_cover_statePtr =
+  late final _cst_new_box_autoadd_cover_statusPtr =
       _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_cover_state',
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status',
       );
-  late final _cst_new_box_autoadd_cover_state =
-      _cst_new_box_autoadd_cover_statePtr
+  late final _cst_new_box_autoadd_cover_status =
+      _cst_new_box_autoadd_cover_statusPtr
           .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_depth_lock_event>
@@ -18503,18 +18294,18 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_device_info = _cst_new_list_device_infoPtr
       .asFunction<ffi.Pointer<wire_cst_list_device_info> Function(int)>();
 
-  ffi.Pointer<wire_cst_list_device_type> cst_new_list_device_type(int len) {
-    return _cst_new_list_device_type(len);
+  ffi.Pointer<wire_cst_list_device_kind> cst_new_list_device_kind(int len) {
+    return _cst_new_list_device_kind(len);
   }
 
-  late final _cst_new_list_device_typePtr =
+  late final _cst_new_list_device_kindPtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_device_type> Function(ffi.Int32)
+          ffi.Pointer<wire_cst_list_device_kind> Function(ffi.Int32)
         >
-      >('frbgen_skotiq_bridge_cst_new_list_device_type');
-  late final _cst_new_list_device_type = _cst_new_list_device_typePtr
-      .asFunction<ffi.Pointer<wire_cst_list_device_type> Function(int)>();
+      >('frbgen_skotiq_bridge_cst_new_list_device_kind');
+  late final _cst_new_list_device_kind = _cst_new_list_device_kindPtr
+      .asFunction<ffi.Pointer<wire_cst_list_device_kind> Function(int)>();
 
   ffi.Pointer<wire_cst_list_focus_data_point> cst_new_list_focus_data_point(
     int len,
@@ -19262,7 +19053,8 @@ final class wire_cst_autofocus_config_api extends ffi.Struct {
   @ffi.Int32()
   external int steps_out;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> method;
+  @ffi.Int32()
+  external int method;
 
   @ffi.Int32()
   external int binning;
@@ -19292,7 +19084,8 @@ final class wire_cst_autofocus_config_api extends ffi.Struct {
   @ffi.Uint64()
   external int focuser_settle_time_ms;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> backlash_comp_method;
+  @ffi.Bool()
+  external bool backlash_compensation;
 
   @ffi.Int32()
   external int backlash_in;
@@ -22077,7 +21870,7 @@ final class wire_cst_list_device_info extends ffi.Struct {
   external int len;
 }
 
-final class wire_cst_list_device_type extends ffi.Struct {
+final class wire_cst_list_device_kind extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> ptr;
 
   @ffi.Int32()

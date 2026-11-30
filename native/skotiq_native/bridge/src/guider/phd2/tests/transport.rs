@@ -154,7 +154,7 @@ async fn a_phd2_that_restarts_is_connected_again() {
         }
     }
     let listed = get_device_manager()
-        .is_device_connected(DeviceType::Guider, DEVICE_ID)
+        .is_device_connected(DeviceKind::Guider, DEVICE_ID)
         .await;
     disconnect().await.unwrap();
     drop(second);
@@ -184,7 +184,7 @@ async fn a_phd2_the_user_disconnected_is_not_connected_again() {
     assert!(!accepted, "a disconnected PHD2 is left alone");
     assert!(
         !get_device_manager()
-            .is_device_connected(DeviceType::Guider, DEVICE_ID)
+            .is_device_connected(DeviceKind::Guider, DEVICE_ID)
             .await
     );
 }

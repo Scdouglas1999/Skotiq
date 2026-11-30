@@ -1,7 +1,7 @@
 use super::*;
 use crate::device::DriverType;
 
-fn info(id: &str, device_type: DeviceType) -> DeviceInfo {
+fn info(id: &str, device_type: DeviceKind) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: id.to_string(),
@@ -19,7 +19,7 @@ fn info(id: &str, device_type: DeviceType) -> DeviceInfo {
 /// returns what each registry lists. A hash map does not iterate in insertion
 /// order, but two maps built in different orders are the cheapest way to get
 /// two different iteration orders inside one process.
-async fn listings_for_each_rotation(devices: &[(&str, DeviceType)]) -> Vec<Vec<String>> {
+async fn listings_for_each_rotation(devices: &[(&str, DeviceKind)]) -> Vec<Vec<String>> {
     let mut listings = Vec::new();
     for shift in 0..devices.len() {
         let manager = build_device_manager();
@@ -44,12 +44,12 @@ async fn listings_for_each_rotation(devices: &[(&str, DeviceType)]) -> Vec<Vec<S
 #[tokio::test]
 async fn connected_devices_list_by_kind_then_id() {
     let devices = [
-        ("phd2_guider", DeviceType::Guider),
-        ("native:zwo_eaf:0", DeviceType::Focuser),
-        ("native:zwo:1", DeviceType::Camera),
-        ("ascom:Mount.Telescope", DeviceType::Mount),
-        ("native:zwo_efw:0", DeviceType::FilterWheel),
-        ("native:zwo:0", DeviceType::Camera),
+        ("phd2_guider", DeviceKind::Guider),
+        ("native:zwo_eaf:0", DeviceKind::Focuser),
+        ("native:zwo:1", DeviceKind::Camera),
+        ("ascom:Mount.Telescope", DeviceKind::Mount),
+        ("native:zwo_efw:0", DeviceKind::FilterWheel),
+        ("native:zwo:0", DeviceKind::Camera),
     ];
     let expected: Vec<String> = [
         "native:zwo:0",
@@ -77,19 +77,19 @@ async fn the_first_connected_device_of_a_kind_does_not_depend_on_the_hasher() {
             manager
                 .register_connected_device(info(
                     cameras[(i + shift) % cameras.len()],
-                    DeviceType::Camera,
+                    DeviceKind::Camera,
                 ))
                 .await;
         }
         assert_eq!(
             manager
-                .first_connected_device_id(DeviceType::Camera)
+                .first_connected_device_id(DeviceKind::Camera)
                 .await
                 .as_deref(),
             Some("sim_camera_1")
         );
         let listed: Vec<String> = manager
-            .get_devices_by_type(DeviceType::Camera)
+            .get_devices_by_type(DeviceKind::Camera)
             .await
             .into_iter()
             .map(|d| d.info.id)
@@ -104,15 +104,15 @@ async fn the_first_connected_device_of_a_kind_does_not_depend_on_the_hasher() {
 async fn the_first_connected_device_skips_registered_but_disconnected_ones() {
     let manager = build_device_manager();
     manager
-        .register_device(info("a-unsafe-old", DeviceType::SafetyMonitor), false)
+        .register_device(info("a-unsafe-old", DeviceKind::SafetyMonitor), false)
         .await;
     manager
-        .register_connected_device(info("b-safe-live", DeviceType::SafetyMonitor))
+        .register_connected_device(info("b-safe-live", DeviceKind::SafetyMonitor))
         .await;
 
     assert_eq!(
         manager
-            .first_connected_device_id(DeviceType::SafetyMonitor)
+            .first_connected_device_id(DeviceKind::SafetyMonitor)
             .await
             .as_deref(),
         Some("b-safe-live")

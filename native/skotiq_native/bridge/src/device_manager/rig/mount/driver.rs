@@ -329,8 +329,7 @@ impl Mount for DriverMount {
             }),
             mount_status_field::SIDE_OF_PIER,
             &mut availability,
-        )
-        .map(DeviceManager::pier_side_from_native);
+        );
         let altitude = DeviceManager::availability_from_native_result(
             read.altitude,
             mount_status_field::ALTITUDE,
@@ -355,8 +354,7 @@ impl Mount for DriverMount {
             read.tracking_rate,
             mount_status_field::TRACKING_RATE,
             &mut availability,
-        )
-        .map(DeviceManager::tracking_rate_from_native);
+        );
         DeviceManager::availability_from_native_result(
             read.capabilities,
             mount_status_field::CAPABILITIES,

@@ -3,7 +3,7 @@
 //! its calibration store, its exposure and its profile.
 
 use super::{stop_reason, GuideStarImage, GuiderCalibration, GuiderStatus};
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::error::{ErrorKind, SkotiqError};
 use crate::event::equipment::EventSeverity;
@@ -522,7 +522,7 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
     let phd2_device_info = DeviceInfo {
         id: DEVICE_ID.to_string(),
         name: "PHD2".to_string(),
-        device_type: DeviceType::Guider,
+        device_type: DeviceKind::Guider,
         driver_type: DriverType::Native,
         description: format!("PHD2 Guiding at {}:{}", host, port),
         driver_version: String::new(),
@@ -1402,7 +1402,7 @@ mod connected_devices_registry_tests {
         crate::api::connection::api_get_connected_devices()
             .await
             .iter()
-            .any(|d| d.id == DEVICE_ID && d.device_type == DeviceType::Guider)
+            .any(|d| d.id == DEVICE_ID && d.device_type == DeviceKind::Guider)
     }
 
     #[tokio::test]
@@ -1424,14 +1424,14 @@ mod connected_devices_registry_tests {
             .map(|d| d.id.clone())
             .collect::<Vec<_>>();
         let is_connected = crate::device_manager::get_device_manager()
-            .is_device_connected(DeviceType::Guider, DEVICE_ID)
+            .is_device_connected(DeviceKind::Guider, DEVICE_ID)
             .await;
 
         disconnect().await.expect("disconnect PHD2");
 
         let listed_after = phd2_in_connected_devices().await;
         let is_connected_after = crate::device_manager::get_device_manager()
-            .is_device_connected(DeviceType::Guider, DEVICE_ID)
+            .is_device_connected(DeviceKind::Guider, DEVICE_ID)
             .await;
 
         server.join().expect("mock PHD2 server thread finished");

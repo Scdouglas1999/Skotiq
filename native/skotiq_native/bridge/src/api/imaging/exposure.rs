@@ -47,7 +47,7 @@ pub async fn api_camera_start_exposure_configured(
     start_y: Option<u32>,
     width: Option<u32>,
     height: Option<u32>,
-    frame_type: String,
+    frame_type: crate::device::FrameType,
 ) -> Result<(), SkotiqError> {
     let supplied = [
         start_x.is_some(),
@@ -85,32 +85,9 @@ pub async fn api_camera_start_exposure_configured(
         bin_x,
         bin_y,
         subframe,
-        requested_frame_type(&frame_type),
+        frame_type.taken_as(),
     )
     .await
-}
-
-/// The frame a capture from the app asks for. A name the capture does not
-/// know is taken as a light, so a night never loses a frame to a spelling,
-/// and is logged the first time it is seen.
-fn requested_frame_type(name: &str) -> skotiq_device::FrameType {
-    skotiq_device::FrameType::from_app_name(name).unwrap_or_else(|| {
-        if first_sight_of_unknown_frame_type(name) {
-            tracing::warn!(
-                "Capture asked for an unknown frame type {name:?}; taking it as a light"
-            );
-        }
-        skotiq_device::FrameType::Light
-    })
-}
-
-/// Whether `name` is an unknown frame type name not seen before.
-fn first_sight_of_unknown_frame_type(name: &str) -> bool {
-    static SEEN: std::sync::Mutex<std::collections::BTreeSet<String>> =
-        std::sync::Mutex::new(std::collections::BTreeSet::new());
-    SEEN.lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .insert(name.to_string())
 }
 
 /// Start a camera exposure with *optional* gain/offset.
@@ -157,6 +134,7 @@ fn classify_exposure_failure(device_id: &str, error: skotiq_sequencer::DeviceErr
         DeviceError::Timeout(reason) => SkotiqError::timeout(reason),
         DeviceError::Cancelled(_) => SkotiqError::exposure_cancelled(),
         other @ (DeviceError::NotConfigured { .. }
+        | DeviceError::NoPlateSolver
         | DeviceError::Failed(_)
         | DeviceError::SessionLost(_)) => SkotiqError::operation_failed(other.to_string()),
     }
@@ -234,24 +212,3 @@ mod exposure_failure_classification_tests;
 
 #[cfg(test)]
 mod sim_exposure_tests;
-
-#[cfg(test)]
-mod requested_frame_type_tests {
-    use super::*;
-
-    /// An unknown name is still taken as a light (a capture never
-    /// fails at night for a spelling), and is reported once.
-    #[test]
-    fn an_unknown_frame_type_is_taken_as_a_light_and_reported_once() {
-        assert_eq!(
-            requested_frame_type("Darks-f1-4"),
-            skotiq_device::FrameType::Light
-        );
-        assert!(!first_sight_of_unknown_frame_type("Darks-f1-4"));
-        assert!(first_sight_of_unknown_frame_type("Lights-f1-4"));
-        assert_eq!(
-            requested_frame_type("darkFlat"),
-            skotiq_device::FrameType::DarkFlat
-        );
-    }
-}

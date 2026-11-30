@@ -5,7 +5,7 @@
 //! decided by what the camera says it is, never by its position.
 
 use super::*;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::simulator::camera::{
     reset_sim_camera_bus, unplug_sim_camera, SIM_GUIDE_CAMERA_ID, SIM_GUIDE_SENSOR_W,
@@ -21,7 +21,7 @@ fn sim_camera(id: &str) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: "Simulated Camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Simulator,
         description: "Simulated camera".to_string(),
         driver_version: "1.0".to_string(),

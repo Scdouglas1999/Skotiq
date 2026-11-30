@@ -1,19 +1,19 @@
 //! Which device plays a role in an operation: one resolver, and each role's
 //! order of the places a device is looked up in.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::DeviceManager;
 
 /// A place a role's device is looked up in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RoleSource {
     /// The device of that type the running sequence was started with.
-    Run(DeviceType),
+    Run(DeviceKind),
     /// The device of that type the active equipment profile names.
-    Profile(DeviceType),
+    Profile(DeviceKind),
     /// The first connected device of that type, by id. A device a reopen is
     /// closing and opening counts: it still plays the role.
-    Connected(DeviceType),
+    Connected(DeviceKind),
 }
 
 /// A role an operation needs a device for.
@@ -61,7 +61,7 @@ impl RigRole {
 
     /// Where the role's device is looked up, first place first.
     pub(crate) const fn order(self) -> &'static [RoleSource] {
-        use DeviceType::*;
+        use DeviceKind::*;
         use RoleSource::*;
         match self {
             Self::RunSafety => &[
@@ -108,12 +108,12 @@ impl DeviceManager {
     }
 }
 
-fn run_device(device_type: DeviceType) -> Option<String> {
+fn run_device(device_type: DeviceKind) -> Option<String> {
     let devices = skotiq_sequencer::executor_handle().devices();
     match device_type {
-        DeviceType::Camera => devices.camera_id,
-        DeviceType::FilterWheel => devices.filterwheel_id,
-        DeviceType::Mount => devices.mount_id,
+        DeviceKind::Camera => devices.camera_id,
+        DeviceKind::FilterWheel => devices.filterwheel_id,
+        DeviceKind::Mount => devices.mount_id,
         _ => None,
     }
 }
@@ -126,7 +126,7 @@ mod tests {
     /// a change of this table.
     #[test]
     fn each_role_and_its_order() {
-        use DeviceType::*;
+        use DeviceKind::*;
         use RigRole::*;
         use RoleSource::*;
         let table: [(RigRole, &[RoleSource]); 11] = [
@@ -158,7 +158,7 @@ mod tests {
         }
     }
 
-    fn connected(id: &str, device_type: DeviceType) -> crate::device::DeviceInfo {
+    fn connected(id: &str, device_type: DeviceKind) -> crate::device::DeviceInfo {
         crate::device::DeviceInfo {
             id: id.to_string(),
             name: id.to_string(),
@@ -178,10 +178,10 @@ mod tests {
     async fn polar_alignment_and_frame_pointing_take_the_profiles_device_first() {
         let manager = DeviceManager::without_reconnection(crate::state::AppState::new());
         for (id, device_type) in [
-            ("aa_guide_camera", DeviceType::Camera),
-            ("zz_imaging_camera", DeviceType::Camera),
-            ("aa_other_mount", DeviceType::Mount),
-            ("zz_rig_mount", DeviceType::Mount),
+            ("aa_guide_camera", DeviceKind::Camera),
+            ("zz_imaging_camera", DeviceKind::Camera),
+            ("aa_other_mount", DeviceKind::Mount),
+            ("zz_rig_mount", DeviceKind::Mount),
         ] {
             manager
                 .register_connected_device(connected(id, device_type))
@@ -238,7 +238,7 @@ mod tests {
         let manager = DeviceManager::without_reconnection(crate::state::AppState::new());
         for id in ["a_monitor", "b_monitor"] {
             manager
-                .register_connected_device(connected(id, DeviceType::SafetyMonitor))
+                .register_connected_device(connected(id, DeviceKind::SafetyMonitor))
                 .await;
         }
         manager.mark_reopening("a_monitor", true);

@@ -29,7 +29,7 @@ async fn connected_camera(manager: &DeviceManager, base_url: &str) -> String {
     let info = DeviceInfo {
         id: id.clone(),
         name: "Alpaca Camera Sim".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Alpaca,
         description: "OmniSim camera".to_string(),
         driver_version: "0.4".to_string(),

@@ -26,7 +26,7 @@ async fn the_cooler_set_point_survives_a_reopen() {
     let manager = build_device_manager();
     let id = "sim_camera_reopen";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     let camera = get_sim_camera_for(id);
@@ -85,7 +85,7 @@ async fn a_plain_failure_does_not_reopen_the_camera() {
     let manager = build_device_manager();
     let id = "sim_camera_plain_failure";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     let reopened = manager
@@ -147,7 +147,7 @@ async fn a_reopen_is_not_announced_as_a_lost_device() {
     let manager = build_device_manager();
     let id = "sim_camera_reopen_events";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     let mut rx = manager.app_state.event_bus.subscribe();
@@ -170,8 +170,8 @@ async fn a_wheel_and_focuser_lost_to_a_bus_drop_are_reopened_and_the_move_lands(
     let wheel = "sim_wheel_reopen";
     let focuser = "sim_focuser_reopen";
     for (id, device_type) in [
-        (wheel, DeviceType::FilterWheel),
-        (focuser, DeviceType::Focuser),
+        (wheel, DeviceKind::FilterWheel),
+        (focuser, DeviceKind::Focuser),
     ] {
         manager
             .register_device(build_sim_info(id, device_type), false)
@@ -350,7 +350,7 @@ fn order_camera_info(id: &str) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: "Order Camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Native,
         description: "Native camera under test".to_string(),
         driver_version: "1.0".to_string(),
@@ -444,7 +444,7 @@ async fn the_cooler_survives_two_reopens_and_then_a_manual_reconnect() {
     let manager = build_device_manager();
     let id = "sim_camera_reopen_twice";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     manager
@@ -494,7 +494,7 @@ async fn a_cooler_switched_off_while_connected_stays_off_after_a_reopen() {
     let manager = build_device_manager();
     let id = "sim_camera_reopen_off";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     manager
@@ -520,7 +520,7 @@ async fn a_reconnected_parked_mount_is_not_set_tracking() {
     let manager = build_device_manager();
     let id = "sim_mount_parked_reconnect";
     manager
-        .register_device(build_sim_info(id, DeviceType::Mount), false)
+        .register_device(build_sim_info(id, DeviceKind::Mount), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     manager
@@ -552,7 +552,7 @@ async fn a_bus_change_gives_a_lost_device_its_attempts_back() {
     let manager = build_device_manager();
     let id = "native:zwo_efw:0";
     manager
-        .register_device(build_sim_info(id, DeviceType::FilterWheel), true)
+        .register_device(build_sim_info(id, DeviceKind::FilterWheel), true)
         .await;
     manager.mark_lost(id, true, "gone").await;
     manager
@@ -583,7 +583,7 @@ async fn every_exposure_reopens_a_camera_whose_session_broke() {
     let manager = build_device_manager();
     let id = "sim_camera_entry_reopen";
     manager
-        .register_device(build_sim_info(id, DeviceType::Camera), false)
+        .register_device(build_sim_info(id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     let light = skotiq_device::FrameType::Light;
@@ -642,7 +642,7 @@ async fn a_reconnected_flat_panel_gets_its_light_back() {
     let manager = build_device_manager();
     let id = "sim_cover_reopen";
     manager
-        .register_device(build_sim_info(id, DeviceType::CoverCalibrator), false)
+        .register_device(build_sim_info(id, DeviceKind::CoverCalibrator), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     manager
@@ -673,7 +673,7 @@ async fn operations_that_fail_as_gone_count_against_the_devices_health() {
     let manager = build_device_manager();
     let id = "sim_wheel_health";
     manager
-        .register_device(build_sim_info(id, DeviceType::FilterWheel), false)
+        .register_device(build_sim_info(id, DeviceKind::FilterWheel), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     let gone = || async {
@@ -699,7 +699,7 @@ async fn a_focuser_whose_reads_say_it_is_gone_is_listed_lost_and_reconnected() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let id = "sim_focuser_gone";
-    let info = build_sim_info(id, DeviceType::Focuser);
+    let info = build_sim_info(id, DeviceKind::Focuser);
     manager.register_device(info.clone(), false).await;
     manager.connect_device(id).await.expect("connect");
     manager.focuser_move_abs(id, 5200).await.expect("move");
@@ -731,7 +731,7 @@ async fn a_not_connected_kind_without_the_words_is_gone_at_every_recovery_site()
     let manager = build_device_manager();
     let focuser = "sim_focuser_kind";
     manager
-        .register_device(build_sim_info(focuser, DeviceType::Focuser), false)
+        .register_device(build_sim_info(focuser, DeviceKind::Focuser), false)
         .await;
     manager.connect_device(focuser).await.expect("connect");
     let lost = || crate::dispatch::error::DeviceOpError::not_connected(None, "EAF gone");
@@ -773,8 +773,8 @@ async fn a_manual_wheel_and_focuser_move_after_a_bus_drop_reopens_and_lands() {
     let wheel = "sim_wheel_manual_reopen";
     let focuser = "sim_focuser_manual_reopen";
     for (id, device_type) in [
-        (wheel, DeviceType::FilterWheel),
-        (focuser, DeviceType::Focuser),
+        (wheel, DeviceKind::FilterWheel),
+        (focuser, DeviceKind::Focuser),
     ] {
         manager
             .register_device(build_sim_info(id, device_type), false)
@@ -817,7 +817,7 @@ async fn a_safety_monitor_whose_reads_keep_failing_is_reopened_and_its_verdict_i
     let manager = build_device_manager();
     let id = "sim_safety_reopen";
     manager
-        .register_device(build_sim_info(id, DeviceType::SafetyMonitor), false)
+        .register_device(build_sim_info(id, DeviceKind::SafetyMonitor), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     get_sim_safety_monitor().write().await.status.is_safe = true;
@@ -871,7 +871,7 @@ async fn a_runs_safety_verdict_is_unchanged_through_a_monitor_reopen() {
     let ops = crate::unified_device_ops::create_unified_device_ops();
     let id = "sim_safety_run_reopen";
     manager
-        .register_device(build_sim_info(id, DeviceType::SafetyMonitor), false)
+        .register_device(build_sim_info(id, DeviceKind::SafetyMonitor), false)
         .await;
     manager.connect_device(id).await.expect("connect");
     get_sim_safety_monitor().write().await.status.is_safe = true;

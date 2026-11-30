@@ -4,7 +4,7 @@
 //! driver's `CoverCalibratorDriver::status` (for ASCOM over COM and Alpaca,
 //! `skotiq_device::ascom::cover_calibrator::state`).
 
-use crate::device::{CalibratorState, CoverCalibratorStatus, CoverState, DeviceType};
+use crate::device::{CoverCalibratorStatus, DeviceKind};
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -66,7 +66,7 @@ impl DeviceManager {
     }
 
     fn publish_cover(&self, device_id: &str, property: &str, value: String) {
-        self.publish_property_changed(DeviceType::CoverCalibrator, device_id, property, value);
+        self.publish_property_changed(DeviceKind::CoverCalibrator, device_id, property, value);
     }
 }
 
@@ -189,8 +189,8 @@ impl DeviceManager {
             .map_err(|e| device_error(device_id, e))?;
         Ok(CoverCalibratorStatus {
             connected: true,
-            cover_state: CoverState::from_i32(status.cover as i32),
-            calibrator_state: CalibratorState::from_i32(status.calibrator as i32),
+            cover_state: status.cover,
+            calibrator_state: status.calibrator,
             brightness: status.brightness,
             max_brightness: status.max_brightness,
         })
@@ -213,7 +213,7 @@ mod tests {
         DeviceInfo {
             id: id.to_string(),
             name: "FlatMaster".to_string(),
-            device_type: DeviceType::CoverCalibrator,
+            device_type: DeviceKind::CoverCalibrator,
             driver_type: DriverType::Indi,
             description: "Test INDI cover calibrator".to_string(),
             driver_version: "1.0".to_string(),
@@ -400,7 +400,7 @@ mod tests {
 /// connectable, or the `DriverType::Simulator` arm is gone.
 #[cfg(test)]
 mod simulator_tests {
-    use crate::device::{DeviceType, DriverType};
+    use crate::device::{DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::discovery::discover_devices;
     use crate::simulator::sim_singleton_test_lock;
@@ -408,7 +408,7 @@ mod simulator_tests {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    /// ASCOM `CoverState` / `CalibratorState` discriminants, spelled out because
+    /// ASCOM `CoverStatus` / `CalibratorStatus` discriminants, spelled out because
     /// that is what the sequencer's `wait_for_cover_state` compares against.
     const COVER_CLOSED: i32 = 1;
     const COVER_MOVING: i32 = 2;
@@ -423,7 +423,7 @@ mod simulator_tests {
     /// the sequencer-facing ops handle the instruction nodes use.
     async fn connect_simulated_panel() -> (String, Arc<dyn DeviceOps>) {
         crate::simulator::cover_calibrator::reset_sim_cover_calibrator().await;
-        let devices = discover_devices(DeviceType::CoverCalibrator)
+        let devices = discover_devices(DeviceKind::CoverCalibrator)
             .await
             .expect("cover calibrator discovery should succeed");
         let info = devices

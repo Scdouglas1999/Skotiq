@@ -5,7 +5,7 @@
 //! mount shows up here the way it shows up under the sky.
 
 use super::*;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::epoch::{
     j2000_to_jnow, jnow_to_j2000, SimFrameGuard as FrameGuard, SimMountFrame,
 };
@@ -22,7 +22,7 @@ async fn attach_sim_mount(device_id: &str) {
     let info = DeviceInfo {
         id: device_id.to_string(),
         name: "Simulated Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type: DriverType::Simulator,
         description: "Simulated mount".to_string(),
         driver_version: "1.0".to_string(),
@@ -164,7 +164,7 @@ async fn a_light_frame_header_carries_j2000_pointing_from_an_of_date_mount() {
         DeviceInfo {
             id: camera_id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),
@@ -397,7 +397,7 @@ fn card_format(card: &str) -> String {
         .collect()
 }
 
-async fn attach_sim_device(device_id: &str, device_type: DeviceType, name: &str) {
+async fn attach_sim_device(device_id: &str, device_type: DeviceKind, name: &str) {
     crate::simulator::register_connected(
         get_device_manager(),
         DeviceInfo {
@@ -435,10 +435,10 @@ async fn a_manual_frame_and_a_sequence_frame_carry_the_same_header() {
     let wheel_id = "sim_wheel_same_header";
     let rotator_id = "sim_rotator_same_header";
     attach_sim_mount(mount_id).await;
-    attach_sim_device(camera_id, DeviceType::Camera, "Simulated Camera").await;
-    attach_sim_device(focuser_id, DeviceType::Focuser, "Simulated Focuser").await;
-    attach_sim_device(wheel_id, DeviceType::FilterWheel, "Simulated Filter Wheel").await;
-    attach_sim_device(rotator_id, DeviceType::Rotator, "Simulated Rotator").await;
+    attach_sim_device(camera_id, DeviceKind::Camera, "Simulated Camera").await;
+    attach_sim_device(focuser_id, DeviceKind::Focuser, "Simulated Focuser").await;
+    attach_sim_device(wheel_id, DeviceKind::FilterWheel, "Simulated Filter Wheel").await;
+    attach_sim_device(rotator_id, DeviceKind::Rotator, "Simulated Rotator").await;
     get_sim_camera_for(camera_id).write().await.status.connected = true;
     get_sim_focuser().write().await.status.connected = true;
     get_sim_filterwheel().write().await.status.connected = true;

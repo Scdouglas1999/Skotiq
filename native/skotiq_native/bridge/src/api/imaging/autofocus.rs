@@ -28,12 +28,31 @@ pub(super) fn one_shot_focus_context(
     skotiq_sequencer::instructions::InstructionContext::new(run, cancellation_token)
 }
 
+pub use skotiq_sequencer::AutofocusMethod;
+
+/// The curve an autofocus sweep fits.
+#[flutter_rust_bridge::frb(mirror(AutofocusMethod))]
+pub enum _AutofocusMethod {
+    VCurve,
+    Quadratic,
+    Hyperbolic,
+}
+
+/// The name an autofocus result gives its curve.
+fn method_label(method: AutofocusMethod) -> &'static str {
+    match method {
+        AutofocusMethod::VCurve => "VCurve",
+        AutofocusMethod::Quadratic => "Parabolic",
+        AutofocusMethod::Hyperbolic => "Hyperbolic",
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct AutofocusConfigApi {
     pub exposure_time: f64,
     pub step_size: i32,
     pub steps_out: i32,
-    pub method: String, // "VCurve", "Hyperbolic", "Parabolic"
+    pub method: AutofocusMethod,
     pub binning: i32,
     pub gain: Option<i32>,
     pub offset: Option<i32>,
@@ -44,13 +63,14 @@ pub struct AutofocusConfigApi {
     pub inner_crop_ratio: f64,
     pub use_brightest_n_stars: u32,
     pub focuser_settle_time_ms: u64,
-    pub backlash_comp_method: String,
+    /// Whether the sweep's moves overshoot by `backlash_in`/`backlash_out`.
+    pub backlash_compensation: bool,
     pub backlash_in: i32,
     pub backlash_out: i32,
     /// Backlash this app measured on THIS focuser, from its stored
     /// calibration. `None` when it has never been calibrated.
     ///
-    /// Never gated on `backlash_comp_method`, unlike `backlash_in`. That
+    /// Never gated on `backlash_compensation`, unlike `backlash_in`. That
     /// selector governs the overshoot moves during the sweep; this figure only
     /// sizes the final run-up, which happens either way because best focus has
     /// to be reached from the same side it was measured from. All this does is
@@ -86,12 +106,11 @@ pub struct AutofocusResultApi {
 }
 
 /// The sequencer's config for an operator-run autofocus, or why the
-/// request is refused. An unknown curve method is refused rather than run as
-/// V-curve.
+/// request is refused.
 fn sequencer_autofocus_config(
     config: &AutofocusConfigApi,
 ) -> Result<skotiq_sequencer::AutofocusConfig, SkotiqError> {
-    use skotiq_sequencer::{AutofocusConfig, AutofocusMethod, Binning};
+    use skotiq_sequencer::{AutofocusConfig, Binning};
 
     if !config.exposure_time.is_finite() || config.exposure_time <= 0.0 {
         return Err(SkotiqError::invalid_parameter(
@@ -140,18 +159,6 @@ fn sequencer_autofocus_config(
         ));
     }
 
-    let method = match config.method.trim().to_ascii_lowercase().as_str() {
-        "" | "vcurve" | "v-curve" | "v_curve" => AutofocusMethod::VCurve,
-        "hyperbolic" => AutofocusMethod::Hyperbolic,
-        "parabolic" | "quadratic" => AutofocusMethod::Quadratic,
-        other => {
-            return Err(SkotiqError::invalid_parameter(format!(
-                "Unknown autofocus method '{}' (expected VCurve, Hyperbolic, or Parabolic)",
-                other
-            )));
-        }
-    };
-
     let binning = match config.binning {
         2 => Binning::Two,
         3 => Binning::Three,
@@ -159,15 +166,12 @@ fn sequencer_autofocus_config(
         _ => Binning::One,
     };
 
-    let backlash_enabled = !config
-        .backlash_comp_method
-        .trim()
-        .eq_ignore_ascii_case("none");
+    let backlash_enabled = config.backlash_compensation;
     Ok(AutofocusConfig {
         exposure_duration: config.exposure_time,
         step_size: config.step_size,
         steps_out: config.steps_out as u32,
-        method,
+        method: config.method,
         binning,
         filter: None, // Optional: add filter support
         gain: config.gain,
@@ -223,7 +227,7 @@ pub async fn api_run_autofocus(
     let cancel_token = get_autofocus_cancel_token();
     cancel_token.store(false, Ordering::Relaxed);
 
-    let method_str = config.method.clone();
+    let method_str = method_label(config.method).to_string();
 
     let device_ops = create_unified_device_ops();
 
@@ -320,40 +324,3 @@ pub async fn api_cancel_autofocus() -> Result<(), SkotiqError> {
 
 #[cfg(test)]
 mod autofocus_config_tests;
-
-#[cfg(test)]
-mod autofocus_validation_tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn api_run_autofocus_rejects_unknown_method_instead_of_falling_back() {
-        let config = AutofocusConfigApi {
-            exposure_time: 2.0,
-            step_size: 50,
-            steps_out: 4,
-            method: "TypoMethod".to_string(),
-            binning: 1,
-            gain: None,
-            offset: None,
-            number_of_attempts: 1,
-            exposures_per_point: 1,
-            r_squared_threshold: 0.7,
-            outer_crop_ratio: 1.0,
-            inner_crop_ratio: 0.0,
-            use_brightest_n_stars: 0,
-            focuser_settle_time_ms: 0,
-            backlash_comp_method: "Absolute".to_string(),
-            backlash_in: 0,
-            backlash_out: 0,
-            measured_backlash_in: None,
-            failure_hfr_tolerance_ratio: 1.6,
-        };
-        let err = api_run_autofocus("foc-1".to_string(), "cam-1".to_string(), config)
-            .await
-            .expect_err("unknown autofocus method must be rejected");
-        assert!(
-            matches!(err, SkotiqError { kind: crate::error::ErrorKind::InvalidParameter, message: ref msg, .. } if msg.contains("typomethod")),
-            "expected InvalidParameter mentioning 'typomethod', got {err:?}"
-        );
-    }
-}

@@ -53,26 +53,6 @@ impl FrameType {
             .find(|frame_type| frame_type.as_str() == name)
     }
 
-    /// The camera frame a name from the app asks for, ignoring case: "dark",
-    /// "flat", "bias" and "darkflat" (also "dark_flat", "dark flat"), and a
-    /// light for "light" and "snapshot". `None` for any other name.
-    pub fn from_app_name(s: &str) -> Option<Self> {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "dark" => Some(Self::Dark),
-            "flat" => Some(Self::Flat),
-            "bias" => Some(Self::Bias),
-            "darkflat" | "dark_flat" | "dark flat" => Some(Self::DarkFlat),
-            "light" | "snapshot" => Some(Self::Light),
-            _ => None,
-        }
-    }
-
-    /// [`Self::from_app_name`], with any other name a light: the shutter
-    /// opens and no frame is missed.
-    pub fn from_str_lenient(s: &str) -> Self {
-        Self::from_app_name(s).unwrap_or(Self::Light)
-    }
-
     /// The frame a camera is asked for: a snapshot is taken as a light.
     pub fn taken_as(self) -> Self {
         match self {
@@ -152,34 +132,25 @@ mod tests {
         assert!(serde_json::from_str::<FrameType>("\"dark\"").is_err());
     }
 
+    /// Every frame type the app sends a capture with (FRB's Dart name of the
+    /// variant, pinned by `camera_frame_type_names_test.dart`) asks the camera
+    /// for the frame the fixture names.
     #[test]
-    fn a_name_from_the_app_asks_for_a_camera_frame() {
-        assert_eq!(FrameType::from_str_lenient(" DARK "), FrameType::Dark);
-        assert_eq!(FrameType::from_str_lenient("Flat"), FrameType::Flat);
-        assert_eq!(FrameType::from_str_lenient("bias"), FrameType::Bias);
-        for name in ["DarkFlat", "dark_flat", "dark flat"] {
-            assert_eq!(FrameType::from_str_lenient(name), FrameType::DarkFlat);
-        }
-        for name in ["Light", "Snapshot", "Darks", ""] {
-            assert_eq!(FrameType::from_str_lenient(name), FrameType::Light);
-        }
-    }
-
-    /// F1-4: every frame type name the app sends a capture with (its
-    /// `FrameType.name`, pinned by `camera_frame_type_names_test.dart`) is
-    /// one the capture knows, and asks for the frame it names.
-    #[test]
-    fn every_name_the_app_sends_is_known() {
+    fn every_frame_type_the_app_sends_asks_for_its_frame() {
         let names: std::collections::BTreeMap<String, String> =
             skotiq_wire_fixtures::fixture_json("wire_words/camera_frame_type_names.json");
-        for (name, frame) in names {
+        let dart_name = |frame_type: FrameType| {
+            let name = frame_type.as_str();
+            name[..1].to_lowercase() + &name[1..]
+        };
+        assert_eq!(names.len(), FrameType::ALL.len());
+        for frame_type in FrameType::ALL {
             assert_eq!(
-                FrameType::from_app_name(&name).map(FrameType::as_str),
-                Some(frame.as_str()),
-                "{name}"
+                names.get(&dart_name(frame_type)).map(String::as_str),
+                Some(frame_type.taken_as().as_str()),
+                "{frame_type:?}"
             );
         }
-        assert_eq!(FrameType::from_app_name("Darks"), None);
     }
 
     #[test]

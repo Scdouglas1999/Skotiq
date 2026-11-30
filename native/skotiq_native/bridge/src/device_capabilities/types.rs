@@ -1,4 +1,4 @@
-use crate::device::{CalibratorState, CoverState, TrackingRate};
+use crate::device::{CalibratorStatus, CoverStatus, TrackingRate};
 use serde::{Deserialize, Serialize};
 
 /// Capabilities of a mount/telescope device
@@ -338,16 +338,16 @@ pub struct CoverCalibratorCapabilities {
     /// Whether the device has a calibrator light
     pub calibrator_present: bool,
     /// Current cover state
-    pub cover_state: Option<CoverState>,
+    pub cover_state: Option<CoverStatus>,
     /// Current calibrator state
-    pub calibrator_state: Option<CalibratorState>,
+    pub calibrator_state: Option<CalibratorStatus>,
     /// Current brightness level
     pub brightness: Option<i32>,
 }
 
-// CoverState is imported from crate::device
+// CoverStatus is imported from crate::device
 
-// CalibratorState is imported from crate::device
+// CalibratorStatus is imported from crate::device
 
 /// Capabilities of a weather/observing conditions device
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

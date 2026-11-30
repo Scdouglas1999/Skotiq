@@ -23,7 +23,7 @@ core.SkotiqEvent wireEventFromTyped(bridge.SkotiqEvent event) {
   final (eventType, data) = bridge.encodeEventPayload(event.payload);
   final wire = core.SkotiqEvent(
     timestamp: event.timestamp,
-    severity: _wireSeverity(event.severity),
+    severity: event.severity,
     category: _wireCategory(event.category),
     eventType: eventType,
     data: data,
@@ -101,14 +101,13 @@ bridge.SkotiqEvent? _decode(core.SkotiqEvent event) {
   if (isHostSyncEnvelope(event) || core.isHostMadeEvent(event)) return null;
   final category = _typedCategory(event.category);
   if (category == null) return null;
-  final severity = _typedSeverity(event.severity);
   final bridge.EventPayload? payload;
   try {
     payload = bridge.decodeEventPayload(
       category,
       event.eventType,
       event.data,
-      severity: severity,
+      severity: event.severity,
     );
   } on FormatException catch (error) {
     _reportUndecodable(event, error.message);
@@ -122,7 +121,7 @@ bridge.SkotiqEvent? _decode(core.SkotiqEvent event) {
   return bridge.SkotiqEvent(
     eventId: BigInt.from(event.timestamp),
     timestamp: event.timestamp,
-    severity: severity,
+    severity: event.severity,
     category: category,
     payload: payload,
     deviceId: rawDeviceId is String && rawDeviceId.isNotEmpty
@@ -147,22 +146,6 @@ void _reportUndecodable(core.SkotiqEvent event, String why) {
     source: 'BridgeEventCodec',
   );
 }
-
-core.EventSeverity _wireSeverity(bridge.EventSeverity severity) =>
-    switch (severity) {
-      bridge.EventSeverity.info => core.EventSeverity.info,
-      bridge.EventSeverity.warning => core.EventSeverity.warning,
-      bridge.EventSeverity.error => core.EventSeverity.error,
-      bridge.EventSeverity.critical => core.EventSeverity.critical,
-    };
-
-bridge.EventSeverity _typedSeverity(core.EventSeverity severity) =>
-    switch (severity) {
-      core.EventSeverity.info => bridge.EventSeverity.info,
-      core.EventSeverity.warning => bridge.EventSeverity.warning,
-      core.EventSeverity.error => bridge.EventSeverity.error,
-      core.EventSeverity.critical => bridge.EventSeverity.critical,
-    };
 
 core.EventCategory _wireCategory(bridge.EventCategory category) =>
     switch (category) {

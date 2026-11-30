@@ -28,7 +28,7 @@
 //! `DeviceDiscovered` / `DeviceLost` event types and refresh the device
 //! lists on receipt.
 
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::discovery::Asker;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
@@ -90,12 +90,12 @@ static DEVICE_CHANGE_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Device types we poll for hot-plug events: the classes that are
 /// realistically hot-pluggable. Domes, weather and safety monitors are
 /// fixtures of an observatory install.
-const POLLED_DEVICE_TYPES: &[DeviceType] = &[
-    DeviceType::Camera,
-    DeviceType::Mount,
-    DeviceType::Focuser,
-    DeviceType::FilterWheel,
-    DeviceType::Rotator,
+const POLLED_DEVICE_TYPES: &[DeviceKind] = &[
+    DeviceKind::Camera,
+    DeviceKind::Mount,
+    DeviceKind::Focuser,
+    DeviceKind::FilterWheel,
+    DeviceKind::Rotator,
 ];
 
 #[cfg(windows)]
@@ -111,7 +111,7 @@ type DeviceCache = HashMap<(DriverType, String), CachedDevice>;
 
 #[derive(Debug, Clone)]
 struct CachedDevice {
-    device_type: DeviceType,
+    device_type: DeviceKind,
     name: String,
     unique_id: Option<String>,
     display_name: String,
@@ -192,7 +192,7 @@ async fn observe(asker: Asker, connected: &[DeviceInfo], previous: &DeviceCache)
         .map(|(key, dev)| (key.clone(), dev.clone()))
         .collect();
     #[cfg(windows)]
-    let connected_types: HashSet<(DriverType, DeviceType)> = connected
+    let connected_types: HashSet<(DriverType, DeviceKind)> = connected
         .iter()
         .map(|d| (d.driver_type, d.device_type))
         .collect();
@@ -622,7 +622,7 @@ mod tests {
     use skotiq_device::Vendor;
     use skotiq_native::SerialPorts;
 
-    fn info(id: &str, device_type: DeviceType, driver_type: DriverType) -> DeviceInfo {
+    fn info(id: &str, device_type: DeviceKind, driver_type: DriverType) -> DeviceInfo {
         DeviceInfo {
             id: id.to_string(),
             name: id.to_string(),
@@ -636,7 +636,7 @@ mod tests {
         }
     }
 
-    fn cached(device_type: DeviceType, name: &str) -> CachedDevice {
+    fn cached(device_type: DeviceKind, name: &str) -> CachedDevice {
         CachedDevice {
             device_type,
             name: name.to_string(),
@@ -652,22 +652,22 @@ mod tests {
     #[tokio::test]
     async fn a_poll_after_a_bus_event_leaves_a_connected_vendor_and_the_serial_ports_alone() {
         let connected = [
-            info("native:zwo:1", DeviceType::Camera, DriverType::Native),
-            info("native:zwo_eaf:0", DeviceType::Focuser, DriverType::Native),
+            info("native:zwo:1", DeviceKind::Camera, DriverType::Native),
+            info("native:zwo_eaf:0", DeviceKind::Focuser, DriverType::Native),
             info(
                 "ascom:ASCOM.PegasusAstroNYX101.Telescope",
-                DeviceType::Mount,
+                DeviceKind::Mount,
                 DriverType::Ascom,
             ),
         ];
         let previous: DeviceCache = [
             (
                 (DriverType::Native, "native:zwo:1".to_string()),
-                cached(DeviceType::Camera, "ZWO ASI1600MM-Cool"),
+                cached(DeviceKind::Camera, "ZWO ASI1600MM-Cool"),
             ),
             (
                 (DriverType::Native, "native:zwo:0".to_string()),
-                cached(DeviceType::Camera, "ZWO ASI178MM"),
+                cached(DeviceKind::Camera, "ZWO ASI178MM"),
             ),
         ]
         .into_iter()
@@ -695,7 +695,7 @@ mod tests {
     async fn a_rescan_leaves_alone_the_port_of_a_connected_mount() {
         let connected = [info(
             "native:skywatcher:COM4:9600",
-            DeviceType::Mount,
+            DeviceKind::Mount,
             DriverType::Native,
         )];
         NATIVE_SCOPES_ASKED.with(|asked| asked.borrow_mut().clear());
@@ -739,9 +739,9 @@ mod tests {
         assert_eq!(DriverType::Ascom.wire_name(), "ascom");
         assert_eq!(DriverType::Alpaca.wire_name(), "alpaca");
         assert_eq!(DriverType::Indi.wire_name(), "indi");
-        assert_eq!(DeviceType::Camera.wire_name(), "camera");
-        assert_eq!(DeviceType::FilterWheel.wire_name(), "filterWheel");
-        assert_eq!(DeviceType::Mount.wire_name(), "mount");
+        assert_eq!(DeviceKind::Camera.wire_name(), "camera");
+        assert_eq!(DeviceKind::FilterWheel.wire_name(), "filterWheel");
+        assert_eq!(DeviceKind::Mount.wire_name(), "mount");
     }
 
     #[test]
@@ -772,10 +772,10 @@ mod tests {
     fn a_poll_reports_arrivals_and_removals_once() {
         let gone = (DriverType::Native, "native:test:gone".to_string());
         let new = (DriverType::Native, "native:test:new".to_string());
-        let previous: DeviceCache = [(gone.clone(), cached(DeviceType::Focuser, "Old Focuser"))]
+        let previous: DeviceCache = [(gone.clone(), cached(DeviceKind::Focuser, "Old Focuser"))]
             .into_iter()
             .collect();
-        let observed: DeviceCache = [(new.clone(), cached(DeviceType::Mount, "New Mount"))]
+        let observed: DeviceCache = [(new.clone(), cached(DeviceKind::Mount, "New Mount"))]
             .into_iter()
             .collect();
 
@@ -795,7 +795,7 @@ mod tests {
             DriverType::Native,
             "native:skywatcher:COM4:9600".to_string(),
         );
-        let previous: DeviceCache = [(key.clone(), cached(DeviceType::Mount, "AZ-GTi"))]
+        let previous: DeviceCache = [(key.clone(), cached(DeviceKind::Mount, "AZ-GTi"))]
             .into_iter()
             .collect();
         let connected: HashSet<_> = [key].into_iter().collect();

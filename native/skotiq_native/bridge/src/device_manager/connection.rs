@@ -6,7 +6,7 @@
 //! (also split-impl-block) and are invoked from `connect_device_internal`
 //! below.
 
-use crate::device::{ConnectionState, DeviceInfo, DeviceType, DriverType};
+use crate::device::{ConnectionState, DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::identity::{DeviceIdentity, IDENTITY_CONFLICT_MARKER};
 use crate::device_manager::policy::policy;
 use crate::device_manager::{DeviceManager, ManagedDevice};
@@ -400,7 +400,7 @@ impl DeviceManager {
     pub(crate) async fn record_lost(
         &self,
         device_id: &str,
-        device_type: DeviceType,
+        device_type: DeviceKind,
         auto_reconnect: bool,
         loss: Loss<'_>,
     ) -> bool {
@@ -607,7 +607,7 @@ impl DeviceManager {
                 // wait: a reopened camera's sensor warms from the moment its
                 // cooler stopped.
                 let cooler_restored =
-                    info.device_type == DeviceType::Camera && self.restore_camera_state(info).await;
+                    info.device_type == DeviceKind::Camera && self.restore_camera_state(info).await;
                 self.restore_commanded_state(info).await;
                 crate::device_capabilities::cache::invalidate_capability_cache_for_device(
                     device_id,
@@ -636,7 +636,7 @@ impl DeviceManager {
 
                 // A client that links later learns the gain, offset and
                 // binning from this, not from a poll it may never run.
-                if info.device_type == DeviceType::Camera {
+                if info.device_type == DeviceKind::Camera {
                     self.publish_camera_settings(device_id).await;
                     self.publish_unknown_pixel_size_notice(device_id).await;
                 }
@@ -653,7 +653,7 @@ impl DeviceManager {
 
                 // A mount that moves on its own or loses its position is
                 // caught by the motion guard (`motion_guard`).
-                if info.device_type == DeviceType::Mount {
+                if info.device_type == DeviceKind::Mount {
                     crate::device_manager::motion_guard::ensure_sampler();
                 }
 
@@ -670,12 +670,12 @@ impl DeviceManager {
 
                 // A mount keeps the tracking it had at its last disconnect
                 // (`keep_state`); a camera restores what it held above.
-                if info.device_type == DeviceType::Mount {
+                if info.device_type == DeviceKind::Mount {
                     self.keep_mount_tracking(info, held_tracking).await;
                     self.check_mount_after_connect(info);
                 }
                 // A cooler this connect just switched back on has not settled.
-                if info.device_type == DeviceType::Camera && !cooler_restored {
+                if info.device_type == DeviceKind::Camera && !cooler_restored {
                     self.check_cooler_at_connect(info).await;
                 }
             }
@@ -884,7 +884,7 @@ impl DeviceManager {
             return Self::identity_from_device(&info.id, device.as_ref());
         }
 
-        if info.driver_type == DriverType::Simulator && info.device_type == DeviceType::Camera {
+        if info.driver_type == DriverType::Simulator && info.device_type == DeviceKind::Camera {
             return Self::simulated_camera_identity(&info.id).await;
         }
 
@@ -902,7 +902,7 @@ impl DeviceManager {
             .status
             .clone();
         DeviceIdentity {
-            model: crate::discovery::simulator_display_name(device_id, DeviceType::Camera),
+            model: crate::discovery::simulator_display_name(device_id, DeviceKind::Camera),
             serial_number: None,
             sensor: DeviceIdentity::sensor_fingerprint(
                 status.sensor_width,
@@ -966,11 +966,11 @@ impl DeviceManager {
     /// simulator's own gates name it.
     pub(crate) fn sim_fault_prefix(info: &DeviceInfo) -> Option<&'static str> {
         Some(match info.device_type {
-            DeviceType::Camera => crate::simulator::camera::sim_camera_fault_prefix(&info.id),
-            DeviceType::Mount => "mount",
-            DeviceType::Focuser => "focuser",
-            DeviceType::FilterWheel => "filterwheel",
-            DeviceType::Rotator => "rotator",
+            DeviceKind::Camera => crate::simulator::camera::sim_camera_fault_prefix(&info.id),
+            DeviceKind::Mount => "mount",
+            DeviceKind::Focuser => "focuser",
+            DeviceKind::FilterWheel => "filterwheel",
+            DeviceKind::Rotator => "rotator",
             _ => return None,
         })
     }

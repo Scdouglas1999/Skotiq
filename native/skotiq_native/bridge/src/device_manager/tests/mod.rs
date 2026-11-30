@@ -69,7 +69,7 @@ fn build_switch_info(id: &str, driver_type: DriverType) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: "Test Switch".to_string(),
-        device_type: DeviceType::Switch,
+        device_type: DeviceKind::Switch,
         driver_type,
         description: "Test switch device".to_string(),
         driver_version: "1.0".to_string(),
@@ -83,7 +83,7 @@ fn build_mount_info(id: &str, driver_type: DriverType) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: "Test Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type,
         description: "Test mount device".to_string(),
         driver_version: "1.0".to_string(),
@@ -170,7 +170,7 @@ fn build_identity_camera_info() -> DeviceInfo {
         // The placeholder `device_info_from_id` derives from the id string:
         // it knows the vendor token and the index, and nothing else.
         name: "ZWO 1".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Simulator,
         description: "Native zwo driver".to_string(),
         driver_version: "Native".to_string(),
@@ -199,7 +199,7 @@ async fn install_fake_device(manager: &DeviceManager, id: &str, model: &str, ser
 //
 // Tests use distinct device_type prefixes to avoid cross-test interference
 // through the process-wide simulator singletons.
-fn build_sim_info(id: &str, device_type: DeviceType) -> DeviceInfo {
+fn build_sim_info(id: &str, device_type: DeviceKind) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: format!("Simulated {}", device_type.as_str()),

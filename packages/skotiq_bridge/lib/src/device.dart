@@ -8,29 +8,23 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'device.freezed.dart';
 
-/// Calibrator (flat light) state
-enum CalibratorState {
+/// Calibrator (flat light) state, in ASCOM's `CalibratorStatus` numbering.
+enum CalibratorStatus {
   /// Device does not have a calibrator
   notPresent,
-
-  /// Calibrator is off
   off,
 
-  /// Calibrator is stabilizing (warming up)
+  /// Stabilizing (warming up)
   notReady,
 
-  /// Calibrator is on and stable
+  /// On and stable
   ready,
-
-  /// Calibrator state is unknown
   unknown,
-
-  /// Error condition
   error,
 }
 
 /// Camera operational state
-enum CameraState { idle, waiting, exposing, reading, download, error }
+enum CameraState { idle, waiting, exposing, reading, downloading, error }
 
 /// Current status of a camera
 class CameraStatus {
@@ -139,8 +133,8 @@ class CameraStatus {
 /// Cover calibrator status (flat panel / dust cover combination device)
 class CoverCalibratorStatus {
   final bool connected;
-  final CoverState coverState;
-  final CalibratorState calibratorState;
+  final CoverStatus coverState;
+  final CalibratorStatus calibratorState;
   final int brightness;
   final int maxBrightness;
 
@@ -172,24 +166,14 @@ class CoverCalibratorStatus {
           maxBrightness == other.maxBrightness;
 }
 
-/// Cover (dust cap) state
-enum CoverState {
+/// Cover (dust cap) state, in ASCOM's `CoverStatus` numbering.
+enum CoverStatus {
   /// Device does not have a cover
   notPresent,
-
-  /// Cover is closed
   closed,
-
-  /// Cover is moving
   moving,
-
-  /// Cover is open
   open,
-
-  /// Cover state is unknown
   unknown,
-
-  /// Error condition
   error,
 }
 
@@ -197,7 +181,7 @@ enum CoverState {
 class DeviceInfo {
   final String id;
   final String name;
-  final DeviceType deviceType;
+  final DeviceKind deviceType;
   final DriverType driverType;
   final String description;
   final String driverVersion;
@@ -252,7 +236,7 @@ class DeviceInfo {
 }
 
 /// Types of devices supported by Skotiq
-enum DeviceType {
+enum DeviceKind {
   camera,
   mount,
   focuser,

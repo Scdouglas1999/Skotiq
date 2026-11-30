@@ -1,6 +1,6 @@
 //! Rotator operations.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::busy::Busy;
 use crate::device_manager::handle::device_error;
 use crate::device_manager::ops::state_events::property;
@@ -74,7 +74,7 @@ impl DeviceManager {
         self.command_activity
             .record(device_id, super::backstop::Reading::Rotator(angle));
         self.publish_property_changed(
-            DeviceType::Rotator,
+            DeviceKind::Rotator,
             device_id,
             property::ROTATOR_POSITION,
             angle.to_string(),
@@ -91,7 +91,7 @@ impl DeviceManager {
         self.rotator_set_reverse_dispatch(device_id, reverse)
             .await?;
         self.publish_property_changed(
-            DeviceType::Rotator,
+            DeviceKind::Rotator,
             device_id,
             property::ROTATOR_REVERSE,
             reverse.to_string(),

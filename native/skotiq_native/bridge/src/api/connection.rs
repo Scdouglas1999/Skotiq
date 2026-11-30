@@ -1,5 +1,5 @@
 use crate::api::discovery::api_discover_devices;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_id::cache::parse_device_id_cached;
 use crate::device_id::ConnectionInfo;
 use crate::device_manager::get_device_manager;
@@ -8,7 +8,7 @@ use crate::error::SkotiqError;
 /// Try to construct a DeviceInfo from a device ID string without running discovery.
 /// This avoids opening/closing hardware (e.g. ZWO EFW) which can interfere with
 /// subsequent position reads.
-pub(crate) fn device_info_from_id(device_id: &str, device_type: DeviceType) -> Option<DeviceInfo> {
+pub(crate) fn device_info_from_id(device_id: &str, device_type: DeviceKind) -> Option<DeviceInfo> {
     let parsed = parse_device_id_cached(device_id).ok()?;
     match parsed.connection_info {
         ConnectionInfo::Native {
@@ -142,7 +142,7 @@ fn native_display_name(
 
 /// Connect to a device
 pub async fn api_connect_device(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     device_id: String,
 ) -> Result<(), SkotiqError> {
     connect_device_expecting(device_type, device_id, None).await
@@ -153,7 +153,7 @@ pub async fn api_connect_device(
 /// another model is refused, whatever answered at the id before. See
 /// `DeviceManager::connect_device_expecting`.
 pub async fn api_connect_device_expecting(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     device_id: String,
     expected_model: Option<String>,
 ) -> Result<(), SkotiqError> {
@@ -161,7 +161,7 @@ pub async fn api_connect_device_expecting(
 }
 
 async fn connect_device_expecting(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     device_id: String,
     expected_model: Option<String>,
 ) -> Result<(), SkotiqError> {
@@ -225,7 +225,7 @@ async fn connect_device_expecting(
 
 /// Disconnect from a device
 pub async fn api_disconnect_device(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     device_id: String,
 ) -> Result<(), SkotiqError> {
     tracing::info!(
@@ -255,12 +255,12 @@ mod simulator_name_tests {
     /// Camera".
     #[test]
     fn connected_simulators_carry_their_discovery_names() {
-        let camera = device_info_from_id("sim_camera_1", DeviceType::Camera).unwrap();
+        let camera = device_info_from_id("sim_camera_1", DeviceKind::Camera).unwrap();
         assert_eq!(camera.name, "Simulated Camera");
         assert_eq!(camera.display_name, "Simulated Camera");
-        let guide = device_info_from_id("sim_camera_2", DeviceType::Camera).unwrap();
+        let guide = device_info_from_id("sim_camera_2", DeviceKind::Camera).unwrap();
         assert_eq!(guide.name, "Simulated Guide Camera");
-        let wheel = device_info_from_id("sim_filterwheel_1", DeviceType::FilterWheel).unwrap();
+        let wheel = device_info_from_id("sim_filterwheel_1", DeviceKind::FilterWheel).unwrap();
         assert_eq!(wheel.name, "Simulated Filter Wheel");
     }
 }

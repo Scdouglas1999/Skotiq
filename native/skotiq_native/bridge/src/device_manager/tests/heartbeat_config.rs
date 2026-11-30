@@ -4,7 +4,7 @@ use crate::device_manager::policy::policy;
 
 #[test]
 fn test_heartbeat_config_for_camera() {
-    let config = policy(DeviceType::Camera).heartbeat;
+    let config = policy(DeviceKind::Camera).heartbeat;
     assert_eq!(config.base_interval_secs, 10);
     // Failed probes must not delay the next check by 20 then 40 seconds.
     assert_eq!(config.backoff_multiplier, 1.0);
@@ -14,7 +14,7 @@ fn test_heartbeat_config_for_camera() {
 
 #[test]
 fn test_heartbeat_config_for_mount() {
-    let config = policy(DeviceType::Mount).heartbeat;
+    let config = policy(DeviceKind::Mount).heartbeat;
     // Mounts should have more frequent monitoring
     assert_eq!(config.base_interval_secs, 5);
     // Three misses (each double-probed) before teardown — one transient
@@ -26,7 +26,7 @@ fn test_heartbeat_config_for_mount() {
 
 #[test]
 fn test_heartbeat_config_for_safety_monitor() {
-    let config = policy(DeviceType::SafetyMonitor).heartbeat;
+    let config = policy(DeviceKind::SafetyMonitor).heartbeat;
     // A safety monitor's heartbeat is only a LIVENESS ping — the real IsSafe
     // signal is read on separate paths — so it is treated like the auxiliary
     // devices: tolerate transient misses and NEVER escalate to a disconnect,
@@ -40,17 +40,17 @@ fn test_heartbeat_config_for_safety_monitor() {
 
 #[test]
 fn test_heartbeat_config_for_accessory_device_types() {
-    let guider = policy(DeviceType::Guider).heartbeat;
+    let guider = policy(DeviceKind::Guider).heartbeat;
     assert_eq!(guider.base_interval_secs, 5);
     assert!(guider.auto_reconnect);
 
-    let switch = policy(DeviceType::Switch).heartbeat;
+    let switch = policy(DeviceKind::Switch).heartbeat;
     assert_eq!(switch.base_interval_secs, 20);
     // Raised to 5 to tolerate transient single-client USB contention.
     assert_eq!(switch.failure_threshold, 5);
     assert!(switch.auto_reconnect);
 
-    let cover = policy(DeviceType::CoverCalibrator).heartbeat;
+    let cover = policy(DeviceKind::CoverCalibrator).heartbeat;
     assert_eq!(cover.base_interval_secs, 10);
     assert!(cover.auto_reconnect);
 }
@@ -61,29 +61,29 @@ fn test_heartbeat_config_non_critical_failure_thresholds_raised() {
     // contention (e.g. NINA briefly holding the device). Five double-probed
     // misses provide debounce; fixed polling cadence still disconnects a
     // genuinely unresponsive accessory promptly enough for recovery.
-    let focuser = policy(DeviceType::Focuser).heartbeat;
+    let focuser = policy(DeviceKind::Focuser).heartbeat;
     assert_eq!(focuser.failure_threshold, 5);
     assert_eq!(focuser.base_interval_secs, 15);
     assert_eq!(focuser.backoff_multiplier, 1.0);
     assert!(focuser.escalate_to_disconnect);
 
-    let filter_wheel = policy(DeviceType::FilterWheel).heartbeat;
+    let filter_wheel = policy(DeviceKind::FilterWheel).heartbeat;
     assert_eq!(filter_wheel.failure_threshold, 5);
     assert_eq!(filter_wheel.base_interval_secs, 20);
     assert_eq!(filter_wheel.backoff_multiplier, 1.0);
     assert!(filter_wheel.escalate_to_disconnect);
 
-    let rotator = policy(DeviceType::Rotator).heartbeat;
+    let rotator = policy(DeviceKind::Rotator).heartbeat;
     assert_eq!(rotator.failure_threshold, 5);
     assert_eq!(rotator.base_interval_secs, 15);
     assert_eq!(rotator.backoff_multiplier, 1.0);
     assert!(rotator.escalate_to_disconnect);
 
-    assert_eq!(policy(DeviceType::Guider).heartbeat.failure_threshold, 2);
-    assert_eq!(policy(DeviceType::Dome).heartbeat.failure_threshold, 4);
-    assert_eq!(policy(DeviceType::Weather).heartbeat.failure_threshold, 5);
+    assert_eq!(policy(DeviceKind::Guider).heartbeat.failure_threshold, 2);
+    assert_eq!(policy(DeviceKind::Dome).heartbeat.failure_threshold, 4);
+    assert_eq!(policy(DeviceKind::Weather).heartbeat.failure_threshold, 5);
     assert_eq!(
-        policy(DeviceType::CoverCalibrator)
+        policy(DeviceKind::CoverCalibrator)
             .heartbeat
             .failure_threshold,
         3
@@ -94,17 +94,17 @@ fn test_heartbeat_config_non_critical_failure_thresholds_raised() {
 fn test_heartbeat_config_device_type_variations() {
     // All device types should return valid configurations
     let device_types = vec![
-        DeviceType::Camera,
-        DeviceType::Mount,
-        DeviceType::Focuser,
-        DeviceType::FilterWheel,
-        DeviceType::Dome,
-        DeviceType::Rotator,
-        DeviceType::Weather,
-        DeviceType::SafetyMonitor,
-        DeviceType::Guider,
-        DeviceType::Switch,
-        DeviceType::CoverCalibrator,
+        DeviceKind::Camera,
+        DeviceKind::Mount,
+        DeviceKind::Focuser,
+        DeviceKind::FilterWheel,
+        DeviceKind::Dome,
+        DeviceKind::Rotator,
+        DeviceKind::Weather,
+        DeviceKind::SafetyMonitor,
+        DeviceKind::Guider,
+        DeviceKind::Switch,
+        DeviceKind::CoverCalibrator,
     ];
 
     for device_type in device_types {
@@ -120,24 +120,24 @@ fn test_heartbeat_config_device_type_variations() {
 #[test]
 fn heartbeat_retry_and_backstop_cover_the_slow_auxiliaries() {
     for device_type in [
-        DeviceType::Camera,
-        DeviceType::Mount,
-        DeviceType::Focuser,
-        DeviceType::FilterWheel,
-        DeviceType::Dome,
-        DeviceType::Rotator,
-        DeviceType::Weather,
-        DeviceType::SafetyMonitor,
-        DeviceType::Guider,
-        DeviceType::Switch,
-        DeviceType::CoverCalibrator,
+        DeviceKind::Camera,
+        DeviceKind::Mount,
+        DeviceKind::Focuser,
+        DeviceKind::FilterWheel,
+        DeviceKind::Dome,
+        DeviceKind::Rotator,
+        DeviceKind::Weather,
+        DeviceKind::SafetyMonitor,
+        DeviceKind::Guider,
+        DeviceKind::Switch,
+        DeviceKind::CoverCalibrator,
     ] {
         let p = policy(device_type);
         assert_eq!(
             p.retry_heartbeat,
             matches!(
                 device_type,
-                DeviceType::Mount | DeviceType::Focuser | DeviceType::FilterWheel
+                DeviceKind::Mount | DeviceKind::Focuser | DeviceKind::FilterWheel
             ),
             "{device_type:?} heartbeat retry"
         );
@@ -145,7 +145,7 @@ fn heartbeat_retry_and_backstop_cover_the_slow_auxiliaries() {
             p.backstop_polled,
             matches!(
                 device_type,
-                DeviceType::Focuser | DeviceType::FilterWheel | DeviceType::Rotator
+                DeviceKind::Focuser | DeviceKind::FilterWheel | DeviceKind::Rotator
             ),
             "{device_type:?} backstop poll"
         );

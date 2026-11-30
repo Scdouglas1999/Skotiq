@@ -137,7 +137,7 @@ impl Rotator for Turner {
     }
 }
 
-fn info(id: &str, device_type: DeviceType) -> DeviceInfo {
+fn info(id: &str, device_type: DeviceKind) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: id.to_string(),
@@ -157,7 +157,7 @@ async fn a_wheel_move_holds_its_heartbeat_off_during_the_move_call() {
     let id = "native:test:wheel";
     let seen = Seen::new(&manager, id);
     manager
-        .register_connected_device(info(id, DeviceType::FilterWheel))
+        .register_connected_device(info(id, DeviceKind::FilterWheel))
         .await;
     manager.handles.insert(
         id,
@@ -183,7 +183,7 @@ async fn a_rotator_move_holds_its_heartbeat_off_during_the_move_call() {
     let id = "alpaca:test:rotator";
     let seen = Seen::new(&manager, id);
     manager
-        .register_connected_device(info(id, DeviceType::Rotator))
+        .register_connected_device(info(id, DeviceKind::Rotator))
         .await;
     manager.handles.insert(
         id,

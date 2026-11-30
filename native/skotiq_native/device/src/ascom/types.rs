@@ -4,7 +4,7 @@
 //! over COM, a JSON number over Alpaca). Conversions to the protocol-neutral
 //! device vocabulary live with that vocabulary.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub use crate::camera::CameraState;
 pub use crate::mount::PierSide;
@@ -144,7 +144,7 @@ impl std::fmt::Display for ShutterStatus {
 }
 
 /// `ASCOM.DeviceInterface.CoverStatus`
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CoverStatus {
     NotPresent = 0,
     Closed = 1,
@@ -181,7 +181,7 @@ impl std::fmt::Display for CoverStatus {
 }
 
 /// `ASCOM.DeviceInterface.CalibratorStatus`
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CalibratorStatus {
     NotPresent = 0,
     Off = 1,

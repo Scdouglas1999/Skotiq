@@ -12,7 +12,7 @@
 //! keyed by its model and serial when the driver names both, so a device
 //! that comes back at another id keeps its record, and by its id otherwise.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::identity::DeviceIdentity;
 use crate::device_manager::ops::backstop::Reading;
 use serde::{Deserialize, Serialize};
@@ -90,7 +90,7 @@ impl Default for Positions {
 
 /// The key a device's record is kept under.
 pub(crate) fn key(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     device_id: &str,
     identity: Option<&DeviceIdentity>,
 ) -> String {
@@ -273,7 +273,7 @@ mod tests {
             serial_number: Some("1234".into()),
             sensor: None,
         };
-        let key = key(DeviceType::Focuser, "native:zwo:eaf:0", Some(&identity));
+        let key = key(DeviceKind::Focuser, "native:zwo:eaf:0", Some(&identity));
         let first = Positions::at(file.clone());
         first.bind("native:zwo:eaf:0", key.clone());
         first.record("native:zwo:eaf:0", Reading::Focuser(15000));

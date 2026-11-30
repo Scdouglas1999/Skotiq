@@ -15,7 +15,7 @@
 //! [`EquipmentEvent::PropertyChanged`] with one of the property names below,
 //! which carries the device id and type.
 
-use crate::device::{DeviceType, DriverType};
+use crate::device::{DeviceKind, DriverType};
 use crate::device_manager::DeviceManager;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use crate::state::SharedAppState;
@@ -121,7 +121,7 @@ impl DeviceManager {
     /// Publish a setting change that has no event variant of its own.
     pub(crate) fn publish_property_changed(
         &self,
-        device_type: DeviceType,
+        device_type: DeviceKind,
         device_id: &str,
         property: &str,
         value: String,
@@ -177,7 +177,7 @@ impl DeviceManager {
         if first {
             self.app_state.publish_equipment_event(
                 EquipmentEvent::Error {
-                    device_type: DeviceType::Camera.as_str().to_string(),
+                    device_type: DeviceKind::Camera.as_str().to_string(),
                     device_id: device_id.to_string(),
                     message,
                 },

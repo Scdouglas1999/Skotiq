@@ -124,7 +124,7 @@ async fn manager_with(device_id: &str, mount: SerialMount) -> Arc<DeviceManager>
             DeviceInfo {
                 id: device_id.to_string(),
                 name: "Meade LX200".to_string(),
-                device_type: DeviceType::Mount,
+                device_type: DeviceKind::Mount,
                 driver_type: DriverType::Native,
                 description: "Native serial mount".to_string(),
                 driver_version: "1.0".to_string(),
@@ -147,7 +147,7 @@ async fn a_mount_that_stopped_answering_fails_the_probe() {
     let device_id = "native:meade:test_gone";
     let manager = manager_with(device_id, SerialMount { link_alive: false }).await;
     let result = manager
-        .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Native)
+        .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Native)
         .await;
     assert!(
         matches!(&result, Err(e) if e.to_string().contains("timed out")),
@@ -160,7 +160,7 @@ async fn a_mount_that_answers_is_healthy() {
     let device_id = "native:meade:test_ok";
     let manager = manager_with(device_id, SerialMount { link_alive: true }).await;
     let healthy = manager
-        .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Native)
+        .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Native)
         .await;
     assert_eq!(healthy, Ok(true));
 }

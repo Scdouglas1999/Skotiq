@@ -234,11 +234,11 @@ pub(crate) struct SimCaptureFrame {
 /// What lights a flat frame now: the simulated panel while it is connected, lit
 /// and not swung open, else the sky.
 async fn sim_flat_light() -> SimFlatLight {
-    use crate::device::CoverState;
+    use crate::device::CoverStatus;
     use crate::simulator::cover_calibrator as cc;
     cc::advance_sim_cover_calibrator().await;
     let panel = cc::get_sim_cover_calibrator().read().await;
-    if panel.connected && panel.calibrator_on && panel.cover_state() != CoverState::Open {
+    if panel.connected && panel.calibrator_on && panel.cover_state() != CoverStatus::Open {
         SimFlatLight::Panel {
             brightness_fraction: panel.brightness / f64::from(cc::SIM_CALIBRATOR_MAX_BRIGHTNESS),
         }

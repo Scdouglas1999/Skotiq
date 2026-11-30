@@ -1,4 +1,4 @@
-use crate::device::{CalibratorState, CoverCalibratorStatus, CoverState};
+use crate::device::{CalibratorStatus, CoverCalibratorStatus, CoverStatus};
 use crate::simulator::errors::{sim_fault, SimDeviceError, SimRamp};
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
@@ -9,7 +9,7 @@ use tokio::sync::RwLock;
 /// An Alnitak Flip-Flat takes two to four seconds to swing its lid. The
 /// simulator is quicker so the motion still completes inside the sequencer's
 /// 60 s cover budget and inside a test, but it must not be INSTANT: the only
-/// reason `CoverState::Moving` exists is that a caller has to wait through it,
+/// reason `CoverStatus::Moving` exists is that a caller has to wait through it,
 /// and a cover that reads `Open` on the same poll that commanded it means
 /// `wait_for_cover_state` returns before real hardware would have started
 /// moving. That is the same class of bug as a slew that completes in zero time.
@@ -19,7 +19,7 @@ pub(crate) const SIM_COVER_TRAVEL_SECS: f64 = 1.5;
 /// declaring the lid jammed.
 ///
 /// Real cover controllers run their own move timeout and report
-/// `CoverState::Error` when a lid does not arrive — which is why
+/// `CoverStatus::Error` when a lid does not arrive — which is why
 /// `wait_for_cover_state` has an `Error` branch at all. Without this the branch
 /// is unreachable without hardware: a stalled cover would read `Moving` until
 /// the sequence node's own timeout and the driver-detected-jam path would ship
@@ -32,7 +32,7 @@ pub(crate) const SIM_COVER_ENDSTOP_EPS: f64 = 1e-6;
 /// Time the simulated panel takes to settle after a full-scale brightness
 /// change, in seconds.
 ///
-/// Electroluminescent panels ramp; `CalibratorState::NotReady` exists precisely
+/// Electroluminescent panels ramp; `CalibratorStatus::NotReady` exists precisely
 /// because a flat taken before the panel settles is at the wrong level. A
 /// simulator that jumped straight to `Ready` would leave both the wait in
 /// `execute_calibrator_on` and the flat wizard's readiness handling unexercised.
@@ -56,7 +56,7 @@ pub(crate) struct SimulatedCoverCalibrator {
     ///
     /// A position rather than a state so a halt mid-travel is representable at
     /// all: the lid is then genuinely neither open nor closed, which is exactly
-    /// what `CoverState::Unknown` means and what a real controller reports after
+    /// what `CoverStatus::Unknown` means and what a real controller reports after
     /// `HaltCover`. Storing only the state would have forced halt to be either a
     /// no-op or a lie about where the lid is.
     pub(crate) cover_position: f64,
@@ -99,33 +99,33 @@ impl SimulatedCoverCalibrator {
         ))
     }
 
-    pub(crate) fn cover_state(&self) -> CoverState {
+    pub(crate) fn cover_state(&self) -> CoverStatus {
         if self.cover_jammed {
-            return CoverState::Error;
+            return CoverStatus::Error;
         }
         if self.cover_travel.is_some() {
-            return CoverState::Moving;
+            return CoverStatus::Moving;
         }
         if self.cover_position >= 1.0 - SIM_COVER_ENDSTOP_EPS {
-            CoverState::Open
+            CoverStatus::Open
         } else if self.cover_position <= SIM_COVER_ENDSTOP_EPS {
-            CoverState::Closed
+            CoverStatus::Closed
         } else {
             // Stopped part-way. The controller knows the lid is not on either
             // endstop and cannot say which side it will end up on.
-            CoverState::Unknown
+            CoverStatus::Unknown
         }
     }
 
-    pub(crate) fn calibrator_state(&self) -> CalibratorState {
+    pub(crate) fn calibrator_state(&self) -> CalibratorStatus {
         if self.brightness_ramp.is_some() {
             // Also covers the way down: ASCOM keeps a calibrator `NotReady`
             // until it is safely off, not just while it is warming up.
-            CalibratorState::NotReady
+            CalibratorStatus::NotReady
         } else if self.calibrator_on {
-            CalibratorState::Ready
+            CalibratorStatus::Ready
         } else {
-            CalibratorState::Off
+            CalibratorStatus::Off
         }
     }
 

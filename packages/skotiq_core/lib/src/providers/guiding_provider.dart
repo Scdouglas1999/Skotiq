@@ -4,7 +4,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart'
-    hide BuiltinGuiderConfig, DeviceType, EventCategory, SkotiqEvent;
+    hide BuiltinGuiderConfig, EventCategory, SkotiqEvent;
 import '../backend/bridge_event_codec.dart';
 import '../backend/remote_host.dart';
 import '../models/backend/event_types.dart' as core_events;

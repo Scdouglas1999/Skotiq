@@ -8,7 +8,7 @@
 pub(crate) mod phd2;
 pub(crate) mod stop_reason;
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::state::get_state;
@@ -107,10 +107,10 @@ async fn refuse_unless_the_mount_tracks() -> Result<(), SkotiqError> {
         .get_connected_device_infos()
         .await
         .into_iter()
-        .filter(|device| device.device_type == DeviceType::Mount)
+        .filter(|device| device.device_type == DeviceKind::Mount)
         .map(|device| device.id)
         .collect();
-    let profile_mount = get_state().get_profile_device_id(DeviceType::Mount).await;
+    let profile_mount = get_state().get_profile_device_id(DeviceKind::Mount).await;
     let Some(mount) = profile_mount
         .filter(|id| connected.contains(id))
         .or_else(|| connected.into_iter().next())
@@ -178,10 +178,10 @@ impl Guider {
             .get_connected_device_infos()
             .await
             .into_iter()
-            .filter(|device| device.device_type == DeviceType::Guider)
+            .filter(|device| device.device_type == DeviceKind::Guider)
             .map(|device| device.id)
             .collect();
-        let profile_guider = get_state().get_profile_device_id(DeviceType::Guider).await;
+        let profile_guider = get_state().get_profile_device_id(DeviceKind::Guider).await;
         Self::choose(profile_guider.as_deref(), &connected)
     }
 
@@ -422,7 +422,7 @@ mod tests {
                 DeviceInfo {
                     id: "sim_mount_1".to_string(),
                     name: "sim_mount_1".to_string(),
-                    device_type: DeviceType::Mount,
+                    device_type: DeviceKind::Mount,
                     driver_type: DriverType::Simulator,
                     description: String::new(),
                     driver_version: String::new(),

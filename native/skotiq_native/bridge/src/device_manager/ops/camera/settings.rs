@@ -1,4 +1,4 @@
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::ops::state_events::property;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -28,7 +28,7 @@ impl DeviceManager {
             .await;
         if !self.publish_camera_settings(device_id).await {
             self.publish_property_changed(
-                DeviceType::Camera,
+                DeviceKind::Camera,
                 device_id,
                 property::GAIN,
                 gain.to_string(),
@@ -48,7 +48,7 @@ impl DeviceManager {
             .await;
         if !self.publish_camera_settings(device_id).await {
             self.publish_property_changed(
-                DeviceType::Camera,
+                DeviceKind::Camera,
                 device_id,
                 property::OFFSET,
                 offset.to_string(),
@@ -108,7 +108,7 @@ impl DeviceManager {
             ReadModeUse::Switched => {
                 tracing::info!("Camera {device_id} switched to read mode {mode}");
                 self.publish_property_changed(
-                    DeviceType::Camera,
+                    DeviceKind::Camera,
                     device_id,
                     property::READOUT_MODE,
                     mode.to_string(),

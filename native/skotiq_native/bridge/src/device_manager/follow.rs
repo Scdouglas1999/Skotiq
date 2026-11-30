@@ -288,13 +288,13 @@ impl DeviceManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::device::{DeviceType, DriverType};
+    use crate::device::{DeviceKind, DriverType};
 
     fn listed(id: &str, name: &str, serial: Option<&str>) -> DeviceInfo {
         DeviceInfo {
             id: id.to_string(),
             name: name.to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: String::new(),
             driver_version: String::new(),

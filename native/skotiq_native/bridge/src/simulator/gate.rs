@@ -533,7 +533,7 @@ mod fault_injection_tests {
 #[cfg(test)]
 mod mount_motion_tests {
 
-    use crate::device::{DeviceInfo, DeviceType, DriverType, PierSide};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType, PierSide};
     use crate::device_manager::get_device_manager;
     use crate::simulator::faults::{self, Effect, FaultSpec, Trigger};
     use crate::simulator::mount::{get_sim_mount, SimulatedMount};
@@ -548,7 +548,7 @@ mod mount_motion_tests {
         let info = DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulated mount".to_string(),
             driver_version: "1.0".to_string(),

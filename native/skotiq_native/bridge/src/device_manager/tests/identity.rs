@@ -208,7 +208,7 @@ async fn expected_model_follows_a_camera_that_moved_ids() {
     let manager = build_device_manager();
     for id in [SIM_IMAGING_CAMERA_ID, SIM_GUIDE_CAMERA_ID] {
         manager
-            .register_device(build_sim_info(id, DeviceType::Camera), false)
+            .register_device(build_sim_info(id, DeviceKind::Camera), false)
             .await;
     }
     manager
@@ -270,7 +270,7 @@ async fn a_moved_camera_is_still_refused_without_an_expectation() {
     let manager = build_device_manager();
     manager
         .register_device(
-            build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceType::Camera),
+            build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceKind::Camera),
             false,
         )
         .await;
@@ -301,7 +301,7 @@ async fn a_vendor_filter_wheel_behind_its_handle_reports_model_and_serial() {
     let info = DeviceInfo {
         id: "native:zwo_efw:0".to_string(),
         name: "ZWO EFW 0".to_string(),
-        device_type: DeviceType::FilterWheel,
+        device_type: DeviceKind::FilterWheel,
         driver_type: DriverType::Native,
         description: "Native zwo driver".to_string(),
         driver_version: "Native".to_string(),
@@ -341,7 +341,7 @@ async fn a_reconnect_refused_at_the_old_id_follows_the_camera_to_its_new_id() {
     reset_sim_camera_bus();
     crate::discovery::forget().await;
     let manager = build_device_manager();
-    let info = build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceType::Camera);
+    let info = build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceKind::Camera);
     manager.register_device(info.clone(), true).await;
     manager
         .connect_device_expecting(SIM_IMAGING_CAMERA_ID, Some("Simulated Camera"))
@@ -407,7 +407,7 @@ async fn a_camera_that_traded_places_with_another_is_not_connected_at_its_id() {
         (SIM_GUIDE_CAMERA_ID, "Simulated Guide Camera"),
     ] {
         manager
-            .register_device(build_sim_info(id, DeviceType::Camera), true)
+            .register_device(build_sim_info(id, DeviceKind::Camera), true)
             .await;
         manager
             .connect_device_expecting(id, Some(model))
@@ -419,7 +419,7 @@ async fn a_camera_that_traded_places_with_another_is_not_connected_at_its_id() {
         manager.mark_lost(id, true, "the hub dropped").await;
     }
     let mut rx = manager.app_state.event_bus.subscribe();
-    let info = build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceType::Camera);
+    let info = build_sim_info(SIM_IMAGING_CAMERA_ID, DeviceKind::Camera);
     manager
         .attempt_reconnect(SIM_IMAGING_CAMERA_ID, &info)
         .await;

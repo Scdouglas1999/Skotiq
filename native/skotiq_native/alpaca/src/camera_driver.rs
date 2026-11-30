@@ -13,9 +13,8 @@ use skotiq_device::ascom::sensor_type::{
     bayer_pattern_from_sensor, has_nameable_bayer_order, warn_debayer_skip_once,
 };
 use skotiq_device::{
-    CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraState, CameraStatus,
-    DeviceDriver, DriverError, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame,
-    Vendor,
+    CameraCapabilities, CameraDescription, CameraDriver, CameraReport, CameraStatus, DeviceDriver,
+    DriverError, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame, Vendor,
 };
 use std::sync::{Arc, Mutex};
 
@@ -214,14 +213,7 @@ impl CameraDriver for AlpacaCameraDriver {
         let offset = read_setting("offset", offset, &controls.offset);
         Ok(CameraReport {
             status: CameraStatus {
-                state: match status.state {
-                    crate::CameraState::Idle => CameraState::Idle,
-                    crate::CameraState::Waiting => CameraState::Waiting,
-                    crate::CameraState::Exposing => CameraState::Exposing,
-                    crate::CameraState::Reading => CameraState::Reading,
-                    crate::CameraState::Downloading => CameraState::Downloading,
-                    crate::CameraState::Error => CameraState::Error,
-                },
+                state: status.state,
                 sensor_temp: status.ccd_temperature,
                 cooler_power: status.cooler_power,
                 target_temp: setpoint,

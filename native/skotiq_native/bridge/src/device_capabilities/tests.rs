@@ -8,7 +8,7 @@ use serde::Serialize;
 
 fn test_info(
     id: &str,
-    device_type: crate::device::DeviceType,
+    device_type: crate::device::DeviceKind,
     driver_type: crate::device::DriverType,
 ) -> crate::device::DeviceInfo {
     crate::device::DeviceInfo {
@@ -26,7 +26,7 @@ fn test_info(
 
 async fn register_test_device(
     id: &str,
-    device_type: crate::device::DeviceType,
+    device_type: crate::device::DeviceKind,
     driver_type: crate::device::DriverType,
     connection_state: crate::device::ConnectionState,
 ) {
@@ -56,7 +56,7 @@ async fn capability_cache_stores_and_invalidates_by_device() {
     let device_id = "native:zwo:900022";
     register_test_device(
         device_id,
-        crate::device::DeviceType::Camera,
+        crate::device::DeviceKind::Camera,
         crate::device::DriverType::Native,
         crate::device::ConnectionState::Connected,
     )
@@ -89,7 +89,7 @@ async fn an_alpaca_camera_that_is_not_connected_is_not_opened_to_read_its_capabi
     let device_id = format!("alpaca:http://127.0.0.1:{port}:camera:0");
     register_test_device(
         &device_id,
-        crate::device::DeviceType::Camera,
+        crate::device::DeviceKind::Camera,
         crate::device::DriverType::Alpaca,
         crate::device::ConnectionState::Disconnected,
     )
@@ -134,8 +134,8 @@ async fn a_simulated_camera_and_mount_that_are_not_connected_report_no_capabilit
         .status
         .connected = false;
     for (device_id, device_type) in [
-        ("sim_camera_90031", crate::device::DeviceType::Camera),
-        ("sim_mount_90031", crate::device::DeviceType::Mount),
+        ("sim_camera_90031", crate::device::DeviceKind::Camera),
+        ("sim_mount_90031", crate::device::DeviceKind::Mount),
     ] {
         register_test_device(
             device_id,
@@ -306,7 +306,7 @@ async fn native_camera_capabilities_map_cooler_temp_range_from_trait() {
     let device_id = "native:zwo:900021";
     register_test_device(
         device_id,
-        crate::device::DeviceType::Camera,
+        crate::device::DeviceKind::Camera,
         crate::device::DriverType::Native,
         crate::device::ConnectionState::Connected,
     )

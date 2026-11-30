@@ -32,10 +32,10 @@ pub mod broadcast;
 /// Default filter slot key when no filter is declared.
 pub(crate) const DEFAULT_FILTER_KEY: &str = "Unfiltered";
 
-/// Normalize a user- or header-supplied filter key into a consistent slot key.
+/// The slot a requested or header filter names; a blank one is the default.
 pub(crate) fn normalize_filter_key(raw: Option<&str>) -> String {
     match raw.map(str::trim) {
-        Some(s) if !s.is_empty() && s != "—" => s.to_string(),
+        Some(s) if !s.is_empty() => s.to_string(),
         _ => DEFAULT_FILTER_KEY.to_string(),
     }
 }
@@ -294,7 +294,7 @@ impl StackerRegistry {
 
     fn resolve_existing_key(&self, raw: &str) -> Option<String> {
         let trimmed = raw.trim();
-        if trimmed.is_empty() || trimmed == "—" {
+        if trimmed.is_empty() {
             return None;
         }
         if self.slots.contains_key(trimmed) {
@@ -310,7 +310,7 @@ impl StackerRegistry {
     fn resolve_key(&self, filter_key: Option<&str>) -> Option<String> {
         if let Some(raw) = filter_key {
             let trimmed = raw.trim();
-            if !trimmed.is_empty() && trimmed != "—" {
+            if !trimmed.is_empty() {
                 return self.resolve_existing_key(trimmed);
             }
         }
@@ -544,7 +544,7 @@ fn install_slot(
 
 /// Start live stacking for a specific optical filter slot (or auto-resolved
 /// from the FITS `FILTER` header / `"Unfiltered"`).
-pub fn api_stacking_start_for_filter(
+pub fn api_stacking_start(
     filter_key: Option<String>,
     reference_image_path: String,
     config: ApiLiveStackingConfig,
@@ -602,18 +602,9 @@ fn stack_not_started(error: StackerStartError) -> SkotiqError {
     }
 }
 
-/// Start live stacking with a reference image file; every later frame is
-/// aligned to it.
-pub fn api_stacking_start(
-    reference_image_path: String,
-    config: ApiLiveStackingConfig,
-) -> Result<ApiLiveStackingStats, SkotiqError> {
-    api_stacking_start_for_filter(None, reference_image_path, config)
-}
-
-/// Start live stacking from a single-plane u16 reference frame in memory into a
-/// specific optical filter slot.
-pub fn api_stacking_start_from_data_for_filter(
+/// Start live stacking from a single-plane u16 reference frame in memory into
+/// the slot `filter_key` names (`"Unfiltered"` when `None`).
+pub fn api_stacking_start_from_data(
     filter_key: Option<String>,
     width: u32,
     height: u32,
@@ -675,17 +666,6 @@ pub fn api_stacking_start_from_data_for_filter(
         "in-memory".to_string(),
         None,
     ))
-}
-
-/// Start live stacking from a single-plane u16 reference frame in memory.
-pub fn api_stacking_start_from_data(
-    width: u32,
-    height: u32,
-    data: Vec<u16>,
-    pedestal: f64,
-    config: ApiLiveStackingConfig,
-) -> Result<ApiLiveStackingStats, SkotiqError> {
-    api_stacking_start_from_data_for_filter(None, width, height, data, pedestal, config)
 }
 
 /// How a frame added to a slot is checked against the slot's filter.
@@ -827,9 +807,9 @@ fn add_to_slot(
     })
 }
 
-/// Add a frame file to a specific filter's live stack and return the updated
-/// stack. Debayering runs completely unlocked.
-pub fn api_stacking_add_frame_for_filter(
+/// Add a frame file to the slot `filter_key` names (the active one when
+/// `None`) and return the updated stack. Debayering runs completely unlocked.
+pub fn api_stacking_add_frame(
     filter_key: Option<String>,
     image_path: String,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
@@ -856,13 +836,9 @@ pub fn api_stacking_add_frame_for_filter(
     )
 }
 
-/// Add a frame file to the active stack and return the stack as it now stands.
-pub fn api_stacking_add_frame(image_path: String) -> Result<ApiLiveStackingResult, SkotiqError> {
-    api_stacking_add_frame_for_filter(None, image_path)
-}
-
-/// Add a single-plane u16 frame in memory to a specific filter's live stack.
-pub fn api_stacking_add_frame_from_data_for_filter(
+/// Add a single-plane u16 frame in memory to the slot `filter_key` names (the
+/// active one when `None`).
+pub fn api_stacking_add_frame_from_data(
     filter_key: Option<String>,
     width: u32,
     height: u32,
@@ -904,18 +880,9 @@ pub fn api_stacking_add_frame_from_data_for_filter(
     )
 }
 
-/// Add a single-plane u16 frame in memory to the active stack.
-pub fn api_stacking_add_frame_from_data(
-    width: u32,
-    height: u32,
-    data: Vec<u16>,
-    pedestal: f64,
-) -> Result<ApiLiveStackingResult, SkotiqError> {
-    api_stacking_add_frame_from_data_for_filter(None, width, height, data, pedestal)
-}
-
-/// The current stack for a specific filter slot without adding a frame.
-pub fn api_stacking_get_result_for_filter(
+/// The current stack of the slot `filter_key` names (the active one when
+/// `None`), without adding a frame.
+pub fn api_stacking_get_result(
     filter_key: Option<String>,
 ) -> Result<ApiLiveStackingResult, SkotiqError> {
     let (_, slot) = {
@@ -949,11 +916,6 @@ pub fn api_stacking_get_result_for_filter(
         revision,
         last_event,
     })
-}
-
-/// The current stack, without adding a frame.
-pub fn api_stacking_get_result() -> Result<ApiLiveStackingResult, SkotiqError> {
-    api_stacking_get_result_for_filter(None)
 }
 
 /// Render a progressive, noise-adaptive RGBA8 preview from un-quantized `f32`
@@ -1128,27 +1090,16 @@ pub(crate) fn live_stack_op_image(filter_key: &str) -> Result<(OpImage, String),
     Ok((image, identity))
 }
 
-/// Save a specific filter's accumulated stack as a FITS master off the async
-/// runtime and outside all stacker locks during disk I/O.
-pub async fn api_stacking_save_master_fits_for_filter(
+/// Save the accumulated stack of the slot `filter_key` names (the active one
+/// when `None`) as a FITS master, off the async runtime and outside all
+/// stacker locks during disk I/O.
+pub async fn api_stacking_save_master_fits(
     filter_key: Option<String>,
     file_path: String,
 ) -> Result<ApiLiveStackingMaster, SkotiqError> {
     tokio::task::spawn_blocking(move || save_master_fits_for_filter(filter_key, file_path))
         .await
         .map_err(|e| SkotiqError::operation_failed(format!("Task join error: {}", e)))?
-}
-
-/// Save the active stack as a FITS master.
-pub async fn api_stacking_save_master_fits(
-    file_path: String,
-) -> Result<ApiLiveStackingMaster, SkotiqError> {
-    api_stacking_save_master_fits_for_filter(None, file_path).await
-}
-
-#[cfg(test)]
-fn save_master_fits(file_path: String) -> Result<ApiLiveStackingMaster, SkotiqError> {
-    save_master_fits_for_filter(None, file_path)
 }
 
 fn save_master_fits_for_filter(
@@ -1202,8 +1153,8 @@ fn save_master_fits_for_filter(
     })
 }
 
-/// Current tally for a specific filter slot (or active slot).
-pub fn api_stacking_get_stats_for_filter(
+/// The tally of the slot `filter_key` names (the active one when `None`).
+pub fn api_stacking_get_stats(
     filter_key: Option<String>,
 ) -> Result<ApiLiveStackingStats, SkotiqError> {
     let (_, slot) = {
@@ -1214,11 +1165,6 @@ pub fn api_stacking_get_stats_for_filter(
     };
     let stats = slot.read_meta().stats.clone();
     Ok(stats)
-}
-
-/// The current tally.
-pub fn api_stacking_get_stats() -> Result<ApiLiveStackingStats, SkotiqError> {
-    api_stacking_get_stats_for_filter(None)
 }
 
 /// List all active per-filter live stacks in O(1) without touching pixel data.
@@ -1279,9 +1225,9 @@ pub fn api_stacking_update_config(
     Ok(())
 }
 
-/// Reset a specific filter's live stacker, clearing accumulated data while
-/// keeping its reference stars.
-pub fn api_stacking_reset_for_filter(filter_key: Option<String>) -> Result<(), SkotiqError> {
+/// Reset the slot `filter_key` names (the active one when `None`), clearing
+/// accumulated data while keeping its reference stars.
+pub fn api_stacking_reset(filter_key: Option<String>) -> Result<(), SkotiqError> {
     let (resolved_key, slot) = {
         let guard = acquire_registry();
         guard
@@ -1312,14 +1258,20 @@ pub fn api_stacking_reset_for_filter(filter_key: Option<String>) -> Result<(), S
     Ok(())
 }
 
-/// Clear what has been stacked, keeping the reference frame.
-pub fn api_stacking_reset() -> Result<(), SkotiqError> {
-    api_stacking_reset_for_filter(None)
-}
-
-/// Stop and release a single filter slot.
-pub fn api_stacking_stop_for_filter(filter_key: String) -> Result<(), SkotiqError> {
+/// Stop and release the filter slot `filter_key` names, or every slot when
+/// it is `None`.
+pub fn api_stacking_stop(filter_key: Option<String>) -> Result<(), SkotiqError> {
     let mut guard = acquire_registry();
+    let Some(filter_key) = filter_key else {
+        if guard.slots.is_empty() {
+            return Err(not_started());
+        }
+        guard.slots.clear();
+        guard.active_key = None;
+        sync_atomic_counters(&guard);
+        tracing::info!("Live stacker stopped and resources released");
+        return Ok(());
+    };
     let trimmed = filter_key.trim();
     let resolved = guard.resolve_existing_key(trimmed).ok_or_else(|| {
         SkotiqError::image_error(format!(
@@ -1332,19 +1284,6 @@ pub fn api_stacking_stop_for_filter(filter_key: String) -> Result<(), SkotiqErro
     }
     sync_atomic_counters(&guard);
     tracing::info!("Live stacker stopped for '{}'", resolved);
-    Ok(())
-}
-
-/// Stop live stacking and release all filter slots.
-pub fn api_stacking_stop() -> Result<(), SkotiqError> {
-    let mut guard = acquire_registry();
-    if guard.slots.is_empty() {
-        return Err(not_started());
-    }
-    guard.slots.clear();
-    guard.active_key = None;
-    sync_atomic_counters(&guard);
-    tracing::info!("Live stacker stopped and resources released");
     Ok(())
 }
 

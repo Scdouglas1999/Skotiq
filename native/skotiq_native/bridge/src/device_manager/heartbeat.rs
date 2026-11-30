@@ -1,6 +1,6 @@
 //! Device heartbeat monitoring loop and lifecycle.
 
-use crate::device::{DeviceType, DriverType};
+use crate::device::{DeviceKind, DriverType};
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::policy::policy;
 use crate::device_manager::{DeviceManager, HeartbeatConfig};
@@ -146,7 +146,7 @@ impl DeviceManager {
     pub(super) async fn perform_health_check(
         &self,
         device_id: &str,
-        device_type: &DeviceType,
+        device_type: &DeviceKind,
         driver_type: &DriverType,
     ) -> Result<bool, DeviceFailure> {
         let first = self
@@ -188,7 +188,7 @@ impl DeviceManager {
     pub(super) async fn perform_health_check_once(
         &self,
         device_id: &str,
-        device_type: &DeviceType,
+        device_type: &DeviceKind,
         driver_type: &DriverType,
     ) -> Result<bool, DeviceFailure> {
         if let Some(handle) = self.handles.get(device_id) {
@@ -336,7 +336,7 @@ impl DeviceManager {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn run_heartbeat_loop(
         device_id_clone: String,
-        device_type: DeviceType,
+        device_type: DeviceKind,
         device_type_str: String,
         driver_type: DriverType,
         config: HeartbeatConfig,

@@ -4,7 +4,7 @@
 //! provide native-SDK-only connect logic. Invoked from the dispatcher methods
 //! in `crate::device_manager`.
 
-use crate::device::{DeviceInfo, DeviceType};
+use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::handle::DeviceHandle;
 use crate::device_manager::rig::camera::driver::DriverCamera;
 use crate::device_manager::rig::filter_wheel::DriverFilterWheel;
@@ -30,7 +30,7 @@ impl DeviceManager {
 
         let vendor = parts[1];
 
-        if info.device_type == DeviceType::Guider && vendor == "builtin_guider" {
+        if info.device_type == DeviceKind::Guider && vendor == "builtin_guider" {
             crate::builtin_guider::control::connect()
                 .await
                 .map_err(|e| {
@@ -42,7 +42,7 @@ impl DeviceManager {
             return Ok(());
         }
 
-        let kind = skotiq_device::DeviceKind::from(info.device_type);
+        let kind = info.device_type;
         let noun = match kind {
             skotiq_device::DeviceKind::Camera => "camera ",
             skotiq_device::DeviceKind::Focuser => "focuser ",
@@ -97,7 +97,7 @@ impl DeviceManager {
     ) -> Result<(), crate::device_manager::connection::ConnectError> {
         use crate::device_manager::connection::ConnectError;
         match (handle, info.device_type) {
-            (NativeHandle::Camera(mut camera), DeviceType::Camera) => {
+            (NativeHandle::Camera(mut camera), DeviceKind::Camera) => {
                 // Close the previous instance first: a reconnect after a lost
                 // heartbeat must open a fresh SDK session, not a second one
                 // beside the broken one.
@@ -245,7 +245,7 @@ impl DeviceManager {
     pub(crate) async fn perform_native_health_check(
         &self,
         device_id: &str,
-        device_type: &DeviceType,
+        device_type: &DeviceKind,
     ) -> Result<bool, String> {
         if device_id == crate::builtin_guider::control::device_id() {
             let connected = crate::builtin_guider::control::is_connected().await;

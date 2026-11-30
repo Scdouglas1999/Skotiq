@@ -84,19 +84,19 @@ fn usb_contention_suppresses_only_aux_device_types() {
     // The focuser/filter-wheel/rotator share the camera's USB path and are
     // suppressed during a download window. The camera (which is driving the
     // contention) and the mount (own link, tracking-critical) are not.
-    assert!(policy(DeviceType::Focuser).yields_to_camera_usb);
-    assert!(policy(DeviceType::FilterWheel).yields_to_camera_usb);
-    assert!(policy(DeviceType::Rotator).yields_to_camera_usb);
+    assert!(policy(DeviceKind::Focuser).yields_to_camera_usb);
+    assert!(policy(DeviceKind::FilterWheel).yields_to_camera_usb);
+    assert!(policy(DeviceKind::Rotator).yields_to_camera_usb);
 
     for not_suppressed in [
-        DeviceType::Camera,
-        DeviceType::Mount,
-        DeviceType::Dome,
-        DeviceType::Weather,
-        DeviceType::SafetyMonitor,
-        DeviceType::Guider,
-        DeviceType::Switch,
-        DeviceType::CoverCalibrator,
+        DeviceKind::Camera,
+        DeviceKind::Mount,
+        DeviceKind::Dome,
+        DeviceKind::Weather,
+        DeviceKind::SafetyMonitor,
+        DeviceKind::Guider,
+        DeviceKind::Switch,
+        DeviceKind::CoverCalibrator,
     ] {
         assert!(
             !policy(not_suppressed).yields_to_camera_usb,
@@ -111,16 +111,16 @@ fn escalate_to_disconnect_is_a_per_device_type_property() {
     // Every operational device escalates a sustained heartbeat loss so
     // stale registry state cannot remain advertised as connected.
     for escalating in [
-        DeviceType::Camera,
-        DeviceType::Mount,
-        DeviceType::Focuser,
-        DeviceType::FilterWheel,
-        DeviceType::Rotator,
-        DeviceType::Dome,
-        DeviceType::Weather,
-        DeviceType::Guider,
-        DeviceType::Switch,
-        DeviceType::CoverCalibrator,
+        DeviceKind::Camera,
+        DeviceKind::Mount,
+        DeviceKind::Focuser,
+        DeviceKind::FilterWheel,
+        DeviceKind::Rotator,
+        DeviceKind::Dome,
+        DeviceKind::Weather,
+        DeviceKind::Guider,
+        DeviceKind::Switch,
+        DeviceKind::CoverCalibrator,
     ] {
         assert!(
             policy(escalating).heartbeat.escalate_to_disconnect,
@@ -132,7 +132,7 @@ fn escalate_to_disconnect_is_a_per_device_type_property() {
     // SafetyMonitor heartbeat is only a liveness hint; the independent
     // IsSafe signal owns enclosure safety decisions.
     assert!(
-        !policy(DeviceType::SafetyMonitor)
+        !policy(DeviceKind::SafetyMonitor)
             .heartbeat
             .escalate_to_disconnect
     );
@@ -286,7 +286,7 @@ async fn insert_camera(
     let info = DeviceInfo {
         id: id.to_string(),
         name: "Probe camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: crate::device::DriverType::Alpaca,
         description: "probe".to_string(),
         driver_version: "0".to_string(),
@@ -338,7 +338,7 @@ async fn overlapped_health_check_does_not_count_until_the_download_ends() {
     let task = tokio::spawn(async move {
         DeviceManager::run_heartbeat_loop(
             loop_id,
-            DeviceType::Camera,
+            DeviceKind::Camera,
             "Camera".to_string(),
             crate::device::DriverType::Alpaca,
             HeartbeatConfig {

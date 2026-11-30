@@ -363,7 +363,7 @@ async fn mounts_to_sample() -> Vec<(String, bool)> {
         .get_connected_device_infos()
         .await
         .into_iter()
-        .filter(|d| d.device_type == crate::device::DeviceType::Mount)
+        .filter(|d| d.device_type == crate::device::DeviceKind::Mount)
         .map(|d| d.id)
         .collect();
     let known: Vec<String> = with_registry(|r| r.mounts.keys().cloned().collect());

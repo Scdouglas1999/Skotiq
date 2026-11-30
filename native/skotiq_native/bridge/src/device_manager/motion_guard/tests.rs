@@ -363,7 +363,7 @@ fn a_runaway_that_ends_at_home_is_a_lost_position() {
 /// unknown, and the operator's confirmation clears it.
 #[tokio::test]
 async fn the_simulated_runaway_is_caught_and_recovered_end_to_end() {
-    use crate::device::{DeviceInfo, DeviceType, DriverType};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::simulator::mount::{get_sim_mount, SimulatedMount};
     use crate::simulator::sim_singleton_test_lock;
@@ -380,7 +380,7 @@ async fn the_simulated_runaway_is_caught_and_recovered_end_to_end() {
         DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulated mount".to_string(),
             driver_version: "1.0".to_string(),

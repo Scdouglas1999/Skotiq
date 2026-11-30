@@ -133,7 +133,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -807668480;
+  int get rustContentHash => 482843204;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -258,7 +258,7 @@ abstract class RustLibApi extends BaseApi {
     int? startY,
     int? width,
     int? height,
-    required String frameType,
+    required FrameType frameType,
   });
 
   void crateApiDevicesCameraApiCameraStateFrameDefaults({
@@ -305,12 +305,12 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiConnectionApiConnectDevice({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
   });
 
   Future<void> crateApiConnectionApiConnectDeviceExpecting({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
     String? expectedModel,
   });
@@ -484,7 +484,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiConnectionApiDisconnectDevice({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
   });
 
@@ -494,7 +494,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<DeviceInfo>> crateApiDiscoveryApiDiscoverDevices({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
   });
 
   Future<List<DeviceInfo>> crateApiDiscoveryApiDiscoverIndiAtAddress({
@@ -780,7 +780,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiDevicesMountApiMountUnpark({required String deviceId});
 
-  List<DeviceType> crateApiHeartbeatApiNativeReconnectedDeviceTypes();
+  List<DeviceKind> crateApiHeartbeatApiNativeReconnectedDeviceTypes();
 
   Future<void> crateApiSequencerLifecycleApiPerformMeridianFlip({
     required String mountId,
@@ -1142,25 +1142,12 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
-    required String imagePath,
-  });
-
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameForFilter({
     String? filterKey,
     required String imagePath,
   });
 
   Future<ApiLiveStackingResult>
   crateApiLiveStackingApiStackingAddFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-  });
-
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -1170,15 +1157,13 @@ abstract class RustLibApi extends BaseApi {
 
   int crateApiLiveStackingApiStackingFrameCount();
 
-  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult();
+  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
+    String? filterKey,
+  });
 
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingGetResultForFilter({String? filterKey});
-
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats();
-
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingGetStatsForFilter({String? filterKey});
+  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats({
+    String? filterKey,
+  });
 
   bool crateApiLiveStackingApiStackingIsActive();
 
@@ -1190,43 +1175,20 @@ abstract class RustLibApi extends BaseApi {
     required int maxDimension,
   });
 
-  Future<void> crateApiLiveStackingApiStackingReset();
-
-  Future<void> crateApiLiveStackingApiStackingResetForFilter({
-    String? filterKey,
-  });
+  Future<void> crateApiLiveStackingApiStackingReset({String? filterKey});
 
   Future<ApiLiveStackingMaster> crateApiLiveStackingApiStackingSaveMasterFits({
-    required String filePath,
-  });
-
-  Future<ApiLiveStackingMaster>
-  crateApiLiveStackingApiStackingSaveMasterFitsForFilter({
     String? filterKey,
     required String filePath,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStart({
-    required String referenceImagePath,
-    required ApiLiveStackingConfig config,
-  });
-
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartForFilter({
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
   });
 
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required ApiLiveStackingConfig config,
-  });
-
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingStartFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -1235,11 +1197,7 @@ abstract class RustLibApi extends BaseApi {
     required ApiLiveStackingConfig config,
   });
 
-  Future<void> crateApiLiveStackingApiStackingStop();
-
-  Future<void> crateApiLiveStackingApiStackingStopForFilter({
-    required String filterKey,
-  });
+  Future<void> crateApiLiveStackingApiStackingStop({String? filterKey});
 
   Future<void> crateApiLiveStackingApiStackingUpdateConfig({
     String? filterKey,
@@ -2125,7 +2083,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     int? startY,
     int? width,
     int? height,
-    required String frameType,
+    required FrameType frameType,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2140,7 +2098,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg7 = cst_encode_opt_box_autoadd_u_32(startY);
           var arg8 = cst_encode_opt_box_autoadd_u_32(width);
           var arg9 = cst_encode_opt_box_autoadd_u_32(height);
-          var arg10 = cst_encode_String(frameType);
+          var arg10 = cst_encode_frame_type(frameType);
           return wire
               .wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
                 port_,
@@ -2515,13 +2473,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiConnectionApiConnectDevice({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_device_type(deviceType);
+          var arg0 = cst_encode_device_kind(deviceType);
           var arg1 = cst_encode_String(deviceId);
           return wire.wire__crate__api__connection__api_connect_device(
             port_,
@@ -2548,14 +2506,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiConnectionApiConnectDeviceExpecting({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
     String? expectedModel,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_device_type(deviceType);
+          var arg0 = cst_encode_device_kind(deviceType);
           var arg1 = cst_encode_String(deviceId);
           var arg2 = cst_encode_opt_String(expectedModel);
           return wire
@@ -3764,13 +3722,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiConnectionApiDisconnectDevice({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
     required String deviceId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_device_type(deviceType);
+          var arg0 = cst_encode_device_kind(deviceType);
           var arg1 = cst_encode_String(deviceId);
           return wire.wire__crate__api__connection__api_disconnect_device(
             port_,
@@ -3831,12 +3789,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<DeviceInfo>> crateApiDiscoveryApiDiscoverDevices({
-    required DeviceType deviceType,
+    required DeviceKind deviceType,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_device_type(deviceType);
+          var arg0 = cst_encode_device_kind(deviceType);
           return wire.wire__crate__api__discovery__api_discover_devices(
             port_,
             arg0,
@@ -6153,7 +6111,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  List<DeviceType> crateApiHeartbeatApiNativeReconnectedDeviceTypes() {
+  List<DeviceKind> crateApiHeartbeatApiNativeReconnectedDeviceTypes() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -6161,7 +6119,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               .wire__crate__api__heartbeat__api_native_reconnected_device_types();
         },
         codec: DcoCodec(
-          decodeSuccessData: dco_decode_list_device_type,
+          decodeSuccessData: dco_decode_list_device_kind,
           decodeErrorData: null,
         ),
         constMeta: kCrateApiHeartbeatApiNativeReconnectedDeviceTypesConstMeta,
@@ -9030,37 +8988,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingAddFrame({
-    required String imagePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(imagePath);
-          return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
-            port_,
-            arg0,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
-        argValues: [imagePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_add_frame",
-        argNames: ["imagePath"],
-      );
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameForFilter({
     String? filterKey,
     required String imagePath,
   }) {
@@ -9069,75 +8996,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(imagePath);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_for_filter(
-                port_,
-                arg0,
-                arg1,
-              );
+          return wire.wire__crate__api__live_stacking__api_stacking_add_frame(
+            port_,
+            arg0,
+            arg1,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_api_live_stacking_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingAddFrameConstMeta,
         argValues: [filterKey, imagePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingAddFrameForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_add_frame_for_filter",
+        debugName: "api_stacking_add_frame",
         argNames: ["filterKey", "imagePath"],
       );
 
   @override
   Future<ApiLiveStackingResult>
   crateApiLiveStackingApiStackingAddFrameFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_u_32(width);
-          var arg1 = cst_encode_u_32(height);
-          var arg2 = cst_encode_list_prim_u_16_loose(data);
-          var arg3 = cst_encode_f_64(pedestal);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-                arg3,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta,
-        argValues: [width, height, data, pedestal],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_add_frame_from_data",
-        argNames: ["width", "height", "data", "pedestal"],
-      );
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingAddFrameFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -9153,7 +9037,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg3 = cst_encode_list_prim_u_16_loose(data);
           var arg4 = cst_encode_f_64(pedestal);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_add_frame_from_data(
                 port_,
                 arg0,
                 arg1,
@@ -9166,18 +9050,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_result,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingAddFrameFromDataForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta,
         argValues: [filterKey, width, height, data, pedestal],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingAddFrameFromDataForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingAddFrameFromDataConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_add_frame_from_data_for_filter",
+        debugName: "api_stacking_add_frame_from_data",
         argNames: ["filterKey", "width", "height", "data", "pedestal"],
       );
 
@@ -9204,12 +9086,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_stacking_frame_count", argNames: []);
 
   @override
-  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult() {
+  Future<ApiLiveStackingResult> crateApiLiveStackingApiStackingGetResult({
+    String? filterKey,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_get_result(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9217,53 +9103,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingGetResultConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingGetResultConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_get_result", argNames: []);
-
-  @override
-  Future<ApiLiveStackingResult>
-  crateApiLiveStackingApiStackingGetResultForFilter({String? filterKey}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_get_result_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_result,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingGetResultForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingGetResultForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingGetResultConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_get_result_for_filter",
+        debugName: "api_stacking_get_result",
         argNames: ["filterKey"],
       );
 
   @override
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats() {
+  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingGetStats({
+    String? filterKey,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_get_stats(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9271,43 +9133,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingGetStatsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingGetStatsConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_get_stats", argNames: []);
-
-  @override
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingGetStatsForFilter({String? filterKey}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_get_stats_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingGetStatsForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingGetStatsForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingGetStatsConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_get_stats_for_filter",
+        debugName: "api_stacking_get_stats",
         argNames: ["filterKey"],
       );
 
@@ -9393,12 +9227,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiLiveStackingApiStackingReset() {
+  Future<void> crateApiLiveStackingApiStackingReset({String? filterKey}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(filterKey);
           return wire.wire__crate__api__live_stacking__api_stacking_reset(
             port_,
+            arg0,
           );
         },
         codec: DcoCodec(
@@ -9406,80 +9242,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingResetConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingResetConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_reset", argNames: []);
-
-  @override
-  Future<void> crateApiLiveStackingApiStackingResetForFilter({
-    String? filterKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_opt_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_reset_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingResetForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingResetForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingResetConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_reset_for_filter",
+        debugName: "api_stacking_reset",
         argNames: ["filterKey"],
       );
 
   @override
   Future<ApiLiveStackingMaster> crateApiLiveStackingApiStackingSaveMasterFits({
-    required String filePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filePath);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_save_master_fits(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_master,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta,
-        argValues: [filePath],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_save_master_fits",
-        argNames: ["filePath"],
-      );
-
-  @override
-  Future<ApiLiveStackingMaster>
-  crateApiLiveStackingApiStackingSaveMasterFitsForFilter({
     String? filterKey,
     required String filePath,
   }) {
@@ -9489,7 +9265,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(filePath);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_save_master_fits_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_save_master_fits(
                 port_,
                 arg0,
                 arg1,
@@ -9499,56 +9275,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_master,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingSaveMasterFitsForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta,
         argValues: [filterKey, filePath],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingSaveMasterFitsForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingSaveMasterFitsConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_save_master_fits_for_filter",
+        debugName: "api_stacking_save_master_fits",
         argNames: ["filterKey", "filePath"],
       );
 
   @override
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStart({
-    required String referenceImagePath,
-    required ApiLiveStackingConfig config,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(referenceImagePath);
-          var arg1 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire.wire__crate__api__live_stacking__api_stacking_start(
-            port_,
-            arg0,
-            arg1,
-          );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStartConstMeta,
-        argValues: [referenceImagePath, config],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_start",
-        argNames: ["referenceImagePath", "config"],
-      );
-
-  @override
-  Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartForFilter({
     String? filterKey,
     required String referenceImagePath,
     required ApiLiveStackingConfig config,
@@ -9559,77 +9300,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_opt_String(filterKey);
           var arg1 = cst_encode_String(referenceImagePath);
           var arg2 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_start_for_filter(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-              );
+          return wire.wire__crate__api__live_stacking__api_stacking_start(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_api_live_stacking_stats,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta: kCrateApiLiveStackingApiStackingStartForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingStartConstMeta,
         argValues: [filterKey, referenceImagePath, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStartConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_start_for_filter",
+        debugName: "api_stacking_start",
         argNames: ["filterKey", "referenceImagePath", "config"],
       );
 
   @override
   Future<ApiLiveStackingStats> crateApiLiveStackingApiStackingStartFromData({
-    required int width,
-    required int height,
-    required List<int> data,
-    required double pedestal,
-    required ApiLiveStackingConfig config,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_u_32(width);
-          var arg1 = cst_encode_u_32(height);
-          var arg2 = cst_encode_list_prim_u_16_loose(data);
-          var arg3 = cst_encode_f_64(pedestal);
-          var arg4 = cst_encode_box_autoadd_api_live_stacking_config(config);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_start_from_data(
-                port_,
-                arg0,
-                arg1,
-                arg2,
-                arg3,
-                arg4,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_api_live_stacking_stats,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStartFromDataConstMeta,
-        argValues: [width, height, data, pedestal, config],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStartFromDataConstMeta =>
-      const TaskConstMeta(
-        debugName: "api_stacking_start_from_data",
-        argNames: ["width", "height", "data", "pedestal", "config"],
-      );
-
-  @override
-  Future<ApiLiveStackingStats>
-  crateApiLiveStackingApiStackingStartFromDataForFilter({
     String? filterKey,
     required int width,
     required int height,
@@ -9647,7 +9343,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg4 = cst_encode_f_64(pedestal);
           var arg5 = cst_encode_box_autoadd_api_live_stacking_config(config);
           return wire
-              .wire__crate__api__live_stacking__api_stacking_start_from_data_for_filter(
+              .wire__crate__api__live_stacking__api_stacking_start_from_data(
                 port_,
                 arg0,
                 arg1,
@@ -9661,18 +9357,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: dco_decode_api_live_stacking_stats,
           decodeErrorData: dco_decode_skotiq_error,
         ),
-        constMeta:
-            kCrateApiLiveStackingApiStackingStartFromDataForFilterConstMeta,
+        constMeta: kCrateApiLiveStackingApiStackingStartFromDataConstMeta,
         argValues: [filterKey, width, height, data, pedestal, config],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiLiveStackingApiStackingStartFromDataForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStartFromDataConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_start_from_data_for_filter",
+        debugName: "api_stacking_start_from_data",
         argNames: [
           "filterKey",
           "width",
@@ -9684,54 +9378,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiLiveStackingApiStackingStop() {
+  Future<void> crateApiLiveStackingApiStackingStop({String? filterKey}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          return wire.wire__crate__api__live_stacking__api_stacking_stop(port_);
+          var arg0 = cst_encode_opt_String(filterKey);
+          return wire.wire__crate__api__live_stacking__api_stacking_stop(
+            port_,
+            arg0,
+          );
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiLiveStackingApiStackingStopConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStopConstMeta =>
-      const TaskConstMeta(debugName: "api_stacking_stop", argNames: []);
-
-  @override
-  Future<void> crateApiLiveStackingApiStackingStopForFilter({
-    required String filterKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          var arg0 = cst_encode_String(filterKey);
-          return wire
-              .wire__crate__api__live_stacking__api_stacking_stop_for_filter(
-                port_,
-                arg0,
-              );
-        },
-        codec: DcoCodec(
-          decodeSuccessData: dco_decode_unit,
-          decodeErrorData: dco_decode_skotiq_error,
-        ),
-        constMeta: kCrateApiLiveStackingApiStackingStopForFilterConstMeta,
         argValues: [filterKey],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiLiveStackingApiStackingStopForFilterConstMeta =>
+  TaskConstMeta get kCrateApiLiveStackingApiStackingStopConstMeta =>
       const TaskConstMeta(
-        debugName: "api_stacking_stop_for_filter",
+        debugName: "api_stacking_stop",
         argNames: ["filterKey"],
       );
 
@@ -11442,7 +11112,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exposureTime: dco_decode_f_64(arr[0]),
       stepSize: dco_decode_i_32(arr[1]),
       stepsOut: dco_decode_i_32(arr[2]),
-      method: dco_decode_String(arr[3]),
+      method: dco_decode_autofocus_method(arr[3]),
       binning: dco_decode_i_32(arr[4]),
       gain: dco_decode_opt_box_autoadd_i_32(arr[5]),
       offset: dco_decode_opt_box_autoadd_i_32(arr[6]),
@@ -11453,12 +11123,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       innerCropRatio: dco_decode_f_64(arr[11]),
       useBrightestNStars: dco_decode_u_32(arr[12]),
       focuserSettleTimeMs: dco_decode_u_64(arr[13]),
-      backlashCompMethod: dco_decode_String(arr[14]),
+      backlashCompensation: dco_decode_bool(arr[14]),
       backlashIn: dco_decode_i_32(arr[15]),
       backlashOut: dco_decode_i_32(arr[16]),
       measuredBacklashIn: dco_decode_opt_box_autoadd_i_32(arr[17]),
       failureHfrToleranceRatio: dco_decode_f_64(arr[18]),
     );
+  }
+
+  @protected
+  AutofocusMethod dco_decode_autofocus_method(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AutofocusMethod.values[raw as int];
   }
 
   @protected
@@ -11584,9 +11260,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState dco_decode_box_autoadd_calibrator_state(dynamic raw) {
+  CalibratorStatus dco_decode_box_autoadd_calibrator_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_calibrator_state(raw);
+    return dco_decode_calibrator_status(raw);
   }
 
   @protected
@@ -11609,9 +11285,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CoverState dco_decode_box_autoadd_cover_state(dynamic raw) {
+  CoverStatus dco_decode_box_autoadd_cover_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_cover_state(raw);
+    return dco_decode_cover_status(raw);
   }
 
   @protected
@@ -11934,9 +11610,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState dco_decode_calibrator_state(dynamic raw) {
+  CalibratorStatus dco_decode_calibrator_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CalibratorState.values[raw as int];
+    return CalibratorStatus.values[raw as int];
   }
 
   @protected
@@ -12088,8 +11764,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       maxBrightness: dco_decode_i_32(arr[0]),
       coverPresent: dco_decode_bool(arr[1]),
       calibratorPresent: dco_decode_bool(arr[2]),
-      coverState: dco_decode_opt_box_autoadd_cover_state(arr[3]),
-      calibratorState: dco_decode_opt_box_autoadd_calibrator_state(arr[4]),
+      coverState: dco_decode_opt_box_autoadd_cover_status(arr[3]),
+      calibratorState: dco_decode_opt_box_autoadd_calibrator_status(arr[4]),
       brightness: dco_decode_opt_box_autoadd_i_32(arr[5]),
     );
   }
@@ -12102,17 +11778,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return CoverCalibratorStatus(
       connected: dco_decode_bool(arr[0]),
-      coverState: dco_decode_cover_state(arr[1]),
-      calibratorState: dco_decode_calibrator_state(arr[2]),
+      coverState: dco_decode_cover_status(arr[1]),
+      calibratorState: dco_decode_calibrator_status(arr[2]),
       brightness: dco_decode_i_32(arr[3]),
       maxBrightness: dco_decode_i_32(arr[4]),
     );
   }
 
   @protected
-  CoverState dco_decode_cover_state(dynamic raw) {
+  CoverStatus dco_decode_cover_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CoverState.values[raw as int];
+    return CoverStatus.values[raw as int];
   }
 
   @protected
@@ -12253,7 +11929,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return DeviceInfo(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
-      deviceType: dco_decode_device_type(arr[2]),
+      deviceType: dco_decode_device_kind(arr[2]),
       driverType: dco_decode_driver_type(arr[3]),
       description: dco_decode_String(arr[4]),
       driverVersion: dco_decode_String(arr[5]),
@@ -12264,9 +11940,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  DeviceType dco_decode_device_type(dynamic raw) {
+  DeviceKind dco_decode_device_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return DeviceType.values[raw as int];
+    return DeviceKind.values[raw as int];
   }
 
   @protected
@@ -13242,9 +12918,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<DeviceType> dco_decode_list_device_type(dynamic raw) {
+  List<DeviceKind> dco_decode_list_device_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_device_type).toList();
+    return (raw as List<dynamic>).map(dco_decode_device_kind).toList();
   }
 
   @protected
@@ -13712,9 +13388,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState? dco_decode_opt_box_autoadd_calibrator_state(dynamic raw) {
+  CalibratorStatus? dco_decode_opt_box_autoadd_calibrator_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_calibrator_state(raw);
+    return raw == null ? null : dco_decode_box_autoadd_calibrator_status(raw);
   }
 
   @protected
@@ -13726,9 +13402,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CoverState? dco_decode_opt_box_autoadd_cover_state(dynamic raw) {
+  CoverStatus? dco_decode_opt_box_autoadd_cover_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_cover_state(raw);
+    return raw == null ? null : dco_decode_box_autoadd_cover_status(raw);
   }
 
   @protected
@@ -15899,7 +15575,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_exposureTime = sse_decode_f_64(deserializer);
     var var_stepSize = sse_decode_i_32(deserializer);
     var var_stepsOut = sse_decode_i_32(deserializer);
-    var var_method = sse_decode_String(deserializer);
+    var var_method = sse_decode_autofocus_method(deserializer);
     var var_binning = sse_decode_i_32(deserializer);
     var var_gain = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_offset = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -15910,7 +15586,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_innerCropRatio = sse_decode_f_64(deserializer);
     var var_useBrightestNStars = sse_decode_u_32(deserializer);
     var var_focuserSettleTimeMs = sse_decode_u_64(deserializer);
-    var var_backlashCompMethod = sse_decode_String(deserializer);
+    var var_backlashCompensation = sse_decode_bool(deserializer);
     var var_backlashIn = sse_decode_i_32(deserializer);
     var var_backlashOut = sse_decode_i_32(deserializer);
     var var_measuredBacklashIn = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -15930,12 +15606,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       innerCropRatio: var_innerCropRatio,
       useBrightestNStars: var_useBrightestNStars,
       focuserSettleTimeMs: var_focuserSettleTimeMs,
-      backlashCompMethod: var_backlashCompMethod,
+      backlashCompensation: var_backlashCompensation,
       backlashIn: var_backlashIn,
       backlashOut: var_backlashOut,
       measuredBacklashIn: var_measuredBacklashIn,
       failureHfrToleranceRatio: var_failureHfrToleranceRatio,
     );
+  }
+
+  @protected
+  AutofocusMethod sse_decode_autofocus_method(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AutofocusMethod.values[inner];
   }
 
   @protected
@@ -16080,11 +15763,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState sse_decode_box_autoadd_calibrator_state(
+  CalibratorStatus sse_decode_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_calibrator_state(deserializer));
+    return (sse_decode_calibrator_status(deserializer));
   }
 
   @protected
@@ -16113,9 +15796,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CoverState sse_decode_box_autoadd_cover_state(SseDeserializer deserializer) {
+  CoverStatus sse_decode_box_autoadd_cover_status(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_cover_state(deserializer));
+    return (sse_decode_cover_status(deserializer));
   }
 
   @protected
@@ -16493,10 +16178,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState sse_decode_calibrator_state(SseDeserializer deserializer) {
+  CalibratorStatus sse_decode_calibrator_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
-    return CalibratorState.values[inner];
+    return CalibratorStatus.values[inner];
   }
 
   @protected
@@ -16714,8 +16399,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxBrightness = sse_decode_i_32(deserializer);
     var var_coverPresent = sse_decode_bool(deserializer);
     var var_calibratorPresent = sse_decode_bool(deserializer);
-    var var_coverState = sse_decode_opt_box_autoadd_cover_state(deserializer);
-    var var_calibratorState = sse_decode_opt_box_autoadd_calibrator_state(
+    var var_coverState = sse_decode_opt_box_autoadd_cover_status(deserializer);
+    var var_calibratorState = sse_decode_opt_box_autoadd_calibrator_status(
       deserializer,
     );
     var var_brightness = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -16735,8 +16420,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_connected = sse_decode_bool(deserializer);
-    var var_coverState = sse_decode_cover_state(deserializer);
-    var var_calibratorState = sse_decode_calibrator_state(deserializer);
+    var var_coverState = sse_decode_cover_status(deserializer);
+    var var_calibratorState = sse_decode_calibrator_status(deserializer);
     var var_brightness = sse_decode_i_32(deserializer);
     var var_maxBrightness = sse_decode_i_32(deserializer);
     return CoverCalibratorStatus(
@@ -16749,10 +16434,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CoverState sse_decode_cover_state(SseDeserializer deserializer) {
+  CoverStatus sse_decode_cover_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
-    return CoverState.values[inner];
+    return CoverStatus.values[inner];
   }
 
   @protected
@@ -16938,7 +16623,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
-    var var_deviceType = sse_decode_device_type(deserializer);
+    var var_deviceType = sse_decode_device_kind(deserializer);
     var var_driverType = sse_decode_driver_type(deserializer);
     var var_description = sse_decode_String(deserializer);
     var var_driverVersion = sse_decode_String(deserializer);
@@ -16959,10 +16644,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  DeviceType sse_decode_device_type(SseDeserializer deserializer) {
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
-    return DeviceType.values[inner];
+    return DeviceKind.values[inner];
   }
 
   @protected
@@ -18283,13 +17968,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<DeviceType> sse_decode_list_device_type(SseDeserializer deserializer) {
+  List<DeviceKind> sse_decode_list_device_kind(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <DeviceType>[];
+    var ans_ = <DeviceKind>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_device_type(deserializer));
+      ans_.add(sse_decode_device_kind(deserializer));
     }
     return ans_;
   }
@@ -18998,13 +18683,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorState? sse_decode_opt_box_autoadd_calibrator_state(
+  CalibratorStatus? sse_decode_opt_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_calibrator_state(deserializer));
+      return (sse_decode_box_autoadd_calibrator_status(deserializer));
     } else {
       return null;
     }
@@ -19024,13 +18709,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CoverState? sse_decode_opt_box_autoadd_cover_state(
+  CoverStatus? sse_decode_opt_box_autoadd_cover_status(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_cover_state(deserializer));
+      return (sse_decode_box_autoadd_cover_status(deserializer));
     } else {
       return null;
     }
@@ -20868,13 +20553,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_autofocus_method(AutofocusMethod raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
   bool cst_encode_bool(bool raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw;
   }
 
   @protected
-  int cst_encode_calibrator_state(CalibratorState raw) {
+  int cst_encode_calibrator_status(CalibratorStatus raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
@@ -20886,13 +20577,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int cst_encode_cover_state(CoverState raw) {
+  int cst_encode_cover_status(CoverStatus raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
 
   @protected
-  int cst_encode_device_type(DeviceType raw) {
+  int cst_encode_device_kind(DeviceKind raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
@@ -21679,7 +21370,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.exposureTime, serializer);
     sse_encode_i_32(self.stepSize, serializer);
     sse_encode_i_32(self.stepsOut, serializer);
-    sse_encode_String(self.method, serializer);
+    sse_encode_autofocus_method(self.method, serializer);
     sse_encode_i_32(self.binning, serializer);
     sse_encode_opt_box_autoadd_i_32(self.gain, serializer);
     sse_encode_opt_box_autoadd_i_32(self.offset, serializer);
@@ -21690,11 +21381,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.innerCropRatio, serializer);
     sse_encode_u_32(self.useBrightestNStars, serializer);
     sse_encode_u_64(self.focuserSettleTimeMs, serializer);
-    sse_encode_String(self.backlashCompMethod, serializer);
+    sse_encode_bool(self.backlashCompensation, serializer);
     sse_encode_i_32(self.backlashIn, serializer);
     sse_encode_i_32(self.backlashOut, serializer);
     sse_encode_opt_box_autoadd_i_32(self.measuredBacklashIn, serializer);
     sse_encode_f_64(self.failureHfrToleranceRatio, serializer);
+  }
+
+  @protected
+  void sse_encode_autofocus_method(
+    AutofocusMethod self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -21843,12 +21543,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_calibrator_state(
-    CalibratorState self,
+  void sse_encode_box_autoadd_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_calibrator_state(self, serializer);
+    sse_encode_calibrator_status(self, serializer);
   }
 
   @protected
@@ -21879,12 +21579,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_cover_state(
-    CoverState self,
+  void sse_encode_box_autoadd_cover_status(
+    CoverStatus self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_cover_state(self, serializer);
+    sse_encode_cover_status(self, serializer);
   }
 
   @protected
@@ -22300,8 +22000,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_calibrator_state(
-    CalibratorState self,
+  void sse_encode_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -22443,8 +22143,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.maxBrightness, serializer);
     sse_encode_bool(self.coverPresent, serializer);
     sse_encode_bool(self.calibratorPresent, serializer);
-    sse_encode_opt_box_autoadd_cover_state(self.coverState, serializer);
-    sse_encode_opt_box_autoadd_calibrator_state(
+    sse_encode_opt_box_autoadd_cover_status(self.coverState, serializer);
+    sse_encode_opt_box_autoadd_calibrator_status(
       self.calibratorState,
       serializer,
     );
@@ -22458,14 +22158,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.connected, serializer);
-    sse_encode_cover_state(self.coverState, serializer);
-    sse_encode_calibrator_state(self.calibratorState, serializer);
+    sse_encode_cover_status(self.coverState, serializer);
+    sse_encode_calibrator_status(self.calibratorState, serializer);
     sse_encode_i_32(self.brightness, serializer);
     sse_encode_i_32(self.maxBrightness, serializer);
   }
 
   @protected
-  void sse_encode_cover_state(CoverState self, SseSerializer serializer) {
+  void sse_encode_cover_status(CoverStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -22619,7 +22319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.name, serializer);
-    sse_encode_device_type(self.deviceType, serializer);
+    sse_encode_device_kind(self.deviceType, serializer);
     sse_encode_driver_type(self.driverType, serializer);
     sse_encode_String(self.description, serializer);
     sse_encode_String(self.driverVersion, serializer);
@@ -22629,7 +22329,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_device_type(DeviceType self, SseSerializer serializer) {
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -23701,14 +23401,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_device_type(
-    List<DeviceType> self,
+  void sse_encode_list_device_kind(
+    List<DeviceKind> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
-      sse_encode_device_type(item, serializer);
+      sse_encode_device_kind(item, serializer);
     }
   }
 
@@ -24309,15 +24009,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_calibrator_state(
-    CalibratorState? self,
+  void sse_encode_opt_box_autoadd_calibrator_status(
+    CalibratorStatus? self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
-      sse_encode_box_autoadd_calibrator_state(self, serializer);
+      sse_encode_box_autoadd_calibrator_status(self, serializer);
     }
   }
 
@@ -24335,15 +24035,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_cover_state(
-    CoverState? self,
+  void sse_encode_opt_box_autoadd_cover_status(
+    CoverStatus? self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
-      sse_encode_box_autoadd_cover_state(self, serializer);
+      sse_encode_box_autoadd_cover_status(self, serializer);
     }
   }
 

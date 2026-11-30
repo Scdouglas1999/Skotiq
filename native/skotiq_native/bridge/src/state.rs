@@ -1,7 +1,7 @@
 //! The process's application state: the event bus, the active profile and
 //! the observing site.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::event::bus::{EventBus, EventPayload, SharedEventBus, SkotiqEvent};
 use crate::event::equipment::{EquipmentEvent, EventCategory, EventSeverity};
 use crate::event::guiding::GuidingEvent;
@@ -236,18 +236,18 @@ impl AppState {
     }
 
     /// Get the device ID from the current profile for a specific device type
-    pub async fn get_profile_device_id(&self, device_type: DeviceType) -> Option<String> {
+    pub async fn get_profile_device_id(&self, device_type: DeviceKind) -> Option<String> {
         let profile = self.profile.read().await;
         profile.as_ref().and_then(|p| match device_type {
-            DeviceType::Camera => p.camera_id.clone(),
-            DeviceType::Mount => p.mount_id.clone(),
-            DeviceType::Focuser => p.focuser_id.clone(),
-            DeviceType::FilterWheel => p.filter_wheel_id.clone(),
-            DeviceType::Rotator => p.rotator_id.clone(),
-            DeviceType::Dome => p.dome_id.clone(),
-            DeviceType::Weather => p.weather_id.clone(),
-            DeviceType::CoverCalibrator => p.cover_calibrator_id.clone(),
-            DeviceType::Guider => p.guider_id.clone(),
+            DeviceKind::Camera => p.camera_id.clone(),
+            DeviceKind::Mount => p.mount_id.clone(),
+            DeviceKind::Focuser => p.focuser_id.clone(),
+            DeviceKind::FilterWheel => p.filter_wheel_id.clone(),
+            DeviceKind::Rotator => p.rotator_id.clone(),
+            DeviceKind::Dome => p.dome_id.clone(),
+            DeviceKind::Weather => p.weather_id.clone(),
+            DeviceKind::CoverCalibrator => p.cover_calibrator_id.clone(),
+            DeviceKind::Guider => p.guider_id.clone(),
             _ => None,
         })
     }

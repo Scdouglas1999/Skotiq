@@ -20,6 +20,28 @@ impl TrackingRate {
         TrackingRate::King,
         TrackingRate::Custom,
     ];
+
+    /// The rate `mount_set_tracking_rate` takes as `wire` (ASCOM
+    /// `DriveRates`, with 4 for a custom rate).
+    pub fn from_wire(wire: i32) -> Option<Self> {
+        Some(match wire {
+            0 => Self::Sidereal,
+            1 => Self::Lunar,
+            2 => Self::Solar,
+            3 => Self::King,
+            4 => Self::Custom,
+            _ => return None,
+        })
+    }
+
+    /// [`Self::from_wire`] the other way; `None` for a custom rate, which
+    /// has no value to set it back with.
+    pub fn to_wire(self) -> Option<i32> {
+        match self {
+            Self::Custom => None,
+            rate => Some(rate as i32),
+        }
+    }
 }
 
 /// The ASCOM `DriveRates` numbering. A number outside it is a rate the

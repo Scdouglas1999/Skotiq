@@ -1,6 +1,6 @@
 //! How the device manager treats each device type, in one place.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::HeartbeatConfig;
 
 pub(crate) struct DevicePolicy {
@@ -26,9 +26,9 @@ pub(crate) struct DevicePolicy {
 /// recovery run, rather than leaving a dead device registered as connected.
 /// Slow, contention-prone auxiliaries reach that point later, through higher
 /// failure thresholds, the heartbeat retry and the USB hold-off.
-pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
+pub(crate) fn policy(device_type: DeviceKind) -> DevicePolicy {
     match device_type {
-        DeviceType::Camera => DevicePolicy {
+        DeviceKind::Camera => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 10,
                 max_interval_secs: 60,
@@ -44,7 +44,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::Mount => DevicePolicy {
+        DeviceKind::Mount => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 5,
                 max_interval_secs: 30,
@@ -62,7 +62,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::Focuser => DevicePolicy {
+        DeviceKind::Focuser => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 15,
                 max_interval_secs: 60,
@@ -78,7 +78,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: true,
             backstop_polled: true,
         },
-        DeviceType::FilterWheel => DevicePolicy {
+        DeviceKind::FilterWheel => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 20,
                 max_interval_secs: 120,
@@ -93,7 +93,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: true,
             backstop_polled: true,
         },
-        DeviceType::Rotator => DevicePolicy {
+        DeviceKind::Rotator => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 15,
                 max_interval_secs: 60,
@@ -107,7 +107,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: true,
             backstop_polled: true,
         },
-        DeviceType::Dome => DevicePolicy {
+        DeviceKind::Dome => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 15,
                 max_interval_secs: 90,
@@ -121,7 +121,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::Weather => DevicePolicy {
+        DeviceKind::Weather => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 30,
                 max_interval_secs: 180,
@@ -135,7 +135,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::SafetyMonitor => DevicePolicy {
+        DeviceKind::SafetyMonitor => DevicePolicy {
             // Only a liveness ping: the safety signal (`IsSafe`) is read on its
             // own paths, the Dart environment poll and, during a run, the
             // sequencer's fail-closed check. A missed ping latches a Degraded
@@ -155,7 +155,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::Guider => DevicePolicy {
+        DeviceKind::Guider => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 5,
                 max_interval_secs: 30,
@@ -169,7 +169,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::Switch => DevicePolicy {
+        DeviceKind::Switch => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 20,
                 max_interval_secs: 120,
@@ -187,7 +187,7 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
             yields_to_camera_usb: false,
             backstop_polled: false,
         },
-        DeviceType::CoverCalibrator => DevicePolicy {
+        DeviceKind::CoverCalibrator => DevicePolicy {
             heartbeat: HeartbeatConfig {
                 base_interval_secs: 10,
                 max_interval_secs: 60,
@@ -206,8 +206,8 @@ pub(crate) fn policy(device_type: DeviceType) -> DevicePolicy {
 
 /// The device types a lost heartbeat hands to the reconnection loop. Whoever
 /// else reconnects devices leaves these alone.
-pub(crate) fn reconnected_by_heartbeat() -> Vec<DeviceType> {
-    DeviceType::ALL
+pub(crate) fn reconnected_by_heartbeat() -> Vec<DeviceKind> {
+    DeviceKind::ALL
         .into_iter()
         .filter(|device_type| policy(*device_type).heartbeat.auto_reconnect)
         .collect()
@@ -222,6 +222,6 @@ mod tests {
     /// focuser lost behind a power box stayed lost until reconnected by hand.
     #[test]
     fn the_heartbeat_reconnects_every_device_type() {
-        assert_eq!(reconnected_by_heartbeat(), DeviceType::ALL);
+        assert_eq!(reconnected_by_heartbeat(), DeviceKind::ALL);
     }
 }

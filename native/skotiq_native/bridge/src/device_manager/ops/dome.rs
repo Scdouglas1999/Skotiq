@@ -1,6 +1,6 @@
 //! Dome operations.
 
-use crate::device::{DeviceType, DomeStatus, ShutterState};
+use crate::device::{DeviceKind, DomeStatus, ShutterState};
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
@@ -68,7 +68,7 @@ impl DeviceManager {
     }
 
     fn publish_dome(&self, device_id: &str, property: &str, value: String) {
-        self.publish_property_changed(DeviceType::Dome, device_id, property, value);
+        self.publish_property_changed(DeviceKind::Dome, device_id, property, value);
     }
 }
 

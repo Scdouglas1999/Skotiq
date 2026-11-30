@@ -9,7 +9,7 @@
 //! (`skotiq_sequencer` `CameraRetries`) reopens and retries then.
 
 use super::*;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::simulator::faults::{self, Effect, FaultSpec, Trigger};
 use skotiq_sequencer::ExposureRequest;
@@ -25,7 +25,7 @@ async fn connect_sim_camera(id: &str) {
         DeviceInfo {
             id: id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),

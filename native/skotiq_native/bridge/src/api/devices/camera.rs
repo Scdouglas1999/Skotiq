@@ -15,7 +15,7 @@ pub async fn get_camera_status(device_id: String) -> Result<CameraStatus, Skotiq
         .await
         && status.state == CameraState::Idle
     {
-        status.state = CameraState::Download;
+        status.state = CameraState::Downloading;
     }
     Ok(status)
 }
