@@ -262,10 +262,8 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
         _host = fresh;
         _hostMismatch = read.problem?.mismatch;
         _fullAccess = widget.request.fullAccess || !fresh.lanPairing;
-        final before = remembered?.fingerprint;
-        _identityChanged = before != null &&
-            fresh.fingerprint != null &&
-            before.toLowerCase() != fresh.fingerprint!.toLowerCase();
+        _identityChanged = remembered?.identityOf(fresh.fingerprint) ==
+            HostIdentityMatch.different;
       } else {
         _error = read.problem!.message;
       }

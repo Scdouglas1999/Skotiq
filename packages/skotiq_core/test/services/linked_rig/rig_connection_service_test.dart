@@ -266,6 +266,9 @@ void main() {
       device.saved = const SavedPairing(
         savedServerId: 'row1',
         name: 'Observatory',
+        host: '192.168.1.20',
+        port: 8080,
+        scheme: 'http',
         token: 'saved-token',
         fingerprint: 'ab12cd34ef56',
       );

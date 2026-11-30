@@ -6,6 +6,7 @@ import 'package:skotiq_remote_protocol/client.dart';
 import '../../backend/roles/host_data/host_link.dart';
 import '../../models/backend/backend_connection_state.dart';
 import '../../utils/logging_service.dart';
+import 'paired_host.dart';
 import 'rig_connection_state.dart';
 import 'rig_pairing_service.dart';
 
@@ -77,12 +78,15 @@ final class PairingPromptCode extends PairingPromptAnswer {
 
 /// A pairing this device saved for an address: the token, and the fingerprint
 /// the host had when it was paired.
-class SavedPairing {
+class SavedPairing implements PairedHost {
   const SavedPairing({
     required this.savedServerId,
     required this.name,
+    required this.host,
+    required this.port,
+    required this.scheme,
     required this.token,
-    required this.fingerprint,
+    required String this.fingerprint,
   });
 
   /// The saved-server row the pairing belongs to.
@@ -90,16 +94,20 @@ class SavedPairing {
 
   /// The name the operator gave the row.
   final String name;
+  @override
+  final String host;
+  @override
+  final int port;
+  @override
+  final String scheme;
   final String token;
-  final String fingerprint;
+  @override
+  final String? fingerprint;
 
-  /// Whether [advertised] is the fingerprint this pairing was made with,
-  /// compared without case. A host that advertises none is not the same host.
-  bool isSameHost(String? advertised) {
-    final live = advertised?.trim();
-    if (live == null || live.isEmpty) return false;
-    return live.toLowerCase() == fingerprint.trim().toLowerCase();
-  }
+  /// Whether [advertised] is the fingerprint this pairing was made with. A
+  /// host that advertises none is not the same host.
+  bool isSameHost(String? advertised) =>
+      identityOf(advertised) == HostIdentityMatch.same;
 }
 
 /// The loopback tunnel a relay connect rides on.

@@ -42,6 +42,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:skotiq_relay/client.dart';
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skotiq_core/services.dart'
+    show HostIdentityMatch, PairedHost, PairedHostIdentity;
 import 'package:skotiq_core/utils.dart';
 
 /// One row in the persisted saved-server list.
@@ -54,7 +56,7 @@ import 'package:skotiq_core/utils.dart';
 /// Equality compares every field (including [authToken]) so the screen
 /// can rebuild only when something actually changed.
 @immutable
-class SavedServer {
+class SavedServer implements PairedHost {
   /// Stable, opaque identifier. Uniqueness is enforced by the service —
   /// the random generator below produces 128 bits of entropy, so a
   /// collision in a list of < ~1e15 entries is statistically impossible.
@@ -67,11 +69,13 @@ class SavedServer {
 
   /// Hostname or IP. Stored verbatim from the discovery / manual entry
   /// path; the dashboard handles `host[:port]` parsing before saving.
+  @override
   final String host;
 
   /// Headless API port. Defaults to 8080 in the discovery seed but a
   /// user-overridden port (e.g. 8443 for TLS, 9090 for a side-by-side
   /// dev server) is honoured here.
+  @override
   final int port;
 
   /// Bearer token minted by the desktop's `PairingService.verifyCode`.
@@ -107,6 +111,7 @@ class SavedServer {
   /// time and pass it through to `testServerConnection` /
   /// `BackendNotifier.connect`. Defaults to `'http'` for entries written
   /// by pre-2.6 builds that didn't carry a scheme.
+  @override
   final String scheme;
 
   /// The OTHER address for a dual-homed rig: [host] holds whichever address
@@ -141,6 +146,9 @@ class SavedServer {
   /// toggle in the connect dialog so a relay fronted by a self-signed cert
   /// reconnects without re-prompting. Ignored for non-relay entries.
   final bool relayAllowInsecureTls;
+
+  @override
+  String? get fingerprint => pinnedFingerprint;
 
   const SavedServer({
     required this.id,
@@ -734,8 +742,7 @@ class SavedServersService {
     final hostChanged =
         authToken == null &&
         pinnedFingerprint != null &&
-        pinnedFingerprint.toLowerCase() !=
-            existing.pinnedFingerprint?.toLowerCase();
+        existing.identityOf(pinnedFingerprint) != HostIdentityMatch.same;
     if (hostChanged) {
       await _secureStorage.delete(
         key: '${SavedServersStorageKeys.tokenKeyPrefix}${existing.id}',

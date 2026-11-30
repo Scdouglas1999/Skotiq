@@ -164,6 +164,9 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
         return SavedPairing(
           savedServerId: row.id,
           name: row.displayName,
+          host: row.host,
+          port: row.port,
+          scheme: row.scheme,
           token: token,
           fingerprint: fingerprint,
         );

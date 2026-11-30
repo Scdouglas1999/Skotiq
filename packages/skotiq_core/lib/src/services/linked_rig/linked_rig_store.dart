@@ -11,13 +11,14 @@ import '../../utils/skotiq_data_directory.dart';
 import '../notification/secrets_store.dart' show SecureKeyValueStore;
 import '../../utils/logging_service.dart';
 import '../../utils/atomic_file.dart';
+import 'paired_host.dart';
 
 /// The imaging computer this desktop links to, as remembered between launches.
 ///
 /// The token is NOT in here: it lives in the platform keyring
 /// ([LinkedRigStore.readToken]). This record is the rest of what the pairing
 /// established, so the launch can decide the role and the UI can name the host.
-class LinkedRig {
+class LinkedRig implements PairedHost {
   const LinkedRig({
     required this.host,
     required this.port,
@@ -32,8 +33,11 @@ class LinkedRig {
     this.active = true,
   });
 
+  @override
   final String host;
+  @override
   final int port;
+  @override
   final String scheme;
 
   /// What the list called the host: its computer name when it reported one.
@@ -42,6 +46,7 @@ class LinkedRig {
   /// The host's identity as `/api/info` reported it when this desktop paired.
   /// A launch refuses to send the token to an address that now answers with a
   /// different fingerprint.
+  @override
   final String? fingerprint;
 
   final String? version;
@@ -66,13 +71,11 @@ class LinkedRig {
     required String host,
     required int port,
     String? fingerprint,
-  }) {
-    final mine = this.fingerprint;
-    if (mine != null && fingerprint != null) {
-      return mine.toLowerCase() == fingerprint.toLowerCase();
-    }
-    return this.host == host && this.port == port;
-  }
+  }) => switch (identityOf(fingerprint)) {
+    HostIdentityMatch.same => true,
+    HostIdentityMatch.different => false,
+    HostIdentityMatch.unproven => isAt(host, port),
+  };
 
   /// True when the host lets this desktop change its settings.
   bool get hasFullAccess => tokenScope == 'admin';
