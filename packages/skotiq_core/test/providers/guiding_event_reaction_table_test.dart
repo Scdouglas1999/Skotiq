@@ -42,6 +42,15 @@ class _HostRecordingBackend extends _RecordingBackend implements FfiBackend {
   _HostRecordingBackend(super.events);
 }
 
+/// A linked client's backend.
+class _ClientRecordingBackend extends _RecordingBackend
+    implements PlacedBackend {
+  _ClientRecordingBackend(super.events);
+
+  @override
+  HostPlace get place => HostPlace.linked;
+}
+
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
     state = backend;
@@ -122,7 +131,7 @@ enum _Start {
   _RecordingBackend backend(Stream<SkotiqEvent> events) =>
       this == hostDisconnected || this == hostGuiding
       ? _HostRecordingBackend(events)
-      : _RecordingBackend(events);
+      : _ClientRecordingBackend(events);
 }
 
 String _reaction(_Start start, SkotiqEvent event) {

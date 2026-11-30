@@ -249,16 +249,6 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<void> sequencerApplyRunConfig(String runConfigJson) {
-    // The host builds its run configuration from its own settings, which a
-    // linked client changes through the settings it shares with the host.
-    throw UnsupportedError(
-      'The run configuration is applied by the imaging host, not a linked '
-      'client.',
-    );
-  }
-
-  @override
   Future<void> sequencerSetSavePath(String? path) async {
     await _post(SequencerApi.setSavePath, body: {'path': path});
   }

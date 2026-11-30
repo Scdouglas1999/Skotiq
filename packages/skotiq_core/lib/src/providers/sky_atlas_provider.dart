@@ -142,7 +142,7 @@ final yourSkyAtlasProvider = hostRoleProvider<YourSkyAtlas>(
     ref.watch(skyAtlasDaoProvider),
     // A client that is not connected has no host to name a region on, and
     // its own database is one no host reads.
-    writable: ref.watch(backendProvider).ownsDeviceBridge,
+    writable: ref.watch(backendProvider).hostPlace.rigIsHere,
   ),
   linked: (ref, host) => _HostYourSkyAtlas(ref, host.skyAtlas),
 );

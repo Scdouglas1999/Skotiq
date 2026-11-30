@@ -8,7 +8,7 @@ import 'package:skotiq_core/src/models/depthlock/depthlock_models.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 
 /// Mock implementation of SkotiqBackend for testing
-class MockBackend extends Mock implements SkotiqBackend {
+class MockBackend extends Mock implements SkotiqBackend, HostLocalBackend {
   /// The native policy, unless a test stubs another answer: the native
   /// heartbeat reconnects every device type.
   @override

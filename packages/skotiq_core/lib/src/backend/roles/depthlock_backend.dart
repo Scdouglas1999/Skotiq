@@ -1,4 +1,5 @@
 import '../../models/depthlock/depthlock_models.dart';
+import 'backend_role.dart';
 
 /// DepthLock: persistent per-filter depth goals around a marked sky region.
 ///
@@ -6,7 +7,7 @@ import '../../models/depthlock/depthlock_models.dart';
 /// goal has moved on, so two clients editing one goal cannot silently
 /// overwrite each other. The native side owns measurement and the verdict
 /// the sequencer consumes; this role only defines, inspects and replays.
-abstract class DepthLockBackend {
+abstract class DepthLockBackend implements BackendRole {
   /// Analysis-queue health and whether the goal store is available.
   Future<DepthLockStatus> depthLockStatus();
 

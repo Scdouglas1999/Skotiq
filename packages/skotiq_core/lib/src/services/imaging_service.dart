@@ -56,6 +56,7 @@ import '../providers/logging_service_provider.dart';
 import '../providers/notification_service_provider.dart';
 import '../providers/science/science_processing_service_provider.dart';
 import '../utils/async_scope.dart';
+import '../backend/roles/host_data/imaging_records.dart';
 part 'imaging_service/file_paths.dart';
 part 'imaging_service/persistence.dart';
 part 'imaging_service/quality_processing.dart';

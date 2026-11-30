@@ -81,7 +81,7 @@ final stackResultStretchEngineProvider =
 /// never made.
 enum StackViewerStretch {
   /// STF auto-stretch: the native single-channel STF
-  /// ([ImagingBackend.autoStretchImage]) for a mono buffer, or the
+  /// ([HostLocalBackend.autoStretchImage]) for a mono buffer, or the
   /// stacking-engine seam's per-channel colour STF for an interleaved-RGB16
   /// buffer.
   autoStf,

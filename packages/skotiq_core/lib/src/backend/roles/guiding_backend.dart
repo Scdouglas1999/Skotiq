@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/backend/backend_types.dart';
 import '../../models/phd2_models.dart';
 import '../phd2_probe.dart';
+import 'backend_role.dart';
 
 /// Role interface covering guiding operations.
 ///
@@ -14,7 +15,7 @@ import '../phd2_probe.dart';
 ///
 /// Pulse-guiding the mount belongs to [DeviceBackend]; dithering during a
 /// run is the sequencer's, which drives the same guider.
-abstract class GuidingBackend {
+abstract class GuidingBackend implements BackendRole {
   /// Probe whether a PHD2 instance is reachable on the given host/port.
   ///
   /// Used by the onboarding "Test connection" step before any device is paired.

@@ -17,6 +17,7 @@ import '../services/quick_start_service.dart' show quickStartServiceProvider;
 import '../services/session_service.dart';
 import '../database/daos/sequence_checkpoints_dao.dart';
 import 'logging_service_provider.dart';
+import '../backend/roles/host_data/imaging_records.dart';
 
 class SessionState extends Equatable {
   final bool isActive;
@@ -249,9 +250,10 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
         cameraBinY: capture?.binY ?? live.cameraBinY ?? exposure.binningY,
         focuserPosition: capture?.focuserPosition,
       );
-      await _ref
-          .read(imagingRecordsProvider)
-          .updateEquipmentSnapshot(sessionId, snapshot.toJsonString());
+      if (_ref.read(imagingRecordsProvider)
+          case final ImagingBookkeeping host) {
+        await host.updateEquipmentSnapshot(sessionId, snapshot.toJsonString());
+      }
     } catch (e) {
       _ref
           .read(loggingServiceProvider)

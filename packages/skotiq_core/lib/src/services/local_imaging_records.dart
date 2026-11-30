@@ -40,7 +40,7 @@ import '../settings/app_settings_state.g.dart' show AppSettingDefs;
 part 'local_imaging_records_solved_frame_hooks.dart';
 
 /// The sessions and captured-image rows in this process's own database.
-final class LocalImagingRecords implements ImagingRecords {
+final class LocalImagingRecords implements ImagingRecords, ImagingBookkeeping {
   LocalImagingRecords({
     required SessionsDao sessionsDao,
     required ImagesDao imagesDao,

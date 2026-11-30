@@ -245,7 +245,7 @@ final coverCalibratorStatusPollerProvider = Provider<void>((ref) {
     bindGen++;
     final currentGen = bindGen;
     stop();
-    if (disposed || !ref.read(backendProvider).ownsDeviceBridge) return;
+    if (disposed || !ref.read(backendProvider).hostPlace.rigIsHere) return;
     final state = ref.read(coverCalibratorStateProvider);
     final deviceId = state.deviceId;
     if (deviceId == null ||

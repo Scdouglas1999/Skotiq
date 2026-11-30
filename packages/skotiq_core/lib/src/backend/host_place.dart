@@ -26,3 +26,10 @@ enum HostPlace {
   /// demo rig standing in for one.
   bool get offersLink => this == none || this == demo;
 }
+
+/// A stand-in backend (a test's) that states where its imaging host is. The
+/// four backends are known by their kind; a stand-in that does not state a
+/// place stands in for the rig here.
+abstract interface class PlacedBackend {
+  HostPlace get place;
+}

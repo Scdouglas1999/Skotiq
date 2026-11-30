@@ -18,7 +18,8 @@ import 'handler_test_helpers.dart';
 /// `recovering / "Device disconnected"` capturing nothing, while
 /// `/api/devices/connected` lists the camera. No equipment profile is
 /// involved: the ids come from the connected-device list.
-class _MockSequencerBackend extends Mock implements SequencerBackend {}
+class _MockSequencerBackend extends Mock
+    implements SequencerBackend, HostLocalBackend {}
 
 class _MockDeviceBackend extends Mock implements DeviceBackend {}
 
@@ -96,6 +97,7 @@ void main() {
             (ref) => _TestBackendNotifier(ref, host),
           ),
           sequencerBackendProvider.overrideWithValue(sequencer),
+          hostLocalBackendProvider.overrideWithValue(sequencer),
           deviceBackendProvider.overrideWithValue(devices),
         ],
       );

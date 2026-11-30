@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/backend/backend_types.dart';
 import '../../models/sequence/sequence_models.dart'
     show AdaptiveSwapSnapshot, ConditionsScore;
+import 'backend_role.dart';
 
 /// Backend-agnostic adapter for pushing the composed score into the
 /// Rust executor and reading the dashboard snapshot back. Implemented
@@ -60,7 +61,7 @@ class RunStillPaused implements Exception {
   String toString() => 'The run is still paused: $pausedBy.';
 }
 
-abstract class SequencerBackend implements AdaptiveSwapBackend {
+abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   Future<void> sequencerStart();
 
   /// Stop the sequencer
@@ -136,13 +137,6 @@ abstract class SequencerBackend implements AdaptiveSwapBackend {
     String? rotatorId,
     List<String>? filterNames,
   });
-
-  /// Replace the executor's run configuration: [runConfigJson] is a whole
-  /// native `RunConfig` as JSON, built from the operator's settings by
-  /// `RunConfigSync`, the one sender. Throws with the executor's reason when
-  /// it refuses the value; nothing changes then. Only the host that runs the
-  /// rig has an executor to configure: a linked client throws.
-  Future<void> sequencerApplyRunConfig(String runConfigJson);
 
   /// Set the save path for sequencer images.
   /// This is the base directory where captured images will be saved.

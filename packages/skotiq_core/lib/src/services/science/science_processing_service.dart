@@ -38,6 +38,7 @@ import '../../providers/science/default_science_backend_provider.dart';
 import '../../providers/science/photometric_catalog_service_provider.dart';
 import '../../providers/science/photometric_transform_service_provider.dart';
 import '../../backend/roles/host_data/imaging_records.dart';
+import '../../backend/roles/host_local_backend.dart';
 
 part 'science_processing_service/private_helpers.dart';
 part 'science_processing_service/frame_lanes.dart';

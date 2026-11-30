@@ -7,7 +7,6 @@ import 'network_backend/host_data/remote_observing_lists_store.dart';
 import 'network_backend/host_data/remote_polar_alignment_log.dart';
 import 'demo_backend/demo_backend.dart';
 import 'disconnected_backend.dart';
-import 'ffi_backend.dart';
 import 'host_place.dart';
 import 'roles/host_data/calibration_library.dart';
 import 'roles/host_data/depthlock_anchor.dart';
@@ -226,59 +225,28 @@ final class RemoteHost {
   late final DepthLockAnchor depthLockAnchor = RemoteDepthLockAnchor(_backend);
 }
 
-extension HostDataDispatch on SkotiqBackend {
+extension HostDataDispatch on BackendRole {
   /// The remote side of the host-data roles, or null when host data lives in
   /// this process's own database (a local backend, or no host at all).
   ///
   /// One [RemoteHost] per backend instance, so the roles it hands out are
   /// stable for as long as that backend is current and can be compared by
   /// identity.
-  RemoteHost? get remoteHost => _remoteHostOf(this);
+  RemoteHost? get remoteHost {
+    final backend = this;
+    if (backend is! NetworkBackend) return null;
+    return RemoteHost._hosts[backend] ??= RemoteHost._(backend);
+  }
 
-  /// Where this backend's imaging host is. See [HostPlace].
-  HostPlace get hostPlace => _placeOf(this);
-
-  /// True when the device drivers are loaded in this process, so device calls
-  /// that have no backend method yet may go straight to the bridge.
-  bool get ownsDeviceBridge => this is FfiBackend;
-}
-
-/// The same questions for a backend held as its sequencer role, which is how
-/// the shell and the run screens receive it.
-extension SequencerRoleHostDispatch on SequencerBackend {
-  RemoteHost? get remoteHost => _remoteHostOf(this);
-
-  HostPlace get hostPlace => _placeOf(this);
-}
-
-RemoteHost? _remoteHostOf(Object backend) {
-  if (backend is! NetworkBackend) return null;
-  return RemoteHost._hosts[backend] ??= RemoteHost._(backend);
-}
-
-HostPlace _placeOf(Object backend) => switch (backend) {
-  NetworkBackend() => HostPlace.linked,
-  DisconnectedBackend() => HostPlace.none,
-  DemoBackend() => HostPlace.demo,
-  _ => HostPlace.rigHere,
-};
-
-/// The same questions for a backend held as its diagnostics role, which is
-/// how the notification router and the host sync binding receive it.
-extension DiagnosticsRoleHostDispatch on DiagnosticsBackend {
-  RemoteHost? get remoteHost => _remoteHostOf(this);
-
-  HostPlace get hostPlace => _placeOf(this);
-
-  bool get ownsDeviceBridge => this is FfiBackend;
-}
-
-/// The same question for a backend held as its device role, which is how the
-/// device state notifiers receive it.
-extension DeviceRoleHostDispatch on DeviceBackend {
-  RemoteHost? get remoteHost => _remoteHostOf(this);
-
-  HostPlace get hostPlace => _placeOf(this);
+  /// Where this backend's imaging host is. See [HostPlace] and
+  /// [PlacedBackend].
+  HostPlace get hostPlace => switch (this) {
+    PlacedBackend(:final place) => place,
+    NetworkBackend() => HostPlace.linked,
+    DisconnectedBackend() => HostPlace.none,
+    DemoBackend() => HostPlace.demo,
+    _ => HostPlace.rigHere,
+  };
 }
 
 extension HostLinkIdentity on HostLink {

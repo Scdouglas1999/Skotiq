@@ -551,8 +551,10 @@ extension _PhotometricWizardStarMatching on _PhotometricCalibrationWizardState {
     if (!_isCurrentOperation(generation, authority)) {
       throw StateError('Photometric calibration operation was retired.');
     }
-    final fits =
-        await ref.read(imagingBackendProvider).readFitsFile(filePath: filePath);
+    final fits = await ref
+        .read(hostLocalBackendProvider)
+        .orRefuse(HostLocalOperation.readFitsFile)
+        .readFitsFile(filePath: filePath);
     return (width: fits.width.toDouble(), height: fits.height.toDouble());
   }
 }

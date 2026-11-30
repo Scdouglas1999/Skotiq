@@ -18,7 +18,8 @@ import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
 
-class _MockImagingBackend extends Mock implements ImagingBackend {}
+class _MockImagingBackend extends Mock
+    implements ImagingBackend, HostLocalBackend {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         imagingBackendProvider.overrideWithValue(imaging),
+        hostLocalBackendProvider.overrideWithValue(imaging),
       ],
     );
     handlers = SessionHandlers(container);

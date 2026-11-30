@@ -110,7 +110,7 @@ final backgroundSolveRecorderProvider = Provider<BackgroundSolveRecorder>((
   ref,
 ) {
   final backend = ref.watch(backendProvider);
-  if (!backend.ownsDeviceBridge) return (_, _) async {};
+  if (!backend.hostPlace.rigIsHere) return (_, _) async {};
   final dao = ref.watch(imagesDaoProvider);
   final tracker = ref.watch(frameRegistrationTrackerProvider);
   final logger = ref.watch(loggingServiceProvider);
@@ -176,7 +176,7 @@ typedef BackgroundSolveFailureRecorder = Future<void> Function(String filePath);
 final backgroundSolveFailureRecorderProvider =
     Provider<BackgroundSolveFailureRecorder>((ref) {
       final backend = ref.watch(backendProvider);
-      if (!backend.ownsDeviceBridge) return (_) async {};
+      if (!backend.hostPlace.rigIsHere) return (_) async {};
       final dao = ref.watch(imagesDaoProvider);
       final tracker = ref.watch(frameRegistrationTrackerProvider);
       final logger = ref.watch(loggingServiceProvider);

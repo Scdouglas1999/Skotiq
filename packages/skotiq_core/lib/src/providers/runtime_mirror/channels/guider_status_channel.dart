@@ -84,7 +84,7 @@ class HostGuiderStatusNotifier extends StateNotifier<HostGuiderStatus?> {
     unawaited(_events?.cancel());
     _events = null;
     _settle?.cancel();
-    if (!backend.ownsDeviceBridge) {
+    if (!backend.hostPlace.rigIsHere) {
       state = null;
       return;
     }
@@ -119,7 +119,7 @@ class HostGuiderStatusNotifier extends StateNotifier<HostGuiderStatus?> {
   Future<void> _read() async {
     if (_reading || !mounted) return;
     final backend = _ref.read(backendProvider);
-    if (!backend.ownsDeviceBridge) return;
+    if (!backend.hostPlace.rigIsHere) return;
     final deviceId = _ref.read(guiderStateProvider).deviceId;
     if (deviceId == null) {
       state = null;

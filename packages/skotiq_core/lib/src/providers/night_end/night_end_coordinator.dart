@@ -84,7 +84,7 @@ class NightEndCoordinator {
 /// cut short.
 final nightEndCoordinatorProvider = Provider<NightEndCoordinator>((ref) {
   final backend = ref.watch(backendProvider);
-  if (!backend.ownsDeviceBridge) return NightEndCoordinator.inert();
+  if (!backend.hostPlace.rigIsHere) return NightEndCoordinator.inert();
 
   // Created first so it sees every terminal run this coordinator sees.
   final night = ref.read(endOfNightCalibrationCoordinatorProvider);

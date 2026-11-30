@@ -69,6 +69,14 @@ mixin _FfiAccessoryOperations on _FfiBackendBase
       bridge.apiSwitchGetMax(deviceId: deviceId);
 
   @override
+  Future<String> switchChannelName(String deviceId, int switchId) =>
+      bridge.apiSwitchGetName(deviceId: deviceId, switchId: switchId);
+
+  @override
+  Future<bool> readSwitchState(String deviceId, int switchId) =>
+      bridge.apiSwitchGetState(deviceId: deviceId, switchId: switchId);
+
+  @override
   Future<void> writeSwitchState(String deviceId, int switchId, bool state) =>
       bridge.apiSwitchSetState(
         deviceId: deviceId,

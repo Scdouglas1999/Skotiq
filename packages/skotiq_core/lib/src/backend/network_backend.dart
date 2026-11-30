@@ -54,7 +54,6 @@ import '../utils/logging_service.dart';
 import '../utils/resilient_poll_stream.dart' show StandingRefusal;
 import 'phd2_probe.dart';
 import '../models/site/horizon_profile.dart';
-import '../models/imaging/fits_keyword_write.dart';
 import 'roles/host_data/host_link.dart';
 import 'target_scoring.dart';
 import 'skotiq_backend.dart';

@@ -177,7 +177,9 @@ extension _ImagingServicePersistence on ImagingService {
     // `insertSequenceFrame`; this is the ad-hoc capture path.
     if (_hasBackendAuthority(backend) && filePath.isNotEmpty) {
       try {
-        records.scheduleThumbnail(imageId: imageId, fitsPath: filePath);
+        if (records case final ImagingBookkeeping host) {
+          host.scheduleThumbnail(imageId: imageId, fitsPath: filePath);
+        }
       } catch (e) {
         _logger.warning(
           'Failed to schedule sidecar for image $imageId ($filePath): $e',

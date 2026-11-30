@@ -162,7 +162,7 @@ final switchChannelPollerProvider = Provider<void>((ref) {
   void bind() {
     stop();
     retryAfter = null;
-    if (!ref.read(backendProvider).ownsDeviceBridge) return;
+    if (!ref.read(backendProvider).hostPlace.rigIsHere) return;
     final state = ref.read(switchStateProvider);
     if (state.deviceId == null ||
         state.connectionState != DeviceConnectionState.connected) {

@@ -124,7 +124,7 @@ bridge.AutofocusConfigApi autofocusConfigForBridge(AutofocusRequest request) =>
 
 const _logSource = 'FfiBackend';
 
-abstract class _FfiBackendBase implements SkotiqBackend {
+abstract class _FfiBackendBase implements SkotiqBackend, HostLocalBackend {
   final SkotiqDatabase? _database;
 
   /// Reads and writes the `.thumb.jpg` sidecars that keep `getImageThumbnail`
@@ -291,6 +291,7 @@ class FfiBackend extends _FfiBackendBase
         DomeStatusBackend,
         DeviceQuirksBackend,
         VendorSdkBackend,
+        CameraFrameDefaultsBackend,
         MountGuardBackend,
         ScratchFrameRecords {
   /// [thumbnailSidecars] is a seam for tests that need to observe or stub

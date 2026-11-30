@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
@@ -17,6 +16,7 @@ import '../../models/equipment/guider_for_move.dart';
 import '../../models/imaging/imaging_models.dart' show FrameType;
 import '../../utils/logging_service.dart';
 import '../bridge_event_codec.dart' show wireEventFromTyped;
+import '../no_host_backend.dart';
 import '../skotiq_backend.dart';
 import 'demo_devices.dart';
 import 'demo_fits.dart';
@@ -210,7 +210,7 @@ abstract class _DemoRigCore {
 /// stacking, the host's data) is answered by [noSuchMethod] with the
 /// "Not available in the demo rig" error, never with a made-up result.
 class DemoBackend extends _DemoRigCore
-    with _DemoCameraOps, _DemoMotionOps, _DemoGuidingOps
+    with _DemoCameraOps, _DemoMotionOps, _DemoGuidingOps, NoHostBackend
     implements SkotiqBackend, EnvironmentalStatusBackend {
   DemoBackend({
     required super.latitudeDeg,
@@ -222,30 +222,24 @@ class DemoBackend extends _DemoRigCore
     super.cameraHeight = 768,
   });
 
+  /// Puts the demo rig under the sky of another site.
+  void moveSite({required double latitudeDeg, required double longitudeDeg}) =>
+      _mount.moveSite(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg);
+
+  /// The site whose sky the demo rig shows.
+  @visibleForTesting
+  ({double latitudeDeg, double longitudeDeg}) get debugSite =>
+      (latitudeDeg: _mount.latitudeDeg, longitudeDeg: _mount.longitudeDeg);
+
   // ---------------------------------------------------------------------------
   // Members that are not futures.
-
-  @override
-  bool get dispatchPluginNodesLocally => true;
 
   @override
   Stream<SkotiqEvent> get eventStream => _eventController.stream;
 
   @override
-  Set<DeviceType> get nativeReconnectedDeviceTypes => const {};
-
-  @override
   Stream<Map<String, dynamic>> get polarAlignmentEvents =>
       _polarAlignController.stream;
-
-  @override
-  Uint8List autoStretchImage({
-    required int width,
-    required int height,
-    required List<int> data,
-  }) {
-    throw demoRigUnavailable('stretching stacked images');
-  }
 
   @override
   void dispose() {
@@ -293,16 +287,9 @@ class DemoBackend extends _DemoRigCore
 
   /// Everything the demo rig does not simulate.
   @override
-  dynamic noSuchMethod(Invocation invocation) {
-    final name = _memberName(invocation.memberName);
-    debugUnavailableCalls.add(name);
-    return Future<Never>.error(demoRigUnavailable(name), StackTrace.current);
-  }
-
-  static String _memberName(Symbol symbol) {
-    final text = symbol.toString();
-    final match = RegExp(r'Symbol\("([^"]*)"\)').firstMatch(text);
-    return match?.group(1) ?? text;
+  Object refusal(String member) {
+    debugUnavailableCalls.add(member);
+    return demoRigUnavailable(member);
   }
 
   // ---------------------------------------------------------------------------

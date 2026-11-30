@@ -47,7 +47,10 @@ extension _ScienceProcessingWriteback on ScienceProcessingService {
 
     final sw = _status.beginStage(ScienceStage.fitsWriteback);
     try {
-      await _ref.read(backendProvider).updateFrameCards(imagePath, updates);
+      await _ref
+          .read(hostLocalBackendProvider)
+          .orRefuse(HostLocalOperation.updateFrameCards)
+          .updateFrameCards(imagePath, updates);
       _status.endStage(
         ScienceStage.fitsWriteback,
         ScienceStageOutcome.ok,

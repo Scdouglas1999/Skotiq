@@ -36,7 +36,7 @@ import 'package:skotiq_core/models.dart';
 /// [emitPolarAlignmentEvent]. Those forward to internal broadcast controllers
 /// that the harness wires into the mocked stream getters; widgets listening
 /// to `backend.eventStream` will see whatever the test pushes here.
-class MockBackend extends Mock implements SkotiqBackend {
+class MockBackend extends Mock implements SkotiqBackend, HostLocalBackend {
   /// The native policy (the heartbeat reconnects every device type itself),
   /// unless a test stubs another answer.
   @override

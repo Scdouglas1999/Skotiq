@@ -582,19 +582,21 @@ typedef FinishingPreviewRenderer = Future<void> Function(
 );
 
 /// Production [FinishingPreviewRenderer] — delegates to
-/// [ImagingBackend.renderFinishingPreview], which reads the finishing FITS,
+/// [HostLocalBackend.renderFinishingPreview], which reads the finishing FITS,
 /// computes its auto-stretch (the same MAD/STF stretch the integration preview
 /// uses), applies it to an 8-bit RGBA display buffer, and writes the sibling
 /// PNG. A render failure is logged and never drops the already written
 /// finishing FITS.
 final finishingPreviewRendererProvider =
     Provider<FinishingPreviewRenderer>((ref) {
-  final imaging = ref.watch(imagingBackendProvider);
+  final local = ref.watch(hostLocalBackendProvider);
   return (String inputFits, String outputPng) {
-    return imaging.renderFinishingPreview(
-      inputFits: inputFits,
-      outputPng: outputPng,
-    );
+    return local
+        .orRefuse(HostLocalOperation.renderFinishingPreview)
+        .renderFinishingPreview(
+          inputFits: inputFits,
+          outputPng: outputPng,
+        );
   };
 });
 

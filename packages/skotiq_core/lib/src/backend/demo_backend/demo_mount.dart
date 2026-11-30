@@ -31,8 +31,22 @@ class DemoMount {
   }
 
   final DateTime Function() now;
-  final double latitudeDeg;
-  final double longitudeDeg;
+  double latitudeDeg;
+  double longitudeDeg;
+
+  /// Puts the mount under another sky. A parked mount stays parked at the
+  /// pole of the new sky; a mount pointing elsewhere keeps its RA and Dec.
+  void moveSite({required double latitudeDeg, required double longitudeDeg}) {
+    this.latitudeDeg = latitudeDeg;
+    this.longitudeDeg = longitudeDeg;
+    if (parked && !slewing) {
+      final t = now();
+      final park = _parkPosition(t);
+      _anchorRa = park.raHours;
+      _anchorDec = park.decDeg;
+      _anchorAt = t;
+    }
+  }
 
   bool connected = false;
   bool tracking = false;

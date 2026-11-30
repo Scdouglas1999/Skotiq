@@ -16,28 +16,19 @@
 //   * connectSwitch triggers an initial refresh (channel count + labels
 //     land in the snapshot)
 //
-// The FFI branch in connectSwitch / refreshSwitchChannels /
-// setSwitchChannel is normally guarded by `_backend is FfiBackend`,
-// which MockBackend can't satisfy. We use
-// `SwitchChannelService.switchBridgeBypassBackendCheck = true` to let
-// the bridge function-pointer hooks (also overridden) stand in. The
-// A-10 god-class split moved those hooks from `DeviceService` to
-// `SwitchChannelService`; the public `DeviceService.refreshSwitchChannels`
-// and `DeviceService.setSwitchChannel` methods are now thin delegators
-// (see `services/switch_channel_service.dart`).
+// The switch is this process's: a backend with a switch driver
+// ([AccessoryDeviceBackend]) answers the channel reads and writes.
 
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_api;
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/equipment/equipment_models.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/equipment_provider.dart';
 import 'package:skotiq_core/src/services/device_exceptions.dart';
-import 'package:skotiq_core/src/services/switch_channel_service.dart';
 
 import '../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
@@ -49,96 +40,128 @@ class _TestBackendNotifier extends BackendNotifier {
   }
 }
 
-/// Fakes wired into [SwitchChannelService.switchBridge*] for tests. Each list
-/// is captured so individual cases can assert "called exactly once".
-class _BridgeRecorder {
+/// A backend whose switch driver is this recorder. Each list is captured so
+/// individual cases can assert "called exactly once".
+class _SwitchBackend extends MockBackend implements AccessoryDeviceBackend {
   final List<String> getMaxCalls = [];
   final List<(String, int)> getNameCalls = [];
   final List<(String, int)> getStateCalls = [];
   final List<(String, int, bool)> setStateCalls = [];
   final List<(String, int, double)> setValueCalls = [];
 
-  /// Full capabilities are opt-in in legacy boolean tests; throwing here
-  /// deliberately exercises the production fallback instead of touching the
-  /// native bridge in the test process.
-  bridge_api.SwitchCapabilities? capabilities;
+  /// The driver's channel descriptions. Null (the legacy boolean tests)
+  /// fails the read, so the per-channel fallback runs.
+  List<SwitchChannelInfo>? capabilities;
 
-  /// Per-channel live values returned by the fake `apiSwitchGetValue`.
+  /// When non-null, the channel description read fails with this.
+  Object? capabilitiesError;
+
+  /// When non-null, the channel count read fails with this.
+  Object? channelCountError;
+
+  /// Per-channel live values the driver reports.
   Map<int, double> values = const {};
 
   /// Number of channels the fake driver reports.
   int channelCount = 4;
 
-  /// Per-channel labels returned by the fake `apiSwitchGetName`.
+  /// Per-channel labels the driver reports.
   List<String> labels = const ['12V Rail', 'Dew Strip', 'Camera', 'Mount'];
 
-  /// Per-channel state returned by the fake `apiSwitchGetState`. Also
-  /// the in-memory store for `apiSwitchSetState` writes.
+  /// The name read; replaceable to make one channel fail.
+  late Future<String> Function(String deviceId, int switchId) nameOf =
+      (deviceId, switchId) async =>
+          switchId < labels.length ? labels[switchId] : '';
+
+  /// Per-channel state the driver reports. Also the in-memory store for
+  /// state writes.
   List<bool> states = [false, false, false, false];
 
-  /// When non-null, `apiSwitchSetState` throws this exception. Used to
-  /// exercise the "bridge error surfaces and state is NOT updated" path.
+  /// When non-null, a state write throws this exception. Used to
+  /// exercise the "write error surfaces and state is NOT updated" path.
   Object? setStateError;
 
-  void install() {
-    SwitchChannelService.switchBridgeBypassBackendCheck = true;
-    SwitchChannelService.switchBridgeGetMax = (deviceId) async {
-      getMaxCalls.add(deviceId);
-      return channelCount;
-    };
-    SwitchChannelService.switchBridgeGetName = (deviceId, switchId) async {
-      getNameCalls.add((deviceId, switchId));
-      return switchId < labels.length ? labels[switchId] : '';
-    };
-    SwitchChannelService.switchBridgeGetState = (deviceId, switchId) async {
-      getStateCalls.add((deviceId, switchId));
-      return switchId < states.length ? states[switchId] : false;
-    };
-    SwitchChannelService.switchBridgeSetState =
-        (deviceId, switchId, state) async {
-          setStateCalls.add((deviceId, switchId, state));
-          if (setStateError != null) {
-            throw setStateError!;
-          }
-          if (switchId < states.length) {
-            states[switchId] = state;
-          }
-        };
-    SwitchChannelService.switchBridgeGetCapabilities = (deviceId) async {
-      final result = capabilities;
-      if (result == null) {
-        throw UnsupportedError('legacy boolean test fixture');
-      }
-      return result;
-    };
-    SwitchChannelService.switchBridgeGetValue = (deviceId, switchId) async {
-      final value = values[switchId];
-      if (value == null) {
-        throw StateError('no value for channel $switchId');
-      }
-      return value;
-    };
-    SwitchChannelService.switchBridgeSetValue =
-        (deviceId, switchId, value) async {
-          setValueCalls.add((deviceId, switchId, value));
-        };
+  @override
+  Future<({int count, List<SwitchChannelInfo> channels})> readSwitchChannels(
+    String deviceId,
+  ) async {
+    final error = capabilitiesError;
+    if (error != null) throw error;
+    final result = capabilities;
+    if (result == null) {
+      throw UnsupportedError('legacy boolean test fixture');
+    }
+    return (count: result.length, channels: result);
+  }
+
+  @override
+  Future<double> readSwitchValue(String deviceId, int switchId) async {
+    final value = values[switchId];
+    if (value == null) {
+      throw StateError('no value for channel $switchId');
+    }
+    return value;
+  }
+
+  @override
+  Future<int> switchChannelCount(String deviceId) async {
+    getMaxCalls.add(deviceId);
+    final error = channelCountError;
+    if (error != null) throw error;
+    return channelCount;
+  }
+
+  @override
+  Future<String> switchChannelName(String deviceId, int switchId) {
+    getNameCalls.add((deviceId, switchId));
+    return nameOf(deviceId, switchId);
+  }
+
+  @override
+  Future<bool> readSwitchState(String deviceId, int switchId) async {
+    getStateCalls.add((deviceId, switchId));
+    return switchId < states.length ? states[switchId] : false;
+  }
+
+  @override
+  Future<void> writeSwitchState(
+    String deviceId,
+    int switchId,
+    bool state,
+  ) async {
+    setStateCalls.add((deviceId, switchId, state));
+    if (setStateError != null) {
+      throw setStateError!;
+    }
+    if (switchId < states.length) {
+      states[switchId] = state;
+    }
+  }
+
+  @override
+  Future<void> writeSwitchValue(
+    String deviceId,
+    int switchId,
+    double value,
+  ) async {
+    setValueCalls.add((deviceId, switchId, value));
   }
 }
 
 void main() {
   late ProviderContainer container;
-  late MockBackend mockBackend;
+  late _SwitchBackend mockBackend;
   late StreamController<SkotiqEvent> eventStreamController;
-  late _BridgeRecorder bridge;
+  late _SwitchBackend bridge;
 
   setUpAll(() {
     registerMocktailFallbackValues();
   });
 
   setUp(() {
-    mockBackend = MockBackend();
+    mockBackend = _SwitchBackend();
     eventStreamController = StreamController<SkotiqEvent>.broadcast();
-    bridge = _BridgeRecorder()..install();
+    bridge = mockBackend;
 
     when(
       () => mockBackend.eventStream,
@@ -162,7 +185,6 @@ void main() {
   tearDown(() {
     eventStreamController.close();
     container.dispose();
-    SwitchChannelService.resetHooks();
   });
 
   group('connectSwitch / disconnectSwitch', () {
@@ -223,10 +245,8 @@ void main() {
         when(
           () => mockBackend.connectDevice(DeviceType.switch_, deviceId),
         ).thenAnswer((_) async {});
-        SwitchChannelService.switchBridgeGetCapabilities = (_) async =>
-            throw StateError('capabilities unavailable');
-        SwitchChannelService.switchBridgeGetMax = (_) async =>
-            throw StateError('channel snapshot unavailable');
+        bridge.capabilitiesError = StateError('capabilities unavailable');
+        bridge.channelCountError = StateError('channel snapshot unavailable');
 
         await container
             .read(deviceServiceProvider)
@@ -467,31 +487,28 @@ void main() {
         final notifier = container.read(switchStateProvider.notifier);
         notifier.setConnecting(deviceId, 'Test');
         notifier.setConnected();
-        bridge.capabilities = const bridge_api.SwitchCapabilities(
-          switchCount: 2,
-          switches: [
-            bridge_api.SwitchInfo(
-              index: 0,
-              name: 'Mount Power',
-              description: '12V relay',
-              isBoolean: true,
-              minValue: 0,
-              maxValue: 1,
-              step: 1,
-              canWrite: true,
-            ),
-            bridge_api.SwitchInfo(
-              index: 1,
-              name: 'Dew Heater',
-              description: 'PWM output',
-              isBoolean: false,
-              minValue: 0,
-              maxValue: 100,
-              step: 5,
-              canWrite: false,
-            ),
-          ],
-        );
+        bridge.capabilities = const [
+          SwitchChannelInfo(
+            index: 0,
+            name: 'Mount Power',
+            description: '12V relay',
+            isBoolean: true,
+            minValue: 0,
+            maxValue: 1,
+            step: 1,
+            canWrite: true,
+          ),
+          SwitchChannelInfo(
+            index: 1,
+            name: 'Dew Heater',
+            description: 'PWM output',
+            isBoolean: false,
+            minValue: 0,
+            maxValue: 100,
+            step: 5,
+            canWrite: false,
+          ),
+        ];
         bridge.values = {0: 1, 1: 35};
 
         await container.read(deviceServiceProvider).refreshSwitchChannels();
@@ -525,31 +542,28 @@ void main() {
         final notifier = container.read(switchStateProvider.notifier);
         notifier.setConnecting(deviceId, 'Test');
         notifier.setConnected();
-        bridge.capabilities = const bridge_api.SwitchCapabilities(
-          switchCount: 2,
-          switches: [
-            bridge_api.SwitchInfo(
-              index: 0,
-              name: 'Mount Power',
-              description: '',
-              isBoolean: true,
-              minValue: 0,
-              maxValue: 1,
-              step: 1,
-              canWrite: true,
-            ),
-            bridge_api.SwitchInfo(
-              index: 1,
-              name: 'Dew Heater',
-              description: '',
-              isBoolean: true,
-              minValue: 0,
-              maxValue: 1,
-              step: 1,
-              canWrite: true,
-            ),
-          ],
-        );
+        bridge.capabilities = const [
+          SwitchChannelInfo(
+            index: 0,
+            name: 'Mount Power',
+            description: '',
+            isBoolean: true,
+            minValue: 0,
+            maxValue: 1,
+            step: 1,
+            canWrite: true,
+          ),
+          SwitchChannelInfo(
+            index: 1,
+            name: 'Dew Heater',
+            description: '',
+            isBoolean: true,
+            minValue: 0,
+            maxValue: 1,
+            step: 1,
+            canWrite: true,
+          ),
+        ];
         bridge.values = {0: 1};
         bridge.channelCount = 2;
         bridge.states = [true, true];
@@ -574,7 +588,7 @@ void main() {
         notifier.setConnected();
 
         bridge.channelCount = 2;
-        SwitchChannelService.switchBridgeGetName = (deviceId, switchId) async {
+        bridge.nameOf = (deviceId, switchId) async {
           if (switchId == 0) throw StateError('driver lied');
           return 'Real Name';
         };

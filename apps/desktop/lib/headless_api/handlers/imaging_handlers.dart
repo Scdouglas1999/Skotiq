@@ -183,7 +183,8 @@ class ImagingHandlers implements RouteSource {
       );
     }
     final fits = await container
-        .read(imagingBackendProvider)
+        .read(hostLocalBackendProvider)
+        .orRefuse(HostLocalOperation.readFitsFile)
         .readFitsFile(filePath: filePath);
     return jsonOk({'width': fits.width, 'height': fits.height});
   }

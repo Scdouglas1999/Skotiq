@@ -5,11 +5,8 @@ import '../../../database/database.dart'
     show CapturedImagesCompanion, DbCapturedImage, ImagingSession;
 
 /// The imaging sessions and captured-image rows in the imaging host's
-/// database: read, and written as frames arrive.
-///
-/// A few members are the host's own bookkeeping (closing sessions nothing is
-/// driving, the equipment snapshot, publishing a graded frame). A linked
-/// client's implementation leaves those to the host, which does them itself.
+/// database: read, and written as frames arrive. The host's own bookkeeping
+/// over them is [ImagingBookkeeping], which only the host's records offer.
 abstract interface class ImagingRecords {
   Future<List<ImagingSession>> getAllSessions();
 
@@ -29,18 +26,6 @@ abstract interface class ImagingRecords {
     int id, {
     SessionStatus status = SessionStatus.completed,
   });
-
-  /// Closes every session left `active` with nothing driving it and returns
-  /// the ids closed. The host's own bookkeeping.
-  Future<List<int>> closeOrphanedSessions({required String cause});
-
-  /// Re-opens an interrupted session so a recovery resumes it. The host's own
-  /// bookkeeping.
-  Future<void> reopenSession(int id);
-
-  /// Records the equipment this session runs with, so a continued session can
-  /// re-apply it. The host's own bookkeeping.
-  Future<void> updateEquipmentSnapshot(int id, String snapshotJson);
 
   /// Closes an abandoned session, dating its end to its last captured frame.
   Future<void> abortSession(int id);
@@ -76,10 +61,6 @@ abstract interface class ImagingRecords {
   /// Returns the new row's id.
   Future<int> createImage(CapturedImagesCompanion image);
 
-  /// Starts writing the thumbnail of a frame this process just stored. A
-  /// linked host writes it when it stores the row.
-  void scheduleThumbnail({required int imageId, required String fitsPath});
-
   Future<void> updateImageFilePath(int id, String filePath);
 
   Future<void> rejectImage(int id, String reason);
@@ -98,11 +79,6 @@ abstract interface class ImagingRecords {
     double? solvedCd2_2,
     String? solvedSip,
   });
-
-  /// Publishes a solved frame once Science has graded it, so the sky atlas
-  /// and transient scan take it. The host's own bookkeeping; it runs in the
-  /// background and never delays the next exposure.
-  void notifyGradedFrame(int id);
 
   /// The stored CD matrix and SIP JSON of a solved frame. Null when the row
   /// is absent or the store is a linked host's, which does not serve them.
@@ -133,4 +109,28 @@ abstract interface class ImagingRecords {
     required String producingNodeId,
     String? producingRunId,
   });
+}
+
+/// The imaging host's own bookkeeping over its sessions and frames. Offered
+/// by the host's [ImagingRecords] only: a linked client's host does this
+/// itself, against its own rows.
+abstract interface class ImagingBookkeeping {
+  /// Closes every session left `active` with nothing driving it and returns
+  /// the ids closed.
+  Future<List<int>> closeOrphanedSessions({required String cause});
+
+  /// Re-opens an interrupted session so a recovery resumes it.
+  Future<void> reopenSession(int id);
+
+  /// Records the equipment this session runs with, so a continued session can
+  /// re-apply it.
+  Future<void> updateEquipmentSnapshot(int id, String snapshotJson);
+
+  /// Starts writing the thumbnail of a frame this process just stored.
+  void scheduleThumbnail({required int imageId, required String fitsPath});
+
+  /// Publishes a solved frame once Science has graded it, so the sky atlas
+  /// and transient scan take it. It runs in the
+  /// background and never delays the next exposure.
+  void notifyGradedFrame(int id);
 }

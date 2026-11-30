@@ -96,7 +96,7 @@ class BackendNotifier extends StateNotifier<SkotiqBackend> {
 
   /// Rest on the demo rig, or on no backend, while this client is not linked
   /// to an imaging host. [latitudeDeg] and [longitudeDeg] place the demo
-  /// mount's sky.
+  /// mount's sky, and move the sky of a demo rig already running.
   ///
   /// A resting backend is replaced at once. A linked or connecting backend is
   /// left alone: a linked phone always uses its host, and the choice applies
@@ -110,6 +110,9 @@ class BackendNotifier extends StateNotifier<SkotiqBackend> {
     _demoRigLatitude = latitudeDeg;
     _demoRigLongitude = longitudeDeg;
     final current = state;
+    if (wanted && current is DemoBackend) {
+      current.moveSite(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg);
+    }
     final resting = current.hostPlace.offersLink;
     if (!resting || (current.hostPlace == HostPlace.demo) == wanted) return;
     final next = _restingBackend();
@@ -562,6 +565,14 @@ final profileSettingsBackendProvider = Provider<ProfileSettingsBackend>((ref) {
 /// flag, internet geolocation). See [DiagnosticsBackend].
 final diagnosticsBackendProvider = Provider<DiagnosticsBackend>((ref) {
   return ref.watch(backendProvider);
+});
+
+/// What only the process the rig is wired to can do (see
+/// [HostLocalBackend]), or null on a linked client. The demo rig and an
+/// unlinked client answer with their own refusal.
+final hostLocalBackendProvider = Provider<HostLocalBackend?>((ref) {
+  final backend = ref.watch(backendProvider);
+  return backend is HostLocalBackend ? backend as HostLocalBackend : null;
 });
 
 /// Surface the WebSocket-level connection state of the current

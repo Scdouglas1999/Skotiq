@@ -14,7 +14,7 @@ import 'handler_test_helpers.dart';
 /// The headless `load -> start` path must push the operator's runtime config
 /// (grading thresholds among it) into the native executor before the run
 /// begins, as `SequenceExecutor.start()` does.
-class _MockHostBackend extends Mock implements SkotiqBackend {
+class _MockHostBackend extends Mock implements SkotiqBackend, HostLocalBackend {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       super.noSuchMethod(invocation) ?? Future<void>.value();

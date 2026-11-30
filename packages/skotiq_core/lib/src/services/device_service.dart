@@ -93,12 +93,6 @@ class DeviceService {
   final Ref _ref;
   final SkotiqBackend _backend;
 
-  // Per-channel switch refresh + write logic lives on [SwitchChannelService]
-  // (god-class split follow-up). The four `switchBridge*`
-  // static hooks and the `switchBridgeBypassBackendCheck` flag now live
-  // on that class; tests bind directly via
-  // `SwitchChannelService.switchBridge* = ...` and reset with
-  // `SwitchChannelService.resetHooks()` in `tearDown`.
   StreamSubscription? _eventSubscription;
   late final CameraTemperaturePoller _temperaturePoller;
   CameraFrameDefaultsOwner? _frameDefaultsOwner;
@@ -301,13 +295,12 @@ class DeviceService {
       hostLink: hostLink,
     );
     _warmupController = CameraWarmupController(ref: _ref, backend: _backend);
-    // The host states the frame defaults; a linked client's host does it
-    // there.
-    if (_backend.ownsDeviceBridge) {
+    // A linked client's host states the frame defaults there.
+    if (_backend case final CameraFrameDefaultsBackend camera) {
       _frameDefaultsOwner = CameraFrameDefaultsOwner(
         ref: _ref,
-        state: (deviceId, defaults) => bridge.apiCameraStateFrameDefaults(
-          deviceId: deviceId,
+        state: (deviceId, defaults) => camera.stateCameraFrameDefaults(
+          deviceId,
           gain: defaults.gain,
           offset: defaults.offset,
           readoutMode: defaults.readoutMode,

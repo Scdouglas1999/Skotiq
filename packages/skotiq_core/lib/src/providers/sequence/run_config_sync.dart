@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../backend/roles/host_local_backend.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../errors/error_text.dart';
@@ -354,7 +356,10 @@ class RunConfigSync {
     final send = _sending.catchError((Object _) {}).then((_) async {
       if (_disposed) return;
       try {
-        await _ref.read(sequencerBackendProvider).sequencerApplyRunConfig(json);
+        await _ref
+            .read(hostLocalBackendProvider)
+            .orRefuse(HostLocalOperation.sequencerApplyRunConfig)
+            .sequencerApplyRunConfig(json);
         if (!_disposed) _lastSent = json;
       } catch (_) {
         _lastSent = null;

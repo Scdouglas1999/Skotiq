@@ -62,12 +62,18 @@ void main() {
     backend.dispose();
   });
 
-  // Both backends answer unknown members through noSuchMethod, so both need
-  // their own override of every member that is not a future.
+  // Both backends answer unknown members through noSuchMethod (their shared
+  // NoHostBackend), so every member that is not a future needs an override in
+  // the backend or in that base.
+  String noHostBase() =>
+      File('lib/src/backend/no_host_backend.dart').readAsStringSync();
   final catchAllBackends = <String, String Function()>{
-    'DisconnectedBackend': () =>
-        File('lib/src/backend/disconnected_backend.dart').readAsStringSync(),
+    'DisconnectedBackend': () => [
+      File('lib/src/backend/disconnected_backend.dart').readAsStringSync(),
+      noHostBase(),
+    ].join('\n'),
     'DemoBackend': () => [
+      noHostBase(),
       for (final f in Directory(
         'lib/src/backend/demo_backend',
       ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart')))

@@ -1,7 +1,5 @@
 import '../providers/async_scope.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_api;
 
 import '../backend/skotiq_backend.dart';
 import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
@@ -15,51 +13,14 @@ import '../backend/remote_host.dart';
 import '../backend/network_backend.dart';
 import '../providers/logging_service_provider.dart';
 
-/// Type alias for the switch-bridge `apiSwitchGetMax` shim used by
-/// [SwitchChannelService.refreshChannels]. Tests override the static
-/// hook below to avoid loading the native bridge.
-typedef SwitchBridgeGetMaxFn = Future<int> Function(String deviceId);
-
-/// Type alias for the switch-bridge name fetch.
-typedef SwitchBridgeGetNameFn =
-    Future<String> Function(String deviceId, int switchId);
-
-/// Type alias for the switch-bridge boolean read.
-typedef SwitchBridgeGetStateFn =
-    Future<bool> Function(String deviceId, int switchId);
-
-/// Type alias for the switch-bridge boolean write.
-typedef SwitchBridgeSetStateFn =
-    Future<void> Function(String deviceId, int switchId, bool state);
-
-/// Type aliases for the complete channel-capability read, the live value
-/// read and the analog write.
-typedef SwitchBridgeGetCapabilitiesFn =
-    Future<bridge_api.SwitchCapabilities> Function(String deviceId);
-typedef SwitchBridgeGetValueFn =
-    Future<double> Function(String deviceId, int switchId);
-typedef SwitchBridgeSetValueFn =
-    Future<void> Function(String deviceId, int switchId, double value);
-
-/// Owns the per-channel switch-device refresh + write paths, and the
-/// switch-bridge testable seam (four static function pointers plus the
-/// backend-bypass flag).
+/// Owns the per-channel switch-device refresh and write paths: through the
+/// switch driver of this process ([AccessoryDeviceBackend]) or the linked
+/// host's switch routes.
 ///
 /// `DeviceService` instantiates one per instance and keeps thin public
 /// delegators (`refreshSwitchChannels` / `setSwitchChannel`) for its call sites.
 /// That delegator owns its `_trackInFlight` quiesce accounting; this service
 /// does not touch that state.
-///
-/// ## Testable seam
-///
-/// The bridge branch is normally taken only when the backend owns the device
-/// bridge, which `MockBackend` does not. Tests set
-/// [switchBridgeBypassBackendCheck] = true and override the four
-/// function-pointer hooks so the bridge calls are intercepted without
-/// changing the backend type-check used in production.
-///
-/// MUST call [resetHooks] in `tearDown` to avoid leaking state between
-/// tests.
 class SwitchChannelService {
   /// [hostDevices] is the linked host's, or null where the switch is this
   /// process's own.
@@ -73,11 +34,18 @@ class SwitchChannelService {
   }) : _ref = ref,
        _backend = backend,
        _hostDevices = hostDevices,
+       _driver = hostDevices == null && backend is AccessoryDeviceBackend
+           ? backend as AccessoryDeviceBackend
+           : null,
        _notices = notices;
 
   final Ref _ref;
   final SkotiqBackend _backend;
   final HostDeviceControl? _hostDevices;
+
+  /// The switch driver of this process, or null where the switch is the
+  /// linked host's.
+  final AccessoryDeviceBackend? _driver;
   final NotificationRouter Function()? _notices;
   int _refreshGeneration = 0;
 
@@ -92,103 +60,20 @@ class SwitchChannelService {
     }
   }
 
-  /// True when channel reads and writes go through the device bridge in this
-  /// process rather than to a linked host.
-  bool get _usesBridge =>
-      _backend.ownsDeviceBridge || switchBridgeBypassBackendCheck;
-
   bool _stillOwnsRefresh(int generation, String deviceId) =>
       generation == _refreshGeneration && _stillOwnsDevice(deviceId);
-
-  // Switch bridge hooks (testable seam)
-  // Follow-up: the per-channel switch UI needs to call FFI even
-  // when the test rig swaps in a MockBackend. A MockBackend does not own
-  // the device bridge, so the actual `apiSwitch*` calls
-  // would otherwise be skipped. Static function-pointer hooks let
-  // tests swap in fakes for the bridge calls without touching the
-  // backend type check. Production code calls
-  // `switchBridge{GetMax,GetName,GetState,SetState}` instead of
-  // `bridge_api.apiSwitch*` directly so the override is centralized.
-  @visibleForTesting
-  static SwitchBridgeGetMaxFn switchBridgeGetMax = (deviceId) =>
-      bridge_api.apiSwitchGetMax(deviceId: deviceId);
-  @visibleForTesting
-  static SwitchBridgeGetNameFn switchBridgeGetName = (deviceId, switchId) =>
-      bridge_api.apiSwitchGetName(deviceId: deviceId, switchId: switchId);
-  @visibleForTesting
-  static SwitchBridgeGetStateFn switchBridgeGetState = (deviceId, switchId) =>
-      bridge_api.apiSwitchGetState(deviceId: deviceId, switchId: switchId);
-  @visibleForTesting
-  static SwitchBridgeSetStateFn switchBridgeSetState =
-      (deviceId, switchId, state) => bridge_api.apiSwitchSetState(
-        deviceId: deviceId,
-        switchId: switchId,
-        state: state,
-      );
-  @visibleForTesting
-  static SwitchBridgeGetCapabilitiesFn switchBridgeGetCapabilities =
-      (deviceId) => bridge_api.apiGetSwitchCapabilities(deviceId: deviceId);
-  @visibleForTesting
-  static SwitchBridgeGetValueFn switchBridgeGetValue = (deviceId, switchId) =>
-      bridge_api.apiSwitchGetValue(deviceId: deviceId, switchId: switchId);
-  @visibleForTesting
-  static SwitchBridgeSetValueFn switchBridgeSetValue =
-      (deviceId, switchId, value) => bridge_api.apiSwitchSetValue(
-        deviceId: deviceId,
-        switchId: switchId,
-        value: value,
-      );
-
-  /// When true, [refreshChannels] and [setChannel] will call the bridge
-  /// hooks above unconditionally instead of asking whether the backend owns
-  /// the device bridge. Tests set this to true so MockBackend can stand in
-  /// for the local backend.
-  /// MUST remain false in production builds.
-  @visibleForTesting
-  static bool switchBridgeBypassBackendCheck = false;
-
-  /// Reset switch bridge hooks to their production implementations.
-  /// Call from `tearDown` in any test that overrode them.
-  @visibleForTesting
-  static void resetHooks() {
-    switchBridgeBypassBackendCheck = false;
-    switchBridgeGetMax = (deviceId) =>
-        bridge_api.apiSwitchGetMax(deviceId: deviceId);
-    switchBridgeGetName = (deviceId, switchId) =>
-        bridge_api.apiSwitchGetName(deviceId: deviceId, switchId: switchId);
-    switchBridgeGetState = (deviceId, switchId) =>
-        bridge_api.apiSwitchGetState(deviceId: deviceId, switchId: switchId);
-    switchBridgeSetState = (deviceId, switchId, state) =>
-        bridge_api.apiSwitchSetState(
-          deviceId: deviceId,
-          switchId: switchId,
-          state: state,
-        );
-    switchBridgeGetCapabilities = (deviceId) =>
-        bridge_api.apiGetSwitchCapabilities(deviceId: deviceId);
-    switchBridgeGetValue = (deviceId, switchId) =>
-        bridge_api.apiSwitchGetValue(deviceId: deviceId, switchId: switchId);
-    switchBridgeSetValue = (deviceId, switchId, value) =>
-        bridge_api.apiSwitchSetValue(
-          deviceId: deviceId,
-          switchId: switchId,
-          value: value,
-        );
-  }
 
   /// Refresh the cached channel snapshot for the currently-connected
   /// switch device.
   ///
-  /// Polls `api_switch_get_max`, then `api_switch_get_name` +
-  /// `api_switch_get_state` for each channel, and stores the result on
-  /// the [switchStateProvider]. Per-channel name/state fetches that
-  /// individually fail fall back to a generated "Channel N" label and
-  /// `false` state so a single misbehaving channel never blocks the
-  /// whole panel; the failure is logged via the LoggingService.
+  /// Reads the driver's channel descriptions and values (or the linked
+  /// host's switch status) and stores them on the [switchStateProvider].
+  /// A driver without a complete description is read channel by channel; a
+  /// channel whose name or state cannot be read keeps an empty label or its
+  /// previous state, so a single misbehaving channel never blocks the panel.
   ///
-  /// No-op when there is no connected switch device. No-op (but logs a
-  /// warning) when running against a non-Ffi backend, because there is
-  /// no remote REST endpoint for per-channel switch reads yet.
+  /// No-op when there is no connected switch device, and (with a warning)
+  /// when neither a driver nor a linked host is there.
   ///
   /// Errors at the top-level (e.g. `apiSwitchGetMax` throws) are told to
   /// the operator and rethrown so an explicit refresh
@@ -202,11 +87,8 @@ class SwitchChannelService {
     if (state.connectionState != DeviceConnectionState.connected) return;
     if (!_stillOwnsRefresh(generation, deviceId)) return;
 
-    if (!_usesBridge) {
-      // Remote path: a tablet/desktop talking to the headless appliance reads
-      // channels over REST (`GET /api/switch/status?deviceId=`) instead of the
-      // FFI bridge. Without this branch the per-channel panel stays empty on a
-      // remote client even though the rig has a switch device connected.
+    final driver = _driver;
+    if (driver == null) {
       final host = _hostDevices;
       if (host != null) {
         await _refreshChannelsRemote(host, deviceId, notifier, generation);
@@ -224,17 +106,16 @@ class SwitchChannelService {
     }
 
     try {
-      // The capability snapshot is the only local API that distinguishes a
-      // boolean relay from an analog/PWM channel and carries range, step,
-      // description and writeability. Prefer it so the UI does not turn a dew
-      // heater into a misleading on/off switch.
+      // Only the channel description tells a boolean relay from an
+      // analog/PWM channel and carries range, step, description and
+      // writeability, so a dew heater is not shown as an on/off switch.
       try {
-        final capabilities = await switchBridgeGetCapabilities(deviceId);
+        final capabilities = await driver.readSwitchChannels(deviceId);
         if (!_stillOwnsRefresh(generation, deviceId)) return;
-        final channels = capabilities.switches;
+        final channels = capabilities.channels;
         final values = <double>[];
         for (final channel in channels) {
-          values.add(await switchBridgeGetValue(deviceId, channel.index));
+          values.add(await driver.readSwitchValue(deviceId, channel.index));
           if (!_stillOwnsRefresh(generation, deviceId)) return;
         }
         notifier.setChannels(
@@ -273,14 +154,14 @@ class SwitchChannelService {
         );
       }
 
-      final count = await switchBridgeGetMax(deviceId);
+      final count = await driver.switchChannelCount(deviceId);
       if (!_stillOwnsRefresh(generation, deviceId)) return;
       final names = <String>[];
       final states = <bool>[];
       for (var i = 0; i < count; i++) {
         String name;
         try {
-          name = await switchBridgeGetName(deviceId, i);
+          name = await driver.switchChannelName(deviceId, i);
           if (!_stillOwnsRefresh(generation, deviceId)) return;
         } catch (e) {
           if (!_stillOwnsRefresh(generation, deviceId)) return;
@@ -298,7 +179,7 @@ class SwitchChannelService {
         }
         bool on;
         try {
-          on = await switchBridgeGetState(deviceId, i);
+          on = await driver.readSwitchState(deviceId, i);
           if (!_stillOwnsRefresh(generation, deviceId)) return;
         } catch (e) {
           if (!_stillOwnsRefresh(generation, deviceId)) return;
@@ -349,9 +230,7 @@ class SwitchChannelService {
     }
   }
 
-  /// Remote (NetworkBackend) variant of [refreshChannels]: reads the
-  /// single-device switch snapshot over REST and stores it on the provider.
-  /// Mirrors the FFI path's error handling (log + notice).
+  /// [refreshChannels] for a linked host's switch: one status read.
   Future<void> _refreshChannelsRemote(
     HostDeviceControl host,
     String deviceId,
@@ -455,12 +334,11 @@ class SwitchChannelService {
 
   /// Toggle a single switch channel on or off.
   ///
-  /// Calls the bridge synchronously and only updates the cached state
-  /// after the bridge confirms success — optimistic updates would lie
-  /// to the user about hardware state when a relay fails to engage.
+  /// The cached state changes only after the driver or host confirms the
+  /// write, so a relay that fails to engage is never shown as engaged.
   ///
   /// Throws [DeviceNotConnectedException] when no switch is connected.
-  /// Bridge errors are told to the operator on the switch row
+  /// Write errors are told to the operator on the switch row
   /// and then rethrown so callers can react (e.g. a UI that wants to
   /// revert a switch widget's visual state).
   ///
@@ -497,8 +375,8 @@ class SwitchChannelService {
       throw StateError('The active switch connection changed.');
     }
 
-    if (!_usesBridge) {
-      // Remote path: write the channel over REST (`POST /api/switch/set`).
+    final driver = _driver;
+    if (driver == null) {
       final host = _hostDevices;
       if (host != null) {
         try {
@@ -535,7 +413,7 @@ class SwitchChannelService {
     }
 
     try {
-      await switchBridgeSetState(deviceId, channelIndex, on);
+      await driver.writeSwitchState(deviceId, channelIndex, on);
       if (_stillOwnsDevice(deviceId)) {
         notifier.setChannelState(channelIndex, on);
       }
@@ -561,7 +439,7 @@ class SwitchChannelService {
   ///
   /// Values are validated against the driver-advertised range before any
   /// hardware write. As with boolean channels, cached state changes only after
-  /// the local bridge or remote host confirms success.
+  /// the driver or the linked host confirms success.
   Future<void> setChannelValue(int channelIndex, double value) async {
     final notifier = _ref.read(switchStateProvider.notifier);
     final state = _ref.read(switchStateProvider);
@@ -609,15 +487,16 @@ class SwitchChannelService {
     }
 
     final host = _hostDevices;
+    final driver = _driver;
     try {
-      if (host != null && !switchBridgeBypassBackendCheck) {
+      if (host != null) {
         await host.setSwitch(
           deviceId: deviceId,
           switchId: channelIndex,
           value: value,
         );
-      } else if (_usesBridge) {
-        await switchBridgeSetValue(deviceId, channelIndex, value);
+      } else if (driver != null) {
+        await driver.writeSwitchValue(deviceId, channelIndex, value);
       } else {
         throw UnsupportedError(
           'setSwitchChannelValue is not supported on the current backend.',
