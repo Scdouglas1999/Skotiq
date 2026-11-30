@@ -101,8 +101,8 @@ async fn record_guide_recovery_failure(
         .ok(),
         None => None,
     };
-    let now = chrono::Utc::now();
     let mut state = state.write().await;
+    let now = state.clock().now_utc();
     let site = state
         .settings
         .observer_latitude
@@ -595,7 +595,7 @@ pub(crate) async fn hand_off_tracking_limit(
     candidate.telemetry.mount_status_query_failed = false;
     candidate
         .tracking
-        .record_loss(chrono::Utc::now().timestamp());
+        .record_loss(state.clock().now_timestamp());
     if !crate::triggers::tracking_limit_recovery_candidate(&candidate) {
         return false;
     }

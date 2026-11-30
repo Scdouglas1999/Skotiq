@@ -156,10 +156,22 @@ pub struct RecoveryContext {
 }
 
 impl RecoveryContext {
+    /// A loop starting now on the wall clock.
     pub fn new(cause: RecoveryCause, retry_interval_secs: f64, max_duration_secs: f64) -> Self {
+        Self::starting_at(cause, retry_interval_secs, max_duration_secs, Utc::now())
+    }
+
+    /// A loop starting at `started_at` on the run's clock, which every later
+    /// `now` it is asked about must come from.
+    pub fn starting_at(
+        cause: RecoveryCause,
+        retry_interval_secs: f64,
+        max_duration_secs: f64,
+        started_at: DateTime<Utc>,
+    ) -> Self {
         let max_attempts = compute_max_attempts(retry_interval_secs, max_duration_secs);
         Self {
-            started_at: Utc::now(),
+            started_at,
             cause,
             last_attempt_at: None,
             attempt_count: 0,

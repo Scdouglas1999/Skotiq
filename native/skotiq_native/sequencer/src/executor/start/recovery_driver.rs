@@ -33,6 +33,7 @@ pub(super) async fn run_recovery_driver(
     let mount_id = run.rig.mount_id.clone();
     let dome_id = run.rig.dome_id.clone();
     let cover_id = run.rig.cover_calibrator_id.clone();
+    let clock = run.site.clock();
     while let Some(cause) = recovery_request_rx.recv().await {
         // Don't enter recovery if the executor has already
         // been told to stop — the operator's Stop overrides
@@ -76,8 +77,12 @@ pub(super) async fn run_recovery_driver(
             policy.cadence.resolve(interval_secs, max_duration_secs);
         let stop_tracking = stop_tracking && policy.may_stop_tracking;
         let mut weather_safe_since: Option<std::time::Instant> = None;
-        let mut ctx =
-            crate::recovery::RecoveryContext::new(cause.clone(), interval_secs, max_duration_secs);
+        let mut ctx = crate::recovery::RecoveryContext::starting_at(
+            cause.clone(),
+            interval_secs,
+            max_duration_secs,
+            clock.now_utc(),
+        );
 
         // Re-arm so any TryNow / Abort left over from a
         // previous loop is cleared, and the entry counter
@@ -223,12 +228,12 @@ pub(super) async fn run_recovery_driver(
                 ctx.last_error = Some("Recovery handed to the tracking-limit flip".into());
                 break;
             }
-            if policy.can_give_up && ctx.is_exhausted(chrono::Utc::now()) {
+            if policy.can_give_up && ctx.is_exhausted(clock.now_utc()) {
                 tracing::warn!(
                     "[RECOVERY] Exhausted (attempts={}/{}, elapsed={:.0}s/{:.0}s)",
                     ctx.attempt_count,
                     ctx.max_attempts,
-                    ctx.elapsed_secs(chrono::Utc::now()),
+                    ctx.elapsed_secs(clock.now_utc()),
                     ctx.max_duration_secs
                 );
                 aborted_by_user = false;
@@ -245,7 +250,7 @@ pub(super) async fn run_recovery_driver(
             // is responsive). On the first attempt
             // `next_attempt_in_secs` returns 0 so we
             // skip the wait entirely.
-            let wait_secs = ctx.next_attempt_in_secs(chrono::Utc::now());
+            let wait_secs = ctx.next_attempt_in_secs(clock.now_utc());
             if wait_secs > 0.0 {
                 ctx.phase = crate::recovery::RecoveryPhase::Waiting;
                 *current.write() = Some(ctx.clone());
@@ -284,7 +289,7 @@ pub(super) async fn run_recovery_driver(
 
             // Attempt phase.
             ctx.attempt_count = ctx.attempt_count.saturating_add(1);
-            ctx.last_attempt_at = Some(chrono::Utc::now());
+            ctx.last_attempt_at = Some(clock.now_utc());
             ctx.phase = crate::recovery::RecoveryPhase::Attempting;
             tracing::info!(
                 "[RECOVERY] Attempt {}/{} (cause={:?})",
@@ -425,7 +430,7 @@ pub(super) async fn run_recovery_driver(
         }
 
         // A handoff is still in progress, not a recovered or failed attempt.
-        let ended_at = chrono::Utc::now();
+        let ended_at = clock.now_utc();
         if !handed_to_flip {
             let mut history = history.write();
             history.push(crate::recovery::RecoveryHistoryEntry {
@@ -514,7 +519,7 @@ pub(super) async fn run_recovery_driver(
             );
             if policy.hold == Some(HoldKind::Weather) && !operator_paused {
                 prepare_imaging_after_weather_hold(WeatherHoldExit {
-                    held_secs: ctx.elapsed_secs(chrono::Utc::now()),
+                    held_secs: ctx.elapsed_secs(clock.now_utc()),
                     shared: &instruction_shared,
                     trigger_mgr: &trigger_mgr,
                     is_cancelled: &is_cancelled,
@@ -609,6 +614,7 @@ pub(super) async fn run_recovery_driver(
                 current: &current,
                 stop_tracking,
                 trigger_mgr: &trigger_mgr,
+                clock: &clock,
             })
             .await;
         } else {
@@ -867,6 +873,7 @@ struct UnguidedContinuation<'a> {
     current: &'a StdRwLock<Option<crate::recovery::RecoveryContext>>,
     stop_tracking: bool,
     trigger_mgr: &'a Arc<RwLock<TriggerManager>>,
+    clock: &'a crate::scheduling::RunClock,
 }
 
 /// End a guide-star recovery that ran out by imaging on without guiding.
@@ -900,7 +907,7 @@ async fn continue_unguided(c: UnguidedContinuation<'_>) {
     } else {
         ExecutorState::Running
     };
-    let minutes = c.ctx.elapsed_secs(chrono::Utc::now()) / 60.0;
+    let minutes = c.ctx.elapsed_secs(c.clock.now_utc()) / 60.0;
     let problem = format!(
         "The guide star was not re-acquired after {} attempt{} over {:.0} min{}. Imaging \
          continues unguided; every frame is still graded, so trailed frames are marked. Guiding \

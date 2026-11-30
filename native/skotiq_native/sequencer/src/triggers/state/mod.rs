@@ -30,7 +30,6 @@ pub use target::*;
 pub use telemetry::*;
 
 use crate::PierSide;
-use chrono::Utc;
 use std::time::Instant;
 
 /// How a mount-status reading that never arrived counts when judging whether
@@ -103,7 +102,7 @@ pub(in crate::triggers) fn looks_like_tracking_limit_hit(state: &TriggerState) -
         return false;
     }
 
-    let now = Utc::now().timestamp();
+    let now = state.clock.now_timestamp();
     if let Some(limit_time) = state.telemetry.mount_tracking_limit_time {
         if limit_time <= now + 60 {
             return !matches!(state.telemetry.pier_side, Some(PierSide::East));
@@ -154,6 +153,8 @@ pub struct TriggerState {
     /// `TargetHeader` short-circuited, so its restored target must survive
     /// the run-start reset; a fresh run's must not.
     pub restored_from_checkpoint: bool,
+    /// The run's clock. See [`Self::set_clock`].
+    clock: crate::scheduling::RunClock,
 }
 
 /// The checkpointed form of a [`TriggerState`]: the persisted fields of every
@@ -179,6 +180,16 @@ pub struct PersistedTriggerState {
 impl TriggerState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The clock trigger evaluation and the imaging-train claims read.
+    pub fn clock(&self) -> &crate::scheduling::RunClock {
+        &self.clock
+    }
+
+    pub fn set_clock(&mut self, clock: crate::scheduling::RunClock) {
+        self.imaging_train.clock = clock.clone();
+        self.clock = clock;
     }
 
     /// The fields a checkpoint keeps.

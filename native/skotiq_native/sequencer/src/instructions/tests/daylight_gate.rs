@@ -330,7 +330,7 @@ fn an_afternoon_start_is_beyond_the_wait() {
 async fn the_darkness_wait_reads_the_run_clock() {
     for (when, waits_or_refuses) in [(site_time(0.0), true), (site_time(12.0), false)] {
         let mut ctx = slew_ctx(DEFAULT_MAX_SUN_ALTITUDE_DEGREES).await;
-        ctx.run.clock = crate::scheduling::MockClock::at(&when.to_rfc3339());
+        ctx.run.clock = crate::scheduling::MockClock::at(&when.to_rfc3339()).into();
         ctx.cancellation_token.store(true, Ordering::SeqCst);
         let blocked = wait_for_darkness(&ctx, "test", None).await;
         assert_eq!(blocked.is_some(), waits_or_refuses, "{when}: {blocked:?}");

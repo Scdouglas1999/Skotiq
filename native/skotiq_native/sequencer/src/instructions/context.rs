@@ -438,8 +438,8 @@ pub struct RunShared {
     /// [`RunRig::longitude`] as each step starts; `None` for work outside a
     /// run, whose site is the device layer's when its context is built.
     pub site: Option<crate::executor::RunSite>,
-    /// The run's clock: the wall clock, or a test's.
-    pub clock: Arc<dyn crate::scheduling::Clock>,
+    /// The run's clock, taken from its site as each step starts.
+    pub clock: crate::scheduling::RunClock,
 }
 
 impl RunShared {
@@ -450,6 +450,7 @@ impl RunShared {
     pub fn take_settings(&mut self) {
         if let Some(site) = &self.site {
             (self.rig.latitude, self.rig.longitude) = site.read().unzip();
+            self.clock = site.clock();
         }
         let Some(store) = &self.settings else {
             return;
@@ -559,7 +560,7 @@ impl RunShared {
             camera_file_saving: crate::CameraFileSaving::default(),
             settings: None,
             site: None,
-            clock: crate::scheduling::default_clock(),
+            clock: crate::scheduling::RunClock::default(),
         }
     }
 

@@ -178,6 +178,7 @@ impl SequenceExecutor {
                 shared_adaptive_swap_state: Arc::new(RwLock::new(
                     crate::node::context::AdaptiveSwapRuntimeState::default(),
                 )),
+                clock: StdRwLock::default(),
             }),
             sequence: None,
             run_completion_rx: None,
@@ -330,6 +331,14 @@ struct ExecutorShared {
     /// The adaptive-swap accounting the dashboard reads, shared with each
     /// run's context.
     shared_adaptive_swap_state: Arc<RwLock<crate::node::context::AdaptiveSwapRuntimeState>>,
+    /// The clock every run of this executor reads.
+    clock: StdRwLock<crate::scheduling::RunClock>,
+}
+
+impl ExecutorShared {
+    fn clock(&self) -> crate::scheduling::RunClock {
+        self.clock.read().clone()
+    }
 }
 
 /// The devices the host assigned to the executor's runs, by role: the

@@ -22,7 +22,7 @@ pub enum SunCrossing {
 /// The Sun never RISES to the requested altitude on the reference date: its
 /// daily maximum stays below the threshold. For a −18° twilight threshold that
 /// is polar night — it never stops being astronomically dark, so dawn never
-/// comes. [`time_of_sun_altitude`] returns this rather than fabricating a time.
+/// comes. [`time_of_sun_altitude_at`] returns this rather than fabricating a time.
 pub const SUN_ALTITUDE_NEVER_REACHED: i64 = i64::MAX;
 
 /// Apparent equatorial coordinates of the Sun for a Julian Day.
@@ -68,8 +68,8 @@ pub fn sun_azimuth_degrees(latitude: f64, longitude: f64, at: &DateTime<Utc>) ->
     crate::meridian::calculate_alt_az(sun_ra_hours, sun_dec, latitude, longitude, *at).1
 }
 
-/// Unix timestamp of the next time the Sun crosses `altitude_degrees` on the
-/// requested side of solar noon.
+/// Unix timestamp of the next time after `now` the Sun crosses
+/// `altitude_degrees` on the requested side of solar noon.
 ///
 /// Two sentinels, both of which mean "do not invent a time":
 /// * [`SUN_ALTITUDE_NEVER_REACHED`] — the Sun's daily maximum is below the
@@ -79,17 +79,6 @@ pub fn sun_azimuth_degrees(latitude: f64, longitude: f64, at: &DateTime<Utc>) ->
 ///   descends to it. Polar day for a −18° threshold: it never gets
 ///   astronomically dark, and the caller is told the crossing is already
 ///   behind it rather than being made to wait forever.
-pub fn time_of_sun_altitude(
-    latitude: f64,
-    longitude: f64,
-    altitude_degrees: f64,
-    crossing: SunCrossing,
-) -> i64 {
-    time_of_sun_altitude_at(latitude, longitude, altitude_degrees, crossing, &Utc::now())
-}
-
-/// [`time_of_sun_altitude`] against an explicit reference instant, so the
-/// result is reproducible in tests.
 ///
 /// The Sun's altitude is followed forward from `now` for up to 30 hours and
 /// the first crossing in the requested direction is refined to the second, so
