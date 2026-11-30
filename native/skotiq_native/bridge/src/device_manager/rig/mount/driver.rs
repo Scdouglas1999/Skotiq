@@ -1,5 +1,5 @@
-//! A mount behind a [`MountDriver`]: a serial mount, an Alpaca telescope or
-//! an INDI telescope.
+//! A mount behind a [`MountDriver`]: a serial mount, an Alpaca telescope, an
+//! INDI telescope or an ASCOM telescope over COM.
 //!
 //! Which requests an operation makes of the mount is the driver's; this file
 //! adds what is the same for every driver: the time a goto may take to be
@@ -31,9 +31,10 @@ type Driver = dyn MountDriver + Send + Sync;
 /// and the sentence for each operation the protocol's driver does not offer
 /// (`None`: the driver's own words).
 struct Protocol {
-    /// "Native", "Alpaca", "INDI": in "Native mount not connected" and logs.
+    /// "Native", "Alpaca", "INDI", "ASCOM": in "Native mount not connected"
+    /// and logs.
     name: &'static str,
-    /// The protocol inside a sentence: "native", "Alpaca", "INDI".
+    /// The protocol inside a sentence: "native", "Alpaca", "INDI", "ASCOM".
     in_sentence: &'static str,
     no_alt_az_slew: Option<&'static str>,
     no_axis_move: Option<&'static str>,
@@ -56,6 +57,14 @@ const ALPACA: Protocol = Protocol {
 const INDI: Protocol = Protocol {
     name: "INDI",
     in_sentence: "INDI",
+    no_alt_az_slew: None,
+    no_axis_move: None,
+};
+
+#[cfg(windows)]
+const ASCOM: Protocol = Protocol {
+    name: "ASCOM",
+    in_sentence: "ASCOM",
     no_alt_az_slew: None,
     no_axis_move: None,
 };
@@ -97,6 +106,21 @@ impl DriverMount {
                 Box::new(skotiq_indi::IndiMount::new(client.clone(), &device_name)) as Box<Driver>
             }),
             protocol: &INDI,
+        }
+    }
+
+    /// An ASCOM telescope over COM: a clone of the driver shares the
+    /// wrapper and the lock that orders its calls.
+    #[cfg(windows)]
+    pub(crate) fn ascom(
+        device_id: &str,
+        mount: crate::ascom_wrapper::mount::AscomMountWrapper,
+    ) -> Self {
+        let mount = super::com::ComMountDriver::new(device_id, mount);
+        Self {
+            device_id: device_id.to_string(),
+            driver: Slot::per_call(move || Box::new(mount.clone()) as Box<Driver>),
+            protocol: &ASCOM,
         }
     }
 

@@ -1,8 +1,8 @@
 //! The mount behind its handle, once per protocol.
 //!
-//! A serial mount, an Alpaca telescope and an INDI telescope are a
-//! `skotiq_device::MountDriver` behind [`DriverMount`]; an ASCOM COM
-//! telescope and the simulator answer here themselves. What the mount is
+//! A serial mount, an Alpaca telescope, an INDI telescope and an ASCOM
+//! telescope over COM are a `skotiq_device::MountDriver` behind
+//! [`DriverMount`]; the simulator answers here itself. What the mount is
 //! sent for each operation is pinned by the recorded traces in
 //! `device_manager/tests/golden`. The
 //! checks, motion-guard bookkeeping, frame conversion and events around an
@@ -13,9 +13,6 @@
 #[cfg(windows)]
 pub(crate) mod com;
 pub(crate) mod driver;
-
-#[cfg(windows)]
-pub(crate) use com::ComMount;
 
 use super::RigDriver;
 use crate::device::{MountSite, MountSiteCapabilities, MountStatus, MountTimeInfo};

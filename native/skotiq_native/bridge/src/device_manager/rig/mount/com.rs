@@ -1,486 +1,350 @@
-//! An ASCOM mount over COM.
+//! An ASCOM telescope over COM as a [`MountDriver`], for [`super::driver::DriverMount`].
 //!
-//! The wrapper sits behind its device lock, and every operation takes that
-//! lock exactly as it took the wrapper's lock before: `read` or `write`, for
-//! the same span of wrapper calls. Each wrapper call is one command on the
-//! wrapper's queue, run by the STA worker.
+//! A clone is the same mount. The wrapper sits behind one lock shared by
+//! every clone: a command takes it for writing and a read for reading, for
+//! the whole of the operation, so a read issued while a blocking COM command
+//! runs (a synchronous `Park`) waits here, with no timeout running, instead of
+//! timing out in the worker's queue and counting as a failed read. `FindHome`
+//! and `SetPark` take it for reading: status reads are not locked out for the
+//! length of a home. Each wrapper call is one command on the STA worker.
 
-use super::{pulse_error, Mount};
-use crate::ascom_wrapper::mount::AscomMountWrapper;
-use crate::device::{
-    mount_status_field, FieldAvailability, MountSite, MountSiteCapabilities, MountStatus,
-    MountTimeInfo,
-};
-use crate::device_capabilities::driver::mount_capabilities;
-use crate::device_capabilities::types::DeviceCapabilities;
-use crate::device_manager::failure::DeviceFailure;
+use crate::ascom_wrapper::mount::{AscomMountCapabilities, AscomMountWrapper};
 use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_to_ole};
-use crate::device_manager::rig::{Exclusive, RigDriver};
-use crate::device_manager::DeviceManager;
+use crate::device_manager::rig::Exclusive;
 use crate::dispatch::error::DeviceOpError;
-use crate::error::SkotiqError;
-use crate::timeout_ops::{mount_slew_with_timeout, Timeouts};
 use async_trait::async_trait;
 use skotiq_device::ascom::telescope::wait_for_pulse_end;
-use skotiq_device::{DeviceDriver, DriverError, MountDriver};
+use skotiq_device::{
+    DeviceDriver, DriverError, FailureKind, GuideDirection, MountClock, MountDescription,
+    MountDriver, MountReadings, MountSiteAbilities, MountSiteInfo, PierSide, TrackingRate, Vendor,
+};
+use std::sync::Arc;
+use std::time::Duration;
 use tokio::time::Instant;
-use tracing::warn;
 
-pub(crate) struct ComMount {
+/// How long an accepted `Unpark` may take to show in `AtPark`.
+const UNPARK_SETTLE: Duration = Duration::from_secs(15);
+const UNPARK_POLL: Duration = Duration::from_millis(100);
+
+#[derive(Clone)]
+pub(crate) struct ComMountDriver(Arc<Shared>);
+
+struct Shared {
     device_id: String,
     mount: Exclusive<AscomMountWrapper>,
 }
 
-impl ComMount {
+impl ComMountDriver {
     pub(crate) fn new(device_id: &str, mount: AscomMountWrapper) -> Self {
-        Self {
+        Self(Arc::new(Shared {
             device_id: device_id.to_string(),
             mount: Exclusive::new(mount),
-        }
+        }))
+    }
+
+    fn device_id(&self) -> &str {
+        &self.0.device_id
+    }
+
+    /// A failure in the words the operator reads, carried through the driver
+    /// trait unchanged.
+    fn hardware(&self, detail: String) -> DriverError {
+        DeviceOpError::hardware(Some(self.device_id().to_string()), detail).into()
+    }
+}
+
+impl std::fmt::Debug for ComMountDriver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("ComMountDriver")
+            .field(&self.0.device_id)
+            .finish()
     }
 }
 
 #[async_trait]
-impl RigDriver for ComMount {
-    async fn disconnect(&self) -> Result<(), DriverError> {
-        self.mount.write().await.disconnect().await
+impl DeviceDriver for ComMountDriver {
+    fn id(&self) -> &str {
+        self.device_id()
     }
 
+    fn name(&self) -> &str {
+        self.device_id()
+    }
+
+    fn vendor(&self) -> Vendor {
+        Vendor::Ascom
+    }
+
+    /// A value of this type is a mount that was connected;
+    /// [`MountDriver::heartbeat`] asks the driver whether it still answers.
+    fn is_connected(&self) -> bool {
+        true
+    }
+
+    async fn connect(&mut self) -> Result<(), DriverError> {
+        self.0.mount.write().await.connect().await
+    }
+
+    async fn disconnect(&mut self) -> Result<(), DriverError> {
+        self.0.mount.write().await.disconnect().await
+    }
+}
+
+#[async_trait]
+impl MountDriver for ComMountDriver {
     /// A light COM command through the worker, so the answer says the mount
-    /// responds and not merely that a flag is set.
-    async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
-        let device_id = self.device_id.as_str();
-        let mount_guard = self.mount.read().await;
-        match mount_guard.get_tracking().await {
+    /// responds and not merely that a flag is set. A failed read is a mount
+    /// that does not answer.
+    async fn heartbeat(&self) -> Result<bool, DriverError> {
+        match self.0.mount.read().await.get_tracking().await {
             Ok(_) => {
-                tracing::trace!("ASCOM mount {} heartbeat: healthy", device_id,);
+                tracing::trace!("ASCOM mount {} heartbeat: healthy", self.device_id());
                 Ok(true)
             }
             Err(e) => {
-                tracing::debug!("ASCOM mount {} heartbeat failed: {:?}", device_id, e);
+                tracing::debug!("ASCOM mount {} heartbeat failed: {:?}", self.device_id(), e);
                 Ok(false)
             }
         }
     }
-}
 
-#[async_trait]
-impl Mount for ComMount {
-    async fn slew(&self, ra: f64, dec: f64) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount_slew_with_timeout(
-            async {
-                mount
-                    .slew_to_coordinates(ra, dec)
-                    .await
-                    .map_err(|e| SkotiqError::from(DeviceOpError::from(e)))
-            },
-            device_id,
-        )
-        .await
-        .map_err(|e| {
-            tracing::error!("mount_slew ASCOM error: {}", e);
-            DeviceOpError::from(e)
-        })
+    async fn slew_to_coordinates(&mut self, ra: f64, dec: f64) -> Result<(), DriverError> {
+        self.0
+            .mount
+            .write()
+            .await
+            .slew_to_coordinates(ra, dec)
+            .await
     }
 
-    async fn slew_alt_az(&self, altitude: f64, azimuth: f64) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = self.mount.write().await;
-        let slew = tokio::time::timeout(
-            Timeouts::long_slew(),
-            mount.slew_to_alt_az(altitude, azimuth),
-        )
-        .await;
-        match slew {
-            Ok(Ok(())) => Ok(()),
-            Ok(Err(e)) => Err(DeviceOpError::from(e)),
-            Err(_) => Err(DeviceOpError::from(SkotiqError::device_timeout(
-                device_id,
-                "slew_to_alt_az",
-                Timeouts::long_slew().as_secs_f64(),
-            ))),
-        }
-        .map_err(|e| {
-            tracing::error!("mount_slew_alt_az ASCOM error: {}", e);
-            e
-        })
+    async fn slew_to_alt_az(&mut self, altitude: f64, azimuth: f64) -> Result<(), DriverError> {
+        self.0
+            .mount
+            .write()
+            .await
+            .slew_to_alt_az(altitude, azimuth)
+            .await
     }
 
-    async fn abort(&self) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.abort_slew().await.map_err(DeviceOpError::from)
+    async fn get_coordinates(&self) -> Result<(f64, f64), DriverError> {
+        self.0.mount.read().await.get_coordinates().await
     }
 
-    async fn move_axis(&self, axis: i32, rate: f64) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.move_axis(axis, rate).await.map_err(|e| {
-            tracing::error!("mount_move_axis ASCOM error: {}", e);
-            DeviceOpError::from(e)
-        })
+    async fn sync_to_coordinates(&mut self, ra: f64, dec: f64) -> Result<(), DriverError> {
+        self.0
+            .mount
+            .write()
+            .await
+            .sync_to_coordinates(ra, dec)
+            .await
     }
 
-    async fn park(&self) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.park().await.map_err(|e| {
-            DeviceOpError::caused_by(
-                Some(device_id.to_string()),
-                format!("Failed to park ASCOM mount {}: {}", device_id, e),
-                e,
-            )
-        })
+    async fn park(&mut self) -> Result<(), DriverError> {
+        self.0.mount.write().await.park().await
     }
 
-    async fn unpark(&self) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.unpark().await.map_err(DeviceOpError::from)?;
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
+    /// Returns once `AtPark` reads false: a goto sent right after must not
+    /// meet a mount that still says it is parked.
+    async fn unpark(&mut self) -> Result<(), DriverError> {
+        let device_id = self.device_id().to_string();
+        let mut mount = self.0.mount.write().await;
+        mount.unpark().await?;
+        let deadline = Instant::now() + UNPARK_SETTLE;
         loop {
             match mount.is_parked().await {
                 Ok(false) => return Ok(()),
                 Ok(true) => {}
                 Err(error) => {
-                    return Err(DeviceOpError::hardware(
-                        Some(device_id.to_string()),
-                        format!(
-                            "ASCOM mount {} accepted Unpark but its parked-state readback failed: {}",
-                            device_id, error
-                        ),
-                    ));
+                    return Err(self.hardware(format!(
+                        "ASCOM mount {device_id} accepted Unpark but its parked-state readback \
+                         failed: {error}"
+                    )));
                 }
             }
-            if tokio::time::Instant::now() >= deadline {
-                return Err(DeviceOpError::hardware(
-                    Some(device_id.to_string()),
-                    format!(
-                        "ASCOM mount {} did not report unparked within 15s",
-                        device_id
-                    ),
-                ));
+            if Instant::now() >= deadline {
+                return Err(self.hardware(format!(
+                    "ASCOM mount {device_id} did not report unparked within 15s"
+                )));
             }
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(UNPARK_POLL).await;
         }
     }
 
-    async fn find_home(&self) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        // `find_home` takes `&self`: the wrapper's COM worker
-        // serializes the call, so a read guard is all the map
-        // needs, and status reads are not locked out for the
-        // length of the motion.
-        let mount = mount.read().await;
-        mount.find_home().await.map_err(|e| {
-            tracing::error!("mount_find_home ASCOM error: {}", e);
-            DeviceOpError::from(e)
-        })
+    async fn is_slewing(&self) -> Result<bool, DriverError> {
+        self.0.mount.read().await.is_slewing().await
     }
 
-    async fn can_find_home(&self) -> Result<bool, DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.read().await;
-        mount
-            .get_capabilities()
-            .await
-            .map(|caps| caps.can_find_home)
-            .map_err(DeviceOpError::from)
+    async fn is_parked(&self) -> Result<bool, DriverError> {
+        self.0.mount.read().await.is_parked().await
     }
 
-    async fn set_park(&self) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        // `set_park` takes `&self`: the wrapper's COM worker
-        // serializes the call, so a read guard is enough.
-        let mount = mount.read().await;
-        mount.set_park().await.map_err(|e| {
-            tracing::error!("mount_set_park ASCOM error: {}", e);
-            DeviceOpError::from(e)
-        })
-    }
-
-    async fn can_set_park(&self) -> Result<bool, DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.read().await;
-        mount
-            .get_capabilities()
-            .await
-            .map(|caps| caps.can_set_park)
-            .map_err(DeviceOpError::from)
-    }
-
-    async fn sync(&self, ra: f64, dec: f64) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.sync_to_coordinates(ra, dec).await.map_err(|e| {
-            DeviceOpError::caused_by(
-                Some(device_id.to_string()),
-                format!(
-                    "Failed to sync ASCOM mount {} to RA={:.4} Dec={:.4}: {}",
-                    device_id, ra, dec, e
-                ),
-                e,
-            )
-        })
-    }
-
-    async fn coordinates(&self) -> Result<(f64, f64), DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.read().await;
-        mount.get_coordinates().await.map_err(DeviceOpError::from)
-    }
-
-    async fn status(&self) -> Result<MountStatus, DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mount = mount.read().await;
-
-        // Required fields propagate read failures — these are not optional.
-        let (ra, dec) = mount.get_coordinates().await.map_err(DeviceOpError::from)?;
-        let tracking = mount.get_tracking().await.map_err(DeviceOpError::from)?;
-        let slewing = mount.is_slewing().await.map_err(DeviceOpError::from)?;
-        let parked = mount.is_parked().await.map_err(DeviceOpError::from)?;
-
-        let mut availability = DeviceManager::mount_status_availability_map();
-
-        // Optional fields: the ASCOM wrapper currently does not surface a
-        // distinct "not supported" error so any failure is recorded as Error.
-        let (alt_opt, az_opt) = match mount.get_alt_az().await {
-            Ok((a, z)) => (Some(a), Some(z)),
-            Err(e) => {
-                let msg = e.to_string();
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::ALTITUDE,
-                    FieldAvailability::Error(msg.clone()),
-                );
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::AZIMUTH,
-                    FieldAvailability::Error(msg),
-                );
-                (None, None)
-            }
-        };
-        if alt_opt.is_some() {
-            DeviceManager::set_mount_availability(
-                &mut availability,
-                mount_status_field::ALTITUDE,
-                FieldAvailability::Available,
-            );
-            DeviceManager::set_mount_availability(
-                &mut availability,
-                mount_status_field::AZIMUTH,
-                FieldAvailability::Available,
-            );
-        }
-
-        // A mount that answers `Unknown` does not report its pier side.
-        let side_of_pier_opt = DeviceManager::availability_from_native_result(
-            mount.get_side_of_pier().await.and_then(|side| match side {
-                skotiq_device::PierSide::Unknown => Err(DriverError::NotSupported),
-                side => Ok(side),
-            }),
-            mount_status_field::SIDE_OF_PIER,
-            &mut availability,
-        )
-        .map(DeviceManager::pier_side_from_native);
-
-        let sidereal_time_opt = DeviceManager::availability_from_native_result(
-            mount.get_sidereal_time().await,
-            mount_status_field::SIDEREAL_TIME,
-            &mut availability,
-        );
-
-        let at_home_opt = DeviceManager::availability_from_native_result(
-            mount.at_home().await,
-            mount_status_field::AT_HOME,
-            &mut availability,
-        );
-
-        let capabilities = match mount.get_capabilities().await {
-            Ok(caps) => caps,
-            Err(err) => {
-                warn!(
-                    "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
-                    device_id, err
-                );
-                crate::ascom_wrapper::mount::AscomMountCapabilities {
-                    refusal: Some(err.to_string()),
-                    ..Default::default()
-                }
-            }
-        };
-        DeviceManager::set_mount_availability(
-            &mut availability,
-            mount_status_field::CAPABILITIES,
-            match &capabilities.refusal {
-                None => FieldAvailability::Available,
-                Some(refusal) => FieldAvailability::Error(refusal.clone()),
-            },
-        );
-
-        let (tracking_rate_opt, can_set_tracking_rate) = match mount.get_tracking_rate().await {
-            Ok(rate) => {
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::TRACKING_RATE,
-                    FieldAvailability::Available,
-                );
-                (Some(DeviceManager::tracking_rate_from_native(rate)), true)
-            }
-            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::TRACKING_RATE,
-                    FieldAvailability::Unsupported,
-                );
-                (None, false)
-            }
-            Err(err) => {
-                DeviceManager::set_mount_availability(
-                    &mut availability,
-                    mount_status_field::TRACKING_RATE,
-                    FieldAvailability::Error(err.to_string()),
-                );
-                (None, false)
-            }
-        };
-
-        Ok(MountStatus {
-            connected: true,
-            tracking,
-            slewing,
-            parked,
-            at_home: at_home_opt,
-            side_of_pier: side_of_pier_opt,
-            right_ascension: ra,
-            declination: dec,
-            altitude: alt_opt,
-            azimuth: az_opt,
-            sidereal_time: sidereal_time_opt,
-            tracking_rate: tracking_rate_opt,
-            can_park: capabilities.can_park,
-            can_slew: capabilities.can_slew,
-            can_sync: capabilities.can_sync,
-            can_pulse_guide: capabilities.can_pulse_guide,
-            can_set_tracking_rate,
-            availability,
-        })
-    }
-
-    async fn set_tracking(&self, enabled: bool) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
-        let mut mount = mount.write().await;
-        mount.set_tracking(enabled).await.map_err(|e| {
-            DeviceOpError::caused_by(
-                Some(device_id.to_string()),
-                format!(
-                    "Failed to set ASCOM mount {} tracking={}: {}",
-                    device_id, enabled, e
-                ),
-                e,
-            )
-        })
-    }
-
+    /// The pulse is sent as a command; the wait for its end reads
+    /// `IsPulseGuiding` as reads, so a status read is not held up by it.
     async fn pulse_guide(
-        &self,
-        dir: skotiq_device::GuideDirection,
+        &mut self,
+        direction: GuideDirection,
         duration_ms: u32,
-    ) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let mount = &self.mount;
+    ) -> Result<(), DriverError> {
         let started = Instant::now();
-        mount
+        self.0
+            .mount
             .write()
             .await
-            .pulse_guide(dir, duration_ms)
-            .await
-            .map_err(DeviceOpError::from)?;
+            .pulse_guide(direction, duration_ms)
+            .await?;
+        let mount = &self.0.mount;
         wait_for_pulse_end(started, duration_ms, || async move {
             mount.read().await.is_pulse_guiding().await
         })
         .await
-        .map_err(|e| pulse_error(device_id, e))
     }
 
-    async fn set_tracking_rate(&self, rate: i32) -> Result<(), DeviceOpError> {
-        let tracking_rate = match rate {
-            0 => skotiq_device::TrackingRate::Sidereal,
-            1 => skotiq_device::TrackingRate::Lunar,
-            2 => skotiq_device::TrackingRate::Solar,
-            3 => skotiq_device::TrackingRate::King,
-            4 => skotiq_device::TrackingRate::Custom,
-            _ => {
-                return Err(DeviceOpError::invalid_parameter(format!(
-                    "Invalid tracking rate: {}",
-                    rate
-                )))
+    async fn abort_slew(&mut self) -> Result<(), DriverError> {
+        self.0.mount.write().await.abort_slew().await
+    }
+
+    async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
+        self.0.mount.write().await.move_axis(axis, rate).await
+    }
+
+    async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {
+        self.0.mount.write().await.set_tracking(enabled).await
+    }
+
+    async fn get_tracking(&self) -> Result<bool, DriverError> {
+        self.0.mount.read().await.get_tracking().await
+    }
+
+    async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
+        self.0.mount.write().await.set_tracking_rate(rate).await
+    }
+
+    async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {
+        self.0.mount.read().await.get_tracking_rate().await
+    }
+
+    async fn can_slew(&self) -> bool {
+        true
+    }
+
+    async fn can_sync(&self) -> bool {
+        true
+    }
+
+    async fn can_pulse_guide(&self) -> bool {
+        true
+    }
+
+    async fn get_side_of_pier(&self) -> Result<PierSide, DriverError> {
+        self.0.mount.read().await.get_side_of_pier().await
+    }
+
+    async fn get_alt_az(&self) -> Result<(f64, f64), DriverError> {
+        self.0.mount.read().await.get_alt_az().await
+    }
+
+    async fn get_sidereal_time(&self) -> Result<f64, DriverError> {
+        self.0.mount.read().await.get_sidereal_time().await
+    }
+
+    /// One read guard for the whole status. The altitude and azimuth are one
+    /// worker call: a failure of either leaves both unread. Whether the rate
+    /// can be set is whether `TrackingRate` reads.
+    async fn status(&self) -> Result<MountReadings, DriverError> {
+        let mount = self.0.mount.read().await;
+        let (right_ascension, declination) = mount.get_coordinates().await?;
+        let tracking = mount.get_tracking().await?;
+        let slewing = mount.is_slewing().await?;
+        let parked = mount.is_parked().await?;
+        let (altitude, azimuth) = match mount.get_alt_az().await {
+            Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
+            Err(e) => {
+                let again = DriverError::failed(e.kind(), e.to_string());
+                (Err(e), Err(again))
             }
         };
-        let mut mount = self.mount.write().await;
-        mount
-            .set_tracking_rate(tracking_rate)
-            .await
-            .map_err(DeviceOpError::from)
+        let side_of_pier = mount.get_side_of_pier().await;
+        let sidereal_time = mount.get_sidereal_time().await;
+        let at_home = mount.at_home().await;
+        let (capabilities, caps) = match mount.get_capabilities().await {
+            Ok(caps) => (
+                match &caps.refusal {
+                    None => Ok(()),
+                    Some(refusal) => Err(DriverError::failed(FailureKind::Fault, refusal.clone())),
+                },
+                caps,
+            ),
+            Err(err) => {
+                tracing::warn!(
+                    "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
+                    self.device_id(),
+                    err
+                );
+                (Err(err), AscomMountCapabilities::default())
+            }
+        };
+        let tracking_rate = mount.get_tracking_rate().await;
+        Ok(MountReadings {
+            right_ascension,
+            declination,
+            tracking,
+            slewing,
+            parked: Some(parked),
+            at_home,
+            side_of_pier,
+            altitude,
+            azimuth,
+            sidereal_time,
+            can_set_tracking_rate: tracking_rate.is_ok(),
+            tracking_rate,
+            capabilities,
+            can_park: caps.can_park,
+            can_slew: caps.can_slew,
+            can_sync: caps.can_sync,
+            can_pulse_guide: caps.can_pulse_guide,
+        })
     }
 
-    async fn site(&self) -> Result<MountSite, DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.read().await;
+    async fn get_site(&self) -> Result<MountSiteInfo, DriverError> {
         let (latitude_deg, longitude_deg, elevation_m) =
-            mount.get_site().await.map_err(DeviceOpError::from)?;
-        Ok(MountSite {
+            self.0.mount.read().await.get_site().await?;
+        Ok(MountSiteInfo {
             latitude_deg,
             longitude_deg,
             elevation_m,
         })
     }
 
-    async fn set_site(&self, site: MountSite) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.write().await;
-        // Elevation tolerance lives inside the wrapper's worker,
-        // where the three property writes happen on the one COM
-        // thread that owns the driver.
-        mount
+    async fn set_site(&mut self, site: MountSiteInfo) -> Result<(), DriverError> {
+        self.0
+            .mount
+            .write()
+            .await
             .set_site(site.latitude_deg, site.longitude_deg, site.elevation_m)
             .await
-            .map_err(DeviceOpError::from)
     }
 
-    async fn time(&self) -> Result<MountTimeInfo, DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.read().await;
-        let ole = mount.get_utc_date().await.map_err(DeviceOpError::from)?;
-        Ok(MountTimeInfo {
+    /// `UTCDate` is UTC: the mount has no offset of its own to report.
+    async fn get_clock(&self) -> Result<MountClock, DriverError> {
+        let ole = self.0.mount.read().await.get_utc_date().await?;
+        Ok(MountClock {
             utc_unix_seconds: ole_to_unix_seconds(ole),
-            // ASCOM's UTCDate is UTC by definition; the mount's
-            // local offset is not exposed, so report zero rather
-            // than inventing one.
             utc_offset_hours: 0.0,
         })
     }
 
-    async fn set_time(&self, time: MountTimeInfo) -> Result<(), DeviceOpError> {
-        let mount = &self.mount;
-        let mount = mount.write().await;
-        mount
-            .set_utc_date(unix_seconds_to_ole(time.utc_unix_seconds))
+    async fn set_clock(&mut self, clock: MountClock) -> Result<(), DriverError> {
+        self.0
+            .mount
+            .write()
             .await
-            .map_err(DeviceOpError::from)
+            .set_utc_date(unix_seconds_to_ole(clock.utc_unix_seconds))
+            .await
     }
 
-    async fn site_capabilities(&self) -> Result<MountSiteCapabilities, DeviceOpError> {
-        Ok(MountSiteCapabilities {
+    /// `ITelescope` has the site and the clock as members.
+    async fn site_abilities(&self) -> Result<MountSiteAbilities, DriverError> {
+        Ok(MountSiteAbilities {
             can_read_site: true,
             can_write_site: true,
             can_read_time: true,
@@ -488,12 +352,29 @@ impl Mount for ComMount {
         })
     }
 
-    async fn capabilities(&self, _device_id: &str) -> Result<DeviceCapabilities, SkotiqError> {
-        let mount = self.mount.read().await;
-        let tracking = mount.get_tracking().await.ok();
-        Ok(DeviceCapabilities::Mount(mount_capabilities(
-            mount.describe().await,
-            tracking,
-        )))
+    async fn can_find_home(&self) -> Result<bool, DriverError> {
+        let caps = self.0.mount.read().await.get_capabilities().await?;
+        Ok(caps.can_find_home)
+    }
+
+    async fn find_home(&mut self) -> Result<(), DriverError> {
+        self.0.mount.read().await.find_home().await
+    }
+
+    async fn at_home(&self) -> Result<bool, DriverError> {
+        self.0.mount.read().await.at_home().await
+    }
+
+    async fn can_set_park(&self) -> Result<bool, DriverError> {
+        let caps = self.0.mount.read().await.get_capabilities().await?;
+        Ok(caps.can_set_park)
+    }
+
+    async fn set_park(&mut self) -> Result<(), DriverError> {
+        self.0.mount.read().await.set_park().await
+    }
+
+    async fn describe(&self) -> MountDescription {
+        self.0.mount.read().await.describe().await
     }
 }
