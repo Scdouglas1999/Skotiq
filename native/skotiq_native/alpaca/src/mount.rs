@@ -180,12 +180,7 @@ impl MountDriver for AlpacaMount {
         direction: GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DriverError> {
-        let direction = match direction {
-            GuideDirection::North => 0,
-            GuideDirection::South => 1,
-            GuideDirection::East => 2,
-            GuideDirection::West => 3,
-        };
+        let direction = skotiq_device::ascom::telescope::guide_direction(direction);
         // `PulseGuide` takes a signed 32-bit count of milliseconds.
         let duration = i32::try_from(duration_ms).map_err(|_| {
             DriverError::InvalidParameter(format!(
@@ -225,13 +220,9 @@ impl MountDriver for AlpacaMount {
 
     /// `DriveRates` has no custom rate: a custom rate is set as offsets.
     async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
-        let rate = match rate {
-            TrackingRate::Sidereal => DriveRate::Sidereal,
-            TrackingRate::Lunar => DriveRate::Lunar,
-            TrackingRate::Solar => DriveRate::Solar,
-            TrackingRate::King => DriveRate::King,
-            TrackingRate::Custom => return Err(DriverError::NotSupported),
-        };
+        let rate = skotiq_device::ascom::telescope::drive_rate(rate)
+            .map(DriveRate::from)
+            .ok_or(DriverError::NotSupported)?;
         self.telescope
             .set_tracking_rate(rate)
             .await
@@ -242,7 +233,6 @@ impl MountDriver for AlpacaMount {
         self.telescope
             .tracking_rate()
             .await
-            .map(tracking_rate)
             .map_err(DriverError::from)
     }
 
@@ -303,7 +293,8 @@ impl MountDriver for AlpacaMount {
         let sidereal_time = reading(mount.sidereal_time().await);
         let side_of_pier = reading(mount.side_of_pier().await);
 
-        let (can_park, can_slew, can_sync, can_pulse_guide) = match mount.get_capabilities().await {
+        let read = mount.get_capabilities().await.map_err(DriverError::from);
+        let (can_park, can_slew, can_sync, can_pulse_guide) = match &read {
             Ok(caps) => (
                 caps.can_park,
                 caps.can_slew,
@@ -312,15 +303,16 @@ impl MountDriver for AlpacaMount {
             ),
             Err(e) => {
                 tracing::warn!(
-                    "Failed to query Alpaca mount capabilities for {}: {}. Marking capabilities unsupported.",
+                    "Failed to read the Alpaca mount capabilities of {}: {}",
                     self.id,
                     e
                 );
                 (false, false, false, false)
             }
         };
+        let capabilities = read.map(|_| ());
         let can_set_tracking_rate = !self.tracking_rates().await.is_empty();
-        let tracking_rate = reading(mount.tracking_rate().await).map(tracking_rate);
+        let tracking_rate = reading(mount.tracking_rate().await);
 
         Ok(MountReadings {
             right_ascension,
@@ -334,6 +326,7 @@ impl MountDriver for AlpacaMount {
             azimuth,
             sidereal_time,
             tracking_rate,
+            capabilities,
             can_park,
             can_slew,
             can_sync,

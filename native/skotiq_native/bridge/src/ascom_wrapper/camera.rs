@@ -29,13 +29,12 @@
 //!   `unwrap_or_default()` — empty list = driver did not expose the
 //!   optional list, UI shows "no choice" picker.
 //!
-//! These are NOT silent error fallbacks for hard failures: connection
-//! errors are propagated via `Result<_, String>` from the worker channel
-//! at the call-site; the optional-property fallbacks here only run after
-//! the wrapper has already classified the error as "property absent".
-use crate::ascom_wrapper::sta_worker::{register_device, PumpOutcome};
+//! These are not fallbacks for hard failures: a failed call reaches its
+//! caller as an error; only the optional properties above take a baseline.
+use crate::ascom_wrapper::com::{CameraCom, Com};
+use crate::ascom_wrapper::sta_device::StaDevice;
+use crate::dispatch::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
-use skotiq_ascom::AscomCamera;
 use skotiq_device::ascom::camera::{
     cooler_setpoint_to_write, exposes_to_light, readout_mode_name, CameraControl, CameraControls,
     Probe,
@@ -49,49 +48,48 @@ use std::fmt::Debug;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::RwLock;
 use std::time::Duration;
-use tokio::sync::{mpsc, oneshot};
 
 use crate::ascom_exposure_apply::ExposureApplyTarget;
 
 /// bridge the real ASCOM COM camera to the platform-independent
 /// exposure-parameter apply function. Each method forwards to the matching
 /// ICameraV3 property setter/getter on the underlying COM object.
-impl ExposureApplyTarget for AscomCamera {
+impl ExposureApplyTarget for CameraCom {
     fn max_bin_x(&self) -> Result<i32, String> {
-        AscomCamera::max_bin_x(self).map_err(|e| e.to_string())
+        CameraCom::max_bin_x(self).map_err(|e| e.to_string())
     }
     fn max_bin_y(&self) -> Result<i32, String> {
-        AscomCamera::max_bin_y(self).map_err(|e| e.to_string())
+        CameraCom::max_bin_y(self).map_err(|e| e.to_string())
     }
     fn camera_x_size(&self) -> Result<i32, String> {
-        AscomCamera::camera_x_size(self).map_err(|e| e.to_string())
+        CameraCom::camera_x_size(self).map_err(|e| e.to_string())
     }
     fn camera_y_size(&self) -> Result<i32, String> {
-        AscomCamera::camera_y_size(self).map_err(|e| e.to_string())
+        CameraCom::camera_y_size(self).map_err(|e| e.to_string())
     }
     fn set_bin_x(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_bin_x(self, value).map_err(|e| e.to_string())
+        CameraCom::set_bin_x(self, value).map_err(|e| e.to_string())
     }
     fn set_bin_y(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_bin_y(self, value).map_err(|e| e.to_string())
+        CameraCom::set_bin_y(self, value).map_err(|e| e.to_string())
     }
     fn set_start_x(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_start_x(self, value).map_err(|e| e.to_string())
+        CameraCom::set_start_x(self, value).map_err(|e| e.to_string())
     }
     fn set_start_y(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_start_y(self, value).map_err(|e| e.to_string())
+        CameraCom::set_start_y(self, value).map_err(|e| e.to_string())
     }
     fn set_num_x(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_num_x(self, value).map_err(|e| e.to_string())
+        CameraCom::set_num_x(self, value).map_err(|e| e.to_string())
     }
     fn set_num_y(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_num_y(self, value).map_err(|e| e.to_string())
+        CameraCom::set_num_y(self, value).map_err(|e| e.to_string())
     }
     fn set_gain(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_gain(self, value).map_err(|e| e.to_string())
+        CameraCom::set_gain(self, value).map_err(|e| e.to_string())
     }
     fn set_offset(&mut self, value: i32) -> Result<(), String> {
-        AscomCamera::set_offset(self, value).map_err(|e| e.to_string())
+        CameraCom::set_offset(self, value).map_err(|e| e.to_string())
     }
 }
 
@@ -106,7 +104,7 @@ impl ExposureApplyTarget for AscomCamera {
 /// started with. The read mode is the one in force, named as the camera
 /// lists it.
 fn download_frame(
-    cam: &AscomCamera,
+    cam: &CameraCom,
     controls: &CameraControls,
     bayer_pattern: Option<ColorFilterArray>,
     commanded_secs: Option<f64>,
@@ -158,17 +156,6 @@ fn bin_or_commanded(
     })
 }
 
-/// Connection health status for ASCOM devices
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CameraConnectionHealth {
-    /// Device is healthy and responding
-    Healthy,
-    /// Device is not responding but may recover
-    Degraded,
-    Failed,
-    Unknown,
-}
-
 /// ASCOM camera capabilities returned from the device
 #[derive(Debug, Clone, Default)]
 pub struct AscomCameraCapabilities {
@@ -204,39 +191,409 @@ pub struct AscomCameraCapabilities {
     pub readout_modes: Vec<String>,
 }
 
-/// Command sent to the ASCOM worker thread
-enum AscomCommand {
-    Connect(oneshot::Sender<Result<(), DriverError>>),
-    SetupDialog(oneshot::Sender<Result<(), DriverError>>),
-    Disconnect(oneshot::Sender<Result<(), DriverError>>),
-    GetStatus(oneshot::Sender<Result<CameraStatus, DriverError>>),
-    GetCapabilities(oneshot::Sender<Result<AscomCameraCapabilities, DriverError>>),
-    StartExposure(ExposureParams, oneshot::Sender<Result<(), DriverError>>),
-    AbortExposure(oneshot::Sender<Result<(), DriverError>>),
-    IsExposureComplete(oneshot::Sender<Result<bool, DriverError>>),
-    DownloadImage(oneshot::Sender<Result<ImageData, DriverError>>),
-    SetSubframe(Option<SubFrame>, oneshot::Sender<Result<(), DriverError>>),
-    SetBinning(i32, i32, oneshot::Sender<Result<(), DriverError>>),
-    SetGain(i32, oneshot::Sender<Result<(), DriverError>>),
-    SetOffset(i32, oneshot::Sender<Result<(), DriverError>>),
-    SetReadoutMode(i32, oneshot::Sender<Result<(), DriverError>>),
-    GetReadoutMode(oneshot::Sender<Result<Option<String>, DriverError>>),
-    SetCooler(bool, Option<f64>, oneshot::Sender<Result<(), DriverError>>),
-    /// Heartbeat check to verify device is still responding
-    Heartbeat(oneshot::Sender<Result<CameraConnectionHealth, DriverError>>),
-    /// Get interface version number
-    /// Get driver version string
-    /// Get driver info string
-    /// Get list of supported actions
-    Stop(oneshot::Sender<Result<(), DriverError>>),
+/// The camera's COM object on the STA worker, with what the worker keeps
+/// between calls.
+struct Worker {
+    cam: CameraCom,
+    /// How the camera offers gain and offset, and its Bayer pattern: read
+    /// with the capabilities at connect, used by every later call.
+    controls: CameraControls,
+    bayer_pattern: Option<ColorFilterArray>,
+    /// ASCOM has no "last commanded exposure duration" property: the one
+    /// started with stands in for an unreadable `LastExposureDuration`.
+    /// Cleared on abort, stop, download and disconnect.
+    last_exposure_duration: Option<f64>,
+    last_exposure_bin: Option<(i32, i32)>,
+}
+
+/// The driver is told `Connected = false` when the wrapper goes away; the
+/// COM object is then released on the worker.
+fn close(worker: &mut Worker) {
+    if let Err(e) = worker.cam.disconnect() {
+        tracing::warn!("ASCOM camera STA-worker shutdown disconnect failed: {}", e);
+    }
+}
+
+impl Worker {
+    fn over(cam: CameraCom) -> Self {
+        Self {
+            cam,
+            controls: CameraControls::default(),
+            bayer_pattern: None,
+            last_exposure_duration: None,
+            last_exposure_bin: None,
+        }
+    }
+
+    /// A reconnect may reach another driver instance (another camera picked
+    /// in SetupDialog): the in-flight exposure tracking does not carry over.
+    fn disconnect(&mut self) -> Result<(), DriverError> {
+        self.last_exposure_duration = None;
+        self.cam.disconnect().map_err(super::ascom_error)
+    }
+
+    fn status(&self) -> CameraStatus {
+        let cam = &self.cam;
+        let full_status = cam.get_full_status();
+        // The ASCOM numbering, as the Alpaca path reads it.
+        let state = full_status
+            .state
+            .map_or(CameraState::Idle, CameraState::from);
+        if let Some(temp) = full_status.thermal.temperature {
+            tracing::debug!("ASCOM camera temperature: {}C", temp);
+        }
+        if let Some(power) = full_status.thermal.cooler_power {
+            tracing::debug!("ASCOM cooler power: {}%", power);
+        }
+        // The driver's own setpoint: SetCCDTemperature is readable.
+        let target_temp = if full_status.thermal.can_set_temperature.unwrap_or(false) {
+            cam.ccd_temperature_setpoint().ok()
+        } else {
+            None
+        };
+        CameraStatus {
+            state,
+            sensor_temp: full_status.thermal.temperature,
+            cooler_power: full_status.thermal.cooler_power,
+            target_temp,
+            cooler_on: full_status.thermal.cooler_on,
+            gain: Some(
+                full_status
+                    .exposure_settings
+                    .gain
+                    .map_or(0, |wire| self.controls.gain.from_wire(wire)),
+            ),
+            offset: Some(
+                full_status
+                    .exposure_settings
+                    .offset
+                    .map_or(0, |wire| self.controls.offset.from_wire(wire)),
+            ),
+            bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
+            bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
+        }
+    }
+
+    /// Sensor size and `MaxADU` are load-bearing for every image operation:
+    /// a failed or nonsensical read fails the whole read instead of making
+    /// up a 1x1 sensor or a bit depth.
+    fn capabilities(&mut self) -> Result<AscomCameraCapabilities, DriverError> {
+        let cam = &self.cam;
+        let sensor_config = cam.get_sensor_config();
+        let width = match sensor_config.width {
+            Some(w) if w > 0 => w as u32,
+            Some(w) => {
+                return Err(DriverError::SdkError(format!(
+                    "ASCOM camera reported invalid CameraXSize={}",
+                    w
+                )))
+            }
+            None => {
+                return Err(DriverError::SdkError(
+                    "ASCOM camera CameraXSize property failed".to_string(),
+                ))
+            }
+        };
+        let height = match sensor_config.height {
+            Some(h) if h > 0 => h as u32,
+            Some(h) => {
+                return Err(DriverError::SdkError(format!(
+                    "ASCOM camera reported invalid CameraYSize={}",
+                    h
+                )))
+            }
+            None => {
+                return Err(DriverError::SdkError(
+                    "ASCOM camera CameraYSize property failed".to_string(),
+                ))
+            }
+        };
+        let max_adu = cam.max_adu().map_err(|e| {
+            DriverError::SdkError(format!("ASCOM camera MaxADU property failed: {}", e))
+        })?;
+        let bit_depth = if max_adu > 65535 {
+            32
+        } else if max_adu > 255 {
+            16
+        } else {
+            8
+        };
+
+        // Colour and Bayer order are independent answers: a direct-colour
+        // sensor (SensorType 1) is colour with no BAYERPAT at all. An
+        // unreadable SensorType reads monochrome, because debayering a mono
+        // frame is a no-op while a wrong debayer is not.
+        let sensor_type = sensor_config.sensor_type.unwrap_or(0);
+        let is_color = skotiq_device::ascom::sensor_type::is_colour_sensor(sensor_type);
+        self.bayer_pattern = skotiq_device::ascom::sensor_type::bayer_pattern_from_sensor(
+            sensor_type,
+            sensor_config.bayer_offset_x,
+            sensor_config.bayer_offset_y,
+        )
+        .map(ColorFilterArray::from);
+
+        // A colour sensor with no nameable Bayer order is left undebayered.
+        // This read happens once per connect, so it is named here once; the
+        // capabilities carry the same fact (`is_color` beside no
+        // `bayer_pattern`).
+        if let Some(reason) = skotiq_device::ascom::sensor_type::debayer_skip_reason(sensor_type) {
+            tracing::warn!("ASCOM camera reports a {}", reason);
+        }
+
+        // ReadoutModes is optional in ICameraV3: absent is no list.
+        let readout_modes = cam.readout_modes().unwrap_or_default();
+        fn probe<T>(read: skotiq_ascom::AscomResult<T>) -> Probe<T> {
+            Probe::from(read.map_err(super::ascom_error))
+        }
+        self.controls = CameraControls {
+            gain: CameraControl::detect(
+                probe(cam.gain()),
+                probe(cam.gains()),
+                probe(cam.gain_min()),
+                probe(cam.gain_max()),
+            ),
+            offset: CameraControl::detect(
+                probe(cam.offset()),
+                probe(cam.offsets()),
+                probe(cam.offset_min()),
+                probe(cam.offset_max()),
+            ),
+        };
+        let can_asymmetric_bin =
+            skotiq_device::ascom::optional(cam.can_asymmetric_bin().map_err(super::ascom_error))?
+                .unwrap_or(false);
+        Ok(AscomCameraCapabilities {
+            max_width: width,
+            max_height: height,
+            bit_depth,
+            max_adu: u32::try_from(max_adu).unwrap_or(65535),
+            has_shutter: cam.has_shutter().unwrap_or(false),
+            can_set_ccd_temperature: cam.can_set_ccd_temperature().unwrap_or(false),
+            can_bin: sensor_config.max_bin_x.unwrap_or(1) > 1,
+            max_bin_x: sensor_config.max_bin_x.unwrap_or(1),
+            max_bin_y: sensor_config.max_bin_y.unwrap_or(1),
+            can_abort_exposure: cam.can_abort_exposure().unwrap_or(false),
+            can_stop_exposure: cam.can_stop_exposure().unwrap_or(false),
+            controls: self.controls.clone(),
+            can_asymmetric_bin,
+            exposure_min: cam.exposure_min().ok(),
+            exposure_max: cam.exposure_max().ok(),
+            pixel_size_x: sensor_config.pixel_size_x,
+            pixel_size_y: sensor_config.pixel_size_y,
+            is_color,
+            bayer_pattern: self.bayer_pattern,
+            sensor_name: cam.sensor_name().ok(),
+            readout_modes,
+        })
+    }
+
+    /// The frame's binning, gain, offset and geometry are applied before the
+    /// exposure starts (`ascom_exposure_apply`); any setter that fails fails
+    /// the start, so a frame is never shot at the camera's previous settings.
+    fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
+        tracing::info!(
+            "ASCOM: StartExposure called with duration={} bin={}x{} gain={:?} offset={:?}",
+            params.duration_secs,
+            params.bin_x,
+            params.bin_y,
+            params.gain,
+            params.offset
+        );
+        if let Err(e) = crate::ascom_exposure_apply::apply_exposure_params(
+            &mut self.cam,
+            params.bin_x,
+            params.bin_y,
+            params.gain,
+            params.offset,
+            &params.subframe,
+            &self.controls,
+        ) {
+            tracing::error!("ASCOM: failed to apply exposure params: {}", e);
+            return Err(DriverError::SdkError(format!(
+                "Failed to apply exposure parameters: {}",
+                e
+            )));
+        }
+        let light = exposes_to_light(params.frame_type);
+        match self.cam.start_exposure(params.duration_secs, light) {
+            Ok(_) => {
+                tracing::info!("ASCOM: start_exposure succeeded");
+                self.last_exposure_duration = Some(params.duration_secs);
+                self.last_exposure_bin = Some((params.bin_x, params.bin_y));
+                Ok(())
+            }
+            Err(e) => {
+                tracing::error!("ASCOM: start_exposure failed: {}", e);
+                Err(DriverError::SdkError(format!(
+                    "Failed to start exposure: {}",
+                    e
+                )))
+            }
+        }
+    }
+
+    fn abort_exposure(&mut self) -> Result<(), DriverError> {
+        tracing::info!("ASCOM: AbortExposure called");
+        let result = self
+            .cam
+            .abort_exposure()
+            .map_err(|e| super::ascom_error_in("Failed to abort exposure", e));
+        if result.is_ok() {
+            self.last_exposure_duration = None;
+        }
+        result
+    }
+
+    fn stop_exposure(&mut self) -> Result<(), DriverError> {
+        let result = self
+            .cam
+            .stop_exposure()
+            .map_err(|e| super::ascom_error_in("Failed to stop exposure", e));
+        if result.is_ok() {
+            self.last_exposure_duration = None;
+        }
+        result
+    }
+
+    fn is_exposure_complete(&self) -> Result<bool, DriverError> {
+        match self.cam.image_ready() {
+            Ok(ready) => {
+                tracing::debug!("ASCOM: image_ready() returned {}", ready);
+                Ok(ready)
+            }
+            Err(e) => {
+                tracing::error!("ASCOM: image_ready() failed: {}", e);
+                Err(DriverError::SdkError(format!(
+                    "Failed to check image ready: {}",
+                    e
+                )))
+            }
+        }
+    }
+
+    fn download_image(&mut self) -> Result<ImageData, DriverError> {
+        let result = download_frame(
+            &self.cam,
+            &self.controls,
+            self.bayer_pattern,
+            self.last_exposure_duration,
+            self.last_exposure_bin,
+        );
+        self.last_exposure_duration = None;
+        result
+    }
+
+    fn set_subframe(&mut self, subframe: Option<SubFrame>) -> Result<(), DriverError> {
+        let cam = &mut self.cam;
+        let read = |r: skotiq_ascom::AscomResult<i32>, what: &str| {
+            r.map_err(|e| DriverError::SdkError(format!("Failed to read {what}: {e}")))
+        };
+        let frame = skotiq_device::ascom::camera::frame_geometry(
+            (
+                read(cam.camera_x_size(), "CameraXSize")?,
+                read(cam.camera_y_size(), "CameraYSize")?,
+            ),
+            (
+                read(cam.max_bin_x(), "MaxBinX")?,
+                read(cam.max_bin_y(), "MaxBinY")?,
+            ),
+            (read(cam.bin_x(), "BinX")?, read(cam.bin_y(), "BinY")?),
+            subframe.as_ref(),
+        )?;
+        cam.set_start_x(frame.start_x)
+            .and_then(|_| cam.set_start_y(frame.start_y))
+            .and_then(|_| cam.set_num_x(frame.num_x))
+            .and_then(|_| cam.set_num_y(frame.num_y))
+            .map_err(|e| DriverError::SdkError(format!("Failed to set the frame: {e}")))
+    }
+
+    fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
+        tracing::info!("ASCOM: SetBinning called: {}x{}", bin_x, bin_y);
+        let cam = &mut self.cam;
+        let max_bin_x = cam.max_bin_x().unwrap_or(1);
+        let max_bin_y = cam.max_bin_y().unwrap_or(1);
+        if bin_x > max_bin_x || bin_y > max_bin_y {
+            return Err(DriverError::SdkError(format!(
+                "Binning {}x{} exceeds max {}x{}",
+                bin_x, bin_y, max_bin_x, max_bin_y
+            )));
+        }
+        cam.set_bin_x(bin_x)
+            .and_then(|_| cam.set_bin_y(bin_y))
+            .map_err(|e| DriverError::SdkError(format!("Failed to set binning: {e}")))
+    }
+
+    fn set_gain(&mut self, gain: i32) -> Result<(), DriverError> {
+        tracing::info!("ASCOM: SetGain called: {}", gain);
+        let wire = self.controls.gain.to_wire(gain, "Gain")?;
+        self.cam
+            .set_gain(wire)
+            .map_err(|e| DriverError::SdkError(format!("Failed to set gain: {e}")))
+    }
+
+    fn set_offset(&mut self, offset: i32) -> Result<(), DriverError> {
+        tracing::info!("ASCOM: SetOffset called: {}", offset);
+        let wire = self.controls.offset.to_wire(offset, "Offset")?;
+        self.cam
+            .set_offset(wire)
+            .map_err(|e| DriverError::SdkError(format!("Failed to set offset: {e}")))
+    }
+
+    fn set_readout_mode(&mut self, mode_index: i32) -> Result<(), DriverError> {
+        tracing::info!("ASCOM: SetReadoutMode called: {}", mode_index);
+        self.cam
+            .set_readout_mode(mode_index)
+            .map_err(|e| super::ascom_error_in("Failed to set readout mode", e))
+    }
+
+    fn readout_mode(&self) -> Option<String> {
+        readout_mode_name(self.cam.readout_mode().ok(), self.cam.readout_modes().ok())
+    }
+
+    fn set_cooler(&mut self, enabled: bool, target_temp: Option<f64>) -> Result<(), DriverError> {
+        tracing::info!(
+            "ASCOM: SetCooler called: enabled={}, temp={:?}",
+            enabled,
+            target_temp
+        );
+        let cam = &mut self.cam;
+        let writable =
+            cooler_setpoint_to_write(enabled, target_temp, cam.can_set_ccd_temperature().ok());
+        if target_temp.is_some() && writable.is_none() {
+            tracing::info!(
+                "ASCOM: no SetCCDTemperature write (enabled={}, requested={:?}): the driver does \
+                 not take a setpoint here",
+                enabled,
+                target_temp
+            );
+        }
+        let mut outcome = Ok(());
+        if let Some(t) = writable {
+            outcome = cam.set_ccd_temperature(t);
+        }
+        if outcome.is_ok() {
+            outcome = cam.set_cooler_on(enabled);
+        }
+        outcome.map_err(|e| super::ascom_error_in("Failed to set cooler", e))
+    }
+
+    /// Whether the driver answers a `Connected` read.
+    fn heartbeat(&self) -> bool {
+        match self.cam.heartbeat() {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::warn!("ASCOM heartbeat failed: {}", e);
+                false
+            }
+        }
+    }
 }
 
 /// Wrapper for ASCOM Camera whose COM object lives on the shared STA worker.
-#[derive(Debug)]
 pub struct AscomCameraWrapper {
     id: String,
     name: String,
-    sender: mpsc::Sender<AscomCommand>,
+    device: StaDevice<Worker>,
     connected: AtomicBool,
     cached_capabilities: RwLock<CameraCapabilities>,
     cached_sensor_info: RwLock<SensorInfo>,
@@ -244,629 +601,43 @@ pub struct AscomCameraWrapper {
     cached_controls: RwLock<CameraControls>,
 }
 
+impl Debug for AscomCameraWrapper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AscomCameraWrapper")
+            .field("id", &self.id)
+            .finish()
+    }
+}
+
 impl AscomCameraWrapper {
     pub fn new(prog_id: String) -> Result<Self, String> {
-        let (tx, mut rx) = mpsc::channel(32);
-        let prog_id_clone = prog_id.clone();
+        let create_id = prog_id.clone();
+        let (device, ()) = StaDevice::open(
+            "Camera",
+            move || {
+                Com::open(&create_id)
+                    .map(|com| Worker::over(CameraCom::over(com)))
+                    .map_err(|e| format!("Failed to create ASCOM camera: {e}"))
+            },
+            |_| (),
+            close,
+        )?;
+        Ok(Self::over(prog_id, device))
+    }
 
-        // Build the COM object and its command pump on the process-wide STA
-        // apartment.
-        register_device(move || {
-            let mut camera: Option<AscomCamera> = None;
-
-            // Try to create the camera object immediately
-            match AscomCamera::new(&prog_id_clone) {
-                Ok(cam) => camera = Some(cam),
-                Err(e) => tracing::error!("Failed to create ASCOM camera {}: {}", prog_id_clone, e),
-            }
-
-            // How the camera offers gain and offset, and its Bayer pattern: read
-            // with the capabilities at connect, used by every later command.
-            let mut controls = CameraControls::default();
-            let mut bayer_pattern: Option<ColorFilterArray> = None;
-            // Why: ASCOM has no "last commanded exposure duration" property.
-            // We capture it at StartExposure time so that GetStatus can convert
-            // `PercentCompleted` (0..100) into a wall-clock seconds-remaining
-            // value. Cleared on abort/stop/disconnect.
-            let mut last_exposure_duration: Option<f64> = None;
-            let mut last_exposure_bin: Option<(i32, i32)> = None;
-
-            Ok(Box::new(move || {
-                use tokio::sync::mpsc::error::TryRecvError;
-                let cmd = match rx.try_recv() {
-                    Ok(cmd) => cmd,
-                    Err(TryRecvError::Empty) => return PumpOutcome::Idle,
-                    Err(TryRecvError::Disconnected) => {
-                        // Why: COM apartment teardown ordering matters. Release
-                        // the typed `AscomCamera` (whose `IDispatch` Drop runs on
-                        // this STA worker thread) by issuing an explicit
-                        // disconnect here as a last-resort safety net — the COM
-                        // object is then released when this closure is dropped,
-                        // still on this thread. `AscomDeviceConnection::Drop` is
-                        // intentionally a no-op to avoid wrong-thread COM calls,
-                        // so this is the only correct location for the final
-                        // disconnect. The apartment persists for the process
-                        // lifetime, so COM is NOT uninitialized here.
-                        if let Some(mut cam) = camera.take() {
-                            if let Err(e) = cam.disconnect() {
-                                tracing::warn!(
-                                    "ASCOM camera STA-worker shutdown disconnect failed: {}",
-                                    e
-                                );
-                            }
-                            drop(cam);
-                        }
-                        return PumpOutcome::Finished;
-                    }
-                };
-                match cmd {
-                    AscomCommand::Connect(reply) => {
-                        if let Some(cam) = &mut camera {
-                            let _ = reply.send(cam.connect().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetupDialog(reply) => {
-                        if let Some(cam) = &mut camera {
-                            let _ = reply.send(cam.setup_dialog().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::Disconnect(reply) => {
-                        if let Some(cam) = &mut camera {
-                            // A reconnect may reach another driver instance (another
-                            // camera picked in SetupDialog): the in-flight exposure
-                            // tracking does not carry over.
-                            last_exposure_duration = None;
-                            let _ = reply.send(cam.disconnect().map_err(super::ascom_error));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::GetStatus(reply) => {
-                        if let Some(cam) = &camera {
-                            // Use batch query for efficiency - fewer COM calls
-                            let full_status = cam.get_full_status();
-
-                            // The ASCOM numbering, as the Alpaca path reads it.
-                            let state = full_status
-                                .state
-                                .map_or(CameraState::Idle, CameraState::from);
-
-                            if let Some(temp) = full_status.thermal.temperature {
-                                tracing::debug!("ASCOM camera temperature: {}C", temp);
-                            }
-                            if let Some(power) = full_status.thermal.cooler_power {
-                                tracing::debug!("ASCOM cooler power: {}%", power);
-                            }
-
-                            // The driver's own setpoint: SetCCDTemperature is readable.
-                            let target_temp =
-                                if full_status.thermal.can_set_temperature.unwrap_or(false) {
-                                    cam.ccd_temperature_setpoint().ok()
-                                } else {
-                                    None
-                                };
-
-                            let status = CameraStatus {
-                                state,
-                                sensor_temp: full_status.thermal.temperature,
-                                cooler_power: full_status.thermal.cooler_power,
-                                target_temp,
-                                cooler_on: full_status.thermal.cooler_on,
-                                gain: Some(
-                                    full_status
-                                        .exposure_settings
-                                        .gain
-                                        .map_or(0, |wire| controls.gain.from_wire(wire)),
-                                ),
-                                offset: Some(
-                                    full_status
-                                        .exposure_settings
-                                        .offset
-                                        .map_or(0, |wire| controls.offset.from_wire(wire)),
-                                ),
-                                bin_x: full_status.exposure_settings.bin_x.unwrap_or(1),
-                                bin_y: full_status.exposure_settings.bin_y.unwrap_or(1),
-                            };
-                            let _ = reply.send(Ok(status));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::GetCapabilities(reply) => {
-                        if let Some(cam) = &camera {
-                            // Sensor width/height and bit-depth are load-bearing
-                            // for every downstream image operation (FITS header, debayer,
-                            // calibration). A transient COM failure must propagate as Err
-                            // rather than fabricating a 1x1 sensor or a wrong bit-depth.
-                            let sensor_config = cam.get_sensor_config();
-                            let width = match sensor_config.width {
-                                Some(w) if w > 0 => w as u32,
-                                Some(w) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "ASCOM camera reported invalid CameraXSize={}",
-                                        w
-                                    ))));
-                                    return PumpOutcome::DidWork;
-                                }
-                                None => {
-                                    let _ = reply.send(Err(DriverError::SdkError(
-                                        "ASCOM camera CameraXSize property failed".to_string(),
-                                    )));
-                                    return PumpOutcome::DidWork;
-                                }
-                            };
-                            let height = match sensor_config.height {
-                                Some(h) if h > 0 => h as u32,
-                                Some(h) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "ASCOM camera reported invalid CameraYSize={}",
-                                        h
-                                    ))));
-                                    return PumpOutcome::DidWork;
-                                }
-                                None => {
-                                    let _ = reply.send(Err(DriverError::SdkError(
-                                        "ASCOM camera CameraYSize property failed".to_string(),
-                                    )));
-                                    return PumpOutcome::DidWork;
-                                }
-                            };
-
-                            // Bit-depth derives from `MaxADU` and feeds image
-                            // scaling on every frame; a heuristic default of 65535 silently
-                            // produces wrong output for 8-bit or 32-bit sensors. Propagate.
-                            let max_adu = match cam.max_adu() {
-                                Ok(v) => v,
-                                Err(e) => {
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "ASCOM camera MaxADU property failed: {}",
-                                        e
-                                    ))));
-                                    return PumpOutcome::DidWork;
-                                }
-                            };
-                            let bit_depth = if max_adu > 65535 {
-                                32
-                            } else if max_adu > 255 {
-                                16
-                            } else {
-                                8
-                            };
-
-                            // Colour and Bayer order are independent answers: a
-                            // direct-colour sensor (SensorType 1) is colour with no
-                            // BAYERPAT at all. An unreadable SensorType reads
-                            // monochrome, because debayering a mono frame is a
-                            // no-op while a wrong debayer is not.
-                            let sensor_type = sensor_config.sensor_type.unwrap_or(0);
-                            let is_color =
-                                skotiq_device::ascom::sensor_type::is_colour_sensor(sensor_type);
-
-                            bayer_pattern =
-                                skotiq_device::ascom::sensor_type::bayer_pattern_from_sensor(
-                                    sensor_type,
-                                    sensor_config.bayer_offset_x,
-                                    sensor_config.bayer_offset_y,
-                                )
-                                .map(ColorFilterArray::from);
-
-                            // A colour sensor with no nameable Bayer order is left
-                            // undebayered and writes no BAYERPAT card — correct for the
-                            // direct-colour and CMYG families, but silent for a Bayer OSC
-                            // whose driver misreports its SensorType as 1 now the OSC gate
-                            // keys on SensorType==2. This read happens once per connect, so
-                            // naming it here is the one place it can be surfaced without a
-                            // per-frame flood; the capabilities carry the same fact to the
-                            // app in structured form — `is_color` true beside a null
-                            // `bayer_pattern`. The reason itself is derived (and tested) in
-                            // the shared, always-compiled sensor-type module.
-                            if let Some(reason) =
-                                skotiq_device::ascom::sensor_type::debayer_skip_reason(sensor_type)
-                            {
-                                tracing::warn!("ASCOM camera reports a {}", reason);
-                            }
-
-                            // Why: ReadoutModes is optional in ASCOM ICameraV3; an Err here
-                            // (typically NotImplementedException) just means the driver does
-                            // not advertise readout modes. Treating absence as empty list is
-                            // semantically correct, not a silent fallback.
-                            let readout_modes = cam.readout_modes().unwrap_or_default();
-                            fn probe<T>(read: skotiq_ascom::AscomResult<T>) -> Probe<T> {
-                                Probe::from(read.map_err(super::ascom_error))
-                            }
-                            controls = CameraControls {
-                                gain: CameraControl::detect(
-                                    probe(cam.gain()),
-                                    probe(cam.gains()),
-                                    probe(cam.gain_min()),
-                                    probe(cam.gain_max()),
-                                ),
-                                offset: CameraControl::detect(
-                                    probe(cam.offset()),
-                                    probe(cam.offsets()),
-                                    probe(cam.offset_min()),
-                                    probe(cam.offset_max()),
-                                ),
-                            };
-                            let can_asymmetric_bin = match skotiq_device::ascom::optional(
-                                cam.can_asymmetric_bin().map_err(super::ascom_error),
-                            ) {
-                                Ok(value) => value.unwrap_or(false),
-                                Err(error) => {
-                                    let _ = reply.send(Err(error));
-                                    return PumpOutcome::DidWork;
-                                }
-                            };
-                            let caps = AscomCameraCapabilities {
-                                max_width: width,
-                                max_height: height,
-                                bit_depth,
-                                // Carry the driver's MaxADU through instead of
-                                // dropping it after the bit-depth bucketing above.
-                                max_adu: u32::try_from(max_adu).unwrap_or(65535),
-                                has_shutter: cam.has_shutter().unwrap_or(false),
-                                can_set_ccd_temperature: cam
-                                    .can_set_ccd_temperature()
-                                    .unwrap_or(false),
-                                can_bin: sensor_config.max_bin_x.unwrap_or(1) > 1,
-                                max_bin_x: sensor_config.max_bin_x.unwrap_or(1),
-                                max_bin_y: sensor_config.max_bin_y.unwrap_or(1),
-                                can_abort_exposure: cam.can_abort_exposure().unwrap_or(false),
-                                can_stop_exposure: cam.can_stop_exposure().unwrap_or(false),
-                                controls: controls.clone(),
-                                can_asymmetric_bin,
-                                exposure_min: cam.exposure_min().ok(),
-                                exposure_max: cam.exposure_max().ok(),
-                                pixel_size_x: sensor_config.pixel_size_x,
-                                pixel_size_y: sensor_config.pixel_size_y,
-                                is_color,
-                                bayer_pattern,
-                                sensor_name: cam.sensor_name().ok(),
-                                readout_modes,
-                            };
-                            let _ = reply.send(Ok(caps));
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::StartExposure(params, reply) => {
-                        tracing::info!(
-                            "ASCOM: StartExposure called with duration={} bin={}x{} gain={:?} offset={:?}",
-                            params.duration_secs,
-                            params.bin_x,
-                            params.bin_y,
-                            params.gain,
-                            params.offset
-                        );
-                        if let Some(cam) = &mut camera {
-                            // Apply the per-frame acquisition parameters BEFORE
-                            // exposing, or the frame is shot at the camera's
-                            // current settings — a silent mis-acquisition on any
-                            // per-filter-gain or binned night. Order matters on
-                            // ASCOM: binning must be set before frame geometry
-                            // because NumX/NumY are in *binned* pixels. Fail
-                            // closed on any setter error.
-                            //
-                            // The apply logic lives in the platform-independent
-                            // `ascom_exposure_apply` module so it is regression-
-                            // tested on every platform (this worker only compiles
-                            // on Windows).
-                            let apply_result = crate::ascom_exposure_apply::apply_exposure_params(
-                                cam,
-                                params.bin_x,
-                                params.bin_y,
-                                params.gain,
-                                params.offset,
-                                &params.subframe,
-                                &controls,
-                            );
-                            if let Err(e) = apply_result {
-                                tracing::error!("ASCOM: failed to apply exposure params: {}", e);
-                                let _ = reply.send(Err(DriverError::SdkError(format!(
-                                    "Failed to apply exposure parameters: {}",
-                                    e
-                                ))));
-                                return PumpOutcome::DidWork;
-                            }
-                            let light = exposes_to_light(params.frame_type);
-                            match cam.start_exposure(params.duration_secs, light) {
-                                Ok(_) => {
-                                    tracing::info!("ASCOM: start_exposure succeeded");
-                                    // Capture the commanded duration so
-                                    // GetStatus can convert ASCOM `PercentCompleted`
-                                    // into a wall-clock seconds-remaining figure.
-                                    last_exposure_duration = Some(params.duration_secs);
-                                    last_exposure_bin = Some((params.bin_x, params.bin_y));
-                                    let _ = reply.send(Ok(()));
-                                }
-                                Err(e) => {
-                                    tracing::error!("ASCOM: start_exposure failed: {}", e);
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to start exposure: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            tracing::error!("ASCOM: Camera not created");
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::AbortExposure(reply) => {
-                        tracing::info!("ASCOM: AbortExposure called");
-                        if let Some(cam) = &mut camera {
-                            let result = cam
-                                .abort_exposure()
-                                .map_err(|e| super::ascom_error_in("Failed to abort exposure", e));
-                            // Why: aborted exposure has no defined remaining time;
-                            // clearing prevents stale ETA figures on the next status read.
-                            if result.is_ok() {
-                                last_exposure_duration = None;
-                            }
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::IsExposureComplete(reply) => {
-                        if let Some(cam) = &camera {
-                            match cam.image_ready() {
-                                Ok(ready) => {
-                                    tracing::debug!("ASCOM: image_ready() returned {}", ready);
-                                    let _ = reply.send(Ok(ready));
-                                }
-                                Err(e) => {
-                                    tracing::error!("ASCOM: image_ready() failed: {}", e);
-                                    let _ = reply.send(Err(DriverError::SdkError(format!(
-                                        "Failed to check image ready: {}",
-                                        e
-                                    ))));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::DownloadImage(reply) => {
-                        if let Some(cam) = &camera {
-                            let result = download_frame(
-                                cam,
-                                &controls,
-                                bayer_pattern,
-                                last_exposure_duration,
-                                last_exposure_bin,
-                            );
-                            last_exposure_duration = None;
-                            let _ = reply.send(result);
-                        } else {
-                            tracing::error!("ASCOM: Camera not created");
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetSubframe(subframe, reply) => {
-                        if let Some(cam) = &mut camera {
-                            let result = (|| {
-                                let read = |r: skotiq_ascom::AscomResult<i32>, what: &str| {
-                                    r.map_err(|e| {
-                                        DriverError::SdkError(format!("Failed to read {what}: {e}"))
-                                    })
-                                };
-                                let frame = skotiq_device::ascom::camera::frame_geometry(
-                                    (
-                                        read(cam.camera_x_size(), "CameraXSize")?,
-                                        read(cam.camera_y_size(), "CameraYSize")?,
-                                    ),
-                                    (
-                                        read(cam.max_bin_x(), "MaxBinX")?,
-                                        read(cam.max_bin_y(), "MaxBinY")?,
-                                    ),
-                                    (read(cam.bin_x(), "BinX")?, read(cam.bin_y(), "BinY")?),
-                                    subframe.as_ref(),
-                                )?;
-                                cam.set_start_x(frame.start_x)
-                                    .and_then(|_| cam.set_start_y(frame.start_y))
-                                    .and_then(|_| cam.set_num_x(frame.num_x))
-                                    .and_then(|_| cam.set_num_y(frame.num_y))
-                                    .map_err(|e| {
-                                        DriverError::SdkError(format!(
-                                            "Failed to set the frame: {e}"
-                                        ))
-                                    })
-                            })();
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetBinning(bin_x, bin_y, reply) => {
-                        tracing::info!("ASCOM: SetBinning called: {}x{}", bin_x, bin_y);
-                        if let Some(cam) = &mut camera {
-                            let max_bin_x = cam.max_bin_x().unwrap_or(1);
-                            let max_bin_y = cam.max_bin_y().unwrap_or(1);
-
-                            if bin_x > max_bin_x || bin_y > max_bin_y {
-                                let _ = reply.send(Err(DriverError::SdkError(format!(
-                                    "Binning {}x{} exceeds max {}x{}",
-                                    bin_x, bin_y, max_bin_x, max_bin_y
-                                ))));
-                            } else {
-                                let result = cam
-                                    .set_bin_x(bin_x)
-                                    .and_then(|_| cam.set_bin_y(bin_y))
-                                    .map_err(|e| {
-                                        DriverError::SdkError(format!("Failed to set binning: {e}"))
-                                    });
-                                let _ = reply.send(result);
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetGain(gain, reply) => {
-                        tracing::info!("ASCOM: SetGain called: {}", gain);
-                        if let Some(cam) = &mut camera {
-                            let result = controls.gain.to_wire(gain, "Gain").and_then(|wire| {
-                                cam.set_gain(wire).map_err(|e| {
-                                    DriverError::SdkError(format!("Failed to set gain: {e}"))
-                                })
-                            });
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetOffset(offset, reply) => {
-                        tracing::info!("ASCOM: SetOffset called: {}", offset);
-                        if let Some(cam) = &mut camera {
-                            let result =
-                                controls.offset.to_wire(offset, "Offset").and_then(|wire| {
-                                    cam.set_offset(wire).map_err(|e| {
-                                        DriverError::SdkError(format!("Failed to set offset: {e}"))
-                                    })
-                                });
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::SetReadoutMode(mode_index, reply) => {
-                        tracing::info!("ASCOM: SetReadoutMode called: {}", mode_index);
-                        if let Some(cam) = &mut camera {
-                            let result = cam.set_readout_mode(mode_index).map_err(|e| {
-                                super::ascom_error_in("Failed to set readout mode", e)
-                            });
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::GetReadoutMode(reply) => {
-                        let _ = reply.send(match &camera {
-                            Some(cam) => Ok(readout_mode_name(
-                                cam.readout_mode().ok(),
-                                cam.readout_modes().ok(),
-                            )),
-                            None => Err(DriverError::SdkError("Camera not created".to_string())),
-                        });
-                    }
-                    AscomCommand::SetCooler(enabled, target_temp, reply) => {
-                        tracing::info!(
-                            "ASCOM: SetCooler called: enabled={}, temp={:?}",
-                            enabled,
-                            target_temp
-                        );
-                        if let Some(cam) = &mut camera {
-                            let writable = cooler_setpoint_to_write(
-                                enabled,
-                                target_temp,
-                                cam.can_set_ccd_temperature().ok(),
-                            );
-                            if target_temp.is_some() && writable.is_none() {
-                                tracing::info!(
-                                    "ASCOM: no SetCCDTemperature write (enabled={}, requested={:?}): \
-                                     the driver does not take a setpoint here",
-                                    enabled,
-                                    target_temp
-                                );
-                            }
-                            let mut outcome = Ok(());
-                            if let Some(t) = writable {
-                                outcome = cam.set_ccd_temperature(t);
-                            }
-                            if outcome.is_ok() {
-                                outcome = cam.set_cooler_on(enabled);
-                            }
-                            let result = outcome
-                                .map_err(|e| super::ascom_error_in("Failed to set cooler", e));
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::Heartbeat(reply) => {
-                        if let Some(cam) = &camera {
-                            // Perform heartbeat check and return health status
-                            match cam.heartbeat() {
-                                Ok(()) => {
-                                    let health = cam.get_health();
-                                    let status = match health {
-                                        skotiq_ascom::ConnectionHealth::Healthy => {
-                                            CameraConnectionHealth::Healthy
-                                        }
-                                        skotiq_ascom::ConnectionHealth::Degraded => {
-                                            CameraConnectionHealth::Degraded
-                                        }
-                                        skotiq_ascom::ConnectionHealth::Failed => {
-                                            CameraConnectionHealth::Failed
-                                        }
-                                        skotiq_ascom::ConnectionHealth::Unknown => {
-                                            CameraConnectionHealth::Unknown
-                                        }
-                                    };
-                                    let _ = reply.send(Ok(status));
-                                }
-                                Err(e) => {
-                                    tracing::warn!("ASCOM heartbeat failed: {}", e);
-                                    let _ = reply.send(Ok(CameraConnectionHealth::Degraded));
-                                }
-                            }
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                    AscomCommand::Stop(reply) => {
-                        if let Some(cam) = &mut camera {
-                            let result = cam
-                                .stop_exposure()
-                                .map_err(|e| super::ascom_error_in("Failed to stop exposure", e));
-                            // Why: stopping the exposure terminates progress reporting;
-                            // any subsequent GetStatus must report `None` rather than a
-                            // residual based on the now-defunct duration.
-                            if result.is_ok() {
-                                last_exposure_duration = None;
-                            }
-                            let _ = reply.send(result);
-                        } else {
-                            let _ = reply
-                                .send(Err(DriverError::SdkError("Camera not created".to_string())));
-                        }
-                    }
-                }
-                PumpOutcome::DidWork
-            })
-                as crate::ascom_wrapper::sta_worker::DevicePump)
-        })?;
-
-        Ok(Self {
+    fn over(prog_id: String, device: StaDevice<Worker>) -> Self {
+        Self {
             id: prog_id.clone(),
             name: prog_id,
-            sender: tx,
+            device: device.stopped_as(|| {
+                DeviceOpError::Message("Unknown error: Worker thread dead".to_string())
+            }),
             connected: AtomicBool::new(false),
             cached_capabilities: RwLock::new(CameraCapabilities::default()),
             cached_sensor_info: RwLock::new(SensorInfo::default()),
             cached_readout_modes: RwLock::new(Vec::new()),
             cached_controls: RwLock::new(CameraControls::default()),
-        })
+        }
     }
 
     fn map_camera_capabilities(caps: &AscomCameraCapabilities) -> CameraCapabilities {
@@ -973,18 +744,12 @@ impl AscomCameraWrapper {
     /// Display the ASCOM driver SetupDialog to choose device/config
     /// This is used to let the user select which camera to use when multiple are connected
     pub async fn setup_dialog(&self) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetupDialog(tx))
+        // The dialog waits on the user.
+        self.device
+            .run_as("setup_dialog", Duration::from_secs(300), |w| {
+                w.cam.setup_dialog().map_err(super::ascom_error)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout(
-            "Camera",
-            rx,
-            Duration::from_secs(300), // Setup dialog can take a long time (user interaction)
-            "setup_dialog",
-        )
-        .await
     }
 
     /// Get the camera's capabilities by querying the ASCOM device
@@ -993,38 +758,29 @@ impl AscomCameraWrapper {
     /// a comprehensive capabilities struct. The device should be connected before
     /// calling this method.
     pub async fn get_capabilities(&self) -> Result<AscomCameraCapabilities, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::GetCapabilities(tx))
-            .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        let caps =
-            super::recv_with_timeout("Camera", rx, Timeouts::property_read(), "get_capabilities")
-                .await?;
+        let caps = self
+            .device
+            .run_as("get_capabilities", Timeouts::property_read(), |w| {
+                w.capabilities()
+            })
+            .await?;
         self.update_capability_cache(&caps);
         Ok(caps)
     }
 
-    /// Perform a heartbeat check to verify device is still responding
-    ///
-    /// This should be called periodically (e.g., every 30 seconds) to detect
-    /// if the device has become unresponsive. Returns the current health status.
-    pub async fn heartbeat(&self) -> Result<CameraConnectionHealth, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::Heartbeat(tx))
+    /// Whether the driver still answers a `Connected` read.
+    pub async fn heartbeat(&self) -> Result<bool, DriverError> {
+        self.device
+            .run_as("heartbeat", Timeouts::heartbeat(), |w| Ok(w.heartbeat()))
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::heartbeat(), "heartbeat").await
     }
 
     pub async fn stop_exposure(&mut self) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::Stop(tx))
+        self.device
+            .run_as("stop_exposure", Timeouts::property_write(), |w| {
+                w.stop_exposure()
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "stop_exposure").await
     }
 }
 
@@ -1047,12 +803,11 @@ impl DeviceDriver for AscomCameraWrapper {
     }
 
     async fn connect(&mut self) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::Connect(tx))
-            .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::connection(), "connect").await?;
+        self.device
+            .run_as("connect", Timeouts::connection(), |w| {
+                w.cam.connect().map_err(super::ascom_error)
+            })
+            .await?;
         self.connected.store(true, Ordering::SeqCst);
         // Sensor size and bit depth are load-bearing for every
         // downstream image operation. If the device cannot answer those
@@ -1068,17 +823,10 @@ impl DeviceDriver for AscomCameraWrapper {
             self.connected.store(false, Ordering::SeqCst);
             // Best-effort hardware disconnect so the COM device is not left
             // in a half-connected state.
-            let (dtx, drx) = oneshot::channel();
-            if self
-                .sender
-                .send(AscomCommand::Disconnect(dtx))
-                .await
-                .is_ok()
-            {
-                let _ =
-                    super::recv_with_timeout("Camera", drx, Timeouts::connection(), "disconnect")
-                        .await;
-            }
+            let _ = self
+                .device
+                .run_as("disconnect", Timeouts::connection(), |w| w.disconnect())
+                .await;
             return Err(err);
         }
         Ok(())
@@ -1088,13 +836,10 @@ impl DeviceDriver for AscomCameraWrapper {
         if let Err(err) = self.stop_exposure().await {
             tracing::warn!("Failed to stop exposure before disconnect: {}", err);
         }
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::Disconnect(tx))
-            .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        let result =
-            super::recv_with_timeout("Camera", rx, Timeouts::connection(), "disconnect").await;
+        let result = self
+            .device
+            .run_as("disconnect", Timeouts::connection(), |w| w.disconnect())
+            .await;
         if result.is_ok() {
             self.connected.store(false, Ordering::SeqCst);
             if let Ok(mut caps) = self.cached_capabilities.write() {
@@ -1124,61 +869,41 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_status(&self) -> Result<CameraStatus, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::GetStatus(tx))
+        self.device
+            .run_as("get_status", Timeouts::property_read(), |w| Ok(w.status()))
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_read(), "get_status").await
     }
 
     async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::StartExposure(params, tx))
+        self.device
+            .run_as("start_exposure", Timeouts::exposure_start(), move |w| {
+                w.start_exposure(params)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::exposure_start(), "start_exposure").await
     }
 
     async fn abort_exposure(&mut self) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::AbortExposure(tx))
+        self.device
+            .run_as("abort_exposure", Timeouts::property_write(), |w| {
+                w.abort_exposure()
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "abort_exposure").await
     }
 
     async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::IsExposureComplete(tx))
+        self.device
+            .run_as("is_exposure_complete", Timeouts::property_read(), |w| {
+                w.is_exposure_complete()
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout(
-            "Camera",
-            rx,
-            Timeouts::property_read(),
-            "is_exposure_complete",
-        )
-        .await
     }
 
     async fn download_image(&mut self) -> Result<ImageData, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::DownloadImage(tx))
+        self.device
+            .run_as("download_image", Timeouts::image_download_large(), |w| {
+                w.download_image()
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        // Image download can take a long time for large sensors
-        super::recv_with_timeout(
-            "Camera",
-            rx,
-            Timeouts::image_download_large(),
-            "download_image",
-        )
-        .await
     }
 
     async fn set_cooler(
@@ -1186,12 +911,11 @@ impl CameraDriver for AscomCameraWrapper {
         enabled: bool,
         target_temp: Option<f64>,
     ) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetCooler(enabled, target_temp, tx))
+        self.device
+            .run_as("set_cooler", Timeouts::property_write(), move |w| {
+                w.set_cooler(enabled, target_temp)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_cooler").await
     }
 
     async fn get_temperature(&self) -> Result<f64, DriverError> {
@@ -1207,12 +931,11 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn set_gain(&mut self, gain: i32) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetGain(gain, tx))
+        self.device
+            .run_as("set_gain", Timeouts::property_write(), move |w| {
+                w.set_gain(gain)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_gain").await
     }
 
     async fn get_gain(&self) -> Result<i32, DriverError> {
@@ -1224,12 +947,11 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn set_offset(&mut self, offset: i32) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetOffset(offset, tx))
+        self.device
+            .run_as("set_offset", Timeouts::property_write(), move |w| {
+                w.set_offset(offset)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_offset").await
     }
 
     async fn get_offset(&self) -> Result<i32, DriverError> {
@@ -1241,12 +963,11 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetBinning(bin_x, bin_y, tx))
+        self.device
+            .run_as("set_binning", Timeouts::property_write(), move |w| {
+                w.set_binning(bin_x, bin_y)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_binning").await
     }
 
     async fn get_binning(&self) -> Result<(i32, i32), DriverError> {
@@ -1256,12 +977,11 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn set_subframe(&mut self, subframe: Option<SubFrame>) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetSubframe(subframe, tx))
+        self.device
+            .run_as("set_subframe", Timeouts::property_write(), move |w| {
+                w.set_subframe(subframe)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_subframe").await
     }
 
     fn get_sensor_info(&self) -> SensorInfo {
@@ -1285,21 +1005,20 @@ impl CameraDriver for AscomCameraWrapper {
     }
 
     async fn get_readout_mode(&self) -> Result<Option<String>, DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::GetReadoutMode(tx))
+        self.device
+            .run_as("get_readout_mode", Timeouts::property_read(), |w| {
+                Ok(w.readout_mode())
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_read(), "get_readout_mode").await
     }
 
     async fn set_readout_mode(&mut self, mode: &ReadoutMode) -> Result<(), DriverError> {
-        let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(AscomCommand::SetReadoutMode(mode.index, tx))
+        let index = mode.index;
+        self.device
+            .run_as("set_readout_mode", Timeouts::property_write(), move |w| {
+                w.set_readout_mode(index)
+            })
             .await
-            .map_err(|_| DriverError::Unknown("Worker thread dead".to_string()))?;
-        super::recv_with_timeout("Camera", rx, Timeouts::property_write(), "set_readout_mode").await
     }
 
     async fn get_gain_range(&self) -> Result<(i32, i32), DriverError> {
@@ -1311,112 +1030,91 @@ impl CameraDriver for AscomCameraWrapper {
     }
 }
 
+/// A wrapper whose worker is the real one, over the scripted camera of
+/// `fake_com::camera`, not yet connected. Each COM call the worker makes is
+/// handed to `saw` as one line.
+#[cfg(test)]
+pub(crate) fn build_recording_camera_wrapper(
+    refuse: &'static [&'static str],
+    saw: impl Fn(String) + Send + 'static,
+) -> AscomCameraWrapper {
+    use crate::ascom_wrapper::fake_com::camera;
+    scripted_camera_wrapper(camera(refuse), saw)
+}
+
+#[cfg(test)]
+fn scripted_camera_wrapper(
+    script: impl FnMut(&crate::ascom_wrapper::fake_com::Call<'_>) -> crate::ascom_wrapper::fake_com::Answer
+        + Send
+        + 'static,
+    saw: impl Fn(String) + Send + 'static,
+) -> AscomCameraWrapper {
+    use crate::ascom_wrapper::fake_com::Scripted;
+    let device = StaDevice::on_test_thread(
+        "Camera",
+        move || Worker::over(CameraCom::over(Scripted::com(script, saw))),
+        close,
+    );
+    AscomCameraWrapper::over("test-camera".to_string(), device)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Arc;
-    use std::thread;
+    use crate::ascom_wrapper::fake_com::{camera, refused, Call};
+    use std::sync::{Arc, Mutex};
 
-    fn build_test_wrapper<F>(handler: F) -> AscomCameraWrapper
-    where
-        F: FnMut(AscomCommand) -> bool + Send + 'static,
-    {
-        let (tx, mut rx) = mpsc::channel(8);
-        let _handle = thread::spawn(move || {
-            let mut handler = handler;
-            while let Some(cmd) = crate::ascom_wrapper::pump_blocking_recv(&mut rx) {
-                if handler(cmd) {
-                    break;
-                }
-            }
-        });
-
-        AscomCameraWrapper {
-            id: "test-camera".to_string(),
-            name: "Test Camera".to_string(),
-            sender: tx,
-            connected: AtomicBool::new(false),
-            cached_capabilities: std::sync::RwLock::new(CameraCapabilities::default()),
-            cached_sensor_info: std::sync::RwLock::new(SensorInfo::default()),
-            cached_readout_modes: std::sync::RwLock::new(Vec::new()),
-            cached_controls: std::sync::RwLock::new(CameraControls::default()),
-        }
+    /// A driver that is not installed fails where it is opened, with what
+    /// COM said, as every other ASCOM device does.
+    #[test]
+    fn a_driver_that_cannot_be_created_is_refused_with_the_com_error() {
+        let error = AscomCameraWrapper::new("Skotiq.NotInstalled.Camera".to_string())
+            .expect_err("a wrapper over no COM object");
+        assert!(
+            error.contains("Skotiq.NotInstalled.Camera"),
+            "the refusal does not name the driver: {error}"
+        );
     }
 
     #[tokio::test]
-    async fn test_disconnect_sends_stop_command() {
-        let stop_called = Arc::new(AtomicBool::new(false));
-        let stop_flag = Arc::clone(&stop_called);
-
-        let mut wrapper = build_test_wrapper(move |cmd| {
-            match cmd {
-                AscomCommand::Stop(reply) => {
-                    stop_flag.store(true, Ordering::SeqCst);
-                    let _ = reply.send(Ok(()));
-                }
-                AscomCommand::Disconnect(reply) => {
-                    let _ = reply.send(Ok(()));
-                    return true;
-                }
-                _ => {}
-            }
-            false
+    async fn disconnect_stops_the_exposure_first() {
+        let seen: Arc<Mutex<Vec<String>>> = Default::default();
+        let log = Arc::clone(&seen);
+        let mut wrapper = scripted_camera_wrapper(camera(&[]), move |line| {
+            log.lock().expect("lock seen").push(line)
         });
-
         wrapper.disconnect().await.expect("disconnect");
-        assert!(stop_called.load(Ordering::SeqCst));
+        assert_eq!(
+            seen.lock().expect("lock seen").as_slice(),
+            ["call StopExposure", "connection.disconnect"]
+        );
     }
 
-    /// a transient COM error during DownloadImage must propagate as Err.
-    /// Falling back to `cam.camera_x_size().unwrap_or(1)` would silently
-    /// fabricate a 1x1 image instead of surfacing the worker error.
+    /// A transient COM error during the download fails it, instead of a
+    /// made-up frame.
     #[tokio::test]
-    async fn test_download_image_propagates_com_error() {
-        let mut wrapper = build_test_wrapper(move |cmd| {
-            if let AscomCommand::DownloadImage(reply) = cmd {
-                let _ = reply.send(Err(DriverError::SdkError(
-                    "ASCOM camera CameraXSize failed: COM error 0x80004005".to_string(),
-                )));
-                return true;
-            }
-            false
-        });
-
-        let result = wrapper.download_image().await;
-        assert!(result.is_err(), "transient COM error must propagate");
-        match result.unwrap_err() {
-            DriverError::SdkError(msg) => assert!(
-                msg.contains("CameraXSize"),
-                "error must reference the failed property, got: {}",
-                msg
-            ),
-            other => panic!("expected SdkError, got {:?}", other),
-        }
+    async fn a_failed_download_is_an_error() {
+        let mut wrapper = build_recording_camera_wrapper(&["ImageArray"], |_| {});
+        let error = wrapper.download_image().await.expect_err("no frame");
+        assert!(error.to_string().contains("ImageArray"), "{error}");
     }
 
-    /// GetCapabilities must propagate sensor-size/bit-depth errors.
+    /// An unreadable `MaxADU` fails the capability read.
     #[tokio::test]
-    async fn test_get_capabilities_propagates_com_error() {
-        let wrapper = build_test_wrapper(move |cmd| {
-            if let AscomCommand::GetCapabilities(reply) = cmd {
-                let _ = reply.send(Err(DriverError::SdkError(
-                    "ASCOM camera MaxADU property failed: COM error 0x80004005".to_string(),
-                )));
-                return true;
-            }
-            false
-        });
-
-        let result = wrapper.get_capabilities().await;
-        assert!(result.is_err(), "MaxADU failure must propagate");
-        match result.unwrap_err() {
-            DriverError::SdkError(msg) => assert!(
-                msg.contains("MaxADU"),
-                "error must reference the failed property, got: {}",
-                msg
-            ),
-            other => panic!("expected SdkError, got {:?}", other),
+    async fn the_capabilities_fail_without_max_adu() {
+        let mut inner = camera(&[]);
+        let wrapper = scripted_camera_wrapper(
+            move |call: &Call<'_>| {
+                if call.member == "MaxADU" {
+                    return Err(refused(call, "COM error 0x80004005"));
+                }
+                inner(call)
+            },
+            |_| {},
+        );
+        match wrapper.get_capabilities().await {
+            Err(DriverError::SdkError(msg)) => assert!(msg.contains("MaxADU"), "{msg}"),
+            other => panic!("expected the MaxADU failure, got {other:?}"),
         }
     }
 }

@@ -3,7 +3,7 @@
 //! read, `write` for a command, the exposure start and the frame read.
 
 use super::{no_preview, Camera, ExposureAborts};
-use crate::ascom_wrapper::camera::{AscomCameraWrapper, CameraConnectionHealth};
+use crate::ascom_wrapper::camera::AscomCameraWrapper;
 use crate::device::DriverType;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
@@ -38,13 +38,9 @@ impl RigDriver for ComCamera {
     async fn heartbeat(&self) -> Result<bool, DeviceFailure> {
         let device_id = self.device_id.as_str();
         match self.camera.read().await.heartbeat().await {
-            Ok(health) => {
-                let is_healthy = matches!(
-                    health,
-                    CameraConnectionHealth::Healthy | CameraConnectionHealth::Unknown
-                );
-                tracing::trace!("ASCOM camera {} heartbeat: {:?}", device_id, health);
-                Ok(is_healthy)
+            Ok(answered) => {
+                tracing::trace!("ASCOM camera {} heartbeat: {}", device_id, answered);
+                Ok(answered)
             }
             Err(e) => {
                 tracing::debug!("ASCOM camera {} heartbeat failed: {:?}", device_id, e);

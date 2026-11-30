@@ -7,7 +7,6 @@
 //! the tests use a recording stand-in, so the wrappers are checked on any host.
 
 use crate::error::{AscomError, AscomResult};
-use crate::health::ConnectionHealth;
 
 /// One argument of a COM call. The variant is the VARIANT type the driver
 /// receives, which real drivers are sensitive to.
@@ -261,10 +260,9 @@ pub trait ComDispatch {
     /// Set `Connected = false`.
     fn disconnect(&mut self) -> AscomResult<()>;
 
-    /// Read `Connected` and record the outcome in the health monitor.
+    /// Read `Connected`: whether the driver still answers. What a run of
+    /// failed heartbeats means is the caller's policy.
     fn heartbeat(&self) -> AscomResult<()>;
-
-    fn health(&self) -> ConnectionHealth;
 
     /// Invoke `call` and convert the reply to `T`.
     fn invoke_as<T: ComReturn>(&self, call: &ComCall<'_>) -> AscomResult<T> {

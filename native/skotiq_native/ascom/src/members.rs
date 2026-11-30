@@ -112,10 +112,6 @@ macro_rules! com_device {
                 self.device.heartbeat()
             }
 
-            pub fn get_health(&self) -> $crate::ConnectionHealth {
-                self.device.health()
-            }
-
             skotiq_device::ascom_common_members!(com_member);
         }
     };

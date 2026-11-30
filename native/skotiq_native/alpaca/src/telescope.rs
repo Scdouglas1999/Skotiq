@@ -1,7 +1,8 @@
 //! Alpaca Telescope (Mount) API implementation
 
 use crate::AlpacaError;
-use skotiq_device::ascom::{AlignmentMode, AxisRate, DriveRate, PierSide, TelescopeAxis};
+use skotiq_device::ascom::{AlignmentMode, AxisRate, PierSide, TelescopeAxis};
+use skotiq_device::TrackingRate;
 
 /// Capability endpoints are optional in practice even when a server exposes
 /// the rest of the Telescope API. Treat an explicit not-implemented response
@@ -36,7 +37,7 @@ pub struct TelescopeStatus {
     pub azimuth: f64,
     pub slewing: bool,
     pub tracking: bool,
-    pub tracking_rate: DriveRate,
+    pub tracking_rate: TrackingRate,
     pub at_home: bool,
     pub at_park: bool,
     pub side_of_pier: PierSide,
@@ -87,7 +88,7 @@ pub struct TelescopeFullStatus {
     pub azimuth: f64,
     pub slewing: bool,
     pub tracking: bool,
-    pub tracking_rate: DriveRate,
+    pub tracking_rate: TrackingRate,
     pub is_pulse_guiding: Option<bool>,
     pub at_home: bool,
     pub at_park: bool,
@@ -314,6 +315,7 @@ impl AlpacaTelescope {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use skotiq_device::ascom::DriveRate;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[test]

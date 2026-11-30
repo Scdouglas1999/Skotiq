@@ -478,6 +478,7 @@ pub trait MountDriver: DeviceDriver {
             azimuth,
             sidereal_time,
             tracking_rate,
+            capabilities: Ok(()),
             can_park: parked.is_some(),
             can_slew: self.can_slew().await,
             can_sync: self.can_sync().await,

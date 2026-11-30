@@ -292,3 +292,25 @@ async fn a_pulse_that_never_ends_is_a_timeout() {
         .expect_err("the pulse never ends");
     assert!(matches!(error, DeviceOpError::Timeout { .. }), "{error:?}");
 }
+
+/// A capability read that fails is not "the mount cannot park": the status
+/// marks the capabilities unknown, with why.
+#[tokio::test]
+async fn a_failed_capability_read_is_reported_as_unknown() {
+    let mut values = mount_values(Some(2));
+    // A reply that does not parse as a bool: a failed read, not an absent
+    // member.
+    values.push(("canpark", serde_json::json!("unreadable")));
+    let fake = fake_telescope(values, Some(0)).await;
+    let manager = build_device_manager();
+    let device_id = connect_fake(&manager, &fake).await;
+    let status = manager.mount_get_status(&device_id).await.expect("status");
+    assert!(
+        matches!(
+            status.availability.get("capabilities"),
+            Some(crate::device::FieldAvailability::Error(_))
+        ),
+        "{:?}",
+        status.availability
+    );
+}
