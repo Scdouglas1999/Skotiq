@@ -186,37 +186,28 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     // ----- Pre-compute some shared signals so each branch can reach
     // them without re-walking the history.
     let last_n_window_secs = 120.0; // "concurrent" rejects defined as <2min apart
-    let now_unix = recent.last().map(|s| s.unix_secs).unwrap_or(0.0);
     let nearby_rejects: usize = recent
         .iter()
-        .filter(|s| !s.accepted && (now_unix - s.unix_secs).abs() <= last_n_window_secs)
+        .filter(|s| !s.accepted && (current.unix_secs - s.unix_secs).abs() <= last_n_window_secs)
         .count();
 
-    // Sky-brightness drop magnitude over the last 60s — pull the oldest
-    // and newest samples in window and subtract. "Drop" here means the
-    // sky got brighter (smaller mag/arcsec² number).
-    let brightness_drop_mag: Option<f64> = compute_brightness_drop(recent, 60.0);
-    // Cloud cover delta: latest - earliest in window.
+    // How far the sky got brighter (a smaller mag/arcsec² number) and the
+    // cloud cover rose, from the earliest frame in the history with a
+    // reading to the rejected frame.
+    let brightness_drop_mag: Option<f64> =
+        change_to_current(recent, current, 60.0, |s| s.sky_brightness_mag).map(|d| -d);
     let cloud_spike_pct: Option<f64> =
-        compute_metric_delta(recent, 60.0, |s| s.cloud_cover_percent);
-    // Guide RMS median over the last 5 frames *excluding* the most recent
-    // (so we can compare the at-capture value to historical median).
+        change_to_current(recent, current, 60.0, |s| s.cloud_cover_percent);
+    // The medians the rejected frame's guide RMS and wind are compared with.
     let prior_guide_rms_median = median_of_finite(
         recent
             .iter()
             .rev()
-            .skip(1)
             .take(5)
             .filter_map(|s| s.guide_rms_arcsec),
     );
-    let prior_wind_median = median_of_finite(
-        recent
-            .iter()
-            .rev()
-            .skip(1)
-            .take(5)
-            .filter_map(|s| s.wind_kph),
-    );
+    let prior_wind_median =
+        median_of_finite(recent.iter().rev().take(5).filter_map(|s| s.wind_kph));
 
     // 1) Cloud passage — sky brightness drop AND cloud cover spike, OR
     //    star-count-floor reject with concurrent cluster.
@@ -500,54 +491,21 @@ impl EnvironmentSnapshot {
     }
 }
 
-/// Sky-brightness drop comparing the latest sample to the earliest
-/// available reference inside the trailing window. Returns the
-/// magnitude difference (positive = sky got brighter / mag value
-/// decreased) or `None` when no reference sample is available.
+/// `current`'s reading minus the earliest reading in `history`, or `None`
+/// when either has none.
 ///
-/// We deliberately pick the *earliest* sample available — even one
-/// that is older than `window_secs` — because a slow-onset cloud
-/// passage looks like "30s ago we were at 21.2 mag, now we're at 20.5"
-/// just as much as "3 minutes ago we were at 21.2". The window argument
-/// is effectively a lower bound on the reference's age, not a strict
-/// upper bound (a one-shot reference 90s back is still informative).
-fn compute_brightness_drop(recent: &[RecentFrameSample], _window_secs: f64) -> Option<f64> {
-    if recent.len() < 2 {
-        return None;
-    }
-    let last = recent.last()?;
-    let last_mag = last.sky_brightness_mag?;
-    // Pick the earliest sample (front of the ring) that has a reading.
-    // The history is bounded to `FORENSIC_HISTORY_LEN`, so the
-    // candidate set is small and the linear walk is cheap.
-    let earliest = recent
-        .iter()
-        .take(recent.len().saturating_sub(1)) // exclude the current
-        .find(|s| s.sky_brightness_mag.is_some())?;
-    let earliest_mag = earliest.sky_brightness_mag?;
-    // Bigger mag/arcsec² => darker. "Drop" = darker - brighter = positive
-    // when the sky got brighter (cloud rolling in).
-    Some(earliest_mag - last_mag)
-}
-
-/// Generic delta-over-window helper used for cloud cover. Returns
-/// `latest - earliest` of the metric across the rolling history.
-fn compute_metric_delta(
-    recent: &[RecentFrameSample],
+/// The earliest reading is taken even when it is older than `window_secs`:
+/// a slow-onset cloud passage looks like "30s ago we were at 21.2 mag, now
+/// we're at 20.5" just as much as "3 minutes ago we were at 21.2".
+fn change_to_current(
+    history: &[RecentFrameSample],
+    current: &RecentFrameSample,
     _window_secs: f64,
     extract: impl Fn(&RecentFrameSample) -> Option<f64>,
 ) -> Option<f64> {
-    if recent.len() < 2 {
-        return None;
-    }
-    let last = recent.last()?;
-    let last_val = extract(last)?;
-    let earliest = recent
-        .iter()
-        .take(recent.len().saturating_sub(1))
-        .find(|s| extract(s).is_some())?;
-    let earliest_val = extract(earliest)?;
-    Some(last_val - earliest_val)
+    let now = extract(current)?;
+    let earliest = history.iter().find_map(&extract)?;
+    Some(now - earliest)
 }
 
 /// Compute a simple median over an iterator of finite f64 values. Used
@@ -712,7 +670,7 @@ mod tests {
     #[test]
     fn cloud_passage_full_signature_classifies_correctly() {
         let now = 1_700_000_000.0;
-        let mut history: Vec<RecentFrameSample> = (0..9)
+        let history: Vec<RecentFrameSample> = (0..9)
             .map(|i| {
                 let mut s = sample(now - 600.0 + i as f64 * 60.0, false);
                 s.sky_brightness_mag = Some(if i < 4 { 21.2 } else { 20.5 });
@@ -720,16 +678,6 @@ mod tests {
                 s
             })
             .collect();
-        // The "current" rejected frame: at `now`, sky brightness 20.5,
-        // clouds at 78%.
-        history.push(RecentFrameSample {
-            unix_secs: now,
-            accepted: false,
-            sky_brightness_mag: Some(20.5),
-            cloud_cover_percent: Some(78.0),
-            star_count: Some(15),
-            ..Default::default()
-        });
 
         let inputs = ForensicInputs {
             history: &history,
@@ -770,13 +718,6 @@ mod tests {
             s.guide_rms_arcsec = Some(0.6);
             recent.push(s);
         }
-        // Most recent frame — the one being analysed in the upstream
-        // call. analyze_rejection looks at env.guide_rms_arcsec for
-        // current, and recent[..-1] for the prior median (the helper
-        // skips the most recent entry).
-        let mut current = sample(now, false);
-        current.guide_rms_arcsec = Some(2.5);
-        recent.push(current);
         let inputs = ForensicInputs {
             history: &recent,
             current: frame(
@@ -859,19 +800,18 @@ mod tests {
     fn wind_gust_classification_requires_cluster() {
         let now = 1_700_000_000.0;
         let mut recent: Vec<RecentFrameSample> = Vec::new();
-        // 4 frames in the window, two of which were rejected (the new
-        // one + one ~30s earlier).
+        // Calm frames, then two rejects in the last minute as the wind
+        // picked up.
         for i in 0..3 {
-            let mut s = sample(now - 100.0 + i as f64 * 30.0, true);
+            let mut s = sample(now - 150.0 + i as f64 * 30.0, true);
             s.wind_kph = Some(8.0);
             recent.push(s);
         }
-        let mut bad1 = sample(now - 30.0, false);
-        bad1.wind_kph = Some(40.0);
-        recent.push(bad1);
-        let mut current = sample(now, false);
-        current.wind_kph = Some(48.0);
-        recent.push(current);
+        for (ago, wind) in [(60.0, 36.0), (30.0, 40.0)] {
+            let mut bad = sample(now - ago, false);
+            bad.wind_kph = Some(wind);
+            recent.push(bad);
+        }
         let inputs = ForensicInputs {
             history: &recent,
             current: frame(
@@ -1070,5 +1010,48 @@ mod tests {
         };
         let verdict = analyze_rejection(&inputs);
         assert_ne!(verdict.likely_cause, Some(LikelyCause::CloudPassage));
+    }
+
+    /// Grading classifies a frame against the history before the frame joins
+    /// it, so the rejected frame's own sky is the end of every change.
+    #[test]
+    fn the_rejected_frames_own_sky_ends_the_brightness_and_cloud_change() {
+        let now = 1_700_000_000.0;
+        let history: Vec<RecentFrameSample> = (0..5)
+            .map(|i| {
+                let mut s = sample(now - 300.0 + i as f64 * 60.0, true);
+                s.sky_brightness_mag = Some(21.2);
+                s.cloud_cover_percent = Some(12.0);
+                s
+            })
+            .collect();
+        let inputs = ForensicInputs {
+            history: &history,
+            current: frame(
+                None,
+                None,
+                Some(15),
+                EnvironmentSnapshot {
+                    sky_brightness_mag: Some(20.5),
+                    cloud_cover_percent: Some(78.0),
+                    ..Default::default()
+                },
+            ),
+            hfr_baseline: Some(2.5),
+            reason: RejectReason::StarCountBelowMinimum {
+                count: 15,
+                minimum: 80,
+            },
+        };
+        let verdict = analyze_rejection(&inputs);
+        assert_eq!(verdict.likely_cause, Some(LikelyCause::CloudPassage));
+        assert!(
+            verdict
+                .evidence
+                .iter()
+                .any(|e| e.contains("Cloud cover spiked from 12% to 78%")),
+            "{:?}",
+            verdict.evidence
+        );
     }
 }
