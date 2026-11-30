@@ -354,7 +354,7 @@ fn subtract_background(image: &mut ImageData, model: &BackgroundModel) {
     // buffer into row chunks and process them independently.
     let row_bytes = width * stride;
     image
-        .data
+        .bytes_mut()
         .par_chunks_mut(row_bytes)
         .enumerate()
         .for_each(|(y, row)| {

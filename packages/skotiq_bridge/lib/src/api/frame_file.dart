@@ -37,6 +37,16 @@ Future<void> apiUpdateFrameCards({
   cards: cards,
 );
 
+/// Write the frame file at `frame_path` as a PNG at `png_path`, stretched as
+/// the app shows a frame, reading the frame once.
+Future<void> apiWriteFramePreviewPng({
+  required String framePath,
+  required String pngPath,
+}) => RustLib.instance.api.crateApiFrameFileApiWriteFramePreviewPng(
+  framePath: framePath,
+  pngPath: pngPath,
+);
+
 /// One value card of a frame's header, in header order.
 class FrameCard {
   final String keyword;

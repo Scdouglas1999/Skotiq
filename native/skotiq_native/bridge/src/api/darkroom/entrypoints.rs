@@ -63,6 +63,10 @@ pub fn api_darkroom_validate(
 /// `encoding` chooses the display transfer; `catalogStars` lends `color_calibrate`
 /// the photometry it needs.
 ///
+/// `report_json` is the render report. A step whose operation measured something
+/// it can replay also carries `pinnedParams`: its parameters with that
+/// measurement written in, which a draft stores so every later render replays it.
+///
 /// A cancelled render returns `Err` carrying the JSON encoding of the cancelled
 /// outcome (`{"kind":"cancelled", …}`) and no pixels — a partial render is never
 /// returned as a picture.

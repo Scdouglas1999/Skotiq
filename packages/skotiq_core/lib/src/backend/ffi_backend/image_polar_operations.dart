@@ -59,9 +59,9 @@ mixin _FfiImagePolarOperations on _FfiBackendBase {
     required String inputFits,
     required String outputPng,
   }) {
-    return const StretchPipelineService().renderFinishingPreview(
-      inputFits: inputFits,
-      outputPng: outputPng,
+    return bridge.apiWriteFramePreviewPng(
+      framePath: inputFits,
+      pngPath: outputPng,
     );
   }
 

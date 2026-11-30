@@ -143,10 +143,7 @@ abstract class ImagingBackend {
   });
 
   /// Render the linear FITS at [inputFits] into a viewable, auto-stretched PNG
-  /// at [outputPng].
-  ///
-  /// Runs the FITS -> auto-stretch -> RGBA -> PNG pipeline (see
-  /// [StretchPipelineService]) the Session Review workbench uses to preview a
+  /// at [outputPng]: the Session Review workbench's preview of a
   /// finishing-artifact FITS (background-extraction / deconvolution /
   /// star-reduction passes write a linear FITS with no preview).
   ///

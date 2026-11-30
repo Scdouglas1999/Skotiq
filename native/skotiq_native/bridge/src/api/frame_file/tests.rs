@@ -215,3 +215,30 @@ fn a_file_that_is_no_frame_is_refused() {
         .block_on(api_read_frame_header(path.to_string_lossy().into_owned()));
     assert!(refused.is_err());
 }
+
+/// A color master previews in color at its own size, as the app shows it.
+#[test]
+fn a_color_frame_previews_in_color() {
+    let (w, h) = (24u32, 16u32);
+    let samples: Vec<f32> = (0..w * h)
+        .flat_map(|i| {
+            let v = 400.0 + (i * 37 % 900) as f32;
+            [v * 1.4, v, v * 0.6]
+        })
+        .collect();
+    let image = ImageData::from_f32(w, h, 3, &samples);
+    let fits = scratch("color.fits");
+    write_fits(&fits, &image, &FitsHeader::new()).unwrap();
+    let png = scratch("color.png");
+    tokio::runtime::Runtime::new()
+        .unwrap()
+        .block_on(super::api_write_frame_preview_png(
+            fits.to_string_lossy().into_owned(),
+            png.to_string_lossy().into_owned(),
+        ))
+        .expect("a color frame previews");
+    let written = image::open(&png).unwrap().to_rgba8();
+    assert_eq!(written.dimensions(), (w, h));
+    let expected = crate::frame_display::for_file(&image, &FitsHeader::new()).rgba;
+    assert_eq!(written.as_raw(), &expected);
+}

@@ -103,11 +103,11 @@ pub fn measure_frame_shape_from(
 ) -> Option<FrameShape> {
     let width = image.width as usize;
     let height = image.height as usize;
-    if image.channels != 1 || width == 0 || height == 0 || image.data.len() < width * height * 2 {
+    if image.channels != 1 || width == 0 || height == 0 || !image.holds_all_samples() {
         return None;
     }
     let frame = Frame {
-        samples: &image.data.as_chunks::<2>().0[..width * height],
+        samples: image.sample_reader(),
         width,
         height,
     };
@@ -146,19 +146,17 @@ pub fn measure_frame_shape_from(
     })
 }
 
-/// A mono 16-bit frame read in place: the stars measured are a few thousand
-/// pixels of tens of millions, so no float copy of the frame is made.
+/// A mono frame read in place: the stars measured are a few thousand pixels
+/// of tens of millions, so no float copy of the frame is made.
 struct Frame<'a> {
-    samples: &'a [[u8; 2]],
+    samples: skotiq_frame_codec::samples::SampleReader<'a>,
     width: usize,
     height: usize,
 }
 
 impl Frame<'_> {
     fn at(&self, x: i32, y: i32) -> f64 {
-        f64::from(u16::from_le_bytes(
-            self.samples[y as usize * self.width + x as usize],
-        ))
+        self.samples.get(y as usize * self.width + x as usize)
     }
 }
 
@@ -602,6 +600,29 @@ mod tests {
             dirty.hfr
         );
         assert!((clean.eccentricity - dirty.eccentricity).abs() < 0.1);
+    }
+
+    /// A float frame is measured as the 16-bit frame it holds, whether its
+    /// samples are ADU or PixInsight's `[0, 1]`.
+    #[test]
+    fn a_float_frame_is_measured_like_its_sixteen_bit_twin() {
+        let frame = field(1.6, 1.6, 0.0, false);
+        let twin = measure_frame_shape(&frame).expect("measurable");
+        let adu = frame.samples_f32();
+        let unit: Vec<f32> = adu.iter().map(|v| v / 65535.0).collect();
+        for float in [
+            ImageData::from_f32(frame.width, frame.height, 1, &adu),
+            ImageData::from_f32(frame.width, frame.height, 1, &unit)
+                .with_range(crate::SampleRange::UNIT),
+        ] {
+            let shape = measure_frame_shape(&float).expect("a float frame is measured");
+            assert_eq!(shape.stars_measured, twin.stars_measured);
+            assert!((shape.hfr - twin.hfr).abs() < 1e-3, "{shape:?} vs {twin:?}");
+            assert!(
+                (shape.eccentricity - twin.eccentricity).abs() < 1e-3,
+                "{shape:?} vs {twin:?}"
+            );
+        }
     }
 
     #[test]

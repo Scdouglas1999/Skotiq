@@ -82,24 +82,16 @@ pub fn validate_image(
         PixelType::F64 => 8,
     };
     let expected_size = (image.width * image.height * image.channels) as usize * pixel_size;
-    if image.data.len() != expected_size {
+    if image.bytes().len() != expected_size {
         validation.add_error(format!(
             "Data size mismatch: expected {} bytes, got {}",
             expected_size,
-            image.data.len()
+            image.bytes().len()
         ));
     }
 
     // For 16-bit images, check for all-zero or all-saturated frames
-    if image.pixel_type == PixelType::U16 {
-        let pixels: Vec<u16> = image
-            .data
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
-            .collect();
-
+    if let Some(pixels) = image.as_u16() {
         if !pixels.is_empty() {
             let all_zero = pixels.iter().all(|&p| p == 0);
             // Why: max() of an empty pixel iterator → 0; an empty pixel
@@ -425,29 +417,21 @@ pub fn validate_image_comprehensive(
         PixelType::F64 => 8,
     };
     let expected_size = (image.width * image.height * image.channels) as usize * pixel_size;
-    if image.data.len() != expected_size {
+    if image.bytes().len() != expected_size {
         validation.add_error(format!(
             "Data size mismatch: expected {} bytes for {}x{}x{} image, got {} bytes (truncated or corrupted)",
             expected_size,
             image.width, image.height, image.channels,
-            image.data.len()
+            image.bytes().len()
         ));
         tracing::error!(
             "[IMAGE_VALIDATION] REJECTED: Data size mismatch - expected {} bytes, got {}",
             expected_size,
-            image.data.len()
+            image.bytes().len()
         );
     }
 
-    if image.pixel_type == PixelType::U16 && !image.data.is_empty() {
-        let pixels: Vec<u16> = image
-            .data
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
-            .collect();
-
+    if let Some(pixels) = image.as_u16() {
         if !pixels.is_empty() {
             let total_pixels = pixels.len();
 

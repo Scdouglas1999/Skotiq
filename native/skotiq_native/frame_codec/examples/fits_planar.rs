@@ -30,7 +30,7 @@ fn main() {
     let channels = image.channels as usize;
     let as_planar = |k: usize| {
         let (c, p) = (k / pixels, k % pixels);
-        le_sample(&image.data, image.pixel_type, p * channels + c)
+        le_sample(image.bytes(), image.pixel_type, p * channels + c)
     };
     let aligned = if channels < 2 {
         "null".to_string()

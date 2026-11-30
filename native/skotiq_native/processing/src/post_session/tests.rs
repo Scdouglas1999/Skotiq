@@ -2621,3 +2621,100 @@ fn integrate_session_runs_esd_and_names_the_auto_pick() {
         assert_eq!(header.get_string("REJECTM"), Some(label), "{reject}");
     }
 }
+
+/// Three shifted subs of one field, `channels` deep, with a light green cast
+/// in color.
+fn shifted_fields(size: u32, channels: u32) -> Vec<ImageData> {
+    let stars = base_stars(size as f64);
+    [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)]
+        .iter()
+        .map(|&(dx, dy)| {
+            let mono = render_field(size, &shift_stars(&stars, dx, dy), 400.0);
+            if channels == 1 {
+                return mono;
+            }
+            let interleaved: Vec<u16> = mono
+                .samples_f64()
+                .iter()
+                .flat_map(|&v| [0.8, 1.0, 0.65].map(|k| (v * k).round() as u16))
+                .collect();
+            ImageData::from_u16(size, size, 3, &interleaved)
+        })
+        .collect()
+}
+
+/// Integrate `lights`, each written to disk by `write`, into
+/// `master_{name}.fits` and read the master back.
+fn integrate_written(
+    dir: &TempDir,
+    name: &str,
+    lights: &[ImageData],
+    write: impl Fn(usize, &ImageData) -> PathBuf,
+) -> (IntegrateSessionResult, ImageData) {
+    let paths: Vec<String> = lights
+        .iter()
+        .enumerate()
+        .map(|(i, light)| write(i, light).to_string_lossy().to_string())
+        .collect();
+    let master_path = dir.join(format!("master_{name}.fits"));
+    let args = serde_json::json!({
+        "lightPaths": paths,
+        "reference": paths[0],
+        "exposuresSec": [60.0, 60.0, 60.0],
+        "settings": {
+            "align": synthetic_align(),
+            "integration": { "reject": "auto", "outputBitDepth": "f32" }
+        },
+        "output": { "masterFitsPath": master_path.to_string_lossy() }
+    });
+    let resp = integrate_session(args.to_string()).expect("integration should succeed");
+    let result: IntegrateSessionResult = serde_json::from_str(&resp).unwrap();
+    let (master, _) = read_frame(&master_path).expect("read master");
+    (result, master)
+}
+
+/// Float lights integrate like the 16-bit lights they hold, whatever their
+/// convention: PixInsight's `[0, 1]` XISF beside a float FITS in ADU.
+#[test]
+fn float_lights_integrate_like_their_sixteen_bit_twins() {
+    for channels in [1u32, 3] {
+        let dir = temp_dir(&format!("float_lights_{channels}"));
+        let lights = shifted_fields(128, channels);
+        let (sixteen, sixteen_master) = integrate_written(&dir, "u16", &lights, |i, light| {
+            let p = dir.join(format!("u16_{i}.fits"));
+            write_field_fits(&p, light);
+            p
+        });
+        let (float, float_master) = integrate_written(&dir, "float", &lights, |i, light| {
+            let adu = light.samples_f32();
+            if i % 2 == 0 {
+                let unit: Vec<f32> = adu.iter().map(|v| v / 65535.0).collect();
+                let image = ImageData::from_f32(light.width, light.height, light.channels, &unit)
+                    .with_range(skotiq_imaging::SampleRange::UNIT);
+                let p = dir.join(format!("float_{i}.xisf"));
+                skotiq_imaging::write_frame(&p, &image, &FitsHeader::new()).unwrap();
+                p
+            } else {
+                let image = ImageData::from_f32(light.width, light.height, light.channels, &adu);
+                let p = dir.join(format!("float_{i}.fits"));
+                write_field_fits(&p, &image);
+                p
+            }
+        });
+        assert_eq!(sixteen.frames_integrated, 3, "{channels} channel 16-bit");
+        assert_eq!(float.frames_integrated, 3, "{channels} channel float");
+        assert_eq!(float.channels, channels);
+        let a = sixteen_master.samples_f64();
+        let b = float_master.samples_f64();
+        assert_eq!(a.len(), b.len());
+        let worst = a
+            .iter()
+            .zip(&b)
+            .map(|(x, y)| (x - y).abs())
+            .fold(0.0, f64::max);
+        assert!(
+            worst < 0.05,
+            "{channels} channel masters differ by {worst} ADU"
+        );
+    }
+}

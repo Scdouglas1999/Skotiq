@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 482843204;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1205467440;
 
 // Section: executor
 
@@ -63,36 +63,6 @@ fn wire__crate__api__finishing_analyze__api_analyze_night_impl(
                         crate::api::finishing_analyze::api_analyze_night(api_args_json)?;
                     Ok(output_ok)
                 })())
-            }
-        },
-    )
-}
-fn wire__crate__api__imaging__stretch__api_apply_stretch_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    file_path: impl CstDecode<String>,
-    params: impl CstDecode<crate::api::imaging::stretch::StretchParamsApi>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_apply_stretch",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_file_path = file_path.cst_decode();
-            let api_params = params.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok = crate::api::imaging::stretch::api_apply_stretch(
-                            api_file_path,
-                            api_params,
-                        )
-                        .await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
             }
         },
     )
@@ -364,32 +334,6 @@ fn wire__crate__api__astronomy__api_calculate_altitude_impl(
                     ))?;
                 Ok(output_ok)
             })())
-        },
-    )
-}
-fn wire__crate__api__imaging__stretch__api_calculate_auto_stretch_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    file_path: impl CstDecode<String>,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "api_calculate_auto_stretch",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let api_file_path = file_path.cst_decode();
-            move |context| async move {
-                transform_result_dco::<_, _, crate::error::SkotiqError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::imaging::stretch::api_calculate_auto_stretch(api_file_path)
-                                .await?;
-                        Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
         },
     )
 }
@@ -6640,6 +6584,36 @@ fn wire__crate__api__frame_file__api_update_frame_cards_impl(
                         let output_ok = crate::api::frame_file::api_update_frame_cards(
                             api_file_path,
                             api_cards,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__frame_file__api_write_frame_preview_png_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    frame_path: impl CstDecode<String>,
+    png_path: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_write_frame_preview_png",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_frame_path = frame_path.cst_decode();
+            let api_png_path = png_path.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, crate::error::SkotiqError>(
+                    (move || async move {
+                        let output_ok = crate::api::frame_file::api_write_frame_preview_png(
+                            api_frame_path,
+                            api_png_path,
                         )
                         .await?;
                         Ok(output_ok)
@@ -13108,20 +13082,6 @@ impl SseDecode for crate::api::imaging::stars::StarDetectionResultApi {
     }
 }
 
-impl SseDecode for crate::api::imaging::stretch::StretchParamsApi {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_shadows = <f64>::sse_decode(deserializer);
-        let mut var_highlights = <f64>::sse_decode(deserializer);
-        let mut var_midtones = <f64>::sse_decode(deserializer);
-        return crate::api::imaging::stretch::StretchParamsApi {
-            shadows: var_shadows,
-            highlights: var_highlights,
-            midtones: var_midtones,
-        };
-    }
-}
-
 impl SseDecode for crate::device_capabilities::types::SwitchCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -18291,28 +18251,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stars::StarDetection
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::imaging::stretch::StretchParamsApi {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.shadows.into_into_dart().into_dart(),
-            self.highlights.into_into_dart().into_dart(),
-            self.midtones.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::imaging::stretch::StretchParamsApi
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::stretch::StretchParamsApi>
-    for crate::api::imaging::stretch::StretchParamsApi
-{
-    fn into_into_dart(self) -> crate::api::imaging::stretch::StretchParamsApi {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::SwitchCapabilities {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -22818,15 +22756,6 @@ impl SseEncode for crate::api::imaging::stars::StarDetectionResultApi {
     }
 }
 
-impl SseEncode for crate::api::imaging::stretch::StretchParamsApi {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <f64>::sse_encode(self.shadows, serializer);
-        <f64>::sse_encode(self.highlights, serializer);
-        <f64>::sse_encode(self.midtones, serializer);
-    }
-}
-
 impl SseEncode for crate::device_capabilities::types::SwitchCapabilities {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -24123,15 +24052,6 @@ mod io {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::api::imaging::stars::StarDetectionConfigApi>::cst_decode(*wrap)
                 .into()
-        }
-    }
-    impl CstDecode<crate::api::imaging::stretch::StretchParamsApi>
-        for *mut wire_cst_stretch_params_api
-    {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::stretch::StretchParamsApi {
-            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::api::imaging::stretch::StretchParamsApi>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::device_capabilities::types::SwitchCapabilities>
@@ -26960,16 +26880,6 @@ mod io {
             }
         }
     }
-    impl CstDecode<crate::api::imaging::stretch::StretchParamsApi> for wire_cst_stretch_params_api {
-        // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::api::imaging::stretch::StretchParamsApi {
-            crate::api::imaging::stretch::StretchParamsApi {
-                shadows: self.shadows.cst_decode(),
-                highlights: self.highlights.cst_decode(),
-                midtones: self.midtones.cst_decode(),
-            }
-        }
-    }
     impl CstDecode<crate::device_capabilities::types::SwitchCapabilities>
         for wire_cst_switch_capabilities
     {
@@ -29371,20 +29281,6 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
-    impl NewWithNullPtr for wire_cst_stretch_params_api {
-        fn new_with_null_ptr() -> Self {
-            Self {
-                shadows: Default::default(),
-                highlights: Default::default(),
-                midtones: Default::default(),
-            }
-        }
-    }
-    impl Default for wire_cst_stretch_params_api {
-        fn default() -> Self {
-            Self::new_with_null_ptr()
-        }
-    }
     impl NewWithNullPtr for wire_cst_switch_capabilities {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -29505,15 +29401,6 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_apply_stretch(
-        port_: i64,
-        file_path: *mut wire_cst_list_prim_u_8_strict,
-        params: *mut wire_cst_stretch_params_api,
-    ) {
-        wire__crate__api__imaging__stretch__api_apply_stretch_impl(port_, file_path, params)
-    }
-
-    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_auto_stretch_color_image(
         width: u32,
         height: u32,
@@ -29627,14 +29514,6 @@ mod io {
             longitude,
             time_unix_millis,
         )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__stretch__api_calculate_auto_stretch(
-        port_: i64,
-        file_path: *mut wire_cst_list_prim_u_8_strict,
-    ) {
-        wire__crate__api__imaging__stretch__api_calculate_auto_stretch_impl(port_, file_path)
     }
 
     #[unsafe(no_mangle)]
@@ -32041,6 +31920,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_preview_png(
+        port_: i64,
+        frame_path: *mut wire_cst_list_prim_u_8_strict,
+        png_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__frame_file__api_write_frame_preview_png_impl(port_, frame_path, png_path)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__frame_file__api_write_frame_wcs(
         port_: i64,
         file_path: *mut wire_cst_list_prim_u_8_strict,
@@ -32643,14 +32531,6 @@ mod io {
     ) -> *mut wire_cst_star_detection_config_api {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_star_detection_config_api::new_with_null_ptr(),
-        )
-    }
-
-    #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_stretch_params_api(
-    ) -> *mut wire_cst_stretch_params_api {
-        flutter_rust_bridge::for_generated::new_leak_box_ptr(
-            wire_cst_stretch_params_api::new_with_null_ptr(),
         )
     }
 
@@ -35983,13 +35863,6 @@ mod io {
         median_eccentricity: *mut f64,
         background: f64,
         noise: f64,
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    pub struct wire_cst_stretch_params_api {
-        shadows: f64,
-        highlights: f64,
-        midtones: f64,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

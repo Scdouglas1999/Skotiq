@@ -25,7 +25,7 @@ use crate::post_session::helpers::{
     extract_channel, image_to_f64, pedestal_free_quality, reject_label, write_channel,
 };
 use crate::post_session::light_calibration::{
-    CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
+    sixteen_bit_levels, CalibratedLight, LightCalibration, MasterCache, FLOAT_CALIBRATION_HISTORY,
 };
 use crate::post_session::master_cards::{attach_wcs, fits_header_of};
 use crate::post_session::telemetry::file_name;
@@ -440,19 +440,7 @@ impl OnGrid {
         channels: u32,
         pedestal: f32,
     ) -> ImageData {
-        let pedestal = f64::from(pedestal);
-        let data: Vec<u16> = self
-            .pixels
-            .iter()
-            .map(|v| {
-                if v.is_finite() {
-                    (v + pedestal).round().clamp(0.0, 65535.0) as u16
-                } else {
-                    0
-                }
-            })
-            .collect();
-        ImageData::from_u16(width, height, channels, &data)
+        sixteen_bit_levels(&self.pixels, (width, height, channels), pedestal)
     }
 }
 

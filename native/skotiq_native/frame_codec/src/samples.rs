@@ -50,7 +50,86 @@ pub fn sample_to_le(bytes: &mut [u8], pixel_type: PixelType, value: f64) {
     }
 }
 
+/// The samples of an image read one at a time in 16-bit ADU, for a
+/// measurement that visits a few pixels of a frame and makes no copy of it.
+#[derive(Clone, Copy)]
+pub struct SampleReader<'a> {
+    bytes: &'a [u8],
+    pixel_type: PixelType,
+    size: usize,
+    mapping: Option<(f64, f64)>,
+}
+
+impl SampleReader<'_> {
+    /// Sample `index` in buffer (channel-interleaved) order. Panics past
+    /// [`SampleReader::len`].
+    #[inline]
+    pub fn get(&self, index: usize) -> f64 {
+        let at = index * self.size;
+        let v = sample_from_le(&self.bytes[at..at + self.size], self.pixel_type);
+        match self.mapping {
+            Some((low, gain)) => (v - low) * gain,
+            None => v,
+        }
+    }
+
+    /// The samples the buffer holds.
+    pub fn len(&self) -> usize {
+        self.bytes.len() / self.size
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.bytes.len() < self.size
+    }
+}
+
 impl ImageData {
+    /// An image of `bytes`, little-endian samples of `pixel_type` spanning
+    /// that type's [`SampleRange::of`](crate::SampleRange::of).
+    pub fn from_bytes(
+        width: u32,
+        height: u32,
+        channels: u32,
+        pixel_type: PixelType,
+        bytes: Vec<u8>,
+    ) -> Self {
+        Self {
+            width,
+            height,
+            channels,
+            pixel_type,
+            data: bytes,
+            range: crate::SampleRange::of(pixel_type),
+        }
+    }
+
+    /// The stored little-endian samples, for a codec, a digest or a copy:
+    /// a measurement reads numbers through the typed accessors.
+    pub fn bytes(&self) -> &[u8] {
+        &self.data
+    }
+
+    /// [`ImageData::bytes`], writable, for a stage that fills a buffer it
+    /// made with [`ImageData::new`].
+    pub fn bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.data
+    }
+
+    /// The stored bytes, the image consumed.
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.data
+    }
+
+    /// The samples read one at a time in 16-bit ADU.
+    pub fn sample_reader(&self) -> SampleReader<'_> {
+        SampleReader {
+            bytes: &self.data,
+            pixel_type: self.pixel_type,
+            size: self.bytes_per_pixel(),
+            mapping: self.adu_mapping(),
+        }
+    }
+
     /// Whether the buffer holds every sample the dimensions call for.
     pub fn holds_all_samples(&self) -> bool {
         self.data.len() >= self.pixel_count() * self.bytes_per_pixel()

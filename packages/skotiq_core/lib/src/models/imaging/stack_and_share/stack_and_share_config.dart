@@ -20,11 +20,8 @@ class StackAndShareConfig {
   /// The integrated buffer lives only in memory during a run, so the stretch
   /// goes through the engine's in-memory screen-transfer (STF) path
   /// (`apiAutoStretchImage`) — the only stretch the engine can apply to an
-  /// in-memory u16 buffer. There is deliberately no stretch-*method* knob: the
-  /// method-aware path (`apiApplyStretch`) operates on a FITS file on disk, not
-  /// the in-memory result, so a method picker here would offer five choices
-  /// that all produced the same STF output. The result viewer offers the same
-  /// STF/Linear-only pair.
+  /// in-memory u16 buffer. There is no stretch-*method* knob; the result viewer
+  /// offers the same STF/Linear-only pair.
   final bool autoStretch;
 
   /// Minimum per-frame quality score required for a frame to be included in the

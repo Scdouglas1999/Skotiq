@@ -97,7 +97,7 @@ impl DetectionPlane {
                 let size = image.bytes_per_pixel();
                 let pixel_type = image.pixel_type;
                 let (low, gain) = image.adu_mapping().unwrap_or((0.0, 1.0));
-                image.data[..width * height * 3 * size]
+                image.bytes()[..width * height * 3 * size]
                     .par_chunks_exact(3 * size)
                     .map(|pixel| {
                         let r = crate::samples::sample_from_le(pixel, pixel_type);
@@ -263,8 +263,9 @@ mod tests {
     #[test]
     fn other_channel_counts_and_short_buffers_have_no_plane() {
         assert!(DetectionPlane::from_image(&ImageData::from_u16(1, 1, 2, &[1, 2])).is_none());
-        let mut short = ImageData::from_u16(2, 2, 1, &[1, 2, 3, 4]);
-        short.data.truncate(6);
+        let mut bytes = ImageData::from_u16(2, 2, 1, &[1, 2, 3, 4]).into_bytes();
+        bytes.truncate(6);
+        let short = ImageData::from_bytes(2, 2, 1, PixelType::U16, bytes);
         assert!(DetectionPlane::from_image(&short).is_none());
     }
 

@@ -52,7 +52,7 @@ fn image_digest(image: &ImageData) -> u64 {
         image.width, image.height, image.channels, image.pixel_type
     )
     .into_bytes();
-    bytes.extend_from_slice(&image.data);
+    bytes.extend_from_slice(image.bytes());
     fnv(&bytes)
 }
 
@@ -341,7 +341,7 @@ fn pin_registration(pins: &mut Pins) {
                 );
                 pins.add(
                     &format!("registration/{name}.aligned"),
-                    image_digest(&r.aligned),
+                    f32_digest(&r.aligned.pixels) ^ debug_digest(&r.aligned.covered),
                 );
                 let warped = warp_to_grid(&frame, frame.width, frame.height, &r.transform, interp);
                 pins.add(
@@ -358,7 +358,10 @@ fn pin_registration(pins: &mut Pins) {
     match register_frame(&rgb_ref, &rgb_frame, &RegistrationConfig::default()) {
         Ok(r) => {
             pins.add_debug("registration/rgb.transform", &(r.transform, &r.stats));
-            pins.add("registration/rgb.aligned", image_digest(&r.aligned));
+            pins.add(
+                "registration/rgb.aligned",
+                f32_digest(&r.aligned.pixels) ^ debug_digest(&r.aligned.covered),
+            );
         }
         Err(e) => pins.add("registration/rgb.error", debug_digest(&e)),
     }

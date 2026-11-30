@@ -195,10 +195,9 @@ pub struct RegistrationStats {
 pub struct RegisteredFrame {
     /// Source → reference transform.
     pub transform: TransformModel,
-    /// The source frame resampled onto the reference grid. Same dimensions,
-    /// channel count, and pixel type as the reference. Pixels with no valid
-    /// source support (mapped outside the source frame) are zero-filled.
-    pub aligned: ImageData,
+    /// The source frame resampled onto the reference grid in 16-bit ADU,
+    /// whatever either frame's pixel type.
+    pub aligned: WarpedFrame,
     pub stats: RegistrationStats,
 }
 
@@ -258,9 +257,9 @@ impl Default for RegistrationConfig {
 /// a misaligned stack.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum RegistrationError {
-    #[error("frames must be U16; reference is {0:?}")]
+    #[error("frames must be U16 or F32; reference is {0:?}")]
     UnsupportedReferencePixelType(PixelType),
-    #[error("frames must be U16; frame is {0:?}")]
+    #[error("frames must be U16 or F32; frame is {0:?}")]
     UnsupportedFramePixelType(PixelType),
     #[error("reference and frame channel counts differ ({reference} vs {frame})")]
     ChannelMismatch { reference: u32, frame: u32 },
@@ -292,8 +291,8 @@ fn is_linear_type(pixel_type: PixelType) -> bool {
 }
 
 /// How many stars [`register_frame`] would actually detect on `image` with
-/// `config` — 0 when the image cannot be a registration operand at all (wrong
-/// pixel type or channel layout, exactly as [`register_frame`] validates).
+/// `config`: 0 when the image cannot be a registration operand at all (wrong
+/// pixel type or channel layout, as [`ReferenceStars::detect`] checks).
 ///
 /// Exposed so a caller *choosing* an alignment reference can reject a candidate
 /// this detector cannot see, rather than discovering it one failed frame at a
@@ -320,7 +319,13 @@ pub fn register_frame(
     config: &RegistrationConfig,
 ) -> Result<RegisteredFrame, RegistrationError> {
     let (transform, stats) = solve_registration(reference, frame, config)?;
-    let aligned = warp_frame(frame, reference, &transform, config.interpolator);
+    let aligned = warp_to_grid(
+        frame,
+        reference.width,
+        reference.height,
+        &transform,
+        config.interpolator,
+    );
     Ok(RegisteredFrame {
         transform,
         aligned,
@@ -333,14 +338,13 @@ pub fn register_frame(
 ///
 /// [`register_frame`] is this plus the warp. Callers that only need the
 /// geometry — DepthLock composes it with the reference frame's WCS and then
-/// samples the *unwarped* signed pixels — skip the full-frame Lanczos pass
-/// and the quantized aligned preview it would produce.
+/// samples the *unwarped* signed pixels — skip the full-frame resampling
+/// pass.
 pub fn solve_registration(
     reference: &ImageData,
     frame: &ImageData,
     config: &RegistrationConfig,
 ) -> Result<(TransformModel, RegistrationStats), RegistrationError> {
-    validate_pair(reference, frame)?;
     let reference = ReferenceStars::detect(reference, config)?;
     solve_registration_against(&reference, frame, config)
 }
@@ -551,29 +555,6 @@ pub fn warp_to_grid(
         covered.extend_from_slice(&cov);
     }
     WarpedFrame { pixels, covered }
-}
-
-fn validate_pair(reference: &ImageData, frame: &ImageData) -> Result<(), RegistrationError> {
-    if reference.pixel_type != PixelType::U16 {
-        return Err(RegistrationError::UnsupportedReferencePixelType(
-            reference.pixel_type,
-        ));
-    }
-    if frame.pixel_type != PixelType::U16 {
-        return Err(RegistrationError::UnsupportedFramePixelType(
-            frame.pixel_type,
-        ));
-    }
-    if reference.channels != frame.channels {
-        return Err(RegistrationError::ChannelMismatch {
-            reference: reference.channels,
-            frame: frame.channels,
-        });
-    }
-    if !matches!(reference.channels, 1 | 3) {
-        return Err(RegistrationError::UnsupportedChannels(reference.channels));
-    }
-    Ok(())
 }
 
 // Geometric matching (triangle descriptors -> star correspondences)
@@ -1147,71 +1128,6 @@ fn model_residual(pairs: &[Correspondence], model: &TransformModel) -> f64 {
     rms(&residuals)
 }
 
-/// Warp `frame` onto the `reference` grid using `model` (source → reference)
-/// and `interp`. Output matches the reference dimensions/channels/pixel type.
-/// Reference pixels whose inverse-mapped source location falls outside the
-/// source frame are zero-filled.
-fn warp_frame(
-    frame: &ImageData,
-    reference: &ImageData,
-    model: &TransformModel,
-    interp: Interpolator,
-) -> ImageData {
-    let out_w = reference.width as usize;
-    let out_h = reference.height as usize;
-    let channels = frame.channels as usize;
-    let src_w = frame.width as usize;
-    let src_h = frame.height as usize;
-
-    let inverse = match model.inverse() {
-        Some(inv) => inv,
-        // A non-invertible transform should never reach here (RANSAC rejects
-        // collapsed scales), but if it does, return a black aligned frame
-        // rather than panic.
-        None => {
-            return ImageData::new(
-                reference.width,
-                reference.height,
-                frame.channels,
-                PixelType::U16,
-            )
-        }
-    };
-
-    let src: Vec<f64> = frame
-        .data
-        .par_chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]) as f64)
-        .collect();
-
-    let stride = src_w * channels;
-
-    let out_pixels: Vec<u16> = (0..out_h)
-        .into_par_iter()
-        .flat_map(|y| {
-            let mut row = vec![0u16; out_w * channels];
-            for x in 0..out_w {
-                let (sx, sy) = inverse.apply(x as f64, y as f64);
-                let Some(taps) = interp.taps(sx, sy, src_w, src_h) else {
-                    continue;
-                };
-                for c in 0..channels {
-                    let v = taps.apply(|ix, iy| src[iy * stride + ix * channels + c]);
-                    row[x * channels + c] = v.round().clamp(0.0, 65535.0) as u16;
-                }
-            }
-            row
-        })
-        .collect();
-
-    ImageData::from_u16(
-        reference.width,
-        reference.height,
-        frame.channels,
-        &out_pixels,
-    )
-}
-
 // Small linear-algebra helpers (no nalgebra dependency)
 
 /// Invert a 3×3 matrix; `None` if singular.
@@ -1495,6 +1411,59 @@ mod tests {
         assert_eq!(direct.matrix, again.matrix);
     }
 
+    /// A float frame registers like the 16-bit frame it holds, whether its
+    /// samples are ADU or PixInsight's `[0, 1]`.
+    #[test]
+    fn float_frames_register_like_their_sixteen_bit_twins() {
+        let size = 256.0;
+        let ref_stars = base_stars(size);
+        let frame_stars = transform_stars(&ref_stars, 1.0, 0.05, 6.0, -3.0, size);
+        let field = |stars| {
+            SyntheticField {
+                width: 256,
+                height: 256,
+                stars,
+                background: 600.0,
+                sigma: 1.6,
+                noise_amp: 5.0,
+            }
+            .render()
+        };
+        let (reference, frame) = (field(ref_stars), field(frame_stars));
+        let twin = register_frame(&reference, &frame, &config()).unwrap();
+        let as_float = |image: &ImageData, scale: f32| {
+            let samples: Vec<f32> = image.samples_f32().iter().map(|v| v * scale).collect();
+            ImageData::from_f32(image.width, image.height, 1, &samples)
+        };
+        let unit =
+            |image: &ImageData| as_float(image, 1.0 / 65535.0).with_range(crate::SampleRange::UNIT);
+        for (name, reference, frame) in [
+            ("adu", as_float(&reference, 1.0), as_float(&frame, 1.0)),
+            ("unit", unit(&reference), unit(&frame)),
+            ("mixed", reference.clone(), unit(&frame)),
+        ] {
+            let float = register_frame(&reference, &frame, &config())
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let moved = (0..2)
+                .flat_map(|r| (0..3).map(move |c| (r, c)))
+                .map(|(r, c)| (float.transform.matrix[r][c] - twin.transform.matrix[r][c]).abs())
+                .fold(0.0, f64::max);
+            assert!(moved < 1e-6, "{name}: transform moved by {moved}");
+            assert_eq!(float.aligned.covered, twin.aligned.covered, "{name}");
+            let worst = float
+                .aligned
+                .pixels
+                .iter()
+                .zip(&twin.aligned.pixels)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0, f32::max);
+            assert!(
+                worst < 0.01,
+                "{name}: aligned samples differ by {worst} ADU"
+            );
+        }
+    }
+
     #[test]
     fn recovers_pure_translation() {
         let size = 256.0;
@@ -1733,23 +1702,22 @@ mod tests {
             kind: TransformKind::Similarity,
         };
 
-        let integrate = |img: &ImageData| -> f64 {
-            img.as_u16()
-                .unwrap()
+        let integrate = |samples: &[f32]| -> f64 {
+            samples
                 .iter()
-                .map(|&v| (v as f64 - background).max(0.0))
+                .map(|&v| (f64::from(v) - background).max(0.0))
                 .sum()
         };
 
-        let ref_flux = integrate(&reference);
+        let ref_flux = integrate(&reference.samples_f32());
 
         for interp in [
             Interpolator::Bilinear,
             Interpolator::CatmullRom,
             Interpolator::Lanczos3,
         ] {
-            let aligned = warp_frame(&frame, &reference, &model, interp);
-            let flux = integrate(&aligned);
+            let aligned = warp_to_grid(&frame, size, size, &model, interp);
+            let flux = integrate(&aligned.pixels);
             let rel = (flux - ref_flux).abs() / ref_flux;
             assert!(
                 rel < 0.03,
@@ -1776,13 +1744,18 @@ mod tests {
     }
 
     #[test]
-    fn rejects_pixel_type_mismatch() {
+    fn rejects_a_display_frame() {
         let reference = ImageData::from_u16(8, 8, 1, &[0u16; 64]);
-        let frame = ImageData::from_f32(8, 8, 1, &[0f32; 64]);
+        let frame = ImageData::new(8, 8, 1, PixelType::U8);
         let err = register_frame(&reference, &frame, &config()).unwrap_err();
         assert_eq!(
             err,
-            RegistrationError::UnsupportedFramePixelType(PixelType::F32)
+            RegistrationError::UnsupportedFramePixelType(PixelType::U8)
+        );
+        let err = register_frame(&frame, &reference, &config()).unwrap_err();
+        assert_eq!(
+            err,
+            RegistrationError::UnsupportedReferencePixelType(PixelType::U8)
         );
     }
 

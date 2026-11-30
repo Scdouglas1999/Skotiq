@@ -996,7 +996,11 @@ fn export_of_the_linear_stage_writes_the_masters_own_pixels() {
 
     let (source, _) = read_frame(&master).expect("master reads");
     let (written, header) = read_frame(&out).expect("export reads");
-    assert_eq!(written.data, source.data, "linear export is a passthrough");
+    assert_eq!(
+        written.bytes(),
+        source.bytes(),
+        "linear export is a passthrough"
+    );
     assert_eq!(header.get_string("SKSTAGE"), Some("linear"));
     assert!(
         header
@@ -1069,7 +1073,11 @@ fn the_linear_stage_exports_a_master_whose_recipe_the_engine_refuses() {
 
     let (source, _) = read_frame(&master).expect("master reads");
     let (written, header) = read_frame(&out).expect("export reads");
-    assert_eq!(written.data, source.data, "linear export is a passthrough");
+    assert_eq!(
+        written.bytes(),
+        source.bytes(),
+        "linear export is a passthrough"
+    );
     assert!(
         header
             .history
@@ -1287,7 +1295,8 @@ fn the_stage_card_keeps_the_request_index_and_translates_it_for_a_reader() {
     let (original_pixels, _) = read_frame(&out).expect("original reads");
     assert_eq!(replayed_header.get_string("SKSTAGE"), Some("afterStep:0"));
     assert_eq!(
-        replayed_pixels.data, original_pixels.data,
+        replayed_pixels.bytes(),
+        original_pixels.bytes(),
         "the token names the same stage of the same stack"
     );
 }
