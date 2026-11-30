@@ -142,6 +142,26 @@ pub struct ExposureTriggerMemory {
     pub last_acted: std::collections::HashMap<String, chrono::DateTime<chrono::Utc>>,
 }
 
+/// What the run keeps for one node across its visits, by node id. Every
+/// clone of the context shares it.
+pub type NodeStateMap<T> = Arc<RwLock<std::collections::HashMap<NodeId, T>>>;
+
+/// The run's state of the nodes that keep their own, each by node id.
+#[derive(Clone, Default)]
+pub struct NodeStates {
+    /// Where each Smart Exposure node stands; a checkpoint saves it.
+    pub smart_exposure: NodeStateMap<crate::SmartExposureCheckpoint>,
+    /// Where each Science Photometry node's burst stands; a checkpoint saves
+    /// it.
+    pub photometry: NodeStateMap<crate::PhotometryCheckpoint>,
+    /// The reply each Plugin node is waiting for; the command handler
+    /// resolves it.
+    pub plugin_replies: NodeStateMap<tokio::sync::oneshot::Sender<PluginNodeReply>>,
+    /// What each Take Exposures node's triggers did, keyed by node id and
+    /// trigger position.
+    pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
+}
+
 /// Context passed to nodes during execution.
 ///
 /// Cloning is cheap: every field is either `Copy`, `Arc`, or already
@@ -160,6 +180,8 @@ pub struct ExecutionContext {
     pub node_id: NodeId,
     /// Where the run stands; its fields read as the context's own.
     pub cursor: RunCursor,
+    /// What the run keeps for each node across its visits.
+    pub nodes: NodeStates,
     pub is_cancelled: Arc<AtomicBool>,
     /// Pause flag - set by recovery nodes, cleared by executor on resume
     pub is_paused: Arc<AtomicBool>,
@@ -209,16 +231,6 @@ pub struct ExecutionContext {
     pub device_locks: Arc<DeviceLockRegistry>,
     /// Safety fail mode - determines behavior when safety devices fail or are unavailable
     pub safety_fail_mode: Arc<parking_lot::RwLock<SafetyFailMode>>,
-    /// in-memory SmartExposure per-node resume state,
-    /// keyed by NodeId. Survives pause/resume within a single process run.
-    /// Cross-process resume requires the executor to additionally plumb a
-    /// `CheckpointManager` and serialize this map into
-    /// `SessionCheckpoint::wizard_states` — wired through the wizard-checkpoint
-    /// abstraction so a single map covers every kind of step-level resume
-    /// state. `Arc<RwLock<...>>` so `ExecutionContext::clone` shares the
-    /// allocation (matches the rest of this struct's shared-state pattern).
-    pub smart_exposure_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, crate::SmartExposureCheckpoint>>>,
     /// Where the run stands inside its loops and bursts, kept current by the
     /// nodes so a checkpoint saved while the tree runs can record it.
     pub resume: crate::node::resume::ResumeRecord,
@@ -236,9 +248,6 @@ pub struct ExecutionContext {
     /// Internally an `Arc<RwLock<...>>` so `ExecutionContext::clone` shares
     /// A single registry across parallel branches.
     pub budget_registry: BudgetRegistry,
-    /// What the run's exposure triggers did, keyed by node id and trigger
-    /// position.
-    pub exposure_triggers: Arc<parking_lot::Mutex<ExposureTriggerMemory>>,
     /// global default adaptive-exposure config, seeded
     /// from `RunConfig::default_adaptive_exposure` at start time and
     /// kept in sync by the `UpdateDefaultAdaptiveExposure` command. Per-
@@ -249,17 +258,6 @@ pub struct ExecutionContext {
     /// Held behind `Arc<RwLock<...>>` so the executor's command handler — which
     /// holds a shared `&context` — can update it mid-run.
     pub default_adaptive_exposure: Arc<RwLock<Option<crate::scheduling::AdaptiveExposureConfig>>>,
-    /// pending plugin-node oneshots, keyed by node id.
-    ///
-    /// When `PluginNodeInstruction::execute` runs it inserts a oneshot
-    /// sender keyed by `node_id` and awaits the receiver. The executor's
-    /// command-handler observes `ExecutorCommand::PluginNodeFinished` and
-    /// resolves the matching sender. `Arc<RwLock<...>>` so cloned
-    /// ExecutionContexts share the same map (parallel branches don't
-    /// fork the registration; one plugin invocation = one entry).
-    pub plugin_node_pending: Arc<
-        RwLock<std::collections::HashMap<NodeId, tokio::sync::oneshot::Sender<PluginNodeReply>>>,
-    >,
     /// Science — latest sky transparency reading (0.0..=1.0 as a
     /// fraction of clear-sky reference; 1.0 = perfectly clear, 0.0 =
     /// totally opaque). Pushed from the Dart science pipeline via
@@ -268,21 +266,10 @@ pub struct ExecutionContext {
     /// node's per-frame quality gates. `Arc<RwLock<...>>` so cloned
     /// ExecutionContexts share the same allocation.
     pub current_transparency: Arc<RwLock<Option<f64>>>,
-    /// Science — operator-configured backup plan that
-    /// `RecoveryAction::SwitchTargetOrFilter` consults. Pushed by Dart
-    /// at sequence start via `SequenceExecutor::update_transparency_backup`.
-    /// `None` => no fallback configured (recovery falls back to
-    /// `PauseAndWaitForClear` and emits an Error explaining the
-    /// missing config — per no silent fallbacks).
-    pub transparency_backup_plan: Arc<RwLock<Option<TransparencyBackupPlan>>>,
     /// The step running on this branch is a run again after a device
     /// recovery; the failures of the steps inside it were reported on its
     /// first run.
     pub retrying_after_recovery: bool,
-    /// Where each Science Photometry node's burst stands, by node id; a
-    /// checkpoint saves it.
-    pub science_photometry_states:
-        Arc<RwLock<std::collections::HashMap<NodeId, crate::PhotometryCheckpoint>>>,
     /// latest composite sky-conditions score pushed from Dart
     /// via `ExecutorCommand::UpdateConditionsScore`. Consumed by the
     /// `TargetScheduler` adaptive-swap logic and surfaced to the run
@@ -433,6 +420,7 @@ impl ExecutionContext {
             run,
             node_id,
             cursor: RunCursor::default(),
+            nodes: NodeStates::default(),
             is_cancelled: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
             run_control: None,
@@ -449,7 +437,6 @@ impl ExecutionContext {
             polar_align_image_callback: None,
             device_locks: Arc::new(DeviceLockRegistry::default()),
             safety_fail_mode: Arc::new(parking_lot::RwLock::new(SafetyFailMode::default())),
-            smart_exposure_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             resume: crate::node::resume::ResumeRecord::default(),
             integration_loops: Vec::new(),
             // No checkpoint manager outside a session: wizard step state
@@ -457,20 +444,9 @@ impl ExecutionContext {
             // executor installs its own Arc at start().
             depth_goal_ops: None,
             budget_registry: BudgetRegistry::new(),
-            exposure_triggers: Arc::default(),
             default_adaptive_exposure: Arc::new(RwLock::new(None)),
-            // empty pending-plugin map; entries are added
-            // and removed by `PluginNodeInstruction` + the executor's
-            // command handler.
-            plugin_node_pending: Arc::new(RwLock::new(std::collections::HashMap::new())),
-            // Science — transparency reading starts unknown; the
-            // Dart science pipeline pushes the first sample via
-            // `SequenceExecutor::update_transparency`. The backup plan
-            // starts unset; the photometry timing map starts empty.
             current_transparency: Arc::new(RwLock::new(None)),
-            transparency_backup_plan: Arc::new(RwLock::new(None)),
             retrying_after_recovery: false,
-            science_photometry_states: Arc::new(RwLock::new(std::collections::HashMap::new())),
             // adaptive sky-conditions swap. Both slots start empty;
             // Dart pushes the first ConditionsScore once the AdaptiveSwapService
             // has composed it, and the TargetScheduler populates the runtime

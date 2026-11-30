@@ -8,7 +8,7 @@
 //! `ExecutionContext` takes its shared handles from here.
 
 use super::*;
-use crate::node::context::{AdaptiveSwapRuntimeState, PluginNodeReply};
+use crate::node::context::{AdaptiveSwapRuntimeState, NodeStates};
 use crate::node::resume::ResumeRecord;
 use crate::recovery::{RecoveryCause, RecoveryContext, RecoveryHistoryEntry, RecoverySignals};
 use crate::scheduling::integration_budget::BudgetRegistry;
@@ -316,7 +316,6 @@ pub(crate) struct Run {
     pub skip_current_step: Arc<AtomicBool>,
     pub skip_to_next_target: Arc<AtomicBool>,
     pub skip_to_node: Arc<StdRwLock<Option<NodeId>>>,
-    pub plugin_node_pending: Arc<RwLock<HashMap<NodeId, oneshot::Sender<PluginNodeReply>>>>,
     pub rig: RunRig,
     pub config: RunConfigStore,
     pub site: crate::executor::RunSite,
@@ -331,8 +330,7 @@ pub(crate) struct Run {
     pub teardown: Teardown,
     pub outside_failures: OutsideFailures,
     pub budget_registry: BudgetRegistry,
-    pub smart_exposure_states: Arc<RwLock<HashMap<NodeId, crate::SmartExposureCheckpoint>>>,
-    pub science_photometry_states: Arc<RwLock<HashMap<NodeId, crate::PhotometryCheckpoint>>>,
+    pub nodes: NodeStates,
     pub resume: ResumeRecord,
 }
 
@@ -395,15 +393,12 @@ impl Run {
         context.skip_current_step = self.skip_current_step.clone();
         context.skip_to_next_target = self.skip_to_next_target.clone();
         context.skip_to_node = self.skip_to_node.clone();
-        context.plugin_node_pending = self.plugin_node_pending.clone();
         context.recovery_generation = self.recovery.generation.clone();
         context.budget_registry = self.budget_registry.clone();
-        context.smart_exposure_states = self.smart_exposure_states.clone();
-        context.science_photometry_states = self.science_photometry_states.clone();
+        context.nodes = self.nodes.clone();
         context.resume = self.resume.clone();
 
         context.current_transparency = self.sky.transparency.clone();
-        context.transparency_backup_plan = self.sky.transparency_backup.clone();
         context.current_conditions_score = self.sky.conditions_score.clone();
         context.adaptive_swap_state = self.shared.adaptive_swap_state.clone();
         context.depth_goal_ops = self.shared.depth_goal_ops.clone();
@@ -462,10 +457,10 @@ impl Run {
             }),
         );
         if let Some(states) = seed.smart_exposure {
-            self.smart_exposure_states.write().await.extend(states);
+            self.nodes.smart_exposure.write().await.extend(states);
         }
         if let Some(states) = seed.science_photometry {
-            self.science_photometry_states.write().await.extend(states);
+            self.nodes.photometry.write().await.extend(states);
         }
 
         // The context the trigger monitor and the shutdown steps run
@@ -978,7 +973,6 @@ impl Run {
             skip_current_step: Arc::default(),
             skip_to_next_target: Arc::default(),
             skip_to_node: Arc::default(),
-            plugin_node_pending: Arc::default(),
             rig: RunRig::default(),
             site: crate::executor::RunSite::new(device_ops.clone()),
             sky: SkyFeed::new(),
@@ -1009,8 +1003,7 @@ impl Run {
             teardown: Teardown::default(),
             outside_failures: OutsideFailures::default(),
             budget_registry: BudgetRegistry::new(),
-            smart_exposure_states: Arc::default(),
-            science_photometry_states: Arc::default(),
+            nodes: NodeStates::default(),
             resume: ResumeRecord::default(),
         }
     }

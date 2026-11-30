@@ -137,16 +137,15 @@ impl SequenceExecutor {
         }
 
         let budget_registry = crate::scheduling::integration_budget::BudgetRegistry::new();
-        let mut smart_exposure_states = std::collections::HashMap::new();
-        let mut science_photometry_states = std::collections::HashMap::new();
+        let nodes = crate::node::context::NodeStates::default();
         let mut frames = crate::node::resume::BurstFrames::default();
         if let Some(prepared) = &self.current_checkpoint {
             frames = crate::node::resume::BurstFrames::from_checkpoint(prepared);
             budget_registry
                 .restore_snapshot(prepared.budget_states.clone())
                 .await;
-            smart_exposure_states = prepared.smart_exposure_states.clone();
-            science_photometry_states = prepared.science_photometry_states.clone();
+            *nodes.smart_exposure.write().await = prepared.smart_exposure_states.clone();
+            *nodes.photometry.write().await = prepared.science_photometry_states.clone();
         }
         let resume = match &self.root_node {
             Some(root) => {
@@ -175,10 +174,7 @@ impl SequenceExecutor {
                 settings: self.shared.settings.clone(),
                 trigger_manager: self.shared.trigger_manager.clone(),
                 budget_registry,
-                smart_exposure_states: Arc::new(tokio::sync::RwLock::new(smart_exposure_states)),
-                science_photometry_states: Arc::new(tokio::sync::RwLock::new(
-                    science_photometry_states,
-                )),
+                nodes,
                 resume,
             },
         )

@@ -9,7 +9,7 @@ pub(super) async fn run_command_handler(run: Arc<Run>, mut rx: mpsc::Receiver<Ex
     let resume_notify = &run.resume_notify;
     let skip_step = &run.skip_current_step;
     let skip_to_node = &run.skip_to_node;
-    let plugin_node_pending = &run.plugin_node_pending;
+    let plugin_replies = &run.nodes.plugin_replies;
     let run = &run.control;
     while let Some(cmd) = rx.recv().await {
         match cmd {
@@ -127,7 +127,7 @@ pub(super) async fn run_command_handler(run: Arc<Run>, mut rx: mpsc::Receiver<Ex
                 // the entry on timeout. Either case is
                 // benign for the rest of the run.
                 let sender = {
-                    let mut pending = plugin_node_pending.write().await;
+                    let mut pending = plugin_replies.write().await;
                     pending.remove(&node_id)
                 };
                 let parsed_detail = structured_detail_json

@@ -711,6 +711,7 @@ pub(crate) async fn check_exposure_triggers(
         let episode_key = format!("{node_id}#{index}");
         if !should_fire {
             context
+                .nodes
                 .exposure_triggers
                 .lock()
                 .holding
@@ -719,7 +720,7 @@ pub(crate) async fn check_exposure_triggers(
         }
         let now = context.run.clock.now_utc();
         {
-            let mut memory = context.exposure_triggers.lock();
+            let mut memory = context.nodes.exposure_triggers.lock();
             let new_episode = memory.holding.insert(episode_key.clone());
             // The trigger's debounce: after it acts, it stays quiet for
             // `debounce_secs`, whatever the condition does meanwhile.

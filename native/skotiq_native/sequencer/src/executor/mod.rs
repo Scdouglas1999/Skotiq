@@ -50,7 +50,7 @@ use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tokio::sync::{broadcast, mpsc, oneshot, watch, RwLock};
+use tokio::sync::{broadcast, mpsc, watch, RwLock};
 
 pub use crate::triggers::{trigger_recovery_cause, OBSTRUCTION_TRIGGER_ID};
 const DEFAULT_SAFETY_CHECK_INTERVAL_SECS: u64 = 30;

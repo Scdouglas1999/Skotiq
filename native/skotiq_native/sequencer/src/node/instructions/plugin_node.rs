@@ -8,7 +8,7 @@
 //! 1. The Rust executor reaches a `NodeType::PluginNode` and the registry
 //!    routes execution into [`PluginNodeInstruction::execute`].
 //! 2. The instruction inserts a fresh `tokio::sync::oneshot::Sender` into
-//!    `ExecutionContext::plugin_node_pending`, keyed by `node_id`. The
+//!    `ExecutionContext::nodes.plugin_replies`, keyed by `node_id`. The
 //!    matching receiver stays on the stack of the awaiting future.
 //! 3. The instruction emits `ExecutorEvent::PluginNodeRequested` carrying
 //!    the plugin id / node-type id / config blob / effective timeout. The
@@ -100,7 +100,7 @@ async fn dispatch(
     // request event so a fast Dart-side reply cannot lose the race.
     let (tx, rx) = oneshot::channel::<PluginNodeReply>();
     {
-        let mut pending = context.plugin_node_pending.write().await;
+        let mut pending = context.nodes.plugin_replies.write().await;
         if pending.insert(node_id.to_string(), tx).is_some() {
             // A stale registration for the same node id should not
             // exist — every PluginNode invocation gets a unique
@@ -144,7 +144,7 @@ async fn dispatch(
         );
         // Drop the pending registration so a future executor restart
         // doesn't see a stale entry.
-        context.plugin_node_pending.write().await.remove(node_id);
+        context.nodes.plugin_replies.write().await.remove(node_id);
         return NodeStatus::Failure;
     };
 
@@ -190,7 +190,7 @@ async fn dispatch(
             node_type_id,
             e
         );
-        context.plugin_node_pending.write().await.remove(node_id);
+        context.nodes.plugin_replies.write().await.remove(node_id);
         return NodeStatus::Failure;
     }
 
@@ -212,7 +212,7 @@ async fn dispatch(
         () = until_cancelled(&cancel) => None,
     };
 
-    let _ = context.plugin_node_pending.write().await.remove(node_id);
+    let _ = context.nodes.plugin_replies.write().await.remove(node_id);
 
     let Some(reply_result) = reply_result else {
         tracing::info!(
@@ -344,7 +344,7 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(16);
         let mut ctx = ExecutionContext::new_for_test("plugin_node_1".to_string());
         ctx.run.event_tx = Some(event_tx);
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.pushover".to_string(),
             node_type_id: "pushover.notify".to_string(),
@@ -392,7 +392,7 @@ mod tests {
         let sender = {
             let mut map = pending.write().await;
             map.remove("plugin_node_1")
-                .expect("plugin_node_pending must hold the oneshot sender")
+                .expect("nodes.plugin_replies must hold the oneshot sender")
         };
         sender
             .send(PluginNodeReply {
@@ -419,7 +419,7 @@ mod tests {
         let (event_tx, mut event_rx) = broadcast::channel(16);
         let mut ctx = ExecutionContext::new_for_test("plugin_node_fail".to_string());
         ctx.run.event_tx = Some(event_tx);
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.failing".to_string(),
             node_type_id: "failing.always".to_string(),
@@ -444,7 +444,7 @@ mod tests {
         let sender = {
             let mut map = pending.write().await;
             map.remove("plugin_node_fail")
-                .expect("plugin_node_pending must hold the oneshot sender")
+                .expect("nodes.plugin_replies must hold the oneshot sender")
         };
         sender
             .send(PluginNodeReply {
@@ -527,7 +527,7 @@ mod tests {
         let mut ctx = ExecutionContext::new_for_test("plugin_node_stop".to_string());
         ctx.run.event_tx = Some(event_tx);
         let cancel = ctx.is_cancelled.clone();
-        let pending = ctx.plugin_node_pending.clone();
+        let pending = ctx.nodes.plugin_replies.clone();
         let node_type = NodeType::PluginNode {
             plugin_id: "com.example.hang".to_string(),
             node_type_id: "hanger".to_string(),

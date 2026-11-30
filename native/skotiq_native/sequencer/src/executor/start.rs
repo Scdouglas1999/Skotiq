@@ -202,8 +202,7 @@ impl SequenceExecutor {
         };
 
         let budget_registry = crate::scheduling::integration_budget::BudgetRegistry::new();
-        let smart_exposure_states = Arc::new(RwLock::new(HashMap::new()));
-        let science_photometry_states = Arc::new(RwLock::new(HashMap::new()));
+        let nodes = crate::node::context::NodeStates::default();
         // A resumed run's loops and bursts start from where its checkpoint
         // recorded them.
         let mut loop_passes_finished = HashMap::new();
@@ -222,8 +221,7 @@ impl SequenceExecutor {
                     settings: self.shared.settings.clone(),
                     trigger_manager: self.shared.trigger_manager.clone(),
                     budget_registry: budget_registry.clone(),
-                    smart_exposure_states: smart_exposure_states.clone(),
-                    science_photometry_states: science_photometry_states.clone(),
+                    nodes: nodes.clone(),
                     resume: resume.clone(),
                 },
             ))),
@@ -237,7 +235,6 @@ impl SequenceExecutor {
             skip_current_step: Arc::new(AtomicBool::new(false)),
             skip_to_next_target: Arc::new(AtomicBool::new(false)),
             skip_to_node: Arc::new(StdRwLock::new(None)),
-            plugin_node_pending: Arc::new(RwLock::new(HashMap::new())),
             rig,
             config: self.shared.settings.clone(),
             site,
@@ -278,8 +275,7 @@ impl SequenceExecutor {
             teardown: Teardown::default(),
             outside_failures: OutsideFailures::default(),
             budget_registry,
-            smart_exposure_states,
-            science_photometry_states,
+            nodes,
             resume,
         }
     }
