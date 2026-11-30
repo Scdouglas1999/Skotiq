@@ -72,7 +72,8 @@ extension _SequenceTimeEstimatorNodeBreakdown on SequenceTimeEstimator {
       CoolCameraNode() => [
         (
           label: 'Max cooling time',
-          value: '${(node.durationMins ?? 10).toStringAsFixed(0)}m',
+          value:
+              '${(node.durationMins ?? _defaultCoolingMins).toStringAsFixed(0)}m',
         ),
       ],
       WarmCameraNode() => [

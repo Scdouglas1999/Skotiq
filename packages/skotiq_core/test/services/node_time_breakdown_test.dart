@@ -52,4 +52,16 @@ void main() {
     // The estimate bounds a plugin step by a timeout it sets, not the default.
     expect(estimator.nodeDuration(plugin(null)), Duration.zero);
   });
+
+  test('a cooling step with no time of its own shows the estimate\'s time', () {
+    const slow = SequenceTimeEstimator(
+      overhead: SequenceOverheadConfig(coolingSecs: 1200),
+    );
+    final cool = CoolCameraNode(durationMins: null);
+    expect(slow.nodeDuration(cool), const Duration(minutes: 20));
+    expect(slow.breakdown(cool)!.single, (
+      label: 'Max cooling time',
+      value: '20m',
+    ));
+  });
 }
