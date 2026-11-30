@@ -127,10 +127,6 @@ impl DeviceManager {
             .await
     }
 
-    pub async fn filter_wheel_is_moving(&self, device_id: &str) -> Result<bool, DeviceOpError> {
-        self.filter_wheel(device_id).await?.is_moving().await
-    }
-
     /// The number of slots and their names.
     pub async fn filter_wheel_get_config(
         &self,

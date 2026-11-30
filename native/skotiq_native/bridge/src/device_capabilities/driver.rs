@@ -6,8 +6,7 @@ use crate::device_capabilities::types::{CameraCapabilities, MountCapabilities};
 use skotiq_device::{CameraDescription, MountDescription};
 
 /// The one shape every camera's description reaches the application in.
-/// `status` adds the cooler's readings; a camera reports cooler power when
-/// its status has a reading of it.
+/// A camera reports cooler power when its `status` has a reading of it.
 pub(crate) fn camera_capabilities(
     description: CameraDescription,
     status: Option<&CameraStatus>,
@@ -26,7 +25,6 @@ pub(crate) fn camera_capabilities(
         can_asymmetric_bin,
         sensor_type,
     } = description;
-    let cooler_power = status.and_then(|s| s.cooler_power);
     // A size of 0 is a driver that does not know it.
     let pixel_size = |microns: f64| (microns > 0.0).then_some(microns);
     CameraCapabilities {
@@ -36,7 +34,7 @@ pub(crate) fn camera_capabilities(
         has_shutter: capabilities.has_shutter,
         can_set_ccd_temperature: capabilities.can_cool,
         can_set_cooler: capabilities.can_cool,
-        can_get_cooler_power: cooler_power.is_some(),
+        can_get_cooler_power: status.is_some_and(|s| s.cooler_power.is_some()),
         can_bin: capabilities.can_set_binning,
         max_bin_x: capabilities.max_bin_x,
         max_bin_y: capabilities.max_bin_y,
@@ -60,20 +58,12 @@ pub(crate) fn camera_capabilities(
         readout_modes: readout_modes.into_iter().map(|mode| mode.name).collect(),
         exposure_min: exposure_range.map(|(min, _)| min),
         exposure_max: exposure_range.map(|(_, max)| max),
-        ccd_temperature: status.and_then(|s| s.sensor_temp),
-        set_ccd_temperature: status.and_then(|s| s.target_temp),
-        cooler_power,
-        cooler_on: status.and_then(|s| s.cooler_on),
         cooler_min_temp_c: cooler_temp_range.map(|(min, _)| min),
         cooler_max_temp_c: cooler_temp_range.map(|(_, max)| max),
     }
 }
 
-/// `tracking` is whether the mount tracks now, when it says.
-pub(crate) fn mount_capabilities(
-    description: MountDescription,
-    tracking: Option<bool>,
-) -> MountCapabilities {
+pub(crate) fn mount_capabilities(description: MountDescription) -> MountCapabilities {
     let MountDescription {
         can_slew,
         can_slew_async,
@@ -112,8 +102,6 @@ pub(crate) fn mount_capabilities(
         supports_alt_az,
         can_get_pointing_state: false,
         can_find_home,
-        tracking,
-        tracking_rate: None,
         can_abort_slew,
         max_slew_rate,
         can_move_axis,

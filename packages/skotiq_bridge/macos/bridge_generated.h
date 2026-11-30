@@ -542,10 +542,6 @@ typedef struct wire_cst_camera_capabilities {
   struct wire_cst_list_String *readout_modes;
   double *exposure_min;
   double *exposure_max;
-  double *ccd_temperature;
-  double *set_ccd_temperature;
-  double *cooler_power;
-  bool *cooler_on;
   double *cooler_min_temp_c;
   double *cooler_max_temp_c;
 } wire_cst_camera_capabilities;
@@ -586,9 +582,6 @@ typedef struct wire_cst_cover_calibrator_capabilities {
   int32_t max_brightness;
   bool cover_present;
   bool calibrator_present;
-  int32_t *cover_state;
-  int32_t *calibrator_state;
-  int32_t *brightness;
 } wire_cst_cover_calibrator_capabilities;
 
 typedef struct wire_cst_DepthLockEvent_GoalUpdated {
@@ -645,13 +638,7 @@ typedef struct wire_cst_dome_capabilities {
   bool can_find_home;
   bool can_set_shutter;
   bool can_sync_azimuth;
-  double *azimuth;
-  bool slewing;
-  bool at_home;
-  bool at_park;
-  int32_t *shutter_status;
   bool can_slave;
-  bool slaved;
   bool can_abort;
 } wire_cst_dome_capabilities;
 
@@ -878,10 +865,7 @@ typedef struct wire_cst_equipment_event {
 
 typedef struct wire_cst_filter_wheel_capabilities {
   int32_t position_count;
-  int32_t *current_position;
-  struct wire_cst_list_String *filter_names;
   struct wire_cst_list_prim_i_32_strict *focus_offsets;
-  bool is_moving;
   bool can_set_filter_names;
   bool can_set_focus_offsets;
 } wire_cst_filter_wheel_capabilities;
@@ -892,13 +876,8 @@ typedef struct wire_cst_focuser_capabilities {
   double *step_size;
   bool absolute;
   bool temp_comp_available;
-  bool temp_comp;
-  double *temperature;
-  bool is_moving;
-  int32_t *position;
   bool can_halt;
   bool can_reverse;
-  bool *reverse;
 } wire_cst_focuser_capabilities;
 
 typedef struct wire_cst_frame_capture_metadata {
@@ -1100,8 +1079,6 @@ typedef struct wire_cst_mount_capabilities {
   bool supports_alt_az;
   bool can_get_pointing_state;
   bool can_find_home;
-  bool *tracking;
-  int32_t *tracking_rate;
   bool can_abort_slew;
   double *max_slew_rate;
   bool can_move_axis;
@@ -1158,11 +1135,7 @@ typedef struct wire_cst_polar_alignment_status {
 
 typedef struct wire_cst_rotator_capabilities {
   bool can_reverse;
-  bool reverse;
   double *step_size;
-  bool is_moving;
-  double *mechanical_position;
-  double *position;
   bool can_move_absolute;
   bool can_halt;
   bool can_sync;
@@ -1212,11 +1185,6 @@ typedef struct wire_cst_safety_event {
   int32_t tag;
   union SafetyEventKind kind;
 } wire_cst_safety_event;
-
-typedef struct wire_cst_safety_monitor_capabilities {
-  bool is_safe;
-  struct wire_cst_list_prim_u_8_strict *safety_description;
-} wire_cst_safety_monitor_capabilities;
 
 typedef struct wire_cst_SequencerEvent_Started {
   struct wire_cst_list_prim_u_8_strict *sequence_name;
@@ -1621,7 +1589,6 @@ typedef struct wire_cst_switch_info {
   double max_value;
   double step;
   bool can_write;
-  double value;
 } wire_cst_switch_info;
 
 typedef struct wire_cst_list_switch_info {
@@ -2196,10 +2163,6 @@ typedef struct wire_cst_DeviceCapabilities_Weather {
   struct wire_cst_weather_capabilities *field0;
 } wire_cst_DeviceCapabilities_Weather;
 
-typedef struct wire_cst_DeviceCapabilities_SafetyMonitor {
-  struct wire_cst_safety_monitor_capabilities *field0;
-} wire_cst_DeviceCapabilities_SafetyMonitor;
-
 typedef struct wire_cst_DeviceCapabilities_Switch {
   struct wire_cst_switch_capabilities *field0;
 } wire_cst_DeviceCapabilities_Switch;
@@ -2213,7 +2176,6 @@ typedef union DeviceCapabilitiesKind {
   struct wire_cst_DeviceCapabilities_Dome Dome;
   struct wire_cst_DeviceCapabilities_CoverCalibrator CoverCalibrator;
   struct wire_cst_DeviceCapabilities_Weather Weather;
-  struct wire_cst_DeviceCapabilities_SafetyMonitor SafetyMonitor;
   struct wire_cst_DeviceCapabilities_Switch Switch;
 } DeviceCapabilitiesKind;
 
@@ -3651,15 +3613,11 @@ struct wire_cst_autofocus_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_a
 
 bool *frbgen_skotiq_bridge_cst_new_box_autoadd_bool(bool value);
 
-int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status(int32_t value);
-
 struct wire_cst_camera_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities(void);
 
 struct wire_cst_checkpoint_info_api *frbgen_skotiq_bridge_cst_new_box_autoadd_checkpoint_info_api(void);
 
 struct wire_cst_cover_calibrator_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_cover_calibrator_capabilities(void);
-
-int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status(int32_t value);
 
 struct wire_cst_depth_lock_event *frbgen_skotiq_bridge_cst_new_box_autoadd_depth_lock_event(void);
 
@@ -3719,8 +3677,6 @@ struct wire_cst_rotator_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_r
 
 struct wire_cst_safety_event *frbgen_skotiq_bridge_cst_new_box_autoadd_safety_event(void);
 
-struct wire_cst_safety_monitor_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_safety_monitor_capabilities(void);
-
 struct wire_cst_secondary_rig_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_secondary_rig_config_api(void);
 
 struct wire_cst_sequencer_event *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_event(void);
@@ -3732,8 +3688,6 @@ struct wire_cst_sequencer_notice *frbgen_skotiq_bridge_cst_new_box_autoadd_seque
 int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause(int32_t value);
 
 struct wire_cst_sequencer_stop *frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop(void);
-
-int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status(int32_t value);
 
 struct wire_cst_star_detection_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_star_detection_config_api(void);
 
@@ -3842,11 +3796,9 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_autofocus_config_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_bool);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_checkpoint_info_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_cover_calibrator_capabilities);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_depth_lock_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_dome_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_equipment_event);
@@ -3876,14 +3828,12 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_rotator_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_safety_event);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_safety_monitor_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_secondary_rig_config_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_night_end);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_notice);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_pause_cause);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_sequencer_stop);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_star_detection_config_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_stretch_params_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_switch_capabilities);

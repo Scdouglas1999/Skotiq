@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/backend/device_capabilities.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
 
@@ -37,6 +40,48 @@ void main() {
       expect(await backend.getFocuserCapabilities('focuser'), isNull);
       expect(await backend.getFilterWheelCapabilities('filter-wheel'), isNull);
       expect(await backend.getRotatorCapabilities('rotator'), isNull);
+    });
+
+    test('the host\'s own capability bodies read back', () async {
+      // The bodies the host handlers send: each model's toJson.
+      final fake = FakeNetworkClient()
+        ..setResponse(
+          '/api/equipment/camera/capabilities',
+          body: jsonEncode(CameraCapabilities.fromJson(const {}).toJson()),
+        )
+        ..setResponse(
+          '/api/equipment/mount/capabilities',
+          body: jsonEncode(MountCapabilities.fromJson(const {}).toJson()),
+        )
+        ..setResponse(
+          '/api/equipment/focuser/capabilities',
+          body: jsonEncode(FocuserCapabilities.fromJson(const {}).toJson()),
+        )
+        ..setResponse(
+          '/api/equipment/filter-wheel/capabilities',
+          body: jsonEncode(
+            FilterWheelCapabilities.fromJson(const {
+              'positionCount': 5,
+            }).toJson(),
+          ),
+        )
+        ..setResponse(
+          '/api/equipment/rotator/capabilities',
+          body: jsonEncode(RotatorCapabilities.fromJson(const {}).toJson()),
+        );
+      final backend = _backend(fake);
+      addTearDown(backend.dispose);
+
+      expect(await backend.getCameraCapabilities('camera'), isNotNull);
+      expect(await backend.getMountCapabilities('mount'), isNotNull);
+      expect(await backend.getFocuserCapabilities('focuser'), isNotNull);
+      expect(
+        (await backend.getFilterWheelCapabilities(
+          'filter-wheel',
+        ))!.positionCount,
+        5,
+      );
+      expect(await backend.getRotatorCapabilities('rotator'), isNotNull);
     });
 
     test('auth and transport failures are not capability unavailable', () {

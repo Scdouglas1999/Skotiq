@@ -169,22 +169,13 @@ const _cover = DeviceInfo(
   driverVersion: '1',
 );
 
-bridge.DomeCapabilities _domeCaps({
-  bool all = true,
-  bridge.ShutterStatus? shutter = bridge.ShutterStatus.closing,
-}) => bridge.DomeCapabilities(
+bridge.DomeCapabilities _domeCaps({bool all = true}) => bridge.DomeCapabilities(
   canSetAzimuth: all,
   canPark: all,
   canFindHome: all,
   canSetShutter: all,
   canSyncAzimuth: all,
-  azimuth: all ? 182.5 : null,
-  slewing: all,
-  atHome: !all,
-  atPark: all,
-  shutterStatus: shutter,
   canSlave: all,
-  slaved: !all,
   canAbort: all,
 );
 
@@ -219,7 +210,6 @@ final _switchCaps = bridge.SwitchCapabilities(
       maxValue: 1,
       step: 1,
       canWrite: true,
-      value: 1,
     ),
     bridge.SwitchInfo(
       index: 1,
@@ -230,7 +220,6 @@ final _switchCaps = bridge.SwitchCapabilities(
       maxValue: 100,
       step: 1,
       canWrite: true,
-      value: 40,
     ),
     bridge.SwitchInfo(
       index: 2,
@@ -241,7 +230,6 @@ final _switchCaps = bridge.SwitchCapabilities(
       maxValue: 10,
       step: 0.5,
       canWrite: false,
-      value: 0,
     ),
   ],
 );
@@ -491,17 +479,8 @@ final Map<String, _Row> _rows = {
     'dome',
     'GET',
     '/api/dome/capabilities?deviceId=dome-1',
-    script: {
-      'GetDomeCapabilities': () async => _domeCaps(all: false, shutter: null),
-    },
+    script: {'GetDomeCapabilities': () async => _domeCaps(all: false)},
   ),
-  for (final shutter in bridge.ShutterStatus.values)
-    'dome.capabilities.shutter_${shutter.name}': _Row(
-      'dome',
-      'GET',
-      '/api/dome/capabilities?deviceId=dome-1',
-      script: {'GetDomeCapabilities': () async => _domeCaps(shutter: shutter)},
-    ),
   'dome.capabilities.no_device_id': const _Row(
     'dome',
     'GET',

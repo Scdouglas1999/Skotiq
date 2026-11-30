@@ -138,7 +138,6 @@ class SwitchChannelInfo {
   final double maxValue;
   final double step;
   final bool canWrite;
-  final double value;
 
   const SwitchChannelInfo({
     required this.index,
@@ -149,7 +148,6 @@ class SwitchChannelInfo {
     required this.maxValue,
     required this.step,
     required this.canWrite,
-    required this.value,
   });
 }
 

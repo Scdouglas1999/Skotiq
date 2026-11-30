@@ -283,9 +283,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorStatus dco_decode_box_autoadd_calibrator_status(dynamic raw);
-
-  @protected
   CameraCapabilities dco_decode_box_autoadd_camera_capabilities(dynamic raw);
 
   @protected
@@ -294,9 +291,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CoverCalibratorCapabilities
   dco_decode_box_autoadd_cover_calibrator_capabilities(dynamic raw);
-
-  @protected
-  CoverStatus dco_decode_box_autoadd_cover_status(dynamic raw);
 
   @protected
   DepthLockEvent dco_decode_box_autoadd_depth_lock_event(dynamic raw);
@@ -401,11 +395,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SafetyEvent dco_decode_box_autoadd_safety_event(dynamic raw);
 
   @protected
-  SafetyMonitorCapabilities dco_decode_box_autoadd_safety_monitor_capabilities(
-    dynamic raw,
-  );
-
-  @protected
   SecondaryRigConfigApi dco_decode_box_autoadd_secondary_rig_config_api(
     dynamic raw,
   );
@@ -424,9 +413,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerStop dco_decode_box_autoadd_sequencer_stop(dynamic raw);
-
-  @protected
-  ShutterStatus dco_decode_box_autoadd_shutter_status(dynamic raw);
 
   @protected
   StarDetectionConfigApi dco_decode_box_autoadd_star_detection_config_api(
@@ -822,15 +808,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorStatus? dco_decode_opt_box_autoadd_calibrator_status(dynamic raw);
-
-  @protected
   CheckpointInfoApi? dco_decode_opt_box_autoadd_checkpoint_info_api(
     dynamic raw,
   );
-
-  @protected
-  CoverStatus? dco_decode_opt_box_autoadd_cover_status(dynamic raw);
 
   @protected
   EquipmentProfile? dco_decode_opt_box_autoadd_equipment_profile(dynamic raw);
@@ -884,9 +864,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerStop? dco_decode_opt_box_autoadd_sequencer_stop(dynamic raw);
-
-  @protected
-  ShutterStatus? dco_decode_opt_box_autoadd_shutter_status(dynamic raw);
 
   @protected
   StarDetectionConfigApi? dco_decode_opt_box_autoadd_star_detection_config_api(
@@ -987,9 +964,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SafetyEvent dco_decode_safety_event(dynamic raw);
 
   @protected
-  SafetyMonitorCapabilities dco_decode_safety_monitor_capabilities(dynamic raw);
-
-  @protected
   SafetyStatus dco_decode_safety_status(dynamic raw);
 
   @protected
@@ -1030,9 +1004,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ShutterState dco_decode_shutter_state(dynamic raw);
-
-  @protected
-  ShutterStatus dco_decode_shutter_status(dynamic raw);
 
   @protected
   SkotiqError dco_decode_skotiq_error(dynamic raw);
@@ -1350,11 +1321,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorStatus sse_decode_box_autoadd_calibrator_status(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   CameraCapabilities sse_decode_box_autoadd_camera_capabilities(
     SseDeserializer deserializer,
   );
@@ -1369,9 +1335,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_box_autoadd_cover_calibrator_capabilities(
     SseDeserializer deserializer,
   );
-
-  @protected
-  CoverStatus sse_decode_box_autoadd_cover_status(SseDeserializer deserializer);
 
   @protected
   DepthLockEvent sse_decode_box_autoadd_depth_lock_event(
@@ -1504,11 +1467,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SafetyEvent sse_decode_box_autoadd_safety_event(SseDeserializer deserializer);
 
   @protected
-  SafetyMonitorCapabilities sse_decode_box_autoadd_safety_monitor_capabilities(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   SecondaryRigConfigApi sse_decode_box_autoadd_secondary_rig_config_api(
     SseDeserializer deserializer,
   );
@@ -1535,11 +1493,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerStop sse_decode_box_autoadd_sequencer_stop(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  ShutterStatus sse_decode_box_autoadd_shutter_status(
     SseDeserializer deserializer,
   );
 
@@ -2021,17 +1974,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorStatus? sse_decode_opt_box_autoadd_calibrator_status(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   CheckpointInfoApi? sse_decode_opt_box_autoadd_checkpoint_info_api(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  CoverStatus? sse_decode_opt_box_autoadd_cover_status(
     SseDeserializer deserializer,
   );
 
@@ -2097,11 +2040,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequencerStop? sse_decode_opt_box_autoadd_sequencer_stop(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  ShutterStatus? sse_decode_opt_box_autoadd_shutter_status(
     SseDeserializer deserializer,
   );
 
@@ -2230,11 +2168,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SafetyEvent sse_decode_safety_event(SseDeserializer deserializer);
 
   @protected
-  SafetyMonitorCapabilities sse_decode_safety_monitor_capabilities(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   SafetyStatus sse_decode_safety_status(SseDeserializer deserializer);
 
   @protected
@@ -2289,9 +2222,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ShutterState sse_decode_shutter_state(SseDeserializer deserializer);
-
-  @protected
-  ShutterStatus sse_decode_shutter_status(SseDeserializer deserializer);
 
   @protected
   SkotiqError sse_decode_skotiq_error(SseDeserializer deserializer);
@@ -2579,16 +2509,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_calibrator_status(
-    CalibratorStatus raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_calibrator_status(
-      cst_encode_calibrator_status(raw),
-    );
-  }
-
-  @protected
   ffi.Pointer<wire_cst_camera_capabilities>
   cst_encode_box_autoadd_camera_capabilities(CameraCapabilities raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
@@ -2615,12 +2535,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_cover_calibrator_capabilities();
     cst_api_fill_to_wire_cover_calibrator_capabilities(raw, ptr.ref);
     return ptr;
-  }
-
-  @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_cover_status(CoverStatus raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_cover_status(cst_encode_cover_status(raw));
   }
 
   @protected
@@ -2884,17 +2798,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<wire_cst_safety_monitor_capabilities>
-  cst_encode_box_autoadd_safety_monitor_capabilities(
-    SafetyMonitorCapabilities raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    final ptr = wire.cst_new_box_autoadd_safety_monitor_capabilities();
-    cst_api_fill_to_wire_safety_monitor_capabilities(raw, ptr.ref);
-    return ptr;
-  }
-
-  @protected
   ffi.Pointer<wire_cst_secondary_rig_config_api>
   cst_encode_box_autoadd_secondary_rig_config_api(SecondaryRigConfigApi raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
@@ -2950,16 +2853,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_sequencer_stop();
     cst_api_fill_to_wire_sequencer_stop(raw, ptr.ref);
     return ptr;
-  }
-
-  @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_shutter_status(
-    ShutterStatus raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_shutter_status(
-      cst_encode_shutter_status(raw),
-    );
   }
 
   @protected
@@ -3549,30 +3442,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_calibrator_status(
-    CalibratorStatus? raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return raw == null
-        ? ffi.nullptr
-        : cst_encode_box_autoadd_calibrator_status(raw);
-  }
-
-  @protected
   ffi.Pointer<wire_cst_checkpoint_info_api>
   cst_encode_opt_box_autoadd_checkpoint_info_api(CheckpointInfoApi? raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null
         ? ffi.nullptr
         : cst_encode_box_autoadd_checkpoint_info_api(raw);
-  }
-
-  @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_cover_status(
-    CoverStatus? raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_cover_status(raw);
   }
 
   @protected
@@ -3700,16 +3575,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     return raw == null
         ? ffi.nullptr
         : cst_encode_box_autoadd_sequencer_stop(raw);
-  }
-
-  @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_shutter_status(
-    ShutterStatus? raw,
-  ) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return raw == null
-        ? ffi.nullptr
-        : cst_encode_box_autoadd_shutter_status(raw);
   }
 
   @protected
@@ -4712,14 +4577,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  void cst_api_fill_to_wire_box_autoadd_safety_monitor_capabilities(
-    SafetyMonitorCapabilities apiObj,
-    ffi.Pointer<wire_cst_safety_monitor_capabilities> wireObj,
-  ) {
-    cst_api_fill_to_wire_safety_monitor_capabilities(apiObj, wireObj.ref);
-  }
-
-  @protected
   void cst_api_fill_to_wire_box_autoadd_secondary_rig_config_api(
     SecondaryRigConfigApi apiObj,
     ffi.Pointer<wire_cst_secondary_rig_config_api> wireObj,
@@ -4843,14 +4700,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.readout_modes = cst_encode_list_String(apiObj.readoutModes);
     wireObj.exposure_min = cst_encode_opt_box_autoadd_f_64(apiObj.exposureMin);
     wireObj.exposure_max = cst_encode_opt_box_autoadd_f_64(apiObj.exposureMax);
-    wireObj.ccd_temperature = cst_encode_opt_box_autoadd_f_64(
-      apiObj.ccdTemperature,
-    );
-    wireObj.set_ccd_temperature = cst_encode_opt_box_autoadd_f_64(
-      apiObj.setCcdTemperature,
-    );
-    wireObj.cooler_power = cst_encode_opt_box_autoadd_f_64(apiObj.coolerPower);
-    wireObj.cooler_on = cst_encode_opt_box_autoadd_bool(apiObj.coolerOn);
     wireObj.cooler_min_temp_c = cst_encode_opt_box_autoadd_f_64(
       apiObj.coolerMinTempC,
     );
@@ -4949,13 +4798,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.max_brightness = cst_encode_i_32(apiObj.maxBrightness);
     wireObj.cover_present = cst_encode_bool(apiObj.coverPresent);
     wireObj.calibrator_present = cst_encode_bool(apiObj.calibratorPresent);
-    wireObj.cover_state = cst_encode_opt_box_autoadd_cover_status(
-      apiObj.coverState,
-    );
-    wireObj.calibrator_state = cst_encode_opt_box_autoadd_calibrator_status(
-      apiObj.calibratorState,
-    );
-    wireObj.brightness = cst_encode_opt_box_autoadd_i_32(apiObj.brightness);
   }
 
   @protected
@@ -5145,19 +4987,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.kind.Weather.field0 = pre_field0;
       return;
     }
-    if (apiObj is DeviceCapabilities_SafetyMonitor) {
-      var pre_field0 = cst_encode_box_autoadd_safety_monitor_capabilities(
-        apiObj.field0,
-      );
-      wireObj.tag = 8;
-      wireObj.kind.SafetyMonitor.field0 = pre_field0;
-      return;
-    }
     if (apiObj is DeviceCapabilities_Switch) {
       var pre_field0 = cst_encode_box_autoadd_switch_capabilities(
         apiObj.field0,
       );
-      wireObj.tag = 9;
+      wireObj.tag = 8;
       wireObj.kind.Switch.field0 = pre_field0;
       return;
     }
@@ -5189,15 +5023,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.can_find_home = cst_encode_bool(apiObj.canFindHome);
     wireObj.can_set_shutter = cst_encode_bool(apiObj.canSetShutter);
     wireObj.can_sync_azimuth = cst_encode_bool(apiObj.canSyncAzimuth);
-    wireObj.azimuth = cst_encode_opt_box_autoadd_f_64(apiObj.azimuth);
-    wireObj.slewing = cst_encode_bool(apiObj.slewing);
-    wireObj.at_home = cst_encode_bool(apiObj.atHome);
-    wireObj.at_park = cst_encode_bool(apiObj.atPark);
-    wireObj.shutter_status = cst_encode_opt_box_autoadd_shutter_status(
-      apiObj.shutterStatus,
-    );
     wireObj.can_slave = cst_encode_bool(apiObj.canSlave);
-    wireObj.slaved = cst_encode_bool(apiObj.slaved);
     wireObj.can_abort = cst_encode_bool(apiObj.canAbort);
   }
 
@@ -5659,14 +5485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wire_cst_filter_wheel_capabilities wireObj,
   ) {
     wireObj.position_count = cst_encode_i_32(apiObj.positionCount);
-    wireObj.current_position = cst_encode_opt_box_autoadd_i_32(
-      apiObj.currentPosition,
-    );
-    wireObj.filter_names = cst_encode_list_String(apiObj.filterNames);
     wireObj.focus_offsets = cst_encode_list_prim_i_32_strict(
       apiObj.focusOffsets,
     );
-    wireObj.is_moving = cst_encode_bool(apiObj.isMoving);
     wireObj.can_set_filter_names = cst_encode_bool(apiObj.canSetFilterNames);
     wireObj.can_set_focus_offsets = cst_encode_bool(apiObj.canSetFocusOffsets);
   }
@@ -5779,13 +5600,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.step_size = cst_encode_opt_box_autoadd_f_64(apiObj.stepSize);
     wireObj.absolute = cst_encode_bool(apiObj.absolute);
     wireObj.temp_comp_available = cst_encode_bool(apiObj.tempCompAvailable);
-    wireObj.temp_comp = cst_encode_bool(apiObj.tempComp);
-    wireObj.temperature = cst_encode_opt_box_autoadd_f_64(apiObj.temperature);
-    wireObj.is_moving = cst_encode_bool(apiObj.isMoving);
-    wireObj.position = cst_encode_opt_box_autoadd_i_32(apiObj.position);
     wireObj.can_halt = cst_encode_bool(apiObj.canHalt);
     wireObj.can_reverse = cst_encode_bool(apiObj.canReverse);
-    wireObj.reverse = cst_encode_opt_box_autoadd_bool(apiObj.reverse);
   }
 
   @protected
@@ -6313,10 +6129,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       apiObj.canGetPointingState,
     );
     wireObj.can_find_home = cst_encode_bool(apiObj.canFindHome);
-    wireObj.tracking = cst_encode_opt_box_autoadd_bool(apiObj.tracking);
-    wireObj.tracking_rate = cst_encode_opt_box_autoadd_tracking_rate(
-      apiObj.trackingRate,
-    );
     wireObj.can_abort_slew = cst_encode_bool(apiObj.canAbortSlew);
     wireObj.max_slew_rate = cst_encode_opt_box_autoadd_f_64(apiObj.maxSlewRate);
     wireObj.can_move_axis = cst_encode_bool(apiObj.canMoveAxis);
@@ -6754,13 +6566,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wire_cst_rotator_capabilities wireObj,
   ) {
     wireObj.can_reverse = cst_encode_bool(apiObj.canReverse);
-    wireObj.reverse = cst_encode_bool(apiObj.reverse);
     wireObj.step_size = cst_encode_opt_box_autoadd_f_64(apiObj.stepSize);
-    wireObj.is_moving = cst_encode_bool(apiObj.isMoving);
-    wireObj.mechanical_position = cst_encode_opt_box_autoadd_f_64(
-      apiObj.mechanicalPosition,
-    );
-    wireObj.position = cst_encode_opt_box_autoadd_f_64(apiObj.position);
     wireObj.can_move_absolute = cst_encode_bool(apiObj.canMoveAbsolute);
     wireObj.can_halt = cst_encode_bool(apiObj.canHalt);
     wireObj.can_sync = cst_encode_bool(apiObj.canSync);
@@ -6840,17 +6646,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       wireObj.kind.MountGuardCleared.message = pre_message;
       return;
     }
-  }
-
-  @protected
-  void cst_api_fill_to_wire_safety_monitor_capabilities(
-    SafetyMonitorCapabilities apiObj,
-    wire_cst_safety_monitor_capabilities wireObj,
-  ) {
-    wireObj.is_safe = cst_encode_bool(apiObj.isSafe);
-    wireObj.safety_description = cst_encode_opt_String(
-      apiObj.safetyDescription,
-    );
   }
 
   @protected
@@ -7748,7 +7543,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.max_value = cst_encode_f_64(apiObj.maxValue);
     wireObj.step = cst_encode_f_64(apiObj.step);
     wireObj.can_write = cst_encode_bool(apiObj.canWrite);
-    wireObj.value = cst_encode_f_64(apiObj.value);
   }
 
   @protected
@@ -7933,9 +7727,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int cst_encode_shutter_state(ShutterState raw);
-
-  @protected
-  int cst_encode_shutter_status(ShutterStatus raw);
 
   @protected
   int cst_encode_tracking_rate(TrackingRate raw);
@@ -8283,12 +8074,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_calibrator_status(
-    CalibratorStatus self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_camera_capabilities(
     CameraCapabilities self,
     SseSerializer serializer,
@@ -8303,12 +8088,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_cover_calibrator_capabilities(
     CoverCalibratorCapabilities self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_cover_status(
-    CoverStatus self,
     SseSerializer serializer,
   );
 
@@ -8478,12 +8257,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_safety_monitor_capabilities(
-    SafetyMonitorCapabilities self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_secondary_rig_config_api(
     SecondaryRigConfigApi self,
     SseSerializer serializer,
@@ -8516,12 +8289,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_sequencer_stop(
     SequencerStop self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_shutter_status(
-    ShutterStatus self,
     SseSerializer serializer,
   );
 
@@ -9165,20 +8932,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_calibrator_status(
-    CalibratorStatus? self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_opt_box_autoadd_checkpoint_info_api(
     CheckpointInfoApi? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_cover_status(
-    CoverStatus? self,
     SseSerializer serializer,
   );
 
@@ -9260,12 +9015,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_sequencer_stop(
     SequencerStop? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_shutter_status(
-    ShutterStatus? self,
     SseSerializer serializer,
   );
 
@@ -9426,12 +9175,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_safety_event(SafetyEvent self, SseSerializer serializer);
 
   @protected
-  void sse_encode_safety_monitor_capabilities(
-    SafetyMonitorCapabilities self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_safety_status(SafetyStatus self, SseSerializer serializer);
 
   @protected
@@ -9502,9 +9245,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_shutter_state(ShutterState self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_shutter_status(ShutterStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_skotiq_error(SkotiqError self, SseSerializer serializer);
@@ -17454,18 +17194,6 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_bool = _cst_new_box_autoadd_boolPtr
       .asFunction<ffi.Pointer<ffi.Bool> Function(bool)>();
 
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_calibrator_status(int value) {
-    return _cst_new_box_autoadd_calibrator_status(value);
-  }
-
-  late final _cst_new_box_autoadd_calibrator_statusPtr =
-      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status',
-      );
-  late final _cst_new_box_autoadd_calibrator_status =
-      _cst_new_box_autoadd_calibrator_statusPtr
-          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
-
   ffi.Pointer<wire_cst_camera_capabilities>
   cst_new_box_autoadd_camera_capabilities() {
     return _cst_new_box_autoadd_camera_capabilities();
@@ -17510,18 +17238,6 @@ class RustLibWire implements BaseWire {
           .asFunction<
             ffi.Pointer<wire_cst_cover_calibrator_capabilities> Function()
           >();
-
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_cover_status(int value) {
-    return _cst_new_box_autoadd_cover_status(value);
-  }
-
-  late final _cst_new_box_autoadd_cover_statusPtr =
-      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status',
-      );
-  late final _cst_new_box_autoadd_cover_status =
-      _cst_new_box_autoadd_cover_statusPtr
-          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_depth_lock_event>
   cst_new_box_autoadd_depth_lock_event() {
@@ -17925,23 +17641,6 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_safety_eventPtr
           .asFunction<ffi.Pointer<wire_cst_safety_event> Function()>();
 
-  ffi.Pointer<wire_cst_safety_monitor_capabilities>
-  cst_new_box_autoadd_safety_monitor_capabilities() {
-    return _cst_new_box_autoadd_safety_monitor_capabilities();
-  }
-
-  late final _cst_new_box_autoadd_safety_monitor_capabilitiesPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Pointer<wire_cst_safety_monitor_capabilities> Function()
-        >
-      >('frbgen_skotiq_bridge_cst_new_box_autoadd_safety_monitor_capabilities');
-  late final _cst_new_box_autoadd_safety_monitor_capabilities =
-      _cst_new_box_autoadd_safety_monitor_capabilitiesPtr
-          .asFunction<
-            ffi.Pointer<wire_cst_safety_monitor_capabilities> Function()
-          >();
-
   ffi.Pointer<wire_cst_secondary_rig_config_api>
   cst_new_box_autoadd_secondary_rig_config_api() {
     return _cst_new_box_autoadd_secondary_rig_config_api();
@@ -18019,18 +17718,6 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_sequencer_stop =
       _cst_new_box_autoadd_sequencer_stopPtr
           .asFunction<ffi.Pointer<wire_cst_sequencer_stop> Function()>();
-
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_shutter_status(int value) {
-    return _cst_new_box_autoadd_shutter_status(value);
-  }
-
-  late final _cst_new_box_autoadd_shutter_statusPtr =
-      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_shutter_status',
-      );
-  late final _cst_new_box_autoadd_shutter_status =
-      _cst_new_box_autoadd_shutter_statusPtr
-          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_star_detection_config_api>
   cst_new_box_autoadd_star_detection_config_api() {
@@ -19665,14 +19352,6 @@ final class wire_cst_camera_capabilities extends ffi.Struct {
 
   external ffi.Pointer<ffi.Double> exposure_max;
 
-  external ffi.Pointer<ffi.Double> ccd_temperature;
-
-  external ffi.Pointer<ffi.Double> set_ccd_temperature;
-
-  external ffi.Pointer<ffi.Double> cooler_power;
-
-  external ffi.Pointer<ffi.Bool> cooler_on;
-
   external ffi.Pointer<ffi.Double> cooler_min_temp_c;
 
   external ffi.Pointer<ffi.Double> cooler_max_temp_c;
@@ -19740,12 +19419,6 @@ final class wire_cst_cover_calibrator_capabilities extends ffi.Struct {
 
   @ffi.Bool()
   external bool calibrator_present;
-
-  external ffi.Pointer<ffi.Int32> cover_state;
-
-  external ffi.Pointer<ffi.Int32> calibrator_state;
-
-  external ffi.Pointer<ffi.Int32> brightness;
 }
 
 final class wire_cst_DepthLockEvent_GoalUpdated extends ffi.Struct {
@@ -19846,24 +19519,8 @@ final class wire_cst_dome_capabilities extends ffi.Struct {
   @ffi.Bool()
   external bool can_sync_azimuth;
 
-  external ffi.Pointer<ffi.Double> azimuth;
-
-  @ffi.Bool()
-  external bool slewing;
-
-  @ffi.Bool()
-  external bool at_home;
-
-  @ffi.Bool()
-  external bool at_park;
-
-  external ffi.Pointer<ffi.Int32> shutter_status;
-
   @ffi.Bool()
   external bool can_slave;
-
-  @ffi.Bool()
-  external bool slaved;
 
   @ffi.Bool()
   external bool can_abort;
@@ -20210,14 +19867,7 @@ final class wire_cst_filter_wheel_capabilities extends ffi.Struct {
   @ffi.Int32()
   external int position_count;
 
-  external ffi.Pointer<ffi.Int32> current_position;
-
-  external ffi.Pointer<wire_cst_list_String> filter_names;
-
   external ffi.Pointer<wire_cst_list_prim_i_32_strict> focus_offsets;
-
-  @ffi.Bool()
-  external bool is_moving;
 
   @ffi.Bool()
   external bool can_set_filter_names;
@@ -20242,22 +19892,10 @@ final class wire_cst_focuser_capabilities extends ffi.Struct {
   external bool temp_comp_available;
 
   @ffi.Bool()
-  external bool temp_comp;
-
-  external ffi.Pointer<ffi.Double> temperature;
-
-  @ffi.Bool()
-  external bool is_moving;
-
-  external ffi.Pointer<ffi.Int32> position;
-
-  @ffi.Bool()
   external bool can_halt;
 
   @ffi.Bool()
   external bool can_reverse;
-
-  external ffi.Pointer<ffi.Bool> reverse;
 }
 
 final class wire_cst_frame_capture_metadata extends ffi.Struct {
@@ -20602,10 +20240,6 @@ final class wire_cst_mount_capabilities extends ffi.Struct {
   @ffi.Bool()
   external bool can_find_home;
 
-  external ffi.Pointer<ffi.Bool> tracking;
-
-  external ffi.Pointer<ffi.Int32> tracking_rate;
-
   @ffi.Bool()
   external bool can_abort_slew;
 
@@ -20717,17 +20351,7 @@ final class wire_cst_rotator_capabilities extends ffi.Struct {
   @ffi.Bool()
   external bool can_reverse;
 
-  @ffi.Bool()
-  external bool reverse;
-
   external ffi.Pointer<ffi.Double> step_size;
-
-  @ffi.Bool()
-  external bool is_moving;
-
-  external ffi.Pointer<ffi.Double> mechanical_position;
-
-  external ffi.Pointer<ffi.Double> position;
 
   @ffi.Bool()
   external bool can_move_absolute;
@@ -20796,13 +20420,6 @@ final class wire_cst_safety_event extends ffi.Struct {
   external int tag;
 
   external SafetyEventKind kind;
-}
-
-final class wire_cst_safety_monitor_capabilities extends ffi.Struct {
-  @ffi.Bool()
-  external bool is_safe;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> safety_description;
 }
 
 final class wire_cst_SequencerEvent_Started extends ffi.Struct {
@@ -21506,9 +21123,6 @@ final class wire_cst_switch_info extends ffi.Struct {
 
   @ffi.Bool()
   external bool can_write;
-
-  @ffi.Double()
-  external double value;
 }
 
 final class wire_cst_list_switch_info extends ffi.Struct {
@@ -22549,10 +22163,6 @@ final class wire_cst_DeviceCapabilities_Weather extends ffi.Struct {
   external ffi.Pointer<wire_cst_weather_capabilities> field0;
 }
 
-final class wire_cst_DeviceCapabilities_SafetyMonitor extends ffi.Struct {
-  external ffi.Pointer<wire_cst_safety_monitor_capabilities> field0;
-}
-
 final class wire_cst_DeviceCapabilities_Switch extends ffi.Struct {
   external ffi.Pointer<wire_cst_switch_capabilities> field0;
 }
@@ -22573,8 +22183,6 @@ final class DeviceCapabilitiesKind extends ffi.Union {
   external wire_cst_DeviceCapabilities_CoverCalibrator CoverCalibrator;
 
   external wire_cst_DeviceCapabilities_Weather Weather;
-
-  external wire_cst_DeviceCapabilities_SafetyMonitor SafetyMonitor;
 
   external wire_cst_DeviceCapabilities_Switch Switch;
 }

@@ -279,8 +279,6 @@ mixin _DemoMotionOps on _DemoRigCore {
       isEquatorial: true,
       supportsAltAz: true,
       canFindHome: true,
-      tracking: _mount.tracking,
-      trackingRate: TrackingRate.values[_mount.trackingRate.clamp(0, 3)],
       canAbortSlew: true,
       maxSlewRate: 8,
       canMoveAxis: true,

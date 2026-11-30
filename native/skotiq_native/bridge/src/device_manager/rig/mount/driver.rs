@@ -546,10 +546,8 @@ impl Mount for DriverMount {
                 format!("{} mount not connected", self.protocol.name),
             )
         })?;
-        let tracking = mount.get_tracking().await.ok();
         Ok(DeviceCapabilities::Mount(mount_capabilities(
             mount.describe().await,
-            tracking,
         )))
     }
 

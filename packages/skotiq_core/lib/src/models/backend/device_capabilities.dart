@@ -5,7 +5,6 @@ library;
 
 import 'dart:math' as math;
 
-import '../equipment/equipment_models.dart' show ShutterStatus;
 import '../imaging/gain_kind.dart';
 
 part 'device_capabilities.g.dart';
@@ -213,6 +212,3 @@ TrackingRate? _parseTrackingRate(dynamic value) {
     _ => null,
   };
 }
-
-ShutterStatus _parseShutterStatus(Object? value) => ShutterStatus.values
-    .firstWhere((s) => s.name == value, orElse: () => ShutterStatus.unknown);

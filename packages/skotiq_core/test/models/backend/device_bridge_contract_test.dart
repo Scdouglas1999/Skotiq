@@ -280,10 +280,6 @@ void main() {
         readoutModes: const ['Normal', 'High Speed'],
         exposureMin: 0.000032,
         exposureMax: 2000,
-        ccdTemperature: -5.5,
-        setCcdTemperature: -10,
-        coolerPower: 37,
-        coolerOn: true,
         coolerMinTempC: -40,
         coolerMaxTempC: 30,
       ),
@@ -319,10 +315,6 @@ void main() {
       readoutModes: ['Normal', 'High Speed'],
       exposureMin: 0.000032,
       exposureMax: 2000,
-      ccdTemperature: -5.5,
-      setCcdTemperature: -10,
-      coolerPower: 37,
-      coolerOn: true,
       coolerMinTempC: -40,
       coolerMaxTempC: 30,
     );
@@ -360,8 +352,6 @@ void main() {
         supportsAltAz: false,
         canGetPointingState: true,
         canFindHome: false,
-        tracking: true,
-        trackingRate: bridge.TrackingRate.custom,
         canAbortSlew: true,
         maxSlewRate: 4.5,
         canMoveAxis: true,
@@ -391,8 +381,6 @@ void main() {
       supportsAltAz: false,
       canGetPointingState: true,
       canFindHome: false,
-      tracking: true,
-      trackingRate: TrackingRate.custom,
       canAbortSlew: true,
       maxSlewRate: 4.5,
       canMoveAxis: true,
@@ -419,13 +407,8 @@ void main() {
         stepSize: 2.5,
         absolute: true,
         tempCompAvailable: true,
-        tempComp: false,
-        temperature: 4.25,
-        isMoving: true,
-        position: 31000,
         canHalt: true,
         canReverse: true,
-        reverse: false,
       ),
     );
     const focuserExpected = FocuserCapabilities(
@@ -434,13 +417,8 @@ void main() {
       stepSize: 2.5,
       absolute: true,
       tempCompAvailable: true,
-      tempComp: false,
-      temperature: 4.25,
-      isMoving: true,
-      position: 31000,
       canHalt: true,
       canReverse: true,
-      reverse: false,
     );
     expect(focuser.toJson(), focuserExpected.toJson());
     expect(
@@ -455,20 +433,14 @@ void main() {
     final wheel = filterWheelCapabilitiesFromBridge(
       bridge.FilterWheelCapabilities(
         positionCount: 7,
-        currentPosition: 2,
-        filterNames: const ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII'],
         focusOffsets: Int32List.fromList([0, 12, 15, 9, -40, -22, -31]),
-        isMoving: false,
         canSetFilterNames: true,
         canSetFocusOffsets: false,
       ),
     );
     const wheelExpected = FilterWheelCapabilities(
       positionCount: 7,
-      currentPosition: 2,
-      filterNames: ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII'],
       focusOffsets: [0, 12, 15, 9, -40, -22, -31],
-      isMoving: false,
       canSetFilterNames: true,
       canSetFocusOffsets: false,
     );
@@ -485,11 +457,7 @@ void main() {
     final rotator = rotatorCapabilitiesFromBridge(
       const bridge.RotatorCapabilities(
         canReverse: true,
-        reverse: true,
         stepSize: 0.125,
-        isMoving: false,
-        mechanicalPosition: 179.5,
-        position: 181.0,
         canMoveAbsolute: true,
         canHalt: false,
         canSync: true,
@@ -499,11 +467,7 @@ void main() {
     );
     const rotatorExpected = RotatorCapabilities(
       canReverse: true,
-      reverse: true,
       stepSize: 0.125,
-      isMoving: false,
-      mechanicalPosition: 179.5,
-      position: 181.0,
       canMoveAbsolute: true,
       canHalt: false,
       canSync: true,

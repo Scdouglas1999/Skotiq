@@ -11260,12 +11260,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorStatus dco_decode_box_autoadd_calibrator_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_calibrator_status(raw);
-  }
-
-  @protected
   CameraCapabilities dco_decode_box_autoadd_camera_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_camera_capabilities(raw);
@@ -11282,12 +11276,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   dco_decode_box_autoadd_cover_calibrator_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_cover_calibrator_capabilities(raw);
-  }
-
-  @protected
-  CoverStatus dco_decode_box_autoadd_cover_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_cover_status(raw);
   }
 
   @protected
@@ -11482,14 +11470,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SafetyMonitorCapabilities dco_decode_box_autoadd_safety_monitor_capabilities(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_safety_monitor_capabilities(raw);
-  }
-
-  @protected
   SecondaryRigConfigApi dco_decode_box_autoadd_secondary_rig_config_api(
     dynamic raw,
   ) {
@@ -11527,12 +11507,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SequencerStop dco_decode_box_autoadd_sequencer_stop(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_sequencer_stop(raw);
-  }
-
-  @protected
-  ShutterStatus dco_decode_box_autoadd_shutter_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_shutter_status(raw);
   }
 
   @protected
@@ -11619,8 +11593,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CameraCapabilities dco_decode_camera_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 36)
-      throw Exception('unexpected arr length: expect 36 but see ${arr.length}');
+    if (arr.length != 32)
+      throw Exception('unexpected arr length: expect 32 but see ${arr.length}');
     return CameraCapabilities(
       maxWidth: dco_decode_u_32(arr[0]),
       maxHeight: dco_decode_u_32(arr[1]),
@@ -11652,12 +11626,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       readoutModes: dco_decode_list_String(arr[27]),
       exposureMin: dco_decode_opt_box_autoadd_f_64(arr[28]),
       exposureMax: dco_decode_opt_box_autoadd_f_64(arr[29]),
-      ccdTemperature: dco_decode_opt_box_autoadd_f_64(arr[30]),
-      setCcdTemperature: dco_decode_opt_box_autoadd_f_64(arr[31]),
-      coolerPower: dco_decode_opt_box_autoadd_f_64(arr[32]),
-      coolerOn: dco_decode_opt_box_autoadd_bool(arr[33]),
-      coolerMinTempC: dco_decode_opt_box_autoadd_f_64(arr[34]),
-      coolerMaxTempC: dco_decode_opt_box_autoadd_f_64(arr[35]),
+      coolerMinTempC: dco_decode_opt_box_autoadd_f_64(arr[30]),
+      coolerMaxTempC: dco_decode_opt_box_autoadd_f_64(arr[31]),
     );
   }
 
@@ -11758,15 +11728,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return CoverCalibratorCapabilities(
       maxBrightness: dco_decode_i_32(arr[0]),
       coverPresent: dco_decode_bool(arr[1]),
       calibratorPresent: dco_decode_bool(arr[2]),
-      coverState: dco_decode_opt_box_autoadd_cover_status(arr[3]),
-      calibratorState: dco_decode_opt_box_autoadd_calibrator_status(arr[4]),
-      brightness: dco_decode_opt_box_autoadd_i_32(arr[5]),
     );
   }
 
@@ -11914,10 +11881,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           dco_decode_box_autoadd_weather_capabilities(raw[1]),
         );
       case 8:
-        return DeviceCapabilities_SafetyMonitor(
-          dco_decode_box_autoadd_safety_monitor_capabilities(raw[1]),
-        );
-      case 9:
         return DeviceCapabilities_Switch(
           dco_decode_box_autoadd_switch_capabilities(raw[1]),
         );
@@ -11955,22 +11918,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DomeCapabilities dco_decode_dome_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return DomeCapabilities(
       canSetAzimuth: dco_decode_bool(arr[0]),
       canPark: dco_decode_bool(arr[1]),
       canFindHome: dco_decode_bool(arr[2]),
       canSetShutter: dco_decode_bool(arr[3]),
       canSyncAzimuth: dco_decode_bool(arr[4]),
-      azimuth: dco_decode_opt_box_autoadd_f_64(arr[5]),
-      slewing: dco_decode_bool(arr[6]),
-      atHome: dco_decode_bool(arr[7]),
-      atPark: dco_decode_bool(arr[8]),
-      shutterStatus: dco_decode_opt_box_autoadd_shutter_status(arr[9]),
-      canSlave: dco_decode_bool(arr[10]),
-      slaved: dco_decode_bool(arr[11]),
-      canAbort: dco_decode_bool(arr[12]),
+      canSlave: dco_decode_bool(arr[5]),
+      canAbort: dco_decode_bool(arr[6]),
     );
   }
 
@@ -12312,16 +12269,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FilterWheelCapabilities dco_decode_filter_wheel_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return FilterWheelCapabilities(
       positionCount: dco_decode_i_32(arr[0]),
-      currentPosition: dco_decode_opt_box_autoadd_i_32(arr[1]),
-      filterNames: dco_decode_list_String(arr[2]),
-      focusOffsets: dco_decode_list_prim_i_32_strict(arr[3]),
-      isMoving: dco_decode_bool(arr[4]),
-      canSetFilterNames: dco_decode_bool(arr[5]),
-      canSetFocusOffsets: dco_decode_bool(arr[6]),
+      focusOffsets: dco_decode_list_prim_i_32_strict(arr[1]),
+      canSetFilterNames: dco_decode_bool(arr[2]),
+      canSetFocusOffsets: dco_decode_bool(arr[3]),
     );
   }
 
@@ -12438,21 +12392,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FocuserCapabilities dco_decode_focuser_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return FocuserCapabilities(
       maxPosition: dco_decode_i_32(arr[0]),
       maxIncrement: dco_decode_i_32(arr[1]),
       stepSize: dco_decode_opt_box_autoadd_f_64(arr[2]),
       absolute: dco_decode_bool(arr[3]),
       tempCompAvailable: dco_decode_bool(arr[4]),
-      tempComp: dco_decode_bool(arr[5]),
-      temperature: dco_decode_opt_box_autoadd_f_64(arr[6]),
-      isMoving: dco_decode_bool(arr[7]),
-      position: dco_decode_opt_box_autoadd_i_32(arr[8]),
-      canHalt: dco_decode_bool(arr[9]),
-      canReverse: dco_decode_bool(arr[10]),
-      reverse: dco_decode_opt_box_autoadd_bool(arr[11]),
+      canHalt: dco_decode_bool(arr[5]),
+      canReverse: dco_decode_bool(arr[6]),
     );
   }
 
@@ -13122,8 +13071,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MountCapabilities dco_decode_mount_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 24)
-      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
+    if (arr.length != 22)
+      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
     return MountCapabilities(
       canSlew: dco_decode_bool(arr[0]),
       canSlewAsync: dco_decode_bool(arr[1]),
@@ -13141,14 +13090,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       supportsAltAz: dco_decode_bool(arr[13]),
       canGetPointingState: dco_decode_bool(arr[14]),
       canFindHome: dco_decode_bool(arr[15]),
-      tracking: dco_decode_opt_box_autoadd_bool(arr[16]),
-      trackingRate: dco_decode_opt_box_autoadd_tracking_rate(arr[17]),
-      canAbortSlew: dco_decode_bool(arr[18]),
-      maxSlewRate: dco_decode_opt_box_autoadd_f_64(arr[19]),
-      canMoveAxis: dco_decode_bool(arr[20]),
-      axisCount: dco_decode_u_32(arr[21]),
-      minPulseGuideMs: dco_decode_opt_box_autoadd_f_64(arr[22]),
-      maxPulseGuideMs: dco_decode_opt_box_autoadd_f_64(arr[23]),
+      canAbortSlew: dco_decode_bool(arr[16]),
+      maxSlewRate: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      canMoveAxis: dco_decode_bool(arr[18]),
+      axisCount: dco_decode_u_32(arr[19]),
+      minPulseGuideMs: dco_decode_opt_box_autoadd_f_64(arr[20]),
+      maxPulseGuideMs: dco_decode_opt_box_autoadd_f_64(arr[21]),
     );
   }
 
@@ -13394,23 +13341,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorStatus? dco_decode_opt_box_autoadd_calibrator_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_calibrator_status(raw);
-  }
-
-  @protected
   CheckpointInfoApi? dco_decode_opt_box_autoadd_checkpoint_info_api(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_checkpoint_info_api(raw);
-  }
-
-  @protected
-  CoverStatus? dco_decode_opt_box_autoadd_cover_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_cover_status(raw);
   }
 
   @protected
@@ -13517,12 +13452,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SequencerStop? dco_decode_opt_box_autoadd_sequencer_stop(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_sequencer_stop(raw);
-  }
-
-  @protected
-  ShutterStatus? dco_decode_opt_box_autoadd_shutter_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_shutter_status(raw);
   }
 
   @protected
@@ -13868,20 +13797,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RotatorCapabilities dco_decode_rotator_capabilities(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return RotatorCapabilities(
       canReverse: dco_decode_bool(arr[0]),
-      reverse: dco_decode_bool(arr[1]),
-      stepSize: dco_decode_opt_box_autoadd_f_64(arr[2]),
-      isMoving: dco_decode_bool(arr[3]),
-      mechanicalPosition: dco_decode_opt_box_autoadd_f_64(arr[4]),
-      position: dco_decode_opt_box_autoadd_f_64(arr[5]),
-      canMoveAbsolute: dco_decode_bool(arr[6]),
-      canHalt: dco_decode_bool(arr[7]),
-      canSync: dco_decode_bool(arr[8]),
-      minAngleDeg: dco_decode_opt_box_autoadd_f_64(arr[9]),
-      maxAngleDeg: dco_decode_opt_box_autoadd_f_64(arr[10]),
+      stepSize: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      canMoveAbsolute: dco_decode_bool(arr[2]),
+      canHalt: dco_decode_bool(arr[3]),
+      canSync: dco_decode_bool(arr[4]),
+      minAngleDeg: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      maxAngleDeg: dco_decode_opt_box_autoadd_f_64(arr[6]),
     );
   }
 
@@ -13935,20 +13860,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
-  }
-
-  @protected
-  SafetyMonitorCapabilities dco_decode_safety_monitor_capabilities(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return SafetyMonitorCapabilities(
-      isSafe: dco_decode_bool(arr[0]),
-      safetyDescription: dco_decode_opt_String(arr[1]),
-    );
   }
 
   @protected
@@ -14446,12 +14357,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ShutterStatus dco_decode_shutter_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ShutterStatus.values[raw as int];
-  }
-
-  @protected
   SkotiqError dco_decode_skotiq_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -14562,8 +14467,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SwitchInfo dco_decode_switch_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return SwitchInfo(
       index: dco_decode_i_32(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -14573,7 +14478,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       maxValue: dco_decode_f_64(arr[5]),
       step: dco_decode_f_64(arr[6]),
       canWrite: dco_decode_bool(arr[7]),
-      value: dco_decode_f_64(arr[8]),
     );
   }
 
@@ -15775,14 +15679,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorStatus sse_decode_box_autoadd_calibrator_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_calibrator_status(deserializer));
-  }
-
-  @protected
   CameraCapabilities sse_decode_box_autoadd_camera_capabilities(
     SseDeserializer deserializer,
   ) {
@@ -15805,14 +15701,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_cover_calibrator_capabilities(deserializer));
-  }
-
-  @protected
-  CoverStatus sse_decode_box_autoadd_cover_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_cover_status(deserializer));
   }
 
   @protected
@@ -16035,14 +15923,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SafetyMonitorCapabilities sse_decode_box_autoadd_safety_monitor_capabilities(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_safety_monitor_capabilities(deserializer));
-  }
-
-  @protected
   SecondaryRigConfigApi sse_decode_box_autoadd_secondary_rig_config_api(
     SseDeserializer deserializer,
   ) {
@@ -16088,14 +15968,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_sequencer_stop(deserializer));
-  }
-
-  @protected
-  ShutterStatus sse_decode_box_autoadd_shutter_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_shutter_status(deserializer));
   }
 
   @protected
@@ -16231,10 +16103,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_readoutModes = sse_decode_list_String(deserializer);
     var var_exposureMin = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_exposureMax = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_ccdTemperature = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_setCcdTemperature = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_coolerPower = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_coolerOn = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_coolerMinTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_coolerMaxTempC = sse_decode_opt_box_autoadd_f_64(deserializer);
     return CameraCapabilities(
@@ -16268,10 +16136,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       readoutModes: var_readoutModes,
       exposureMin: var_exposureMin,
       exposureMax: var_exposureMax,
-      ccdTemperature: var_ccdTemperature,
-      setCcdTemperature: var_setCcdTemperature,
-      coolerPower: var_coolerPower,
-      coolerOn: var_coolerOn,
       coolerMinTempC: var_coolerMinTempC,
       coolerMaxTempC: var_coolerMaxTempC,
     );
@@ -16411,18 +16275,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxBrightness = sse_decode_i_32(deserializer);
     var var_coverPresent = sse_decode_bool(deserializer);
     var var_calibratorPresent = sse_decode_bool(deserializer);
-    var var_coverState = sse_decode_opt_box_autoadd_cover_status(deserializer);
-    var var_calibratorState = sse_decode_opt_box_autoadd_calibrator_status(
-      deserializer,
-    );
-    var var_brightness = sse_decode_opt_box_autoadd_i_32(deserializer);
     return CoverCalibratorCapabilities(
       maxBrightness: var_maxBrightness,
       coverPresent: var_coverPresent,
       calibratorPresent: var_calibratorPresent,
-      coverState: var_coverState,
-      calibratorState: var_calibratorState,
-      brightness: var_brightness,
     );
   }
 
@@ -16623,11 +16479,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
         return DeviceCapabilities_Weather(var_field0);
       case 8:
-        var var_field0 = sse_decode_box_autoadd_safety_monitor_capabilities(
-          deserializer,
-        );
-        return DeviceCapabilities_SafetyMonitor(var_field0);
-      case 9:
         var var_field0 = sse_decode_box_autoadd_switch_capabilities(
           deserializer,
         );
@@ -16677,15 +16528,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_canFindHome = sse_decode_bool(deserializer);
     var var_canSetShutter = sse_decode_bool(deserializer);
     var var_canSyncAzimuth = sse_decode_bool(deserializer);
-    var var_azimuth = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_slewing = sse_decode_bool(deserializer);
-    var var_atHome = sse_decode_bool(deserializer);
-    var var_atPark = sse_decode_bool(deserializer);
-    var var_shutterStatus = sse_decode_opt_box_autoadd_shutter_status(
-      deserializer,
-    );
     var var_canSlave = sse_decode_bool(deserializer);
-    var var_slaved = sse_decode_bool(deserializer);
     var var_canAbort = sse_decode_bool(deserializer);
     return DomeCapabilities(
       canSetAzimuth: var_canSetAzimuth,
@@ -16693,13 +16536,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canFindHome: var_canFindHome,
       canSetShutter: var_canSetShutter,
       canSyncAzimuth: var_canSyncAzimuth,
-      azimuth: var_azimuth,
-      slewing: var_slewing,
-      atHome: var_atHome,
-      atPark: var_atPark,
-      shutterStatus: var_shutterStatus,
       canSlave: var_canSlave,
-      slaved: var_slaved,
       canAbort: var_canAbort,
     );
   }
@@ -17150,18 +16987,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_positionCount = sse_decode_i_32(deserializer);
-    var var_currentPosition = sse_decode_opt_box_autoadd_i_32(deserializer);
-    var var_filterNames = sse_decode_list_String(deserializer);
     var var_focusOffsets = sse_decode_list_prim_i_32_strict(deserializer);
-    var var_isMoving = sse_decode_bool(deserializer);
     var var_canSetFilterNames = sse_decode_bool(deserializer);
     var var_canSetFocusOffsets = sse_decode_bool(deserializer);
     return FilterWheelCapabilities(
       positionCount: var_positionCount,
-      currentPosition: var_currentPosition,
-      filterNames: var_filterNames,
       focusOffsets: var_focusOffsets,
-      isMoving: var_isMoving,
       canSetFilterNames: var_canSetFilterNames,
       canSetFocusOffsets: var_canSetFocusOffsets,
     );
@@ -17329,26 +17160,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_stepSize = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_absolute = sse_decode_bool(deserializer);
     var var_tempCompAvailable = sse_decode_bool(deserializer);
-    var var_tempComp = sse_decode_bool(deserializer);
-    var var_temperature = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_isMoving = sse_decode_bool(deserializer);
-    var var_position = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_canHalt = sse_decode_bool(deserializer);
     var var_canReverse = sse_decode_bool(deserializer);
-    var var_reverse = sse_decode_opt_box_autoadd_bool(deserializer);
     return FocuserCapabilities(
       maxPosition: var_maxPosition,
       maxIncrement: var_maxIncrement,
       stepSize: var_stepSize,
       absolute: var_absolute,
       tempCompAvailable: var_tempCompAvailable,
-      tempComp: var_tempComp,
-      temperature: var_temperature,
-      isMoving: var_isMoving,
-      position: var_position,
       canHalt: var_canHalt,
       canReverse: var_canReverse,
-      reverse: var_reverse,
     );
   }
 
@@ -18341,10 +18162,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_supportsAltAz = sse_decode_bool(deserializer);
     var var_canGetPointingState = sse_decode_bool(deserializer);
     var var_canFindHome = sse_decode_bool(deserializer);
-    var var_tracking = sse_decode_opt_box_autoadd_bool(deserializer);
-    var var_trackingRate = sse_decode_opt_box_autoadd_tracking_rate(
-      deserializer,
-    );
     var var_canAbortSlew = sse_decode_bool(deserializer);
     var var_maxSlewRate = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_canMoveAxis = sse_decode_bool(deserializer);
@@ -18368,8 +18185,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       supportsAltAz: var_supportsAltAz,
       canGetPointingState: var_canGetPointingState,
       canFindHome: var_canFindHome,
-      tracking: var_tracking,
-      trackingRate: var_trackingRate,
       canAbortSlew: var_canAbortSlew,
       maxSlewRate: var_maxSlewRate,
       canMoveAxis: var_canMoveAxis,
@@ -18702,19 +18517,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CalibratorStatus? sse_decode_opt_box_autoadd_calibrator_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_calibrator_status(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   CheckpointInfoApi? sse_decode_opt_box_autoadd_checkpoint_info_api(
     SseDeserializer deserializer,
   ) {
@@ -18722,19 +18524,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_checkpoint_info_api(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  CoverStatus? sse_decode_opt_box_autoadd_cover_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_cover_status(deserializer));
     } else {
       return null;
     }
@@ -18922,19 +18711,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_sequencer_stop(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  ShutterStatus? sse_decode_opt_box_autoadd_shutter_status(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_shutter_status(deserializer));
     } else {
       return null;
     }
@@ -19368,11 +19144,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_canReverse = sse_decode_bool(deserializer);
-    var var_reverse = sse_decode_bool(deserializer);
     var var_stepSize = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_isMoving = sse_decode_bool(deserializer);
-    var var_mechanicalPosition = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_position = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_canMoveAbsolute = sse_decode_bool(deserializer);
     var var_canHalt = sse_decode_bool(deserializer);
     var var_canSync = sse_decode_bool(deserializer);
@@ -19380,11 +19152,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxAngleDeg = sse_decode_opt_box_autoadd_f_64(deserializer);
     return RotatorCapabilities(
       canReverse: var_canReverse,
-      reverse: var_reverse,
       stepSize: var_stepSize,
-      isMoving: var_isMoving,
-      mechanicalPosition: var_mechanicalPosition,
-      position: var_position,
       canMoveAbsolute: var_canMoveAbsolute,
       canHalt: var_canHalt,
       canSync: var_canSync,
@@ -19459,19 +19227,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
-  }
-
-  @protected
-  SafetyMonitorCapabilities sse_decode_safety_monitor_capabilities(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_isSafe = sse_decode_bool(deserializer);
-    var var_safetyDescription = sse_decode_opt_String(deserializer);
-    return SafetyMonitorCapabilities(
-      isSafe: var_isSafe,
-      safetyDescription: var_safetyDescription,
-    );
   }
 
   @protected
@@ -20254,13 +20009,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ShutterStatus sse_decode_shutter_status(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ShutterStatus.values[inner];
-  }
-
-  @protected
   SkotiqError sse_decode_skotiq_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_kind = sse_decode_error_kind(deserializer);
@@ -20400,7 +20148,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxValue = sse_decode_f_64(deserializer);
     var var_step = sse_decode_f_64(deserializer);
     var var_canWrite = sse_decode_bool(deserializer);
-    var var_value = sse_decode_f_64(deserializer);
     return SwitchInfo(
       index: var_index,
       name: var_name,
@@ -20410,7 +20157,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       maxValue: var_maxValue,
       step: var_step,
       canWrite: var_canWrite,
-      value: var_value,
     );
   }
 
@@ -20724,12 +20470,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   int cst_encode_shutter_state(ShutterState raw) {
-    // Codec=Cst (C-struct based), see doc to use other codecs
-    return cst_encode_i_32(raw.index);
-  }
-
-  @protected
-  int cst_encode_shutter_status(ShutterStatus raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
   }
@@ -21581,15 +21321,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_calibrator_status(
-    CalibratorStatus self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_calibrator_status(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_camera_capabilities(
     CameraCapabilities self,
     SseSerializer serializer,
@@ -21614,15 +21345,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_cover_calibrator_capabilities(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_cover_status(
-    CoverStatus self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_cover_status(self, serializer);
   }
 
   @protected
@@ -21878,15 +21600,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_safety_monitor_capabilities(
-    SafetyMonitorCapabilities self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_safety_monitor_capabilities(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_secondary_rig_config_api(
     SecondaryRigConfigApi self,
     SseSerializer serializer,
@@ -21938,15 +21651,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_sequencer_stop(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_shutter_status(
-    ShutterStatus self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_shutter_status(self, serializer);
   }
 
   @protected
@@ -22082,10 +21786,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.readoutModes, serializer);
     sse_encode_opt_box_autoadd_f_64(self.exposureMin, serializer);
     sse_encode_opt_box_autoadd_f_64(self.exposureMax, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.ccdTemperature, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.setCcdTemperature, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.coolerPower, serializer);
-    sse_encode_opt_box_autoadd_bool(self.coolerOn, serializer);
     sse_encode_opt_box_autoadd_f_64(self.coolerMinTempC, serializer);
     sse_encode_opt_box_autoadd_f_64(self.coolerMaxTempC, serializer);
   }
@@ -22181,12 +21881,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.maxBrightness, serializer);
     sse_encode_bool(self.coverPresent, serializer);
     sse_encode_bool(self.calibratorPresent, serializer);
-    sse_encode_opt_box_autoadd_cover_status(self.coverState, serializer);
-    sse_encode_opt_box_autoadd_calibrator_status(
-      self.calibratorState,
-      serializer,
-    );
-    sse_encode_opt_box_autoadd_i_32(self.brightness, serializer);
   }
 
   @protected
@@ -22352,11 +22046,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case DeviceCapabilities_Weather(field0: final field0):
         sse_encode_i_32(7, serializer);
         sse_encode_box_autoadd_weather_capabilities(field0, serializer);
-      case DeviceCapabilities_SafetyMonitor(field0: final field0):
-        sse_encode_i_32(8, serializer);
-        sse_encode_box_autoadd_safety_monitor_capabilities(field0, serializer);
       case DeviceCapabilities_Switch(field0: final field0):
-        sse_encode_i_32(9, serializer);
+        sse_encode_i_32(8, serializer);
         sse_encode_box_autoadd_switch_capabilities(field0, serializer);
     }
   }
@@ -22392,13 +22083,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.canFindHome, serializer);
     sse_encode_bool(self.canSetShutter, serializer);
     sse_encode_bool(self.canSyncAzimuth, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.azimuth, serializer);
-    sse_encode_bool(self.slewing, serializer);
-    sse_encode_bool(self.atHome, serializer);
-    sse_encode_bool(self.atPark, serializer);
-    sse_encode_opt_box_autoadd_shutter_status(self.shutterStatus, serializer);
     sse_encode_bool(self.canSlave, serializer);
-    sse_encode_bool(self.slaved, serializer);
     sse_encode_bool(self.canAbort, serializer);
   }
 
@@ -22802,10 +22487,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.positionCount, serializer);
-    sse_encode_opt_box_autoadd_i_32(self.currentPosition, serializer);
-    sse_encode_list_String(self.filterNames, serializer);
     sse_encode_list_prim_i_32_strict(self.focusOffsets, serializer);
-    sse_encode_bool(self.isMoving, serializer);
     sse_encode_bool(self.canSetFilterNames, serializer);
     sse_encode_bool(self.canSetFocusOffsets, serializer);
   }
@@ -22920,13 +22602,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.stepSize, serializer);
     sse_encode_bool(self.absolute, serializer);
     sse_encode_bool(self.tempCompAvailable, serializer);
-    sse_encode_bool(self.tempComp, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.temperature, serializer);
-    sse_encode_bool(self.isMoving, serializer);
-    sse_encode_opt_box_autoadd_i_32(self.position, serializer);
     sse_encode_bool(self.canHalt, serializer);
     sse_encode_bool(self.canReverse, serializer);
-    sse_encode_opt_box_autoadd_bool(self.reverse, serializer);
   }
 
   @protected
@@ -23789,8 +23466,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.supportsAltAz, serializer);
     sse_encode_bool(self.canGetPointingState, serializer);
     sse_encode_bool(self.canFindHome, serializer);
-    sse_encode_opt_box_autoadd_bool(self.tracking, serializer);
-    sse_encode_opt_box_autoadd_tracking_rate(self.trackingRate, serializer);
     sse_encode_bool(self.canAbortSlew, serializer);
     sse_encode_opt_box_autoadd_f_64(self.maxSlewRate, serializer);
     sse_encode_bool(self.canMoveAxis, serializer);
@@ -24056,19 +23731,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_calibrator_status(
-    CalibratorStatus? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_calibrator_status(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_opt_box_autoadd_checkpoint_info_api(
     CheckpointInfoApi? self,
     SseSerializer serializer,
@@ -24078,19 +23740,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_checkpoint_info_api(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_cover_status(
-    CoverStatus? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_cover_status(self, serializer);
     }
   }
 
@@ -24277,19 +23926,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_sequencer_stop(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_shutter_status(
-    ShutterStatus? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_shutter_status(self, serializer);
     }
   }
 
@@ -24633,11 +24269,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.canReverse, serializer);
-    sse_encode_bool(self.reverse, serializer);
     sse_encode_opt_box_autoadd_f_64(self.stepSize, serializer);
-    sse_encode_bool(self.isMoving, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.mechanicalPosition, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.position, serializer);
     sse_encode_bool(self.canMoveAbsolute, serializer);
     sse_encode_bool(self.canHalt, serializer);
     sse_encode_bool(self.canSync, serializer);
@@ -24699,16 +24331,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(deviceId, serializer);
         sse_encode_String(message, serializer);
     }
-  }
-
-  @protected
-  void sse_encode_safety_monitor_capabilities(
-    SafetyMonitorCapabilities self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.isSafe, serializer);
-    sse_encode_opt_String(self.safetyDescription, serializer);
   }
 
   @protected
@@ -25400,12 +25022,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_shutter_status(ShutterStatus self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
   void sse_encode_skotiq_error(SkotiqError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_error_kind(self.kind, serializer);
@@ -25500,7 +25116,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.maxValue, serializer);
     sse_encode_f_64(self.step, serializer);
     sse_encode_bool(self.canWrite, serializer);
-    sse_encode_f_64(self.value, serializer);
   }
 
   @protected

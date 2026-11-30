@@ -70,7 +70,6 @@ impl AscomFocuserWrapper {
         max_increment: i32 = max_increment;
         step_size: f64 = step_size;
         temp_comp_available: bool = temp_comp_available;
-        temp_comp: bool = temp_comp;
         temperature: f64 = temperature;
     }
 

@@ -76,7 +76,6 @@ mixin _FfiAccessoryOperations on _FfiBackendBase
             maxValue: s.maxValue,
             step: s.step,
             canWrite: s.canWrite,
-            value: s.value,
           ),
       ],
     );

@@ -99,7 +99,7 @@ const List<ModelSpec> kDeviceModels = [
     frbFile: 'device_capabilities/types.dart',
     family: Family.capabilities,
     style: CtorStyle.defaults,
-    doc: 'What a camera can do, and the state its driver reported with it.',
+    doc: 'What a camera can do.',
     mixin: '_CameraSensitivity',
     mixinFields: {
       'isoSpeeds',
@@ -127,13 +127,10 @@ const List<ModelSpec> kDeviceModels = [
     frbFile: 'device_capabilities/types.dart',
     family: Family.capabilities,
     style: CtorStyle.defaults,
-    doc: 'What a mount can do, and the state its driver reported with it.',
+    doc: 'What a mount can do.',
     fields: {
       'supportedTrackingRates': FieldSpec(
         fromJson: "_parseTrackingRates(json['supportedTrackingRates'])",
-      ),
-      'trackingRate': FieldSpec(
-        fromJson: "_parseTrackingRate(json['trackingRate'])",
       ),
       'axisCount': FieldSpec(ctorDefault: '2', jsonDefault: '2'),
     },
@@ -143,7 +140,7 @@ const List<ModelSpec> kDeviceModels = [
     frbFile: 'device_capabilities/types.dart',
     family: Family.capabilities,
     style: CtorStyle.defaults,
-    doc: 'What a focuser can do, and the state its driver reported with it.',
+    doc: 'What a focuser can do.',
     fields: {
       'maxPosition': FieldSpec(required: true),
       'maxIncrement': FieldSpec(required: true),
@@ -154,9 +151,7 @@ const List<ModelSpec> kDeviceModels = [
     frbFile: 'device_capabilities/types.dart',
     family: Family.capabilities,
     style: CtorStyle.defaults,
-    doc:
-        'What a filter wheel can do, and the state its driver reported '
-        'with it.',
+    doc: 'What a filter wheel can do.',
     fields: {
       'positionCount': FieldSpec(required: true),
       'focusOffsets': FieldSpec(fromBridge: 'b.focusOffsets'),
@@ -167,7 +162,7 @@ const List<ModelSpec> kDeviceModels = [
     frbFile: 'device_capabilities/types.dart',
     family: Family.capabilities,
     style: CtorStyle.defaults,
-    doc: 'What a rotator can do, and the state its driver reported with it.',
+    doc: 'What a rotator can do.',
   ),
   ModelSpec(
     name: 'DomeCapabilities',
@@ -175,7 +170,7 @@ const List<ModelSpec> kDeviceModels = [
     family: Family.capabilities,
     style: CtorStyle.defaults,
     doc:
-        'What a dome can do, and the state its driver reported with it. '
+        'What a dome can do. '
         '[toJson] is the body of `GET /api/dome/capabilities` (after its '
         '`deviceId`) and [fromJson] reads it back; the dome card shows live '
         'status from `domeStateProvider`.',
@@ -187,26 +182,7 @@ const List<ModelSpec> kDeviceModels = [
       'canSyncAzimuth',
       'canSlave',
       'canAbort',
-      'slewing',
-      'atHome',
-      'atPark',
-      'slaved',
-      'azimuth',
-      'shutterStatus',
     ],
-    fields: {
-      'slewing': FieldSpec(fromJson: "json['slewing'] == true"),
-      'atHome': FieldSpec(fromJson: "json['atHome'] == true"),
-      'atPark': FieldSpec(fromJson: "json['atPark'] == true"),
-      'slaved': FieldSpec(fromJson: "json['slaved'] == true"),
-      'shutterStatus': FieldSpec(
-        type: 'ShutterStatus',
-        ctorDefault: 'ShutterStatus.unknown',
-        fromJson: "_parseShutterStatus(json['shutterStatus'])",
-        fromBridge: 'shutterStatusFromBridge(b.shutterStatus)',
-        doc: '[ShutterStatus.unknown] when the driver did not report one.',
-      ),
-    },
   ),
   ModelSpec(
     name: 'CameraStatus',

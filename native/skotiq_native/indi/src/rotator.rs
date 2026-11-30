@@ -145,6 +145,32 @@ impl IndiRotator {
     }
 }
 
+/// Which rotator operations the driver offers, each the presence of the
+/// standard property that drives it, and the angle range it publishes.
+#[derive(Debug, Clone, Default)]
+pub struct IndiRotatorAbilities {
+    pub can_reverse: bool,
+    pub can_move_absolute: bool,
+    pub can_halt: bool,
+    pub can_sync: bool,
+    pub limits: Option<crate::NumberLimits>,
+}
+
+impl IndiRotator {
+    pub async fn abilities(&self) -> IndiRotatorAbilities {
+        let limits = self.reading().await.limits;
+        let client = self.client.read().await;
+        let has = |property| client.has_property(&self.device_name, property);
+        IndiRotatorAbilities {
+            can_reverse: has(ROTATOR_REVERSE).await,
+            can_move_absolute: has(ABS_ROTATOR_ANGLE).await,
+            can_halt: has(ROTATOR_ABORT_MOTION).await,
+            can_sync: has(SYNC_ROTATOR_ANGLE).await,
+            limits,
+        }
+    }
+}
+
 /// The property the rotator's angle is read from: the standard
 /// `ABS_ROTATOR_ANGLE` unless the driver defines only the legacy
 /// `ROTATOR_ANGLE`. Moves always write the standard one.

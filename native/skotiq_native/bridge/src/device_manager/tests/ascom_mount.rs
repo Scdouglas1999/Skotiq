@@ -161,13 +161,10 @@ async fn an_ascom_mount_can_abort_a_slew() {
     assert!(mount_capabilities(&manager).await.can_abort_slew);
 }
 
-/// The capability report carries whether the mount tracks, as every other
-/// protocol's does.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_capabilities_say_whether_the_mount_tracks() {
+async fn the_capabilities_describe_the_mount_axes() {
     let (manager, _) = mount_over(telescope(&[])).await;
     let caps = mount_capabilities(&manager).await;
-    assert_eq!(caps.tracking, Some(false));
     assert!(caps.can_move_axis);
     assert_eq!(caps.axis_count, 2);
     assert!(caps.is_equatorial);

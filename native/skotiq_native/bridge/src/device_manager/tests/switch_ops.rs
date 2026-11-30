@@ -41,3 +41,69 @@ async fn test_switch_get_max_reports_missing_alpaca_device() {
     let err = manager.switch_get_max(device_id).await.unwrap_err();
     assert!(err.to_string().contains("Alpaca switch"));
 }
+
+/// An `ISwitchV1` channel: on or off, with no value of its own.
+struct OnOffSwitch;
+
+#[async_trait::async_trait]
+impl skotiq_device::AccessoryDriver for OnOffSwitch {
+    async fn disconnect(&self) -> Result<(), skotiq_device::DriverError> {
+        Ok(())
+    }
+    async fn heartbeat(&self) -> Result<(), skotiq_device::DriverError> {
+        Ok(())
+    }
+}
+
+#[async_trait::async_trait]
+impl skotiq_device::SwitchDriver for OnOffSwitch {
+    async fn count(&self) -> Result<i32, skotiq_device::DriverError> {
+        Ok(2)
+    }
+    async fn switch_name(&self, index: i32) -> Result<String, skotiq_device::DriverError> {
+        Ok(format!("Port {index}"))
+    }
+    async fn switch_description(&self, _index: i32) -> Result<String, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn can_write(&self, _index: i32) -> Result<bool, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn state(&self, index: i32) -> Result<bool, skotiq_device::DriverError> {
+        Ok(index == 1)
+    }
+    async fn set_state(&self, _index: i32, _on: bool) -> Result<(), skotiq_device::DriverError> {
+        Ok(())
+    }
+    async fn value(&self, _index: i32) -> Result<f64, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn set_value(&self, _index: i32, _value: f64) -> Result<(), skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn min_value(&self, _index: i32) -> Result<f64, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn max_value(&self, _index: i32) -> Result<f64, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+    async fn step(&self, _index: i32) -> Result<f64, skotiq_device::DriverError> {
+        Err(skotiq_device::DriverError::NotSupported)
+    }
+}
+
+#[tokio::test]
+async fn an_on_off_switch_reads_its_state_as_its_value() {
+    let manager = build_device_manager();
+    let device_id = "alpaca:http://127.0.0.1:9:switch:0";
+    manager
+        .register_device(build_switch_info(device_id, DriverType::Alpaca), false)
+        .await;
+    manager.handles.insert(
+        device_id,
+        crate::device_manager::handle::DeviceHandle::Switch(Arc::new(OnOffSwitch)),
+    );
+
+    assert_eq!(manager.switch_get_value(device_id, 0).await.unwrap(), 0.0);
+    assert_eq!(manager.switch_get_value(device_id, 1).await.unwrap(), 1.0);
+}

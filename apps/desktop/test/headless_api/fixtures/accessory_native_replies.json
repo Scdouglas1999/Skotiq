@@ -610,7 +610,7 @@
   },
   "dome.capabilities.ok": {
     "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"closing\"}",
+    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true}",
     "native": [
       {
         "fn": "GetDomeCapabilities",
@@ -622,67 +622,7 @@
   },
   "dome.capabilities.none": {
     "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":false,\"canSetShutter\":false,\"canPark\":false,\"canFindHome\":false,\"canSyncAzimuth\":false,\"canSlave\":false,\"canAbort\":false,\"slewing\":false,\"atHome\":true,\"atPark\":false,\"slaved\":true,\"azimuth\":null,\"shutterStatus\":\"unknown\"}",
-    "native": [
-      {
-        "fn": "GetDomeCapabilities",
-        "args": {
-          "deviceId": "dome-1"
-        }
-      }
-    ]
-  },
-  "dome.capabilities.shutter_open": {
-    "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"open\"}",
-    "native": [
-      {
-        "fn": "GetDomeCapabilities",
-        "args": {
-          "deviceId": "dome-1"
-        }
-      }
-    ]
-  },
-  "dome.capabilities.shutter_closed": {
-    "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"closed\"}",
-    "native": [
-      {
-        "fn": "GetDomeCapabilities",
-        "args": {
-          "deviceId": "dome-1"
-        }
-      }
-    ]
-  },
-  "dome.capabilities.shutter_opening": {
-    "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"opening\"}",
-    "native": [
-      {
-        "fn": "GetDomeCapabilities",
-        "args": {
-          "deviceId": "dome-1"
-        }
-      }
-    ]
-  },
-  "dome.capabilities.shutter_closing": {
-    "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"closing\"}",
-    "native": [
-      {
-        "fn": "GetDomeCapabilities",
-        "args": {
-          "deviceId": "dome-1"
-        }
-      }
-    ]
-  },
-  "dome.capabilities.shutter_unknown": {
-    "status": 200,
-    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":true,\"canSetShutter\":true,\"canPark\":true,\"canFindHome\":true,\"canSyncAzimuth\":true,\"canSlave\":true,\"canAbort\":true,\"slewing\":true,\"atHome\":false,\"atPark\":true,\"slaved\":false,\"azimuth\":182.5,\"shutterStatus\":\"unknown\"}",
+    "body": "{\"deviceId\":\"dome-1\",\"canSetAzimuth\":false,\"canSetShutter\":false,\"canPark\":false,\"canFindHome\":false,\"canSyncAzimuth\":false,\"canSlave\":false,\"canAbort\":false}",
     "native": [
       {
         "fn": "GetDomeCapabilities",

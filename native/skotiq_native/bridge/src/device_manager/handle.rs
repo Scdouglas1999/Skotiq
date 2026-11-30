@@ -5,7 +5,7 @@
 //! error. Which protocol answers is decided once, at connect.
 
 use crate::device_capabilities::types::DeviceCapabilities;
-use crate::device_manager::accessory::{Dome, Rotator, SafetyMonitor, Weather};
+use crate::device_manager::accessory::{Dome, Rotator, Weather};
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::identity::DeviceIdentity;
@@ -17,7 +17,9 @@ use crate::device_manager::rig::RigDriver;
 use crate::device_manager::{accessory, DeviceManager};
 use crate::error::SkotiqError;
 use crate::guider::Guider;
-use skotiq_device::{AccessoryDriver, CoverCalibratorDriver, DriverError, SwitchDriver};
+use skotiq_device::{
+    AccessoryDriver, CoverCalibratorDriver, DriverError, SafetyMonitorDriver, SwitchDriver,
+};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
@@ -27,7 +29,7 @@ pub(crate) enum DeviceHandle {
     Rotator(Arc<dyn Rotator>),
     Switch(Arc<dyn SwitchDriver>),
     Weather(Arc<dyn Weather>),
-    SafetyMonitor(Arc<dyn SafetyMonitor>),
+    SafetyMonitor(Arc<dyn SafetyMonitorDriver>),
     CoverCalibrator(Arc<dyn CoverCalibratorDriver>),
     FilterWheel(Arc<dyn FilterWheel>),
     Focuser(Arc<dyn Focuser>),
@@ -95,8 +97,8 @@ impl DeviceHandle {
         }
     }
 
-    /// What the device supports, and the live readings that share the
-    /// capability structs, as its driver reports them.
+    /// What the device supports, as its driver reports it. A safety monitor
+    /// supports nothing beyond its one reading.
     pub(crate) async fn capabilities(
         &self,
         device_id: &str,
@@ -114,8 +116,11 @@ impl DeviceHandle {
             DeviceHandle::Weather(d) => {
                 DeviceCapabilities::Weather(d.capabilities(device_id).await?)
             }
-            DeviceHandle::SafetyMonitor(d) => {
-                DeviceCapabilities::SafetyMonitor(d.capabilities(device_id).await?)
+            DeviceHandle::SafetyMonitor(_) => {
+                return Err(SkotiqError::not_supported(
+                    device_id,
+                    "A safety monitor has no capabilities to report; read its status",
+                ))
             }
             DeviceHandle::CoverCalibrator(d) => DeviceCapabilities::CoverCalibrator(
                 accessory::cover_calibrator_capabilities(d.as_ref())
@@ -327,7 +332,7 @@ impl DeviceManager {
     pub(crate) async fn safety_monitor(
         &self,
         device_id: &str,
-    ) -> Result<Arc<dyn SafetyMonitor>, DeviceOpError> {
+    ) -> Result<Arc<dyn SafetyMonitorDriver>, DeviceOpError> {
         self.connected(device_id, |h| match h {
             DeviceHandle::SafetyMonitor(d) => Some(d),
             _ => None,

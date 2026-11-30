@@ -1,39 +1,32 @@
 //! What each connected accessory supports, read from its handle.
 //!
 //! A switch box and a cover calibrator answer through the operations of their
-//! driver trait, so every protocol reports them the same way. A rotator, dome,
-//! weather station and safety monitor report properties the operations do not
-//! read (a rotator's reverse support, a dome's park support), so each of them
-//! is a bridge trait over its `skotiq_device` driver trait with one
-//! `capabilities` per protocol: Alpaca and INDI here, next to nothing else
-//! because their operations live in their own crates; the simulators in
-//! `crate::simulator` and the ASCOM wrappers in `ascom_wrapper::accessory`,
-//! next to their operations.
+//! driver trait, so every protocol reports them the same way. A rotator, dome
+//! and weather station report properties the operations do not read (a
+//! rotator's reverse support, a dome's park support), so each of them is a
+//! bridge trait over its `skotiq_device` driver trait with one `capabilities`
+//! per protocol: Alpaca and INDI here, from the readers in their own crates;
+//! the simulators in `crate::simulator` and the ASCOM wrappers in
+//! `ascom_wrapper::accessory`, next to their operations.
 
 use crate::device::{CalibratorStatus, CoverStatus};
 use crate::device_capabilities::types::{
-    CoverCalibratorCapabilities, DomeCapabilities, RotatorCapabilities, SafetyMonitorCapabilities,
-    ShutterStatus, SwitchCapabilities, SwitchInfo, WeatherCapabilities,
+    CoverCalibratorCapabilities, DomeCapabilities, RotatorCapabilities, SwitchCapabilities,
+    SwitchInfo, WeatherCapabilities,
 };
 use crate::device_manager::handle::device_error;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
-use skotiq_alpaca::{AlpacaDome, AlpacaObservingConditions, AlpacaRotator, AlpacaSafetyMonitor};
-use skotiq_device::ascom::dome::DomeReport;
+use skotiq_alpaca::{AlpacaDome, AlpacaObservingConditions, AlpacaRotator};
+use skotiq_device::ascom::dome::DomeMembers;
 use skotiq_device::ascom::observing_conditions::{ObservingConditionsMembers, Sensor};
 use skotiq_device::ascom::{
     dome as ascom_dome, observing_conditions as ascom_weather, optional as ascom_optional,
-    ShutterStatus as AscomShutter,
 };
 use skotiq_device::{
-    CoverCalibratorDriver, DomeDriver, DriverError, RotatorDriver, SafetyMonitorDriver,
-    SwitchDriver, WeatherDriver,
+    CoverCalibratorDriver, DomeDriver, DriverError, RotatorDriver, SwitchDriver, WeatherDriver,
 };
-use skotiq_indi::{
-    names as indi, IndiClient, IndiDome, IndiProperty, IndiRotator, IndiSafetyMonitor, IndiWeather,
-};
-use std::sync::Arc;
-use tokio::sync::RwLock;
+use skotiq_indi::{IndiDome, IndiRotator, IndiWeather};
 
 #[async_trait]
 pub(crate) trait Rotator: RotatorDriver {
@@ -50,7 +43,6 @@ pub(crate) trait Rotator: RotatorDriver {
 pub(crate) trait AscomRotatorMembers: RotatorDriver {
     async fn interface_version(&self) -> Result<i32, DriverError>;
     async fn can_reverse(&self) -> Result<bool, DriverError>;
-    async fn reverse(&self) -> Result<bool, DriverError>;
     /// Degrees.
     async fn step_size(&self) -> Result<f64, DriverError>;
     async fn ascom_mechanical_position(&self) -> Result<f64, DriverError>;
@@ -75,9 +67,8 @@ pub(crate) async fn ascom_mechanical_position(
 }
 
 /// An explicitly unsupported optional property means the feature is absent.
-/// `Reverse` is read only where `CanReverse` says it exists. `Halt` and
-/// `MoveAbsolute` are offered; a driver without them says so when called.
-/// IRotator has no angle limits: positions wrap within 0-360.
+/// `Halt` and `MoveAbsolute` are offered; a driver without them says so when
+/// called. IRotator has no angle limits: positions wrap within 0-360.
 pub(crate) async fn ascom_rotator_capabilities(
     rotator: &dyn AscomRotatorMembers,
 ) -> Result<RotatorCapabilities, DriverError> {
@@ -85,11 +76,7 @@ pub(crate) async fn ascom_rotator_capabilities(
     let can_reverse = ascom_optional(rotator.can_reverse().await)?.unwrap_or(false);
     Ok(RotatorCapabilities {
         can_reverse,
-        reverse: can_reverse && rotator.reverse().await?,
         step_size: rotator.step_size().await.ok(),
-        is_moving: rotator.is_moving().await?,
-        mechanical_position: ascom_mechanical_position(rotator).await.ok(),
-        position: rotator.position().await.ok(),
         can_move_absolute: true,
         can_halt: true,
         can_sync: version >= 3,
@@ -108,12 +95,6 @@ pub(crate) trait Weather: WeatherDriver {
     async fn capabilities(&self, device_id: &str) -> Result<WeatherCapabilities, SkotiqError>;
 }
 
-#[async_trait]
-pub(crate) trait SafetyMonitor: SafetyMonitorDriver {
-    async fn capabilities(&self, device_id: &str)
-        -> Result<SafetyMonitorCapabilities, SkotiqError>;
-}
-
 /// Every channel of a switch box, read through the operations that drive it.
 ///
 /// Explicitly unsupported ranges use the on/off interface's 0..1 in steps
@@ -130,17 +111,6 @@ pub(crate) async fn switch_capabilities(
         let min_value = ascom_optional(switch.min_value(index).await)?.unwrap_or(0.0);
         let max_value = ascom_optional(switch.max_value(index).await)?.unwrap_or(1.0);
         let step = ascom_optional(switch.step(index).await)?.unwrap_or(1.0);
-        let value = match switch.value(index).await {
-            Ok(value) => value,
-            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
-                if switch.state(index).await? {
-                    1.0
-                } else {
-                    0.0
-                }
-            }
-            Err(error) => return Err(error),
-        };
         let can_write = match switch.can_write(index).await {
             Ok(can_write) => can_write,
             Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => true,
@@ -160,13 +130,27 @@ pub(crate) async fn switch_capabilities(
             max_value,
             step,
             can_write,
-            value,
         });
     }
     Ok(SwitchCapabilities {
         switch_count: count,
         switches,
     })
+}
+
+/// A switch's value. An `ISwitchV1` switch has no value, only on or off,
+/// which reads as its maximum (1) or minimum (0).
+pub(crate) async fn switch_value(
+    switch: &dyn SwitchDriver,
+    index: i32,
+) -> Result<f64, DriverError> {
+    match switch.value(index).await {
+        Ok(value) => Ok(value),
+        Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
+            Ok(if switch.state(index).await? { 1.0 } else { 0.0 })
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// The value a switch is sent for `requested`: the nearest whole number of
@@ -187,9 +171,11 @@ pub(crate) fn switch_value_on_step(requested: f64, min: f64, max: f64, step: f64
     (on_step * 1e9).round() / 1e9
 }
 
-/// A cover calibrator's cover, panel and brightness, read through the
-/// operations that drive it. Explicitly unsupported maximum brightness is 0:
-/// a cover-only device has no brightness levels. Other read failures propagate.
+/// Whether a cover calibrator has a cover and a panel, and its panel's
+/// brightness levels, read through the operations that drive it. A part
+/// whose state cannot be read is not reported present. Explicitly
+/// unsupported maximum brightness is 0: a cover-only device has no
+/// brightness levels. Other read failures propagate.
 pub(crate) async fn cover_calibrator_capabilities(
     device: &dyn CoverCalibratorDriver,
 ) -> Result<CoverCalibratorCapabilities, DriverError> {
@@ -199,9 +185,6 @@ pub(crate) async fn cover_calibrator_capabilities(
         max_brightness: ascom_optional(device.max_brightness().await)?.unwrap_or(0),
         cover_present: cover_state.is_some_and(|s| s != CoverStatus::NotPresent),
         calibrator_present: calibrator_state.is_some_and(|s| s != CalibratorStatus::NotPresent),
-        cover_state,
-        calibrator_state,
-        brightness: device.brightness().await.ok(),
     })
 }
 
@@ -216,9 +199,6 @@ impl AscomRotatorMembers for AlpacaRotator {
     }
     async fn can_reverse(&self) -> Result<bool, DriverError> {
         Ok(AlpacaRotator::can_reverse(self).await?)
-    }
-    async fn reverse(&self) -> Result<bool, DriverError> {
-        Ok(AlpacaRotator::reverse(self).await?)
     }
     async fn step_size(&self) -> Result<f64, DriverError> {
         Ok(AlpacaRotator::step_size(self).await?)
@@ -244,10 +224,9 @@ impl Rotator for AlpacaRotator {
 #[async_trait]
 impl Dome for AlpacaDome {
     async fn capabilities(&self, device_id: &str) -> Result<DomeCapabilities, SkotiqError> {
-        let report = ascom_dome::report(self)
+        ascom_dome_capabilities(self)
             .await
-            .map_err(|e| SkotiqError::from(device_error(device_id, e)))?;
-        Ok(dome_capabilities(report))
+            .map_err(|e| SkotiqError::from(device_error(device_id, e)))
     }
 }
 
@@ -260,50 +239,21 @@ impl Weather for AlpacaObservingConditions {
     }
 }
 
-#[async_trait]
-impl SafetyMonitor for AlpacaSafetyMonitor {
-    async fn capabilities(
-        &self,
-        device_id: &str,
-    ) -> Result<SafetyMonitorCapabilities, SkotiqError> {
-        Ok(SafetyMonitorCapabilities {
-            is_safe: SafetyMonitorDriver::is_safe(self)
-                .await
-                .map_err(|e| SkotiqError::from(device_error(device_id, e)))?,
-            safety_description: None,
-        })
-    }
-}
-
-fn shutter_status(status: AscomShutter) -> ShutterStatus {
-    match status {
-        AscomShutter::Open => ShutterStatus::Open,
-        AscomShutter::Closed => ShutterStatus::Closed,
-        AscomShutter::Opening => ShutterStatus::Opening,
-        AscomShutter::Closing => ShutterStatus::Closing,
-        AscomShutter::Error => ShutterStatus::Unknown,
-    }
-}
-
 /// An ASCOM dome's capabilities, over either transport.
-pub(crate) fn dome_capabilities(report: DomeReport) -> DomeCapabilities {
-    let state = report.state;
-    DomeCapabilities {
-        can_set_azimuth: state.can_set_azimuth,
-        can_park: report.can_park,
-        can_find_home: report.can_find_home,
-        can_set_shutter: state.can_set_shutter,
-        can_sync_azimuth: report.can_sync_azimuth,
-        azimuth: report.azimuth,
-        slewing: state.slewing,
-        at_home: state.at_home,
-        at_park: state.at_park,
-        shutter_status: state.shutter.map(shutter_status),
-        can_slave: state.can_slave,
-        slaved: state.slaved,
+pub(crate) async fn ascom_dome_capabilities(
+    dome: &dyn DomeMembers,
+) -> Result<DomeCapabilities, DriverError> {
+    let can = ascom_dome::abilities(dome).await?;
+    Ok(DomeCapabilities {
+        can_set_azimuth: can.can_set_azimuth,
+        can_park: can.can_park,
+        can_find_home: can.can_find_home,
+        can_set_shutter: can.can_set_shutter,
+        can_sync_azimuth: can.can_sync_azimuth,
+        can_slave: can.can_slave,
         // AbortSlew is mandatory in IDomeV3.
         can_abort: true,
-    }
+    })
 }
 
 /// An ASCOM weather station's sensors, over either transport: a sensor is
@@ -335,40 +285,21 @@ pub(crate) async fn weather_capabilities(
     })
 }
 
-// INDI. A capability is the presence of the standard property that drives
-// it; the live values come from the shared server connection.
-
-async fn indi_properties(client: &Arc<RwLock<IndiClient>>, device_name: &str) -> Vec<IndiProperty> {
-    client.read().await.get_properties(device_name).await
-}
-
-fn has(properties: &[IndiProperty], name: &str) -> bool {
-    properties.iter().any(|p| p.name == name)
-}
+// INDI: the readers in `skotiq_indi` decide what the standard properties
+// say the device can do.
 
 #[async_trait]
 impl Rotator for IndiRotator {
     async fn capabilities(&self, _device_id: &str) -> Result<RotatorCapabilities, SkotiqError> {
-        let device_name = self.device_name();
-        let properties = indi_properties(self.client(), device_name).await;
-        let reading = self.reading().await;
-        let (position, limits) = (reading.angle, reading.limits);
+        let abilities = self.abilities().await;
         Ok(RotatorCapabilities {
-            can_reverse: has(&properties, indi::ROTATOR_REVERSE),
-            // The reverse state, step size and motion are read live by the
-            // rotator's status, not reported here.
-            reverse: false,
+            can_reverse: abilities.can_reverse,
             step_size: None,
-            is_moving: false,
-            // One angle: mechanical and sky position coincide until a sync
-            // offset is applied.
-            mechanical_position: position,
-            position,
-            can_move_absolute: has(&properties, indi::ABS_ROTATOR_ANGLE),
-            can_halt: has(&properties, indi::ROTATOR_ABORT_MOTION),
-            can_sync: has(&properties, indi::SYNC_ROTATOR_ANGLE),
-            min_angle_deg: limits.as_ref().and_then(|l| l.min),
-            max_angle_deg: limits.as_ref().and_then(|l| l.max),
+            can_move_absolute: abilities.can_move_absolute,
+            can_halt: abilities.can_halt,
+            can_sync: abilities.can_sync,
+            min_angle_deg: abilities.limits.as_ref().and_then(|l| l.min),
+            max_angle_deg: abilities.limits.as_ref().and_then(|l| l.max),
         })
     }
 
@@ -385,53 +316,26 @@ impl Rotator for IndiRotator {
 #[async_trait]
 impl Dome for IndiDome {
     async fn capabilities(&self, _device_id: &str) -> Result<DomeCapabilities, SkotiqError> {
-        let device_name = self.device_name();
-        let properties = indi_properties(self.client(), device_name).await;
-        // Home and park both go through DOME_GOTO (DOME_HOME / DOME_PARK);
-        // unpark also uses the DOME_PARK switch.
-        let has_goto = has(&properties, indi::DOME_GOTO);
-
-        let reading = self.reading().await;
+        let abilities = self.abilities().await;
         Ok(DomeCapabilities {
-            can_set_azimuth: has(&properties, indi::ABS_DOME_POSITION),
-            can_park: has_goto || has(&properties, indi::DOME_PARK),
-            can_find_home: has_goto,
-            can_set_shutter: has(&properties, indi::DOME_SHUTTER),
-            // INDI has no standard sync-azimuth property.
+            can_set_azimuth: abilities.can_set_azimuth,
+            can_park: abilities.can_park,
+            can_find_home: abilities.can_find_home,
+            can_set_shutter: abilities.can_set_shutter,
             can_sync_azimuth: false,
-            azimuth: reading.azimuth,
-            slewing: reading.azimuth_busy || reading.shutter_busy(),
-            at_home: reading.at_home,
-            at_park: reading.at_park,
-            shutter_status: reading.shutter().map(shutter_status),
-            can_slave: has(&properties, indi::DOME_AUTOSYNC),
-            slaved: reading.slaved(),
-            can_abort: has(&properties, indi::DOME_ABORT_MOTION),
+            can_slave: abilities.can_slave,
+            can_abort: abilities.can_abort,
         })
     }
-}
-
-fn indi_unsupported(device_id: &str) -> SkotiqError {
-    SkotiqError::not_supported(
-        device_id,
-        "Could not determine INDI device type from properties",
-    )
 }
 
 #[async_trait]
 impl Weather for IndiWeather {
     async fn capabilities(&self, device_id: &str) -> Result<WeatherCapabilities, SkotiqError> {
-        Err(indi_unsupported(device_id))
-    }
-}
-
-#[async_trait]
-impl SafetyMonitor for IndiSafetyMonitor {
-    async fn capabilities(
-        &self,
-        device_id: &str,
-    ) -> Result<SafetyMonitorCapabilities, SkotiqError> {
-        Err(indi_unsupported(device_id))
+        Err(SkotiqError::not_supported(
+            device_id,
+            "Could not determine INDI device type from properties",
+        ))
     }
 }
 
@@ -501,10 +405,6 @@ mod tests {
             self.check("CanReverse")?;
             Ok(true)
         }
-        async fn reverse(&self) -> Result<bool, DriverError> {
-            self.check("Reverse")?;
-            Ok(true)
-        }
         async fn step_size(&self) -> Result<f64, DriverError> {
             Ok(0.1)
         }
@@ -534,8 +434,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn rotator_read_failures_do_not_report_unsupported_disabled_or_stopped() {
-        for member in ["InterfaceVersion", "CanReverse", "Reverse", "IsMoving"] {
+    async fn rotator_read_failures_do_not_report_unsupported() {
+        for member in ["InterfaceVersion", "CanReverse"] {
             let rotator = SyncedRotator {
                 fail_on: Some(member),
                 unsupported: false,
@@ -548,8 +448,8 @@ mod tests {
             unsupported: true,
         };
         let caps = ascom_rotator_capabilities(&rotator).await.unwrap();
-        assert!(!caps.can_reverse && !caps.reverse);
-        assert!(caps.can_sync && caps.is_moving);
+        assert!(!caps.can_reverse);
+        assert!(caps.can_sync);
     }
 
     struct Panel {
@@ -731,8 +631,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn switch_read_failures_do_not_create_a_boolean_port_or_an_off_value() {
-        for member in ["count", "min_value", "max_value", "step", "value", "state"] {
+    async fn switch_read_failures_do_not_create_a_boolean_port() {
+        for member in ["count", "min_value", "max_value", "step"] {
             let error = switch_capabilities(&PowerBox {
                 fail_on: Some(member),
                 on: true,
@@ -741,14 +641,29 @@ mod tests {
             .unwrap_err();
             assert!(error.to_string().contains(member), "{member}: {error}");
         }
-        let caps = switch_capabilities(&PowerBox {
+    }
+
+    #[tokio::test]
+    async fn a_switch_value_read_failure_is_not_an_off_value() {
+        for (member, index) in [("value", 1), ("state", 0)] {
+            let error = switch_value(
+                &PowerBox {
+                    fail_on: Some(member),
+                    on: true,
+                },
+                index,
+            )
+            .await
+            .unwrap_err();
+            assert!(error.to_string().contains(member), "{member}: {error}");
+        }
+        let on = PowerBox {
             on: true,
             ..Default::default()
-        })
-        .await
-        .unwrap();
+        };
         assert_eq!(
-            caps.switches[0].value, 1.0,
+            switch_value(&on, 0).await.unwrap(),
+            1.0,
             "V1 switches read their real boolean state"
         );
     }
@@ -764,5 +679,64 @@ mod tests {
         // Out of range or without a usable step: as asked.
         assert_eq!(switch_value_on_step(130.0, 0.0, 100.0, 10.0), 130.0);
         assert_eq!(switch_value_on_step(0.37, 0.0, 1.0, 0.0), 0.37);
+    }
+
+    /// A dome whose motion and position cannot be read right now.
+    struct UnreadableMotionDome;
+
+    #[async_trait]
+    impl DomeMembers for UnreadableMotionDome {
+        async fn azimuth(&self) -> Result<f64, DriverError> {
+            Err(DriverError::Timeout("azimuth".into()))
+        }
+        async fn altitude(&self) -> Result<f64, DriverError> {
+            Err(DriverError::NotSupported)
+        }
+        async fn at_home(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("at_home".into()))
+        }
+        async fn at_park(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("at_park".into()))
+        }
+        async fn shutter_status(&self) -> Result<skotiq_device::ascom::ShutterStatus, DriverError> {
+            Err(DriverError::Timeout("shutter".into()))
+        }
+        async fn slewing(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("slewing".into()))
+        }
+        async fn slaved(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("slaved".into()))
+        }
+        async fn can_find_home(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_park(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_set_altitude(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn can_set_azimuth(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_set_shutter(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_slave(&self) -> Result<bool, DriverError> {
+            Err(DriverError::NotSupported)
+        }
+        async fn can_sync_azimuth(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_dome_capability_read_needs_no_motion_or_position() {
+        let caps = ascom_dome_capabilities(&UnreadableMotionDome)
+            .await
+            .unwrap();
+        assert!(caps.can_set_azimuth && caps.can_park && caps.can_find_home);
+        assert!(caps.can_set_shutter && caps.can_abort);
+        assert!(!caps.can_slave && !caps.can_sync_azimuth);
     }
 }

@@ -142,7 +142,7 @@ pub use discovery::{
     discover_common_hosts, discover_local_network, discover_localhost, discover_mdns,
     discover_server, list_devices, wait_for_definitions, IndiDeviceInfo, IndiServer,
 };
-pub use dome::{IndiDome, IndiDomeReading, IndiShutterStatus};
+pub use dome::{IndiDome, IndiDomeAbilities, IndiDomeReading, IndiShutterStatus};
 pub use error::{IndiError, IndiResult};
 pub use filterwheel::IndiFilterWheel;
 pub use focuser::IndiFocuser;
@@ -150,7 +150,7 @@ pub use frame::{decode_frame, IndiFrame};
 pub use kind::IndiDeviceDescription;
 pub use mount::IndiMount;
 pub use protocol::{names, CcdFrameType, INDI_PROTOCOL_VERSION};
-pub use rotator::{IndiRotator, IndiRotatorReading};
+pub use rotator::{IndiRotator, IndiRotatorAbilities, IndiRotatorReading};
 pub use safetymonitor::IndiSafetyMonitor;
 pub use switch_device::IndiSwitchDevice;
 pub use weather::{IndiWeather, IndiWeatherStatus, DEFAULT_WEATHER_STALE_MS};

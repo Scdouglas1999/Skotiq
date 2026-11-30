@@ -91,9 +91,8 @@ async fn a_simulated_wheel_reports_the_slots_it_turns_between() {
     let DeviceCapabilities::FilterWheel(caps) = caps.expect("wheel capabilities") else {
         panic!("a filter wheel answers with filter wheel capabilities");
     };
-    let (count, names) = config.expect("wheel config");
+    let (count, _) = config.expect("wheel config");
     assert_eq!(caps.position_count, count);
-    assert_eq!(caps.filter_names, names);
 }
 
 /// A device that is registered but not connected has no driver to ask.
@@ -144,7 +143,7 @@ async fn an_unregistered_camera_or_mount_is_not_found() {
 }
 
 /// Every simulated accessory with a handle answers once connected, with the
-/// capability set of its own type.
+/// capability set of its own type; a safety monitor has none to report.
 #[tokio::test]
 async fn every_connected_simulated_accessory_answers_through_its_handle() {
     let _guard = simulator_singleton_test_lock().lock().await;
@@ -152,7 +151,6 @@ async fn every_connected_simulated_accessory_answers_through_its_handle() {
         ("sim_dome_44", DeviceKind::Dome),
         ("sim_rotator_44", DeviceKind::Rotator),
         ("sim_weather_44", DeviceKind::Weather),
-        ("sim_safety_monitor_44", DeviceKind::SafetyMonitor),
         ("sim_cover_calibrator_44", DeviceKind::CoverCalibrator),
     ];
     for (id, device_type) in cases {
@@ -165,14 +163,29 @@ async fn every_connected_simulated_accessory_answers_through_its_handle() {
                 | (Ok(DeviceCapabilities::Rotator(_)), DeviceKind::Rotator)
                 | (Ok(DeviceCapabilities::Weather(_)), DeviceKind::Weather)
                 | (
-                    Ok(DeviceCapabilities::SafetyMonitor(_)),
-                    DeviceKind::SafetyMonitor
-                )
-                | (
                     Ok(DeviceCapabilities::CoverCalibrator(_)),
                     DeviceKind::CoverCalibrator
                 )
         );
         assert!(matches_type, "{id}: got {answer:?}");
     }
+}
+
+#[tokio::test]
+async fn a_safety_monitor_has_no_capabilities_to_report() {
+    let _guard = simulator_singleton_test_lock().lock().await;
+    let id = "sim_safety_monitor_44";
+    let manager = connect_sim(id, DeviceKind::SafetyMonitor).await;
+    let answer = get_device_capabilities(id).await;
+    release(manager, id).await;
+    assert!(
+        matches!(
+            answer,
+            Err(SkotiqError {
+                kind: crate::error::ErrorKind::NotSupported,
+                ..
+            })
+        ),
+        "got {answer:?}"
+    );
 }

@@ -104,18 +104,6 @@ class CameraCapabilities {
   /// Maximum exposure time in seconds
   final double? exposureMax;
 
-  /// Current sensor temperature if available
-  final double? ccdTemperature;
-
-  /// Current cooler setpoint if available
-  final double? setCcdTemperature;
-
-  /// Current cooler power percentage if available
-  final double? coolerPower;
-
-  /// Whether cooler is currently on
-  final bool? coolerOn;
-
   /// Minimum achievable cooler setpoint in Celsius, if the driver publishes
   /// the regulated-cooling range. `None` means the achievable range is
   /// unknown (ASCOM/Alpaca ICameraV3 has no SetCCDTemperature min/max; only
@@ -159,10 +147,6 @@ class CameraCapabilities {
     required this.readoutModes,
     this.exposureMin,
     this.exposureMax,
-    this.ccdTemperature,
-    this.setCcdTemperature,
-    this.coolerPower,
-    this.coolerOn,
     this.coolerMinTempC,
     this.coolerMaxTempC,
   });
@@ -199,10 +183,6 @@ class CameraCapabilities {
       readoutModes.hashCode ^
       exposureMin.hashCode ^
       exposureMax.hashCode ^
-      ccdTemperature.hashCode ^
-      setCcdTemperature.hashCode ^
-      coolerPower.hashCode ^
-      coolerOn.hashCode ^
       coolerMinTempC.hashCode ^
       coolerMaxTempC.hashCode;
 
@@ -241,10 +221,6 @@ class CameraCapabilities {
           readoutModes == other.readoutModes &&
           exposureMin == other.exposureMin &&
           exposureMax == other.exposureMax &&
-          ccdTemperature == other.ccdTemperature &&
-          setCcdTemperature == other.setCcdTemperature &&
-          coolerPower == other.coolerPower &&
-          coolerOn == other.coolerOn &&
           coolerMinTempC == other.coolerMinTempC &&
           coolerMaxTempC == other.coolerMaxTempC;
 }
@@ -328,32 +304,17 @@ class CoverCalibratorCapabilities {
   /// Whether the device has a calibrator light
   final bool calibratorPresent;
 
-  /// Current cover state
-  final CoverStatus? coverState;
-
-  /// Current calibrator state
-  final CalibratorStatus? calibratorState;
-
-  /// Current brightness level
-  final int? brightness;
-
   const CoverCalibratorCapabilities({
     required this.maxBrightness,
     required this.coverPresent,
     required this.calibratorPresent,
-    this.coverState,
-    this.calibratorState,
-    this.brightness,
   });
 
   @override
   int get hashCode =>
       maxBrightness.hashCode ^
       coverPresent.hashCode ^
-      calibratorPresent.hashCode ^
-      coverState.hashCode ^
-      calibratorState.hashCode ^
-      brightness.hashCode;
+      calibratorPresent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -362,10 +323,7 @@ class CoverCalibratorCapabilities {
           runtimeType == other.runtimeType &&
           maxBrightness == other.maxBrightness &&
           coverPresent == other.coverPresent &&
-          calibratorPresent == other.calibratorPresent &&
-          coverState == other.coverState &&
-          calibratorState == other.calibratorState &&
-          brightness == other.brightness;
+          calibratorPresent == other.calibratorPresent;
 }
 
 @freezed
@@ -389,9 +347,6 @@ sealed class DeviceCapabilities with _$DeviceCapabilities {
   ) = DeviceCapabilities_CoverCalibrator;
   const factory DeviceCapabilities.weather(WeatherCapabilities field0) =
       DeviceCapabilities_Weather;
-  const factory DeviceCapabilities.safetyMonitor(
-    SafetyMonitorCapabilities field0,
-  ) = DeviceCapabilities_SafetyMonitor;
   const factory DeviceCapabilities.switch_(SwitchCapabilities field0) =
       DeviceCapabilities_Switch;
 }
@@ -413,26 +368,8 @@ class DomeCapabilities {
   /// Whether the dome can sync its position
   final bool canSyncAzimuth;
 
-  /// Current azimuth in degrees (if known)
-  final double? azimuth;
-
-  /// Whether the dome is currently slewing
-  final bool slewing;
-
-  /// Whether the dome is at home
-  final bool atHome;
-
-  /// Whether the dome is at park
-  final bool atPark;
-
-  /// Current shutter status
-  final ShutterStatus? shutterStatus;
-
   /// Whether slave mode is available
   final bool canSlave;
-
-  /// Whether slave mode is currently enabled
-  final bool slaved;
 
   /// Whether the dome can abort movement
   final bool canAbort;
@@ -443,13 +380,7 @@ class DomeCapabilities {
     required this.canFindHome,
     required this.canSetShutter,
     required this.canSyncAzimuth,
-    this.azimuth,
-    required this.slewing,
-    required this.atHome,
-    required this.atPark,
-    this.shutterStatus,
     required this.canSlave,
-    required this.slaved,
     required this.canAbort,
   });
 
@@ -460,13 +391,7 @@ class DomeCapabilities {
       canFindHome.hashCode ^
       canSetShutter.hashCode ^
       canSyncAzimuth.hashCode ^
-      azimuth.hashCode ^
-      slewing.hashCode ^
-      atHome.hashCode ^
-      atPark.hashCode ^
-      shutterStatus.hashCode ^
       canSlave.hashCode ^
-      slaved.hashCode ^
       canAbort.hashCode;
 
   @override
@@ -479,13 +404,7 @@ class DomeCapabilities {
           canFindHome == other.canFindHome &&
           canSetShutter == other.canSetShutter &&
           canSyncAzimuth == other.canSyncAzimuth &&
-          azimuth == other.azimuth &&
-          slewing == other.slewing &&
-          atHome == other.atHome &&
-          atPark == other.atPark &&
-          shutterStatus == other.shutterStatus &&
           canSlave == other.canSlave &&
-          slaved == other.slaved &&
           canAbort == other.canAbort;
 }
 
@@ -494,17 +413,8 @@ class FilterWheelCapabilities {
   /// Number of filter positions
   final int positionCount;
 
-  /// Current filter position (0-indexed)
-  final int? currentPosition;
-
-  /// Filter names for each position
-  final List<String> filterNames;
-
   /// Focus offsets for each filter (in focuser steps)
   final Int32List focusOffsets;
-
-  /// Whether the wheel is currently moving
-  final bool isMoving;
 
   /// Whether filter names can be set
   final bool canSetFilterNames;
@@ -514,10 +424,7 @@ class FilterWheelCapabilities {
 
   const FilterWheelCapabilities({
     required this.positionCount,
-    this.currentPosition,
-    required this.filterNames,
     required this.focusOffsets,
-    required this.isMoving,
     required this.canSetFilterNames,
     required this.canSetFocusOffsets,
   });
@@ -525,10 +432,7 @@ class FilterWheelCapabilities {
   @override
   int get hashCode =>
       positionCount.hashCode ^
-      currentPosition.hashCode ^
-      filterNames.hashCode ^
       focusOffsets.hashCode ^
-      isMoving.hashCode ^
       canSetFilterNames.hashCode ^
       canSetFocusOffsets.hashCode;
 
@@ -538,10 +442,7 @@ class FilterWheelCapabilities {
       other is FilterWheelCapabilities &&
           runtimeType == other.runtimeType &&
           positionCount == other.positionCount &&
-          currentPosition == other.currentPosition &&
-          filterNames == other.filterNames &&
           focusOffsets == other.focusOffsets &&
-          isMoving == other.isMoving &&
           canSetFilterNames == other.canSetFilterNames &&
           canSetFocusOffsets == other.canSetFocusOffsets;
 }
@@ -563,26 +464,11 @@ class FocuserCapabilities {
   /// Whether the focuser supports temperature compensation
   final bool tempCompAvailable;
 
-  /// Whether temperature compensation is currently enabled
-  final bool tempComp;
-
-  /// Current temperature at focuser (if sensor available)
-  final double? temperature;
-
-  /// Whether the focuser is currently moving
-  final bool isMoving;
-
-  /// Current position in steps
-  final int? position;
-
   /// Whether the focuser can halt movement
   final bool canHalt;
 
   /// Whether the focuser can reverse direction
   final bool canReverse;
-
-  /// Current reverse setting
-  final bool? reverse;
 
   const FocuserCapabilities({
     required this.maxPosition,
@@ -590,13 +476,8 @@ class FocuserCapabilities {
     this.stepSize,
     required this.absolute,
     required this.tempCompAvailable,
-    required this.tempComp,
-    this.temperature,
-    required this.isMoving,
-    this.position,
     required this.canHalt,
     required this.canReverse,
-    this.reverse,
   });
 
   @override
@@ -606,13 +487,8 @@ class FocuserCapabilities {
       stepSize.hashCode ^
       absolute.hashCode ^
       tempCompAvailable.hashCode ^
-      tempComp.hashCode ^
-      temperature.hashCode ^
-      isMoving.hashCode ^
-      position.hashCode ^
       canHalt.hashCode ^
-      canReverse.hashCode ^
-      reverse.hashCode;
+      canReverse.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -624,13 +500,8 @@ class FocuserCapabilities {
           stepSize == other.stepSize &&
           absolute == other.absolute &&
           tempCompAvailable == other.tempCompAvailable &&
-          tempComp == other.tempComp &&
-          temperature == other.temperature &&
-          isMoving == other.isMoving &&
-          position == other.position &&
           canHalt == other.canHalt &&
-          canReverse == other.canReverse &&
-          reverse == other.reverse;
+          canReverse == other.canReverse;
 }
 
 /// Capabilities of a mount/telescope device
@@ -683,12 +554,6 @@ class MountCapabilities {
   /// Whether the mount has a home position
   final bool canFindHome;
 
-  /// Whether the mount is currently tracking
-  final bool? tracking;
-
-  /// Current tracking rate if known
-  final TrackingRate? trackingRate;
-
   /// Whether the mount can abort slews
   final bool canAbortSlew;
 
@@ -729,8 +594,6 @@ class MountCapabilities {
     required this.supportsAltAz,
     required this.canGetPointingState,
     required this.canFindHome,
-    this.tracking,
-    this.trackingRate,
     required this.canAbortSlew,
     this.maxSlewRate,
     required this.canMoveAxis,
@@ -757,8 +620,6 @@ class MountCapabilities {
       supportsAltAz.hashCode ^
       canGetPointingState.hashCode ^
       canFindHome.hashCode ^
-      tracking.hashCode ^
-      trackingRate.hashCode ^
       canAbortSlew.hashCode ^
       maxSlewRate.hashCode ^
       canMoveAxis.hashCode ^
@@ -787,8 +648,6 @@ class MountCapabilities {
           supportsAltAz == other.supportsAltAz &&
           canGetPointingState == other.canGetPointingState &&
           canFindHome == other.canFindHome &&
-          tracking == other.tracking &&
-          trackingRate == other.trackingRate &&
           canAbortSlew == other.canAbortSlew &&
           maxSlewRate == other.maxSlewRate &&
           canMoveAxis == other.canMoveAxis &&
@@ -802,20 +661,8 @@ class RotatorCapabilities {
   /// Whether the rotator can reverse direction
   final bool canReverse;
 
-  /// Current reverse setting
-  final bool reverse;
-
   /// Step size in degrees
   final double? stepSize;
-
-  /// Whether the rotator is currently moving
-  final bool isMoving;
-
-  /// Current mechanical position in degrees
-  final double? mechanicalPosition;
-
-  /// Current position in degrees (may differ from mechanical due to sync)
-  final double? position;
 
   /// Whether the rotator can move to absolute positions
   final bool canMoveAbsolute;
@@ -838,11 +685,7 @@ class RotatorCapabilities {
 
   const RotatorCapabilities({
     required this.canReverse,
-    required this.reverse,
     this.stepSize,
-    required this.isMoving,
-    this.mechanicalPosition,
-    this.position,
     required this.canMoveAbsolute,
     required this.canHalt,
     required this.canSync,
@@ -853,11 +696,7 @@ class RotatorCapabilities {
   @override
   int get hashCode =>
       canReverse.hashCode ^
-      reverse.hashCode ^
       stepSize.hashCode ^
-      isMoving.hashCode ^
-      mechanicalPosition.hashCode ^
-      position.hashCode ^
       canMoveAbsolute.hashCode ^
       canHalt.hashCode ^
       canSync.hashCode ^
@@ -870,59 +709,12 @@ class RotatorCapabilities {
       other is RotatorCapabilities &&
           runtimeType == other.runtimeType &&
           canReverse == other.canReverse &&
-          reverse == other.reverse &&
           stepSize == other.stepSize &&
-          isMoving == other.isMoving &&
-          mechanicalPosition == other.mechanicalPosition &&
-          position == other.position &&
           canMoveAbsolute == other.canMoveAbsolute &&
           canHalt == other.canHalt &&
           canSync == other.canSync &&
           minAngleDeg == other.minAngleDeg &&
           maxAngleDeg == other.maxAngleDeg;
-}
-
-/// Capabilities of a safety monitor device
-class SafetyMonitorCapabilities {
-  /// Current safe status
-  final bool isSafe;
-
-  /// Description of current safety state
-  final String? safetyDescription;
-
-  const SafetyMonitorCapabilities({
-    required this.isSafe,
-    this.safetyDescription,
-  });
-
-  @override
-  int get hashCode => isSafe.hashCode ^ safetyDescription.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SafetyMonitorCapabilities &&
-          runtimeType == other.runtimeType &&
-          isSafe == other.isSafe &&
-          safetyDescription == other.safetyDescription;
-}
-
-/// Dome shutter status
-enum ShutterStatus {
-  /// Shutter is fully open
-  open,
-
-  /// Shutter is fully closed
-  closed,
-
-  /// Shutter is currently opening
-  opening,
-
-  /// Shutter is currently closing
-  closing,
-
-  /// Shutter status is unknown or error state
-  unknown,
 }
 
 /// Capabilities of a switch device
@@ -973,9 +765,6 @@ class SwitchInfo {
   /// Whether the switch can be written
   final bool canWrite;
 
-  /// Current value
-  final double value;
-
   const SwitchInfo({
     required this.index,
     required this.name,
@@ -985,7 +774,6 @@ class SwitchInfo {
     required this.maxValue,
     required this.step,
     required this.canWrite,
-    required this.value,
   });
 
   @override
@@ -997,8 +785,7 @@ class SwitchInfo {
       minValue.hashCode ^
       maxValue.hashCode ^
       step.hashCode ^
-      canWrite.hashCode ^
-      value.hashCode;
+      canWrite.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1012,8 +799,7 @@ class SwitchInfo {
           minValue == other.minValue &&
           maxValue == other.maxValue &&
           step == other.step &&
-          canWrite == other.canWrite &&
-          value == other.value;
+          canWrite == other.canWrite;
 }
 
 /// Capabilities of a weather/observing conditions device
