@@ -74,6 +74,9 @@ pub fn reduce_stars_preview(args_json: String) -> Result<String, JsonCallError> 
 /// The background polynomial degree when the request gives none: the
 /// function degree PixInsight's AutomaticBackgroundExtractor starts from.
 const BACKGROUND_DEGREE: usize = 4;
+/// Whether the sky level is kept when the request does not say: the step
+/// removes the gradient only.
+const KEEP_SKY_LEVEL: bool = true;
 
 /// Tunables for [`extract_background`]; the rest are the Darkroom
 /// `background_extract` step's defaults.
@@ -120,9 +123,12 @@ fn extract_background_impl(args: ExtractBackgroundArgs) -> Result<ExtractBackgro
         .map_err(|e| format!("failed to read '{}': {e:?}", args.input_fits))?;
 
     let degree = args.config.poly_degree.unwrap_or(BACKGROUND_DEGREE);
-    let (out_image, mean_level) =
-        extract_background_in_frame(&image, degree, args.config.preserve_mean.unwrap_or(true))
-            .map_err(|e| format!("background extraction failed: {e}"))?;
+    let (out_image, mean_level) = extract_background_in_frame(
+        &image,
+        degree,
+        args.config.preserve_mean.unwrap_or(KEEP_SKY_LEVEL),
+    )
+    .map_err(|e| format!("background extraction failed: {e}"))?;
 
     let out_path = Path::new(&args.output_fits);
     ensure_parent_dir(out_path)?;
