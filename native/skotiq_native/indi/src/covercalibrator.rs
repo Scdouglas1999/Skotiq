@@ -402,7 +402,14 @@ struct CoverRow {
     write: Option<(&'static str, &'static str)>,
 }
 
-const DUST_CAP_CLOSED_ELEMENTS: &[&str] = &[CAP_PARK, PARK, CLOSE, CLOSED, DUST_CAP_CLOSED];
+const DUST_CAP_CLOSED_ELEMENTS: &[&str] = &[
+    CAP_PARK,
+    PARK,
+    CLOSE,
+    CLOSED,
+    DUST_CAP_CLOSE,
+    DUST_CAP_CLOSED,
+];
 const DUST_CAP_OPEN_ELEMENTS: &[&str] = &[CAP_UNPARK, UNPARK, OPEN, DUST_CAP_OPEN];
 
 /// The cover rows in the order they are tried.

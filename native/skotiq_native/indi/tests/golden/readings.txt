@@ -211,11 +211,11 @@ result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightn
 sent: (nothing)
 
 ## get_cover_state, KDustCloseName
-result: Ok(Unknown)
+result: Ok(Closed)
 sent: (nothing)
 
 ## CoverCalibratorDriver::status, KDustCloseName
-result: Ok(CoverCalibratorState { cover: Unknown, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
+result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
 sent: (nothing)
 
 ## get_cover_state, KDustClosedName
