@@ -10,8 +10,7 @@
 //! 4. A `OnceLock<Option<Self>>` singleton with a `get() -> Option<&'static Self>`
 //!    accessor.
 //!
-//! Across 13 vendors that ~500-line block was copy-pasted 13 times. This module
-//! centralizes the path search and symbol resolution, exposes a typed error
+//! This module centralizes the path search and symbol resolution, exposes a typed error
 //! channel (`VendorLoadError`), and provides the [`load_vendor_sdk!`] macro that
 //! generates the whole struct/static/impl group from a single declarative entry.
 //!

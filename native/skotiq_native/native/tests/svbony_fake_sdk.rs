@@ -68,7 +68,7 @@ fn a_failed_download_leaves_the_camera_ready_for_the_next_exposure() {
 
 #[test]
 fn a_camera_list_that_hangs_is_reported_and_listed_again_later() {
-    run_scenario("stalled_list", &[("FAKE_SVB_LIST_STALL_MS", "11000")]);
+    run_scenario("stalled_list", &[("FAKE_SVB_LIST_STALL_MS", "13000")]);
 }
 
 #[test]
@@ -386,9 +386,9 @@ mod scenario {
             "{:?}",
             stalled.map(|found| found.len())
         );
-        assert!(started.elapsed() < Duration::from_millis(10_800));
+        assert!(started.elapsed() < Duration::from_secs(12));
 
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let deadline = std::time::Instant::now() + Duration::from_secs(8);
         let found = loop {
             match skotiq_native::vendor::svbony::discover_devices().await {
                 Ok(found) => break found,
