@@ -93,28 +93,18 @@ impl IndiClient {
     ) {
         let mut reader = quick_xml::reader::Reader::from_reader(tokio::io::BufReader::new(reader));
         reader.trim_text(true);
-        // INDI is a continuous STREAM of independent top-level vectors, not a
-        // single rooted document, and we maintain our own depth stack
-        // (`xml_stack`) below with explicit stray-end-tag recovery. quick-xml's
-        // built-in end-name matching is therefore redundant — and harmful: when
-        // a closing tag like `</setSwitchVector>` lands on a buffer/TCP-read
-        // boundary (common during the bursty switch-vector traffic an exposure
-        // produces) it raises a hard "expected </<...>" mismatch, which forces a
-        // reader teardown that drops the in-flight exposure. Defer structure
-        // validation to our own stack, which degrades gracefully.
+        // INDI is a stream of top-level vectors, not one document. The depth
+        // stack below recovers from stray end tags; quick-xml's own end-name
+        // check would instead fail the reader on a closing tag split across
+        // reads.
         reader.check_end_names(false);
 
         let mut buf = Vec::new();
 
-        // Why: INDI is delivered as a stream of nested XML elements (`def*Vector` containing
-        // `def*` elements, `set*Vector` containing `one*` elements, etc.). A malformed or
-        // mid-stream-truncated message with unbalanced tags would, with a flat-string parser,
-        // attribute the next valid element's text to the wrong (device, property) pair.
-        // We track a depth stack of XmlContext frames and restore the surrounding device /
-        // property / element identifiers on every `End`/`Empty` event. The flat
-        // `current_device`/`current_property`/`current_element` strings remain as derived
-        // mirrors of the top-of-stack values so the rest of this function reads them as
-        // before — but the source of truth is now `xml_stack`.
+        // Each `End`/`Empty` restores the device, property and element of the
+        // enclosing frame, so a truncated message with unbalanced tags cannot
+        // give the next element's text to the wrong property. The `current_*`
+        // strings mirror the top of `xml_stack`.
         let mut xml_stack: Vec<XmlContext> = Vec::new();
         let mut current_device = String::new();
         let mut current_property = String::new();
@@ -128,12 +118,10 @@ impl IndiClient {
         let mut blob_start_time: Option<Instant> = None;
         let blob_timeout = timeout_config.blob_timeout();
 
-        // Track consecutive timeouts for message parse detection
         let mut incomplete_message_start: Option<Instant> = None;
         let mut incomplete_message_bytes: usize = 0;
 
         loop {
-            // Check for XML parse timeout (incomplete messages)
             if let Some(start) = incomplete_message_start {
                 if start.elapsed() > xml_timeout {
                     tracing::warn!(
@@ -182,8 +170,7 @@ impl IndiClient {
                     };
                     incomplete_message_start = None;
                     incomplete_message_bytes = 0;
-                    // Work with raw bytes to avoid allocating a String for every XML element name.
-                    // INDI element names are always ASCII, so byte comparison is safe and efficient.
+                    // INDI element names are ASCII; they are compared as bytes.
                     let qname = e.name();
                     let name_bytes: &[u8] = qname.as_ref();
                     let frame_kind = classify_indi_tag(name_bytes);
@@ -193,14 +180,12 @@ impl IndiClient {
                     let snapshot_property_before = current_property.clone();
                     let snapshot_element_before = current_element.clone();
 
-                    // Handle property definitions (def*Vector)
                     if name_bytes.starts_with(b"def") && name_bytes.ends_with(b"Vector") {
                         if let Some(dev) = get_attribute(e, "device") {
                             current_device = dev;
                             if let Some(prop) = get_attribute(e, "name") {
                                 current_property = prop;
 
-                                // Determine type from the byte slice (avoids String allocation)
                                 let prop_type = if name_bytes == b"defSwitchVector" {
                                     IndiPropertyType::Switch
                                 } else if name_bytes == b"defNumberVector" {

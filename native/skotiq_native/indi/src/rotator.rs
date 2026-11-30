@@ -34,7 +34,6 @@ impl IndiRotator {
         angle: f64,
         timeout: Option<Duration>,
     ) -> IndiResult<()> {
-        // Read config outside the closure - async-friendly
         let timeout_duration = if let Some(t) = timeout {
             t
         } else {

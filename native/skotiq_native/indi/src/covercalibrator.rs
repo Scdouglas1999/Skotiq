@@ -1,24 +1,8 @@
-//! INDI Cover Calibrator wrapper
-//!
-//! Provides high-level flat panel / dust cover control via INDI protocol.
-//! Supports various INDI flat panel implementations including:
-//! - Dust cap control (CAP_PARK, DUST_CAP, DUSTCAP_CONTROL)
-//! - Flat light control (FLAT_LIGHT_CONTROL)
-//! - Flat cover state readback (FLAT_COVER_STATE)
-//! - Brightness control (FLAT_LIGHT_INTENSITY, LIGHTBOX_BRIGHTNESS)
-//!
-//! # `unwrap_or(false)` policy
-//!
-//! `IndiClient::get_switch` returns `Result<Option<bool>, IndiError>`; an
-//! `Err`/`None` means the INDI background reader has not yet streamed the
-//! property/element pair, the driver does not implement that alternative
-//! (e.g. `DUSTCAP_CONTROL` on a panel that only supports `CAP_PARK`), or the
-//! pair has not been defined by the device. The probe loop tries every known
-//! INDI cover/calibrator vocabulary in turn and falls back to
-//! `CoverStatus::Unknown` / `CalibratorStatus::Unknown` when nothing
-//! resolves — `unwrap_or(false)` here is the semantically-correct
-//! "skip-this-alternative" signal, matching the precedent in
-//! `bridge/src/dispatch/indi.rs:148`.
+//! INDI dust covers and flat panels. A driver reports its cover through one
+//! of several switch vectors (`COVER_ROWS`) and its light through
+//! `FLAT_LIGHT_CONTROL` with `FLAT_LIGHT_INTENSITY`, or `LIGHTBOX_BRIGHTNESS`.
+//! A switch the driver has not published reads as off, so each vocabulary
+//! that does not apply is passed over.
 
 use crate::client::IndiClient;
 use crate::error::{IndiError, IndiResult};
@@ -78,12 +62,10 @@ impl IndiCoverCalibrator {
     pub async fn halt_cover(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try standard abort property
         if set_switch_when_defined(&mut client, &self.device_name, CAP_ABORT, ABORT).await? {
             return Ok(());
         }
 
-        // Some devices use generic abort
         if set_switch_when_defined(&mut client, &self.device_name, ABORT, ABORT).await? {
             return Ok(());
         }
@@ -120,9 +102,7 @@ impl IndiCoverCalibrator {
     pub async fn calibrator_on(&self, brightness: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Set brightness first if supported
         if brightness > 0 {
-            // Try FLAT_LIGHT_INTENSITY
             let _ = set_number_when_defined(
                 &mut client,
                 &self.device_name,
@@ -132,7 +112,6 @@ impl IndiCoverCalibrator {
             )
             .await?;
 
-            // Try LIGHTBOX_BRIGHTNESS alternative
             let _ = set_number_when_defined(
                 &mut client,
                 &self.device_name,
@@ -143,8 +122,6 @@ impl IndiCoverCalibrator {
             .await?;
         }
 
-        // Turn on the light
-        // Try FLAT_LIGHT_CONTROL first
         if set_switch_when_defined(
             &mut client,
             &self.device_name,
@@ -177,7 +154,6 @@ impl IndiCoverCalibrator {
     pub async fn calibrator_off(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try FLAT_LIGHT_CONTROL first
         if set_switch_when_defined(
             &mut client,
             &self.device_name,
@@ -202,7 +178,6 @@ impl IndiCoverCalibrator {
             return Ok(());
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if set_number_when_defined(
             &mut client,
             &self.device_name,
@@ -226,15 +201,12 @@ impl IndiCoverCalibrator {
         let is_on = client
             .get_switch(&self.device_name, FLAT_LIGHT_CONTROL, FLAT_LIGHT_ON)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
             .unwrap_or(false);
         let is_off = client
             .get_switch(&self.device_name, FLAT_LIGHT_CONTROL, FLAT_LIGHT_OFF)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
             .unwrap_or(false);
 
-        // Check if property is busy (stabilizing)
         if client
             .is_property_busy(&self.device_name, FLAT_LIGHT_CONTROL)
             .await
@@ -249,7 +221,6 @@ impl IndiCoverCalibrator {
             return CalibratorStatus::Off;
         }
 
-        // Check brightness-based control
         if let Some(brightness) = client
             .get_number(
                 &self.device_name,
@@ -265,7 +236,6 @@ impl IndiCoverCalibrator {
             }
         }
 
-        // Check LIGHTBOX_BRIGHTNESS alternative
         if let Some(brightness) = client
             .get_number(&self.device_name, LIGHTBOX_BRIGHTNESS, BRIGHTNESS)
             .await
@@ -295,7 +265,6 @@ impl IndiCoverCalibrator {
     pub async fn get_brightness(&self) -> IndiResult<i32> {
         let client = self.client.read().await;
 
-        // Try FLAT_LIGHT_INTENSITY
         if let Some(brightness) = client
             .get_number(
                 &self.device_name,
@@ -309,7 +278,6 @@ impl IndiCoverCalibrator {
             return Ok(brightness as i32);
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if let Some(brightness) = client
             .get_number(&self.device_name, LIGHTBOX_BRIGHTNESS, BRIGHTNESS)
             .await
@@ -328,7 +296,6 @@ impl IndiCoverCalibrator {
     pub async fn set_brightness(&self, brightness: i32) -> IndiResult<()> {
         let mut client = self.client.write().await;
 
-        // Try FLAT_LIGHT_INTENSITY
         if set_number_when_defined(
             &mut client,
             &self.device_name,
@@ -341,7 +308,6 @@ impl IndiCoverCalibrator {
             return Ok(());
         }
 
-        // Try LIGHTBOX_BRIGHTNESS alternative
         if set_number_when_defined(
             &mut client,
             &self.device_name,

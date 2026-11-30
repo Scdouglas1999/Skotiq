@@ -1,18 +1,5 @@
-//! INDI Dome wrapper
-//!
-//! Provides high-level dome control via INDI protocol.
-//!
-//! # `unwrap_or(false)` policy
-//!
-//! `IndiClient::get_switch` returns `Result<Option<bool>, IndiError>`. An
-//! `Err`/`None` here means the INDI driver has not yet streamed the
-//! property/element pair — e.g. `DOME_AUTOSYNC` is optional and many
-//! observatory domes do not support it. The caller (`get_shutter_status`,
-//! `at_home`, `is_parked`, `is_slaved`) treats absent property as the
-//! "false/Unknown" sentinel, which is the semantically-correct mapping for
-//! these read-side observers. Hardware *commands* are issued through
-//! `set_switch` / `set_number`, which return `IndiResult` and propagate
-//! errors normally — silent fallback here applies only to status probes.
+//! INDI domes. A status switch the driver has not published reads as off
+//! (`DOME_AUTOSYNC` and home are optional); commands report every failure.
 
 use crate::client::IndiClient;
 use crate::error::{IndiError, IndiResult};
@@ -76,7 +63,6 @@ impl IndiDome {
         azimuth: f64,
         timeout: Option<Duration>,
     ) -> IndiResult<()> {
-        // Read config outside the closure - async-friendly
         let timeout_duration = if let Some(t) = timeout {
             t
         } else {
@@ -129,7 +115,6 @@ impl IndiDome {
     }
 
     pub async fn open_shutter_with_timeout(&self, timeout: Option<Duration>) -> IndiResult<()> {
-        // Read config outside the closure - async-friendly
         let timeout_duration = if let Some(t) = timeout {
             t
         } else {
@@ -156,7 +141,6 @@ impl IndiDome {
     }
 
     pub async fn close_shutter_with_timeout(&self, timeout: Option<Duration>) -> IndiResult<()> {
-        // Read config outside the closure - async-friendly
         let timeout_duration = if let Some(t) = timeout {
             t
         } else {
@@ -257,7 +241,6 @@ impl IndiDome {
 
     pub async fn unpark(&self) -> IndiResult<()> {
         let mut client = self.client.write().await;
-        // INDI uses DOME_PARK property with UNPARK element
         client
             .set_switch(&self.device_name, DOME_PARK, UNPARK, true)
             .await
@@ -268,7 +251,6 @@ impl IndiDome {
         client
             .get_switch(&self.device_name, DOME_GOTO, DOME_HOME)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
             .unwrap_or(false)
     }
 
@@ -277,7 +259,6 @@ impl IndiDome {
         client
             .get_switch(&self.device_name, DOME_PARK, PARK)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
             .unwrap_or(false)
     }
 
@@ -304,7 +285,6 @@ impl IndiDome {
         client
             .get_switch(&self.device_name, DOME_AUTOSYNC, DOME_AUTOSYNC_ENABLE)
             .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
             .unwrap_or(false)
     }
 

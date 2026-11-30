@@ -91,7 +91,6 @@ impl IndiClient {
     ///
     /// This method is safe to call concurrently due to atomic guards.
     pub(super) async fn send_keepalive(&mut self) -> IndiResult<()> {
-        // Update timestamp atomically BEFORE sending
         self.last_keepalive_ms
             .store(current_time_ms(), Ordering::SeqCst);
 
@@ -114,8 +113,6 @@ impl IndiClient {
             return Ok(());
         }
 
-        // Skip keepalive if reconnection is in progress
-        // This prevents false disconnection events during reconnection attempts
         if self.reconnecting.load(Ordering::SeqCst) {
             tracing::debug!("Skipping keepalive: reconnection in progress");
             return Ok(());
@@ -135,7 +132,6 @@ impl IndiClient {
         let keepalive_timeout_ms = keepalive_interval_ms * 2; // Response timeout is 2x interval
         let current_ms = current_time_ms();
 
-        // Check if we haven't received any response in too long (connection may be dead)
         let last_response_ms = self.last_keepalive_response_ms.load(Ordering::SeqCst);
         let time_since_last_response = current_ms.saturating_sub(last_response_ms);
 
@@ -145,8 +141,7 @@ impl IndiClient {
                 time_since_last_response,
                 keepalive_timeout_ms
             );
-            // Don't emit disconnect event here - let the reader task handle that
-            // Just return an error so caller knows connection may be dead
+            // The reader reports the disconnect; this only tells the caller.
             return Err(IndiError::OperationTimeout {
                 operation: "keepalive".to_string(),
                 device: None,
