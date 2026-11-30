@@ -287,14 +287,24 @@ final coverCalibratorCapabilityFetcherProvider =
         final caps = await bridge_diag.apiGetCoverCalibratorCapabilities(
           deviceId: deviceId,
         );
+        // An unreadable status leaves the states and brightness unknown; the
+        // presence flags and the range still describe the device.
+        bridge_diag.CoverCalibratorStatus? status;
+        try {
+          status = await bridge_diag.apiCoverCalibratorGetStatus(
+            deviceId: deviceId,
+          );
+        } catch (_) {
+          status = null;
+        }
         return CoverCalibratorCapabilitySnapshot(
           coverPresent: caps.coverPresent,
           calibratorPresent: caps.calibratorPresent,
-          coverStatus: _coverStatusFromWire(caps.coverState?.name),
+          coverStatus: _coverStatusFromWire(status?.coverState.name),
           calibratorStatus: _calibratorStatusFromWire(
-            caps.calibratorState?.name,
+            status?.calibratorState.name,
           ),
-          brightness: caps.brightness,
+          brightness: status?.brightness,
           maxBrightness: caps.maxBrightness,
         );
       },
