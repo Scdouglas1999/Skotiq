@@ -1200,8 +1200,8 @@ native/skotiq_native/sequencer/src/instructions/context.rs	notify_quality_proble
 native/skotiq_native/sequencer/src/instructions/context.rs	settle_reporting	rust_let_underscore	1	V0327	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/instructions/context.rs	a_step_in_progress_keeps_the_settings_it_started_with	simulated_runtime_path	1	R9-084	let mut shared = RunShared::new(Arc::new(crate::device_ops::NullDeviceOps));
 native/skotiq_native/sequencer/src/instructions/context.rs	without_run_settings_a_step_keeps_its_own_values	simulated_runtime_path	1	R9-084	let mut shared = RunShared::new(Arc::new(crate::device_ops::NullDeviceOps));
-native/skotiq_native/sequencer/src/instructions/cooling.rs	execute_warm_camera	rust_drop_result	1	R9-085	.ok();
-native/skotiq_native/sequencer/src/instructions/cooling.rs	execute_warm_camera	unwrap_or_literal	1	V0335	let target_temp = config.target_temp.unwrap_or(20.0);
+native/skotiq_native/sequencer/src/instructions/cooling.rs	warm_camera	rust_drop_result	1	R9-085	.ok();
+native/skotiq_native/sequencer/src/instructions/cooling.rs	warm_camera	unwrap_or_literal	1	V0335	let target_temp = config.target_temp.unwrap_or(20.0);
 native/skotiq_native/sequencer/src/instructions/device_retry.rs	announce_and_wait	rust_let_underscore	1	O10-06	let _ = event_tx.send(crate::executor::ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/instructions/dither.rs	-	rust_let_underscore	1	U2-24	let _ = event_tx.send(crate::executor::ExecutorEvent::StepProblem {
 native/skotiq_native/sequencer/src/instructions/dither.rs	announce_dither_performed	rust_let_underscore	1	V0336	let _ = event_tx.send(crate::executor::ExecutorEvent::DitherPerformed { node_id });
@@ -1271,7 +1271,6 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	emit_budget_progr
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	only_lights_count_toward_the_targets_integration_goal	unwrap_or_literal	1	R9-088	.unwrap_or(0.0);
 native/skotiq_native/sequencer/src/node/instructions/live_stacking.rs	live_stacking_replaces_previous_active_session	rust_let_underscore	2	V0075	let _ =
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	-	rust_let_underscore	1	V0075	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
-native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	dispatch	rust_let_underscore	1	V0075	let _ = context.plugin_node_pending.write().await.remove(node_id);
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	dispatch	rust_let_underscore	2	V0075	let _ = event_tx.send(crate::executor::ExecutorEvent::Error {
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_reports_failure_when_dart_returns_false	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
 native/skotiq_native/sequencer/src/node/instructions/plugin_node.rs	plugin_node_times_out_when_no_reply_arrives	rust_let_underscore	1	V0075	let _ = tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
@@ -2912,8 +2911,8 @@ packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	c
 packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	followTheNight	literal_null_coalesce	1	V0173	decDeg: shared.decDeg != 0.0 ? shared.decDeg : local?.decDeg ?? 0.0,
 packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	followTheNight	literal_null_coalesce	1	V0173	raDeg: shared.raDeg != 0.0 ? shared.raDeg : local?.raDeg ?? 0.0,
 packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	pullTarget	literal_null_coalesce	1	V0173	contributors: joined?.contributors ?? 0,
-packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	rehydrateJoined	literal_null_coalesce	1	V0173	decDeg: row.targetDecDeg ?? 0.0,
-packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	rehydrateJoined	literal_null_coalesce	1	V0173	raDeg: row.targetRaDeg ?? 0.0,
+packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	rehydrateJoined	literal_null_coalesce	1	V0173	decDeg: row.decDeg ?? 0.0,
+packages/skotiq_core/lib/src/services/constellation/constellation_service.dart	rehydrateJoined	literal_null_coalesce	1	V0173	raDeg: row.raDeg ?? 0.0,
 packages/skotiq_core/lib/src/services/constellation/hub_transport.dart	_deleteQuietly	comment_best_effort	1	V0442	// Best-effort cleanup; the caller's error still propagates.
 packages/skotiq_core/lib/src/services/conversational_builder/conversational_history_service.dart	_rowToEntry	literal_null_coalesce	1	V0102	completionTokens: ct ?? 0,
 packages/skotiq_core/lib/src/services/conversational_builder/conversational_history_service.dart	_rowToEntry	literal_null_coalesce	1	V0102	promptTokens: pt ?? 0,
@@ -3072,7 +3071,6 @@ packages/skotiq_core/lib/src/services/plate_solve_service.dart	solveInBackground
 packages/skotiq_core/lib/src/services/plate_solve_service.dart	_solveWithFallbackInternal	literal_null_coalesce	1	V0025	final forceBlind = appSettings?.blindSolve ?? false;
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_extractManifest	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_installFromBytes	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/plugin_management_service.dart	_saveRegistry	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_installFromBytes	literal_null_coalesce	1	V0121	final id = (manifestJson['id'] as String?)?.trim() ?? '';
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_installFromBytes	literal_null_coalesce	1	V0121	final name = (manifestJson['name'] as String?)?.trim() ?? '';
 packages/skotiq_core/lib/src/services/plugin_management_service.dart	_installFromBytes	literal_null_coalesce	1	V0121	final version = (manifestJson['version'] as String?)?.trim() ?? '';
@@ -3131,7 +3129,6 @@ packages/skotiq_core/lib/src/services/science/narrator/detectors/conditions_dete
 packages/skotiq_core/lib/src/services/science/narrator/detectors/conditions_detectors.dart	evaluate	literal_null_coalesce	1	V0121	final cloudy = ctx.weather?.cloudy ?? false;
 packages/skotiq_core/lib/src/services/science/narrator/detectors/conditions_detectors.dart	evaluate	literal_null_coalesce	1	V0121	final reason = latest.rejectionReason?.toLowerCase() ?? '';
 packages/skotiq_core/lib/src/services/science/narrator/detectors/discovery_detectors.dart	evaluate	literal_null_coalesce	1	V0121	final scatter = NarratorStats.stdDev(baselineMags) ?? 0.0;
-packages/skotiq_core/lib/src/services/science/narrator/detectors/discovery_detectors.dart	evaluate	literal_null_coalesce	1	V0121	final stated = NarratorStats.median(sigmas) ?? 0.0;
 packages/skotiq_core/lib/src/services/science/narrator/detectors/equipment_detectors.dart	evaluate	literal_null_coalesce	1	V0878	final base = baselineHfrs[f.filter ?? ''] ??= <double>[];
 packages/skotiq_core/lib/src/services/science/narrator/detectors/milestone_detectors.dart	evaluate	literal_null_coalesce	1	V0121	.where((c) => c.isCalibrated && (c.zeroPoint?.isFinite ?? false))
 packages/skotiq_core/lib/src/services/science/narrator/detectors/quality_detectors.dart	_dominantCause	literal_null_coalesce	1	V0121	counts['FWHM limit'] = (counts['FWHM limit'] ?? 0) + 1;
@@ -3311,17 +3308,14 @@ packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRem
 packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	isFavorite: json['isFavorite'] as bool? ?? false,
 packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	totalPlannedSubs: (json['totalPlannedSubs'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/services/target_suggestion_service.dart	getSuggestionsForTonight	guessed_now_timestamp	1	V0033	observationTime: observationTime ?? DateTime.now(),
-packages/skotiq_core/lib/src/services/target_suggestion_service.dart	build	literal_null_coalesce	1	V0033	final objectType = target.objectType?.toLowerCase() ?? '';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${settings.tnsApiKey?.trim() ?? ''}';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${tnsBotName?.trim() ?? ''}|$tnsUseSandbox|'
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	return '${implementedSources.join(',')}|${tnsBotId ?? 0}|'
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	: objectType?.toString().trim() ?? '';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	? objectType['name']?.toString().trim() ?? ''
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	DateTime.tryParse(obj['lastmodified']?.toString() ?? '') ??
-packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	final decDegrees = _parseDecString(obj['dec']?.toString() ?? '');
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	final objectName = obj['objname']?.toString().trim() ?? '';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	final prefix = obj['name_prefix']?.toString().trim() ?? '';
-packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	final raHours = _parseRaString(obj['ra']?.toString() ?? '');
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsObject	literal_null_coalesce	1	V0034	obj['discoverydate']?.toString() ?? '',
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_parseTnsSearchResponse	literal_null_coalesce	1	V0034	final name = item['objname']?.toString().trim() ?? '';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	fetchTnsAlerts	literal_null_coalesce	1	V0034	final trimmedKey = apiKey?.trim() ?? '';
