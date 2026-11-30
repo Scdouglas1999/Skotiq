@@ -91,6 +91,7 @@ pub(crate) const CENTER_SLEW_IN_PROGRESS: SlewWaitBounds = SlewWaitBounds {
     poll: Duration::from_millis(500),
     deadline_inclusive: true,
     read_errors: SlewReadErrors::Retry { label: "Centering" },
+    stop_after_read: false,
 };
 
 /// Wait for an asynchronous correction slew to first report motion and then

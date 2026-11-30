@@ -21,6 +21,8 @@ pub(crate) struct SlewWaitBounds {
     /// passed (`false`).
     pub deadline_inclusive: bool,
     pub read_errors: SlewReadErrors,
+    /// The stop check runs after each read as well as before it.
+    pub stop_after_read: bool,
 }
 
 /// What a failed read of the slewing state does.
@@ -73,7 +75,7 @@ impl SlewWaitBounds {
             },
             start: self.start,
             deadline_inclusive: self.deadline_inclusive,
-            stop_after_read: false,
+            stop_after_read: self.stop_after_read,
         }
     }
 }

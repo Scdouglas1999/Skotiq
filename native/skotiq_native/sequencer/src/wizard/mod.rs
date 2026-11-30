@@ -230,46 +230,34 @@ impl WizardCheckpointSink for MemoryCheckpointSink {
     }
 }
 
-/// Shared "wait until mount finishes slewing" helper used by every
-/// wizard that issues a slew. Polls once per second until the mount has
-/// stopped (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight
-/// after the command is not taken as the end of the slew). A failed read is
-/// no evidence either way and is polled again. On cancellation or after
+/// Wait for a slew a wizard issued to finish, through the shared slew wait
+/// (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight after
+/// the command is not taken as the end of the slew). A failed read is no
+/// evidence either way and is polled again. On cancellation or after
 /// `timeout_secs` the slew is aborted and the wait errors out.
 pub async fn wait_for_slew_complete(
     ctx: &InstructionContext,
     mount_id: &str,
     timeout_secs: u64,
-    timeout_label: &str,
+    timeout_label: &'static str,
 ) -> Result<(), String> {
-    use crate::slew_arrival::{watch_slew, SlewArrivalTimings, SlewEnd, SlewSample};
+    use crate::instructions::{wait_for_slew, SlewReadErrors, SlewWait, SlewWaitBounds};
 
-    let timings = SlewArrivalTimings {
-        poll_interval: std::time::Duration::from_secs(1),
-        ..SlewArrivalTimings::goto(std::time::Duration::from_secs(timeout_secs))
+    let bounds = SlewWaitBounds {
+        start: None,
+        complete: std::time::Duration::from_secs(timeout_secs),
+        poll: std::time::Duration::from_secs(1),
+        deadline_inclusive: true,
+        read_errors: SlewReadErrors::Retry {
+            label: timeout_label,
+        },
+        stop_after_read: true,
     };
-    let device_ops = &ctx.run.device_ops;
-    let ended = watch_slew(
-        None,
-        &timings,
-        |_| async {
-            device_ops
-                .mount_is_slewing(mount_id)
-                .await
-                .map(|slewing| SlewSample {
-                    slewing: Some(slewing),
-                    position: None,
-                })
-        },
-        || {
-            ctx.cancellation_token
-                .load(std::sync::atomic::Ordering::Relaxed)
-                .then_some(())
-        },
-        || device_ops.mount_abort_slew(mount_id),
-        |_| {},
-    )
-    .await;
+    let stopped = || {
+        ctx.cancellation_token
+            .load(std::sync::atomic::Ordering::Relaxed)
+            .then_some(())
+    };
     let abort_failed = |abort: &crate::device_ops::DeviceResult<()>| {
         if let Err(error) = abort {
             tracing::warn!(
@@ -277,34 +265,27 @@ pub async fn wait_for_slew_complete(
             );
         }
     };
-    match ended {
-        Ok(_) => Ok(()),
-        Err(SlewEnd::Stopped { abort, .. }) => {
+    match wait_for_slew(&ctx.run.device_ops, mount_id, bounds, &stopped).await {
+        SlewWait::Done => Ok(()),
+        SlewWait::Stopped { abort, .. } => {
             abort_failed(&abort);
             Err("Operation cancelled during slew".to_string())
         }
-        Err(SlewEnd::TimedOut { abort }) => {
+        SlewWait::Overran { abort } => {
             abort_failed(&abort);
             Err(format!(
                 "{} timed out after {} seconds",
                 timeout_label, timeout_secs
             ))
         }
-        Err(SlewEnd::NeverStarted { abort }) => {
+        SlewWait::NeverStarted { abort } => {
             abort_failed(&abort);
             Err(format!(
                 "{timeout_label}: {}",
                 crate::slew_arrival::SlewWaitError::DidNotMove
             ))
         }
-        Err(SlewEnd::DidNotMove) => Err(format!(
-            "{timeout_label}: {}",
-            crate::slew_arrival::SlewWaitError::DidNotMove
-        )),
-        Err(SlewEnd::LostContact { reads, .. }) => Err(format!(
-            "{timeout_label}: {}",
-            crate::slew_arrival::SlewWaitError::LostContact(reads)
-        )),
+        SlewWait::ReadFailed(error) => Err(format!("{timeout_label}: {error}")),
     }
 }
 
