@@ -83,6 +83,8 @@ struct ScriptedDomeRotatorOps {
     /// `rate * duration` (at most 65535), and each duration is recorded.
     linear_flat_panel: Option<f64>,
     camera_exposure_durations: Mutex<Vec<f64>>,
+    /// The focuser position at each of those frames, with a focus model.
+    camera_exposure_focus: Mutex<Vec<i32>>,
     /// For each `guider_dither`, how many exposures had been started when it
     /// was issued, so a test can tell which frames a dither followed.
     dithers_after_frame: Mutex<Vec<u32>>,
@@ -286,6 +288,7 @@ impl ScriptedDomeRotatorOps {
             camera_exposure_calls: AtomicU32::new(0),
             linear_flat_panel: None,
             camera_exposure_durations: Mutex::new(Vec::new()),
+            camera_exposure_focus: Mutex::new(Vec::new()),
             dithers_after_frame: Mutex::new(Vec::new()),
             camera_abort_calls: AtomicU32::new(0),
             hang_camera_exposure: false,
@@ -916,12 +919,14 @@ impl CameraOps for ScriptedDomeRotatorOps {
         if let Some(error) = self.camera_failures.lock().unwrap().pop_front() {
             return Err(error);
         }
-        if let Some((position, frame)) = &self.focus_model {
-            let at = *position.lock().unwrap();
-            return Ok(frame(at));
-        }
         if let Some(rate) = self.linear_flat_panel {
             self.camera_exposure_durations.lock().unwrap().push(d);
+            if let Some((position, _)) = &self.focus_model {
+                self.camera_exposure_focus
+                    .lock()
+                    .unwrap()
+                    .push(*position.lock().unwrap());
+            }
             return Ok(ImageData {
                 width: 16,
                 height: 16,
@@ -929,6 +934,10 @@ impl CameraOps for ScriptedDomeRotatorOps {
                 bits_per_pixel: 16,
                 ..Default::default()
             });
+        }
+        if let Some((position, frame)) = &self.focus_model {
+            let at = *position.lock().unwrap();
+            return Ok(frame(at));
         }
         // A scripted report decouples what the driver CLAIMS from what was
         // commanded — that split is the whole point — so the double also
