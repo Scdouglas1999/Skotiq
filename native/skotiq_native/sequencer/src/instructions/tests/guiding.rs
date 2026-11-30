@@ -625,11 +625,11 @@ async fn guiding_after_a_move_restarts_at_the_runs_restart_bar() {
     let (ctx, trigger_state, _events) = restart_ctx(ops.clone()).await;
     let bar = {
         let mut state = trigger_state.write().await;
-        state.settings.dither_settle = crate::GuiderSettle {
-            pixels: 2.5,
-            time_secs: 8.0,
-            timeout_secs: 90.0,
-        };
+        state.run_config.edit(|config| {
+            config.dither.settle_pixels = 2.5;
+            config.dither.settle_time = 8.0;
+            config.dither.settle_timeout = 90.0;
+        });
         state.settings.guiding_settle = Some(crate::GuiderSettle {
             pixels: 1.0,
             time_secs: 6.0,

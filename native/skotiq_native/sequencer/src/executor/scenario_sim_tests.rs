@@ -1440,12 +1440,12 @@ async fn scenario5g_a_recovery_restarts_guiding_at_the_runs_restart_bar() {
     let bar = {
         let guard = manager.read().await;
         let lock = guard.state();
-        let mut state = lock.write().await;
-        state.settings.dither_settle = crate::GuiderSettle {
-            pixels: 1.2,
-            time_secs: 7.0,
-            timeout_secs: 80.0,
-        };
+        let state = lock.read().await;
+        state.run_config.edit(|config| {
+            config.dither.settle_pixels = 1.2;
+            config.dither.settle_time = 7.0;
+            config.dither.settle_timeout = 80.0;
+        });
         state.restart_settle()
     };
 
