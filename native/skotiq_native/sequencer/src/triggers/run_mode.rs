@@ -168,6 +168,9 @@ pub struct RunState {
     /// The mount refused the early flip of the current tracking-limit hold,
     /// so the hold waits for the configured flip window instead.
     early_flip_refused: bool,
+    /// The target's hour angle where the mount stopped, for a tracking-limit
+    /// hold.
+    limit_stop_hour_angle: Option<f64>,
 }
 
 impl RunState {
@@ -182,6 +185,7 @@ impl RunState {
     pub fn begin_hold(&mut self, hold: RunHold) {
         if self.hold != Some(hold) {
             self.early_flip_refused = false;
+            self.limit_stop_hour_angle = None;
         }
         self.hold = Some(hold);
     }
@@ -189,6 +193,18 @@ impl RunState {
     pub fn end_hold(&mut self) {
         self.hold = None;
         self.early_flip_refused = false;
+        self.limit_stop_hour_angle = None;
+    }
+
+    /// Record where the mount stopped for the tracking-limit hold.
+    pub fn note_limit_stop(&mut self, hour_angle_hours: f64) {
+        self.limit_stop_hour_angle = Some(hour_angle_hours);
+    }
+
+    /// The target's hour angle where the mount stopped, for a tracking-limit
+    /// hold.
+    pub fn limit_stop_hour_angle(&self) -> Option<f64> {
+        self.limit_stop_hour_angle
     }
 
     /// Whether the current tracking-limit hold already tried an early flip
@@ -218,6 +234,7 @@ impl RunState {
     pub fn reset_for_new_run(&mut self) {
         self.hold = None;
         self.early_flip_refused = false;
+        self.limit_stop_hour_angle = None;
         self.last_evaluation = TriggerEvaluation::AwaitingRunningTick;
     }
 }

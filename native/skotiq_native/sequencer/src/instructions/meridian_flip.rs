@@ -1,17 +1,9 @@
+//! The Meridian Flip step: flip when the flip-due rule says so, through the
+//! run's [`crate::meridian_flip_executor::MeridianFlipExecutor`].
+
 use super::*;
 
-// Meridian flip instruction
-
-/// Execute a meridian flip via the canonical [`MeridianFlipExecutor`].
-///
-/// The single source of truth lives in `crate::meridian_flip_executor`; this
-/// wrapper builds a [`FlipContext`] from the instruction context and calls
-/// `executor.execute()`. The cancellation token, the trigger-state flip
-/// bookkeeping, the cover-state pre-check and the configurable autofocus
-/// parameters all flow through the FlipContext, so timeouts, the post-flip
-/// altitude check, settle behaviour, plate-solve failure handling, pier-side
-/// telemetry fallback and abort-during-flip semantics cannot diverge from the
-/// executor's.
+/// Execute a meridian flip step.
 pub async fn execute_meridian_flip(
     config: &MeridianFlipConfig,
     ctx: &InstructionContext,
@@ -20,13 +12,8 @@ pub async fn execute_meridian_flip(
     execute_meridian_flip_with_autofocus(config, None, ctx, progress_callback).await
 }
 
-/// Execute a meridian flip with an optional operator-tuned autofocus profile
-/// for the post-flip refocus step.
-///
-/// The compatibility wrapper above retains the existing direct-call API.
-/// Sequence executors that have resolved a real equipment-profile autofocus
-/// config must call this entry point so filter, gain/offset, step, exposure,
-/// and backlash settings reach `FlipContext` intact.
+/// Execute a meridian flip step with the operator's autofocus profile for the
+/// post-flip refocus.
 pub async fn execute_meridian_flip_with_autofocus(
     config: &MeridianFlipConfig,
     autofocus_config: Option<&AutofocusConfig>,
@@ -57,10 +44,8 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     };
 
-    // Pre-flight: do not invoke the executor when no flip is actually needed
-    // — its altitude/cover/pier-side preflight assume the flip is required
-    // and would otherwise emit confusing "Aborted" events for routine
-    // pre-meridian sequence runs.
+    // The executor's preflight assumes a flip is due; a step that runs before
+    // then ends here.
     let lon = match ctx.run.rig.longitude {
         Some(lon) => lon,
         None => {
@@ -70,23 +55,23 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     };
 
-    let now = ctx.run.clock.now_utc();
-    // The target is J2000 and LST is of date: precess before asking about the
-    // meridian, or a flip inside the ~1.3 min precession window (2026) slews
-    // without changing pier side. The flip itself still gets the J2000 target
-    // below; the device layer precesses what it sends.
-    let (target_ra_of_date, _) = crate::meridian::target_of_date(target_ra, target_dec, now);
-    let should_flip =
-        crate::meridian::should_flip_now(target_ra_of_date, lon, now, config.minutes_past_meridian);
-    if !should_flip {
-        let ha = crate::meridian::hour_angle(
-            target_ra_of_date,
-            crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), lon),
-        );
+    let hour_angle =
+        crate::meridian::target_hour_angle(target_ra, target_dec, lon, ctx.run.clock.now_utc());
+    let limit_hour_angle = match &ctx.run.trigger_state {
+        Some(state) => crate::triggers::known_limit_hour_angle(&*state.read().await),
+        None => None,
+    };
+    let due = crate::triggers::flip_due(config, limit_hour_angle);
+    // The limit-based methods have no hour angle of their own; a step set to
+    // one flips at its minutes past the meridian.
+    let due_hour_angle = due.map_or(config.minutes_past_meridian / 60.0, |due| {
+        due.hour_angle_hours
+    });
+    if !crate::triggers::flip_window_open(hour_angle, None, due_hour_angle) {
         tracing::info!(
-            "Meridian flip not yet required (HA={:.4}h, threshold={:.2} min)",
-            ha,
-            config.minutes_past_meridian
+            "Meridian flip not yet required (HA={:.4}h, due at {:.4}h)",
+            hour_angle,
+            due_hour_angle
         );
         if let Some(cb) = progress_callback {
             cb(100.0, "Flip not yet required".to_string());
@@ -94,8 +79,7 @@ pub async fn execute_meridian_flip_with_autofocus(
         return InstructionResult::success_with_message("Meridian flip not yet required");
     }
 
-    if let Some(reason) = flip_not_for_this_mount(ctx, &mount_id, target_ra_of_date, lon, now).await
-    {
+    if let Some(reason) = flip_not_for_this_mount(ctx, &mount_id, hour_angle).await {
         tracing::info!("[MERIDIAN] Meridian flip step not run: {reason}");
         if let Some(cb) = progress_callback {
             cb(100.0, format!("Flip not needed: {reason}"));
@@ -103,6 +87,13 @@ pub async fn execute_meridian_flip_with_autofocus(
         return InstructionResult::success_with_message(format!(
             "Meridian flip not needed: {reason}"
         ));
+    }
+
+    if let Some(note) = due.and_then(|due| due.limit_note()) {
+        tracing::warn!("[MERIDIAN] {note}");
+        if let Some(cb) = progress_callback {
+            cb(0.0, note);
+        }
     }
 
     let Some(flip_ctx) =
@@ -129,10 +120,6 @@ pub async fn execute_meridian_flip_with_autofocus(
             if let Some(cb) = progress_callback {
                 cb(100.0, "Flip complete".to_string());
             }
-            // mark_flip_performed is invoked inside the executor on
-            // success when trigger_state is supplied; the instruction-path
-            // populates trigger_state via the FlipContext above so the same
-            // bookkeeping happens regardless of caller.
             InstructionResult::success_with_message(format!(
                 "Meridian flip completed successfully (pier side: {:?})",
                 new_pier_side
@@ -164,9 +151,7 @@ pub async fn execute_meridian_flip_with_autofocus(
 async fn flip_not_for_this_mount(
     ctx: &InstructionContext,
     mount_id: &str,
-    target_ra_of_date: f64,
-    longitude: f64,
-    now: chrono::DateTime<chrono::Utc>,
+    hour_angle: f64,
 ) -> Option<String> {
     if matches!(ctx.run.device_ops.mount_is_parked(mount_id).await, Ok(true)) {
         return Some("the mount is parked".to_string());
@@ -182,16 +167,14 @@ async fn flip_not_for_this_mount(
             return Some("the mount already flipped for this target".to_string());
         }
     }
-    let hour_angle = crate::meridian::hour_angle(
-        target_ra_of_date,
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), longitude),
-    );
-    if hour_angle > 0.0
-        && matches!(
-            ctx.run.device_ops.mount_side_of_pier(mount_id).await,
-            Ok(crate::meridian::PierSide::East)
-        )
-    {
+    let pier_side = match ctx.run.device_ops.mount_side_of_pier(mount_id).await {
+        Ok(side) => Some(side),
+        Err(error) => {
+            tracing::warn!("[MERIDIAN] Pier side unreadable for the flip step: {error}");
+            None
+        }
+    };
+    if !crate::triggers::on_pre_flip_side(hour_angle, pier_side) {
         return Some("the mount is already on the post-flip side (pier East)".to_string());
     }
     None

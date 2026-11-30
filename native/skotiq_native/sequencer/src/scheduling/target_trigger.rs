@@ -29,9 +29,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::meridian::{hour_angle, julian_day, local_sidereal_time};
-use crate::scheduling::astronomy::object_alt_az;
-
 /// One leaf or compound condition that can gate a target's start / end.
 ///
 /// `serde(tag = "kind", content = "value")` keeps the JSON shape
@@ -108,22 +105,27 @@ impl TriggerObserverContext {
         }
     }
 
-    /// Cached altitude in degrees. Used both by `AltitudeAbove` /
-    /// `AltitudeBelow` and by the live-preview text in the target row.
+    /// The target's altitude in degrees now, taken against its place of date.
     pub fn current_altitude_deg(&self) -> f64 {
-        let (alt, _az) = object_alt_az(
-            self.target_ra_hours * 15.0,
+        crate::meridian::target_sky_state(
+            self.target_ra_hours,
             self.target_dec_degrees,
-            &self.now,
             self.latitude_deg,
             self.longitude_deg,
-        );
-        alt
+            self.now,
+        )
+        .altitude_degrees
     }
 
+    /// The target's signed hour angle in hours now, taken against its place
+    /// of date.
     pub fn current_hour_angle_hours(&self) -> f64 {
-        let lst = local_sidereal_time(julian_day(&self.now), self.longitude_deg);
-        hour_angle(self.target_ra_hours, lst)
+        crate::meridian::target_hour_angle(
+            self.target_ra_hours,
+            self.target_dec_degrees,
+            self.longitude_deg,
+            self.now,
+        )
     }
 }
 
@@ -348,6 +350,33 @@ mod tests {
         let below_35 = TargetTrigger::AltitudeBelow(35.0).is_satisfied(&c);
         assert_eq!(above_35, alt >= 35.0);
         assert_eq!(below_35, alt <= 35.0);
+    }
+
+    /// The target is J2000 and sidereal time is of date: in 2026 the two are
+    /// about 1.3 min of RA apart, so a target the J2000 RA puts half a minute
+    /// past the meridian has not reached it yet.
+    #[test]
+    fn hour_angle_and_altitude_are_taken_against_the_target_of_date() {
+        let now = Utc.with_ymd_and_hms(2026, 10, 19, 3, 0, 0).unwrap();
+        let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), -74.0);
+        let mut c = ctx_for(now);
+        c.target_dec_degrees = 20.0;
+        c.target_ra_hours = (lst - 0.5 / 60.0).rem_euclid(24.0);
+        let sky = crate::meridian::target_sky_state(
+            c.target_ra_hours,
+            c.target_dec_degrees,
+            c.latitude_deg,
+            c.longitude_deg,
+            now,
+        );
+        assert!(sky.hour_angle_hours < 0.0);
+        assert_eq!(c.current_hour_angle_hours(), sky.hour_angle_hours);
+        assert_eq!(c.current_altitude_deg(), sky.altitude_degrees);
+        let just_past = TargetTrigger::HourAngleBetween {
+            min_ha: 0.0,
+            max_ha: 1.0,
+        };
+        assert!(!just_past.is_satisfied(&c));
     }
 
     #[test]

@@ -259,8 +259,7 @@ impl TriggerManager {
     pub async fn sync_state_from_config(&self) {
         let mut retention: Option<u64> = None;
         let mut meridian_method: Option<crate::MeridianTriggerMethod> = None;
-        let mut meridian_minutes: Option<f64> = None;
-        let mut meridian_pause_before: Option<f64> = None;
+        let mut meridian_config: Option<&crate::MeridianFlipConfig> = None;
         for trigger in &self.triggers {
             if !trigger.enabled {
                 continue;
@@ -273,19 +272,13 @@ impl TriggerManager {
                     retention = Some(*rms_retention_secs);
                 }
             }
-            // Stamp the active flip trigger's method + threshold so (a) the
-            // MountTrackingLost evaluator's defer-to-OnTrackingLimitHit
-            // heuristic sees the configured method and (b) the exposure
-            // instruction's pre-frame meridian gate can predict when the flip
-            // will fire.
+            // The active flip trigger's method, for the MountTrackingLost
+            // evaluator, and when its flip is due, for the pre-frame gate and
+            // the pre-meridian hold.
             if let TriggerType::MeridianFlip { config } = &trigger.trigger_type {
                 if meridian_method.is_none() {
                     meridian_method = Some(config.trigger_method);
-                    if config.trigger_method == crate::MeridianTriggerMethod::MinutesPastMeridian {
-                        meridian_minutes = Some(config.minutes_past_meridian);
-                        meridian_pause_before = Some(config.pause_before_meridian_minutes)
-                            .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
-                    }
+                    meridian_config = Some(config);
                 }
             }
         }
@@ -297,6 +290,13 @@ impl TriggerManager {
         };
         {
             let mut state = self.state.write().await;
+            let due = meridian_config
+                .and_then(|config| super::flip_due(config, super::known_limit_hour_angle(&state)));
+            let meridian_minutes = due.map(|due| due.minutes_past_meridian);
+            let meridian_pause_before = meridian_config
+                .filter(|_| due.is_some())
+                .map(|config| config.pause_before_meridian_minutes)
+                .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
             if retention_changed {
                 if let Some(secs) = retention {
                     state.set_guiding_rms_retention_secs(secs);
