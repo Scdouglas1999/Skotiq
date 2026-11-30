@@ -272,6 +272,7 @@ class CalibrationLibraryService implements CalibrationLibrary {
       flat: flat,
       defectMap: defectMap,
       warnings: setWarnings,
+      darkTemperatureToleranceC: tolerances.dark.temperatureC,
     );
   }
 

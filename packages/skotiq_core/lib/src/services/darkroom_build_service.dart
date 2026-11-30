@@ -354,6 +354,9 @@ class DarkroomBuildService {
             calibration: {
               if (darkAndBias.darkPath != null) 'dark': darkAndBias.darkPath,
               if (darkAndBias.scaleDark) 'scaleDark': true,
+              if (darkAndBias.darkPath != null &&
+                  matches.darkTemperatureToleranceC != null)
+                'darkTemperatureToleranceC': matches.darkTemperatureToleranceC,
               if (flat != null) 'flat': flat,
               if (darkAndBias.biasPath != null) 'bias': darkAndBias.biasPath,
               'cosmeticCorrection': true,
@@ -405,6 +408,10 @@ class DarkroomBuildService {
     String? path,
   ) {
     for (final g in groups.where((g) => g.filter == filter)) {
+      // A dark the operator chose was not picked by the library's rule.
+      if (kind == 'dark' || kind == 'bias') {
+        g.calibration.remove('darkTemperatureToleranceC');
+      }
       if (path == null) {
         g.calibration.remove(kind);
       } else {

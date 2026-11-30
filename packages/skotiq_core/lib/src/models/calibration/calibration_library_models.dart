@@ -590,6 +590,11 @@ class CalibrationMatchSet {
   /// Set-level warnings (e.g. "No master dark matches gain 100 / offset 30").
   final List<String> warnings;
 
+  /// The sensor-temperature difference (°C) [dark] was picked within. A
+  /// build sends it with the dark, so the calibration report judges the dark
+  /// by the same rule that picked it.
+  final double? darkTemperatureToleranceC;
+
   const CalibrationMatchSet({
     required this.context,
     this.dark,
@@ -597,6 +602,7 @@ class CalibrationMatchSet {
     this.flat,
     this.defectMap,
     this.warnings = const [],
+    this.darkTemperatureToleranceC,
   });
 
   /// Every warning in the set: per-match warnings plus the set-level ones.
@@ -628,6 +634,8 @@ class CalibrationMatchSet {
       warnings: [
         for (final w in (json['warnings'] as List? ?? const [])) w.toString(),
       ],
+      darkTemperatureToleranceC: (json['darkTemperatureToleranceC'] as num?)
+          ?.toDouble(),
     );
   }
 
@@ -638,5 +646,7 @@ class CalibrationMatchSet {
     if (flat != null) 'flat': flat!.toJson(now: now),
     if (defectMap != null) 'defectMap': defectMap!.toJson(now: now),
     'warnings': warnings,
+    if (darkTemperatureToleranceC != null)
+      'darkTemperatureToleranceC': darkTemperatureToleranceC,
   };
 }
