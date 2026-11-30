@@ -621,24 +621,18 @@ class FirstLightService {
     TransientCandidate candidate,
     List<PhotometricCatalogStar> stars,
   ) {
-    PhotometricCatalogStar? best;
-    var bestSep = double.infinity;
-    for (final star in stars) {
-      final sep =
-          AstronomyCalculations.angularSeparation(
-            ra1Deg: candidate.ra,
-            dec1Deg: candidate.dec,
-            ra2Deg: star.raDegrees,
-            dec2Deg: star.decDegrees,
-          ) *
-          3600.0;
-      if (sep < bestSep) {
-        bestSep = sep;
-        best = star;
-      }
-    }
-    if (best == null) return null;
-    return _NearestStar(star: best, separationArcsec: bestSep);
+    final nearest = nearestOnSky(
+      stars,
+      raDeg: candidate.ra,
+      decDeg: candidate.dec,
+      raDegOf: (star) => star.raDegrees,
+      decDegOf: (star) => star.decDegrees,
+    );
+    if (nearest == null) return null;
+    return _NearestStar(
+      star: nearest.item,
+      separationArcsec: nearest.separationDeg * 3600.0,
+    );
   }
 
   /// Whether [candidate] coincides with a previously-dismissed detection on the

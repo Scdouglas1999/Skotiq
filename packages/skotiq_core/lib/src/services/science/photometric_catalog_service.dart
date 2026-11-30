@@ -69,6 +69,28 @@ class PhotometricConeResult {
   final List<PhotometricCatalogStar> stars;
 
   const PhotometricConeResult({required this.source, required this.stars});
+
+  /// The star nearest ([raDegrees], [decDegrees]) within
+  /// [maxSeparationArcsec], or null.
+  PhotometricCatalogStar? nearest({
+    required double raDegrees,
+    required double decDegrees,
+    required double maxSeparationArcsec,
+  }) {
+    PhotometricCatalogStar? best;
+    var bestSep = maxSeparationArcsec / 3600.0;
+    final cosDec = math.cos(decDegrees * math.pi / 180);
+    for (final star in stars) {
+      final dRa = (star.raDegrees - raDegrees) * cosDec;
+      final dDec = star.decDegrees - decDegrees;
+      final sep = math.sqrt(dRa * dRa + dDec * dDec);
+      if (sep < bestSep) {
+        bestSep = sep;
+        best = star;
+      }
+    }
+    return best;
+  }
 }
 
 /// Deep photometric catalog access for zero-point calibration and the
