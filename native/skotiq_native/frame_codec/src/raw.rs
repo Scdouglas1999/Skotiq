@@ -183,12 +183,7 @@ impl Maker {
     }
 }
 
-/// Where a frame's temperature reading comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TemperatureSource {
-    Sensor,
-    CameraBody,
-}
+pub use skotiq_frame::{RawCameraRecord, TemperatureSource};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SensorTemperature {
@@ -220,6 +215,17 @@ pub struct RawMetadata {
 impl RawMetadata {
     pub fn maker(&self) -> Maker {
         Maker::from_make(&self.make)
+    }
+
+    /// The record of this frame's header cards beyond the exposure settings;
+    /// `black_level` is known only once the samples are decoded.
+    pub fn camera_record(&self, black_level: Option<u32>) -> RawCameraRecord {
+        RawCameraRecord {
+            lens: self.lens.clone(),
+            f_number: self.f_number,
+            black_level,
+            temperature_source: self.temperature.map(|t| t.source),
+        }
     }
 }
 
@@ -254,6 +260,11 @@ impl RawFrame {
         ((sum + count / 2) / count) as u32
     }
 
+    /// What the frame's header records beyond the exposure settings.
+    pub fn camera_record(&self) -> RawCameraRecord {
+        self.metadata.camera_record(Some(self.black_level()))
+    }
+
     /// The frame's FITS header: what the camera recorded plus the levels.
     pub fn header(&self) -> FitsHeader {
         let mut header = FitsHeader::new();
@@ -263,9 +274,8 @@ impl RawFrame {
             self.width,
             self.height,
             Some(&self.cfa),
+            Some(self.black_level()),
         );
-        header.set_int("BLKLEVEL", self.black_level() as i64);
-        header.set_comment("BLKLEVEL", "camera black level (ADU), not subtracted");
         header.set_int("DATAMAX", self.white_level as i64);
         header.set_comment("DATAMAX", "camera white level (ADU)");
         header.set_int("BITDEPTH", self.bits_per_pixel as i64);
@@ -277,15 +287,15 @@ impl RawFrame {
     }
 }
 
-/// The header cards every raw frame carries, known from the file's metadata
-/// alone. One place maps camera metadata to FITS keywords: a raw file read
-/// from disk and a frame converted from a camera download get the same cards.
+/// The header cards every raw frame read from disk carries, known from the
+/// file's metadata (and, once decoded, its black level).
 fn describe_into(
     header: &mut FitsHeader,
     meta: &RawMetadata,
     width: u32,
     height: u32,
     cfa: Option<&ColorFilterArray>,
+    black_level: Option<u32>,
 ) {
     header.set_image_size(width, height, 1);
     let instrument = [meta.make.as_str(), meta.model.as_str()]
@@ -313,13 +323,6 @@ fn describe_into(
             "CCD-TEMP",
             (temperature.celsius as f64 * 10.0).round() / 10.0,
         );
-        header.set_comment(
-            "CCD-TEMP",
-            match temperature.source {
-                TemperatureSource::Sensor => "sensor temperature (C)",
-                TemperatureSource::CameraBody => "camera body temperature (C)",
-            },
-        );
     }
     if let Some(at) = meta.captured_at {
         header.set_string("DATE-OBS", &at.format("%Y-%m-%dT%H:%M:%S").to_string());
@@ -336,16 +339,38 @@ fn describe_into(
         header.set_float("FOCALLEN", focal as f64);
         header.set_comment("FOCALLEN", "lens focal length (mm)");
     }
-    if let Some(f_number) = meta.f_number {
-        header.set_float("FOCRATIO", f_number as f64);
-    }
-    if let Some(lens) = &meta.lens {
-        header.set_string("LENS", lens);
-    }
     if let Some(cfa) = cfa {
         header.set_string("BAYERPAT", &cfa.letters());
         header.set_int("XBAYROFF", 0);
         header.set_int("YBAYROFF", 0);
+    }
+    describe_camera_record(header, &meta.camera_record(black_level));
+}
+
+/// The cards a camera's raw record adds to a frame's header: `FOCRATIO` and
+/// `LENS`, `BLKLEVEL`, and what an existing `CCD-TEMP` card measures. The one
+/// mapping for a raw file read from disk and a frame a camera driver decoded.
+pub fn describe_camera_record(header: &mut FitsHeader, record: &RawCameraRecord) {
+    if let Some(f_number) = record.f_number {
+        header.set_float("FOCRATIO", f_number as f64);
+    }
+    if let Some(lens) = &record.lens {
+        header.set_string("LENS", lens);
+    }
+    if let Some(black_level) = record.black_level {
+        header.set_int("BLKLEVEL", black_level as i64);
+        header.set_comment("BLKLEVEL", "camera black level (ADU), not subtracted");
+    }
+    if let Some(source) = record.temperature_source {
+        if header.get("CCD-TEMP").is_some() {
+            header.set_comment(
+                "CCD-TEMP",
+                match source {
+                    TemperatureSource::Sensor => "sensor temperature (C)",
+                    TemperatureSource::CameraBody => "camera body temperature (C)",
+                },
+            );
+        }
     }
 }
 
@@ -666,6 +691,7 @@ pub fn read_raw_header(path: &Path) -> Result<FitsHeader, RawError> {
         info.width.max(0) as u32,
         info.height.max(0) as u32,
         cfa.as_ref(),
+        None,
     );
     Ok(header)
 }
@@ -852,7 +878,7 @@ mod tests {
         let mut unzoned = frame.metadata.clone();
         unzoned.capture_offset_recorded = false;
         let mut unzoned_header = FitsHeader::new();
-        describe_into(&mut unzoned_header, &unzoned, 4, 2, None);
+        describe_into(&mut unzoned_header, &unzoned, 4, 2, None, None);
         assert_eq!(
             unzoned_header.get_comment("DATE-OBS"),
             Some("camera clock taken as this computer's zone"),
@@ -871,7 +897,7 @@ mod tests {
     #[test]
     fn missing_metadata_writes_no_card() {
         let mut header = FitsHeader::new();
-        describe_into(&mut header, &RawMetadata::default(), 2, 2, None);
+        describe_into(&mut header, &RawMetadata::default(), 2, 2, None, None);
         for key in [
             "INSTRUME", "EXPTIME", "GAIN", "CCD-TEMP", "DATE-OBS", "BAYERPAT", "LENS",
         ] {
