@@ -222,6 +222,15 @@ class DemoBackend extends _DemoRigCore
     super.cameraHeight = 768,
   });
 
+  /// Puts the demo rig under the sky of another site.
+  void moveSite({required double latitudeDeg, required double longitudeDeg}) =>
+      _mount.moveSite(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg);
+
+  /// The site whose sky the demo rig shows.
+  @visibleForTesting
+  ({double latitudeDeg, double longitudeDeg}) get debugSite =>
+      (latitudeDeg: _mount.latitudeDeg, longitudeDeg: _mount.longitudeDeg);
+
   // ---------------------------------------------------------------------------
   // Members that are not futures.
 

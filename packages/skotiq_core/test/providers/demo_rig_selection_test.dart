@@ -141,6 +141,29 @@ void main() {
       );
     });
 
+    test('a site edit while the demo rig is on moves its sky, on the same '
+        'demo rig', () async {
+      container.read(demoRigSelectionProvider);
+      await container.read(appSettingsProvider.future);
+      await setDemo(true);
+      await settle(() => notifier.currentBackend is DemoBackend);
+      final demo = notifier.currentBackend as DemoBackend;
+
+      final settings = container.read(appSettingsProvider.notifier);
+      await settings.setLatitude(-33);
+      await settings.setLongitude(151);
+      await settle(
+        () => demo.debugSite == (latitudeDeg: -33.0, longitudeDeg: 151.0),
+      );
+
+      expect(notifier.currentBackend, same(demo));
+      expect(demo.debugSite, (latitudeDeg: -33.0, longitudeDeg: 151.0));
+      // Parked at the pole of its sky: the south pole, 33 degrees up.
+      final status = await demo.getMountStatus(DemoDeviceIds.mount);
+      expect(status.declination, -90);
+      expect(status.altitude, closeTo(33, 1e-6));
+    });
+
     test('a launch with the setting on starts on the demo rig', () async {
       await container.read(appSettingsProvider.future);
       await setDemo(true);
