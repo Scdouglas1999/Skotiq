@@ -120,6 +120,9 @@ async fn run_once(
             frames: Vec::new(),
         };
     };
+    if let Some(change) = result.cursor.take() {
+        context.apply_cursor_move(&change).await;
+    }
     let lost_a_device = result.lost_a_device();
     let frames = std::mem::take(&mut result.frames);
     let ctx = context.to_instruction_context(node_id).await;

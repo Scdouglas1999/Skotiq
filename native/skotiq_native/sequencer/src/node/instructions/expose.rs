@@ -9,7 +9,7 @@ pub(crate) mod wire;
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
     execute_autofocus, execute_exposure, notify_autofocus_failed_continuing, resolve_burst_filter,
-    AutofocusProgress, BurstFilter, InstructionResult, Setback,
+    AutofocusProgress, BurstFilter, CursorMove, InstructionResult, Setback,
 };
 use crate::node::context::ExecutionContext;
 use crate::node::instructions::autofocus::autofocus_detail;
@@ -32,36 +32,19 @@ pub(crate) async fn execute(
     let previous_binning = context.current_binning;
     context.current_binning = config.binning;
     let mut ctx = context.to_instruction_context(node_id).await;
-    ctx.current_binning = config.binning;
 
-    // Settle WHICH FILTER these frames are taken through before anything
-    // that records it runs: the save-path renderer below snapshots the
-    // context, and `build_frame_context_for_save` stamps the FITS header
-    // and the `captured_images` row from it. Until this ran, all three
-    // read `ExecutionContext.current_filter`, which only a Change Filter
-    // node or a Smart Exposure plan ever wrote — so a plain Take Exposures
-    // burst on a rig with a filter wheel produced `..._nofilter_0001.fits`
-    // and a FITS header with no FILTER card while the wheel sat on a
-    // known slot. Resolving it once, here, is also what stops the
-    // filename, the header and the database row from being able to
-    // disagree about the same frame.
+    // The filter these frames are taken through is settled before anything
+    // records it: the save-path renderer, the FITS header and the
+    // `captured_images` row all read it from the cursor, so they agree.
     if let BurstFilter::Resolved { name, index } = resolve_burst_filter(config, &ctx).await {
-        context.current_filter = name.clone();
-        context.current_filter_index = index;
-        ctx.current_filter = name.clone();
-        ctx.current_filter_index = index;
-        // Publish the resolved identity, because the recording surfaces on
-        // the OTHER side of the bridge cannot see `context.current_filter`.
-        //
-        // `ProgressDetail::Filter` is the only thing that ever told Dart
-        // which filter is in use, and only a Change Filter node emitted it.
-        // Dart writes `captured_images.filter` and the run-stats bucket
-        // from that published value, so a burst that addresses the wheel
-        // itself — by `filter_index` alone, or by inheriting the slot the
-        // wheel is parked on — stamped its resolved name into the FITS
-        // FILTER card and the filename here while the database row kept
-        // whatever an earlier Change Filter had left behind. One frame,
-        // two different filters recorded for it.
+        let change = CursorMove::BurstFilter {
+            name: name.clone(),
+            index,
+        };
+        context.cursor.apply(&change);
+        ctx.cursor = context.cursor.clone();
+        // The app records a frame's filter from this event, not from the
+        // context it cannot see.
         if let (Some(resolved), Some(cb)) = (name.as_deref(), context.progress_callback.as_ref()) {
             cb(ProgressUpdate::instruction_progress(
                 node_id.to_string(),

@@ -180,6 +180,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                 );
                 InstructionResult {
                     setback: None,
+                    cursor: None,
                     status: NodeStatus::Success,
                     message: Some(format!(
                         "Captured {} flat frames at {:.3}s (ADU: {}, brightness: {})",

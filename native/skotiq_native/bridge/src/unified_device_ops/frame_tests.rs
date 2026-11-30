@@ -49,9 +49,12 @@ fn target_context(mount_id: &str, target: (f64, f64)) -> InstructionContext {
     run.rig.longitude = None;
     InstructionContext {
         node_id: "frame-test-slew".to_string(),
-        target_ra: Some(target.0),
-        target_dec: Some(target.1),
-        target_name: Some("NGC 7380".to_string()),
+        cursor: skotiq_sequencer::instructions::RunCursor::aimed_at(
+            Some("NGC 7380".to_string()),
+            Some(target.0),
+            Some(target.1),
+            None,
+        ),
         ..InstructionContext::new(run, Arc::new(AtomicBool::new(false)))
     }
 }

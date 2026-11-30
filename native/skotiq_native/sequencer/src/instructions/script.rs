@@ -88,6 +88,7 @@ pub async fn execute_script(
                 tracing::info!("Script output: {}", stdout);
                 InstructionResult {
                     setback: None,
+                    cursor: None,
                     status: NodeStatus::Success,
                     message: Some(format!("Script {} completed", config.script_path)),
                     data: Some(serde_json::json!({

@@ -1840,6 +1840,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
 
         InstructionResult {
             setback: None,
+            cursor: None,
             status: NodeStatus::Success,
             message: Some(format!(
                 "Autofocus complete: position {}, HFR {:.2} ({}), R² {:.3}",

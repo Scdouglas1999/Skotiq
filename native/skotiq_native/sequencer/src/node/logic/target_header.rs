@@ -13,6 +13,7 @@
 
 pub(crate) mod wire;
 
+use crate::instructions::TargetScope;
 use crate::node::context::ExecutionContext;
 use crate::node::logic::sequential::{execute_children_sequential, walk_children, ChildBoundaries};
 use crate::node::progress::{ProgressDetail, ProgressUpdate};
@@ -34,80 +35,25 @@ pub async fn execute_target_header(
         return NodeStatus::Skipped;
     }
 
-    // snapshot the prior target context so siblings outside this
-    // TargetHeader subtree do not inherit stale target_id / mosaic_panel /
-    // target_name from us when we return. Each TargetHeader is a scope; on
-    // exit (Success / Failure / Skipped / Cancelled) we restore exactly
-    // what we saw on entry.
-    let prior = TargetContextSnapshot::capture(context);
-
-    // Stamp target onto context so child instructions share one source of truth.
-    context.target_name = Some(config.target_name.clone());
-    context.target_ra = Some(config.ra_hours);
-    context.target_dec = Some(config.dec_degrees);
-    context.target_rotation = config.rotation;
-    context.target_light_filters = crate::instructions::planned_light_filters(&*node);
-    // Populate target_id (stamped here so child exposures' FITS headers
-    // carry a stable join key for the database row) and mosaic_panel (the
-    // panel index the PANELIDX/SK-PIDX/SK-PROW/SK-PCOL FITS keywords carry).
-    context.target_id = Some(node.id().clone());
-    context.mosaic_panel = config.mosaic_panel.clone();
-
-    // execute the body in a single scope so every exit path (early
-    // returns from time / altitude constraints, the budget loop, the
-    // between-target skip request) restores the prior target context. A
-    // helper closure / inner async block lets us collect a single
-    // NodeStatus and apply restore once at the bottom.
+    // The target is a scope: every exit restores the one it was entered
+    // from, so a sibling after this TargetHeader never inherits its id,
+    // coordinates or mosaic panel. Filter, binning and set-point outlive it.
+    let scope = TargetScope {
+        target_id: Some(node.id().clone()),
+        target_name: Some(config.target_name.clone()),
+        target_ra: Some(config.ra_hours),
+        target_dec: Some(config.dec_degrees),
+        target_rotation: config.rotation,
+        mosaic_panel: config.mosaic_panel.clone(),
+        target_light_filters: crate::instructions::planned_light_filters(&*node),
+    };
+    let prior = std::mem::replace(&mut context.cursor.target, scope);
     let result = run_target_body(node, &config, context).await;
-
-    // Restore prior target scope. This MUST run on every exit path so a
-    // sibling node executing after this TargetHeader does not inherit
-    // M31's coordinates / mosaic panel.
-    prior.restore(context);
-
+    context.cursor.target = prior;
     result
 }
 
-/// captured snapshot of `ExecutionContext` target-scoped fields,
-/// taken at TargetHeader entry and restored at exit so the next sibling
-/// node sees the prior scope (typically: nothing).
-struct TargetContextSnapshot {
-    target_id: Option<crate::NodeId>,
-    target_name: Option<String>,
-    target_ra: Option<f64>,
-    target_dec: Option<f64>,
-    target_rotation: Option<f64>,
-    target_light_filters: Vec<crate::instructions::PlannedLightFilter>,
-    mosaic_panel: Option<crate::MosaicPanelInfo>,
-}
-
-impl TargetContextSnapshot {
-    fn capture(ctx: &ExecutionContext) -> Self {
-        Self {
-            target_id: ctx.target_id.clone(),
-            target_name: ctx.target_name.clone(),
-            target_ra: ctx.target_ra,
-            target_dec: ctx.target_dec,
-            target_rotation: ctx.target_rotation,
-            target_light_filters: ctx.target_light_filters.clone(),
-            mosaic_panel: ctx.mosaic_panel.clone(),
-        }
-    }
-
-    fn restore(self, ctx: &mut ExecutionContext) {
-        ctx.target_id = self.target_id;
-        ctx.target_name = self.target_name;
-        ctx.target_ra = self.target_ra;
-        ctx.target_dec = self.target_dec;
-        ctx.target_rotation = self.target_rotation;
-        ctx.target_light_filters = self.target_light_filters;
-        ctx.mosaic_panel = self.mosaic_panel;
-    }
-}
-
-/// the original `execute_target_header` body, factored into its
-/// own helper so the public function can restore the prior target context
-/// in exactly one place on every exit path.
+/// The target's checks and children, run inside its scope.
 async fn run_target_body(
     node: &mut RuntimeNode,
     config: &TargetHeaderConfig,

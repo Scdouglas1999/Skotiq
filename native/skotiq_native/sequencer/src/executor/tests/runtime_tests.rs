@@ -358,10 +358,12 @@ fn flip_instruction(rig: RunRig, filter: Option<&str>) -> crate::instructions::I
     let mut run = crate::instructions::RunShared::new(Arc::new(crate::device_ops::NullDeviceOps));
     run.rig = rig;
     crate::instructions::InstructionContext {
-        target_name: Some("M42".to_string()),
-        target_ra: Some(5.5),
-        target_dec: Some(-5.0),
-        current_filter: filter.map(str::to_string),
+        cursor: crate::instructions::RunCursor::aimed_at(
+            Some("M42".to_string()),
+            Some(5.5),
+            Some(-5.0),
+            filter.map(str::to_string),
+        ),
         ..crate::instructions::InstructionContext::new(run, Arc::new(AtomicBool::new(false)))
     }
 }

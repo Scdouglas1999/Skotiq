@@ -541,6 +541,7 @@ async fn take_burst(
 
     InstructionResult {
         setback: None,
+        cursor: None,
         status: NodeStatus::Success,
         message: Some(format!("Completed {} exposures", completed_exposures)),
         data: Some(serde_json::json!({

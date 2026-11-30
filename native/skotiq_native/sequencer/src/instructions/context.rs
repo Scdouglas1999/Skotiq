@@ -51,6 +51,8 @@ pub struct InstructionResult {
     /// Set by the instruction when it knows why it fell short; see
     /// [`Self::setback`].
     pub setback: Option<Setback>,
+    /// What the step moved, for the node tree's cursor.
+    pub cursor: Option<CursorMove>,
 }
 
 impl InstructionResult {
@@ -62,6 +64,18 @@ impl InstructionResult {
             hfr_values: Vec::new(),
             frames: Vec::new(),
             setback: None,
+            cursor: None,
+        }
+    }
+
+    /// This result, carrying what the step moved when it succeeded.
+    pub fn moved(self, change: CursorMove) -> Self {
+        if self.status != NodeStatus::Success {
+            return self;
+        }
+        Self {
+            cursor: Some(change),
+            ..self
         }
     }
 
@@ -582,7 +596,8 @@ impl RunShared {
 }
 
 /// One instruction's view of the run: the run's shared state plus what this
-/// call is about (its node, target, filter and cancellation).
+/// call is about (its node, the run's cursor and cancellation). Its cursor's
+/// fields read as its own.
 pub struct InstructionContext {
     pub run: RunShared,
     /// The sequence node this instruction runs for. The app files each frame
@@ -590,31 +605,22 @@ pub struct InstructionContext {
     /// with an empty id, so empty is right only for work that is not a
     /// sequence node (wizards, Imaging-tab captures, trigger actions).
     pub node_id: String,
-    /// Hours.
-    pub target_ra: Option<f64>,
-    /// Degrees.
-    pub target_dec: Option<f64>,
-    /// The rotator angle (degrees) the target is imaged at. `None` means
-    /// centering must not move the rotator.
-    pub target_rotation: Option<f64>,
-    pub target_name: Option<String>,
-    /// The target's stable id, the join key of its database row.
-    pub target_id: Option<String>,
-    pub mosaic_panel: Option<crate::MosaicPanelInfo>,
-    /// The light filters the current target's exposures use, first use
-    /// first; empty outside a target. A capture that finds the wheel on the
-    /// dark slot moves to the first of these.
-    pub target_light_filters: Vec<super::PlannedLightFilter>,
-    pub current_filter: Option<String>,
-    /// 1-based wheel slot (`FILTPOS`).
-    pub current_filter_index: Option<i32>,
-    pub current_binning: Binning,
-    /// Cooler set point, °C.
-    pub set_temp_c: Option<f64>,
-    /// When the cooler's time to bring the sensor to `set_temp_c` runs out;
-    /// `None` when no cool step of this run gave it one.
-    pub set_point_settle_by: Option<tokio::time::Instant>,
+    pub cursor: RunCursor,
     pub cancellation_token: Arc<AtomicBool>,
+}
+
+impl std::ops::Deref for InstructionContext {
+    type Target = RunCursor;
+
+    fn deref(&self) -> &RunCursor {
+        &self.cursor
+    }
+}
+
+impl std::ops::DerefMut for InstructionContext {
+    fn deref_mut(&mut self) -> &mut RunCursor {
+        &mut self.cursor
+    }
 }
 
 impl InstructionContext {
@@ -623,18 +629,7 @@ impl InstructionContext {
         Self {
             run,
             node_id: String::new(),
-            target_ra: None,
-            target_dec: None,
-            target_rotation: None,
-            target_name: None,
-            target_id: None,
-            mosaic_panel: None,
-            target_light_filters: Vec::new(),
-            current_filter: None,
-            current_filter_index: None,
-            current_binning: Binning::One,
-            set_temp_c: None,
-            set_point_settle_by: None,
+            cursor: RunCursor::default(),
             cancellation_token,
         }
     }
@@ -660,7 +655,7 @@ impl InstructionContext {
 
     /// The [`ExecutionContext`] a save-path template resolves against, for
     /// callers that hold only an `InstructionContext` (the Flat Wizard):
-    /// this run, and the call's target and filter.
+    /// this run and this call's cursor.
     ///
     /// [`ExecutionContext`]: crate::node::context::ExecutionContext
     pub(crate) fn to_template_context(&self) -> crate::node::context::ExecutionContext {
@@ -669,16 +664,7 @@ impl InstructionContext {
             self.run.device_ops.clone(),
         );
         ctx.run = self.run.clone();
-        ctx.target_name = self.target_name.clone();
-        ctx.target_id = self.target_id.clone();
-        ctx.target_ra = self.target_ra;
-        ctx.target_dec = self.target_dec;
-        ctx.target_rotation = self.target_rotation;
-        ctx.current_filter = self.current_filter.clone();
-        ctx.current_filter_index = self.current_filter_index;
-        ctx.current_binning = self.current_binning;
-        ctx.set_temp_c = self.set_temp_c;
-        ctx.set_point_settle_by = self.set_point_settle_by;
+        ctx.cursor = self.cursor.clone();
         ctx
     }
 

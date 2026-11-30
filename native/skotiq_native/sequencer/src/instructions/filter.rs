@@ -32,7 +32,10 @@ pub async fn execute_filter_change(
         };
     let result = execute_filter_change_holding_train(config, ctx, progress_callback).await;
     claim.release(ctx).await;
-    result
+    result.moved(CursorMove::FilterChanged {
+        name: config.filter_name.clone(),
+        index: config.filter_index.or(ctx.current_filter_index),
+    })
 }
 
 async fn execute_filter_change_holding_train(

@@ -21,6 +21,20 @@ pub async fn execute_cool_camera(
     ctx: &InstructionContext,
     progress_callback: ThermalProgressSink<'_>,
 ) -> InstructionResult {
+    let asked_at = tokio::time::Instant::now();
+    cool_camera(config, ctx, progress_callback)
+        .await
+        .moved(CursorMove::SetPoint {
+            set_temp_c: Some(config.target_temp),
+            settle_by: Some(asked_at + config.settle_budget()),
+        })
+}
+
+async fn cool_camera(
+    config: &CoolConfig,
+    ctx: &InstructionContext,
+    progress_callback: ThermalProgressSink<'_>,
+) -> InstructionResult {
     let camera_id = match ctx.camera_id() {
         Ok(id) => id.to_string(),
         Err(e) => {
@@ -368,6 +382,19 @@ fn cooler_is_faulting(start_temp: f64, current_temp: f64, target_temp: f64) -> b
 }
 
 pub async fn execute_warm_camera(
+    config: &WarmConfig,
+    ctx: &InstructionContext,
+    progress_callback: ThermalProgressSink<'_>,
+) -> InstructionResult {
+    warm_camera(config, ctx, progress_callback)
+        .await
+        .moved(CursorMove::SetPoint {
+            set_temp_c: config.target_temp,
+            settle_by: None,
+        })
+}
+
+async fn warm_camera(
     config: &WarmConfig,
     ctx: &InstructionContext,
     progress_callback: ThermalProgressSink<'_>,

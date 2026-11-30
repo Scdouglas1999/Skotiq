@@ -55,10 +55,12 @@ impl Rig {
         run: &RunControl,
     ) -> crate::instructions::InstructionContext {
         crate::instructions::InstructionContext {
-            target_ra: target.ra_hours,
-            target_dec: target.dec_degrees,
-            target_name: target.name,
-            current_filter: target.filter,
+            cursor: crate::instructions::RunCursor::aimed_at(
+                target.name,
+                target.ra_hours,
+                target.dec_degrees,
+                target.filter,
+            ),
             ..crate::instructions::InstructionContext::new(
                 self.shared.for_step(),
                 run.is_cancelled.clone(),

@@ -26,15 +26,6 @@ pub(crate) async fn execute(
                 position: config.filter_index,
             },
         ));
-        context.current_filter = Some(config.filter_name.clone());
-        // The slot as well as the name: a frame's FILTPOS is read from it.
-        if let Some(index) = config.filter_index {
-            context.current_filter_index = Some(index);
-        }
-        if let Some(trigger_state_lock) = &context.run.trigger_state {
-            let mut trigger_state = trigger_state_lock.write().await;
-            trigger_state.set_filter(config.filter_name.clone());
-        }
     }
     result
 }
