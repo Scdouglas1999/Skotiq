@@ -1,5 +1,24 @@
 part of '../device_service.dart';
 
+/// The config JSON a calibration run or plan is requested with.
+///
+/// Every field of [settings] is sent under the snake_case key native's
+/// `BacklashCalibrationConfig` expects, so the plan the dialog quotes and
+/// the run it starts are the same configuration rather than two different
+/// blends of native defaults.
+///
+/// A null [centerPosition] means "wherever the focuser is now", which is the
+/// operator's rough focus and the only place the measurement is worth taking.
+String focuserBacklashCalibrationConfigJson({
+  required FocuserBacklashCalibrationSettings settings,
+  int? centerPosition,
+  required String appVersion,
+}) => jsonEncode({
+  ...settings.toJson(),
+  'center_position': centerPosition,
+  'app_version': appVersion,
+});
+
 /// Driving a focuser backlash measurement: two focus scans, one approaching
 /// every point from below and one from above, differenced to give the dead
 /// band.
