@@ -384,6 +384,43 @@ class PlateSolveService {
     required bool Function() isCurrent,
     double? hintRaHours,
     double? hintDecDegrees,
+  }) => _runInBackground(
+    isCurrent: isCurrent,
+    logPrefix: 'Background ',
+    solve: () => _solveWithFallbackInternal(
+      imagePath: imagePath,
+      hintRaHours: hintRaHours,
+      hintDecDegrees: hintDecDegrees,
+    ),
+  );
+
+  /// Solve a saved frame for the science pipeline, in the background lane of
+  /// [solveInBackground]: it waits for other solves instead of being turned
+  /// away, does not show as the operator's solve and leaves the frame record
+  /// to the science pipeline. It asks the host to solve without checking for
+  /// a solver first and keeps the caller's search radius. Null only when this
+  /// service was retired before the solve could start.
+  Future<PlateSolveResult?> solveForScience({
+    required String imagePath,
+    double? hintRaHours,
+    double? hintDecDegrees,
+    double? searchRadiusDegrees,
+  }) => _runInBackground(
+    isCurrent: () => true,
+    solve: () => _solveWithFallbackInternal(
+      imagePath: imagePath,
+      hintRaHours: hintRaHours,
+      hintDecDegrees: hintDecDegrees,
+      searchRadiusDegrees: searchRadiusDegrees,
+      radiusFromSettings: false,
+      checkSolverFirst: false,
+    ),
+  );
+
+  Future<PlateSolveResult?> _runInBackground({
+    required bool Function() isCurrent,
+    required Future<PlateSolveResult> Function() solve,
+    String? logPrefix,
   }) async {
     while (_solveInFlight || _backgroundSolve != null) {
       final waitFor = _solveInFlight
@@ -397,15 +434,13 @@ class PlateSolveService {
       if (!_hasAuthority || !isCurrent()) return null;
     }
     if (!_hasAuthority || !isCurrent()) return null;
-    final run = _solveWithFallbackInternal(
-      imagePath: imagePath,
-      hintRaHours: hintRaHours,
-      hintDecDegrees: hintDecDegrees,
-    );
+    final run = solve();
     _backgroundSolve = run;
     try {
       final result = await run;
-      if (_hasAuthority) _logSolveResult(result, prefix: 'Background ');
+      if (_hasAuthority && logPrefix != null) {
+        _logSolveResult(result, prefix: logPrefix);
+      }
       return result;
     } finally {
       if (identical(_backgroundSolve, run)) _backgroundSolve = null;
@@ -449,8 +484,10 @@ class PlateSolveService {
     double? hintDecDegrees,
     double? searchRadiusDegrees,
     int? timeoutSeconds,
+    bool radiusFromSettings = true,
+    bool checkSolverFirst = true,
   }) async {
-    await ensureSolverAvailable();
+    if (checkSolverFirst) await ensureSolverAvailable();
 
     // Fall back to the user-configured defaults (Settings → Plate Solving →
     // Solve parameters) when the caller doesn't pin an explicit value, so the
@@ -458,8 +495,9 @@ class PlateSolveService {
     final appSettings = _ref.read(appSettingsProvider).valueOrNull;
     final effectiveTimeout =
         timeoutSeconds ?? appSettings?.plateSolveTimeout ?? 60;
-    final effectiveRadius =
-        searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius;
+    final effectiveRadius = radiusFromSettings
+        ? searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius
+        : searchRadiusDegrees;
     final forceBlind = appSettings?.blindSolve ?? false;
     final effectiveHintRa = forceBlind ? null : hintRaHours;
     final effectiveHintDec = forceBlind ? null : hintDecDegrees;

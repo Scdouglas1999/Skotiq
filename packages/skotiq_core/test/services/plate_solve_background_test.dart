@@ -129,6 +129,44 @@ void main() {
     },
   );
 
+  test(
+    'a science solve waits for an operator solve and an operator solve waits '
+    'for it, neither turned away',
+    () async {
+      final service = container.read(plateSolveServiceProvider);
+      final operator = service.solveWithFallback(imagePath: '/frames/op.fits');
+      for (var i = 0; i < 5 && !solves.containsKey('/frames/op.fits'); i++) {
+        await settle();
+      }
+      final science = service.solveForScience(imagePath: '/frames/sci.fits');
+      await settle();
+      expect(solves.keys, ['/frames/op.fits'], reason: 'it waits its turn');
+
+      solves['/frames/op.fits']!.complete(_result(10));
+      expect((await operator).success, isTrue);
+      for (var i = 0; i < 5 && !solves.containsKey('/frames/sci.fits'); i++) {
+        await settle();
+      }
+      expect(container.read(plateSolveStateProvider).isSolving, isFalse);
+
+      final second = service.solveWithFallback(imagePath: '/frames/op2.fits');
+      await settle();
+      expect(solves.keys, isNot(contains('/frames/op2.fits')));
+      solves['/frames/sci.fits']!.complete(_result(20));
+      expect((await science)!.ra, 20);
+      expect(
+        container.read(plateSolveStateProvider).lastResult?.ra,
+        10,
+        reason: 'a science solve is not the operator\'s',
+      );
+      for (var i = 0; i < 5 && !solves.containsKey('/frames/op2.fits'); i++) {
+        await settle();
+      }
+      solves['/frames/op2.fits']!.complete(_result(30));
+      expect((await second).ra, 30);
+    },
+  );
+
   test('a background solve of a replaced frame never starts', () async {
     final service = container.read(plateSolveServiceProvider);
     var current = true;
