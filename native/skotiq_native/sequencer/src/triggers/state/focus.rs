@@ -11,6 +11,10 @@ state_part! {
     /// the latches.
     pub struct FocusCompensationState, checkpointed as FocusCompensationSnapshot {
         persisted {
+            /// The temperature a Temperature Compensation step measures from:
+            /// the focuser's first reading of the run, the reading at the
+            /// last autofocus, or the step's own last move.
+            pub compensation_baseline_temperature: Option<f64>,
             /// Where an absolute-mode Temperature Compensation step measures
             /// its moves from.
             pub baseline_focuser_position: Option<i32>,
@@ -25,14 +29,27 @@ state_part! {
 }
 
 impl FocusCompensationState {
-    /// An autofocus found the focus to hold: compensation measures from it,
-    /// even one that landed where the focuser already was. A sweep that did
-    /// not converge returns to the focus it started from, which compensation
-    /// goes on holding, so it does not call this.
-    pub fn autofocus_found_focus(&mut self) {
+    /// The focuser read `temperature`; the first reading of a run is where
+    /// the steps measure from.
+    pub fn temperature_read(&mut self, temperature: f64) {
+        self.compensation_baseline_temperature
+            .get_or_insert(temperature);
+    }
+
+    /// An autofocus found the focus to hold at `temperature`: compensation
+    /// measures from it, even one that landed where the focuser already was.
+    pub fn autofocus_found_focus(&mut self, temperature: Option<f64>) {
+        self.compensation_baseline_temperature = temperature;
         if let Some(compensation) = self.between_frames.as_mut() {
             compensation.forget_reference();
         }
+    }
+
+    /// An autofocus ran at `temperature` and did not converge. The steps
+    /// measure from here, as after a found focus; the compensation between
+    /// frames goes on holding the focus the sweep returned to.
+    pub fn autofocus_attempted(&mut self, temperature: Option<f64>) {
+        self.compensation_baseline_temperature = temperature;
     }
 
     /// A filter's focus offset moved the focuser `steps`; see

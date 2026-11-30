@@ -295,6 +295,7 @@ impl TriggerState {
             self.latches.baseline_temperature = Some(temp);
         }
         self.latches.current_temperature = Some(temp);
+        self.focus.temperature_read(temp);
     }
 
     pub fn reset_baseline_temperature(&mut self) {
@@ -344,7 +345,8 @@ impl TriggerState {
         self.latches.autofocus_invalidated = false;
         self.latches.autofocus_invalidation_reason = None;
         self.reset_baseline_temperature();
-        self.focus.autofocus_found_focus();
+        self.focus
+            .autofocus_found_focus(self.latches.current_temperature);
     }
 
     /// Mark that autofocus was ATTEMPTED at this frame and did not converge.
@@ -367,6 +369,8 @@ impl TriggerState {
         self.latches.last_autofocus_frame = self.latches.completed_exposures;
         self.clear_autofocus_invalidation();
         self.reset_baseline_temperature();
+        self.focus
+            .autofocus_attempted(self.latches.current_temperature);
     }
 
     /// Drop a pending "autofocus is stale" latch WITHOUT claiming an autofocus

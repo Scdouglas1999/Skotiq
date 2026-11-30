@@ -78,12 +78,11 @@ pub async fn execute_temperature_compensation(
 
     let mut trigger_state = trigger_state_lock.write().await;
 
-    let baseline_temp = match trigger_state.latches.baseline_temperature {
+    let baseline_temp = match trigger_state.focus.compensation_baseline_temperature {
         Some(temp) => temp,
         None => {
-            // First time - establish baseline
             tracing::info!("Establishing temperature baseline: {:.2}°C", current_temp);
-            trigger_state.latches.baseline_temperature = Some(current_temp);
+            trigger_state.focus.compensation_baseline_temperature = Some(current_temp);
             trigger_state.latches.current_temperature = Some(current_temp);
             drop(trigger_state);
 
@@ -242,10 +241,9 @@ pub async fn execute_temperature_compensation(
         );
     }
 
-    // Optionally reset baseline after compensation
     if config.reset_baseline_after_move {
         let mut trigger_state = trigger_state_lock.write().await;
-        trigger_state.reset_baseline_temperature();
+        trigger_state.focus.compensation_baseline_temperature = Some(current_temp);
         trigger_state.focus.baseline_focuser_position = Some(final_position);
         tracing::info!("Temperature baseline reset to {:.2}°C", current_temp);
     }

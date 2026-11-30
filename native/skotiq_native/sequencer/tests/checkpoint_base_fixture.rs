@@ -64,7 +64,7 @@ const TRIGGER_STATE_FIELDS: [&str; 45] = [
 
 /// Fields the snapshot gained after c04d55c8d. The base checkpoint has none
 /// of them, so each restores as nothing.
-const FIELDS_ADDED_SINCE: [&str; 1] = ["current_azimuth"];
+const FIELDS_ADDED_SINCE: [&str; 2] = ["current_azimuth", "compensation_baseline_temperature"];
 
 /// Read and ignored: no checkpoint may turn off dawn or weather parking, and
 /// a restored run reads the host's site, not the one its checkpoint holds.
