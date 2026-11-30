@@ -393,12 +393,7 @@ impl MountDriver for AscomMountWrapper {
         direction: GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DriverError> {
-        let ascom_direction = match direction {
-            GuideDirection::North => 0,
-            GuideDirection::South => 1,
-            GuideDirection::East => 2,
-            GuideDirection::West => 3,
-        };
+        let ascom_direction = skotiq_device::ascom::telescope::guide_direction(direction);
         let timeout = Duration::from_millis(u64::from(duration_ms)) + Timeouts::short_slew();
         self.motion("pulse_guide", timeout, move |m| {
             m.pulse_guide(ascom_direction, duration_ms)
@@ -426,12 +421,9 @@ impl MountDriver for AscomMountWrapper {
     async fn get_side_of_pier(&self) -> Result<skotiq_device::PierSide, DriverError> {
         self.device
             .run_as("get_side_of_pier", Timeouts::property_read(), |m| {
-                match m.side_of_pier() {
-                    Ok(0) => Ok(skotiq_device::PierSide::East),
-                    Ok(1) => Ok(skotiq_device::PierSide::West),
-                    Ok(_) => Ok(skotiq_device::PierSide::Unknown),
-                    Err(e) => Err(DriverError::SdkError(e.to_string())),
-                }
+                m.side_of_pier()
+                    .map(skotiq_device::PierSide::from)
+                    .map_err(|e| DriverError::SdkError(e.to_string()))
             })
             .await
     }
@@ -453,14 +445,9 @@ impl MountDriver for AscomMountWrapper {
     }
 
     async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
-        let rate_int = match rate {
-            TrackingRate::Sidereal => 0,
-            TrackingRate::Lunar => 1,
-            TrackingRate::Solar => 2,
-            TrackingRate::King => 3,
-            TrackingRate::Custom => return Err(DriverError::NotSupported),
-        };
-        self.set_tracking_rate_raw(rate_int).await
+        let rate =
+            skotiq_device::ascom::telescope::drive_rate(rate).ok_or(DriverError::NotSupported)?;
+        self.set_tracking_rate_raw(rate).await
     }
 
     async fn get_tracking_rate(&self) -> Result<TrackingRate, DriverError> {

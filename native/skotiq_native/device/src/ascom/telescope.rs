@@ -1,6 +1,6 @@
 //! `ITelescope` rules both transports share.
 
-use crate::DriverError;
+use crate::{DriverError, GuideDirection, TrackingRate};
 use std::time::Duration;
 use tokio::time::Instant;
 
@@ -66,6 +66,28 @@ pub fn unix_seconds_of_utc_date(iso: &str) -> Result<i64, DriverError> {
                 .map(|d| d.and_utc().timestamp())
         })
         .map_err(|e| DriverError::Unknown(format!("Unparseable Alpaca utcdate {iso:?}: {e}")))
+}
+
+/// The `GuideDirections` number of a guide pulse's direction.
+pub fn guide_direction(direction: GuideDirection) -> i32 {
+    match direction {
+        GuideDirection::North => 0,
+        GuideDirection::South => 1,
+        GuideDirection::East => 2,
+        GuideDirection::West => 3,
+    }
+}
+
+/// The `DriveRates` number of a tracking rate. `DriveRates` has no custom
+/// rate (a custom rate is set as RA and Dec offsets): `None`.
+pub fn drive_rate(rate: TrackingRate) -> Option<i32> {
+    match rate {
+        TrackingRate::Sidereal => Some(0),
+        TrackingRate::Lunar => Some(1),
+        TrackingRate::Solar => Some(2),
+        TrackingRate::King => Some(3),
+        TrackingRate::Custom => None,
+    }
 }
 
 #[cfg(test)]

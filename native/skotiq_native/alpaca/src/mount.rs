@@ -180,12 +180,7 @@ impl MountDriver for AlpacaMount {
         direction: GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DriverError> {
-        let direction = match direction {
-            GuideDirection::North => 0,
-            GuideDirection::South => 1,
-            GuideDirection::East => 2,
-            GuideDirection::West => 3,
-        };
+        let direction = skotiq_device::ascom::telescope::guide_direction(direction);
         // `PulseGuide` takes a signed 32-bit count of milliseconds.
         let duration = i32::try_from(duration_ms).map_err(|_| {
             DriverError::InvalidParameter(format!(
@@ -225,13 +220,9 @@ impl MountDriver for AlpacaMount {
 
     /// `DriveRates` has no custom rate: a custom rate is set as offsets.
     async fn set_tracking_rate(&mut self, rate: TrackingRate) -> Result<(), DriverError> {
-        let rate = match rate {
-            TrackingRate::Sidereal => DriveRate::Sidereal,
-            TrackingRate::Lunar => DriveRate::Lunar,
-            TrackingRate::Solar => DriveRate::Solar,
-            TrackingRate::King => DriveRate::King,
-            TrackingRate::Custom => return Err(DriverError::NotSupported),
-        };
+        let rate = skotiq_device::ascom::telescope::drive_rate(rate)
+            .map(DriveRate::from)
+            .ok_or(DriverError::NotSupported)?;
         self.telescope
             .set_tracking_rate(rate)
             .await
