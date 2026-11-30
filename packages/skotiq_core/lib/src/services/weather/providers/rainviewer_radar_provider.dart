@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import '../../../models/weather/weather_models.dart';
 import '../radar_colormaps.dart';
@@ -101,7 +100,12 @@ class RainViewerRadarProvider extends RadarProvider {
 
       // Geographic bounding box of the analysis FOV (a [radiusKm] circle around
       // the observer), padded so a band just outside the radius is still seen.
-      final fov = _fovBounds(latitude, longitude, radiusKm);
+      final fov = GeoBounds.aroundSite(
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: radiusKm,
+        paddingDeg: _boundsPaddingDeg,
+      );
 
       // Which slippy-map tiles cover that box at the decode zoom.
       final tileRange = RadarTileDecoder.tileRangeForBounds(
@@ -226,7 +230,7 @@ class RainViewerRadarProvider extends RadarProvider {
   /// report an honest unavailable reason rather than a fabricated field.
   Future<RadarFrame> _decodeFrame(
     _FrameDescriptor descriptor,
-    _FovBounds fov,
+    GeoBounds fov,
     ({int minX, int maxX, int minY, int maxY}) tileRange,
   ) async {
     final tiles = <DecodedRadarTile>[];
@@ -315,26 +319,6 @@ class RainViewerRadarProvider extends RadarProvider {
     );
   }
 
-  /// Computes the padded geographic bounding box of a [radiusKm] circle around
-  /// the observer. Longitude span widens with latitude so the box always
-  /// encloses the circle.
-  _FovBounds _fovBounds(double latitude, double longitude, double radiusKm) {
-    const earthRadiusKm = 6371.0;
-    final latDelta = (radiusKm / earthRadiusKm) * 180.0 / math.pi;
-    final cosLat = math.cos(latitude * math.pi / 180.0).abs();
-    // Guard against the poles where cos→0 (longitude span → whole world).
-    final lonDelta = cosLat < 1e-6
-        ? 180.0
-        : (radiusKm / (earthRadiusKm * cosLat)) * 180.0 / math.pi;
-
-    return _FovBounds(
-      north: (latitude + latDelta + _boundsPaddingDeg).clamp(-90.0, 90.0),
-      south: (latitude - latDelta - _boundsPaddingDeg).clamp(-90.0, 90.0),
-      east: (longitude + lonDelta + _boundsPaddingDeg).clamp(-180.0, 180.0),
-      west: (longitude - lonDelta - _boundsPaddingDeg).clamp(-180.0, 180.0),
-    );
-  }
-
   @override
   void dispose() {
     _httpClient.close();
@@ -353,19 +337,4 @@ class _FrameDescriptor {
   final DateTime timestamp;
   final String tileUrlTemplate;
   final bool isForecast;
-}
-
-/// Padded geographic bounding box of the analysis FOV.
-class _FovBounds {
-  _FovBounds({
-    required this.north,
-    required this.south,
-    required this.east,
-    required this.west,
-  });
-
-  final double north;
-  final double south;
-  final double east;
-  final double west;
 }

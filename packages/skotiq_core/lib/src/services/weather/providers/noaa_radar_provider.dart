@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import '../radar_colormaps.dart';
@@ -97,7 +95,12 @@ class NoaaRadarProvider extends RadarProvider {
       }
 
       // Geographic bounding box of the analysis FOV around the observer.
-      final fov = _fovBounds(latitude, longitude, radiusKm);
+      final fov = GeoBounds.aroundSite(
+        latitude: latitude,
+        longitude: longitude,
+        radiusKm: radiusKm,
+        paddingDeg: _boundsPaddingDeg,
+      );
 
       // Decode a per-cell intensity field for each timestamp by fetching a WMS
       // GetMap image over the FOV (EPSG:4326 plate-carrée) and mapping the
@@ -127,7 +130,7 @@ class NoaaRadarProvider extends RadarProvider {
   /// Fetches and decodes the NEXRAD WMS image for one timestamp into a
   /// [RadarFrame] carrying a real per-cell intensity grid over the FOV. Returns
   /// a no-data frame when the image cannot be fetched or decoded.
-  Future<RadarFrame> _decodeFrame(DateTime timestamp, _FovBounds fov) async {
+  Future<RadarFrame> _decodeFrame(DateTime timestamp, GeoBounds fov) async {
     final timeParam = timestamp.toUtc().toIso8601String();
     final url = _getMapUrl(timeParam, fov);
 
@@ -195,7 +198,7 @@ class NoaaRadarProvider extends RadarProvider {
 
   /// Builds a WMS GetMap URL for the FOV in EPSG:4326 (plate-carrée), so the
   /// returned image maps linearly to lon/lat for per-cell sampling.
-  String _getMapUrl(String timeParam, _FovBounds fov) {
+  String _getMapUrl(String timeParam, GeoBounds fov) {
     // WMS 1.1.1 EPSG:4326 BBOX order is minx,miny,maxx,maxy = west,south,east,north.
     final bbox = '${fov.west},${fov.south},${fov.east},${fov.north}';
     return Uri.parse(_baseWmsUrl)
@@ -215,24 +218,6 @@ class NoaaRadarProvider extends RadarProvider {
           },
         )
         .toString();
-  }
-
-  /// Computes the padded geographic bounding box of a [radiusKm] circle around
-  /// the observer.
-  _FovBounds _fovBounds(double latitude, double longitude, double radiusKm) {
-    const earthRadiusKm = 6371.0;
-    final latDelta = (radiusKm / earthRadiusKm) * 180.0 / math.pi;
-    final cosLat = math.cos(latitude * math.pi / 180.0).abs();
-    final lonDelta = cosLat < 1e-6
-        ? 180.0
-        : (radiusKm / (earthRadiusKm * cosLat)) * 180.0 / math.pi;
-
-    return _FovBounds(
-      north: (latitude + latDelta + _boundsPaddingDeg).clamp(-90.0, 90.0),
-      south: (latitude - latDelta - _boundsPaddingDeg).clamp(-90.0, 90.0),
-      east: (longitude + lonDelta + _boundsPaddingDeg).clamp(-180.0, 180.0),
-      west: (longitude - lonDelta - _boundsPaddingDeg).clamp(-180.0, 180.0),
-    );
   }
 
   /// Fetches the list of available radar timestamps from IEM.
@@ -411,19 +396,4 @@ class NoaaRadarProvider extends RadarProvider {
     _client.close();
     super.dispose();
   }
-}
-
-/// Padded geographic bounding box of the analysis FOV.
-class _FovBounds {
-  _FovBounds({
-    required this.north,
-    required this.south,
-    required this.east,
-    required this.west,
-  });
-
-  final double north;
-  final double south;
-  final double east;
-  final double west;
 }
