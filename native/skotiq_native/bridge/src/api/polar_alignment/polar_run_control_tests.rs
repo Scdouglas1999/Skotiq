@@ -246,7 +246,9 @@ fn pole_region_target_beside_meridian_and_offset_from_pole() {
 /// admission, and a newer run makes the older generation stale.
 #[tokio::test]
 async fn generation_admission_and_release_no_overlap() {
-    let _serialized = polar_globals_test_lock().lock().await;
+    // Admission reads the process executor's state, which the run tests drive.
+    let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+    let _globals = polar_globals_test_lock().lock().await;
     get_polar_align_cancel().store(true, PolarOrdering::Relaxed);
 
     let first = try_admit_polar_run().await.expect("first run admitted");
