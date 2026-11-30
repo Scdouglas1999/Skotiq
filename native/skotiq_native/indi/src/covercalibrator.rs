@@ -576,39 +576,27 @@ impl skotiq_device::CoverCalibratorDriver for IndiCoverCalibrator {
     }
 
     async fn brightness(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(self.get_brightness().await?)
+        offered(self.get_brightness().await)
     }
 
     async fn max_brightness(&self) -> Result<i32, skotiq_device::DriverError> {
-        Ok(self.get_max_brightness().await?)
+        offered(self.get_max_brightness().await)
     }
 
-    /// A brightness that cannot be read is 0, a maximum that cannot be read
-    /// is 255, each with a warning.
     async fn status(
         &self,
     ) -> Result<skotiq_device::CoverCalibratorState, skotiq_device::DriverError> {
-        let brightness = self.get_brightness().await.unwrap_or_else(|e| {
-            tracing::warn!(
-                "Failed to read cover calibrator brightness for {}: {}. Using default 0.",
-                self.device_name,
-                e
-            );
-            0
-        });
-        let max_brightness = self.get_max_brightness().await.unwrap_or_else(|e| {
-            tracing::warn!(
-                "Failed to read cover calibrator max_brightness for {}: {}. Using default 255.",
-                self.device_name,
-                e
-            );
-            255
-        });
-        Ok(skotiq_device::CoverCalibratorState {
-            cover: self.get_cover_state().await,
-            calibrator: self.get_calibrator_state().await,
-            brightness,
-            max_brightness,
-        })
+        skotiq_device::ascom::cover_calibrator::state(self).await
     }
+}
+
+/// A brightness the driver does not publish is a member the device lacks.
+fn offered(read: IndiResult<i32>) -> Result<i32, skotiq_device::DriverError> {
+    read.map_err(|error| match error {
+        IndiError::Unavailable(_) => skotiq_device::DriverError::Failed {
+            kind: skotiq_device::FailureKind::NotSupported,
+            source: Box::new(error),
+        },
+        error => error.into(),
+    })
 }
