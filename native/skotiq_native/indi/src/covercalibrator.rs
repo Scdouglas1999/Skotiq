@@ -23,6 +23,7 @@
 use crate::client::IndiClient;
 use crate::error::{IndiError, IndiResult};
 use crate::protocol::names::*;
+use crate::IndiPropertyState;
 use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -392,7 +393,8 @@ impl IndiCoverCalibrator {
 }
 
 /// One switch vector a driver may report its cover through, with the
-/// elements that say closed, open, moving or in error. Open and close write
+/// elements that say closed, open, moving or in error. The vector in Alert
+/// is an error; closed and open both on say nothing. Open and close write
 /// the first open or closed element the driver advertises in a written row.
 struct CoverRow {
     property: &'static str,
@@ -400,8 +402,6 @@ struct CoverRow {
     open: &'static [&'static str],
     moving: &'static [&'static str],
     error: &'static [&'static str],
-    /// Closed and open count only when the other is off.
-    exclusive: bool,
     written: bool,
 }
 
@@ -423,7 +423,6 @@ const COVER_ROWS: &[CoverRow] = &[
         open: &[UNPARK],
         moving: &[],
         error: &[],
-        exclusive: true,
         written: true,
     },
     CoverRow {
@@ -432,7 +431,6 @@ const COVER_ROWS: &[CoverRow] = &[
         open: DUST_CAP_OPEN_ELEMENTS,
         moving: &[],
         error: &[],
-        exclusive: false,
         written: true,
     },
     CoverRow {
@@ -441,7 +439,6 @@ const COVER_ROWS: &[CoverRow] = &[
         open: DUST_CAP_OPEN_ELEMENTS,
         moving: &[],
         error: &[],
-        exclusive: false,
         written: true,
     },
     CoverRow {
@@ -450,7 +447,6 @@ const COVER_ROWS: &[CoverRow] = &[
         open: &[FLAT_COVER_OPEN, COVER_OPEN, OPEN, UNPARKED],
         moving: &[FLAT_COVER_MOVING, COVER_MOVING, MOVING],
         error: &[FLAT_COVER_ERROR, COVER_ERROR, ERROR],
-        exclusive: false,
         written: false,
     },
     CoverRow {
@@ -459,7 +455,6 @@ const COVER_ROWS: &[CoverRow] = &[
         open: &[OPEN],
         moving: &[],
         error: &[],
-        exclusive: true,
         written: true,
     },
 ];
@@ -467,8 +462,10 @@ const COVER_ROWS: &[CoverRow] = &[
 impl CoverRow {
     /// What this row says about the cover; `None` when it does not say.
     async fn read(&self, client: &IndiClient, device: &str) -> Option<CoverStatus> {
-        if client.is_property_busy(device, self.property).await {
-            return Some(CoverStatus::Moving);
+        match client.get_property_state(device, self.property).await {
+            Some(IndiPropertyState::Alert) => return Some(CoverStatus::Error),
+            Some(IndiPropertyState::Busy) => return Some(CoverStatus::Moving),
+            _ => {}
         }
         let on = |elements| async move {
             switch_any_on(client, device, self.property, elements)
@@ -477,10 +474,10 @@ impl CoverRow {
         };
         let closed = on(self.closed).await;
         let open = on(self.open).await;
-        if closed && !(self.exclusive && open) {
+        if closed && !open {
             return Some(CoverStatus::Closed);
         }
-        if open && !(self.exclusive && closed) {
+        if open && !closed {
             return Some(CoverStatus::Open);
         }
         if on(self.moving).await {

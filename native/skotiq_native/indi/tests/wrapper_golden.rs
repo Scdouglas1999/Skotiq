@@ -1960,7 +1960,7 @@ async fn dome_cover_and_rotator_readings() {
     );
     definitions.push(connection_def("DBare"));
 
-    let covers: [(&str, &str, &str, Vec<(&str, bool)>); 12] = [
+    let covers: [(&str, &str, &str, Vec<(&str, bool)>); 13] = [
         (
             "KCapClosed",
             "CAP_PARK",
@@ -1996,6 +1996,12 @@ async fn dome_cover_and_rotator_readings() {
             "DUST_CAP",
             "Ok",
             vec![("DUST_CAP_OPEN", false), ("DUST_CAP_CLOSED", true)],
+        ),
+        (
+            "KDustBoth",
+            "DUST_CAP",
+            "Ok",
+            vec![("OPEN", true), ("CLOSE", true)],
         ),
         (
             "KDustOpenClose",

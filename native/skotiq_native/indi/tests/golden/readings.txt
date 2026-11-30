@@ -203,11 +203,11 @@ result: Ok(CoverCalibratorState { cover: Moving, calibrator: NotPresent, brightn
 sent: (nothing)
 
 ## get_cover_state, KCapAlert
-result: Ok(Closed)
+result: Ok(Error)
 sent: (nothing)
 
 ## CoverCalibratorDriver::status, KCapAlert
-result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
+result: Ok(CoverCalibratorState { cover: Error, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
 sent: (nothing)
 
 ## get_cover_state, KDustCloseName
@@ -224,6 +224,14 @@ sent: (nothing)
 
 ## CoverCalibratorDriver::status, KDustClosedName
 result: Ok(CoverCalibratorState { cover: Closed, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
+sent: (nothing)
+
+## get_cover_state, KDustBoth
+result: Ok(Unknown)
+sent: (nothing)
+
+## CoverCalibratorDriver::status, KDustBoth
+result: Ok(CoverCalibratorState { cover: Unknown, calibrator: NotPresent, brightness: 0, max_brightness: 255 })
 sent: (nothing)
 
 ## get_cover_state, KDustOpenClose
