@@ -4,7 +4,10 @@
 /// and Dart frontend, as well as across network boundaries for remote operation.
 library;
 
-enum EventSeverity { info, warning, error, critical }
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+
+/// How serious an event is; the native side's own vocabulary.
+typedef EventSeverity = bridge.EventSeverity;
 
 // Canonical event-type string broadcast over the WS
 // `/events` channel when a single setting changes on the headless host. The
