@@ -283,6 +283,16 @@ impl SafetyMonitor for AlpacaSafetyMonitor {
     }
 }
 
+fn shutter_status(status: AscomShutter) -> ShutterStatus {
+    match status {
+        AscomShutter::Open => ShutterStatus::Open,
+        AscomShutter::Closed => ShutterStatus::Closed,
+        AscomShutter::Opening => ShutterStatus::Opening,
+        AscomShutter::Closing => ShutterStatus::Closing,
+        AscomShutter::Error => ShutterStatus::Unknown,
+    }
+}
+
 /// An ASCOM dome's capabilities, over either transport.
 pub(crate) fn dome_capabilities(report: DomeReport) -> DomeCapabilities {
     let state = report.state;
@@ -296,13 +306,7 @@ pub(crate) fn dome_capabilities(report: DomeReport) -> DomeCapabilities {
         slewing: state.slewing,
         at_home: state.at_home,
         at_park: state.at_park,
-        shutter_status: state.shutter.map(|s| match s {
-            AscomShutter::Open => ShutterStatus::Open,
-            AscomShutter::Closed => ShutterStatus::Closed,
-            AscomShutter::Opening => ShutterStatus::Opening,
-            AscomShutter::Closing => ShutterStatus::Closing,
-            AscomShutter::Error => ShutterStatus::Unknown,
-        }),
+        shutter_status: state.shutter.map(shutter_status),
         can_slave: state.can_slave,
         slaved: state.slaved,
         // AbortSlew is mandatory in IDomeV3.
@@ -355,26 +359,8 @@ impl Rotator for IndiRotator {
     async fn capabilities(&self, _device_id: &str) -> Result<RotatorCapabilities, SkotiqError> {
         let device_name = self.device_name();
         let properties = indi_properties(self.client(), device_name).await;
-        let has_abs_angle = has(&properties, indi::ABS_ROTATOR_ANGLE);
-        // The absolute angle is ABS_ROTATOR_ANGLE/ANGLE, the legacy one
-        // ROTATOR_ANGLE/ANGLE; the position and its limits come from the one
-        // the driver published.
-        let angle_property = if has_abs_angle {
-            indi::ABS_ROTATOR_ANGLE
-        } else {
-            indi::ROTATOR_ANGLE
-        };
-        let (position, limits) = {
-            let client = self.client().read().await;
-            (
-                client
-                    .get_number(device_name, angle_property, indi::ANGLE)
-                    .await,
-                client
-                    .get_number_limits(device_name, angle_property, indi::ANGLE)
-                    .await,
-            )
-        };
+        let reading = self.reading().await;
+        let (position, limits) = (reading.angle, reading.limits);
         Ok(RotatorCapabilities {
             can_reverse: has(&properties, indi::ROTATOR_REVERSE),
             // The reverse state, step size and motion are read live by the
@@ -386,7 +372,7 @@ impl Rotator for IndiRotator {
             // offset is applied.
             mechanical_position: position,
             position,
-            can_move_absolute: has_abs_angle,
+            can_move_absolute: has(&properties, indi::ABS_ROTATOR_ANGLE),
             can_halt: has(&properties, indi::ROTATOR_ABORT_MOTION),
             can_sync: has(&properties, indi::SYNC_ROTATOR_ANGLE),
             min_angle_deg: limits.as_ref().and_then(|l| l.min),
@@ -413,52 +399,7 @@ impl Dome for IndiDome {
         // unpark also uses the DOME_PARK switch.
         let has_goto = has(&properties, indi::DOME_GOTO);
 
-        let client = self.client().read().await;
-        let azimuth = client
-            .get_number(
-                device_name,
-                indi::ABS_DOME_POSITION,
-                indi::DOME_ABSOLUTE_POSITION,
-            )
-            .await;
-        let shutter_open = client
-            .get_switch(device_name, indi::DOME_SHUTTER, indi::SHUTTER_OPEN)
-            .await;
-        let shutter_close = client
-            .get_switch(device_name, indi::DOME_SHUTTER, indi::SHUTTER_CLOSE)
-            .await;
-        let shutter_busy = client
-            .is_property_busy(device_name, indi::DOME_SHUTTER)
-            .await;
-        let shutter_status = match (shutter_open, shutter_close, shutter_busy) {
-            (Some(true), Some(false), true) => Some(ShutterStatus::Opening),
-            (Some(false), Some(true), true) => Some(ShutterStatus::Closing),
-            (Some(true), Some(false), false) => Some(ShutterStatus::Open),
-            (Some(false), Some(true), false) => Some(ShutterStatus::Closed),
-            _ => None,
-        };
-        let at_home = client
-            .get_switch(device_name, indi::DOME_GOTO, indi::DOME_HOME)
-            .await
-            .unwrap_or(false);
-        let at_park = client
-            .get_switch(device_name, indi::DOME_PARK, indi::PARK)
-            .await
-            .unwrap_or(false)
-            || client
-                .get_switch(device_name, indi::DOME_GOTO, indi::DOME_PARK)
-                .await
-                .unwrap_or(false);
-        let slewing = client
-            .is_property_busy(device_name, indi::ABS_DOME_POSITION)
-            .await
-            || shutter_busy;
-        let slaved = client
-            .get_switch(device_name, indi::DOME_AUTOSYNC, indi::DOME_AUTOSYNC_ENABLE)
-            .await
-            .unwrap_or(false);
-        drop(client);
-
+        let reading = self.reading().await;
         Ok(DomeCapabilities {
             can_set_azimuth: has(&properties, indi::ABS_DOME_POSITION),
             can_park: has_goto || has(&properties, indi::DOME_PARK),
@@ -466,13 +407,13 @@ impl Dome for IndiDome {
             can_set_shutter: has(&properties, indi::DOME_SHUTTER),
             // INDI has no standard sync-azimuth property.
             can_sync_azimuth: false,
-            azimuth,
-            slewing,
-            at_home,
-            at_park,
-            shutter_status,
+            azimuth: reading.azimuth,
+            slewing: reading.azimuth_busy || reading.shutter_busy(),
+            at_home: reading.at_home,
+            at_park: reading.at_park,
+            shutter_status: reading.shutter().map(shutter_status),
             can_slave: has(&properties, indi::DOME_AUTOSYNC),
-            slaved,
+            slaved: reading.autosync_enable.unwrap_or(false),
             can_abort: has(&properties, indi::DOME_ABORT_MOTION),
         })
     }

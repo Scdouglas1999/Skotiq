@@ -190,28 +190,19 @@ impl IndiDome {
             })
     }
 
-    /// Get shutter status by checking switch states
-    pub async fn get_shutter_status(&self) -> IndiShutterStatus {
+    /// What the dome's standard properties say now.
+    pub async fn reading(&self) -> IndiDomeReading {
         let client = self.client.read().await;
+        IndiDomeReading::read(&client, &self.device_name).await
+    }
 
-        let is_open = client
-            .get_switch(&self.device_name, DOME_SHUTTER, SHUTTER_OPEN)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns Unknown.
-            .unwrap_or(false);
+    pub async fn get_shutter_status(&self) -> IndiShutterStatus {
+        let reading = self.reading().await;
+        let is_open = reading.shutter_open.unwrap_or(false);
+        let is_closed = reading.shutter_close.unwrap_or(false);
+        let shutter_busy = reading.shutter_busy();
 
-        let is_closed = client
-            .get_switch(&self.device_name, DOME_SHUTTER, SHUTTER_CLOSE)
-            .await
-            // Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns Unknown.
-            .unwrap_or(false);
-
-        let shutter_state = client
-            .get_property_state(&self.device_name, DOME_SHUTTER)
-            .await;
-        let shutter_busy = shutter_state == Some(IndiPropertyState::Busy);
-
-        if shutter_state == Some(IndiPropertyState::Alert) {
+        if reading.shutter_state == Some(IndiPropertyState::Alert) {
             IndiShutterStatus::Error
         } else if shutter_busy && is_open && !is_closed {
             IndiShutterStatus::Opening
@@ -233,8 +224,6 @@ impl IndiDome {
         } else if is_closed && !is_open {
             IndiShutterStatus::Closed
         } else {
-            // Check if we're in motion by looking at property state
-            // If both are false or property is busy, we're in transition
             IndiShutterStatus::Unknown
         }
     }
@@ -378,33 +367,58 @@ impl IndiDome {
 
 indi_accessory!(IndiDome);
 
-/// The shutter as the driver's `DOME_SHUTTER` switches and their busy state
-/// show it; `None` when they do not say.
-async fn shutter_from_switches(
-    client: &IndiClient,
-    device_name: &str,
-) -> (
-    Option<skotiq_device::ascom::ShutterStatus>,
-    Option<bool>,
-    Option<bool>,
-    bool,
-) {
-    use skotiq_device::ascom::ShutterStatus;
-    let open = client
-        .get_switch(device_name, DOME_SHUTTER, SHUTTER_OPEN)
-        .await;
-    let close = client
-        .get_switch(device_name, DOME_SHUTTER, SHUTTER_CLOSE)
-        .await;
-    let busy = client.is_property_busy(device_name, DOME_SHUTTER).await;
-    let status = match (open, close, busy) {
-        (Some(true), Some(false), true) => Some(ShutterStatus::Opening),
-        (Some(false), Some(true), true) => Some(ShutterStatus::Closing),
-        (Some(true), Some(false), false) => Some(ShutterStatus::Open),
-        (Some(false), Some(true), false) => Some(ShutterStatus::Closed),
-        _ => None,
-    };
-    (status, open, close, busy)
+/// What a dome's standard INDI properties say, read in one pass: the
+/// azimuth, the `DOME_SHUTTER` switches and their state, home, park and
+/// slaving. An element the driver has not published is `None` (or `false`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct IndiDomeReading {
+    pub azimuth: Option<f64>,
+    pub azimuth_busy: bool,
+    pub shutter_open: Option<bool>,
+    pub shutter_close: Option<bool>,
+    pub shutter_state: Option<IndiPropertyState>,
+    pub at_home: bool,
+    /// `DOME_PARK`/`PARK` or `DOME_GOTO`/`DOME_PARK` on.
+    pub at_park: bool,
+    pub autosync_enable: Option<bool>,
+    pub autosync_disable: Option<bool>,
+}
+
+impl IndiDomeReading {
+    pub async fn read(client: &IndiClient, device: &str) -> Self {
+        let switch = |property, element| client.get_switch(device, property, element);
+        Self {
+            azimuth: client
+                .get_number(device, ABS_DOME_POSITION, DOME_ABSOLUTE_POSITION)
+                .await,
+            azimuth_busy: client.is_property_busy(device, ABS_DOME_POSITION).await,
+            shutter_open: switch(DOME_SHUTTER, SHUTTER_OPEN).await,
+            shutter_close: switch(DOME_SHUTTER, SHUTTER_CLOSE).await,
+            shutter_state: client.get_property_state(device, DOME_SHUTTER).await,
+            at_home: switch(DOME_GOTO, DOME_HOME).await.unwrap_or(false),
+            at_park: switch(DOME_PARK, PARK).await.unwrap_or(false)
+                || switch(DOME_GOTO, DOME_PARK).await.unwrap_or(false),
+            autosync_enable: switch(DOME_AUTOSYNC, DOME_AUTOSYNC_ENABLE).await,
+            autosync_disable: switch(DOME_AUTOSYNC, DOME_AUTOSYNC_DISABLE).await,
+        }
+    }
+
+    pub fn shutter_busy(&self) -> bool {
+        self.shutter_state == Some(IndiPropertyState::Busy)
+    }
+
+    /// The shutter as its switches and their busy state show it; `None`
+    /// when they do not say.
+    pub fn shutter(&self) -> Option<skotiq_device::ascom::ShutterStatus> {
+        use skotiq_device::ascom::ShutterStatus;
+        match (self.shutter_open, self.shutter_close, self.shutter_busy()) {
+            (Some(true), Some(false), true) => Some(ShutterStatus::Opening),
+            (Some(false), Some(true), true) => Some(ShutterStatus::Closing),
+            (Some(true), Some(false), false) => Some(ShutterStatus::Open),
+            (Some(false), Some(true), false) => Some(ShutterStatus::Closed),
+            _ => None,
+        }
+    }
 }
 
 #[async_trait::async_trait]
@@ -427,9 +441,11 @@ impl skotiq_device::DomeDriver for IndiDome {
     async fn shutter_status(
         &self,
     ) -> Result<skotiq_device::ascom::ShutterStatus, skotiq_device::DriverError> {
-        let client = self.client.read().await;
-        let (status, ..) = shutter_from_switches(&client, &self.device_name).await;
-        Ok(status.unwrap_or(skotiq_device::ascom::ShutterStatus::Error))
+        Ok(self
+            .reading()
+            .await
+            .shutter()
+            .unwrap_or(skotiq_device::ascom::ShutterStatus::Error))
     }
 
     /// INDI domes boot parked and ignore a slew until unparked, so a parked
@@ -464,10 +480,7 @@ impl skotiq_device::DomeDriver for IndiDome {
     }
 
     async fn abort_slew(&self) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, DOME_ABORT_MOTION, ABORT, true)
-            .await?)
+        Ok(IndiDome::abort_slew(self).await?)
     }
 
     async fn park(&self) -> Result<(), skotiq_device::DriverError> {
@@ -478,68 +491,33 @@ impl skotiq_device::DomeDriver for IndiDome {
     }
 
     async fn find_home(&self) -> Result<(), skotiq_device::DriverError> {
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, DOME_GOTO, DOME_HOME, true)
-            .await?)
+        Ok(IndiDome::find_home(self).await?)
     }
 
     async fn set_slaved(&self, slaved: bool) -> Result<(), skotiq_device::DriverError> {
-        let element = if slaved {
-            DOME_AUTOSYNC_ENABLE
-        } else {
-            DOME_AUTOSYNC_DISABLE
-        };
-        let mut client = self.client.write().await;
-        Ok(client
-            .set_switch(&self.device_name, DOME_AUTOSYNC, element, true)
-            .await?)
+        Ok(IndiDome::set_slaved(self, slaved).await?)
     }
 
     async fn status(&self) -> Result<skotiq_device::DomeState, skotiq_device::DriverError> {
-        let client = self.client.read().await;
-        let name = &self.device_name;
-        let azimuth = client
-            .get_number(name, ABS_DOME_POSITION, DOME_ABSOLUTE_POSITION)
-            .await
-            .ok_or_else(|| {
-                skotiq_device::DriverError::fault(format!(
-                    "Failed to read INDI dome azimuth for {}",
-                    name
-                ))
-            })?;
-        let (shutter, open, close, shutter_busy) = shutter_from_switches(&client, name).await;
-        let azimuth_busy = client.is_property_busy(name, ABS_DOME_POSITION).await;
-        let at_home = client
-            .get_switch(name, DOME_GOTO, DOME_HOME)
-            .await
-            .unwrap_or(false);
-        let at_park = client
-            .get_switch(name, DOME_PARK, PARK)
-            .await
-            .unwrap_or(false)
-            || client
-                .get_switch(name, DOME_GOTO, DOME_PARK)
-                .await
-                .unwrap_or(false);
-        let autosync_enable = client
-            .get_switch(name, DOME_AUTOSYNC, DOME_AUTOSYNC_ENABLE)
-            .await;
-        let autosync_disable = client
-            .get_switch(name, DOME_AUTOSYNC, DOME_AUTOSYNC_DISABLE)
-            .await;
+        let reading = self.reading().await;
+        let azimuth = reading.azimuth.ok_or_else(|| {
+            skotiq_device::DriverError::fault(format!(
+                "Failed to read INDI dome azimuth for {}",
+                self.device_name
+            ))
+        })?;
         Ok(skotiq_device::DomeState {
             azimuth,
             altitude: None,
-            shutter,
-            slewing: azimuth_busy || shutter_busy,
-            at_home,
-            at_park,
+            shutter: reading.shutter(),
+            slewing: reading.azimuth_busy || reading.shutter_busy(),
+            at_home: reading.at_home,
+            at_park: reading.at_park,
             can_set_altitude: false,
             can_set_azimuth: true,
-            can_set_shutter: open.is_some() || close.is_some(),
-            can_slave: autosync_enable.is_some() || autosync_disable.is_some(),
-            slaved: autosync_enable.unwrap_or(false),
+            can_set_shutter: reading.shutter_open.is_some() || reading.shutter_close.is_some(),
+            can_slave: reading.autosync_enable.is_some() || reading.autosync_disable.is_some(),
+            slaved: reading.autosync_enable.unwrap_or(false),
         })
     }
 }
