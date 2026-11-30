@@ -42,19 +42,38 @@ pub struct DomeReport {
     pub can_sync_azimuth: bool,
 }
 
-/// Reads every property once. A `Can*` the driver wrongly leaves
-/// unimplemented reads as `false`.
-pub async fn report(dome: &dyn DomeMembers) -> Result<DomeReport, DriverError> {
+/// The `Can*` properties: what the dome can do, read without its position
+/// or motion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DomeAbilities {
+    pub can_find_home: bool,
+    pub can_park: bool,
+    pub can_set_altitude: bool,
+    pub can_set_azimuth: bool,
+    pub can_set_shutter: bool,
+    pub can_slave: bool,
+    pub can_sync_azimuth: bool,
+}
+
+/// A `Can*` the driver wrongly leaves unimplemented reads as `false`.
+pub async fn abilities(dome: &dyn DomeMembers) -> Result<DomeAbilities, DriverError> {
     let capability = |read: Result<bool, DriverError>| -> Result<bool, DriverError> {
         Ok(optional(read)?.unwrap_or(false))
     };
-    let can_find_home = capability(dome.can_find_home().await)?;
-    let can_park = capability(dome.can_park().await)?;
-    let can_set_altitude = capability(dome.can_set_altitude().await)?;
-    let can_set_azimuth = capability(dome.can_set_azimuth().await)?;
-    let can_set_shutter = capability(dome.can_set_shutter().await)?;
-    let can_slave = capability(dome.can_slave().await)?;
-    let can_sync_azimuth = capability(dome.can_sync_azimuth().await)?;
+    Ok(DomeAbilities {
+        can_find_home: capability(dome.can_find_home().await)?,
+        can_park: capability(dome.can_park().await)?,
+        can_set_altitude: capability(dome.can_set_altitude().await)?,
+        can_set_azimuth: capability(dome.can_set_azimuth().await)?,
+        can_set_shutter: capability(dome.can_set_shutter().await)?,
+        can_slave: capability(dome.can_slave().await)?,
+        can_sync_azimuth: capability(dome.can_sync_azimuth().await)?,
+    })
+}
+
+/// Reads every property once.
+pub async fn report(dome: &dyn DomeMembers) -> Result<DomeReport, DriverError> {
+    let can = abilities(dome).await?;
     let azimuth = optional(dome.azimuth().await)?;
     let state = DomeState {
         azimuth: azimuth.unwrap_or(0.0),
@@ -63,18 +82,18 @@ pub async fn report(dome: &dyn DomeMembers) -> Result<DomeReport, DriverError> {
         slewing: dome.slewing().await?,
         at_home: optional(dome.at_home().await)?.unwrap_or(false),
         at_park: optional(dome.at_park().await)?.unwrap_or(false),
-        can_set_altitude,
-        can_set_azimuth,
-        can_set_shutter,
-        can_slave,
+        can_set_altitude: can.can_set_altitude,
+        can_set_azimuth: can.can_set_azimuth,
+        can_set_shutter: can.can_set_shutter,
+        can_slave: can.can_slave,
         slaved: optional(dome.slaved().await)?.unwrap_or(false),
     };
     Ok(DomeReport {
         state,
         azimuth,
-        can_find_home,
-        can_park,
-        can_sync_azimuth,
+        can_find_home: can.can_find_home,
+        can_park: can.can_park,
+        can_sync_azimuth: can.can_sync_azimuth,
     })
 }
 

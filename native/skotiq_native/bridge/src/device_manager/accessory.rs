@@ -18,7 +18,7 @@ use crate::device_manager::handle::device_error;
 use crate::error::SkotiqError;
 use async_trait::async_trait;
 use skotiq_alpaca::{AlpacaDome, AlpacaObservingConditions, AlpacaRotator};
-use skotiq_device::ascom::dome::DomeReport;
+use skotiq_device::ascom::dome::DomeMembers;
 use skotiq_device::ascom::observing_conditions::{ObservingConditionsMembers, Sensor};
 use skotiq_device::ascom::{
     dome as ascom_dome, observing_conditions as ascom_weather, optional as ascom_optional,
@@ -224,10 +224,9 @@ impl Rotator for AlpacaRotator {
 #[async_trait]
 impl Dome for AlpacaDome {
     async fn capabilities(&self, device_id: &str) -> Result<DomeCapabilities, SkotiqError> {
-        let report = ascom_dome::report(self)
+        ascom_dome_capabilities(self)
             .await
-            .map_err(|e| SkotiqError::from(device_error(device_id, e)))?;
-        Ok(dome_capabilities(report))
+            .map_err(|e| SkotiqError::from(device_error(device_id, e)))
     }
 }
 
@@ -241,18 +240,20 @@ impl Weather for AlpacaObservingConditions {
 }
 
 /// An ASCOM dome's capabilities, over either transport.
-pub(crate) fn dome_capabilities(report: DomeReport) -> DomeCapabilities {
-    let state = report.state;
-    DomeCapabilities {
-        can_set_azimuth: state.can_set_azimuth,
-        can_park: report.can_park,
-        can_find_home: report.can_find_home,
-        can_set_shutter: state.can_set_shutter,
-        can_sync_azimuth: report.can_sync_azimuth,
-        can_slave: state.can_slave,
+pub(crate) async fn ascom_dome_capabilities(
+    dome: &dyn DomeMembers,
+) -> Result<DomeCapabilities, DriverError> {
+    let can = ascom_dome::abilities(dome).await?;
+    Ok(DomeCapabilities {
+        can_set_azimuth: can.can_set_azimuth,
+        can_park: can.can_park,
+        can_find_home: can.can_find_home,
+        can_set_shutter: can.can_set_shutter,
+        can_sync_azimuth: can.can_sync_azimuth,
+        can_slave: can.can_slave,
         // AbortSlew is mandatory in IDomeV3.
         can_abort: true,
-    }
+    })
 }
 
 /// An ASCOM weather station's sensors, over either transport: a sensor is
@@ -678,5 +679,64 @@ mod tests {
         // Out of range or without a usable step: as asked.
         assert_eq!(switch_value_on_step(130.0, 0.0, 100.0, 10.0), 130.0);
         assert_eq!(switch_value_on_step(0.37, 0.0, 1.0, 0.0), 0.37);
+    }
+
+    /// A dome whose motion and position cannot be read right now.
+    struct UnreadableMotionDome;
+
+    #[async_trait]
+    impl DomeMembers for UnreadableMotionDome {
+        async fn azimuth(&self) -> Result<f64, DriverError> {
+            Err(DriverError::Timeout("azimuth".into()))
+        }
+        async fn altitude(&self) -> Result<f64, DriverError> {
+            Err(DriverError::NotSupported)
+        }
+        async fn at_home(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("at_home".into()))
+        }
+        async fn at_park(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("at_park".into()))
+        }
+        async fn shutter_status(&self) -> Result<skotiq_device::ascom::ShutterStatus, DriverError> {
+            Err(DriverError::Timeout("shutter".into()))
+        }
+        async fn slewing(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("slewing".into()))
+        }
+        async fn slaved(&self) -> Result<bool, DriverError> {
+            Err(DriverError::Timeout("slaved".into()))
+        }
+        async fn can_find_home(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_park(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_set_altitude(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+        async fn can_set_azimuth(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_set_shutter(&self) -> Result<bool, DriverError> {
+            Ok(true)
+        }
+        async fn can_slave(&self) -> Result<bool, DriverError> {
+            Err(DriverError::NotSupported)
+        }
+        async fn can_sync_azimuth(&self) -> Result<bool, DriverError> {
+            Ok(false)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_dome_capability_read_needs_no_motion_or_position() {
+        let caps = ascom_dome_capabilities(&UnreadableMotionDome)
+            .await
+            .unwrap();
+        assert!(caps.can_set_azimuth && caps.can_park && caps.can_find_home);
+        assert!(caps.can_set_shutter && caps.can_abort);
+        assert!(!caps.can_slave && !caps.can_sync_azimuth);
     }
 }
