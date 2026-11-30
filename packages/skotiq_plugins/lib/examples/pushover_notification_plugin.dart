@@ -106,15 +106,23 @@ class PushoverNotificationPlugin extends SequencePlugin {
     final userKey =
         (await context.storage.getString(_storedUserKeyKey))?.trim() ?? '';
     if (apiToken.isEmpty && userKey.isEmpty) return;
-    if (apiToken.isNotEmpty && userKey.isNotEmpty) {
+    final String outcome;
+    if (apiToken.isEmpty || userKey.isEmpty) {
+      outcome =
+          'Dropped a Pushover token or user key without its pair from '
+          'plugin storage';
+    } else {
+      final stored = await store.read();
       if (!await store.adopt((apiToken: apiToken, userKey: userKey))) return;
+      outcome = stored == null
+          ? 'Pushover credentials moved from plugin storage to the Pushover '
+                'notification settings'
+          : 'Dropped the Pushover credentials in plugin storage: the Pushover '
+                'notification settings hold their own';
     }
     await context.storage.remove(_storedApiTokenKey);
     await context.storage.remove(_storedUserKeyKey);
-    context.logger.info(
-      'Pushover credentials moved from plugin storage to the Pushover '
-      'notification settings',
-    );
+    context.logger.info(outcome);
   }
 
   @override
