@@ -10,11 +10,11 @@ use crate::post_session::cancel::{check_stage, RUNS};
 use crate::post_session::helpers::{
     build_integration_config, build_master_header, build_normalization_config,
     build_registration_config, build_weight_formula, choose_reference, collect_master_provenance,
-    derive_luma_f64, exposures_per_light, extract_channel, header_string, image_to_f64,
-    pedestal_free_quality, write_channel,
+    exposures_per_light, extract_channel, header_string, pedestal_free_quality, write_channel,
 };
-use crate::post_session::light_calibration::LightCalibration;
+use crate::post_session::light_calibration::{sixteen_bit_copy, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
+use crate::post_session::multi_night::OnGrid;
 use crate::post_session::telemetry::{
     elapsed_ms, emit_pass_telemetry, file_name, master_noise, report_normalized, RunningPreview,
 };
@@ -23,23 +23,32 @@ use skotiq_imaging::frame_weighting::{
 };
 use skotiq_imaging::integration::{integrate_frames, IntegrationFrame};
 use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
-use skotiq_imaging::registration::{register_frame, TransformModel};
+use skotiq_imaging::registration::{solve_registration_against, ReferenceStars, TransformModel};
 use skotiq_imaging::ProductCards;
-use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData};
 use std::path::Path;
 
 /// A light frame loaded, calibrated, and ready to register: kept around so the
 /// reference can be picked after every sub's quality is known.
 pub(crate) struct LoadedLight {
     pub(crate) path: String,
+    /// The calibrated `F32` frame, zero-based.
     pub(crate) image: ImageData,
-    /// The output pedestal in `image`, in ADU: the calibration's, or the one an
-    /// already calibrated sub states. Taken out once the sub is on the grid.
-    pub(crate) pedestal: f64,
+    /// The output pedestal in ADU: the calibration's, or the one an already
+    /// calibrated sub states. It lifts [`LoadedLight::detection`] only.
+    pub(crate) pedestal: f32,
     pub(crate) exposure_sec: f64,
     /// The sub's own FITS keywords, kept from the single read so the master can
     /// inherit FILTER/OBJECT/INSTRUME/DATE-OBS without re-opening every file.
     pub(crate) header: FitsHeader,
+}
+
+impl LoadedLight {
+    /// The 16-bit copy, lifted by the pedestal, that star detection and the
+    /// quality measurement read.
+    pub(crate) fn detection(&self) -> ImageData {
+        sixteen_bit_copy(&self.image, self.pedestal)
+    }
 }
 
 pub(crate) fn run_integration(
@@ -97,12 +106,6 @@ pub(crate) fn run_integration(
         let read =
             read_image(Path::new(path)).map_err(|e| format!("failed to read '{path}': {e}"))?;
         let source_header = read.header;
-        if read.image.pixel_type != PixelType::U16 {
-            return Err(format!(
-                "light '{path}' is {:?}; registration requires U16 (debayer/convert first)",
-                read.image.pixel_type
-            ));
-        }
         let calibrated = masters
             .apply(&read.image, &source_header, Some(exposures[i]))
             .map_err(|e| format!("'{path}': {e}"))?;
@@ -110,13 +113,11 @@ pub(crate) fn run_integration(
         if (k - 1.0).abs() > 1e-9 && !dark_scales.iter().any(|s| (s - k).abs() < 1e-9) {
             dark_scales.push(k);
         }
-        let image = calibrated.sixteen_bit;
-        let pedestal = f64::from(calibrated.pedestal);
         // `exposures_per_light` guaranteed one entry per light, so `i` is in range.
         loaded.push(LoadedLight {
             path: path.clone(),
-            image,
-            pedestal,
+            image: calibrated.image,
+            pedestal: calibrated.pedestal,
             exposure_sec: exposures[i],
             header: source_header,
         });
@@ -147,7 +148,9 @@ pub(crate) fn run_integration(
     emit_pass_telemetry(&run_id, "reference_choosing", serde_json::json!({}));
     let reference_started = std::time::Instant::now();
     let ref_index = choose_reference(&args.reference, &loaded, &q_cfg, &reg_cfg)?;
-    let reference = &loaded[ref_index].image;
+    let reference = loaded[ref_index].detection();
+    let reference_stars = ReferenceStars::detect(&reference, &reg_cfg)
+        .map_err(|e| format!("reference '{}': {e}", loaded[ref_index].path))?;
     let width = reference.width;
     let height = reference.height;
     let channels = reference.channels;
@@ -160,7 +163,7 @@ pub(crate) fn run_integration(
         serde_json::json!({
             "index": ref_index + 1,
             "ms": elapsed_ms(reference_started),
-            "path": preview.write_reference(reference),
+            "path": preview.write_reference(&reference),
         }),
     );
 
@@ -168,7 +171,8 @@ pub(crate) fn run_integration(
     // Per-frame outputs, aligned to `loaded`.
     struct Registered {
         path: String,
-        // f64 channel-interleaved aligned pixels on the reference grid.
+        // f64 channel-interleaved aligned pixels on the reference grid, NaN
+        // where the sub does not cover it.
         pixels: Vec<f64>,
         coverage: CoverageMask,
         rms_residual_px: Option<f64>,
@@ -244,19 +248,15 @@ pub(crate) fn run_integration(
         let mut matched: Option<usize> = None;
         let mut inliers: Option<usize> = None;
 
+        let pedestal = f64::from(light.pedestal);
         if i == ref_index {
-            // The reference aligns to itself by identity; flatten directly.
-            let coverage = CoverageMask::full(width as usize, height as usize);
-            let pixels =
-                without_pedestal(image_to_f64(&light.image), &coverage, chan, light.pedestal);
-            let quality = pedestal_free_quality(&light.image, light.pedestal, &q_cfg);
             registered.push(Registered {
                 path: light.path.clone(),
-                pixels,
-                coverage,
+                pixels: light.image.samples_f64(),
+                coverage: CoverageMask::full(width as usize, height as usize),
                 rms_residual_px: Some(0.0),
                 exposure_sec: light.exposure_sec,
-                quality,
+                quality: pedestal_free_quality(&reference, pedestal, &q_cfg),
                 accepted: true,
                 reason: None,
                 transform: Some(TransformModel::identity()),
@@ -272,28 +272,32 @@ pub(crate) fn run_integration(
             continue;
         }
 
-        match register_frame(reference, &light.image, &reg_cfg) {
-            Ok(reg) => {
-                matched = Some(reg.stats.correspondence_count);
-                inliers = Some(reg.stats.inlier_count);
-                let pixels = image_to_f64(&reg.aligned);
-                let coverage = CoverageMask::from_zero_fill(
-                    &derive_luma_f64(&pixels, locations, chan),
-                    width as usize,
-                    height as usize,
+        match solve_registration_against(&reference_stars, &light.detection(), &reg_cfg) {
+            Ok((transform, stats)) => {
+                matched = Some(stats.correspondence_count);
+                inliers = Some(stats.inlier_count);
+                let on_grid = OnGrid::new(
+                    &light.image,
+                    (width, height),
+                    &transform,
+                    reg_cfg.interpolator,
                 );
-                let pixels = without_pedestal(pixels, &coverage, chan, light.pedestal);
-                let quality = pedestal_free_quality(&reg.aligned, light.pedestal, &q_cfg);
+                let quality = pedestal_free_quality(
+                    &on_grid.detection(width, height, channels, light.pedestal),
+                    pedestal,
+                    &q_cfg,
+                );
                 registered.push(Registered {
                     path: light.path.clone(),
-                    pixels,
-                    coverage,
-                    rms_residual_px: Some(reg.stats.rms_residual_px),
+                    coverage: CoverageMask::new(width as usize, height as usize, on_grid.covered)
+                        .expect("the mask has one entry per pixel"),
+                    pixels: on_grid.pixels,
+                    rms_residual_px: Some(stats.rms_residual_px),
                     exposure_sec: light.exposure_sec,
                     quality,
                     accepted: true,
                     reason: None,
-                    transform: Some(reg.transform),
+                    transform: Some(transform),
                 });
             }
             Err(e) => {
@@ -667,22 +671,4 @@ pub(crate) fn run_integration(
         per_frame_stats,
         calibration: calibration_report,
     })
-}
-
-/// A sub's pixels on the grid with the calibration pedestal taken out where
-/// the sub covers it.
-fn without_pedestal(
-    mut pixels: Vec<f64>,
-    coverage: &CoverageMask,
-    channels: usize,
-    pedestal: f64,
-) -> Vec<f64> {
-    if pedestal != 0.0 {
-        for (i, v) in pixels.iter_mut().enumerate() {
-            if coverage.is_valid_at(i / channels) {
-                *v -= pedestal;
-            }
-        }
-    }
-    pixels
 }

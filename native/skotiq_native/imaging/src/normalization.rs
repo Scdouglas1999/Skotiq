@@ -144,26 +144,6 @@ impl CoverageMask {
         }
     }
 
-    /// Derive a coverage mask from a warped frame's pixel values, treating any
-    /// pixel that is exactly zero **and** finite as uncovered.
-    ///
-    /// This matches the resampler's zero-fill-on-out-of-bounds convention
-    /// (`registration::warp_frame`). It is a convenience for callers that only
-    /// have the warped buffer; callers that have an explicit per-pixel coverage
-    /// count from the resampler should prefer [`CoverageMask::new`] since a
-    /// genuinely-black covered sky pixel is vanishingly rare but not impossible.
-    pub fn from_zero_fill(frame: &[f64], width: usize, height: usize) -> Self {
-        let valid = frame
-            .iter()
-            .map(|&v| v.is_finite() && v != 0.0)
-            .collect::<Vec<_>>();
-        Self {
-            width,
-            height,
-            valid,
-        }
-    }
-
     #[inline]
     fn is_valid(&self, index: usize) -> bool {
         self.valid.get(index).copied().unwrap_or(false)
