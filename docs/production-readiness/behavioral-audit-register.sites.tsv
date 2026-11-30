@@ -262,7 +262,6 @@ native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_w
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_without_pattern_is_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None); // ensure clean slate
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saved_master_sums_the_integration_of_the_frames_it_stacked	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saving_a_master_without_a_stacker_is_an_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None);
-native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	generation_admission_and_release_no_overlap	rust_let_underscore	1	V0657	let _ = polar_generation().load(PolarOrdering::Relaxed);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_carries_the_field_scale_hints	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_is_the_cameras_own_samples	rust_let_underscore	1	R9-013	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_omits_scale_cards_when_nothing_is_known	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
