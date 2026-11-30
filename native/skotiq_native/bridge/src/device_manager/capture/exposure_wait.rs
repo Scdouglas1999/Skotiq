@@ -104,15 +104,12 @@ where
         }
         let remaining = timeout_after - elapsed_now;
 
-        let polled = match watch {
-            // Each poll is bounded by the remaining deadline: a status call
-            // that stalls (a USB hiccup, a shared vendor SDK mutex held by a
-            // wedged download) would otherwise never return to the check.
-            Watch::Imaging { .. } => tokio::time::timeout(remaining, is_complete())
-                .await
-                .map_err(|_| WatchEnd::PollStalled)?,
-            Watch::Guiding => is_complete().await,
-        };
+        // Each poll is bounded by the remaining deadline: a status call that
+        // stalls (a USB hiccup, a shared vendor SDK mutex held by a wedged
+        // download) would otherwise never return to the check.
+        let polled = tokio::time::timeout(remaining, is_complete())
+            .await
+            .map_err(|_| WatchEnd::PollStalled)?;
         match polled {
             Ok(true) => return Ok(()),
             Ok(false) => {}
@@ -255,6 +252,31 @@ mod wait_tests {
             seen < duration + 0.25,
             "a {duration} s exposure was collected after {seen:.2} s"
         );
+    }
+}
+
+#[cfg(test)]
+mod guide_watch_tests {
+    use super::*;
+
+    /// A guide camera whose status read never returns (a USB stall, a wedged
+    /// SDK) ends the watch at its deadline, so stopping the guider, which
+    /// joins the loop, does not hang with it.
+    #[tokio::test]
+    async fn a_guide_frame_whose_status_poll_hangs_ends_at_its_deadline() {
+        let watched = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            watch_exposure(
+                "hung-guide-camera",
+                0.0,
+                std::time::Duration::from_millis(300),
+                Watch::Guiding,
+                || std::future::pending::<Result<bool, ()>>(),
+            ),
+        )
+        .await
+        .expect("the watch ends at its deadline");
+        assert!(matches!(watched, Err(WatchEnd::PollStalled)), "{watched:?}");
     }
 }
 
