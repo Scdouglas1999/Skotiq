@@ -222,7 +222,7 @@ pub(crate) fn run_integration(
         Some(total_lights),
     );
     let mut registered: Vec<Registered> = Vec::with_capacity(loaded.len());
-    for (i, light) in loaded.iter().enumerate() {
+    for (i, light) in loaded.iter_mut().enumerate() {
         // Registering one full-sensor frame is the pipeline's longest
         // uninterruptible step, so the flag is read before each one rather than
         // only at the phase boundary.
@@ -243,10 +243,13 @@ pub(crate) fn run_integration(
         let mut inliers: Option<usize> = None;
 
         let pedestal = f64::from(light.pedestal);
+        // Only the record of the sub is read past this point; its pixels live
+        // on in `registered`.
+        let image = std::mem::take(&mut light.image);
         if i == ref_index {
             registered.push(Registered {
                 path: light.path.clone(),
-                pixels: light.image.samples_f64(),
+                pixels: image.samples_f64(),
                 coverage: CoverageMask::full(width as usize, height as usize),
                 rms_residual_px: Some(0.0),
                 exposure_sec: light.exposure_sec,
@@ -266,16 +269,13 @@ pub(crate) fn run_integration(
             continue;
         }
 
-        match solve_registration_against(&reference_stars, &light.detection(), &reg_cfg) {
+        let detection = sixteen_bit_copy(&image, light.pedestal);
+        match solve_registration_against(&reference_stars, &detection, &reg_cfg) {
             Ok((transform, stats)) => {
                 matched = Some(stats.correspondence_count);
                 inliers = Some(stats.inlier_count);
-                let on_grid = OnGrid::new(
-                    &light.image,
-                    (width, height),
-                    &transform,
-                    reg_cfg.interpolator,
-                );
+                let on_grid =
+                    OnGrid::new(&image, (width, height), &transform, reg_cfg.interpolator);
                 let quality = pedestal_free_quality(
                     &on_grid.detection(width, height, channels, light.pedestal),
                     pedestal,
