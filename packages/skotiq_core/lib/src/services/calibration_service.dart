@@ -102,63 +102,135 @@ class CalibrationSettings {
 
   /// What the stored [rows] hold.
   factory CalibrationSettings.fromRows(Map<String, String> rows) =>
-      CalibrationSettings(
-        autoCalibrate: StoreSettings.calibrationAutoCalibrate.valueIn(rows),
-        masterFlatPath: StoreSettings.calibrationMasterFlatPath.valueIn(rows),
-        masterBiasPath: StoreSettings.calibrationMasterBiasPath.valueIn(rows),
-        autoDarkFromLibrary: StoreSettings.calibrationAutoDarkFromLibrary
-            .valueIn(rows),
-        manualDarkPath: StoreSettings.calibrationManualDarkPath.valueIn(rows),
-        autoFlatFromLibrary: StoreSettings.calibrationAutoFlatFromLibrary
-            .valueIn(rows),
+      CalibrationField.all.fold(
+        const CalibrationSettings(),
+        (settings, field) => field._stored(settings, rows),
       );
 
   /// The snapshot `GET /api/calibration/settings` returns.
   Map<String, dynamic> toRemoteJson() => {
-    'autoCalibrate': autoCalibrate,
-    'masterFlatPath': masterFlatPath,
-    'masterBiasPath': masterBiasPath,
-    'autoDarkFromLibrary': autoDarkFromLibrary,
-    'manualDarkPath': manualDarkPath,
-    'autoFlatFromLibrary': autoFlatFromLibrary,
+    for (final field in CalibrationField.all) field.wire: field._read(this),
   };
 
   /// Strictly decode the complete host snapshot returned by
   /// `GET /api/calibration/settings`.
-  factory CalibrationSettings.fromRemoteJson(Map<String, dynamic> json) {
-    final autoCalibrate = json['autoCalibrate'];
-    final autoDarkFromLibrary = json['autoDarkFromLibrary'];
-    if (autoCalibrate is! bool || autoDarkFromLibrary is! bool) {
+  factory CalibrationSettings.fromRemoteJson(Map<String, dynamic> json) =>
+      CalibrationField.all.fold(
+        const CalibrationSettings(),
+        (settings, field) => field._fromSnapshot(settings, json),
+      );
+}
+
+/// One calibration setting: its stored row, its name on the host's
+/// calibration route (`/api/calibration/settings`), and its field of
+/// [CalibrationSettings].
+final class CalibrationField<T> {
+  const CalibrationField._(
+    this.wire,
+    this.setting,
+    this._read,
+    this._write, {
+    this.isPath = false,
+    this.requiredInSnapshot = false,
+  });
+
+  final String wire;
+  final Setting<T> setting;
+  final T Function(CalibrationSettings settings) _read;
+  final CalibrationSettings Function(CalibrationSettings settings, T value)
+  _write;
+
+  /// A master file on the imaging host: text or null on the wire, blank
+  /// meaning none.
+  final bool isPath;
+
+  /// A host snapshot without it is malformed. Otherwise a host from before
+  /// the setting stores none, which reads as its default.
+  final bool requiredInSnapshot;
+
+  static final autoCalibrate = CalibrationField<bool>._(
+    'autoCalibrate',
+    StoreSettings.calibrationAutoCalibrate,
+    (s) => s.autoCalibrate,
+    (s, v) => s.copyWith(autoCalibrate: v),
+    requiredInSnapshot: true,
+  );
+  static final masterFlatPath = CalibrationField<String?>._(
+    'masterFlatPath',
+    StoreSettings.calibrationMasterFlatPath,
+    (s) => s.masterFlatPath,
+    (s, v) => s.copyWith(masterFlatPath: v),
+    isPath: true,
+  );
+  static final masterBiasPath = CalibrationField<String?>._(
+    'masterBiasPath',
+    StoreSettings.calibrationMasterBiasPath,
+    (s) => s.masterBiasPath,
+    (s, v) => s.copyWith(masterBiasPath: v),
+    isPath: true,
+  );
+  static final autoDarkFromLibrary = CalibrationField<bool>._(
+    'autoDarkFromLibrary',
+    StoreSettings.calibrationAutoDarkFromLibrary,
+    (s) => s.autoDarkFromLibrary,
+    (s, v) => s.copyWith(autoDarkFromLibrary: v),
+    requiredInSnapshot: true,
+  );
+  static final manualDarkPath = CalibrationField<String?>._(
+    'manualDarkPath',
+    StoreSettings.calibrationManualDarkPath,
+    (s) => s.manualDarkPath,
+    (s, v) => s.copyWith(manualDarkPath: v),
+    isPath: true,
+  );
+  static final autoFlatFromLibrary = CalibrationField<bool>._(
+    'autoFlatFromLibrary',
+    StoreSettings.calibrationAutoFlatFromLibrary,
+    (s) => s.autoFlatFromLibrary,
+    (s, v) => s.copyWith(autoFlatFromLibrary: v),
+  );
+
+  /// In the order the host snapshot lists them.
+  static final List<CalibrationField<Object?>> all = [
+    autoCalibrate,
+    masterFlatPath,
+    masterBiasPath,
+    autoDarkFromLibrary,
+    manualDarkPath,
+    autoFlatFromLibrary,
+  ];
+
+  /// [settings] with this field set to [value].
+  CalibrationSettings withValue(CalibrationSettings settings, T value) =>
+      _write(settings, value);
+
+  CalibrationSettings _stored(
+    CalibrationSettings settings,
+    Map<String, String> rows,
+  ) => _write(settings, setting.valueIn(rows));
+
+  CalibrationSettings _fromSnapshot(
+    CalibrationSettings settings,
+    Map<String, dynamic> json,
+  ) {
+    final value = json[wire];
+    if (isPath) {
+      if (value == null) return _write(settings, null as T);
+      if (value is! String) {
+        throw FormatException('Malformed calibration path "$wire"');
+      }
+      final trimmed = value.trim();
+      return _write(settings, (trimmed.isEmpty ? null : trimmed) as T);
+    }
+    if (value == null && !requiredInSnapshot) {
+      return _write(settings, setting.fallback);
+    }
+    if (value is! T) {
       throw const FormatException(
         'Malformed calibration settings from imaging host',
       );
     }
-
-    String? nullablePath(String key) {
-      final value = json[key];
-      if (value == null) return null;
-      if (value is! String) {
-        throw FormatException('Malformed calibration path "$key"');
-      }
-      final trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-
-    return CalibrationSettings(
-      autoCalibrate: autoCalibrate,
-      masterFlatPath: nullablePath('masterFlatPath'),
-      masterBiasPath: nullablePath('masterBiasPath'),
-      autoDarkFromLibrary: autoDarkFromLibrary,
-      manualDarkPath: nullablePath('manualDarkPath'),
-      // A host from before the setting stores none: the default.
-      autoFlatFromLibrary: switch (json['autoFlatFromLibrary']) {
-        null => true,
-        final bool value => value,
-        _ => throw const FormatException(
-          'Malformed calibration settings from imaging host',
-        ),
-      },
-    );
+    return _write(settings, value);
   }
 }
 
@@ -519,11 +591,6 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
       return;
     }
 
-    // Why: `allSettingsProvider` is async; the first read on construction
-    // is typically `AsyncLoading` and `whenData` short-circuits. Use
-    // `_ref.listen` so we react as the settings stream resolves and on
-    // any subsequent invalidation. The subscription is closed when the
-    // notifier disposes.
     _settingsSub = _ref.listen<AsyncValue<Map<String, String>>>(
       allSettingsProvider,
       (_, next) => next.whenData(_applyLoadedSettings),
@@ -532,20 +599,7 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
   }
 
   void _applyLoadedSettings(Map<String, String> settings) {
-    // `calibration.auto_calibrate` is the authoritative key for both the
-    // dark-library UI and the imaging pipeline. A value left in the legacy
-    // `dark_library.auto_subtract` key is lifted forward when the
-    // authoritative key is unset, then deleted, so the lift runs once.
-    var loaded = CalibrationSettings.fromRows(settings);
-    final legacyDarkLibrary = settings['dark_library.auto_subtract'];
-    if (!settings.containsKey(StoreSettings.calibrationAutoCalibrate.key) &&
-        legacyDarkLibrary != null) {
-      loaded = loaded.copyWith(autoCalibrate: legacyDarkLibrary == 'true');
-      // Persist the migrated value into the canonical store; clear the
-      // legacy key so subsequent loads don't re-trigger the migration.
-      unawaited(_migrateLegacyAutoSubtract(loaded.autoCalibrate));
-    }
-    state = loaded;
+    state = CalibrationSettings.fromRows(settings);
   }
 
   Future<void> _loadRemote({required bool showLoading}) async {
@@ -578,83 +632,36 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
     super.dispose();
   }
 
-  Future<void> _migrateLegacyAutoSubtract(bool value) async {
-    final dao = _ref.read(settingsDaoProvider);
-    await dao.write(StoreSettings.calibrationAutoCalibrate, value);
-    await dao.deleteSetting('dark_library.auto_subtract');
-  }
-
-  Future<void> setAutoCalibrate(bool enabled) async {
+  /// Save [value] for [field]: on the imaging host when this app is linked
+  /// to one, in this computer's settings otherwise.
+  Future<void> set<T>(CalibrationField<T> field, T value) async {
     if (_remote != null) {
       await _saveRemote({
-        'autoCalibrate': enabled,
-      }, (current) => current.copyWith(autoCalibrate: enabled));
+        field.wire: value,
+      }, (current) => field.withValue(current, value));
       return;
     }
-    final next = state.copyWith(autoCalibrate: enabled);
-    state = next;
-    await _save(StoreSettings.calibrationAutoCalibrate, enabled);
+    state = field.withValue(state, value);
+    await _ref.read(settingsDaoProvider).write(field.setting, value);
   }
 
-  Future<void> setMasterFlatPath(String? path) async {
-    if (_remote != null) {
-      await _saveRemote({
-        'masterFlatPath': path,
-      }, (current) => current.copyWith(masterFlatPath: path));
-      return;
-    }
-    final next = state.copyWith(masterFlatPath: path);
-    state = next;
-    await _save(StoreSettings.calibrationMasterFlatPath, path);
-  }
+  Future<void> setAutoCalibrate(bool enabled) =>
+      set(CalibrationField.autoCalibrate, enabled);
 
-  Future<void> setMasterBiasPath(String? path) async {
-    if (_remote != null) {
-      await _saveRemote({
-        'masterBiasPath': path,
-      }, (current) => current.copyWith(masterBiasPath: path));
-      return;
-    }
-    final next = state.copyWith(masterBiasPath: path);
-    state = next;
-    await _save(StoreSettings.calibrationMasterBiasPath, path);
-  }
+  Future<void> setMasterFlatPath(String? path) =>
+      set(CalibrationField.masterFlatPath, path);
 
-  Future<void> setAutoDarkFromLibrary(bool enabled) async {
-    if (_remote != null) {
-      await _saveRemote({
-        'autoDarkFromLibrary': enabled,
-      }, (current) => current.copyWith(autoDarkFromLibrary: enabled));
-      return;
-    }
-    final next = state.copyWith(autoDarkFromLibrary: enabled);
-    state = next;
-    await _save(StoreSettings.calibrationAutoDarkFromLibrary, enabled);
-  }
+  Future<void> setMasterBiasPath(String? path) =>
+      set(CalibrationField.masterBiasPath, path);
 
-  Future<void> setAutoFlatFromLibrary(bool enabled) async {
-    if (_remote != null) {
-      await _saveRemote({
-        'autoFlatFromLibrary': enabled,
-      }, (current) => current.copyWith(autoFlatFromLibrary: enabled));
-      return;
-    }
-    final next = state.copyWith(autoFlatFromLibrary: enabled);
-    state = next;
-    await _save(StoreSettings.calibrationAutoFlatFromLibrary, enabled);
-  }
+  Future<void> setAutoDarkFromLibrary(bool enabled) =>
+      set(CalibrationField.autoDarkFromLibrary, enabled);
 
-  Future<void> setManualDarkPath(String? path) async {
-    if (_remote != null) {
-      await _saveRemote({
-        'manualDarkPath': path,
-      }, (current) => current.copyWith(manualDarkPath: path));
-      return;
-    }
-    final next = state.copyWith(manualDarkPath: path);
-    state = next;
-    await _save(StoreSettings.calibrationManualDarkPath, path);
-  }
+  Future<void> setAutoFlatFromLibrary(bool enabled) =>
+      set(CalibrationField.autoFlatFromLibrary, enabled);
+
+  Future<void> setManualDarkPath(String? path) =>
+      set(CalibrationField.manualDarkPath, path);
 
   Future<void> _saveRemote(
     Map<String, dynamic> patch,
@@ -672,7 +679,4 @@ class CalibrationSettingsNotifier extends StateNotifier<CalibrationSettings> {
     if (!mounted) return;
     state = applyPatch(state).copyWith(isLoading: false, loadError: null);
   }
-
-  Future<void> _save<T>(Setting<T> setting, T value) =>
-      _ref.read(settingsDaoProvider).write(setting, value);
 }

@@ -18,6 +18,8 @@ import '../backend/remote_host.dart';
 import 'focus_temperature_fit.dart';
 import '../utils/logging_service.dart';
 import '../utils/retryable_once.dart';
+import '../settings/setting.dart';
+import '../settings/store_settings.dart';
 part 'predictive_af_service/predictive_af_models.dart';
 part 'predictive_af_service/settings_controller.dart';
 part 'predictive_af_service/regression.dart';
@@ -52,13 +54,6 @@ class PredictiveAfService {
     SettingsDao? settingsDao,
   }) : _config = config ?? const PredictiveAfConfig(),
        _settingsDao = settingsDao;
-
-  static const _enabledKey = 'predictive_af.enabled';
-  static const _minSamplesKey = 'predictive_af.min_samples_for_trust';
-  static const _highConfidenceKey = 'predictive_af.high_confidence_threshold';
-  static const _lowConfidenceKey = 'predictive_af.low_confidence_threshold';
-  static const _driftThresholdKey = 'predictive_af.drift_threshold_steps';
-  static const _driftRunsKey = 'predictive_af.drift_runs_before_warn';
 
   PredictiveAfConfig get config => _config;
 

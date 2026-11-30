@@ -44,8 +44,8 @@ void main() {
   });
 
   testWidgets(
-      'stop tracking before meridian is offered only with minutes past meridian',
-      (tester) async {
+      'stop tracking before meridian is offered with both meridian-timed '
+      'methods, the ones the hold runs under', (tester) async {
     final handle = await pumpAppScreen(
       tester,
       const SequencerSettings(),
@@ -61,18 +61,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    const subtitle = '0 = off. Tracking stops this many minutes before the '
+        'meridian, and the flip runs when it is due.';
     expect(find.text('Stop tracking before meridian'), findsOneWidget);
-    expect(
-      find.text(
-        '0 = off. Tracking stops this many minutes before the meridian and '
-        'the flip runs at Minutes Past Meridian.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text(subtitle), findsOneWidget);
 
     await notifier.setTriggerMethod(MeridianTriggerMethod.hourAngleThreshold);
     await tester.pumpAndSettle();
-    expect(find.text('Stop tracking before meridian'), findsNothing);
+    expect(find.text('Stop tracking before meridian'), findsOneWidget);
+    expect(find.text(subtitle), findsOneWidget);
+
+    for (final method in [
+      MeridianTriggerMethod.minutesBeforeLimit,
+      MeridianTriggerMethod.onTrackingLimitHit,
+    ]) {
+      await notifier.setTriggerMethod(method);
+      await tester.pumpAndSettle();
+      expect(find.text('Stop tracking before meridian'), findsNothing,
+          reason: '$method');
+    }
   });
 
   testWidgets('the tracking-limit choice defaults to flipping right away',

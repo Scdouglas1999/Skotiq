@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../database/integrity_check.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingDefs;
+import '../settings/retired_settings.dart';
 import '../models/backup/restore_mode.dart';
 import '../models/sequence/sequence_models.dart';
 import '../utils/logging_service.dart';
@@ -62,10 +63,25 @@ Future<BackupArchiveContents> Function(void Function(double)) _archiveReader({
       omitSettings: const {
         BackupService.backupDirectorySettingKey,
         BackupService.restoredSolverRowsSettingKey,
-        ...kRetiredSettingKeys,
+        ...retiredSettingKeys,
       },
       report: report,
     );
+
+/// Whether the backup whose head is [sections] was made before saved
+/// sequences' quality stops became notices (schema 61, Skotiq 8.0.0). A 3.1
+/// backup names its schema; an older one is dated by the app that made it.
+/// One that says neither is treated as older: a stop it held comes back as a
+/// notice, and the night is never ended for a frame's quality.
+bool backupPredatesQualityNotices(Map<String, Object?> sections) {
+  if (sections['schemaVersion'] case final int schema) return schema < 61;
+  final made = switch (sections['appVersion']) {
+    final String app => RegExp(r'^(\d+)\.').firstMatch(app.trim()),
+    _ => null,
+  };
+  if (made == null) return true;
+  return int.parse(made.group(1)!) < 8;
+}
 
 class BackupService {
   final SkotiqDatabase database;
@@ -350,6 +366,9 @@ class BackupService {
     db = SkotiqDatabase.onFile(staged);
     try {
       await db.applySettingsRulesToRestored(contents.settingKeys);
+      if (backupPredatesQualityNotices(contents.sections)) {
+        await db.moveQualityStopsOfRestored();
+      }
     } finally {
       await db.close();
     }

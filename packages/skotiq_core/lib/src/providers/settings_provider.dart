@@ -42,7 +42,7 @@ import '../utils/logging_service.dart';
 // separate notifiers because the underlying `app_settings` row is a single
 // Drift record and the remote-sync subscription in `build()` applies per-field
 // `settings.changed` events to one in-memory state; section files also share
-// the notifier's private helpers (`_saveSetting`, `_patchState`, `_unset`)
+// the notifier's private helpers (`_set`, `_patchState`, `_unset`)
 // without leaking them to the public API.
 //
 // A new setting is one entry in `settings/app_settings_table.dart` plus a

@@ -282,6 +282,31 @@ void main() {
       },
     );
 
+    test(
+      'the Pushover plugin reads the credential store the app installs',
+      () async {
+        final host = PluginHost();
+        final store = _NoCredentials();
+        final container = ProviderContainer(
+          overrides: [
+            pluginHostProvider.overrideWithValue(host),
+            pushoverCredentialStoreProvider.overrideWithValue(store),
+          ],
+        );
+        addTearDown(container.dispose);
+        addTearDown(host.dispose);
+
+        await container.read(pluginRegistrationProvider.future);
+
+        final plugin = host.getPlugin('com.skotiq.examples.pushover');
+        expect(plugin, isA<PushoverNotificationPlugin>());
+        expect(
+          (plugin! as PushoverNotificationPlugin).credentials,
+          same(store),
+        );
+      },
+    );
+
     test('disabled plugin does not run onEnable', () async {
       // Use a fresh host with a fake plugin substituted via custom descriptor
       // wiring is not possible through the provider (it uses the canonical
@@ -426,3 +451,11 @@ class _RegistrationPlugin implements SkotiqPlugin {
 /// `create`). Throwing here would catch any accidental use.
 SkotiqPlugin _unusedCreate() =>
     throw StateError('create() should not be called in tracker-only tests');
+
+final class _NoCredentials implements PushoverCredentialStore {
+  @override
+  Future<PushoverCredentials?> read() async => null;
+
+  @override
+  Future<bool> adopt(PushoverCredentials credentials) async => true;
+}

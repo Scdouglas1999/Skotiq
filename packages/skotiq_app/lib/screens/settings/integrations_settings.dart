@@ -20,9 +20,10 @@
 //   * `pluginLastFiredProvider` — "last fired <relative time>" per plugin.
 //
 // Per-plugin configuration is written through the plugin's own public API
-// (`configureCredentials` / `configureConnection`) or, for Discord (whose
-// real credential is a per-NODE webhook URL), through the live plugin
-// `PluginContext.storage` so the value is available as a default + test target.
+// (`configureConnection`) or, for Discord (whose real credential is a
+// per-NODE webhook URL), through the live plugin `PluginContext.storage` so
+// the value is available as a default + test target. Pushover sends with the
+// Pushover credentials of Settings > Notifications, where Configure opens.
 // Every failure surfaces via [ErrorDialog]; nothing is swallowed.
 
 import 'dart:async';
@@ -56,7 +57,6 @@ import '../../utils/snackbar_helper.dart';
 
 part 'integrations_settings/plugin_rows.dart';
 part 'integrations_settings/plugin_enable_switch.dart';
-part 'integrations_settings/pushover_config_dialog.dart';
 part 'integrations_settings/home_assistant_config_dialog.dart';
 part 'integrations_settings/discord_config_dialog.dart';
 part 'integrations_settings/host_plugins_section.dart';

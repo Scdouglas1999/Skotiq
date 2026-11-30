@@ -17,6 +17,9 @@ List<Override> appProviderOverrides(AppVersionInfo appVersion) => [
       pluginHostAppVersionOverride(appVersion.version),
       // A plugin the user disabled stays disabled across launches.
       pluginEnablementStoreOverride(),
+      // The Pushover plugin sends with the notification settings' Pushover
+      // credentials.
+      pushoverCredentialStoreOverride(),
       // A GoTo with the guider silent asks the operator on the app's window.
       moveWithSilentGuiderAskOverride(),
       // A GoTo below the horizon or the site's floor asks on the same window.

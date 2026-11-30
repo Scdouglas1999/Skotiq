@@ -13,40 +13,15 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   Future<Response> handleUpdateCalibrationSettings(Request request) async {
     _logInfo('[API] POST /api/calibration/settings');
     final payload = await readJsonObject(request);
-    final updates = <String, String>{};
-
-    if (payload.containsKey('autoCalibrate')) {
-      updates.addAll(
-        StoreSettings.calibrationAutoCalibrate.toRows(
-          requireBool(payload, 'autoCalibrate'),
-        ),
-      );
-    }
-    if (payload.containsKey('autoDarkFromLibrary')) {
-      updates.addAll(
-        StoreSettings.calibrationAutoDarkFromLibrary.toRows(
-          requireBool(payload, 'autoDarkFromLibrary'),
-        ),
-      );
-    }
-    if (payload.containsKey('autoFlatFromLibrary')) {
-      updates.addAll(
-        StoreSettings.calibrationAutoFlatFromLibrary.toRows(
-          requireBool(payload, 'autoFlatFromLibrary'),
-        ),
-      );
-    }
-    for (final entry in const {
-      'masterFlatPath': StoreSettings.calibrationMasterFlatPath,
-      'masterBiasPath': StoreSettings.calibrationMasterBiasPath,
-      'manualDarkPath': StoreSettings.calibrationManualDarkPath,
-    }.entries) {
-      if (payload.containsKey(entry.key)) {
-        updates.addAll(
-          entry.value.toRows(_validatedCalibrationFilePath(payload, entry.key)),
-        );
-      }
-    }
+    final updates = <String, String>{
+      for (final field in CalibrationField.all)
+        if (payload.containsKey(field.wire))
+          ...field.setting.toRows(
+            field.isPath
+                ? _validatedCalibrationFilePath(payload, field.wire)
+                : requireBool(payload, field.wire),
+          ),
+    };
 
     if (updates.isEmpty) {
       throw BadRequestError(

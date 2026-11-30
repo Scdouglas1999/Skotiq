@@ -7,6 +7,7 @@ import 'package:drift/internal/migrations.dart';
 import 'schema_v73.dart' as v73;
 import 'schema_v74.dart' as v74;
 import 'schema_v75.dart' as v75;
+import 'schema_v76.dart' as v76;
 
 class GeneratedHelper implements SchemaInstantiationHelper {
   @override
@@ -18,10 +19,12 @@ class GeneratedHelper implements SchemaInstantiationHelper {
         return v74.DatabaseAtV74(db);
       case 75:
         return v75.DatabaseAtV75(db);
+      case 76:
+        return v76.DatabaseAtV76(db);
       default:
         throw MissingSchemaException(version, versions);
     }
   }
 
-  static const versions = const [73, 74, 75];
+  static const versions = const [73, 74, 75, 76];
 }

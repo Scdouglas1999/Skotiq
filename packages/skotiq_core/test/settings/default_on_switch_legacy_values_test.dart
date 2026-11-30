@@ -37,6 +37,10 @@ const _onUnlessFalse = {
   'transient_alert_notify_on_new',
 };
 
+/// Features whose switch reads as on only for `true` (any case), as the
+/// application settings do.
+const _onOnlyForTrue = {'predictive_af.enabled'};
+
 void main() {
   final defaultOn = [
     for (final setting in [...kAppSettingsTable, ...StoreSettings.all])
@@ -49,7 +53,8 @@ void main() {
       for (final setting in defaultOn)
         if (storeKeys.contains(setting.key) &&
             !_strictlyRead.contains(setting.key) &&
-            !_onUnlessFalse.contains(setting.key))
+            !_onUnlessFalse.contains(setting.key) &&
+            !_onOnlyForTrue.contains(setting.key))
           setting.key,
     ];
     expect(undecided, isEmpty);
@@ -57,6 +62,7 @@ void main() {
       {
         ..._strictlyRead,
         ..._onUnlessFalse,
+        ..._onOnlyForTrue,
       }.difference({for (final setting in defaultOn) setting.key}),
       isEmpty,
       reason: 'a listed key is no longer a default-on switch',
@@ -91,8 +97,9 @@ void main() {
         expect(read('FALSE'), isFalse);
       });
     } else {
-      // The application settings: as the reader they had before the catalog
-      // (`value.toLowerCase() == 'true'`, default only with no row).
+      // The application settings and [_onOnlyForTrue]: as the reader they
+      // had before the catalog (`value.toLowerCase() == 'true'`, default only
+      // with no row).
       test('${setting.key} is on only for true', () {
         expect(read(null), isTrue);
         expect(read('true'), isTrue);

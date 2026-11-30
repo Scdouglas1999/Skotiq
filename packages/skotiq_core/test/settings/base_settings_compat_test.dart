@@ -62,6 +62,11 @@ const Set<String> _addedSinceBase = {
   'demo_rig',
 };
 
+/// A row the base build seeded that a fresh install no longer has: the dark
+/// library's old auto-calibrate switch, carried into
+/// `calibration.auto_calibrate` and removed by schema 76.
+const String _installRowDroppedSinceBase = 'dark_library.auto_subtract';
+
 /// Settings the native plate-solver preference has held since the base build
 /// ([Setting.heldNatively]): their rows, written by the base build, stay in
 /// the database unread (a replace-restore still writes a backup's rows into
@@ -288,7 +293,7 @@ void main() {
               )
               as Map,
         ),
-      );
+      )..remove(_installRowDroppedSinceBase);
       final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
       addTearDown(database.close);
       final all = await database.settingsDao.getAllSettings();

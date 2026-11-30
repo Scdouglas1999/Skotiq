@@ -1,12 +1,14 @@
-// The plugin package's two injection points, filled from the application: the
-// persisted enabled-set and the running release.
+// The plugin package's injection points, filled from the application: the
+// persisted enabled-set, the running release and the Pushover credentials.
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart'
-    show settingsPluginEnablementStoreProvider;
+    show
+        pushoverPluginCredentialStoreProvider,
+        settingsPluginEnablementStoreProvider;
 import 'package:skotiq_core/utils.dart' show resolveSkotiqDataDirectory;
 import 'package:skotiq_plugins/skotiq_plugins.dart'
     show
@@ -16,7 +18,8 @@ import 'package:skotiq_plugins/skotiq_plugins.dart'
         PluginStorage,
         legacyPluginStorageDirectory,
         pluginEnablementStoreProvider,
-        pluginHostProvider;
+        pluginHostProvider,
+        pushoverCredentialStoreProvider;
 
 /// Build the Riverpod override that makes the bundled-plugin registration
 /// honour the user's persisted enable/disable choices.
@@ -33,6 +36,14 @@ import 'package:skotiq_plugins/skotiq_plugins.dart'
 Override pluginEnablementStoreOverride() {
   return pluginEnablementStoreProvider.overrideWith(
     (ref) => ref.watch(settingsPluginEnablementStoreProvider),
+  );
+}
+
+/// The Pushover plugin sends with the Pushover credentials of the
+/// notification settings.
+Override pushoverCredentialStoreOverride() {
+  return pushoverCredentialStoreProvider.overrideWith(
+    (ref) => ref.watch(pushoverPluginCredentialStoreProvider),
   );
 }
 

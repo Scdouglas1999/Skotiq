@@ -5,16 +5,6 @@ part of '../database.dart';
 final Map<String, String> _defaultSettings = {
   ...appSettingsInstallRows(),
   ...storeSettingsInstallRows(),
-  // Read once by the calibration settings, which carry it into
-  // `calibration.auto_calibrate`.
-  'dark_library.auto_subtract': 'false',
-  // Predictive autofocus defaults. See migration v31 + PredictiveAfService.
-  'predictive_af.enabled': 'true',
-  'predictive_af.min_samples_for_trust': '8',
-  'predictive_af.high_confidence_threshold': '0.8',
-  'predictive_af.low_confidence_threshold': '0.5',
-  'predictive_af.drift_threshold_steps': '200',
-  'predictive_af.drift_runs_before_warn': '5',
   // The active planning project; empty means none. The row exists from the
   // first open so the selection has somewhere to live before any project does.
   StoreSettings.activePlanningProject.prefix: '',

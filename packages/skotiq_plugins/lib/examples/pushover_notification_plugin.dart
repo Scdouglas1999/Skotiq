@@ -15,10 +15,9 @@
 // * `priority` (int, optional, default 0): Pushover priority -2..2.
 // * `device` (String, optional): target Pushover device (`""` => all).
 //
-// Credentials are read from plugin storage (so they are written once via
-// the plugin's settings panel and never embedded in saved sequences):
-// * `apiToken` — Pushover application token (required).
-// * `userKey`  — Pushover user/group key (required).
+// Credentials are the app's Pushover notification settings (its Pushover
+// transport), read through a [PushoverCredentialStore], so they are entered
+// once and never embedded in saved sequences.
 import 'dart:async';
 import 'dart:convert';
 
@@ -27,24 +26,39 @@ import 'package:http/http.dart' as http;
 import '../src/plugin_api.dart';
 import '../src/plugin_http.dart';
 
-/// Storage key for the Pushover application token (per-plugin); the
-/// settings dialog reads it to prefill.
-const String kPushoverApiTokenStorageKey = 'pushover.apiToken';
+/// A Pushover application token and user/group key.
+typedef PushoverCredentials = ({String apiToken, String userKey});
 
-/// Storage key for the Pushover user/group key (per-plugin).
-const String kPushoverUserKeyStorageKey = 'pushover.userKey';
+/// Where the plugin reads its credentials: the app's Pushover notification
+/// settings.
+abstract interface class PushoverCredentialStore {
+  /// The credentials, or null when either is not set.
+  Future<PushoverCredentials?> read();
+
+  /// Takes [credentials] the plugin kept itself when the app has none set.
+  /// True when the app's settings now hold the credentials the plugin uses,
+  /// whether these or ones already set; false when it cannot answer here (a
+  /// linked client, whose host keeps them).
+  Future<bool> adopt(PushoverCredentials credentials);
+}
+
+/// Rows of the plugin's own storage that held its credentials before they
+/// moved to the app's Pushover notification settings.
+const String _storedApiTokenKey = 'pushover.apiToken';
+const String _storedUserKeyKey = 'pushover.userKey';
 
 /// Plugin entry point. Exposes a single `pushover.notify` sequence node.
 class PushoverNotificationPlugin extends SequencePlugin {
-  PluginContext? _context;
-
   /// Optional HTTP client override. Tests inject a mock client; production
   /// code leaves this null and we instantiate a fresh `http.Client` per
   /// node invocation (the client is cheap and lets each node tear down
   /// cleanly after a single POST).
   final http.Client Function()? clientBuilder;
 
-  PushoverNotificationPlugin({this.clientBuilder});
+  /// Null: the plugin has no credentials (the package alone, a test).
+  final PushoverCredentialStore? credentials;
+
+  PushoverNotificationPlugin({this.clientBuilder, this.credentials});
 
   @override
   String get id => 'com.skotiq.examples.pushover';
@@ -58,8 +72,9 @@ class PushoverNotificationPlugin extends SequencePlugin {
   @override
   String get description =>
       'Adds a sequence node that sends a Pushover push notification with a '
-      'configurable title, message, and priority. Credentials are stored '
-      'per-plugin so they do not leak into saved sequences.';
+      'configurable title, message, and priority. It sends with the Pushover '
+      'credentials of the notification settings, so they do not leak into '
+      'saved sequences.';
 
   @override
   String get author => 'Skotiq Team';
@@ -69,45 +84,56 @@ class PushoverNotificationPlugin extends SequencePlugin {
 
   @override
   Future<void> onLoad(PluginContext context) async {
-    _context = context;
-    final tokenPresent =
-        (await context.storage.getString(
-          kPushoverApiTokenStorageKey,
-        ))?.isNotEmpty ??
-        false;
-    final userPresent =
-        (await context.storage.getString(
-          kPushoverUserKeyStorageKey,
-        ))?.isNotEmpty ??
-        false;
-    context.logger.info(
-      'Pushover plugin loaded. Credentials configured: '
-      'token=$tokenPresent, userKey=$userPresent',
+    try {
+      await _moveStoredCredentials(context);
+    } catch (e) {
+      // Kept in plugin storage; the next load tries again.
+      context.logger.error(
+        'Could not move the Pushover credentials to the notification '
+        'settings: $e',
+      );
+    }
+  }
+
+  /// Credentials the plugin kept in its own storage move to the app's
+  /// Pushover settings once, unless those already hold some, and leave the
+  /// plugin's storage.
+  Future<void> _moveStoredCredentials(PluginContext context) async {
+    final store = credentials;
+    if (store == null) return;
+    final apiToken = _nonEmpty(
+      await context.storage.getString(_storedApiTokenKey),
     );
+    final userKey = _nonEmpty(
+      await context.storage.getString(_storedUserKeyKey),
+    );
+    if (apiToken == null && userKey == null) return;
+    final String outcome;
+    if (apiToken == null || userKey == null) {
+      outcome =
+          'Dropped a Pushover token or user key without its pair from '
+          'plugin storage';
+    } else {
+      final stored = await store.read();
+      if (!await store.adopt((apiToken: apiToken, userKey: userKey))) return;
+      outcome = stored == null
+          ? 'Pushover credentials moved from plugin storage to the Pushover '
+                'notification settings'
+          : 'Dropped the Pushover credentials in plugin storage: the Pushover '
+                'notification settings hold their own';
+    }
+    await context.storage.remove(_storedApiTokenKey);
+    await context.storage.remove(_storedUserKeyKey);
+    context.logger.info(outcome);
+  }
+
+  static String? _nonEmpty(String? stored) {
+    final value = stored?.trim();
+    return value == null || value.isEmpty ? null : value;
   }
 
   @override
-  Future<void> onUnload() async {
-    _context = null;
-  }
-
-  /// Persist credentials. Plugin authors typically expose these in a
-  /// settings panel; here we surface them as a method so the host UI
-  /// or a test can write the values.
-  Future<void> configureCredentials({
-    required String apiToken,
-    required String userKey,
-  }) async {
-    final ctx = _context;
-    if (ctx == null) {
-      throw PluginException(
-        'Cannot configure Pushover credentials before plugin is loaded',
-      );
-    }
-    await ctx.storage.setString(kPushoverApiTokenStorageKey, apiToken);
-    await ctx.storage.setString(kPushoverUserKeyStorageKey, userKey);
-    ctx.logger.info('Pushover credentials updated');
-  }
+  Future<void> onUnload() async {}
 
   @override
   List<SequenceNodeDefinition> get nodeDefinitions => [
@@ -117,8 +143,8 @@ class PushoverNotificationPlugin extends SequencePlugin {
       category: 'Notifications',
       description:
           'Send a Pushover push notification. Title and message are '
-          'configured per-node; credentials are configured once per '
-          'plugin and stored in plugin storage.',
+          'configured per-node; the credentials are the Pushover ones of '
+          'the notification settings.',
       createNode: (params) {
         final title = (params['title'] as String? ?? '').trim();
         final message = (params['message'] as String? ?? '').trim();
@@ -130,6 +156,7 @@ class PushoverNotificationPlugin extends SequencePlugin {
           priority: priority,
           device: (device == null || device.isEmpty) ? null : device,
           clientBuilder: clientBuilder ?? http.Client.new,
+          credentials: credentials,
         );
       },
     ),
@@ -142,6 +169,7 @@ class _PushoverNotificationNode implements PluginSequenceNode {
   final int priority;
   final String? device;
   final http.Client Function() clientBuilder;
+  final PushoverCredentialStore? credentials;
 
   _PushoverNotificationNode({
     required this.title,
@@ -149,6 +177,7 @@ class _PushoverNotificationNode implements PluginSequenceNode {
     required this.priority,
     required this.device,
     required this.clientBuilder,
+    required this.credentials,
   });
 
   @override
@@ -163,22 +192,24 @@ class _PushoverNotificationNode implements PluginSequenceNode {
 
   @override
   Future<bool> execute(PluginContext context) async {
-    final apiToken = await context.storage.getString(
-      kPushoverApiTokenStorageKey,
-    );
-    final userKey = await context.storage.getString(kPushoverUserKeyStorageKey);
-    if (apiToken == null || apiToken.isEmpty) {
+    final PushoverCredentials? stored;
+    try {
+      stored = await credentials?.read();
+    } catch (e) {
       context.logger.error(
-        'Pushover API token is not configured; skipping push',
+        'Could not read the Pushover credentials of the notification '
+        'settings: $e; skipping push',
       );
       return false;
     }
-    if (userKey == null || userKey.isEmpty) {
+    if (stored == null) {
       context.logger.error(
-        'Pushover user/group key is not configured; skipping push',
+        'Pushover is not set up: add the API token and user key under '
+        'Settings > Notifications > Pushover; skipping push',
       );
       return false;
     }
+    final (:apiToken, :userKey) = stored;
 
     final client = clientBuilder();
     try {

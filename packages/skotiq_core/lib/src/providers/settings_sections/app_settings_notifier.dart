@@ -92,7 +92,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
         'not settings this notifier stores',
       );
     }
-    await _saveSettings(rows);
+    await _saveRows(rows);
     if (!ref.read(isRemoteModeProvider)) {
       _patchState(
         (current) => AppSettingsCodec.fromRows({
@@ -201,7 +201,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
       throw ArgumentError.value(unknown.toList(), 'rows');
     }
     await future;
-    await _saveSettings(rows);
+    await _saveRows(rows);
     _patchState((current) => _applyHostStoreRows(current, rows));
   }
 
@@ -521,62 +521,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
         source: 'AppSettingsNotifier',
       );
 
-  Future<void> _saveSetting(String key, String value) {
-    final backend = ref.read(backendProvider);
-    final generation = _backendGeneration;
-    // Device-local display prefs always persist to the local store, even
-    // on a linked client — they are this device's rendering choice.
-    final isDeviceLocalDisplay = AppSettingsCodec.clientOwnKeys.contains(key);
-    final dao = (backend.hostPlace.isLinked && !isDeviceLocalDisplay)
-        ? null
-        : ref.read(settingsDaoProvider);
-    final write = _serializeSettingsWrite(key, generation, () async {
-      if (generation != _backendGeneration ||
-          ref.backendScopeOver(backend).isStale) {
-        throw StateError('The settings host changed before saving $key.');
-      }
-      _requireLoadedSettings('saving $key');
-      if (backend.hostPlace.isLinked && hostStoreKeys.contains(key)) {
-        await _writeHostStoreRows({key: value}, backend, generation);
-        return;
-      }
-      if (backend.hostPlace.isLinked && !isDeviceLocalDisplay) {
-        final current = _requireLoadedSettings('saving $key');
-        final updated = _applySettingsMap(current, {key: value});
-        await _writeRemoteSettings(
-          current,
-          updated,
-          backend: backend,
-          generation: generation,
-        );
-        // Patch before releasing the write queue so the next request builds
-        // its full remote snapshot from this successful value. Patch only the
-        // submitted field to preserve unrelated pushes from other clients.
-        _patchState((latest) => _applySettingsMap(latest, {key: value}));
-        return;
-      }
-      await dao!.setSetting(key, value);
-      if (generation != _backendGeneration ||
-          ref.backendScopeOver(backend).isStale ||
-          ref.scopeOver(settingsDaoProvider, dao).isStale) {
-        throw StateError(
-          'The settings store changed while saving $key. Verify the value in '
-          'the active store.',
-        );
-      }
-      // Local state is patched by the calling section setter after this write
-      // resolves; the DAO persists every DB key directly, so there is no need
-      // to project the change back into state here. Deliberately NOT routed
-      // through `_applySettingsMap`, whose `_assertKeysRemotable` guard is a
-      // remote-write concern and would wrongly reject host-only keys
-      // (`start_minimized`, `database_path`, `horizon_profile_json`, ...).
-    });
-    if (backend.hostPlace.isLinked && !isDeviceLocalDisplay) {
-      _trackPendingRemoteWrite([key], write);
-    }
-    return write;
-  }
-
   /// Apply this device's locally-stored display prefs (theme / accent / font
   /// size / UI scale) on top of a state built from the remote host, so the
   /// operator's per-device look survives a reconnect. Best-effort: a read
@@ -606,67 +550,76 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     }
   }
 
-  Future<void> _saveSettings(Map<String, String> settings) {
+  /// Save stored [rows] where each one lives. On this computer every row goes
+  /// to its database. On a linked client a display preference
+  /// ([AppSettingsCodec.clientOwnKeys]) stays in this device's database, a
+  /// row of the host's key/value store goes there, and the rest go to the
+  /// host's typed settings.
+  Future<void> _saveRows(Map<String, String> rows) {
     final backend = ref.read(backendProvider);
     final generation = _backendGeneration;
-    final dao = backend.hostPlace.isLinked
-        ? null
-        : ref.read(settingsDaoProvider);
-    final write = _serializeSettingsWrite(
-      settings.keys.join(', '),
-      generation,
-      () async {
-        if (generation != _backendGeneration ||
-            ref.backendScopeOver(backend).isStale) {
-          throw StateError('The settings host changed before saving.');
-        }
-        _requireLoadedSettings('saving ${settings.keys.join(', ')}');
-        if (backend.hostPlace.isLinked) {
-          final storeRows = {
-            for (final entry in settings.entries)
-              if (hostStoreKeys.contains(entry.key)) entry.key: entry.value,
-          };
-          final typed = {
-            for (final entry in settings.entries)
-              if (!hostStoreKeys.contains(entry.key)) entry.key: entry.value,
-          };
-          if (storeRows.isNotEmpty) {
-            await _writeHostStoreRows(storeRows, backend, generation);
-          }
-          if (typed.isEmpty) return;
-          final current = _requireLoadedSettings(
-            'saving ${typed.keys.join(', ')}',
-          );
-          final updated = _applySettingsMap(current, typed);
-          await _writeRemoteSettings(
-            current,
-            updated,
-            backend: backend,
-            generation: generation,
-          );
-          _patchState((latest) => _applySettingsMap(latest, typed));
-          return;
-        }
-        await dao!.setSettings(settings);
-        if (generation != _backendGeneration ||
-            ref.backendScopeOver(backend).isStale ||
-            ref.scopeOver(settingsDaoProvider, dao).isStale) {
-          throw StateError(
-            'The settings store changed while saving. Verify the values in '
-            'the active store.',
-          );
-        }
-        // Local state is patched by the calling section setter after this
-        // write resolves (see `_saveSetting`). Not routed through
-        // `_applySettingsMap` here so the remote-only `_assertKeysRemotable`
-        // guard can't reject host-only batched keys (e.g. the
-        // `default_image_directory` compatibility key co-written by
-        // `setImageOutputPath`).
-      },
-    );
-    if (backend.hostPlace.isLinked) {
-      _trackPendingRemoteWrite(settings.keys, write);
-    }
+    final linked = backend.hostPlace.isLinked;
+    final label = rows.keys.join(', ');
+    final local = {
+      for (final entry in rows.entries)
+        if (!linked || AppSettingsCodec.clientOwnKeys.contains(entry.key))
+          entry.key: entry.value,
+    };
+    final storeRows = {
+      for (final entry in rows.entries)
+        if (!local.containsKey(entry.key) && hostStoreKeys.contains(entry.key))
+          entry.key: entry.value,
+    };
+    final typed = {
+      for (final entry in rows.entries)
+        if (!local.containsKey(entry.key) && !storeRows.containsKey(entry.key))
+          entry.key: entry.value,
+    };
+    final dao = local.isEmpty ? null : ref.read(settingsDaoProvider);
+    final write = _serializeSettingsWrite(label, generation, () async {
+      if (generation != _backendGeneration ||
+          ref.backendScopeOver(backend).isStale) {
+        throw StateError('The settings host changed before saving $label.');
+      }
+      _requireLoadedSettings('saving $label');
+      if (storeRows.isNotEmpty) {
+        await _writeHostStoreRows(storeRows, backend, generation);
+      }
+      if (typed.isNotEmpty) {
+        final current = _requireLoadedSettings(
+          'saving ${typed.keys.join(', ')}',
+        );
+        await _writeRemoteSettings(
+          current,
+          _applySettingsMap(current, typed),
+          backend: backend,
+          generation: generation,
+        );
+        // Patch before releasing the write queue so the next request builds
+        // its snapshot from this value. Only the submitted fields, so pushes
+        // from other clients in the meantime are kept.
+        _patchState((latest) => _applySettingsMap(latest, typed));
+      }
+      if (dao == null) return;
+      if (local.length == 1) {
+        await dao.setSetting(local.keys.single, local.values.single);
+      } else {
+        await dao.setSettings(local);
+      }
+      if (generation != _backendGeneration ||
+          ref.backendScopeOver(backend).isStale ||
+          ref.scopeOver(settingsDaoProvider, dao).isStale) {
+        throw StateError(
+          'The settings store changed while saving $label. Verify the '
+          'value in the active store.',
+        );
+      }
+      if (linked) {
+        _patchState((latest) => AppSettingsCodec.applyRows(latest, local));
+      }
+    });
+    final remote = [...storeRows.keys, ...typed.keys];
+    if (remote.isNotEmpty) _trackPendingRemoteWrite(remote, write);
     return write;
   }
 
@@ -773,21 +726,13 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
   AppSettingsState debugSettingsFromStoredMap(Map<String, String> stored) =>
       AppSettingsCodec.fromRows(stored);
 
-  /// Apply a full remote [models.AppSettings] on the HOST and persist EVERY
-  /// field to the database — the same store the desktop reads and writes.
+  /// Apply a full remote [models.AppSettings] on the host and persist every
+  /// field to the database (`POST /api/settings`).
   ///
-  /// The remote wire model only carries the remotable subset, so we overlay
-  /// those fields onto the current state (preserving host-only settings such as
-  /// `database_path` / `logs_path` that are deliberately non-remotable) and
-  /// then write the complete snapshot in one transaction. This is what the
-  /// headless `POST /api/settings` uses so remote settings actually persist,
-  /// instead of being silently dropped by the 7-field Rust-bridge round-trip
-  /// (the original B16 bug).
-  ///
-  /// MUST run on a host container (not a linked client) — the desktop or the
-  /// headless server itself; on that path [_saveSettings] writes straight to
-  /// the [SettingsDao]. (On a network client, settings flow through the section
-  /// setters / `_writeRemoteSettings` instead.)
+  /// The wire model carries only the settings a client can change, so those
+  /// fields are laid over the current state (host-only settings keep their
+  /// values) and the complete snapshot is written in one transaction. Host
+  /// only: a linked client's settings go through the section setters.
   Future<void> applyRemoteSettings(models.AppSettings remote) async {
     final backend = ref.read(backendProvider);
     if (backend.hostPlace.isLinked) {
@@ -861,13 +806,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     );
   }
 
-  // Section setters are defined in `settings_sections/*.dart` (split via
-  // Dart `part` files). The class body below keeps only the lifecycle
-  // (build), persistence writes (_saveSetting, _saveSettings), remote-sync
-  // glue that needs protected notifier state, and the state accessors reused
-  // by section extensions. Translation helpers live in the adjacent mapping
-  // parts.
-
   models.AppSettings _toWire(AppSettingsState settings) =>
       AppSettingsCodec.toWire(settings, previous: _remoteSettingsSnapshot);
 
@@ -905,11 +843,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
           // A mirrored older row exists only in this computer's database.
           if (!remote || row.key == entry.setting.key) row.key: row.value,
     };
-    if (rows.length == 1) {
-      await _saveSetting(rows.keys.single, rows.values.single);
-    } else {
-      await _saveSettings(rows);
-    }
+    await _saveRows(rows);
     _patchState((current) {
       var next = current;
       for (final entry in values) {

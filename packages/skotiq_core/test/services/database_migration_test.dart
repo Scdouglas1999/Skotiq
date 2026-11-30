@@ -562,7 +562,7 @@ CREATE TABLE captured_images (
         'science.feature.photometry',
         'science.feature.frame_quality_maps',
         'science.overlay.live_grid_rows',
-        'dark_library.auto_subtract',
+        'calibration.auto_calibrate',
         'dark_library.temp_tolerance',
       ]) {
         expect(
@@ -802,10 +802,10 @@ CREATE TABLE captured_images (
     },
   );
 
-  test('fresh database is at schema 75 with stacked_results table', () async {
+  test('fresh database is at schema 76 with stacked_results table', () async {
     final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
     try {
-      expect(db.schemaVersion, equals(75));
+      expect(db.schemaVersion, equals(76));
 
       // v48 (Night Narrator): the narrator_events table must exist on a
       // fresh install (drift createAll) just like on the upgrade path.
@@ -997,7 +997,7 @@ CREATE TABLE captured_images (
           .customSelect('PRAGMA user_version')
           .getSingle();
       expect(upgradedVersion.data['user_version'], equals(db.schemaVersion));
-      expect(db.schemaVersion, equals(75));
+      expect(db.schemaVersion, equals(76));
 
       final tableRow = await db
           .customSelect(

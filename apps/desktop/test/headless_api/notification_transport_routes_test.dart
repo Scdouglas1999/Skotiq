@@ -40,12 +40,6 @@ class _RecordingConfigs implements NotificationTransportConfigs {
   }) => _local.save(storage, config, loaded: loaded);
 
   @override
-  Future<void> afterPublished<C extends NotificationTransportConfig>(
-    TransportStorage<C> storage,
-    C saved,
-  ) => _local.afterPublished(storage, saved);
-
-  @override
   Future<NotificationResult> sendTest(NotificationTransportKind kind) async {
     tested.add(kind);
     return NotificationResult.fail('smtp.example.com refused the login');

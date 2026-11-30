@@ -355,6 +355,39 @@ void main() {
       expect(reloaded.language, 'es');
     });
 
+    test('a write of several rows keeps the display rows on this device and '
+        'sends the rest to the host', () async {
+      final patches = <Map<String, dynamic>>[];
+      when(
+        () => backend.updateSettingsPatchWithCommandId(
+          any(),
+          commandId: any(named: 'commandId'),
+        ),
+      ).thenAnswer((invocation) async {
+        patches.add(
+          invocation.positionalArguments.first as Map<String, dynamic>,
+        );
+      });
+
+      await container.read(appSettingsProvider.notifier).saveRows({
+        'theme': 'redNight',
+        'meridian_flip_minutes': '7',
+      });
+
+      expect(await database.settingsDao.getSetting('theme'), 'redNight');
+      expect(
+        await database.settingsDao.getSetting('meridian_flip_minutes'),
+        '5',
+        reason: "this device's own row is not the host's setting",
+      );
+      expect(patches, [
+        {'meridianFlipMinutes': 7},
+      ]);
+      final shown = container.read(appSettingsProvider).valueOrNull;
+      expect(shown?.theme, 'redNight');
+      expect(shown?.meridianFlipMinutes, 7);
+    });
+
     test('local theme overlays the host value after a reload', () async {
       await container.read(appSettingsProvider.notifier).setTheme('redNight');
       // Force a rebuild (the reconnect path re-fetches host settings = dark).

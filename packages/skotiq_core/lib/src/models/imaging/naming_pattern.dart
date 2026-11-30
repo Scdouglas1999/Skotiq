@@ -15,9 +15,9 @@ class NamingPattern extends Equatable {
   final ImageFileFormat format;
 
   const NamingPattern({
-    this.pattern = r'$TARGET/$FRAMETYPE/$TARGET_$FILTER_$EXPTIME_$FRAMENUM',
-    this.baseDir = '.',
-    this.format = ImageFileFormat.fits,
+    required this.pattern,
+    required this.baseDir,
+    required this.format,
   });
 
   @override

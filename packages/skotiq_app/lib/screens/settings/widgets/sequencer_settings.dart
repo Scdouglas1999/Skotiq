@@ -160,24 +160,6 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
               },
             ),
           ),
-        if (flipSettings.triggerMethod ==
-            MeridianTriggerMethod.minutesPastMeridian)
-          SettingRow(
-            title: 'Stop tracking before meridian',
-            subtitle: '0 = off. Tracking stops this many minutes before the '
-                'meridian and the flip runs at Minutes Past Meridian.',
-            trailing: SettingsNumberInput(
-              authoritativeValue: flipSettings.pauseBeforeMeridianMinutes,
-              authorityKey: authority,
-              suffix: 'min',
-              min: 0,
-              max: 120,
-              decimals: 1,
-              onChanged: (value) {
-                return notifier.setPauseBeforeMeridianMinutes(value);
-              },
-            ),
-          ),
         // Trigger value - minutes before limit
         if (flipSettings.triggerMethod ==
             MeridianTriggerMethod.minutesBeforeLimit)
@@ -211,6 +193,28 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
               decimals: 2,
               onChanged: (value) {
                 return notifier.setHourAngleThreshold(value);
+              },
+            ),
+          ),
+        // The hold runs under the two methods that time the flip from the
+        // meridian.
+        if (flipSettings.triggerMethod ==
+                MeridianTriggerMethod.minutesPastMeridian ||
+            flipSettings.triggerMethod ==
+                MeridianTriggerMethod.hourAngleThreshold)
+          SettingRow(
+            title: 'Stop tracking before meridian',
+            subtitle: '0 = off. Tracking stops this many minutes before the '
+                'meridian, and the flip runs when it is due.',
+            trailing: SettingsNumberInput(
+              authoritativeValue: flipSettings.pauseBeforeMeridianMinutes,
+              authorityKey: authority,
+              suffix: 'min',
+              min: 0,
+              max: 120,
+              decimals: 1,
+              onChanged: (value) {
+                return notifier.setPauseBeforeMeridianMinutes(value);
               },
             ),
           ),

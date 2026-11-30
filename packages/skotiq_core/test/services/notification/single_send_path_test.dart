@@ -76,12 +76,13 @@ class _Install {
     String discord = '',
     String pushoverKey = '',
     String pushoverUser = '',
-  }) => launch((container) async {
-    final settings = container.read(appSettingsProvider.notifier);
-    await settings.setDiscordWebhook(discord);
-    await settings.setPushoverKey(pushoverKey);
-    await settings.setPushoverUser(pushoverUser);
-  });
+  }) => launch(
+    (container) => container.read(settingsDaoProvider).setSettings({
+      'discord_webhook': discord,
+      'pushover_key': pushoverKey,
+      'pushover_user': pushoverUser,
+    }),
+  );
 
   List<Uri> get posts => [for (final r in requests) r.url];
 }
@@ -249,53 +250,38 @@ void main() {
     });
   });
 
-  test('a linked client that edits the synced Discord setting changes the '
-      'host transport', () async {
+  test('a later write of the earlier Discord setting changes nothing the '
+      'router sends with', () async {
     final install = _Install();
     addTearDown(install.db.close);
     await install.configureAsBefore(discord: _legacyUrl);
 
     await install.launch((container) async {
       await _startRouting(container);
-      // What the settings sync does on the host when a client edits the row.
-      await container
-          .read(appSettingsProvider.notifier)
-          .setDiscordWebhook(_transportUrl);
+      await container.read(appSettingsProvider.notifier).saveRows({
+        'discord_webhook': _transportUrl,
+      });
       await _settle();
       expect(
         container.read(discordTransportConfigProvider).requireValue.webhookUrl,
-        _transportUrl,
+        _legacyUrl,
       );
     });
   });
 
-  test('saving the transport keeps an existing synced copy in step and never '
-      'creates one', () async {
-    final withCopy = _Install();
-    addTearDown(withCopy.db.close);
-    await withCopy.configureAsBefore(discord: _legacyUrl);
-    await withCopy.launch((container) async {
+  test('saving a transport never writes the earlier app setting', () async {
+    final install = _Install();
+    addTearDown(install.db.close);
+    await install.configureAsBefore(discord: _legacyUrl);
+    await install.launch((container) async {
       await _startRouting(container);
       await container
           .read(discordTransportConfigProvider.notifier)
           .save(const DiscordTransportConfig(webhookUrl: _transportUrl));
+      await _settle();
       expect(
         container.read(appSettingsProvider).requireValue.discordWebhook,
-        _transportUrl,
-      );
-    });
-
-    final fresh = _Install();
-    addTearDown(fresh.db.close);
-    await fresh.launch((container) async {
-      await _startRouting(container);
-      await container
-          .read(discordTransportConfigProvider.notifier)
-          .save(const DiscordTransportConfig(webhookUrl: _transportUrl));
-      expect(
-        container.read(appSettingsProvider).requireValue.discordWebhook,
-        isEmpty,
-        reason: 'a secret is not copied out of the keyring',
+        _legacyUrl,
       );
     });
   });

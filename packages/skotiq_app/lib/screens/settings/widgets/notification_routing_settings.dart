@@ -54,16 +54,16 @@ class NotificationRoutingSettings extends ConsumerWidget {
           // Not linked: there is no host to ask yet.
           ? const SettingRow(
               title: 'Set up on the imaging computer',
-              subtitle: 'Email, webhook and Telegram, and which events go '
-                  'to each, are set here once this app is linked to the '
-                  'imaging computer. Discord and Pushover are above; the '
-                  'MQTT broker is under Home Assistant below.',
+              subtitle: 'Email, webhook, Telegram, Discord and Pushover, '
+                  'and which events go to each, are set here once this app '
+                  'is linked to the imaging computer. The MQTT broker is '
+                  'under Home Assistant below.',
               trailing: SizedBox.shrink(),
             )
           : switch (ref.watch(hostAdminAccessProvider)) {
               // The transports hold the host's credentials.
               AsyncValue(valueOrNull: false) => const SettingRow(
-                  title: 'Email, webhook and Telegram',
+                  title: 'Email, webhook, Telegram, Discord and Pushover',
                   subtitle: 'Where the imaging computer sends alerts, and '
                       'which events go to each.',
                   trailing: AdminOnlyNotice(),

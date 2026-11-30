@@ -54,37 +54,51 @@ class ExamplePluginDescriptor {
   });
 }
 
-/// The canonical set of user-facing example plugins Skotiq registers at
-/// startup, in registration order.
+/// The user-facing example plugins Skotiq registers at startup, in
+/// registration order. [pushoverCredentials] is where the Pushover plugin
+/// reads its credentials.
 ///
 /// Each [ExamplePluginDescriptor.firedEvent] must be the event name the plugin
 /// actually passes to `eventBus.emit(...)`, or the activity tracker watches a
 /// name nothing emits. The Weather Logger has no discrete success signal —
 /// activity is its reading count — so its `firedEvent` is null.
+List<ExamplePluginDescriptor> userFacingExamplePlugins({
+  PushoverCredentialStore? pushoverCredentials,
+}) => List<ExamplePluginDescriptor>.unmodifiable([
+  const ExamplePluginDescriptor(
+    id: 'com.skotiq.examples.discord_webhook',
+    create: DiscordWebhookPlugin.new,
+    firedEvent: 'plugin.discord.sent',
+  ),
+  ExamplePluginDescriptor(
+    id: 'com.skotiq.examples.pushover',
+    create: () => PushoverNotificationPlugin(credentials: pushoverCredentials),
+    firedEvent: 'plugin.pushover.sent',
+  ),
+  const ExamplePluginDescriptor(
+    id: 'com.skotiq.examples.home_assistant',
+    create: HomeAssistantPlugin.new,
+    firedEvent: 'plugin.home_assistant.service_called',
+  ),
+  const ExamplePluginDescriptor(
+    id: 'com.skotiq.weatherlogger',
+    create: WeatherLoggerPlugin.new,
+    firedEvent: null,
+    enabledByDefault: false,
+  ),
+]);
+
+/// [userFacingExamplePlugins] for what does not build them: their ids,
+/// defaults and fired events.
 final List<ExamplePluginDescriptor> kUserFacingExamplePlugins =
-    List<ExamplePluginDescriptor>.unmodifiable([
-      const ExamplePluginDescriptor(
-        id: 'com.skotiq.examples.discord_webhook',
-        create: DiscordWebhookPlugin.new,
-        firedEvent: 'plugin.discord.sent',
-      ),
-      const ExamplePluginDescriptor(
-        id: 'com.skotiq.examples.pushover',
-        create: PushoverNotificationPlugin.new,
-        firedEvent: 'plugin.pushover.sent',
-      ),
-      const ExamplePluginDescriptor(
-        id: 'com.skotiq.examples.home_assistant',
-        create: HomeAssistantPlugin.new,
-        firedEvent: 'plugin.home_assistant.service_called',
-      ),
-      const ExamplePluginDescriptor(
-        id: 'com.skotiq.weatherlogger',
-        create: WeatherLoggerPlugin.new,
-        firedEvent: null,
-        enabledByDefault: false,
-      ),
-    ]);
+    userFacingExamplePlugins();
+
+/// Where the bundled Pushover plugin reads its credentials. The app overrides
+/// it with its Pushover notification settings; with nothing installed the
+/// plugin has none.
+final pushoverCredentialStoreProvider = Provider<PushoverCredentialStore?>(
+  (ref) => null,
+);
 
 /// Resolves which plugins should start enabled.
 ///
@@ -145,7 +159,9 @@ final pluginRegistrationProvider = FutureProvider<void>((ref) async {
   await registerPluginDescriptors(
     host: host,
     store: store,
-    descriptors: kUserFacingExamplePlugins,
+    descriptors: userFacingExamplePlugins(
+      pushoverCredentials: ref.watch(pushoverCredentialStoreProvider),
+    ),
   );
 });
 

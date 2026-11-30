@@ -33,6 +33,9 @@ import '../site/horizon_profile.dart' show HorizonProfile, HorizonSample;
 import '_json_converters.dart';
 import 'package:skotiq_bridge/events.dart' show InstructionProgressDetail;
 import 'sequence_tree_index.dart';
+import 'binning_mode.dart';
+export 'binning_mode.dart';
+export 'live_stacking_thumbnail_size.dart';
 import '../backend/backend_types.dart';
 export 'sequence_tree_index.dart' show SequenceTreeIndex;
 
@@ -224,28 +227,6 @@ extension SequenceExecutionStateCapabilities on SequenceExecutionState {
 }
 
 enum NodeStatus { pending, running, success, failure, skipped, cancelled }
-
-// FrameType is imported from imaging_models.dart
-
-enum BinningMode { one, two, three, four }
-
-extension BinningModeExtension on BinningMode {
-  /// Pixels combined along each axis.
-  int get factor => index + 1;
-
-  String get label {
-    switch (this) {
-      case BinningMode.one:
-        return '1x1';
-      case BinningMode.two:
-        return '2x2';
-      case BinningMode.three:
-        return '3x3';
-      case BinningMode.four:
-        return '4x4';
-    }
-  }
-}
 
 enum AutofocusMethod { vCurve, hyperbolic, quadratic }
 

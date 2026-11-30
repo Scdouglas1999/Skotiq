@@ -32,7 +32,11 @@ void main() {
       settle: false,
       extraOverrides: [
         namingPatternProvider.overrideWithValue(
-          const NamingPattern(pattern: _pattern, baseDir: _folder),
+          const NamingPattern(
+            pattern: _pattern,
+            baseDir: _folder,
+            format: ImageFileFormat.fits,
+          ),
         ),
       ],
     );
@@ -66,7 +70,11 @@ void main() {
       settle: false,
       extraOverrides: [
         namingPatternProvider.overrideWithValue(
-          const NamingPattern(pattern: _pattern, baseDir: _folder),
+          const NamingPattern(
+            pattern: _pattern,
+            baseDir: _folder,
+            format: ImageFileFormat.fits,
+          ),
         ),
       ],
     );

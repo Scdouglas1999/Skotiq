@@ -17,6 +17,10 @@ extension _SkotiqDatabaseMigrationV61 on SkotiqDatabase {
   /// is kept: nothing here runs on a later open.
   Future<void> _upgradeSchemaV61(Migrator m, int from) async {
     if (from >= 61) return;
+    await _moveQualityStopsV61();
+  }
+
+  Future<void> _moveQualityStopsV61() async {
     final rows = await customSelect(
       'SELECT id, specific_type, properties FROM sequence_nodes '
       "WHERE LOWER(specific_type) IN ('recovery', 'takeexposure', 'exposure')",
@@ -43,4 +47,12 @@ extension _SkotiqDatabaseMigrationV61 on SkotiqDatabase {
       );
     }
   }
+}
+
+extension RestoredSequenceRules on SkotiqDatabase {
+  /// Hold the saved sequences of a backup made before version 61 to its move:
+  /// their quality stops become notices, as an upgrade from that day would
+  /// leave them.
+  Future<void> moveQualityStopsOfRestored() =>
+      transaction(_moveQualityStopsV61);
 }
