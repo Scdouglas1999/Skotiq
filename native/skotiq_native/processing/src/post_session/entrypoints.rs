@@ -103,37 +103,6 @@ pub fn resolved_rejection(reject: &str, sub_count: usize) -> Result<String, Stri
         .to_string())
 }
 
-#[cfg(test)]
-mod resolved_rejection_tests {
-    use super::resolved_rejection;
-    use crate::post_session::args::IntegrationArgs;
-    use crate::post_session::helpers::build_integration_config;
-
-    #[test]
-    fn auto_names_the_rejector_the_engine_runs() {
-        for (subs, token) in [
-            (3, "percentile"),
-            (7, "percentile"),
-            (8, "winsorizedSigma"),
-            (19, "winsorizedSigma"),
-            (20, "generalizedEsd"),
-            (30, "generalizedEsd"),
-        ] {
-            assert_eq!(
-                resolved_rejection("auto", subs).unwrap(),
-                token,
-                "{subs} subs"
-            );
-            let ran = build_integration_config(&IntegrationArgs::default(), subs)
-                .unwrap()
-                .reject;
-            assert_eq!(ran.choice().token(), token, "{subs} subs");
-        }
-        assert_eq!(resolved_rejection("sigmaClip", 40).unwrap(), "sigmaClip");
-        assert!(resolved_rejection("bogus", 10).is_err());
-    }
-}
-
 fn encode<T: serde::Serialize>(result: Result<T, String>) -> Result<String, JsonCallError> {
     let value = result?;
     serde_json::to_string(&value)
@@ -194,4 +163,35 @@ pub fn save_fits_master(args_json: String) -> Result<String, JsonCallError> {
 /// and the reply.
 pub fn post_session_cancel(args_json: String) -> Result<String, JsonCallError> {
     json_call::json_call::<PostSessionCancelArgs, _>("cancel", &args_json, cancel_op)
+}
+
+#[cfg(test)]
+mod resolved_rejection_tests {
+    use super::resolved_rejection;
+    use crate::post_session::args::IntegrationArgs;
+    use crate::post_session::helpers::build_integration_config;
+
+    #[test]
+    fn auto_names_the_rejector_the_engine_runs() {
+        for (subs, token) in [
+            (3, "percentile"),
+            (7, "percentile"),
+            (8, "winsorizedSigma"),
+            (19, "winsorizedSigma"),
+            (20, "generalizedEsd"),
+            (30, "generalizedEsd"),
+        ] {
+            assert_eq!(
+                resolved_rejection("auto", subs).unwrap(),
+                token,
+                "{subs} subs"
+            );
+            let ran = build_integration_config(&IntegrationArgs::default(), subs)
+                .unwrap()
+                .reject;
+            assert_eq!(ran.choice().token(), token, "{subs} subs");
+        }
+        assert_eq!(resolved_rejection("sigmaClip", 40).unwrap(), "sigmaClip");
+        assert!(resolved_rejection("bogus", 10).is_err());
+    }
 }
