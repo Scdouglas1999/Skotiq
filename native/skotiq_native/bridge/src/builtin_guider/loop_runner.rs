@@ -298,6 +298,27 @@ pub(crate) async fn capture_and_store_loop_frame(
     Ok(())
 }
 
+/// Pause after a failed looping frame before the next one.
+pub(crate) const LOOP_FRAME_RETRY_DELAY: Duration = Duration::from_millis(500);
+
+/// Take looping frames with `take` until `stop_flag` is set. A failed frame
+/// is tried again after `retry_delay`.
+pub(crate) async fn loop_frames<F, Fut>(
+    mut take: F,
+    stop_flag: &std::sync::atomic::AtomicBool,
+    retry_delay: Duration,
+) where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<(), SkotiqError>>,
+{
+    while !stop_flag.load(std::sync::atomic::Ordering::Relaxed) {
+        if let Err(error) = take().await {
+            tracing::warn!("Built-in guider looping frame failed: {}", error);
+            tokio::time::sleep(retry_delay).await;
+        }
+    }
+}
+
 /// Record the frame's star measurement AND announce it.
 ///
 /// Looping exists so the operator can judge star quality and exposure length

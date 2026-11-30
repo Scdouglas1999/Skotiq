@@ -2,8 +2,8 @@ use crate::builtin_guider::config::{
     guiding_failure_reason, GuiderConfig, Vec2, BUILTIN_GUIDER_ID, GUIDE_MAX_MATCH_DISTANCE_PX,
 };
 use crate::builtin_guider::loop_runner::{
-    capture_and_store_loop_frame, ensure_connected, ensure_frame_available, resolve_devices,
-    resolve_unbinned_guide_pixel_scale, run_guiding_loop,
+    capture_and_store_loop_frame, ensure_connected, ensure_frame_available, loop_frames,
+    resolve_devices, resolve_unbinned_guide_pixel_scale, run_guiding_loop, LOOP_FRAME_RETRY_DELAY,
 };
 use crate::builtin_guider::metrics::{
     choose_lock_star, lock_on, nearest_star, update_snapshot_from_frame, PulseDebt,
@@ -177,15 +177,12 @@ pub async fn loop_exposures() -> Result<(), SkotiqError> {
         },
         GuidingEvent::Looping,
         |controller, stop_flag_for_task| async move {
-            loop {
-                if stop_flag_for_task.load(std::sync::atomic::Ordering::Relaxed) {
-                    break;
-                }
-                if let Err(error) = capture_and_store_loop_frame(controller.clone()).await {
-                    tracing::warn!("Built-in guider looping frame failed: {}", error);
-                    tokio::time::sleep(Duration::from_millis(500)).await;
-                }
-            }
+            loop_frames(
+                || capture_and_store_loop_frame(controller.clone()),
+                &stop_flag_for_task,
+                LOOP_FRAME_RETRY_DELAY,
+            )
+            .await;
         },
     )
     .await;
