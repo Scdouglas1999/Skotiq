@@ -747,6 +747,7 @@ void main() {
             'Globular Cluster',
             'Star Cloud',
             'Emission Nebula',
+            'Spiral galaxy',
           ].indexed)
             createTarget(
               id: i + 1,
@@ -773,7 +774,7 @@ void main() {
             s.targetName,
         };
 
-        expect(await picked(['Galaxy']), {'Galaxy Pair'});
+        expect(await picked(['Galaxy']), {'Galaxy Pair', 'Spiral galaxy'});
         expect(await picked(['cluster']), {'Globular Cluster'});
         expect(await picked(['Nebula']), {
           'Cluster + Nebula',
