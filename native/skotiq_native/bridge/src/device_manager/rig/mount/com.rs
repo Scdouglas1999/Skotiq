@@ -8,12 +8,13 @@
 //! and `SetPark` take it for reading: status reads are not locked out for the
 //! length of a home. Each wrapper call is one command on the STA worker.
 
-use crate::ascom_wrapper::mount::{AscomMountCapabilities, AscomMountWrapper};
+use crate::ascom_wrapper::mount::AscomMountWrapper;
 use crate::device_manager::ops::mount::site::{ole_to_unix_seconds, unix_seconds_to_ole};
 use crate::device_manager::rig::Exclusive;
 use crate::dispatch::error::DeviceOpError;
 use async_trait::async_trait;
-use skotiq_device::ascom::telescope::wait_for_pulse_end;
+use skotiq_device::ascom::telescope::StatusCapabilities;
+use skotiq_device::ascom::telescope::{self, wait_for_pulse_end};
 use skotiq_device::{
     DeviceDriver, DriverError, FailureKind, GuideDirection, MountClock, MountDescription,
     MountDriver, MountReadings, MountSiteAbilities, MountSiteInfo, PierSide, TrackingRate, Vendor,
@@ -247,62 +248,14 @@ impl MountDriver for ComMountDriver {
         self.0.mount.read().await.get_sidereal_time().await
     }
 
-    /// One read guard for the whole status. The altitude and azimuth are one
-    /// worker call: a failure of either leaves both unread. Whether the rate
-    /// can be set is whether `TrackingRate` reads.
+    /// One read guard for the whole status.
     async fn status(&self) -> Result<MountReadings, DriverError> {
         let mount = self.0.mount.read().await;
-        let (right_ascension, declination) = mount.get_coordinates().await?;
-        let tracking = mount.get_tracking().await?;
-        let slewing = mount.is_slewing().await?;
-        let parked = mount.is_parked().await?;
-        let (altitude, azimuth) = match mount.get_alt_az().await {
-            Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
-            Err(e) => {
-                let again = DriverError::failed(e.kind(), e.to_string());
-                (Err(e), Err(again))
-            }
-        };
-        let side_of_pier = mount.get_side_of_pier().await;
-        let sidereal_time = mount.get_sidereal_time().await;
-        let at_home = mount.at_home().await;
-        let (capabilities, caps) = match mount.get_capabilities().await {
-            Ok(caps) => (
-                match &caps.refusal {
-                    None => Ok(()),
-                    Some(refusal) => Err(DriverError::failed(FailureKind::Fault, refusal.clone())),
-                },
-                caps,
-            ),
-            Err(err) => {
-                tracing::warn!(
-                    "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
-                    self.device_id(),
-                    err
-                );
-                (Err(err), AscomMountCapabilities::default())
-            }
-        };
-        let tracking_rate = mount.get_tracking_rate().await;
-        Ok(MountReadings {
-            right_ascension,
-            declination,
-            tracking,
-            slewing,
-            parked: Some(parked),
-            at_home,
-            side_of_pier,
-            altitude,
-            azimuth,
-            sidereal_time,
-            can_set_tracking_rate: tracking_rate.is_ok(),
-            tracking_rate,
-            capabilities,
-            can_park: caps.can_park,
-            can_slew: caps.can_slew,
-            can_sync: caps.can_sync,
-            can_pulse_guide: caps.can_pulse_guide,
+        telescope::readings(&Members {
+            device_id: self.device_id(),
+            mount: &mount,
         })
+        .await
     }
 
     async fn get_site(&self) -> Result<MountSiteInfo, DriverError> {
@@ -324,13 +277,9 @@ impl MountDriver for ComMountDriver {
             .await
     }
 
-    /// `UTCDate` is UTC: the mount has no offset of its own to report.
     async fn get_clock(&self) -> Result<MountClock, DriverError> {
         let ole = self.0.mount.read().await.get_utc_date().await?;
-        Ok(MountClock {
-            utc_unix_seconds: ole_to_unix_seconds(ole),
-            utc_offset_hours: 0.0,
-        })
+        Ok(telescope::clock(ole_to_unix_seconds(ole)))
     }
 
     async fn set_clock(&mut self, clock: MountClock) -> Result<(), DriverError> {
@@ -342,14 +291,8 @@ impl MountDriver for ComMountDriver {
             .await
     }
 
-    /// `ITelescope` has the site and the clock as members.
     async fn site_abilities(&self) -> Result<MountSiteAbilities, DriverError> {
-        Ok(MountSiteAbilities {
-            can_read_site: true,
-            can_write_site: true,
-            can_read_time: true,
-            can_write_time: true,
-        })
+        Ok(telescope::SITE_ABILITIES)
     }
 
     async fn can_find_home(&self) -> Result<bool, DriverError> {
@@ -376,5 +319,88 @@ impl MountDriver for ComMountDriver {
 
     async fn describe(&self) -> MountDescription {
         self.0.mount.read().await.describe().await
+    }
+}
+
+/// The members of one status read, under the read guard the status holds.
+/// Each is one command on the STA worker; `RightAscension` with
+/// `Declination` and `Altitude` with `Azimuth` are one command each.
+struct Members<'a> {
+    device_id: &'a str,
+    mount: &'a AscomMountWrapper,
+}
+
+#[async_trait]
+impl telescope::TelescopeMembers for Members<'_> {
+    async fn coordinates(&self) -> Result<(f64, f64), DriverError> {
+        self.mount.get_coordinates().await
+    }
+
+    async fn tracking(&self) -> Result<bool, DriverError> {
+        self.mount.get_tracking().await
+    }
+
+    async fn slewing(&self) -> Result<bool, DriverError> {
+        self.mount.is_slewing().await
+    }
+
+    async fn at_park(&self) -> Result<bool, DriverError> {
+        self.mount.is_parked().await
+    }
+
+    async fn altitude_azimuth(&self) -> (Result<f64, DriverError>, Result<f64, DriverError>) {
+        match self.mount.get_alt_az().await {
+            Ok((altitude, azimuth)) => (Ok(altitude), Ok(azimuth)),
+            Err(e) => {
+                let again = DriverError::failed(e.kind(), e.to_string());
+                (Err(e), Err(again))
+            }
+        }
+    }
+
+    async fn side_of_pier(&self) -> Result<PierSide, DriverError> {
+        self.mount.get_side_of_pier().await
+    }
+
+    async fn sidereal_time(&self) -> Result<f64, DriverError> {
+        self.mount.get_sidereal_time().await
+    }
+
+    async fn at_home(&self) -> Result<bool, DriverError> {
+        self.mount.at_home().await
+    }
+
+    /// From the capability batch: a refused probe leaves the capabilities
+    /// unanswered.
+    async fn status_capabilities(&self) -> (Result<(), DriverError>, StatusCapabilities) {
+        match self.mount.get_capabilities().await {
+            Ok(caps) => (
+                match &caps.refusal {
+                    None => Ok(()),
+                    Some(refusal) => Err(DriverError::failed(FailureKind::Fault, refusal.clone())),
+                },
+                StatusCapabilities {
+                    can_park: caps.can_park,
+                    can_slew: caps.can_slew,
+                    can_sync: caps.can_sync,
+                    can_pulse_guide: caps.can_pulse_guide,
+                },
+            ),
+            Err(err) => {
+                tracing::warn!(
+                    "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
+                    self.device_id,
+                    err
+                );
+                (Err(err), StatusCapabilities::default())
+            }
+        }
+    }
+
+    /// The rate can be set when `TrackingRate` reads.
+    async fn tracking_rate(&self) -> (Result<TrackingRate, DriverError>, bool) {
+        let rate = self.mount.get_tracking_rate().await;
+        let can_set = rate.is_ok();
+        (rate, can_set)
     }
 }

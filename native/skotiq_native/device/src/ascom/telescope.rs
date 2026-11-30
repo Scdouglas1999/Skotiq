@@ -1,6 +1,11 @@
 //! `ITelescope` rules both transports share.
 
-use crate::{DriverError, GuideDirection, TrackingRate};
+use crate::mount::Reading;
+use crate::{
+    DriverError, GuideDirection, MountClock, MountReadings, MountSiteAbilities, PierSide,
+    TrackingRate,
+};
+use async_trait::async_trait;
 use std::time::Duration;
 use tokio::time::Instant;
 
@@ -46,6 +51,88 @@ where
             Ok(true) => tokio::time::sleep(PULSE_END_POLL).await,
             Err(_) => return Ok(()),
         }
+    }
+}
+
+/// The `ITelescope` members a status read uses, in the transport's own calls.
+#[async_trait]
+pub trait TelescopeMembers: Send + Sync {
+    /// `RightAscension` and `Declination`.
+    async fn coordinates(&self) -> Result<(f64, f64), DriverError>;
+    async fn tracking(&self) -> Result<bool, DriverError>;
+    async fn slewing(&self) -> Result<bool, DriverError>;
+    async fn at_park(&self) -> Result<bool, DriverError>;
+    /// `Altitude` and `Azimuth`. A transport that reads the two together
+    /// fails both when the read fails.
+    async fn altitude_azimuth(&self) -> (Reading<f64>, Reading<f64>);
+    async fn side_of_pier(&self) -> Reading<PierSide>;
+    async fn sidereal_time(&self) -> Reading<f64>;
+    async fn at_home(&self) -> Reading<bool>;
+    /// `CanPark`, `CanSlew`, `CanSync` and `CanPulseGuide`, and whether they
+    /// were answered.
+    async fn status_capabilities(&self) -> (Reading<()>, StatusCapabilities);
+    /// `TrackingRate`, and whether the rate can be set.
+    async fn tracking_rate(&self) -> (Reading<TrackingRate>, bool);
+}
+
+/// The `Can*` members a status carries. A read that was not answered leaves
+/// them `false`.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct StatusCapabilities {
+    pub can_park: bool,
+    pub can_slew: bool,
+    pub can_sync: bool,
+    pub can_pulse_guide: bool,
+}
+
+/// One status read. The position, tracking, slewing and park state are
+/// required: a mount that cannot say them has no status. The rest is read
+/// whatever each answers.
+pub async fn readings(mount: &dyn TelescopeMembers) -> Result<MountReadings, DriverError> {
+    let (right_ascension, declination) = mount.coordinates().await?;
+    let tracking = mount.tracking().await?;
+    let slewing = mount.slewing().await?;
+    let parked = mount.at_park().await?;
+    let (altitude, azimuth) = mount.altitude_azimuth().await;
+    let side_of_pier = mount.side_of_pier().await;
+    let sidereal_time = mount.sidereal_time().await;
+    let at_home = mount.at_home().await;
+    let (capabilities, caps) = mount.status_capabilities().await;
+    let (tracking_rate, can_set_tracking_rate) = mount.tracking_rate().await;
+    Ok(MountReadings {
+        right_ascension,
+        declination,
+        tracking,
+        slewing,
+        parked: Some(parked),
+        at_home,
+        side_of_pier,
+        altitude,
+        azimuth,
+        sidereal_time,
+        tracking_rate,
+        capabilities,
+        can_park: caps.can_park,
+        can_slew: caps.can_slew,
+        can_sync: caps.can_sync,
+        can_pulse_guide: caps.can_pulse_guide,
+        can_set_tracking_rate,
+    })
+}
+
+/// `ITelescope` has the site and the clock as members.
+pub const SITE_ABILITIES: MountSiteAbilities = MountSiteAbilities {
+    can_read_site: true,
+    can_write_site: true,
+    can_read_time: true,
+    can_write_time: true,
+};
+
+/// The mount's clock from its `UTCDate`: UTC, with no offset of its own.
+pub fn clock(utc_unix_seconds: i64) -> MountClock {
+    MountClock {
+        utc_unix_seconds,
+        utc_offset_hours: 0.0,
     }
 }
 

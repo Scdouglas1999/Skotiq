@@ -6,7 +6,9 @@
 
 use crate::{AlpacaError, AlpacaTelescope};
 use async_trait::async_trait;
-use skotiq_device::ascom::telescope::{unix_seconds_of_utc_date, utc_date, wait_for_pulse_end};
+use skotiq_device::ascom::telescope::{
+    self, unix_seconds_of_utc_date, utc_date, wait_for_pulse_end, StatusCapabilities,
+};
 use skotiq_device::ascom::DriveRate;
 use skotiq_device::{
     DeviceDriver, DriverError, GuideDirection, MountClock, MountDescription, MountDriver,
@@ -60,6 +62,76 @@ fn tracking_rate(rate: DriveRate) -> TrackingRate {
 /// telescope does not have from one that failed.
 fn reading<T>(read: Result<T, AlpacaError>) -> Result<T, DriverError> {
     read.map_err(DriverError::from)
+}
+
+/// Each member is its own request; `Altitude` and `Azimuth` answer apart.
+#[async_trait]
+impl telescope::TelescopeMembers for AlpacaMount {
+    async fn coordinates(&self) -> Result<(f64, f64), DriverError> {
+        let right_ascension = reading(self.telescope.right_ascension().await)?;
+        let declination = reading(self.telescope.declination().await)?;
+        Ok((right_ascension, declination))
+    }
+
+    async fn tracking(&self) -> Result<bool, DriverError> {
+        reading(self.telescope.tracking().await)
+    }
+
+    async fn slewing(&self) -> Result<bool, DriverError> {
+        reading(self.telescope.slewing().await)
+    }
+
+    async fn at_park(&self) -> Result<bool, DriverError> {
+        reading(self.telescope.at_park().await)
+    }
+
+    async fn altitude_azimuth(&self) -> (Result<f64, DriverError>, Result<f64, DriverError>) {
+        (
+            reading(self.telescope.altitude().await),
+            reading(self.telescope.azimuth().await),
+        )
+    }
+
+    async fn side_of_pier(&self) -> Result<PierSide, DriverError> {
+        reading(self.telescope.side_of_pier().await)
+    }
+
+    async fn sidereal_time(&self) -> Result<f64, DriverError> {
+        reading(self.telescope.sidereal_time().await)
+    }
+
+    async fn at_home(&self) -> Result<bool, DriverError> {
+        reading(self.telescope.at_home().await)
+    }
+
+    async fn status_capabilities(&self) -> (Result<(), DriverError>, StatusCapabilities) {
+        match self.telescope.get_capabilities().await {
+            Ok(caps) => (
+                Ok(()),
+                StatusCapabilities {
+                    can_park: caps.can_park,
+                    can_slew: caps.can_slew,
+                    can_sync: caps.can_sync,
+                    can_pulse_guide: caps.can_pulse_guide,
+                },
+            ),
+            Err(e) => {
+                let e = DriverError::from(e);
+                tracing::warn!(
+                    "Failed to read the Alpaca mount capabilities of {}: {}",
+                    self.id,
+                    e
+                );
+                (Err(e), StatusCapabilities::default())
+            }
+        }
+    }
+
+    /// The rate can be set when `TrackingRates` lists one.
+    async fn tracking_rate(&self) -> (Result<TrackingRate, DriverError>, bool) {
+        let can_set = !MountDriver::tracking_rates(self).await.is_empty();
+        (reading(self.telescope.tracking_rate().await), can_set)
+    }
 }
 
 #[async_trait]
@@ -280,59 +352,7 @@ impl MountDriver for AlpacaMount {
     }
 
     async fn status(&self) -> Result<MountReadings, DriverError> {
-        let mount = &self.telescope;
-        let right_ascension = mount.right_ascension().await.map_err(DriverError::from)?;
-        let declination = mount.declination().await.map_err(DriverError::from)?;
-        let tracking = mount.tracking().await.map_err(DriverError::from)?;
-        let slewing = mount.slewing().await.map_err(DriverError::from)?;
-        let parked = mount.at_park().await.map_err(DriverError::from)?;
-
-        let altitude = reading(mount.altitude().await);
-        let azimuth = reading(mount.azimuth().await);
-        let at_home = reading(mount.at_home().await);
-        let sidereal_time = reading(mount.sidereal_time().await);
-        let side_of_pier = reading(mount.side_of_pier().await);
-
-        let read = mount.get_capabilities().await.map_err(DriverError::from);
-        let (can_park, can_slew, can_sync, can_pulse_guide) = match &read {
-            Ok(caps) => (
-                caps.can_park,
-                caps.can_slew,
-                caps.can_sync,
-                caps.can_pulse_guide,
-            ),
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to read the Alpaca mount capabilities of {}: {}",
-                    self.id,
-                    e
-                );
-                (false, false, false, false)
-            }
-        };
-        let capabilities = read.map(|_| ());
-        let can_set_tracking_rate = !self.tracking_rates().await.is_empty();
-        let tracking_rate = reading(mount.tracking_rate().await);
-
-        Ok(MountReadings {
-            right_ascension,
-            declination,
-            tracking,
-            slewing,
-            parked: Some(parked),
-            at_home,
-            side_of_pier,
-            altitude,
-            azimuth,
-            sidereal_time,
-            tracking_rate,
-            capabilities,
-            can_park,
-            can_slew,
-            can_sync,
-            can_pulse_guide,
-            can_set_tracking_rate,
-        })
+        telescope::readings(self).await
     }
 
     async fn get_site(&self) -> Result<MountSiteInfo, DriverError> {
@@ -374,13 +394,9 @@ impl MountDriver for AlpacaMount {
         Ok(())
     }
 
-    /// `UTCDate` is UTC: the mount has no offset of its own to report.
     async fn get_clock(&self) -> Result<MountClock, DriverError> {
         let iso = self.telescope.utc_date().await.map_err(DriverError::from)?;
-        Ok(MountClock {
-            utc_unix_seconds: unix_seconds_of_utc_date(&iso)?,
-            utc_offset_hours: 0.0,
-        })
+        Ok(telescope::clock(unix_seconds_of_utc_date(&iso)?))
     }
 
     async fn set_clock(&mut self, clock: MountClock) -> Result<(), DriverError> {
@@ -390,14 +406,8 @@ impl MountDriver for AlpacaMount {
             .map_err(DriverError::from)
     }
 
-    /// `ITelescope` has the site and the clock as members.
     async fn site_abilities(&self) -> Result<MountSiteAbilities, DriverError> {
-        Ok(MountSiteAbilities {
-            can_read_site: true,
-            can_write_site: true,
-            can_read_time: true,
-            can_write_time: true,
-        })
+        Ok(telescope::SITE_ABILITIES)
     }
 
     async fn can_find_home(&self) -> Result<bool, DriverError> {
