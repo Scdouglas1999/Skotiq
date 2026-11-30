@@ -88,14 +88,6 @@ class DeviceDiscoveryHandlers implements RouteSource {
     return deviceType;
   }
 
-  static Map<String, Object?> _deviceRow(DeviceInfo d) => {
-    'id': d.id,
-    'name': d.name,
-    'deviceType': d.deviceType.name,
-    'driverType': d.driverType.name,
-    'description': d.description,
-  };
-
   /// `POST /api/devices/discover` — scan, and answer what the scan found,
   /// optionally only of `?deviceType=`, with each backend whose scan failed
   /// and why in `discoveryErrors`.
@@ -120,7 +112,7 @@ class DeviceDiscoveryHandlers implements RouteSource {
         'devices': [
           for (final device in scan.rawDevices)
             if (deviceType == null || device.deviceType == deviceType)
-              _deviceRow(device),
+              device.toJson(),
         ],
         if (discoveryErrors.isNotEmpty) 'discoveryErrors': discoveryErrors,
       });
@@ -221,14 +213,11 @@ class DeviceDiscoveryHandlers implements RouteSource {
         "devices": devices
             .map(
               (d) => {
-                'id': d.id,
+                ...d.toJson(),
                 // The name this host's own cards show, so a linked client's
                 // cards match them; the driver's name stays in driverName.
                 'name': _hostCardName(d) ?? d.name,
                 'driverName': d.name,
-                'deviceType': d.deviceType.name,
-                'driverType': d.driverType.name,
-                'description': d.description,
               },
             )
             .toList(),

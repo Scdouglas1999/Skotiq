@@ -207,6 +207,23 @@ void main() {
       );
     });
 
+    test('a scan row is the device, driver version included', () async {
+      final camera = _device('cam-1', DeviceType.camera);
+      final backend = _FakeDeviceBackend(
+        devicesByType: {
+          DeviceType.camera: [camera],
+        },
+      );
+      final container = containerWith(backend);
+      addTearDown(container.dispose);
+
+      final body = await post(DeviceDiscoveryHandlers(container));
+
+      final row = (body['devices'] as List).single as Map;
+      final decoded = DeviceInfo.fromJson(row.cast<String, dynamic>());
+      expect(decoded.toJson(), camera.toJson());
+    });
+
     test('scans asked for at once share one scan', () async {
       final backend = _FakeDeviceBackend(
         devicesByType: {
