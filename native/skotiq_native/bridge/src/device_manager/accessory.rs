@@ -413,7 +413,7 @@ impl Dome for IndiDome {
             at_park: reading.at_park,
             shutter_status: reading.shutter().map(shutter_status),
             can_slave: has(&properties, indi::DOME_AUTOSYNC),
-            slaved: reading.autosync_enable.unwrap_or(false),
+            slaved: reading.slaved(),
             can_abort: has(&properties, indi::DOME_ABORT_MOTION),
         })
     }

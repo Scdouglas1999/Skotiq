@@ -185,10 +185,7 @@ impl IndiDome {
     }
 
     pub async fn is_slewing(&self) -> bool {
-        let client = self.client.read().await;
-        client
-            .is_property_busy(&self.device_name, ABS_DOME_POSITION)
-            .await
+        self.reading().await.azimuth_busy
     }
 
     /// Abort all dome motion
@@ -247,11 +244,7 @@ impl IndiDome {
     }
 
     pub async fn at_home(&self) -> bool {
-        let client = self.client.read().await;
-        client
-            .get_switch(&self.device_name, DOME_GOTO, DOME_HOME)
-            .await
-            .unwrap_or(false)
+        self.reading().await.at_home
     }
 
     pub async fn is_parked(&self) -> bool {
@@ -281,11 +274,7 @@ impl IndiDome {
     }
 
     pub async fn is_slaved(&self) -> bool {
-        let client = self.client.read().await;
-        client
-            .get_switch(&self.device_name, DOME_AUTOSYNC, DOME_AUTOSYNC_ENABLE)
-            .await
-            .unwrap_or(false)
+        self.reading().await.slaved()
     }
 
     pub async fn set_home_position(&self, azimuth: f64) -> IndiResult<()> {
@@ -363,6 +352,10 @@ impl IndiDomeReading {
             autosync_enable: switch(DOME_AUTOSYNC, DOME_AUTOSYNC_ENABLE).await,
             autosync_disable: switch(DOME_AUTOSYNC, DOME_AUTOSYNC_DISABLE).await,
         }
+    }
+
+    pub fn slaved(&self) -> bool {
+        self.autosync_enable == Some(true)
     }
 
     pub fn shutter_busy(&self) -> bool {
@@ -480,7 +473,7 @@ impl skotiq_device::DomeDriver for IndiDome {
             can_set_azimuth: true,
             can_set_shutter: reading.shutter_open.is_some() || reading.shutter_close.is_some(),
             can_slave: reading.autosync_enable.is_some() || reading.autosync_disable.is_some(),
-            slaved: reading.autosync_enable.unwrap_or(false),
+            slaved: reading.slaved(),
         })
     }
 }
