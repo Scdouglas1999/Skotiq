@@ -22,7 +22,7 @@ use crate::post_session::args::AlignArgs;
 use crate::post_session::entrypoints::integrate_session;
 use crate::post_session::helpers::build_registration_config;
 use crate::post_session::report::PassReport;
-use crate::post_session::telemetry::emit_pass_telemetry;
+use crate::post_session::telemetry::{emit_pass_telemetry, PassKind};
 use skotiq_imaging::registration::solve_registration;
 use skotiq_imaging::{read_frame, read_frame_header, ImageData};
 use std::path::Path;
@@ -249,7 +249,7 @@ fn passviz_capture_real_pass() {
         // Reported through the pass helper the way the color stage will.
         report_to_current_test(hear);
         take_heard();
-        emit_pass_telemetry("passviz", "channel_aligned", entry.clone());
+        emit_pass_telemetry("passviz", PassKind::ChannelAligned, entry.clone());
         if let Some((at, _)) = take_heard().first() {
             pass_log.push(serde_json::json!({
                 "t": at,
