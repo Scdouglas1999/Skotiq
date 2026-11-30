@@ -80,9 +80,9 @@ pub(crate) struct PortOpenError {
 
 impl PortOpenError {
     /// Whether another application holds the port. Windows reports that as
-    /// "Access is denied"; on Linux it is "Permission denied", or the
-    /// `serialport` crate's "Unable to acquire exclusive lock" for a port
-    /// another program opened exclusive.
+    /// "Access is denied"; on Linux it is "Permission denied", or for a port
+    /// another program opened exclusive "Device or resource busy" or the
+    /// `serialport` crate's "Unable to acquire exclusive lock".
     pub(crate) fn is_busy(&self) -> bool {
         is_busy_message(&self.message)
     }
@@ -113,6 +113,7 @@ pub(crate) fn is_busy_message(message: &str) -> bool {
         || message.contains("Permission denied")
         || message.contains("permission denied")
         || message.contains("Unable to acquire exclusive lock")
+        || message.contains("Device or resource busy")
 }
 
 /// Opens a mount port: 8 data bits, no parity, one stop bit, no flow control
@@ -656,6 +657,7 @@ mod tests {
             "Access is denied. (os error 5)",
             "Permission denied (os error 13)",
             "Unable to acquire exclusive lock on serial port",
+            "Device or resource busy",
         ] {
             assert!(is_busy_message(message), "{message:?}");
         }
@@ -677,6 +679,7 @@ mod tests {
             "Access is denied. (os error 5)",
             "Permission denied (os error 13)",
             "Unable to acquire exclusive lock on serial port",
+            "Device or resource busy",
         ] {
             let msg = connect_error(raw);
             assert!(
