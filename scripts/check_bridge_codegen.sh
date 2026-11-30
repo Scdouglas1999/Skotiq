@@ -37,4 +37,6 @@ fi
 dart run packages/skotiq_bridge/tool/generate_event_wire.dart --check
 (cd packages/skotiq_core && dart run tool/generate_device_models.dart --check)
 (cd packages/skotiq_core && dart run tool/generate_node_facts.dart --check)
-echo "Bridge bindings, event wire codec, core device models and native step facts match the Rust API."
+(cd packages/skotiq_core && dart run tool/generate_interpolation_catalog.dart --check)
+(cd packages/skotiq_core && dart run tool/generate_wire_tables.dart --check)
+echo "Bridge bindings, event wire codec, core device models, native step facts, the interpolation catalog and the wire tables match the Rust API."
