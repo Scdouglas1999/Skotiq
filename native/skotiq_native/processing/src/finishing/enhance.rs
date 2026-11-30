@@ -621,6 +621,39 @@ mod tests {
         assert_eq!(img.channels, 1);
     }
 
+    /// The night-end background extraction flattens a master exactly as the
+    /// Darkroom's background_extract step of the same degree does.
+    #[test]
+    fn night_end_background_extraction_is_the_darkroom_step() {
+        use skotiq_imaging::recipe::ops::background_extract::BackgroundExtractV1;
+        use skotiq_imaging::recipe::{DarkroomOp, OpContext, OpImage};
+
+        let size = 512u32;
+        let field = render_field_f32(size, &field_stars(size as f64), 800.0);
+        let dir = temp_dir("night_end_background_is_the_darkroom_step");
+        let in_path = dir.join("in.fits");
+        let out_path = dir.join("out.fits");
+        write_master(&in_path, &field);
+        let args = serde_json::json!({
+            "inputFits": in_path.to_string_lossy(),
+            "outputFits": out_path.to_string_lossy(),
+            "config": { "polyDegree": 3, "preserveMean": true }
+        });
+        extract_background(args.to_string()).expect("extract background");
+        let (night_end, _) = read_frame(out_path.as_path()).unwrap();
+
+        let (input, _) = read_frame(in_path.as_path()).unwrap();
+        let step = BackgroundExtractV1
+            .apply(
+                &OpImage::from_image_data(&input, FitsHeader::new()).unwrap(),
+                &serde_json::json!({ "modelOrder": 3 }),
+                &OpContext::new(),
+            )
+            .unwrap()
+            .to_image_data();
+        assert_eq!(night_end.samples_f32(), step.samples_f32());
+    }
+
     // deconvolve_preview
 
     /// Deconvolution with an explicitly supplied Moffat PSF restores a readable
