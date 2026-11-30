@@ -79,6 +79,12 @@ extension _SequenceTimeEstimatorNodeBreakdown on SequenceTimeEstimator {
         (label: 'Warming rate', value: '${node.ratePerMin}C/min'),
         (label: 'Target temp', value: '${node.targetTemp.toStringAsFixed(1)}C'),
       ],
+      // A dither that sets no settle time is counted at the Sequencer's
+      // dither time.
+      DitherNode() when node.settleTime <= 0 => [
+        (label: 'Settle time', value: 'None set'),
+        (label: 'Counted', value: seconds(overhead.ditherSecs)),
+      ],
       DitherNode() => [
         (label: 'Settle time', value: '${node.settleTime.toStringAsFixed(0)}s'),
       ],

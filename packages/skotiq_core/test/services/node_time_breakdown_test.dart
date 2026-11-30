@@ -2,6 +2,7 @@
 // at a default reads the value the native run uses.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 
@@ -23,6 +24,18 @@ void main() {
         estimator.nodeDuration(script),
         const Duration(seconds: nativeScriptTimeoutSecs),
       );
+    },
+  );
+
+  test(
+    'a dither that sets no settle time shows the time the estimate counts',
+    () {
+      final dither = DitherNode(settleTime: 0);
+      final counted = estimator.overhead.ditherSecs;
+      expect(estimator.nodeDuration(dither).inMilliseconds, counted * 1000);
+      expect(row(dither, 'Settle time'), 'None set');
+      expect(row(dither, 'Counted'), '${QuantityFormat.trimmed(counted)}s');
+      expect(row(DitherNode(settleTime: 10), 'Settle time'), '10s');
     },
   );
 }
