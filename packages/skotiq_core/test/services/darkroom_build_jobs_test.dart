@@ -187,6 +187,24 @@ void main() {
     },
   );
 
+  test('a replan keeps every plan part the edit changed', () async {
+    final jobs = container.read(darkroomBuildJobsProvider.notifier);
+    final plan = await planFor();
+    await jobs.checkFraming(target: 'NGC891', plan: plan);
+    final waiting = container.read(darkroomBuildJobsProvider)!.plan!;
+    final edited = DarkroomBuildPlan.fromJson({
+      ...waiting.toJson(),
+      'noFlatFilters': ['L'],
+      'stackNote': 'edited',
+    });
+
+    await jobs.replan(edited);
+
+    final after = container.read(darkroomBuildJobsProvider)!.plan!;
+    expect(after.noFlatFilters, ['L']);
+    expect(after.toJson()['stackNote'], 'edited');
+  });
+
   test('a light put back is re-evaluated from its known footprint', () async {
     final jobs = container.read(darkroomBuildJobsProvider.notifier);
     final plan = await planFor();

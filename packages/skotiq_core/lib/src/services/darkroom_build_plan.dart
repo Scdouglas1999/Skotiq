@@ -443,6 +443,48 @@ class DarkroomBuildPlan {
     return copyWith(groups: kept, excluded: excluded);
   }
 
+  /// This plan with [groups] and [excluded], and every other part that
+  /// [edited] changed against [baseline] (the plan [edited] was made from)
+  /// taken from [edited]. Processing stays this plan's: it is edited on its
+  /// own.
+  DarkroomBuildPlan withEdit({
+    required DarkroomBuildPlan baseline,
+    required DarkroomBuildPlan edited,
+    required List<DarkroomPlanGroup> groups,
+    required List<DarkroomExcludedLight> excluded,
+  }) {
+    T pick<T>(T Function(DarkroomBuildPlan plan) part) =>
+        jsonEncode(part(edited)) == jsonEncode(part(baseline))
+        ? part(this)
+        : part(edited);
+    final extra = <String, Object?>{};
+    for (final key in {
+      ..._extra.keys,
+      ...baseline._extra.keys,
+      ...edited._extra.keys,
+    }) {
+      final changed =
+          edited._extra.containsKey(key) != baseline._extra.containsKey(key) ||
+          jsonEncode(edited._extra[key]) != jsonEncode(baseline._extra[key]);
+      final from = changed ? edited._extra : _extra;
+      if (from.containsKey(key)) extra[key] = from[key];
+    }
+    return DarkroomBuildPlan.fromJson(
+      DarkroomBuildPlan._(
+        processing: processing,
+        target: pick((p) => p.target),
+        excluded: excluded,
+        groups: groups,
+        referencePath: pick((p) => p.referencePath),
+        minOverlap: pick((p) => p._minOverlap),
+        maxEccentricity: pick((p) => p._maxEccentricity),
+        minRetainedArea: pick((p) => p._minRetainedArea),
+        noFlatFilters: pick((p) => p.noFlatFilters),
+        extra: extra,
+      ).toJson(),
+    );
+  }
+
   /// The plan with a different smallest acceptable crop.
   DarkroomBuildPlan withMinRetainedArea(double value) =>
       copyWith(minRetainedArea: value);

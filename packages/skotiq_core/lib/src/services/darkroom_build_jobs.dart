@@ -628,8 +628,8 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
   }
 
   /// [edited] was built from [baseline]. Apply that light-list delta, and any
-  /// framing field [edited] changed, onto [current] so an edit that started
-  /// from an older plan does not put back lights a concurrent edit removed.
+  /// other part [edited] changed, onto [current] so an edit that started from
+  /// an older plan does not put back lights a concurrent edit removed.
   DarkroomBuildPlan _composeLightEdits({
     required DarkroomBuildPlan baseline,
     required DarkroomBuildPlan edited,
@@ -686,15 +686,11 @@ class DarkroomBuildJobs extends Notifier<DarkroomBuildJob?> {
     takeExcluded(current.excluded, (path) => !added.contains(path));
     takeExcluded(edited.excluded, removed.contains);
 
-    T framing<T>(T Function(DarkroomBuildPlan plan) field) =>
-        field(edited) != field(baseline) ? field(edited) : field(current);
-    return current.copyWith(
+    return current.withEdit(
+      baseline: baseline,
+      edited: edited,
       groups: groups,
       excluded: excluded,
-      minRetainedArea: framing((p) => p.minRetainedArea),
-      minOverlap: framing((p) => p.minOverlap),
-      maxEccentricity: framing((p) => p.maxEccentricity),
-      referencePath: framing((p) => p.referencePath),
     );
   }
 
