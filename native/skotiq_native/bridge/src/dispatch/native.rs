@@ -38,6 +38,10 @@ impl DeviceManager {
                     tracing::warn!("{}", message);
                     message
                 })?;
+            self.handles.insert(
+                &info.id,
+                DeviceHandle::Guider(crate::guider::Guider::Builtin),
+            );
             tracing::info!("Connected to built-in multi-star guider");
             return Ok(());
         }
@@ -236,26 +240,6 @@ impl DeviceManager {
             }
         }
         Ok(())
-    }
-
-    /// Native driver liveness probe for the heartbeat loop.
-    ///
-    /// Uses a lightweight SDK read per device class instead of the in-process
-    /// `connected` flag, which can stay true after USB unplug.
-    pub(crate) async fn perform_native_health_check(
-        &self,
-        device_id: &str,
-        device_type: &DeviceKind,
-    ) -> Result<bool, String> {
-        if device_id == crate::builtin_guider::control::device_id() {
-            let connected = crate::builtin_guider::control::is_connected().await;
-            return Ok(connected);
-        }
-
-        Err(format!(
-            "Native device {} (type {:?}) not registered in device manager",
-            device_id, device_type
-        ))
     }
 }
 

@@ -16,6 +16,7 @@ use crate::device_manager::rig::RigDriver;
 use crate::device_manager::{accessory, DeviceManager};
 use crate::dispatch::error::DeviceOpError;
 use crate::error::SkotiqError;
+use crate::guider::Guider;
 use skotiq_device::{AccessoryDriver, CoverCalibratorDriver, DriverError, SwitchDriver};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -32,12 +33,14 @@ pub(crate) enum DeviceHandle {
     Focuser(Arc<dyn Focuser>),
     Camera(Arc<dyn Camera>),
     Mount(Arc<dyn Mount>),
+    Guider(Guider),
 }
 
 /// What a handle is closed and probed through.
 enum Link {
     Accessory(Arc<dyn AccessoryDriver>),
     Rig(Arc<dyn RigDriver>),
+    Guider(Guider),
 }
 
 impl DeviceHandle {
@@ -53,6 +56,7 @@ impl DeviceHandle {
             DeviceHandle::Focuser(d) => Link::Rig(d.clone()),
             DeviceHandle::Camera(d) => Link::Rig(d.clone()),
             DeviceHandle::Mount(d) => Link::Rig(d.clone()),
+            DeviceHandle::Guider(guider) => Link::Guider(*guider),
         }
     }
 
@@ -60,6 +64,7 @@ impl DeviceHandle {
         match self.link() {
             Link::Accessory(driver) => driver.disconnect().await,
             Link::Rig(driver) => driver.disconnect().await,
+            Link::Guider(guider) => guider.disconnect().await.map_err(DriverError::fault),
         }
     }
 
@@ -78,13 +83,14 @@ impl DeviceHandle {
                 Err(e) => Err(DeviceFailure::of_driver(e.to_string(), &e)),
             },
             Link::Rig(driver) => driver.heartbeat().await,
+            Link::Guider(guider) => Ok(guider.is_connected().await),
         }
     }
 
     /// What the connected device says it is, where its driver can say.
     pub(crate) async fn identity(&self) -> Option<DeviceIdentity> {
         match self.link() {
-            Link::Accessory(_) => None,
+            Link::Accessory(_) | Link::Guider(_) => None,
             Link::Rig(driver) => driver.identity().await,
         }
     }
@@ -131,7 +137,21 @@ impl DeviceHandle {
                 ))
             }
             DeviceHandle::Mount(d) => d.capabilities(device_id).await?,
+            DeviceHandle::Guider(_) => {
+                return Err(DeviceOpError::unsupported(format!(
+                    "Guider {device_id} reports no capabilities"
+                ))
+                .into())
+            }
         })
+    }
+
+    /// What a failed release of this device is named, for `info`.
+    pub(crate) fn label(&self, info: &crate::device::DeviceInfo) -> String {
+        match self {
+            DeviceHandle::Guider(guider) => guider.label().to_string(),
+            _ => format!("{} {}", info.driver_type.label(), info.device_type.noun()),
+        }
     }
 }
 
@@ -246,9 +266,27 @@ impl DeviceManager {
         .await
     }
 
-    /// The handle of a registered, connected device of a type that has one.
+    /// The handle of a registered, connected device that reports
+    /// capabilities: every type but the guider.
     pub(crate) async fn handle(&self, device_id: &str) -> Result<DeviceHandle, DeviceOpError> {
-        self.connected(device_id, Some).await
+        self.connected(device_id, |h| match h {
+            DeviceHandle::Guider(_) => None,
+            other => Some(other),
+        })
+        .await
+    }
+
+    /// Records a guider whose session its own code opened (PHD2's socket)
+    /// as connected, with its handle.
+    pub(crate) async fn register_connected_guider(
+        &self,
+        info: crate::device::DeviceInfo,
+        guider: Guider,
+    ) {
+        let device_id = info.id.clone();
+        self.register_connected_device(info).await;
+        self.handles
+            .insert(&device_id, DeviceHandle::Guider(guider));
     }
 
     pub(crate) async fn dome(&self, device_id: &str) -> Result<Arc<dyn Dome>, DeviceOpError> {

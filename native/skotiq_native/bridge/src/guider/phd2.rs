@@ -158,6 +158,15 @@ fn client_slot() -> &'static Arc<RwLock<Option<skotiq_phd2::Phd2Client>>> {
     LINK.client()
 }
 
+/// Whether a PHD2 client is held and its socket is open.
+pub(crate) async fn is_connected() -> bool {
+    client_slot()
+        .read()
+        .await
+        .as_ref()
+        .is_some_and(|client| client.is_connected())
+}
+
 /// The live client under the slot's write lock, or `NotConnected("PHD2")`.
 /// The guard holds the lock while it lives; drop it before a long wait so
 /// status reads and a stop are not stalled (see [`dither`]).
@@ -531,7 +540,7 @@ async fn connect_endpoint(host: String, port: u16) -> Result<(), SkotiqError> {
         display_name: "PHD2 Guiding".to_string(),
     };
     get_device_manager()
-        .register_connected_device(phd2_device_info)
+        .register_connected_guider(phd2_device_info, super::Guider::Phd2)
         .await;
 
     get_state().publish_guiding_event(GuidingEvent::Connected, EventSeverity::Info);

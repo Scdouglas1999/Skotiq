@@ -195,9 +195,12 @@ impl DeviceManager {
             return handle.heartbeat(device_id).await;
         }
         match driver_type {
-            // Every Alpaca, ASCOM and simulated device answers through its
-            // handle.
-            DriverType::Alpaca | DriverType::Ascom | DriverType::Simulator => {
+            // Every native, Alpaca, ASCOM and simulated device answers
+            // through its handle.
+            DriverType::Native
+            | DriverType::Alpaca
+            | DriverType::Ascom
+            | DriverType::Simulator => {
                 Err(DeviceFailure::words(format!(
                     "No {} heartbeat implementation for device {} ({:?})",
                     driver_type.label(),
@@ -207,10 +210,6 @@ impl DeviceManager {
             }
             DriverType::Indi => self
                 .perform_indi_health_check(device_id)
-                .await
-                .map_err(DeviceFailure::words),
-            DriverType::Native => self
-                .perform_native_health_check(device_id, device_type)
                 .await
                 .map_err(DeviceFailure::words),
         }

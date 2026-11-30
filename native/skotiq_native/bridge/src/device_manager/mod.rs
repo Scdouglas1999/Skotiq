@@ -190,7 +190,7 @@ pub struct DeviceManager {
 
     reconnect_config: ReconnectConfig,
 
-    /// The connected devices' handles: every device type but the guider.
+    /// The connected devices' handles.
     pub(crate) handles: handle::Handles,
 
     /// Active INDI clients (key: "host:port")

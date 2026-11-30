@@ -1064,39 +1064,8 @@ impl DeviceManager {
             };
         }
 
-        if device_info.id == crate::builtin_guider::control::device_id() {
-            record_disconnect!(
-                "Built-in guider",
-                crate::builtin_guider::control::disconnect().await
-            );
-        }
-        // PHD2 has its own out-of-band disconnect path (the PHD2
-        // client storage lives outside the per-driver maps below). If a user
-        // disconnects PHD2 via the generic `disconnect_device` route, we have
-        // to mirror the built-in-guider check above so the PHD2 socket is
-        // actually torn down. Without this the PHD2 client was leaked: state
-        // was reset but the TCP connection and event listener kept running,
-        // so a subsequent reconnect attempted to talk through a stale client.
-        if crate::guider::phd2::is_device_id(&device_info.id) {
-            if let Err(e) = crate::guider::phd2::disconnect().await {
-                // Log loudly so a stuck PHD2 client is never hidden, but
-                // continue with the generic cleanup either way: the device is
-                // already being released and a PHD2-side error must not block
-                // disconnecting the rest of the device record.
-                tracing::warn!(
-                    "PHD2 disconnect via generic route failed for {}: {}",
-                    device_info.id,
-                    e
-                );
-            }
-        }
         if let Some(handle) = self.handles.remove(device_id) {
-            let label = format!(
-                "{} {}",
-                device_info.driver_type.label(),
-                device_info.device_type.noun()
-            );
-            record_disconnect!(label, handle.disconnect().await);
+            record_disconnect!(handle.label(&device_info), handle.disconnect().await);
         } else {
             match device_info.driver_type {
                 // Every native, Alpaca, ASCOM and simulated device is
@@ -1105,8 +1074,8 @@ impl DeviceManager {
                 | DriverType::Alpaca
                 | DriverType::Ascom
                 | DriverType::Simulator => {}
-                // A device type with no handle (a guider) is released on its
-                // server's shared connection.
+                // An INDI device type with no handle (a guider) is released
+                // on its server's shared connection.
                 DriverType::Indi => {
                     record_disconnect!("INDI device", self.release_indi_device(device_id).await);
                 }
@@ -1165,6 +1134,7 @@ impl DeviceManager {
         let mut devices = self.devices.write().await;
         devices.remove(device_id);
         drop(devices);
+        self.handles.remove(device_id);
         self.forget_moves_of(device_id);
     }
 }
