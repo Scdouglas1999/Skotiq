@@ -454,7 +454,6 @@ Closed statuses: `done`, `accepted_modeled_approximation`, `explicit_unsupported
 | V0639 | accepted_modeled_approximation | native-bridge-adjudication | reason: The flat path in an error message about that flat, which exists because the flat was loaded from it. |
 | V0640 | accepted_modeled_approximation | native-bridge-adjudication | reason: Refusal reason in the error raised when no normalization reference can serve; every candidate's refusal is also logged at warn level. |
 | V0641 | accepted_modeled_approximation | native-bridge-adjudication | reason: Reason recorded in normalizationFallback; a fallback only exists after the requested reference was refused, so a reason is always present. |
-| V0642 | accepted_modeled_approximation | native-bridge-adjudication | reason: File name of the master path, used only to name the working folder beside it; an empty name still yields a distinct `.subs` folder in the master's directory. |
 | V0643 | accepted_modeled_approximation | native-bridge-adjudication | reason: Star-signal weighting: a sub whose signal could not be measured was already skipped and reported above, so this default is unreachable; weight 0 would skip it again. |
 | V0644 | accepted_modeled_approximation | native-bridge-adjudication | reason: Preflight calibrates the reference only to prove its masters apply; errors propagate with `?`, and the calibrated image itself is not needed. |
 | V0645 | accepted_modeled_approximation | native-bridge-adjudication | reason: Removal of a working file of registered subs when the spool is dropped, after integration has read it. A file that cannot be removed stays in the build folder and is never read again. |
@@ -585,7 +584,6 @@ Closed statuses: `done`, `accepted_modeled_approximation`, `explicit_unsupported
 | V0828 | accepted_modeled_approximation | release-review | Absent animation progress draws phase zero; only brand artwork is affected. |
 | V0829 | accepted_modeled_approximation | release-review | Unknown Android install permission is denied, so installer launch requires a positive permission result. |
 | V0830 | accepted_modeled_approximation | darkroom | Test cleanup of a scratch directory after its assertions ran; a leftover temp folder cannot change the result. |
-| V0831 | accepted_modeled_approximation | release-review | A pointing that cannot be read before a park leaves the stuck-at-limit check to the Slewing and AtPark reads; the park is still sent and still waited for. |
 | V0832 | accepted_modeled_approximation | darkroom | Display text: a build step before its first filter shows no filter name. |
 | V0833 | accepted_modeled_approximation | darkroom | A null overall fraction is drawn as an indeterminate bar (indeterminate: overall == null); the 0 is never shown. |
 | V0834 | accepted_modeled_approximation | darkroom | Display of a finished filter's hours; the native result always carries totalIntegrationSec, the default only guards an older receipt. |

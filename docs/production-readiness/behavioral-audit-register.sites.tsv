@@ -943,7 +943,6 @@ native/skotiq_native/processing/src/post_session/light_calibration_tests.rs	drop
 native/skotiq_native/processing/src/post_session/masters.rs	forget_open_master	rust_let_underscore	1	V0636	let _ = std::fs::remove_file(journal_path(sidecar));
 native/skotiq_native/processing/src/post_session/masters.rs	save	rust_let_underscore	1	V0635	let _ = std::fs::remove_file(journal_path(&self.sidecar));
 native/skotiq_native/processing/src/post_session/multi_night.rs	check_build_calibration	rust_let_underscore	1	V0644	let _ = calibrated_light(&reference.path, None, &masters).map_err(|(_, e)| e)?;
-native/skotiq_native/processing/src/post_session/multi_night.rs	master_build_inner	unwrap_or_default	1	V0642	.unwrap_or_default();
 native/skotiq_native/processing/src/post_session/multi_night.rs	master_build_inner	unwrap_or_default	1	V0639	calibration.flat.as_deref().unwrap_or_default()
 native/skotiq_native/processing/src/post_session/multi_night.rs	master_build_inner	unwrap_or_default	1	V0640	first_refusal.clone().unwrap_or_default()
 native/skotiq_native/processing/src/post_session/multi_night.rs	master_build_inner	unwrap_or_default	1	V0641	reason: first_refusal.clone().unwrap_or_default(),
@@ -1026,7 +1025,7 @@ native/skotiq_native/sequencer/src/device_ops/null.rs	-	simulated_runtime_path	1
 native/skotiq_native/sequencer/src/device_ops/null.rs	plate_solve	simulated_runtime_path	1	V0064	"NullDeviceOps plate_solve requires hint_dec in simulation mode".to_string()
 native/skotiq_native/sequencer/src/device_ops/null.rs	plate_solve	simulated_runtime_path	1	V0064	"NullDeviceOps plate_solve requires hint_ra in simulation mode".to_string()
 native/skotiq_native/sequencer/src/device_ops/null.rs	safety_is_safe	simulated_runtime_path	1	V0064	// Tests using NullDeviceOps need WeatherUnsafe to never fire; returning
-native/skotiq_native/sequencer/src/device_ops/safe_state.rs	try_park_with_retry	rust_drop_result	1	V0064	let start = device_ops.mount_get_coordinates(mount_id).await.ok();
+native/skotiq_native/sequencer/src/device_ops/safe_state.rs	issue_park	rust_drop_result	1	V0064	let start = device_ops.mount_get_coordinates(mount_id).await.ok();
 native/skotiq_native/sequencer/src/device_ops/safe_state.rs	FlakyParkOps	simulated_runtime_path	1	V0064	inner: StdArc<NullDeviceOps>,
 native/skotiq_native/sequencer/src/device_ops/safe_state.rs	StuckShutterOps	simulated_runtime_path	1	V0064	inner: StdArc<NullDeviceOps>,
 native/skotiq_native/sequencer/src/device_ops/safe_state.rs	new	simulated_runtime_path	2	V0064	inner: StdArc::new(NullDeviceOps),
@@ -1184,7 +1183,7 @@ native/skotiq_native/sequencer/src/frame_watch/assess.rs	a_saved_frame_is_read_b
 native/skotiq_native/sequencer/src/frame_watch/assess.rs	NoSolverOps	simulated_runtime_path	1	V0779	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/frame_watch/assess.rs	a_frame_with_no_solver_installed_is_not_a_failed_solve	simulated_runtime_path	1	V0779	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/frame_watch/assess.rs	a_saved_frame_is_read_back_measured_and_solved	simulated_runtime_path	1	V0311	let ops: SharedDeviceOps = std::sync::Arc::new(crate::device_ops::NullDeviceOps);
-native/skotiq_native/sequencer/src/frame_watch/assess.rs	load_frame	unwrap_or_literal	1	V0313	exposure_time: header.get_float("EXPTIME").unwrap_or(0.0),
+native/skotiq_native/sequencer/src/frame_watch/assess.rs	load_frame	unwrap_or_literal	1	V0313	.unwrap_or(0.0),
 native/skotiq_native/sequencer/src/guiding_stop.rs	ScriptedGuider	simulated_runtime_path	1	V0779	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/guiding_stop.rs	shared	simulated_runtime_path	1	V0779	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/instructions/autofocus.rs	execute_autofocus_admitted_with_pause	rust_let_underscore	1	V0793	let _ = event_tx.send(crate::executor::ExecutorEvent::AutofocusFinished {
@@ -1222,7 +1221,6 @@ native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	r
 native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	rust_let_underscore	1	V0352	let _ = event_tx.send(crate::executor::ExecutorEvent::NodeProgress {
 native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	rust_let_underscore	1	V0353	let _ = event_tx.send(crate::executor::ExecutorEvent::NoticedWarning {
 native/skotiq_native/sequencer/src/instructions/grading.rs	emit_grade_progress	unwrap_or_default	1	V0351	.unwrap_or_default(),
-native/skotiq_native/sequencer/src/instructions/park.rs	park_mount	rust_drop_result	1	V0831	.ok();
 native/skotiq_native/sequencer/src/instructions/wait_time.rs	-	unwrap_or_literal	1	V0355	let total_wait_secs = u64::try_from(twilight_time - now).unwrap_or(0);
 native/skotiq_native/sequencer/src/instructions/wait_time.rs	execute_wait_time	unwrap_or_literal	1	V0354	let total_wait_secs = u64::try_from(until - now).unwrap_or(0);
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	MeridianFlipExecutor	rust_let_underscore	1	V0062	/// Replaces the previous `let _ = mount_park(...)` pattern: on error, log

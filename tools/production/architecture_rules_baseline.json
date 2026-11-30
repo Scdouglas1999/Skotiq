@@ -9,10 +9,6 @@
         "count": 1,
         "reason": "One inspector editor widget per node type; an exhaustive sealed switch so a new type does not compile until it has an editor (k-nodedesc kept it on purpose)."
       },
-      "calibration_run.rs::is_calibration_only": {
-        "count": 1,
-        "reason": "Domain predicate: a sequence that only takes calibration frames is exempt from the standard triggers."
-      },
       "node_durations.dart::_SequenceTimeEstimatorNodeDurations._estimateNodeDuration": {
         "count": 1,
         "reason": "Time estimator rules read the overhead config and the site (k-nodedesc)."
@@ -24,14 +20,6 @@
       "node_breakdown.dart::_SequenceTimeEstimatorNodeBreakdown._breakdown": {
         "count": 1,
         "reason": "The inputs behind each step's estimate, beside the estimator's duration rules: they read the same overhead config and autofocus settings."
-      },
-      "node_timing_section.dart::hasMeaningfulDuration": {
-        "count": 1,
-        "reason": "Exhaustive sealed switch kept with the timing section (k-nodedesc). Candidate NodeKind field."
-      },
-      "preflight.rs::collect_required_devices": {
-        "count": 1,
-        "reason": "Rust preflight's per-type device requirements; the Dart side reads NodeKind.requiredDevices. Candidate for a NodeType method next to wire_name."
       },
       "sequence_serializer.dart::SequenceSerializer._nodeToConfig": {
         "count": 1,
