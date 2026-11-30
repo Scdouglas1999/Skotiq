@@ -3,7 +3,7 @@
 //! get no reply.
 
 use super::{query, send, value_after, vendor};
-use crate::vendor::serial_link::{self, open_port, SerialLink};
+use crate::vendor::serial_link::SerialLink;
 use async_trait::async_trait;
 use skotiq_device::*;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
@@ -135,14 +135,14 @@ impl DeviceDriver for GeminiFocuser {
         if self.is_connected() {
             return Ok(());
         }
-        let _serial_access = serial_link::serial_mount_access().await;
-        let port = open_port(&self.port_name, BAUD_RATE)
-            .map_err(|e| DriverError::SdkError(e.to_string()))?;
-        self.link.attach(port)?;
-        if let Err(e) = self.handshake() {
-            self.link.detach()?;
-            return Err(e);
-        }
+        self.link
+            .connect(
+                &self.port_name,
+                BAUD_RATE,
+                |e| DriverError::SdkError(e.to_string()),
+                || self.handshake(),
+            )
+            .await?;
         self.connected.store(true, Ordering::SeqCst);
         Ok(())
     }

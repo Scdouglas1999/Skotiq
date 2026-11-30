@@ -749,10 +749,10 @@ impl DeviceDriver for SkyWatcherMount {
             SynScanConnection::Udp { .. } => return Err(DriverError::NotSupported),
         };
         {
-            let _serial_access = serial_link::serial_mount_access().await;
-            let serial = serial_link::open_port(&port, baud_rate)
-                .map_err(|e| DriverError::SdkError(format!("Failed to open serial port: {}", e)))?;
-            self.link.attach(serial)?;
+            let _claim = serial_link::serial_mount_access().await;
+            self.link.open(&port, baud_rate, |e| {
+                DriverError::SdkError(format!("Failed to open serial port: {}", e))
+            })?;
         }
 
         let (controller, initialized_now) = match self.handshake() {

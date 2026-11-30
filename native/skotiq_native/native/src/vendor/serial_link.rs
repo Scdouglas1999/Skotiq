@@ -144,6 +144,36 @@ impl SerialLink {
         Ok(())
     }
 
+    /// Opens `port_name` and holds it. `open_error` words a port that could
+    /// not be opened.
+    pub(crate) fn open(
+        &self,
+        port_name: &str,
+        baud_rate: u32,
+        open_error: impl FnOnce(PortOpenError) -> DriverError,
+    ) -> Result<(), DriverError> {
+        self.attach(open_port(port_name, baud_rate).map_err(open_error)?)
+    }
+
+    /// Opens and holds `port_name` with discovery kept off the serial ports,
+    /// then runs `handshake`. A failed handshake closes the port again and
+    /// its error is the answer.
+    pub(crate) async fn connect<T>(
+        &self,
+        port_name: &str,
+        baud_rate: u32,
+        open_error: impl FnOnce(PortOpenError) -> DriverError,
+        handshake: impl FnOnce() -> Result<T, DriverError>,
+    ) -> Result<T, DriverError> {
+        let _claim = serial_mount_access().await;
+        self.open(port_name, baud_rate, open_error)?;
+        handshake().inspect_err(|_| {
+            if let Err(e) = self.detach() {
+                tracing::warn!("Could not close {port_name} after a failed handshake: {e}");
+            }
+        })
+    }
+
     /// Closes the port, if one is open.
     pub(crate) fn detach(&self) -> Result<(), DriverError> {
         *self.lock()? = None;

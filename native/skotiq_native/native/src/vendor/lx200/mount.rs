@@ -262,6 +262,21 @@ impl Lx200Mount {
             io.send(command.as_bytes())
         })
     }
+
+    /// The product name, when the mount answers one. A mount that answers
+    /// none must at least answer `:GR#`, or it is not talking to us.
+    fn handshake(&self) -> Result<Option<String>, DriverError> {
+        let name = self.send_command(commands::GET_PRODUCT_NAME).ok();
+        if let Some(name) = &name {
+            *self
+                .product_name
+                .lock()
+                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
+        }
+        let ra_reply = self.send_command(commands::GET_RA)?;
+        self.settle_precision(&ra_reply)?;
+        Ok(name)
+    }
 }
 
 fn is_inter_response_framing(byte: u8) -> bool {
@@ -305,36 +320,22 @@ impl DeviceDriver for Lx200Mount {
             return Ok(());
         }
 
-        let _serial_access = serial_link::serial_mount_access().await;
-
-        let serial = serial_link::open_port(&self.port_name, self.baud_rate).map_err(|e| {
-            DriverError::SdkError(serial_open_error_message(&self.port_name, &e.to_string()))
-        })?;
-
-        self.link.attach(serial)?;
-
-        if let Ok(name) = self.send_command(commands::GET_PRODUCT_NAME) {
-            *self
-                .product_name
-                .lock()
-                .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = name.clone();
+        let product_name = self
+            .link
+            .connect(
+                &self.port_name,
+                self.baud_rate,
+                |e| {
+                    DriverError::SdkError(serial_open_error_message(
+                        &self.port_name,
+                        &e.to_string(),
+                    ))
+                },
+                || self.handshake(),
+            )
+            .await?;
+        if let Some(name) = product_name {
             self.name = format!("{} ({})", name, self.port_name);
-        }
-
-        // A mount that answers no product name must at least answer `:GR#`,
-        // or it is not talking to us. Either way the port is released on
-        // failure: `connected` is still false, so `disconnect()` would skip
-        // it and the COM port would stay held until the process restarts.
-        let ra_reply = match self.send_command(commands::GET_RA) {
-            Ok(reply) => reply,
-            Err(e) => {
-                let _ = self.link.detach();
-                return Err(e);
-            }
-        };
-        if let Err(e) = self.settle_precision(&ra_reply) {
-            let _ = self.link.detach();
-            return Err(e);
         }
 
         *self

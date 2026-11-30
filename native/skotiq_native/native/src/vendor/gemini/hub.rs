@@ -8,8 +8,7 @@
 
 use super::{ask, REPLY};
 use crate::catalog::NativeAccessory;
-use crate::vendor::serial_link::{self, open_port, SerialLink};
-use crate::vendor::serial_link::{Exchange, ReplyRule};
+use crate::vendor::serial_link::{Exchange, ReplyRule, SerialLink};
 use async_trait::async_trait;
 use skotiq_device::*;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -426,22 +425,21 @@ impl NativeAccessory for GeminiPowerHub {
         if self.connected.load(Ordering::SeqCst) {
             return Ok(());
         }
-        let _serial_access = serial_link::serial_mount_access().await;
-        let port = open_port(&self.port_name, BAUD_RATE)
-            .map_err(|e| DriverError::SdkError(e.to_string()))?;
-        self.link.attach(port)?;
-        *self.telemetry() = Telemetry::default();
-        match self.handshake() {
-            Ok(firmware) => {
-                tracing::info!("Gemini hub on {}: firmware {firmware}", self.port_name);
-                self.connected.store(true, Ordering::SeqCst);
-                Ok(())
-            }
-            Err(e) => {
-                self.link.detach()?;
-                Err(e)
-            }
-        }
+        let firmware = self
+            .link
+            .connect(
+                &self.port_name,
+                BAUD_RATE,
+                |e| DriverError::SdkError(e.to_string()),
+                || {
+                    *self.telemetry() = Telemetry::default();
+                    self.handshake()
+                },
+            )
+            .await?;
+        tracing::info!("Gemini hub on {}: firmware {firmware}", self.port_name);
+        self.connected.store(true, Ordering::SeqCst);
+        Ok(())
     }
 }
 
