@@ -120,7 +120,7 @@ class SimbadProvider {
     final seen = {for (final m in out) _compact(m.mainId)};
     final queryKey = _compact(trimmed);
     partial.removeWhere((m) => !seen.add(_compact(m.mainId)));
-    // Why: TAP returns rows in DB-internal order. An identifier that starts
+    // TAP returns rows in DB-internal order. An identifier that starts
     // with the query reads as a closer match than one that only contains it,
     // and shorter main ids are the canonical ones ("M 31" before "LEDA 2557").
     int rank(SimbadNameMatch m) {

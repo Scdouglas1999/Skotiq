@@ -1,7 +1,5 @@
 part of 'annotation_service.dart';
 
-// Click-to-identify query logic
-
 extension ClickIdentifyService on AnnotationService {
   Future<CelestialObjectAnnotation?> identifyAtPixel({
     required PlateSolveData plateSolve,
@@ -115,7 +113,6 @@ extension ClickIdentifyService on AnnotationService {
     ObjectData? result;
     final unavailable = <CatalogLookupUnavailable>[];
 
-    // 1. Check local DSO catalog first (fast)
     final radiusDeg = radiusArcmin / 60.0;
     try {
       final dsos = await _catalogs.searchDsoNearby(
@@ -221,7 +218,6 @@ extension ClickIdentifyService on AnnotationService {
       }
     }
 
-    // 2. Query SIMBAD for identification and basic data
     try {
       final simbadData = await _simbadProvider.queryByCoordinates(
         ra,
@@ -238,7 +234,6 @@ extension ClickIdentifyService on AnnotationService {
       _logger.warning('SIMBAD query failed: $e', source: 'Annotation');
     }
 
-    // 3. Query Gaia for stellar properties (if it looks like a star)
     if (result?.objectClass?.toLowerCase().contains('star') == true ||
         result == null) {
       try {
@@ -254,7 +249,6 @@ extension ClickIdentifyService on AnnotationService {
       }
     }
 
-    // 4. Check for Exoplanets (if it's a star)
     if (result != null && result.catalogIds != null) {
       final name =
           result.catalogIds?['Name'] ??

@@ -81,7 +81,6 @@ extension AnnotationPipeline on AnnotationService {
     _logger.info('New image detected: ${image.filePath}', source: 'Annotation');
 
     try {
-      // PRE-FLIGHT CHECK 1: Verify CatalogManager is initialized
       _ref.read(annotationStateProvider.notifier).state =
           const AnnotationState.checking();
 
@@ -90,14 +89,11 @@ extension AnnotationPipeline on AnnotationService {
           'CatalogManager not initialized - catalogs not available',
           source: 'Annotation',
         );
-        // CatalogManager should be initialized by the app on startup
-        // If not initialized here, it means catalogs haven't been set up
         _ref.read(annotationStateProvider.notifier).state =
             const AnnotationState.catalogsNotInstalled();
         return;
       }
 
-      // PRE-FLIGHT CHECK 2: Verify at least one catalog is installed
       final dsoStatus = await _catalogs.status(SkyCatalog.dso);
       if (!isCurrent()) return;
       final starStatus = await _catalogs.status(SkyCatalog.stars);
@@ -124,7 +120,6 @@ extension AnnotationPipeline on AnnotationService {
         source: 'Annotation',
       );
 
-      // PRE-FLIGHT CHECK 3: Verify backend is available
       if (backend.hostPlace == HostPlace.none) {
         _logger.error(
           'Backend disconnected, cannot plate solve',
