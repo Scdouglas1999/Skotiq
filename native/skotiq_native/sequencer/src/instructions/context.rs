@@ -422,9 +422,11 @@ pub struct RunShared {
     /// The defect map each saved frame is corrected with; `None` corrects
     /// nothing. Read per frame, so a toggle mid-burst takes effect.
     pub defect_map_apply: Arc<tokio::sync::RwLock<Option<crate::executor::DefectMapApplyState>>>,
-    /// Present while a secondary camera piggybacks: every dither waits for
-    /// it to finish its exposure (see [`crate::dual_rig::DitherBarrier`]).
-    pub dither_barrier: Option<Arc<crate::dual_rig::DitherBarrier>>,
+    /// Holds a barrier while a secondary camera piggybacks: every dither
+    /// waits for it to finish its exposure (see
+    /// [`crate::dual_rig::DitherBarrier`]). Read at each dither, so a
+    /// secondary rig armed mid-run is waited for from the next one.
+    pub dither_barrier: crate::dual_rig::DitherBarrierSlot,
     /// Where a LiveStacking step arms the run's broadcast.
     pub broadcast: crate::broadcast::BroadcastSlot,
     /// How often a failed camera exposure or filter-wheel move is retried.
@@ -556,7 +558,7 @@ impl RunShared {
             conditions: LiveConditions::default(),
             last_plate_solve: Arc::default(),
             defect_map_apply: Arc::default(),
-            dither_barrier: None,
+            dither_barrier: crate::dual_rig::DitherBarrierSlot::default(),
             broadcast: crate::broadcast::BroadcastSlot::default(),
             device_retry: super::DeviceRetryHandle::single_attempt(),
             camera_file_saving: crate::CameraFileSaving::default(),

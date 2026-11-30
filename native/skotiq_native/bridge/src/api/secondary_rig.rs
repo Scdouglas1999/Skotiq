@@ -118,14 +118,8 @@ impl Default for SecondaryRigStatusApi {
 }
 
 /// Arm + start the secondary capture loop. Puts the dither barrier in the
-/// executor's slot so the primary coordinates with it (a run reads the slot at
-/// its start — see note below).
-///
-/// Best practice: arm the secondary BEFORE starting the primary sequence so the
-/// barrier is installed when the executor builds its context. Arming mid-run
-/// still coordinates the *secondary* side (it gates on `dither_pending`), but
-/// the *primary* only consults the barrier it captured at start; a future
-/// enhancement could push a live barrier into the running executor.
+/// executor's slot, which a running sequence reads at each dither, so the
+/// primary coordinates with it from its next dither.
 pub async fn api_secondary_rig_start(config: SecondaryRigConfigApi) -> Result<(), SkotiqError> {
     if !config.exposure_secs.is_finite() || !(0.001..=86_400.0).contains(&config.exposure_secs) {
         return Err(SkotiqError::invalid_parameter(
