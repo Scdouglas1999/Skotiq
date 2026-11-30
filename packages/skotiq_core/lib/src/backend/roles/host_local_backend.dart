@@ -7,8 +7,9 @@ import 'backend_role.dart';
 
 /// What only the process the rig is wired to can do: read and rewrite the
 /// frame files on its disk, stretch pixels it holds in memory, and configure
-/// its own sequencer. Offered by the backend of that process; a linked client
-/// asks its host's routes for what it needs instead.
+/// its own sequencer. Offered by the backend of that process, and by the
+/// backends with no host behind them, which refuse it; a linked client asks
+/// its host's routes for what it needs instead.
 abstract interface class HostLocalBackend implements BackendRole {
   /// Set cards in the metadata of a frame file on this host, FITS or XISF,
   /// keeping its pixels and everything else it holds.

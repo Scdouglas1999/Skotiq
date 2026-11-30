@@ -568,7 +568,8 @@ final diagnosticsBackendProvider = Provider<DiagnosticsBackend>((ref) {
 });
 
 /// What only the process the rig is wired to can do (see
-/// [HostLocalBackend]), or null in any other process.
+/// [HostLocalBackend]), or null on a linked client. The demo rig and an
+/// unlinked client answer with their own refusal.
 final hostLocalBackendProvider = Provider<HostLocalBackend?>((ref) {
   final backend = ref.watch(backendProvider);
   return backend is HostLocalBackend ? backend as HostLocalBackend : null;

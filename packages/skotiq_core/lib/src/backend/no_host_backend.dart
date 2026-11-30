@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'roles/host_local_backend.dart';
 import 'skotiq_backend.dart';
 import '../models/backend/backend_types.dart';
 
@@ -9,7 +12,7 @@ import '../models/backend/backend_types.dart';
 /// place by [noSuchMethod]; the members that are not futures are spelled out
 /// here, and `disconnected_backend_contract_test.dart` fails when a new
 /// non-future member is added to a role without an answer.
-mixin NoHostBackend implements SkotiqBackend {
+mixin NoHostBackend implements SkotiqBackend, HostLocalBackend {
   /// The error an operation named [member] fails with.
   Object refusal(String member);
 
@@ -18,6 +21,15 @@ mixin NoHostBackend implements SkotiqBackend {
 
   @override
   Set<DeviceType> get nativeReconnectedDeviceTypes => const {};
+
+  @override
+  Uint8List autoStretchImage({
+    required int width,
+    required int height,
+    required List<int> data,
+  }) {
+    throw refusal('stretching stacked images');
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(
