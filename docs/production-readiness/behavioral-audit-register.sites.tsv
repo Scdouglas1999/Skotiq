@@ -248,19 +248,19 @@ native/skotiq_native/bridge/src/api/live_stacking.rs	install_slot	unwrap_or_defa
 native/skotiq_native/bridge/src/api/live_stacking.rs	sync_atomic_counters	unwrap_or_literal	1	R91-03	.unwrap_or(0);
 native/skotiq_native/bridge/src/api/live_stacking/broadcast.rs	from	unwrap_or_default	1	V0782	auth_token: s.config.auth_token.clone().unwrap_or_default(),
 native/skotiq_native/bridge/src/api/live_stacking/broadcast.rs	from	unwrap_or_default	1	V0782	watermark_template: s.config.watermark_text.clone().unwrap_or_default(),
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	a_frame_file_of_another_filter_does_not_enter_the_stack	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_with_pattern_debayers_to_color	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_without_pattern_is_mono	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	buffer_length_mismatch_and_filter_alias_routing_behave_safely	rust_let_underscore	1	R91-04	let _ = api_stacking_stop();
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	a_frame_file_of_another_filter_does_not_enter_the_stack	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_with_pattern_debayers_to_color	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	auto_start_from_data_without_pattern_is_mono	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	buffer_length_mismatch_and_filter_alias_routing_behave_safely	rust_let_underscore	1	R91-04	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/live_stacking/tests.rs	buffer_length_mismatch_and_filter_alias_routing_behave_safely	rust_let_underscore	2	R91-04	let _ = std::fs::remove_dir_all(&dir);
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	every_demosaic_quality_ingests_with_consistent_geometry	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	mono_start_from_data_is_single_channel	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	multi_filter_stacks_darkroom_and_progressive_nebula_reveal	rust_let_underscore	2	R91-04	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_add_frame_from_data_keeps_three_channels	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_produces_three_channel_result	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_without_pattern_is_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(); // ensure clean slate
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saved_master_sums_the_integration_of_the_frames_it_stacked	rust_let_underscore	2	R9-012	let _ = api_stacking_stop();
-native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saving_a_master_without_a_stacker_is_an_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop();
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	every_demosaic_quality_ingests_with_consistent_geometry	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	mono_start_from_data_is_single_channel	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	multi_filter_stacks_darkroom_and_progressive_nebula_reveal	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_add_frame_from_data_keeps_three_channels	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_produces_three_channel_result	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	osc_start_from_data_without_pattern_is_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None); // ensure clean slate
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saved_master_sums_the_integration_of_the_frames_it_stacked	rust_let_underscore	2	R9-012	let _ = api_stacking_stop(None);
+native/skotiq_native/bridge/src/api/live_stacking/tests.rs	saving_a_master_without_a_stacker_is_an_error	rust_let_underscore	1	R9-012	let _ = api_stacking_stop(None);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	generation_admission_and_release_no_overlap	rust_let_underscore	1	V0657	let _ = polar_generation().load(PolarOrdering::Relaxed);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_carries_the_field_scale_hints	rust_let_underscore	1	V0657	let _ = std::fs::remove_file(&path);
 native/skotiq_native/bridge/src/api/polar_alignment/polar_run_control_tests.rs	polar_solve_frame_is_the_cameras_own_samples	rust_let_underscore	1	R9-013	let _ = std::fs::remove_file(&path);
@@ -339,11 +339,11 @@ native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1	V0670	let device_index = idx_str.parse::<i32>().ok();
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_native	rust_drop_result	1	V0671	let device_index = payload.parse::<i32>().ok();
 native/skotiq_native/bridge/src/device_id/mod.rs	parse_simulator	unwrap_or_literal	1	V0673	parts[1].parse().unwrap_or(0)
+native/skotiq_native/bridge/src/device_manager/accessory.rs	cover_calibrator_capabilities	rust_drop_result	1	G96-03	let calibrator_state = device.calibrator_status().await.ok();
+native/skotiq_native/bridge/src/device_manager/accessory.rs	cover_calibrator_capabilities	rust_drop_result	1	G96-03	let cover_state = device.cover_status().await.ok();
 native/skotiq_native/bridge/src/device_manager/accessory.rs	switch_capabilities	unwrap_or_default	1	R9-020	description: switch.switch_description(index).await.unwrap_or_default(),
 native/skotiq_native/bridge/src/device_manager/accessory.rs	ascom_rotator_capabilities	unwrap_or_literal	1	R9-020	let can_reverse = ascom_optional(rotator.can_reverse().await)?.unwrap_or(false);
 native/skotiq_native/bridge/src/device_manager/accessory.rs	ascom_rotator_version	unwrap_or_literal	1	R9-020	Ok(ascom_optional(rotator.interface_version().await)?.unwrap_or(1))
-native/skotiq_native/bridge/src/device_manager/accessory.rs	capabilities	unwrap_or_literal	1	R9-020	.unwrap_or(false)
-native/skotiq_native/bridge/src/device_manager/accessory.rs	capabilities	unwrap_or_literal	3	R9-020	.unwrap_or(false);
 native/skotiq_native/bridge/src/device_manager/accessory.rs	cover_calibrator_capabilities	unwrap_or_literal	1	R9-020	max_brightness: ascom_optional(device.max_brightness().await)?.unwrap_or(0),
 native/skotiq_native/bridge/src/device_manager/accessory.rs	switch_capabilities	unwrap_or_literal	1	R9-020	let max_value = ascom_optional(switch.max_value(index).await)?.unwrap_or(1.0);
 native/skotiq_native/bridge/src/device_manager/accessory.rs	switch_capabilities	unwrap_or_literal	1	R9-020	let min_value = ascom_optional(switch.min_value(index).await)?.unwrap_or(0.0);
@@ -589,42 +589,25 @@ native/skotiq_native/indi/src/client/mod.rs	disconnect	rust_let_underscore	1	V05
 native/skotiq_native/indi/src/client/properties.rs	set_switch_exclusive	unwrap_or_default	1	V0547	.unwrap_or_default();
 native/skotiq_native/indi/src/client/properties.rs	is_device_connected	unwrap_or_literal	1	V0548	.unwrap_or(false)
 native/skotiq_native/indi/src/client/properties.rs	is_property_busy	unwrap_or_literal	1	V0546	.unwrap_or(false)
-native/skotiq_native/indi/src/client/reader.rs	reader_task_with_timeout	rust_let_underscore	1	V0549	let _ = event_tx
 native/skotiq_native/indi/src/client/reader.rs	reader_task_with_timeout	rust_let_underscore	1	V0552	let _ = xml_stack.pop();
 native/skotiq_native/indi/src/client/reader.rs	reader_task_with_timeout	unwrap_or_default	1	V0550	group: get_attribute(e, "group").unwrap_or_default(),
 native/skotiq_native/indi/src/client/reader.rs	reader_task_with_timeout	unwrap_or_default	1	V0553	let text = e.unescape().unwrap_or_default().to_string();
 native/skotiq_native/indi/src/client/reader.rs	reader_task_with_timeout	unwrap_or_literal	1	V0551	.unwrap_or(0);
-native/skotiq_native/indi/src/client/tests.rs	an_aborted_reader_recovery_does_not_wedge_the_client	rust_let_underscore	1	V0557	let _ = client.write().await.recover_reader().await;
-native/skotiq_native/indi/src/client/tests.rs	an_aborted_reader_recovery_does_not_wedge_the_client	rust_let_underscore	1	V0558	let _ = task.await;
 native/skotiq_native/indi/src/client/tests.rs	capture_switch_command	rust_let_underscore	1	V0554	let _ = socket
-native/skotiq_native/indi/src/client/tests.rs	test_disconnect_resets_failure_counter	rust_let_underscore	1	V0555	let _ = client.disconnect().await;
 native/skotiq_native/indi/src/client/tests.rs	test_disconnect_resets_keepalive_state	rust_let_underscore	1	V0556	let _ = client.disconnect().await;
 native/skotiq_native/indi/src/client/xml.rs	current_time_ms	unwrap_or_literal	1	V0559	.unwrap_or(0)
 native/skotiq_native/indi/src/covercalibrator.rs	calibrator_on	rust_let_underscore	2	V0058	let _ = set_number_when_defined(
-native/skotiq_native/indi/src/covercalibrator.rs	-	unwrap_or_literal	1	V0058	//! # `unwrap_or(false)` policy
-native/skotiq_native/indi/src/covercalibrator.rs	-	unwrap_or_literal	1	V0058	//! resolves — `unwrap_or(false)` here is the semantically-correct
 native/skotiq_native/indi/src/covercalibrator.rs	get_calibrator_state	unwrap_or_literal	2	V0058	.unwrap_or(false);
-native/skotiq_native/indi/src/covercalibrator.rs	get_calibrator_state	unwrap_or_literal	2	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
-native/skotiq_native/indi/src/covercalibrator.rs	get_cover_state	unwrap_or_literal	6	V0058	.unwrap_or(false)
-native/skotiq_native/indi/src/covercalibrator.rs	get_cover_state	unwrap_or_literal	6	V0058	.unwrap_or(false);
-native/skotiq_native/indi/src/covercalibrator.rs	get_cover_state	unwrap_or_literal	6	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → try next vocabulary.
+native/skotiq_native/indi/src/covercalibrator.rs	read	unwrap_or_literal	1	V0058	.unwrap_or(false)
 native/skotiq_native/indi/src/discovery.rs	discover_server	rust_let_underscore	1	V0059	let _ = client.disconnect().await;
 native/skotiq_native/indi/src/discovery.rs	check_port_open	unwrap_or_literal	1	V0059	.unwrap_or(false)
 native/skotiq_native/indi/src/dome.rs	dome_from_fake_server	rust_let_underscore	1	V0058	let _ = socket
 native/skotiq_native/indi/src/dome.rs	slew_to_azimuth	rust_let_underscore	1	U2-11	let _ = client
-native/skotiq_native/indi/src/dome.rs	-	unwrap_or_literal	1	V0058	//! # `unwrap_or(false)` policy
-native/skotiq_native/indi/src/dome.rs	at_home	unwrap_or_literal	1	V0058	.unwrap_or(false)
-native/skotiq_native/indi/src/dome.rs	at_home	unwrap_or_literal	1	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
-native/skotiq_native/indi/src/dome.rs	get_shutter_status	unwrap_or_literal	2	V0058	.unwrap_or(false);
-native/skotiq_native/indi/src/dome.rs	get_shutter_status	unwrap_or_literal	2	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns Unknown.
 native/skotiq_native/indi/src/dome.rs	is_parked	unwrap_or_literal	1	V0058	.unwrap_or(false)
-native/skotiq_native/indi/src/dome.rs	is_parked	unwrap_or_literal	1	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
-native/skotiq_native/indi/src/dome.rs	is_slaved	unwrap_or_literal	1	V0058	.unwrap_or(false)
-native/skotiq_native/indi/src/dome.rs	is_slaved	unwrap_or_literal	1	V0058	// Why: see the module's `unwrap_or(false)` policy — INDI switch absent → status probe returns false.
+native/skotiq_native/indi/src/dome.rs	read	unwrap_or_literal	1	V0058	at_home: switch(DOME_GOTO, DOME_HOME).await.unwrap_or(false),
+native/skotiq_native/indi/src/dome.rs	read	unwrap_or_literal	1	V0058	at_park: switch(DOME_PARK, PARK).await.unwrap_or(false)
+native/skotiq_native/indi/src/dome.rs	read	unwrap_or_literal	1	V0058	|| switch(DOME_GOTO, DOME_PARK).await.unwrap_or(false),
 native/skotiq_native/indi/src/dome.rs	slew_to_azimuth	unwrap_or_literal	1	V0050	.unwrap_or(false);
-native/skotiq_native/indi/src/dome.rs	status	unwrap_or_literal	1	V0050	.unwrap_or(false)
-native/skotiq_native/indi/src/dome.rs	status	unwrap_or_literal	2	V0050	.unwrap_or(false);
-native/skotiq_native/indi/src/dome.rs	status	unwrap_or_literal	1	U2-11	slaved: autosync_enable.unwrap_or(false),
 native/skotiq_native/indi/src/error.rs	fmt	unwrap_or_default	1	V0060	.unwrap_or_default();
 native/skotiq_native/indi/src/mount.rs	-	rust_let_underscore	1	V0071	let _ = socket.read(&mut buf).await;
 native/skotiq_native/indi/src/mount.rs	-	rust_let_underscore	1	V0071	let _ = socket.write_all(reply.as_bytes()).await;
@@ -696,10 +679,7 @@ native/skotiq_native/native/src/vendor/lx200/mod.rs	only_onstep_advertises_a_hom
 native/skotiq_native/native/src/vendor/lx200/mod.rs	only_onstep_can_set_park	unwrap_or_literal	1	R9-055	assert!(!meade.can_set_park().await.unwrap_or(false));
 native/skotiq_native/native/src/vendor/lx200/mod.rs	only_onstep_can_set_park	unwrap_or_literal	1	R9-055	assert!(onstep.can_set_park().await.unwrap_or(false));
 native/skotiq_native/native/src/vendor/lx200/mount.rs	drain_calendar_chatter	comment_best_effort	1	U2-04	// Best effort: a port that fails here fails the next command, which
-native/skotiq_native/native/src/vendor/lx200/mount.rs	connect	rust_let_underscore	1	U2-04	let _ = self.link.detach();
-native/skotiq_native/native/src/vendor/lx200/mount.rs	connect	rust_let_underscore	1	R9-056	let _ = self.link.detach();
 native/skotiq_native/native/src/vendor/lx200/mount.rs	drain_calendar_chatter	rust_let_underscore	1	U2-04	let _ = self
-native/skotiq_native/native/src/vendor/lx200/mount_ops.rs	is_parked	comment_best_effort	1	V0725	// Best-effort persist: a write failure logs but does not mask
 native/skotiq_native/native/src/vendor/lx200/mount_ops.rs	is_parked	unwrap_or_literal	1	R9-057	return Ok(cached.unwrap_or(false));
 native/skotiq_native/native/src/vendor/lx200/protocol.rs	parse_sexagesimal	unwrap_or_literal	1	R9-058	let minutes = fields.get(1).map(|f| number(f)).transpose()?.unwrap_or(0.0);
 native/skotiq_native/native/src/vendor/lx200/protocol.rs	parse_sexagesimal	unwrap_or_literal	1	R9-058	let seconds = fields.get(2).map(|f| number(f)).transpose()?.unwrap_or(0.0);
