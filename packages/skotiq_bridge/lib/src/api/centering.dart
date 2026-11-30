@@ -9,9 +9,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'centering.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cancel_token`, `try_admit`, `validated_config`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `CenteringAdmission`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `drop`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `validated_config`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
 /// Center the mount on a target, reporting each step to `sink`.
 Stream<ApiCenteringStep> apiCenterOnTarget({

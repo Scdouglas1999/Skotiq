@@ -7,7 +7,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `get_autofocus_cancel_token`, `method_label`, `one_shot_focus_context`, `sequencer_autofocus_config`
+// These functions are ignored because they are not marked as `pub`: `admit_focus_operation`, `method_label`, `sequencer_autofocus_config`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
 
 Future<AutofocusResultApi> apiRunAutofocus({

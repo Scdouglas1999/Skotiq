@@ -2,6 +2,7 @@
 //!
 //! Implements a behavior tree-based sequencer for automated imaging.
 
+pub mod admission;
 pub mod all_sky_polar;
 #[cfg(test)]
 mod app_matched_ids_tests;
@@ -44,6 +45,7 @@ mod tracking_check;
 mod triggers;
 pub mod wizard;
 
+pub use admission::{Admission, AdmissionClass, AdmissionRecord};
 pub use all_sky_polar::*;
 pub use checkpoint::*;
 pub use decision::{

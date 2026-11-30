@@ -3,17 +3,13 @@
 //! for the move, sync and correction slews) run for the app's Center
 //! buttons, so manual centering and the run's centering follow one rule.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::Ordering;
 
 use crate::error::SkotiqError;
 use crate::frb_generated::StreamSink;
-use crate::state::get_state;
-use crate::unified_device_ops::create_unified_device_ops;
-use skotiq_sequencer::instructions::{
-    execute_center, CenterProgress, InstructionContext, RunShared,
-};
-use skotiq_sequencer::{CenterConfig, NodeStatus};
+use crate::util::one_shot::{refused, OneShot, OneShotCancel};
+use skotiq_sequencer::instructions::{execute_center, CenterProgress};
+use skotiq_sequencer::{AdmissionClass, CenterConfig, ManualAction, NodeStatus};
 
 /// What to center on, and with which devices.
 #[derive(Debug, Clone)]
@@ -57,30 +53,7 @@ pub enum ApiCenteringStep {
     },
 }
 
-static CENTERING_CANCEL: OnceLock<Arc<AtomicBool>> = OnceLock::new();
-static CENTERING_ACTIVE: AtomicBool = AtomicBool::new(false);
-
-fn cancel_token() -> &'static Arc<AtomicBool> {
-    CENTERING_CANCEL.get_or_init(|| Arc::new(AtomicBool::new(false)))
-}
-
-/// Admission of one centering run at a time; released on drop.
-struct CenteringAdmission;
-
-impl CenteringAdmission {
-    fn try_admit() -> Option<Self> {
-        CENTERING_ACTIVE
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
-            .then_some(Self)
-    }
-}
-
-impl Drop for CenteringAdmission {
-    fn drop(&mut self) {
-        CENTERING_ACTIVE.store(false, Ordering::Release);
-    }
-}
+static CENTERING_CANCEL: OneShotCancel = OneShotCancel::new();
 
 /// Center the mount on a target, reporting each step to `sink`.
 pub async fn api_center_on_target(
@@ -88,19 +61,18 @@ pub async fn api_center_on_target(
     sink: StreamSink<ApiCenteringStep>,
 ) -> Result<(), SkotiqError> {
     let config = validated_config(&request)?;
-    let Some(_admission) = CenteringAdmission::try_admit() else {
-        return Err(SkotiqError::device_busy(request.mount_id, "centering"));
-    };
-    let cancel = cancel_token().clone();
-    cancel.store(false, Ordering::Relaxed);
-
-    let mut run = RunShared::new(create_unified_device_ops());
-    run.rig.mount_id = Some(request.mount_id);
-    run.rig.camera_id = Some(request.camera_id);
-    run.rig.filterwheel_id = request.filter_wheel_id;
-    run.event_tx =
-        Some(crate::util::executor_event_bridge::spawn_executor_event_bridge(get_state().clone()));
-    let ctx = InstructionContext::new(run, cancel.clone());
+    let run = OneShot::admit(ManualAction::Centering, &CENTERING_CANCEL)
+        .await
+        .map_err(|refusal| {
+            refused(refusal, || {
+                SkotiqError::device_busy(request.mount_id.clone(), "centering")
+            })
+        })?;
+    let ctx = run.context(|rig| {
+        rig.mount_id = Some(request.mount_id);
+        rig.camera_id = Some(request.camera_id);
+        rig.filterwheel_id = request.filter_wheel_id;
+    });
 
     let report = |_: f64, step: &CenterProgress| {
         let step = match *step {
@@ -127,7 +99,8 @@ pub async fn api_center_on_target(
     };
     let result = execute_center(&config, &ctx, Some(&report)).await;
 
-    let cancelled = result.status == NodeStatus::Cancelled || cancel.load(Ordering::Relaxed);
+    let cancelled =
+        result.status == NodeStatus::Cancelled || ctx.cancellation_token.load(Ordering::Relaxed);
     let message = result.message.unwrap_or_else(|| {
         if cancelled {
             "Centering stopped".to_string()
@@ -147,8 +120,11 @@ pub async fn api_center_on_target(
 /// aborted and the run ends cancelled. Nothing happens when none runs.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_cancel_centering() {
-    if CENTERING_ACTIVE.load(Ordering::Acquire) {
-        cancel_token().store(true, Ordering::Relaxed);
+    if skotiq_sequencer::executor_handle()
+        .admissions()
+        .is_held(AdmissionClass::Centering)
+    {
+        CENTERING_CANCEL.request();
     }
 }
 
@@ -233,13 +209,5 @@ mod tests {
         ] {
             assert!(validated_config(&broken).is_err(), "{broken:?}");
         }
-    }
-
-    #[test]
-    fn one_centering_run_is_admitted_at_a_time() {
-        let first = CenteringAdmission::try_admit().expect("idle");
-        assert!(CenteringAdmission::try_admit().is_none());
-        drop(first);
-        assert!(CenteringAdmission::try_admit().is_some());
     }
 }

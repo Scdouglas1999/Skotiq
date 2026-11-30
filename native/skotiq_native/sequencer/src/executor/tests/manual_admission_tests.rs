@@ -1,0 +1,116 @@
+//! A manual one-shot operation (autofocus, backlash calibration, centering,
+//! polar alignment) asks the executor before it touches the rig: refused
+//! with a reason while the run drives the rig, let in on a paused run under
+//! an action hold so nothing resumes the run beneath it, and let in freely
+//! with no run.
+
+use super::action_hold_tests::{running_executor, wait_for};
+use super::*;
+
+const ACTIONS: [ManualAction; 4] = [
+    ManualAction::Autofocus,
+    ManualAction::BacklashCalibration,
+    ManualAction::Centering,
+    ManualAction::PolarAlignment,
+];
+
+#[tokio::test]
+async fn a_running_run_refuses_every_manual_operation_with_a_reason() {
+    let mut executor = running_executor().await;
+    let handle = executor.handle();
+    for action in ACTIONS {
+        match handle.admit_manual(action).await {
+            Err(ManualRefusal::RunUnderWay(reason)) => {
+                assert!(reason.contains("Pause it"), "{action:?}: {reason}")
+            }
+            other => panic!("{action:?} during a running run: {other:?}"),
+        }
+    }
+    assert!(!handle.held_by_action());
+    assert_eq!(executor.get_state().await, ExecutorState::Running);
+    executor.stop().await.expect("stops");
+}
+
+#[tokio::test]
+async fn a_paused_run_is_held_for_the_operation_and_left_paused_after_it() {
+    let mut executor = running_executor().await;
+    let handle = executor.handle();
+    handle.pause_from(None).await.expect("pauses");
+    wait_for(&executor, ExecutorState::Paused).await;
+
+    let admitted = handle
+        .admit_manual(ManualAction::Autofocus)
+        .await
+        .expect("a paused run lets a manual autofocus in");
+    assert!(handle.held_by_action());
+    assert_eq!(handle.resume().await, Err(RunCommandError::HeldByAction));
+
+    drop(admitted);
+    assert!(!handle.held_by_action());
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(executor.get_state().await, ExecutorState::Paused);
+    executor.stop().await.expect("stops");
+}
+
+#[tokio::test]
+async fn a_run_tonight_holds_keeps_its_holder_through_the_operation() {
+    let mut executor = running_executor().await;
+    let handle = executor.handle();
+    handle.hold_for_action("tonight").await.expect("hold taken");
+    wait_for(&executor, ExecutorState::Paused).await;
+
+    let admitted = handle
+        .admit_manual(ManualAction::Centering)
+        .await
+        .expect("the action Tonight paused the run for is let in");
+    drop(admitted);
+    assert!(
+        handle.held_by_action(),
+        "the operation's end must not release Tonight's hold"
+    );
+    assert_eq!(handle.end_action_hold("tonight"), Ok(HoldEnd::Resume));
+    executor.stop().await.expect("stops");
+}
+
+#[tokio::test]
+async fn with_no_run_an_operation_is_let_in_once_per_class() {
+    let executor = SequenceExecutor::new();
+    let handle = executor.handle();
+    let focus = handle
+        .admit_manual(ManualAction::Autofocus)
+        .await
+        .expect("idle");
+    assert_eq!(
+        handle
+            .admit_manual(ManualAction::BacklashCalibration)
+            .await
+            .err(),
+        Some(ManualRefusal::Busy)
+    );
+    let _centering = handle
+        .admit_manual(ManualAction::Centering)
+        .await
+        .expect("another class");
+    drop(focus);
+    assert!(handle.admit_manual(ManualAction::Autofocus).await.is_ok());
+    assert!(!handle.held_by_action());
+}
+
+#[tokio::test]
+async fn a_recovering_or_stopping_run_refuses_too() {
+    for state in [ExecutorState::Recovering, ExecutorState::Stopping] {
+        let executor = SequenceExecutor::new();
+        let handle = executor.handle();
+        handle.shared.run_state.force(state);
+        assert!(
+            matches!(
+                handle.admit_manual(ManualAction::PolarAlignment).await,
+                Err(ManualRefusal::RunUnderWay(_))
+            ),
+            "{state:?}"
+        );
+        assert!(!handle
+            .admissions()
+            .is_held(crate::admission::AdmissionClass::Polar));
+    }
+}

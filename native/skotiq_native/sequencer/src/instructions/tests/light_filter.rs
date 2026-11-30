@@ -168,14 +168,17 @@ async fn a_node_filter_the_wheel_lacks_still_leaves_the_dark_slot() {
 
 #[tokio::test]
 async fn autofocus_on_the_dark_slot_moves_off_it_and_does_not_restore_it() {
-    let _serial = AF_GATE_TEST_LOCK.lock().await;
     let ops = wheel_ops(&RIG_WHEEL, 7);
     let mut ctx = ctx_with_ops(ops.clone()).await;
     ctx.target_light_filters = vec![planned("R", Some(1))];
     // No camera: the sweep itself fails at once, after the filter is set.
     ctx.run.rig.camera_id = None;
 
-    let guard = try_admit_autofocus_run().expect("test autofocus must admit");
+    let guard = ctx
+        .run
+        .admissions
+        .try_admit(AdmissionClass::Focus)
+        .expect("test autofocus must admit");
     execute_autofocus_admitted(&AutofocusConfig::default(), &ctx, None, guard).await;
 
     assert_eq!(*ops.filter_moves.lock().unwrap(), vec![1]);

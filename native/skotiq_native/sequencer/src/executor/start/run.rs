@@ -308,6 +308,7 @@ pub(crate) struct ExecutorShared {
     pub adaptive_swap_state: Arc<RwLock<AdaptiveSwapRuntimeState>>,
     pub broadcast: crate::broadcast::BroadcastSlot,
     pub dither_barrier: crate::dual_rig::DitherBarrierSlot,
+    pub admissions: crate::admission::AdmissionRecord,
 }
 
 pub(crate) struct Run {
@@ -373,6 +374,7 @@ impl Run {
         shared.device_retry = slots.device_retry.clone();
         shared.broadcast = self.shared.broadcast.clone();
         shared.dither_barrier = self.shared.dither_barrier.clone();
+        shared.admissions = self.shared.admissions.clone();
         shared
     }
 
@@ -982,6 +984,7 @@ impl Run {
                 adaptive_swap_state: Arc::default(),
                 broadcast: Default::default(),
                 dither_barrier: Default::default(),
+                admissions: Default::default(),
             },
             device_ops,
             triggers: Arc::new(RwLock::new({

@@ -23,6 +23,7 @@
 
 use super::run_state::HoldReleased;
 use super::{ExecutorCommand, ExecutorHandle, ExecutorState, SequenceExecutor};
+use crate::admission::{Admission, AdmissionClass, AdmissionRecord};
 use crate::decision::{DecisionCategory, DecisionEvent, RunStop};
 
 /// Why a command to the run was not carried out.
@@ -60,6 +61,90 @@ pub enum HoldEnd {
     /// The run is left as it is: the hold found it paused, it is no longer
     /// paused, or the holder held nothing.
     LeavePaused,
+}
+
+/// A one-shot operation the operator starts outside the run's plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManualAction {
+    Autofocus,
+    BacklashCalibration,
+    Centering,
+    /// Three-point or all-sky polar alignment.
+    PolarAlignment,
+}
+
+impl ManualAction {
+    /// The operations this one may not overlap.
+    pub fn class(self) -> AdmissionClass {
+        match self {
+            Self::Autofocus | Self::BacklashCalibration => AdmissionClass::Focus,
+            Self::Centering => AdmissionClass::Centering,
+            Self::PolarAlignment => AdmissionClass::Polar,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Autofocus => "autofocus",
+            Self::BacklashCalibration => "backlash calibration",
+            Self::Centering => "centering",
+            Self::PolarAlignment => "polar alignment",
+        }
+    }
+
+    /// The holder name of the action hold a manual operation takes on a
+    /// paused run.
+    fn holder(self) -> String {
+        format!("manual {}", self.label())
+    }
+}
+
+/// Why a manual operation was not let in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ManualRefusal {
+    /// Another operation of its class is under way.
+    Busy,
+    /// The run is driving the rig; the text says why and what to do.
+    RunUnderWay(String),
+}
+
+/// A manual operation let in: it runs while this is held.
+#[must_use = "the operation is admitted only while this is held"]
+#[derive(Debug)]
+pub struct ManualAdmission {
+    admission: Admission,
+    hold: ManualHold,
+}
+
+impl ManualAdmission {
+    /// The class admission, for an instruction that takes it by value; the
+    /// rest of the admission stays with the returned [`ManualHold`].
+    pub fn split(self) -> (Admission, ManualHold) {
+        (self.admission, self.hold)
+    }
+}
+
+/// The action hold a manual operation took on a paused run, released (the
+/// run left paused) when this drops.
+#[must_use = "the hold is released as soon as this is dropped"]
+pub struct ManualHold {
+    taken: Option<(ExecutorHandle, String)>,
+}
+
+impl std::fmt::Debug for ManualHold {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ManualHold")
+            .field("holder", &self.taken.as_ref().map(|(_, holder)| holder))
+            .finish()
+    }
+}
+
+impl Drop for ManualHold {
+    fn drop(&mut self) {
+        if let Some((handle, holder)) = self.taken.take() {
+            handle.release_action_hold(&holder);
+        }
+    }
 }
 
 /// Who asked a run to stop.
@@ -253,6 +338,64 @@ impl SequenceExecutor {
 }
 
 impl ExecutorHandle {
+    /// The record of the operations under way, shared with every run.
+    pub fn admissions(&self) -> AdmissionRecord {
+        self.shared.admissions.clone()
+    }
+
+    /// Let a manual one-shot operation in, or say why not. Every entry of
+    /// a one-shot operation outside the run's plan asks here first.
+    ///
+    /// While the run drives the rig (running, recovering, stopping) the
+    /// operation is refused with what to do instead. On a paused run it
+    /// holds the run for its action, so nothing resumes the run under it;
+    /// a run some other manual action already holds (Tonight's, which
+    /// paused it for this operation) is left with that hold. The hold this
+    /// takes is released when the operation ends, and the run stays paused.
+    pub async fn admit_manual(
+        &self,
+        action: ManualAction,
+    ) -> Result<ManualAdmission, ManualRefusal> {
+        let label = action.label();
+        let refusal = match self.shared.run_state.get() {
+            ExecutorState::Running => Some(format!(
+                "A sequence is running. Pause it to run {label} by hand."
+            )),
+            ExecutorState::Recovering => Some(format!(
+                "The sequence is recovering from a problem. Wait for it to finish to run {label} by hand."
+            )),
+            ExecutorState::Stopping => Some(format!(
+                "The sequence is stopping. Wait for it to end to run {label} by hand."
+            )),
+            ExecutorState::Idle
+            | ExecutorState::Paused
+            | ExecutorState::Cancelled
+            | ExecutorState::Completed
+            | ExecutorState::Failed => None,
+        };
+        if let Some(reason) = refusal {
+            return Err(ManualRefusal::RunUnderWay(reason));
+        }
+        let admission = self
+            .shared
+            .admissions
+            .try_admit(action.class())
+            .ok_or(ManualRefusal::Busy)?;
+        let mut hold = ManualHold { taken: None };
+        if self.shared.run_state.get() == ExecutorState::Paused && !self.held_by_action() {
+            let holder = action.holder();
+            match self.hold_for_action(&holder).await {
+                Ok(()) => hold.taken = Some((self.clone(), holder)),
+                Err(RunCommandError::HeldByAction) => {}
+                Err(error) => {
+                    tracing::warn!("A manual {label} could not hold the paused run: {error}");
+                    self.release_action_hold(&holder);
+                }
+            }
+        }
+        Ok(ManualAdmission { admission, hold })
+    }
+
     /// Pause the run; `origin` names who asked (weather, a safety pause, the
     /// operator). The instruction in flight (an exposure, say) finishes
     /// first, and pausing a paused run changes nothing. A pause that reaches

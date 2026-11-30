@@ -456,8 +456,8 @@ class FocuserBacklashCalibrationPlan {
 /// The operator-tunable settings for a backlash calibration run.
 ///
 /// One of these drives both halves of the feature: the dialog edits it, the
-/// settings store persists it as a JSON blob, and
-/// [focuserBacklashCalibrationConfigJson] folds it into the config native's
+/// settings store persists it as a JSON blob, and the device service's
+/// `focuserBacklashCalibrationConfigJson` folds it into the config native's
 /// `BacklashCalibrationConfig` deserializes. The wire keys in [toJson] are
 /// the struct's snake_case field names, so the persisted blob and the wire
 /// payload share one vocabulary — a stored blob is simply a saved copy of
@@ -630,8 +630,8 @@ class FocuserBacklashCalibrationSettings {
       );
 
   /// The fields as native's `BacklashCalibrationConfig` expects them. The
-  /// persisted blob encodes exactly this map, and
-  /// [focuserBacklashCalibrationConfigJson] adds the two run-scoped fields
+  /// persisted blob encodes exactly this map, and the device service's
+  /// `focuserBacklashCalibrationConfigJson` adds the two run-scoped fields
   /// (`center_position`, `app_version`) on top.
   Map<String, Object?> toJson() => {
     'step_size': stepSize,
@@ -900,25 +900,6 @@ class FocuserBacklashCalibrationSettings {
 /// Sentinel distinguishing "leave the field" from "set it to null" for the
 /// nullable camera fields — the same device `AppSettingsState.copyWith` uses.
 const Object _unset = Object();
-
-/// The config JSON a calibration run or plan is requested with.
-///
-/// Every field of [settings] is sent under the snake_case key native's
-/// `BacklashCalibrationConfig` expects, so the plan the dialog quotes and
-/// the run it starts are the same configuration rather than two different
-/// blends of native defaults.
-///
-/// A null [centerPosition] means "wherever the focuser is now", which is the
-/// operator's rough focus and the only place the measurement is worth taking.
-String focuserBacklashCalibrationConfigJson({
-  required FocuserBacklashCalibrationSettings settings,
-  int? centerPosition,
-  required String appVersion,
-}) => jsonEncode({
-  ...settings.toJson(),
-  'center_position': centerPosition,
-  'app_version': appVersion,
-});
 
 /// A focuser backlash figure this app measured, with the conditions it was
 /// measured in.

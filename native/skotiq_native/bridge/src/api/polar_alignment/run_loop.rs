@@ -5,8 +5,7 @@ use crate::api::polar_alignment::pole_slew::{
     rotate_for_next_point, slew_to_pole_region, SlewOutcome,
 };
 use crate::api::polar_alignment::run_control::{
-    polar_control_lock, polar_generation, polar_loop_control, release_polar_run_if_current,
-    store_polar_task, try_admit_polar_run, PolarLoopControl,
+    polar_generation, polar_loop_control, try_admit_polar_run, PolarLoopControl, POLAR_RUN,
 };
 use crate::api::polar_alignment::solve::{
     polar_solve_downsample, read_polar_solve_hint, solve_polar_frame,
@@ -45,11 +44,10 @@ pub async fn api_start_polar_alignment(
 ) -> Result<(), SkotiqError> {
     // Hold through task-handle publication so Stop cannot clear ownership in
     // the admission→spawn gap and leave an untracked task running.
-    let _control = polar_control_lock().lock().await;
+    let _control = POLAR_RUN.control().await;
 
-    let generation = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::operation_failed("Polar alignment already running".to_string())
-    })?;
+    let run = try_admit_polar_run().await?;
+    let generation = run.generation;
 
     tracing::info!(
         "Starting polar alignment (gen {generation}): exposure={}s, step={}°, binning={}, north={}, manual={}, east={}",
@@ -64,15 +62,11 @@ pub async fn api_start_polar_alignment(
         .rig_device(RigRole::PolarMount, None)
         .await;
 
-    let camera_id = camera_id.ok_or_else(|| {
-        release_polar_run_if_current(generation);
-        SkotiqError::device_not_found("No camera connected".to_string())
-    })?;
+    let camera_id = camera_id
+        .ok_or_else(|| SkotiqError::device_not_found("No camera connected".to_string()))?;
 
-    let mount_id = mount_id.ok_or_else(|| {
-        release_polar_run_if_current(generation);
-        SkotiqError::device_not_found("No mount connected".to_string())
-    })?;
+    let mount_id =
+        mount_id.ok_or_else(|| SkotiqError::device_not_found("No mount connected".to_string()))?;
 
     // Only the non-hardware options carry a fixed default. gain/offset stay
     // `Option` and are threaded through so `None` means "use the camera's
@@ -88,11 +82,9 @@ pub async fn api_start_polar_alignment(
     let location_for_run = get_state()
         .get_observer_location()
         .map_err(|e| {
-            release_polar_run_if_current(generation);
             SkotiqError::operation_failed(format!("Failed to read observer location: {}", e))
         })?
         .ok_or_else(|| {
-            release_polar_run_if_current(generation);
             SkotiqError::operation_failed(
                 "Observer latitude/longitude is required for polar alignment correction directions. \
                  Set your site location before starting."
@@ -124,31 +116,22 @@ pub async fn api_start_polar_alignment(
             .await;
 
             if let Err(e) = result {
-                // Only surface an error over the status channel if we still own
-                // the run; a superseded/aborted task must stay silent.
                 if polar_generation().load(PolarOrdering::Relaxed) == generation {
                     tracing::error!("Polar alignment failed: {}", e);
                     emit_polar_status(&format!("Error: {}", e), "error", 0);
                 }
             }
-
-            release_polar_run_if_current(generation);
+            drop(run);
         },
-        // If the polar-align task panics, the busy flag would otherwise remain
-        // stuck `true` forever and the user could never restart it. Clear the
-        // flag (only if still ours) and surface the panic via the status
-        // channel.
+        // A panic drops the run, and its admission with it.
         Some(move |panic_msg: &str| {
             if polar_generation().load(PolarOrdering::Relaxed) == generation {
                 emit_polar_status(&format!("Polar alignment crashed: {panic_msg}"), "error", 0);
             }
-            release_polar_run_if_current(generation);
         }),
     );
 
-    // Hand the owned task handle to the stop path so a subsequent stop can
-    // await real termination.
-    store_polar_task(handle).await;
+    POLAR_RUN.store(handle).await;
 
     Ok(())
 }

@@ -1,9 +1,5 @@
 use crate::api::polar_alignment::events::{emit_polar_error, emit_polar_status};
-use crate::api::polar_alignment::run_control::{
-    get_polar_align_cancel, get_polar_align_flag, polar_control_lock, polar_generation,
-    polar_task_slot, release_polar_run_if_current, store_polar_task, try_admit_polar_run,
-    POLAR_STOP_ABORT_GRACE_SECS, POLAR_STOP_CLEAN_GRACE_SECS,
-};
+use crate::api::polar_alignment::run_control::{polar_generation, try_admit_polar_run, POLAR_RUN};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::event::bus::{EventPayload, SkotiqEvent};
@@ -11,77 +7,20 @@ use crate::event::equipment::{EventCategory, EventSeverity};
 use crate::event::imaging::PolarAlignmentImageEvent;
 use crate::roles::RigRole;
 use crate::state::get_state;
-use crate::unified_device_ops::create_unified_device_ops;
+use crate::util::one_shot::StopEnd;
 
-use std::sync::atomic::{AtomicBool, Ordering, Ordering as PolarOrdering};
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::atomic::Ordering as PolarOrdering;
 
-/// Stop the polar alignment process.
+/// Stop the polar alignment process, three-point or all-sky.
 ///
-/// Returns only once the run is actually terminated. Signals cooperative
-/// cancellation, then awaits the owned task handle with a bounded grace; if the
-/// task is still mid-exposure it force-aborts (dropping the in-flight future)
-/// and confirms termination. If termination cannot be confirmed it returns a
-/// truthful timeout error and, crucially, leaves the running flag set and never
-/// publishes idle — so a new Start stays blocked until the run truly settles.
-///
-/// This is applied to *both* TPPA and all-sky, which share this stop path and
-/// the single owned task slot, so neither can leave a task running under a new
-/// run.
+/// Returns only once the run has ended: it is asked to stop, then aborted
+/// if it has not ended within the grace. When the end cannot be confirmed the
+/// stop fails, idle is not published, and a new start stays refused until the
+/// run has ended.
 pub async fn api_stop_polar_alignment() -> Result<(), SkotiqError> {
-    // Serialize with Start until its task handle is stored; Stop must never
-    // report success while an admitted task can still appear afterward.
-    let _control = polar_control_lock().lock().await;
-    if !get_polar_align_flag().load(PolarOrdering::Relaxed) {
-        return Ok(()); // Already stopped
+    if POLAR_RUN.stop("Polar alignment").await? == StopEnd::Stopped {
+        emit_polar_status("Stopped", "idle", 0);
     }
-
-    // Signal cooperative cancellation.
-    get_polar_align_cancel().store(true, PolarOrdering::Relaxed);
-    tracing::info!("Stopping polar alignment; awaiting task termination");
-
-    // Take the owned task handle and await bounded termination. We never
-    // publish idle (or admit a new Start) while the old task could still touch
-    // the camera/mount.
-    let handle = { polar_task_slot().lock().await.take() };
-    if let Some(mut h) = handle {
-        let abort = h.abort_handle();
-
-        // First give the task a bounded chance to exit cooperatively at one of
-        // its cancel/generation checkpoints.
-        let terminated =
-            match tokio::time::timeout(Duration::from_secs(POLAR_STOP_CLEAN_GRACE_SECS), &mut h)
-                .await
-            {
-                Ok(_join) => true,
-                Err(_elapsed) => {
-                    // Likely blocked in a long exposure. Force-abort to drop the
-                    // in-flight future, then confirm the task actually unwound.
-                    tracing::warn!(
-                        "Polar alignment did not stop cooperatively in {}s; aborting task",
-                        POLAR_STOP_CLEAN_GRACE_SECS
-                    );
-                    abort.abort();
-                    tokio::time::timeout(Duration::from_secs(POLAR_STOP_ABORT_GRACE_SECS), &mut h)
-                        .await
-                        .is_ok()
-                }
-            };
-
-        if !terminated {
-            // Could not confirm termination. Keep the run blocked: leave the
-            // running flag set, do NOT publish idle, and put the handle back so
-            // a later stop can try again.
-            *polar_task_slot().lock().await = Some(h);
-            return Err(SkotiqError::operation_failed(
-                "Polar alignment stop timed out; task is still terminating".to_string(),
-            ));
-        }
-    }
-
-    get_polar_align_flag().store(false, PolarOrdering::Relaxed);
-    emit_polar_status("Stopped", "idle", 0);
     Ok(())
 }
 
@@ -116,9 +55,8 @@ pub async fn api_start_all_sky_polar_alignment(
     use skotiq_sequencer::all_sky_polar::{
         perform_all_sky_polar_alignment, AllSkyPolarAlignConfig, PolarAlignError,
     };
-    use skotiq_sequencer::InstructionContext;
 
-    let _control = polar_control_lock().lock().await;
+    let _control = POLAR_RUN.control().await;
 
     // Fail loudly if the plate solver isn't installed — the all-sky
     // algorithm is plate-solve-only by design.
@@ -128,9 +66,8 @@ pub async fn api_start_all_sky_polar_alignment(
         ));
     }
 
-    let generation = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::operation_failed("Polar alignment already running".to_string())
-    })?;
+    let run = try_admit_polar_run().await?;
+    let generation = run.generation;
 
     tracing::info!(
         "Starting all-sky polar alignment (gen {generation}): exposure={}s, threshold={}\", cadence={}s, north={}",
@@ -143,27 +80,19 @@ pub async fn api_start_all_sky_polar_alignment(
     let camera_id = get_device_manager()
         .rig_device(RigRole::PolarCamera, None)
         .await
-        .ok_or_else(|| {
-            release_polar_run_if_current(generation);
-            SkotiqError::device_not_found("No camera connected".to_string())
-        })?;
+        .ok_or_else(|| SkotiqError::device_not_found("No camera connected".to_string()))?;
     let mount_id = get_device_manager()
         .rig_device(RigRole::PolarMount, None)
         .await
-        .ok_or_else(|| {
-            release_polar_run_if_current(generation);
-            SkotiqError::device_not_found("No mount connected".to_string())
-        })?;
+        .ok_or_else(|| SkotiqError::device_not_found("No mount connected".to_string()))?;
 
     // Observer location is mandatory for the horizontal-frame projection.
     let location = get_state()
         .get_observer_location()
         .map_err(|e| {
-            release_polar_run_if_current(generation);
             SkotiqError::operation_failed(format!("Failed to read observer location: {}", e))
         })?
         .ok_or_else(|| {
-            release_polar_run_if_current(generation);
             SkotiqError::operation_failed(
                 "Observer latitude/longitude is required for all-sky polar alignment".to_string(),
             )
@@ -180,52 +109,14 @@ pub async fn api_start_all_sky_polar_alignment(
         iteration_cadence_secs,
     };
 
-    // Spawn the alignment task. Errors are emitted on the polar alignment
-    // event stream so the UI can present them clearly.
-    let cancel_flag = Arc::new(AtomicBool::new(false));
-    let cancel_flag_outer = cancel_flag.clone();
-
-    // Bridge between the global cancel flag (set by `api_stop_polar_alignment`)
-    // and the per-task cancellation token used by InstructionContext.
-    tokio::spawn(async move {
-        loop {
-            if polar_generation().load(PolarOrdering::Relaxed) != generation {
-                break;
-            }
-            if get_polar_align_cancel().load(PolarOrdering::Relaxed) {
-                cancel_flag_outer.store(true, Ordering::Relaxed);
-                break;
-            }
-            if !get_polar_align_flag().load(PolarOrdering::Relaxed) {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(250)).await;
-        }
+    let ctx = run.context(|rig| {
+        rig.camera_id = Some(camera_id);
+        rig.mount_id = Some(mount_id);
+        rig.latitude = Some(location.latitude);
+        rig.longitude = Some(location.longitude);
     });
 
-    let device_ops = create_unified_device_ops();
-
-    // Hand the alignment task its own executor-event bridge so instruction-level
-    // failures (e.g. a FITS-save error on a polar-align exposure) reach the same
-    // SkotiqEvent stream the rest of the app listens to. The status_cb /
-    // image_cb callbacks below cover the alignment workflow itself; anything the
-    // instructions layer emits directly reaches the stream only through this
-    // bridge.
-    //
-    // `event_tx` is moved into the spawned task; the background bridge task
-    // exits when the task drops the sender after the alignment finishes.
-    let event_tx_for_align =
-        crate::util::executor_event_bridge::spawn_executor_event_bridge(get_state().clone());
-
     let align_handle = tokio::spawn(async move {
-        let mut run = skotiq_sequencer::instructions::RunShared::new(device_ops);
-        run.rig.camera_id = Some(camera_id.clone());
-        run.rig.mount_id = Some(mount_id.clone());
-        run.rig.latitude = Some(location.latitude);
-        run.rig.longitude = Some(location.longitude);
-        run.event_tx = Some(event_tx_for_align);
-        let ctx = InstructionContext::new(run, cancel_flag);
-
         let status_cb = |status: String, _progress: Option<f64>| {
             emit_polar_status(&status, "adjusting", 0);
         };
@@ -284,12 +175,10 @@ pub async fn api_start_all_sky_polar_alignment(
             }
         }
 
-        release_polar_run_if_current(generation);
+        drop(run);
     });
 
-    // Hand the owned alignment task to the stop path so a subsequent stop can
-    // await real termination (same owned slot as TPPA — one run at a time).
-    store_polar_task(align_handle).await;
+    POLAR_RUN.store(align_handle).await;
 
     Ok(())
 }

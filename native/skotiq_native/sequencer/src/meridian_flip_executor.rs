@@ -138,6 +138,7 @@ pub fn standalone_flip_instruction(
     target_dec_degrees: f64,
 ) -> InstructionContext {
     let mut run = crate::instructions::RunShared::new(device_ops);
+    run.admissions = crate::executor_handle().admissions();
     run.rig = crate::instructions::RunRig {
         latitude: run.rig.latitude,
         longitude: run.rig.longitude,
@@ -4628,7 +4629,6 @@ mod tests {
     /// leaves the flip complete; the run carries on at the previous focus, and says so.
     #[tokio::test(start_paused = true)]
     async fn a_failed_post_flip_refocus_notifies_and_the_flip_completes() {
-        let _serial = crate::AF_GATE_TEST_LOCK.lock().await;
         let state = Arc::new(MockDeviceOpsState::default());
         state.pier_sides.lock().unwrap().extend([
             crate::meridian::PierSide::East,

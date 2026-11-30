@@ -34,9 +34,8 @@
 //! node and exposure bookkeeping, triggers, recovery) are not published: a
 //! one-shot operation has no run to report them for.
 
-use crate::event::bus::{EventPayload, SkotiqEvent};
-use crate::event::equipment::{EventCategory, EventSeverity};
-use crate::event::sequencer::{SequencerErrorKind, SequencerEvent};
+use crate::api::sequencer::event_bridge::{translate_executor_event, EventSource};
+use crate::event::equipment::EventSeverity;
 use crate::state::SharedAppState;
 use skotiq_sequencer::ExecutorEvent;
 use tokio::sync::broadcast;
@@ -126,86 +125,19 @@ pub(crate) fn publish_autofocus_finished(
 }
 
 fn forward_event(state: &SharedAppState, event: ExecutorEvent) {
-    let (severity, message) = match event {
-        ExecutorEvent::Error { message } => (EventSeverity::Error, message),
-        ExecutorEvent::Warning { message }
-        | ExecutorEvent::NoticedWarning { message, .. }
-        | ExecutorEvent::StepProblem { message }
-        | ExecutorEvent::RunHeld { message } => (EventSeverity::Warning, message),
-        ExecutorEvent::SequenceFailed { error } => (EventSeverity::Error, error),
-        // The one-shot autofocus publishes its own points; forwarding these
-        // too would double the V-curve and log a line per point.
-        ExecutorEvent::AutofocusProgress { .. } => return,
-        // Its outcome does go out: only the caller that started the sweep gets
-        // the result back, and every other window, which drew the sweep from
-        // the events, needs it to stop showing the sweep as running.
-        ExecutorEvent::AutofocusFinished {
-            focuser_id,
-            status,
-            message,
-            result_json,
-        } => {
-            publish_autofocus_finished(
-                state,
-                &focuser_id,
-                status,
-                message.as_deref(),
-                result_json.as_deref(),
-                false,
-            );
-            return;
-        }
-        // A one-shot dither is not a run's dither; there is no run to count it.
-        ExecutorEvent::DitherPerformed { .. } => return,
-        // Frame measurements belong to a run's frame record.
-        ExecutorEvent::FrameWatch(_) => return,
-        // A run's own events: a one-shot operation has no run to report
-        // them for, and a step's failure is the operation's result, which
-        // its caller reports. Listed one by one so a new event is decided
-        // here too.
-        ExecutorEvent::StateChanged(_)
-        | ExecutorEvent::ProgressUpdated(_)
-        | ExecutorEvent::NodeStarted { .. }
-        | ExecutorEvent::NodeCompleted { .. }
-        | ExecutorEvent::NodeProgress { .. }
-        | ExecutorEvent::ExposureStarted { .. }
-        | ExecutorEvent::ExposureCompleted { .. }
-        | ExecutorEvent::DepthGoalCompleted { .. }
-        | ExecutorEvent::TargetStarted { .. }
-        | ExecutorEvent::TargetCompleted { .. }
-        | ExecutorEvent::TriggerFired { .. }
-        | ExecutorEvent::Cancelled
-        | ExecutorEvent::ActionHoldChanged { .. }
-        | ExecutorEvent::RunEnding { .. }
-        | ExecutorEvent::MeridianFlipProgress { .. }
-        | ExecutorEvent::MeridianFlipOutcome { .. }
-        | ExecutorEvent::RuntimeConfigUpdated { .. }
-        | ExecutorEvent::RecoveryStarted { .. }
-        | ExecutorEvent::RecoveryProgress { .. }
-        | ExecutorEvent::RecoveryCompleted { .. }
-        | ExecutorEvent::RecoveryGaveUp { .. }
-        | ExecutorEvent::SequenceCompleted
-        | ExecutorEvent::InstructionFailed { .. }
-        | ExecutorEvent::PluginNodeRequested { .. } => return,
-    };
-
-    state.publish_event(SkotiqEvent::new(
-        severity,
-        EventCategory::Sequencer,
-        // No decision row goes out from a one-shot operation, so nothing here
-        // is announced elsewhere.
-        EventPayload::Sequencer(SequencerEvent::Error {
-            message,
-            kind: SequencerErrorKind::Standalone,
-            notice: None,
-        }),
-    ));
+    if let Some(published) =
+        translate_executor_event(&event, EventSource::OneShot, state, &mut false)
+    {
+        state.publish_event(published);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::event::bus::EventPayload;
     use crate::event::equipment::EquipmentEvent;
+    use crate::event::sequencer::SequencerEvent;
     use skotiq_sequencer::NodeStatus;
 
     /// An autofocus started through the REST API succeeded and

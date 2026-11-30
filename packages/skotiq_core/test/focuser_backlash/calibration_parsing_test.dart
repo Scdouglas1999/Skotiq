@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/focuser_backlash_calibration.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
+import 'package:skotiq_core/src/services/device_service.dart'
+    show focuserBacklashCalibrationConfigJson;
 
 import 'fixtures.dart';
 

@@ -361,14 +361,14 @@ pub fn validate_backlash_calibration_config(
     Ok(())
 }
 
-/// Measure this focuser's backlash, taking the shared camera/focuser gate
-/// first so it can never overlap an autofocus sweep.
+/// Measure this focuser's backlash, taking the focus admission first so it
+/// can never overlap an autofocus sweep.
 pub async fn execute_backlash_calibration(
     config: &BacklashCalibrationConfig,
     ctx: &InstructionContext,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
 ) -> Result<BacklashCalibrationOutcome, String> {
-    let Some(guard) = try_admit_autofocus_run() else {
+    let Some(guard) = ctx.run.admissions.try_admit(AdmissionClass::Focus) else {
         return Err(
             "Autofocus is already running on this equipment host; backlash calibration drives \
              the same camera and focuser"
@@ -378,12 +378,13 @@ pub async fn execute_backlash_calibration(
     execute_backlash_calibration_admitted(config, ctx, progress_callback, guard).await
 }
 
-/// [`execute_backlash_calibration`] for a caller that already holds the gate.
+/// [`execute_backlash_calibration`] for a caller that already holds the focus
+/// admission.
 pub async fn execute_backlash_calibration_admitted(
     config: &BacklashCalibrationConfig,
     ctx: &InstructionContext,
     progress_callback: Option<&(dyn Fn(f64, String) + Send + Sync)>,
-    _guard: AutofocusRunGuard,
+    _guard: Admission,
 ) -> Result<BacklashCalibrationOutcome, String> {
     validate_backlash_calibration_config(config)?;
 

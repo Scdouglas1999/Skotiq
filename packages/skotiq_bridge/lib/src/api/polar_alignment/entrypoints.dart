@@ -7,18 +7,12 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Stop the polar alignment process.
+/// Stop the polar alignment process, three-point or all-sky.
 ///
-/// Returns only once the run is actually terminated. Signals cooperative
-/// cancellation, then awaits the owned task handle with a bounded grace; if the
-/// task is still mid-exposure it force-aborts (dropping the in-flight future)
-/// and confirms termination. If termination cannot be confirmed it returns a
-/// truthful timeout error and, crucially, leaves the running flag set and never
-/// publishes idle — so a new Start stays blocked until the run truly settles.
-///
-/// This is applied to *both* TPPA and all-sky, which share this stop path and
-/// the single owned task slot, so neither can leave a task running under a new
-/// run.
+/// Returns only once the run has ended: it is asked to stop, then aborted
+/// if it has not ended within the grace. When the end cannot be confirmed the
+/// stop fails, idle is not published, and a new start stays refused until the
+/// run has ended.
 Future<void> apiStopPolarAlignment() => RustLib.instance.api
     .crateApiPolarAlignmentEntrypointsApiStopPolarAlignment();
 

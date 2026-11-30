@@ -81,7 +81,11 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
     // is told apart from one that ran and failed. It moved nothing, so the
     // stale-focus latch is kept and the trigger asks again after its
     // cooldown.
-    let Some(af_admission) = crate::instructions::try_admit_autofocus_run() else {
+    let Some(af_admission) = af_ctx
+        .run
+        .admissions
+        .try_admit(crate::admission::AdmissionClass::Focus)
+    else {
         camera_claim.release().await;
         let message = format!(
             "Trigger '{trigger_name}' asked for an autofocus while another \
