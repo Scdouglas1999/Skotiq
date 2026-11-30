@@ -10,6 +10,13 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Thermal;
 
 part 'node_progress_panels/cooling_progress_panel.dart';
 part 'node_progress_panels/autofocus_progress_panel.dart';
@@ -36,7 +43,7 @@ Widget getProgressPanelForNode({
     return _CoolingProgressPanel(
       colors: colors,
       progressPercent: progressPercent,
-      reading: structuredProgressDetail is ThermalInstructionProgressDetail
+      reading: structuredProgressDetail is InstructionProgressDetail_Thermal
           ? structuredProgressDetail
           : null,
       isWarming: node is WarmCameraNode,
@@ -47,9 +54,10 @@ Widget getProgressPanelForNode({
     return _AutofocusProgressPanel(
       colors: colors,
       progressPercent: progressPercent,
-      sweepPoint: structuredProgressDetail is AutofocusInstructionProgressDetail
-          ? structuredProgressDetail
-          : null,
+      sweepPoint:
+          structuredProgressDetail is InstructionProgressDetail_Autofocus
+              ? structuredProgressDetail
+              : null,
     );
   }
 
@@ -71,7 +79,7 @@ Widget getProgressPanelForNode({
     return _SlewProgressPanel(
       colors: colors,
       progressPercent: progressPercent,
-      centering: structuredProgressDetail is CenterInstructionProgressDetail
+      centering: structuredProgressDetail is InstructionProgressDetail_Center
           ? structuredProgressDetail
           : null,
       isCentering: node is CenterNode,

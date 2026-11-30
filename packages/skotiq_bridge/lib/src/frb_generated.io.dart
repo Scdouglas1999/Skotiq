@@ -345,6 +345,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ImagingEvent dco_decode_box_autoadd_imaging_event(dynamic raw);
 
   @protected
+  InstructionProgressDetail dco_decode_box_autoadd_instruction_progress_detail(
+    dynamic raw,
+  );
+
+  @protected
   LiveStackingBroadcastSnapshot
   dco_decode_box_autoadd_live_stacking_broadcast_snapshot(dynamic raw);
 
@@ -387,6 +392,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PolarAlignmentStatus dco_decode_box_autoadd_polar_alignment_status(
     dynamic raw,
   );
+
+  @protected
+  RecoverySnapshot dco_decode_box_autoadd_recovery_snapshot(dynamic raw);
+
+  @protected
+  RecoveryStage dco_decode_box_autoadd_recovery_stage(dynamic raw);
 
   @protected
   RotatorCapabilities dco_decode_box_autoadd_rotator_capabilities(dynamic raw);
@@ -615,6 +626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagingEvent dco_decode_imaging_event(dynamic raw);
+
+  @protected
+  InstructionProgressDetail dco_decode_instruction_progress_detail(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -950,6 +964,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) dco_decode_record_string_u_32(dynamic raw);
+
+  @protected
+  RecoverySnapshot dco_decode_recovery_snapshot(dynamic raw);
+
+  @protected
+  RecoveryStage dco_decode_recovery_stage(dynamic raw);
 
   @protected
   RetainedCaptureInfo dco_decode_retained_capture_info(dynamic raw);
@@ -1405,6 +1425,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  InstructionProgressDetail sse_decode_box_autoadd_instruction_progress_detail(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LiveStackingBroadcastSnapshot
   sse_decode_box_autoadd_live_stacking_broadcast_snapshot(
     SseDeserializer deserializer,
@@ -1455,6 +1480,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PolarAlignmentStatus sse_decode_box_autoadd_polar_alignment_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RecoverySnapshot sse_decode_box_autoadd_recovery_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RecoveryStage sse_decode_box_autoadd_recovery_stage(
     SseDeserializer deserializer,
   );
 
@@ -1729,6 +1764,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagingEvent sse_decode_imaging_event(SseDeserializer deserializer);
+
+  @protected
+  InstructionProgressDetail sse_decode_instruction_progress_detail(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -2150,6 +2190,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) sse_decode_record_string_u_32(SseDeserializer deserializer);
+
+  @protected
+  RecoverySnapshot sse_decode_recovery_snapshot(SseDeserializer deserializer);
+
+  @protected
+  RecoveryStage sse_decode_recovery_stage(SseDeserializer deserializer);
 
   @protected
   RetainedCaptureInfo sse_decode_retained_capture_info(
@@ -2677,6 +2723,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_instruction_progress_detail>
+  cst_encode_box_autoadd_instruction_progress_detail(
+    InstructionProgressDetail raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_instruction_progress_detail();
+    cst_api_fill_to_wire_instruction_progress_detail(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_live_stacking_broadcast_snapshot>
   cst_encode_box_autoadd_live_stacking_broadcast_snapshot(
     LiveStackingBroadcastSnapshot raw,
@@ -2775,6 +2832,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ptr = wire.cst_new_box_autoadd_polar_alignment_status();
     cst_api_fill_to_wire_polar_alignment_status(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_recovery_snapshot>
+  cst_encode_box_autoadd_recovery_snapshot(RecoverySnapshot raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_recovery_snapshot();
+    cst_api_fill_to_wire_recovery_snapshot(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_recovery_stage> cst_encode_box_autoadd_recovery_stage(
+    RecoveryStage raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_recovery_stage();
+    cst_api_fill_to_wire_recovery_stage(raw, ptr.ref);
     return ptr;
   }
 
@@ -4481,6 +4557,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_box_autoadd_instruction_progress_detail(
+    InstructionProgressDetail apiObj,
+    ffi.Pointer<wire_cst_instruction_progress_detail> wireObj,
+  ) {
+    cst_api_fill_to_wire_instruction_progress_detail(apiObj, wireObj.ref);
+  }
+
+  @protected
   void cst_api_fill_to_wire_box_autoadd_live_stacking_broadcast_snapshot(
     LiveStackingBroadcastSnapshot apiObj,
     ffi.Pointer<wire_cst_live_stacking_broadcast_snapshot> wireObj,
@@ -4558,6 +4642,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ffi.Pointer<wire_cst_polar_alignment_status> wireObj,
   ) {
     cst_api_fill_to_wire_polar_alignment_status(apiObj, wireObj.ref);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_box_autoadd_recovery_snapshot(
+    RecoverySnapshot apiObj,
+    ffi.Pointer<wire_cst_recovery_snapshot> wireObj,
+  ) {
+    cst_api_fill_to_wire_recovery_snapshot(apiObj, wireObj.ref);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_box_autoadd_recovery_stage(
+    RecoveryStage apiObj,
+    ffi.Pointer<wire_cst_recovery_stage> wireObj,
+  ) {
+    cst_api_fill_to_wire_recovery_stage(apiObj, wireObj.ref);
   }
 
   @protected
@@ -6086,6 +6186,189 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_instruction_progress_detail(
+    InstructionProgressDetail apiObj,
+    wire_cst_instruction_progress_detail wireObj,
+  ) {
+    if (apiObj is InstructionProgressDetail_Generic) {
+      wireObj.tag = 0;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Exposure) {
+      var pre_frame = cst_encode_u_32(apiObj.frame);
+      var pre_total = cst_encode_u_32(apiObj.total);
+      var pre_duration_secs = cst_encode_f_64(apiObj.durationSecs);
+      wireObj.tag = 1;
+      wireObj.kind.Exposure.frame = pre_frame;
+      wireObj.kind.Exposure.total = pre_total;
+      wireObj.kind.Exposure.duration_secs = pre_duration_secs;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Filter) {
+      var pre_name = cst_encode_String(apiObj.name);
+      var pre_position = cst_encode_opt_box_autoadd_i_32(apiObj.position);
+      wireObj.tag = 2;
+      wireObj.kind.Filter.name = pre_name;
+      wireObj.kind.Filter.position = pre_position;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_TargetWaiting) {
+      var pre_target = cst_encode_String(apiObj.target);
+      var pre_condition = cst_encode_String(apiObj.condition);
+      var pre_altitude_deg = cst_encode_opt_box_autoadd_f_64(
+        apiObj.altitudeDeg,
+      );
+      var pre_floor_deg = cst_encode_opt_box_autoadd_f_64(apiObj.floorDeg);
+      wireObj.tag = 3;
+      wireObj.kind.TargetWaiting.target = pre_target;
+      wireObj.kind.TargetWaiting.condition = pre_condition;
+      wireObj.kind.TargetWaiting.altitude_deg = pre_altitude_deg;
+      wireObj.kind.TargetWaiting.floor_deg = pre_floor_deg;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_FlipHold) {
+      var pre_exposure_secs = cst_encode_f_64(apiObj.exposureSecs);
+      var pre_fires_in_secs = cst_encode_f_64(apiObj.firesInSecs);
+      var pre_hour_angle_hours = cst_encode_f_64(apiObj.hourAngleHours);
+      var pre_threshold_min = cst_encode_f_64(apiObj.thresholdMin);
+      wireObj.tag = 4;
+      wireObj.kind.FlipHold.exposure_secs = pre_exposure_secs;
+      wireObj.kind.FlipHold.fires_in_secs = pre_fires_in_secs;
+      wireObj.kind.FlipHold.hour_angle_hours = pre_hour_angle_hours;
+      wireObj.kind.FlipHold.threshold_min = pre_threshold_min;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Center) {
+      var pre_attempt = cst_encode_u_32(apiObj.attempt);
+      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
+      var pre_last_separation_arcsec = cst_encode_opt_box_autoadd_f_64(
+        apiObj.lastSeparationArcsec,
+      );
+      var pre_solved_ra_hours = cst_encode_opt_box_autoadd_f_64(
+        apiObj.solvedRaHours,
+      );
+      var pre_solved_dec_degrees = cst_encode_opt_box_autoadd_f_64(
+        apiObj.solvedDecDegrees,
+      );
+      wireObj.tag = 5;
+      wireObj.kind.Center.attempt = pre_attempt;
+      wireObj.kind.Center.max_attempts = pre_max_attempts;
+      wireObj.kind.Center.last_separation_arcsec = pre_last_separation_arcsec;
+      wireObj.kind.Center.solved_ra_hours = pre_solved_ra_hours;
+      wireObj.kind.Center.solved_dec_degrees = pre_solved_dec_degrees;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Autofocus) {
+      var pre_step = cst_encode_u_32(apiObj.step);
+      var pre_total_steps = cst_encode_u_32(apiObj.totalSteps);
+      var pre_current_hfr = cst_encode_opt_box_autoadd_f_64(apiObj.currentHfr);
+      var pre_star_count = cst_encode_opt_box_autoadd_u_32(apiObj.starCount);
+      wireObj.tag = 6;
+      wireObj.kind.Autofocus.step = pre_step;
+      wireObj.kind.Autofocus.total_steps = pre_total_steps;
+      wireObj.kind.Autofocus.current_hfr = pre_current_hfr;
+      wireObj.kind.Autofocus.star_count = pre_star_count;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Thermal) {
+      var pre_current_temp_c = cst_encode_opt_box_autoadd_f_64(
+        apiObj.currentTempC,
+      );
+      var pre_target_temp_c = cst_encode_opt_box_autoadd_f_64(
+        apiObj.targetTempC,
+      );
+      var pre_cooler_power_percent = cst_encode_opt_box_autoadd_f_64(
+        apiObj.coolerPowerPercent,
+      );
+      wireObj.tag = 7;
+      wireObj.kind.Thermal.current_temp_c = pre_current_temp_c;
+      wireObj.kind.Thermal.target_temp_c = pre_target_temp_c;
+      wireObj.kind.Thermal.cooler_power_percent = pre_cooler_power_percent;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_MeridianFlipRetry) {
+      var pre_failed_attempt = cst_encode_u_32(apiObj.failedAttempt);
+      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
+      var pre_retry_in_secs = cst_encode_f_64(apiObj.retryInSecs);
+      wireObj.tag = 8;
+      wireObj.kind.MeridianFlipRetry.failed_attempt = pre_failed_attempt;
+      wireObj.kind.MeridianFlipRetry.max_attempts = pre_max_attempts;
+      wireObj.kind.MeridianFlipRetry.retry_in_secs = pre_retry_in_secs;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_SmartExposure) {
+      var pre_current_filter = cst_encode_String(apiObj.currentFilter);
+      var pre_plan_index = cst_encode_u_32(apiObj.planIndex);
+      var pre_total_plans = cst_encode_u_32(apiObj.totalPlans);
+      var pre_frame_in_plan = cst_encode_u_32(apiObj.frameInPlan);
+      var pre_total_frames = cst_encode_u_32(apiObj.totalFrames);
+      wireObj.tag = 9;
+      wireObj.kind.SmartExposure.current_filter = pre_current_filter;
+      wireObj.kind.SmartExposure.plan_index = pre_plan_index;
+      wireObj.kind.SmartExposure.total_plans = pre_total_plans;
+      wireObj.kind.SmartExposure.frame_in_plan = pre_frame_in_plan;
+      wireObj.kind.SmartExposure.total_frames = pre_total_frames;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_ExposureAdjusted) {
+      var pre_adapted_secs = cst_encode_f_64(apiObj.adaptedSecs);
+      var pre_nominal_secs = cst_encode_f_64(apiObj.nominalSecs);
+      var pre_sky_brightness_mag = cst_encode_opt_box_autoadd_f_64(
+        apiObj.skyBrightnessMag,
+      );
+      var pre_filter = cst_encode_opt_String(apiObj.filter);
+      var pre_reason = cst_encode_String(apiObj.reason);
+      var pre_unchanged = cst_encode_bool(apiObj.unchanged);
+      wireObj.tag = 10;
+      wireObj.kind.ExposureAdjusted.adapted_secs = pre_adapted_secs;
+      wireObj.kind.ExposureAdjusted.nominal_secs = pre_nominal_secs;
+      wireObj.kind.ExposureAdjusted.sky_brightness_mag = pre_sky_brightness_mag;
+      wireObj.kind.ExposureAdjusted.filter = pre_filter;
+      wireObj.kind.ExposureAdjusted.reason = pre_reason;
+      wireObj.kind.ExposureAdjusted.unchanged = pre_unchanged;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_MeridianFlip) {
+      var pre_event_json = cst_encode_String(apiObj.eventJson);
+      wireObj.tag = 11;
+      wireObj.kind.MeridianFlip.event_json = pre_event_json;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_FrameAccepted) {
+      wireObj.tag = 12;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_FrameRejected) {
+      wireObj.tag = 13;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_Scheduler) {
+      wireObj.tag = 14;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_IntegrationBudget) {
+      wireObj.tag = 15;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PluginNode) {
+      wireObj.tag = 16;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PhotometryFrame) {
+      wireObj.tag = 17;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PhotometryCadenceBroken) {
+      wireObj.tag = 18;
+      return;
+    }
+    if (apiObj is InstructionProgressDetail_PhotometrySummary) {
+      wireObj.tag = 19;
+      return;
+    }
+  }
+
+  @protected
   void cst_api_fill_to_wire_live_stacking_broadcast_snapshot(
     LiveStackingBroadcastSnapshot apiObj,
     wire_cst_live_stacking_broadcast_snapshot wireObj,
@@ -6548,6 +6831,50 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_recovery_snapshot(
+    RecoverySnapshot apiObj,
+    wire_cst_recovery_snapshot wireObj,
+  ) {
+    wireObj.started_at_iso = cst_encode_String(apiObj.startedAtIso);
+    wireObj.cause_kind = cst_encode_String(apiObj.causeKind);
+    wireObj.cause_custom_label = cst_encode_opt_String(apiObj.causeCustomLabel);
+    wireObj.last_attempt_at_iso = cst_encode_opt_String(
+      apiObj.lastAttemptAtIso,
+    );
+    wireObj.attempt_count = cst_encode_u_32(apiObj.attemptCount);
+    wireObj.max_attempts = cst_encode_u_32(apiObj.maxAttempts);
+    wireObj.retry_interval_secs = cst_encode_f_64(apiObj.retryIntervalSecs);
+    wireObj.max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
+    wireObj.phase = cst_encode_String(apiObj.phase);
+    wireObj.last_error = cst_encode_opt_String(apiObj.lastError);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_recovery_stage(
+    RecoveryStage apiObj,
+    wire_cst_recovery_stage wireObj,
+  ) {
+    if (apiObj is RecoveryStage_Started) {
+      wireObj.tag = 0;
+      return;
+    }
+    if (apiObj is RecoveryStage_Progress) {
+      wireObj.tag = 1;
+      return;
+    }
+    if (apiObj is RecoveryStage_Completed) {
+      wireObj.tag = 2;
+      return;
+    }
+    if (apiObj is RecoveryStage_GaveUp) {
+      var pre_aborted_by_user = cst_encode_bool(apiObj.abortedByUser);
+      wireObj.tag = 3;
+      wireObj.kind.GaveUp.aborted_by_user = pre_aborted_by_user;
+      return;
+    }
+  }
+
+  @protected
   void cst_api_fill_to_wire_retained_capture_info(
     RetainedCaptureInfo apiObj,
     wire_cst_retained_capture_info wireObj,
@@ -6909,15 +7236,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_instruction = cst_encode_String(apiObj.instruction);
       var pre_progress_percent = cst_encode_f_64(apiObj.progressPercent);
       var pre_detail = cst_encode_String(apiObj.detail);
-      var pre_detail_kind = cst_encode_String(apiObj.detailKind);
-      var pre_detail_json = cst_encode_String(apiObj.detailJson);
+      var pre_report = cst_encode_box_autoadd_instruction_progress_detail(
+        apiObj.report,
+      );
       wireObj.tag = 18;
       wireObj.kind.InstructionProgress.node_id = pre_node_id;
       wireObj.kind.InstructionProgress.instruction = pre_instruction;
       wireObj.kind.InstructionProgress.progress_percent = pre_progress_percent;
       wireObj.kind.InstructionProgress.detail = pre_detail;
-      wireObj.kind.InstructionProgress.detail_kind = pre_detail_kind;
-      wireObj.kind.InstructionProgress.detail_json = pre_detail_json;
+      wireObj.kind.InstructionProgress.report = pre_report;
       return;
     }
     if (apiObj is SequencerEvent_DitherPerformed) {
@@ -7174,125 +7501,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           pre_last_reject_reason;
       return;
     }
-    if (apiObj is SequencerEvent_RecoveryStarted) {
-      var pre_started_at_iso = cst_encode_String(apiObj.startedAtIso);
-      var pre_cause_kind = cst_encode_String(apiObj.causeKind);
-      var pre_cause_custom_label = cst_encode_opt_String(
-        apiObj.causeCustomLabel,
+    if (apiObj is SequencerEvent_Recovery) {
+      var pre_stage = cst_encode_box_autoadd_recovery_stage(apiObj.stage);
+      var pre_snapshot = cst_encode_box_autoadd_recovery_snapshot(
+        apiObj.snapshot,
       );
-      var pre_last_attempt_at_iso = cst_encode_opt_String(
-        apiObj.lastAttemptAtIso,
-      );
-      var pre_attempt_count = cst_encode_u_32(apiObj.attemptCount);
-      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
-      var pre_retry_interval_secs = cst_encode_f_64(apiObj.retryIntervalSecs);
-      var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
-      var pre_phase = cst_encode_String(apiObj.phase);
-      var pre_last_error = cst_encode_opt_String(apiObj.lastError);
       wireObj.tag = 30;
-      wireObj.kind.RecoveryStarted.started_at_iso = pre_started_at_iso;
-      wireObj.kind.RecoveryStarted.cause_kind = pre_cause_kind;
-      wireObj.kind.RecoveryStarted.cause_custom_label = pre_cause_custom_label;
-      wireObj.kind.RecoveryStarted.last_attempt_at_iso =
-          pre_last_attempt_at_iso;
-      wireObj.kind.RecoveryStarted.attempt_count = pre_attempt_count;
-      wireObj.kind.RecoveryStarted.max_attempts = pre_max_attempts;
-      wireObj.kind.RecoveryStarted.retry_interval_secs =
-          pre_retry_interval_secs;
-      wireObj.kind.RecoveryStarted.max_duration_secs = pre_max_duration_secs;
-      wireObj.kind.RecoveryStarted.phase = pre_phase;
-      wireObj.kind.RecoveryStarted.last_error = pre_last_error;
-      return;
-    }
-    if (apiObj is SequencerEvent_RecoveryProgress) {
-      var pre_started_at_iso = cst_encode_String(apiObj.startedAtIso);
-      var pre_cause_kind = cst_encode_String(apiObj.causeKind);
-      var pre_cause_custom_label = cst_encode_opt_String(
-        apiObj.causeCustomLabel,
-      );
-      var pre_last_attempt_at_iso = cst_encode_opt_String(
-        apiObj.lastAttemptAtIso,
-      );
-      var pre_attempt_count = cst_encode_u_32(apiObj.attemptCount);
-      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
-      var pre_retry_interval_secs = cst_encode_f_64(apiObj.retryIntervalSecs);
-      var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
-      var pre_phase = cst_encode_String(apiObj.phase);
-      var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      wireObj.tag = 31;
-      wireObj.kind.RecoveryProgress.started_at_iso = pre_started_at_iso;
-      wireObj.kind.RecoveryProgress.cause_kind = pre_cause_kind;
-      wireObj.kind.RecoveryProgress.cause_custom_label = pre_cause_custom_label;
-      wireObj.kind.RecoveryProgress.last_attempt_at_iso =
-          pre_last_attempt_at_iso;
-      wireObj.kind.RecoveryProgress.attempt_count = pre_attempt_count;
-      wireObj.kind.RecoveryProgress.max_attempts = pre_max_attempts;
-      wireObj.kind.RecoveryProgress.retry_interval_secs =
-          pre_retry_interval_secs;
-      wireObj.kind.RecoveryProgress.max_duration_secs = pre_max_duration_secs;
-      wireObj.kind.RecoveryProgress.phase = pre_phase;
-      wireObj.kind.RecoveryProgress.last_error = pre_last_error;
-      return;
-    }
-    if (apiObj is SequencerEvent_RecoveryCompleted) {
-      var pre_started_at_iso = cst_encode_String(apiObj.startedAtIso);
-      var pre_cause_kind = cst_encode_String(apiObj.causeKind);
-      var pre_cause_custom_label = cst_encode_opt_String(
-        apiObj.causeCustomLabel,
-      );
-      var pre_last_attempt_at_iso = cst_encode_opt_String(
-        apiObj.lastAttemptAtIso,
-      );
-      var pre_attempt_count = cst_encode_u_32(apiObj.attemptCount);
-      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
-      var pre_retry_interval_secs = cst_encode_f_64(apiObj.retryIntervalSecs);
-      var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
-      var pre_phase = cst_encode_String(apiObj.phase);
-      var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      wireObj.tag = 32;
-      wireObj.kind.RecoveryCompleted.started_at_iso = pre_started_at_iso;
-      wireObj.kind.RecoveryCompleted.cause_kind = pre_cause_kind;
-      wireObj.kind.RecoveryCompleted.cause_custom_label =
-          pre_cause_custom_label;
-      wireObj.kind.RecoveryCompleted.last_attempt_at_iso =
-          pre_last_attempt_at_iso;
-      wireObj.kind.RecoveryCompleted.attempt_count = pre_attempt_count;
-      wireObj.kind.RecoveryCompleted.max_attempts = pre_max_attempts;
-      wireObj.kind.RecoveryCompleted.retry_interval_secs =
-          pre_retry_interval_secs;
-      wireObj.kind.RecoveryCompleted.max_duration_secs = pre_max_duration_secs;
-      wireObj.kind.RecoveryCompleted.phase = pre_phase;
-      wireObj.kind.RecoveryCompleted.last_error = pre_last_error;
-      return;
-    }
-    if (apiObj is SequencerEvent_RecoveryGaveUp) {
-      var pre_started_at_iso = cst_encode_String(apiObj.startedAtIso);
-      var pre_cause_kind = cst_encode_String(apiObj.causeKind);
-      var pre_cause_custom_label = cst_encode_opt_String(
-        apiObj.causeCustomLabel,
-      );
-      var pre_last_attempt_at_iso = cst_encode_opt_String(
-        apiObj.lastAttemptAtIso,
-      );
-      var pre_attempt_count = cst_encode_u_32(apiObj.attemptCount);
-      var pre_max_attempts = cst_encode_u_32(apiObj.maxAttempts);
-      var pre_retry_interval_secs = cst_encode_f_64(apiObj.retryIntervalSecs);
-      var pre_max_duration_secs = cst_encode_f_64(apiObj.maxDurationSecs);
-      var pre_phase = cst_encode_String(apiObj.phase);
-      var pre_last_error = cst_encode_opt_String(apiObj.lastError);
-      var pre_aborted_by_user = cst_encode_bool(apiObj.abortedByUser);
-      wireObj.tag = 33;
-      wireObj.kind.RecoveryGaveUp.started_at_iso = pre_started_at_iso;
-      wireObj.kind.RecoveryGaveUp.cause_kind = pre_cause_kind;
-      wireObj.kind.RecoveryGaveUp.cause_custom_label = pre_cause_custom_label;
-      wireObj.kind.RecoveryGaveUp.last_attempt_at_iso = pre_last_attempt_at_iso;
-      wireObj.kind.RecoveryGaveUp.attempt_count = pre_attempt_count;
-      wireObj.kind.RecoveryGaveUp.max_attempts = pre_max_attempts;
-      wireObj.kind.RecoveryGaveUp.retry_interval_secs = pre_retry_interval_secs;
-      wireObj.kind.RecoveryGaveUp.max_duration_secs = pre_max_duration_secs;
-      wireObj.kind.RecoveryGaveUp.phase = pre_phase;
-      wireObj.kind.RecoveryGaveUp.last_error = pre_last_error;
-      wireObj.kind.RecoveryGaveUp.aborted_by_user = pre_aborted_by_user;
+      wireObj.kind.Recovery.stage = pre_stage;
+      wireObj.kind.Recovery.snapshot = pre_snapshot;
       return;
     }
     if (apiObj is SequencerEvent_PluginNodeRequested) {
@@ -7302,7 +7518,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_config_json = cst_encode_String(apiObj.configJson);
       var pre_display_name = cst_encode_opt_String(apiObj.displayName);
       var pre_timeout_secs = cst_encode_u_32(apiObj.timeoutSecs);
-      wireObj.tag = 34;
+      wireObj.tag = 31;
       wireObj.kind.PluginNodeRequested.node_id = pre_node_id;
       wireObj.kind.PluginNodeRequested.plugin_id = pre_plugin_id;
       wireObj.kind.PluginNodeRequested.node_type_id = pre_node_type_id;
@@ -7316,7 +7532,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       var pre_plugin_id = cst_encode_String(apiObj.pluginId);
       var pre_node_type_id = cst_encode_String(apiObj.nodeTypeId);
       var pre_detail_json = cst_encode_String(apiObj.detailJson);
-      wireObj.tag = 35;
+      wireObj.tag = 32;
       wireObj.kind.PluginNodeProgress.node_id = pre_node_id;
       wireObj.kind.PluginNodeProgress.plugin_id = pre_plugin_id;
       wireObj.kind.PluginNodeProgress.node_type_id = pre_node_type_id;
@@ -7336,7 +7552,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
         apiObj.notice,
       );
       var pre_stop = cst_encode_opt_box_autoadd_sequencer_stop(apiObj.stop);
-      wireObj.tag = 36;
+      wireObj.tag = 33;
       wireObj.kind.DecisionLogged.timestamp_iso = pre_timestamp_iso;
       wireObj.kind.DecisionLogged.category = pre_category;
       wireObj.kind.DecisionLogged.summary = pre_summary;
@@ -8179,6 +8395,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_instruction_progress_detail(
+    InstructionProgressDetail self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_live_stacking_broadcast_snapshot(
     LiveStackingBroadcastSnapshot self,
     SseSerializer serializer,
@@ -8241,6 +8463,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_polar_alignment_status(
     PolarAlignmentStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_recovery_snapshot(
+    RecoverySnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_recovery_stage(
+    RecoveryStage self,
     SseSerializer serializer,
   );
 
@@ -8603,6 +8837,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_imaging_event(ImagingEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_instruction_progress_detail(
+    InstructionProgressDetail self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -9155,6 +9395,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     (String, int) self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_recovery_snapshot(
+    RecoverySnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recovery_stage(RecoveryStage self, SseSerializer serializer);
 
   @protected
   void sse_encode_retained_capture_info(
@@ -17443,6 +17692,23 @@ class RustLibWire implements BaseWire {
       _cst_new_box_autoadd_imaging_eventPtr
           .asFunction<ffi.Pointer<wire_cst_imaging_event> Function()>();
 
+  ffi.Pointer<wire_cst_instruction_progress_detail>
+  cst_new_box_autoadd_instruction_progress_detail() {
+    return _cst_new_box_autoadd_instruction_progress_detail();
+  }
+
+  late final _cst_new_box_autoadd_instruction_progress_detailPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_instruction_progress_detail> Function()
+        >
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_instruction_progress_detail');
+  late final _cst_new_box_autoadd_instruction_progress_detail =
+      _cst_new_box_autoadd_instruction_progress_detailPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_instruction_progress_detail> Function()
+          >();
+
   ffi.Pointer<wire_cst_live_stacking_broadcast_snapshot>
   cst_new_box_autoadd_live_stacking_broadcast_snapshot() {
     return _cst_new_box_autoadd_live_stacking_broadcast_snapshot();
@@ -17613,6 +17879,31 @@ class RustLibWire implements BaseWire {
           .asFunction<
             ffi.Pointer<wire_cst_polar_alignment_status> Function()
           >();
+
+  ffi.Pointer<wire_cst_recovery_snapshot>
+  cst_new_box_autoadd_recovery_snapshot() {
+    return _cst_new_box_autoadd_recovery_snapshot();
+  }
+
+  late final _cst_new_box_autoadd_recovery_snapshotPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Pointer<wire_cst_recovery_snapshot> Function()>
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_snapshot');
+  late final _cst_new_box_autoadd_recovery_snapshot =
+      _cst_new_box_autoadd_recovery_snapshotPtr
+          .asFunction<ffi.Pointer<wire_cst_recovery_snapshot> Function()>();
+
+  ffi.Pointer<wire_cst_recovery_stage> cst_new_box_autoadd_recovery_stage() {
+    return _cst_new_box_autoadd_recovery_stage();
+  }
+
+  late final _cst_new_box_autoadd_recovery_stagePtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Pointer<wire_cst_recovery_stage> Function()>
+      >('frbgen_skotiq_bridge_cst_new_box_autoadd_recovery_stage');
+  late final _cst_new_box_autoadd_recovery_stage =
+      _cst_new_box_autoadd_recovery_stagePtr
+          .asFunction<ffi.Pointer<wire_cst_recovery_stage> Function()>();
 
   ffi.Pointer<wire_cst_rotator_capabilities>
   cst_new_box_autoadd_rotator_capabilities() {
@@ -20158,6 +20449,165 @@ final class wire_cst_imaging_event extends ffi.Struct {
   external ImagingEventKind kind;
 }
 
+final class wire_cst_InstructionProgressDetail_Exposure extends ffi.Struct {
+  @ffi.Uint32()
+  external int frame;
+
+  @ffi.Uint32()
+  external int total;
+
+  @ffi.Double()
+  external double duration_secs;
+}
+
+final class wire_cst_InstructionProgressDetail_Filter extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
+
+  external ffi.Pointer<ffi.Int32> position;
+}
+
+final class wire_cst_InstructionProgressDetail_TargetWaiting
+    extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> target;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> condition;
+
+  external ffi.Pointer<ffi.Double> altitude_deg;
+
+  external ffi.Pointer<ffi.Double> floor_deg;
+}
+
+final class wire_cst_InstructionProgressDetail_FlipHold extends ffi.Struct {
+  @ffi.Double()
+  external double exposure_secs;
+
+  @ffi.Double()
+  external double fires_in_secs;
+
+  @ffi.Double()
+  external double hour_angle_hours;
+
+  @ffi.Double()
+  external double threshold_min;
+}
+
+final class wire_cst_InstructionProgressDetail_Center extends ffi.Struct {
+  @ffi.Uint32()
+  external int attempt;
+
+  @ffi.Uint32()
+  external int max_attempts;
+
+  external ffi.Pointer<ffi.Double> last_separation_arcsec;
+
+  external ffi.Pointer<ffi.Double> solved_ra_hours;
+
+  external ffi.Pointer<ffi.Double> solved_dec_degrees;
+}
+
+final class wire_cst_InstructionProgressDetail_Autofocus extends ffi.Struct {
+  @ffi.Uint32()
+  external int step;
+
+  @ffi.Uint32()
+  external int total_steps;
+
+  external ffi.Pointer<ffi.Double> current_hfr;
+
+  external ffi.Pointer<ffi.Uint32> star_count;
+}
+
+final class wire_cst_InstructionProgressDetail_Thermal extends ffi.Struct {
+  external ffi.Pointer<ffi.Double> current_temp_c;
+
+  external ffi.Pointer<ffi.Double> target_temp_c;
+
+  external ffi.Pointer<ffi.Double> cooler_power_percent;
+}
+
+final class wire_cst_InstructionProgressDetail_MeridianFlipRetry
+    extends ffi.Struct {
+  @ffi.Uint32()
+  external int failed_attempt;
+
+  @ffi.Uint32()
+  external int max_attempts;
+
+  @ffi.Double()
+  external double retry_in_secs;
+}
+
+final class wire_cst_InstructionProgressDetail_SmartExposure
+    extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> current_filter;
+
+  @ffi.Uint32()
+  external int plan_index;
+
+  @ffi.Uint32()
+  external int total_plans;
+
+  @ffi.Uint32()
+  external int frame_in_plan;
+
+  @ffi.Uint32()
+  external int total_frames;
+}
+
+final class wire_cst_InstructionProgressDetail_ExposureAdjusted
+    extends ffi.Struct {
+  @ffi.Double()
+  external double adapted_secs;
+
+  @ffi.Double()
+  external double nominal_secs;
+
+  external ffi.Pointer<ffi.Double> sky_brightness_mag;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filter;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> reason;
+
+  @ffi.Bool()
+  external bool unchanged;
+}
+
+final class wire_cst_InstructionProgressDetail_MeridianFlip extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> event_json;
+}
+
+final class InstructionProgressDetailKind extends ffi.Union {
+  external wire_cst_InstructionProgressDetail_Exposure Exposure;
+
+  external wire_cst_InstructionProgressDetail_Filter Filter;
+
+  external wire_cst_InstructionProgressDetail_TargetWaiting TargetWaiting;
+
+  external wire_cst_InstructionProgressDetail_FlipHold FlipHold;
+
+  external wire_cst_InstructionProgressDetail_Center Center;
+
+  external wire_cst_InstructionProgressDetail_Autofocus Autofocus;
+
+  external wire_cst_InstructionProgressDetail_Thermal Thermal;
+
+  external wire_cst_InstructionProgressDetail_MeridianFlipRetry
+  MeridianFlipRetry;
+
+  external wire_cst_InstructionProgressDetail_SmartExposure SmartExposure;
+
+  external wire_cst_InstructionProgressDetail_ExposureAdjusted ExposureAdjusted;
+
+  external wire_cst_InstructionProgressDetail_MeridianFlip MeridianFlip;
+}
+
+final class wire_cst_instruction_progress_detail extends ffi.Struct {
+  @ffi.Int32()
+  external int tag;
+
+  external InstructionProgressDetailKind kind;
+}
+
 final class wire_cst_live_stacking_broadcast_snapshot extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> node_id;
 
@@ -20345,6 +20795,48 @@ final class wire_cst_polar_alignment_status extends ffi.Struct {
 
   @ffi.Int32()
   external int point;
+}
+
+final class wire_cst_recovery_snapshot extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> started_at_iso;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_kind;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_custom_label;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_attempt_at_iso;
+
+  @ffi.Uint32()
+  external int attempt_count;
+
+  @ffi.Uint32()
+  external int max_attempts;
+
+  @ffi.Double()
+  external double retry_interval_secs;
+
+  @ffi.Double()
+  external double max_duration_secs;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_error;
+}
+
+final class wire_cst_RecoveryStage_GaveUp extends ffi.Struct {
+  @ffi.Bool()
+  external bool aborted_by_user;
+}
+
+final class RecoveryStageKind extends ffi.Union {
+  external wire_cst_RecoveryStage_GaveUp GaveUp;
+}
+
+final class wire_cst_recovery_stage extends ffi.Struct {
+  @ffi.Int32()
+  external int tag;
+
+  external RecoveryStageKind kind;
 }
 
 final class wire_cst_rotator_capabilities extends ffi.Struct {
@@ -20587,9 +21079,7 @@ final class wire_cst_SequencerEvent_InstructionProgress extends ffi.Struct {
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> detail;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> detail_kind;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> detail_json;
+  external ffi.Pointer<wire_cst_instruction_progress_detail> report;
 }
 
 final class wire_cst_SequencerEvent_DitherPerformed extends ffi.Struct {
@@ -20846,111 +21336,10 @@ final class wire_cst_SequencerEvent_PhotometrySummary extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_reject_reason;
 }
 
-final class wire_cst_SequencerEvent_RecoveryStarted extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> started_at_iso;
+final class wire_cst_SequencerEvent_Recovery extends ffi.Struct {
+  external ffi.Pointer<wire_cst_recovery_stage> stage;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_kind;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_custom_label;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_attempt_at_iso;
-
-  @ffi.Uint32()
-  external int attempt_count;
-
-  @ffi.Uint32()
-  external int max_attempts;
-
-  @ffi.Double()
-  external double retry_interval_secs;
-
-  @ffi.Double()
-  external double max_duration_secs;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_error;
-}
-
-final class wire_cst_SequencerEvent_RecoveryProgress extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> started_at_iso;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_kind;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_custom_label;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_attempt_at_iso;
-
-  @ffi.Uint32()
-  external int attempt_count;
-
-  @ffi.Uint32()
-  external int max_attempts;
-
-  @ffi.Double()
-  external double retry_interval_secs;
-
-  @ffi.Double()
-  external double max_duration_secs;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_error;
-}
-
-final class wire_cst_SequencerEvent_RecoveryCompleted extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> started_at_iso;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_kind;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_custom_label;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_attempt_at_iso;
-
-  @ffi.Uint32()
-  external int attempt_count;
-
-  @ffi.Uint32()
-  external int max_attempts;
-
-  @ffi.Double()
-  external double retry_interval_secs;
-
-  @ffi.Double()
-  external double max_duration_secs;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_error;
-}
-
-final class wire_cst_SequencerEvent_RecoveryGaveUp extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> started_at_iso;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_kind;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cause_custom_label;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_attempt_at_iso;
-
-  @ffi.Uint32()
-  external int attempt_count;
-
-  @ffi.Uint32()
-  external int max_attempts;
-
-  @ffi.Double()
-  external double retry_interval_secs;
-
-  @ffi.Double()
-  external double max_duration_secs;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> phase;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_error;
-
-  @ffi.Bool()
-  external bool aborted_by_user;
+  external ffi.Pointer<wire_cst_recovery_snapshot> snapshot;
 }
 
 final class wire_cst_SequencerEvent_PluginNodeRequested extends ffi.Struct {
@@ -21079,13 +21468,7 @@ final class SequencerEventKind extends ffi.Union {
 
   external wire_cst_SequencerEvent_PhotometrySummary PhotometrySummary;
 
-  external wire_cst_SequencerEvent_RecoveryStarted RecoveryStarted;
-
-  external wire_cst_SequencerEvent_RecoveryProgress RecoveryProgress;
-
-  external wire_cst_SequencerEvent_RecoveryCompleted RecoveryCompleted;
-
-  external wire_cst_SequencerEvent_RecoveryGaveUp RecoveryGaveUp;
+  external wire_cst_SequencerEvent_Recovery Recovery;
 
   external wire_cst_SequencerEvent_PluginNodeRequested PluginNodeRequested;
 

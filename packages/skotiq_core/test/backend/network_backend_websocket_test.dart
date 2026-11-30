@@ -589,12 +589,12 @@ void main() {
                   'node_id': 'exp-1',
                   'instruction': 'Take Exposure',
                   'progress_percent': 40.0,
-                  'detail_kind': 'Exposure',
-                  'detail_json': jsonEncode({
+                  'report': {
+                    'kind': 'Exposure',
                     'frame': 2,
                     'total': 5,
                     'duration_secs': 180.0,
-                  }),
+                  },
                 },
               }),
             );
@@ -624,14 +624,12 @@ void main() {
           expect(event.category, EventCategory.sequencer);
           expect(event.severity, EventSeverity.info);
           expect(event.data['node_id'], 'exp-1');
-          expect(event.data['detail_kind'], 'Exposure');
-
-          final detail =
-              jsonDecode(event.data['detail_json'] as String)
-                  as Map<String, dynamic>;
-          expect(detail['frame'], 2);
-          expect(detail['total'], 5);
-          expect(detail['duration_secs'], 180.0);
+          expect(event.data['report'], {
+            'kind': 'Exposure',
+            'frame': 2,
+            'total': 5,
+            'duration_secs': 180.0,
+          });
         } finally {
           backend.dispose();
           await server.close(force: true);

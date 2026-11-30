@@ -902,8 +902,7 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
       'instruction': event.instruction,
       'progress_percent': event.progressPercent,
       'detail': event.detail,
-      'detail_kind': event.detailKind,
-      'detail_json': event.detailJson,
+      'report': encodeInstructionProgressDetail(event.report),
     },
   ),
   SequencerEvent_DitherPerformed() => (
@@ -1043,67 +1042,7 @@ WireEvent _encodeSequencerEvent(SequencerEvent event) => switch (event) {
       'last_reject_reason': event.lastRejectReason,
     },
   ),
-  SequencerEvent_RecoveryStarted() => (
-    'RecoveryStarted',
-    <String, Object?>{
-      'started_at_iso': event.startedAtIso,
-      'cause_kind': event.causeKind,
-      'cause_custom_label': event.causeCustomLabel,
-      'last_attempt_at_iso': event.lastAttemptAtIso,
-      'attempt_count': event.attemptCount,
-      'max_attempts': event.maxAttempts,
-      'retry_interval_secs': event.retryIntervalSecs,
-      'max_duration_secs': event.maxDurationSecs,
-      'phase': event.phase,
-      'last_error': event.lastError,
-    },
-  ),
-  SequencerEvent_RecoveryProgress() => (
-    'RecoveryProgress',
-    <String, Object?>{
-      'started_at_iso': event.startedAtIso,
-      'cause_kind': event.causeKind,
-      'cause_custom_label': event.causeCustomLabel,
-      'last_attempt_at_iso': event.lastAttemptAtIso,
-      'attempt_count': event.attemptCount,
-      'max_attempts': event.maxAttempts,
-      'retry_interval_secs': event.retryIntervalSecs,
-      'max_duration_secs': event.maxDurationSecs,
-      'phase': event.phase,
-      'last_error': event.lastError,
-    },
-  ),
-  SequencerEvent_RecoveryCompleted() => (
-    'RecoveryCompleted',
-    <String, Object?>{
-      'started_at_iso': event.startedAtIso,
-      'cause_kind': event.causeKind,
-      'cause_custom_label': event.causeCustomLabel,
-      'last_attempt_at_iso': event.lastAttemptAtIso,
-      'attempt_count': event.attemptCount,
-      'max_attempts': event.maxAttempts,
-      'retry_interval_secs': event.retryIntervalSecs,
-      'max_duration_secs': event.maxDurationSecs,
-      'phase': event.phase,
-      'last_error': event.lastError,
-    },
-  ),
-  SequencerEvent_RecoveryGaveUp() => (
-    'RecoveryGaveUp',
-    <String, Object?>{
-      'started_at_iso': event.startedAtIso,
-      'cause_kind': event.causeKind,
-      'cause_custom_label': event.causeCustomLabel,
-      'last_attempt_at_iso': event.lastAttemptAtIso,
-      'attempt_count': event.attemptCount,
-      'max_attempts': event.maxAttempts,
-      'retry_interval_secs': event.retryIntervalSecs,
-      'max_duration_secs': event.maxDurationSecs,
-      'phase': event.phase,
-      'last_error': event.lastError,
-      'aborted_by_user': event.abortedByUser,
-    },
-  ),
+  SequencerEvent_Recovery() => encodeSequencerEventRecovery(event),
   SequencerEvent_PluginNodeRequested() => (
     'PluginNodeRequested',
     <String, Object?>{
@@ -1135,6 +1074,11 @@ SequencerEvent? _decodeSequencerEvent(
   switch (type) {
     case 'Error':
       return decodeSequencerEventError(type, d, severity);
+    case 'RecoveryStarted':
+    case 'RecoveryProgress':
+    case 'RecoveryCompleted':
+    case 'RecoveryGaveUp':
+      return decodeSequencerEventRecovery(type, d, severity);
     case 'DecisionLogged':
       return decodeSequencerEventDecisionLogged(type, d, severity);
     case 'Started':
@@ -1227,8 +1171,7 @@ SequencerEvent? _decodeSequencerEvent(
         instruction: wireString(d, 'instruction'),
         progressPercent: wireDouble(d, 'progress_percent'),
         detail: wireString(d, 'detail'),
-        detailKind: wireString(d, 'detail_kind'),
-        detailJson: wireString(d, 'detail_json'),
+        report: decodeInstructionProgressDetail(wireMap(d['report'])),
       );
     case 'DitherPerformed':
       return SequencerEvent.ditherPerformed(
@@ -1352,59 +1295,6 @@ SequencerEvent? _decodeSequencerEvent(
         framesCaptured: wireInt(d, 'frames_captured'),
         cadenceBreaks: wireInt(d, 'cadence_breaks'),
         lastRejectReason: wireOptString(d, 'last_reject_reason'),
-      );
-    case 'RecoveryStarted':
-      return SequencerEvent.recoveryStarted(
-        startedAtIso: wireString(d, 'started_at_iso'),
-        causeKind: wireString(d, 'cause_kind'),
-        causeCustomLabel: wireOptString(d, 'cause_custom_label'),
-        lastAttemptAtIso: wireOptString(d, 'last_attempt_at_iso'),
-        attemptCount: wireInt(d, 'attempt_count'),
-        maxAttempts: wireInt(d, 'max_attempts'),
-        retryIntervalSecs: wireDouble(d, 'retry_interval_secs'),
-        maxDurationSecs: wireDouble(d, 'max_duration_secs'),
-        phase: wireString(d, 'phase'),
-        lastError: wireOptString(d, 'last_error'),
-      );
-    case 'RecoveryProgress':
-      return SequencerEvent.recoveryProgress(
-        startedAtIso: wireString(d, 'started_at_iso'),
-        causeKind: wireString(d, 'cause_kind'),
-        causeCustomLabel: wireOptString(d, 'cause_custom_label'),
-        lastAttemptAtIso: wireOptString(d, 'last_attempt_at_iso'),
-        attemptCount: wireInt(d, 'attempt_count'),
-        maxAttempts: wireInt(d, 'max_attempts'),
-        retryIntervalSecs: wireDouble(d, 'retry_interval_secs'),
-        maxDurationSecs: wireDouble(d, 'max_duration_secs'),
-        phase: wireString(d, 'phase'),
-        lastError: wireOptString(d, 'last_error'),
-      );
-    case 'RecoveryCompleted':
-      return SequencerEvent.recoveryCompleted(
-        startedAtIso: wireString(d, 'started_at_iso'),
-        causeKind: wireString(d, 'cause_kind'),
-        causeCustomLabel: wireOptString(d, 'cause_custom_label'),
-        lastAttemptAtIso: wireOptString(d, 'last_attempt_at_iso'),
-        attemptCount: wireInt(d, 'attempt_count'),
-        maxAttempts: wireInt(d, 'max_attempts'),
-        retryIntervalSecs: wireDouble(d, 'retry_interval_secs'),
-        maxDurationSecs: wireDouble(d, 'max_duration_secs'),
-        phase: wireString(d, 'phase'),
-        lastError: wireOptString(d, 'last_error'),
-      );
-    case 'RecoveryGaveUp':
-      return SequencerEvent.recoveryGaveUp(
-        startedAtIso: wireString(d, 'started_at_iso'),
-        causeKind: wireString(d, 'cause_kind'),
-        causeCustomLabel: wireOptString(d, 'cause_custom_label'),
-        lastAttemptAtIso: wireOptString(d, 'last_attempt_at_iso'),
-        attemptCount: wireInt(d, 'attempt_count'),
-        maxAttempts: wireInt(d, 'max_attempts'),
-        retryIntervalSecs: wireDouble(d, 'retry_interval_secs'),
-        maxDurationSecs: wireDouble(d, 'max_duration_secs'),
-        phase: wireString(d, 'phase'),
-        lastError: wireOptString(d, 'last_error'),
-        abortedByUser: wireBool(d, 'aborted_by_user'),
       );
     case 'PluginNodeRequested':
       return SequencerEvent.pluginNodeRequested(
@@ -1753,6 +1643,34 @@ FrameCaptureMetadata decodeFrameCaptureMetadata(Map<String, Object?> d) =>
       targetId: wireOptString(d, 'target_id'),
     );
 
+Map<String, Object?> encodeRecoverySnapshot(RecoverySnapshot value) =>
+    <String, Object?>{
+      'started_at_iso': value.startedAtIso,
+      'cause_kind': value.causeKind,
+      'cause_custom_label': value.causeCustomLabel,
+      'last_attempt_at_iso': value.lastAttemptAtIso,
+      'attempt_count': value.attemptCount,
+      'max_attempts': value.maxAttempts,
+      'retry_interval_secs': value.retryIntervalSecs,
+      'max_duration_secs': value.maxDurationSecs,
+      'phase': value.phase,
+      'last_error': value.lastError,
+    };
+
+RecoverySnapshot decodeRecoverySnapshot(Map<String, Object?> d) =>
+    RecoverySnapshot(
+      startedAtIso: wireString(d, 'started_at_iso'),
+      causeKind: wireString(d, 'cause_kind'),
+      causeCustomLabel: wireOptString(d, 'cause_custom_label'),
+      lastAttemptAtIso: wireOptString(d, 'last_attempt_at_iso'),
+      attemptCount: wireInt(d, 'attempt_count'),
+      maxAttempts: wireInt(d, 'max_attempts'),
+      retryIntervalSecs: wireDouble(d, 'retry_interval_secs'),
+      maxDurationSecs: wireDouble(d, 'max_duration_secs'),
+      phase: wireString(d, 'phase'),
+      lastError: wireOptString(d, 'last_error'),
+    );
+
 Map<String, Object?> encodeSchedulerScoreEntry(SchedulerScoreEntry value) =>
     <String, Object?>{
       'target_id': value.targetId,
@@ -1770,6 +1688,217 @@ SchedulerScoreEntry decodeSchedulerScoreEntry(Map<String, Object?> d) =>
       runnable: wireBool(d, 'runnable'),
       reason: wireOptString(d, 'reason'),
     );
+
+Map<String, Object?> encodeInstructionProgressDetail(
+  InstructionProgressDetail value,
+) => switch (value) {
+  InstructionProgressDetail_Generic() => const {'kind': 'Generic'},
+  InstructionProgressDetail_Exposure() => {
+    'kind': 'Exposure',
+    ...<String, Object?>{
+      'frame': value.frame,
+      'total': value.total,
+      'duration_secs': value.durationSecs,
+    },
+  },
+  InstructionProgressDetail_Filter() => {
+    'kind': 'Filter',
+    ...<String, Object?>{'name': value.name, 'position': value.position},
+  },
+  InstructionProgressDetail_TargetWaiting() => {
+    'kind': 'TargetWaiting',
+    ...<String, Object?>{
+      'target': value.target,
+      'condition': value.condition,
+      'altitude_deg': value.altitudeDeg,
+      'floor_deg': value.floorDeg,
+    },
+  },
+  InstructionProgressDetail_FlipHold() => {
+    'kind': 'FlipHold',
+    ...<String, Object?>{
+      'exposure_secs': value.exposureSecs,
+      'fires_in_secs': value.firesInSecs,
+      'hour_angle_hours': value.hourAngleHours,
+      'threshold_min': value.thresholdMin,
+    },
+  },
+  InstructionProgressDetail_Center() => {
+    'kind': 'Center',
+    ...<String, Object?>{
+      'attempt': value.attempt,
+      'max_attempts': value.maxAttempts,
+      'last_separation_arcsec': value.lastSeparationArcsec,
+      'solved_ra_hours': value.solvedRaHours,
+      'solved_dec_degrees': value.solvedDecDegrees,
+    },
+  },
+  InstructionProgressDetail_Autofocus() => {
+    'kind': 'Autofocus',
+    ...<String, Object?>{
+      'step': value.step,
+      'total_steps': value.totalSteps,
+      'current_hfr': value.currentHfr,
+      'star_count': value.starCount,
+    },
+  },
+  InstructionProgressDetail_Thermal() => {
+    'kind': 'Thermal',
+    ...<String, Object?>{
+      'current_temp_c': value.currentTempC,
+      'target_temp_c': value.targetTempC,
+      'cooler_power_percent': value.coolerPowerPercent,
+    },
+  },
+  InstructionProgressDetail_MeridianFlipRetry() => {
+    'kind': 'MeridianFlipRetry',
+    ...<String, Object?>{
+      'failed_attempt': value.failedAttempt,
+      'max_attempts': value.maxAttempts,
+      'retry_in_secs': value.retryInSecs,
+    },
+  },
+  InstructionProgressDetail_SmartExposure() => {
+    'kind': 'SmartExposure',
+    ...<String, Object?>{
+      'current_filter': value.currentFilter,
+      'plan_index': value.planIndex,
+      'total_plans': value.totalPlans,
+      'frame_in_plan': value.frameInPlan,
+      'total_frames': value.totalFrames,
+    },
+  },
+  InstructionProgressDetail_ExposureAdjusted() => {
+    'kind': 'ExposureAdjusted',
+    ...<String, Object?>{
+      'adapted_secs': value.adaptedSecs,
+      'nominal_secs': value.nominalSecs,
+      'sky_brightness_mag': value.skyBrightnessMag,
+      'filter': value.filter,
+      'reason': value.reason,
+      'unchanged': value.unchanged,
+    },
+  },
+  InstructionProgressDetail_MeridianFlip() => {
+    'kind': 'MeridianFlip',
+    ...<String, Object?>{'event_json': value.eventJson},
+  },
+  InstructionProgressDetail_FrameAccepted() => const {'kind': 'FrameAccepted'},
+  InstructionProgressDetail_FrameRejected() => const {'kind': 'FrameRejected'},
+  InstructionProgressDetail_Scheduler() => const {'kind': 'Scheduler'},
+  InstructionProgressDetail_IntegrationBudget() => const {
+    'kind': 'IntegrationBudget',
+  },
+  InstructionProgressDetail_PluginNode() => const {'kind': 'PluginNode'},
+  InstructionProgressDetail_PhotometryFrame() => const {
+    'kind': 'PhotometryFrame',
+  },
+  InstructionProgressDetail_PhotometryCadenceBroken() => const {
+    'kind': 'PhotometryCadenceBroken',
+  },
+  InstructionProgressDetail_PhotometrySummary() => const {
+    'kind': 'PhotometrySummary',
+  },
+};
+
+InstructionProgressDetail decodeInstructionProgressDetail(
+  Map<String, Object?> d,
+) {
+  switch (d['kind']) {
+    case 'Generic':
+      return const InstructionProgressDetail.generic();
+    case 'Exposure':
+      return InstructionProgressDetail.exposure(
+        frame: wireInt(d, 'frame'),
+        total: wireInt(d, 'total'),
+        durationSecs: wireDouble(d, 'duration_secs'),
+      );
+    case 'Filter':
+      return InstructionProgressDetail.filter(
+        name: wireString(d, 'name'),
+        position: wireOptInt(d, 'position'),
+      );
+    case 'TargetWaiting':
+      return InstructionProgressDetail.targetWaiting(
+        target: wireString(d, 'target'),
+        condition: wireString(d, 'condition'),
+        altitudeDeg: wireOptDouble(d, 'altitude_deg'),
+        floorDeg: wireOptDouble(d, 'floor_deg'),
+      );
+    case 'FlipHold':
+      return InstructionProgressDetail.flipHold(
+        exposureSecs: wireDouble(d, 'exposure_secs'),
+        firesInSecs: wireDouble(d, 'fires_in_secs'),
+        hourAngleHours: wireDouble(d, 'hour_angle_hours'),
+        thresholdMin: wireDouble(d, 'threshold_min'),
+      );
+    case 'Center':
+      return InstructionProgressDetail.center(
+        attempt: wireInt(d, 'attempt'),
+        maxAttempts: wireInt(d, 'max_attempts'),
+        lastSeparationArcsec: wireOptDouble(d, 'last_separation_arcsec'),
+        solvedRaHours: wireOptDouble(d, 'solved_ra_hours'),
+        solvedDecDegrees: wireOptDouble(d, 'solved_dec_degrees'),
+      );
+    case 'Autofocus':
+      return InstructionProgressDetail.autofocus(
+        step: wireInt(d, 'step'),
+        totalSteps: wireInt(d, 'total_steps'),
+        currentHfr: wireOptDouble(d, 'current_hfr'),
+        starCount: wireOptInt(d, 'star_count'),
+      );
+    case 'Thermal':
+      return InstructionProgressDetail.thermal(
+        currentTempC: wireOptDouble(d, 'current_temp_c'),
+        targetTempC: wireOptDouble(d, 'target_temp_c'),
+        coolerPowerPercent: wireOptDouble(d, 'cooler_power_percent'),
+      );
+    case 'MeridianFlipRetry':
+      return InstructionProgressDetail.meridianFlipRetry(
+        failedAttempt: wireInt(d, 'failed_attempt'),
+        maxAttempts: wireInt(d, 'max_attempts'),
+        retryInSecs: wireDouble(d, 'retry_in_secs'),
+      );
+    case 'SmartExposure':
+      return InstructionProgressDetail.smartExposure(
+        currentFilter: wireString(d, 'current_filter'),
+        planIndex: wireInt(d, 'plan_index'),
+        totalPlans: wireInt(d, 'total_plans'),
+        frameInPlan: wireInt(d, 'frame_in_plan'),
+        totalFrames: wireInt(d, 'total_frames'),
+      );
+    case 'ExposureAdjusted':
+      return InstructionProgressDetail.exposureAdjusted(
+        adaptedSecs: wireDouble(d, 'adapted_secs'),
+        nominalSecs: wireDouble(d, 'nominal_secs'),
+        skyBrightnessMag: wireOptDouble(d, 'sky_brightness_mag'),
+        filter: wireOptString(d, 'filter'),
+        reason: wireString(d, 'reason'),
+        unchanged: wireBool(d, 'unchanged'),
+      );
+    case 'MeridianFlip':
+      return InstructionProgressDetail.meridianFlip(
+        eventJson: wireString(d, 'event_json'),
+      );
+    case 'FrameAccepted':
+      return const InstructionProgressDetail.frameAccepted();
+    case 'FrameRejected':
+      return const InstructionProgressDetail.frameRejected();
+    case 'Scheduler':
+      return const InstructionProgressDetail.scheduler();
+    case 'IntegrationBudget':
+      return const InstructionProgressDetail.integrationBudget();
+    case 'PluginNode':
+      return const InstructionProgressDetail.pluginNode();
+    case 'PhotometryFrame':
+      return const InstructionProgressDetail.photometryFrame();
+    case 'PhotometryCadenceBroken':
+      return const InstructionProgressDetail.photometryCadenceBroken();
+    case 'PhotometrySummary':
+      return const InstructionProgressDetail.photometrySummary();
+  }
+  throw FormatException('No InstructionProgressDetail of kind ${d['kind']}');
+}
 
 String encodeFlipOutcome(FlipOutcome value) => switch (value) {
   FlipOutcome.pierChanged => 'pier_changed',

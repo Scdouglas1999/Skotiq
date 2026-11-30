@@ -133,8 +133,7 @@ void main() {
             instruction: 'Meridian flip',
             progressPercent: 40,
             detail: 'Meridian flip attempt 2/4 failed, retrying',
-            detailKind: 'Generic',
-            detailJson: '""',
+            report: bridge.InstructionProgressDetail.generic(),
           ),
         ),
         EventCategory.sequencer,
@@ -180,14 +179,17 @@ void main() {
 
   test('recovery is told as recovered only when it recovered', () {
     bridge.SequencerEvent completed(String phase) =>
-        bridge.SequencerEvent.recoveryCompleted(
-          startedAtIso: '2026-11-15T03:00:00Z',
-          causeKind: 'GuideStarLost',
-          attemptCount: 1,
-          maxAttempts: 3,
-          retryIntervalSecs: 60,
-          maxDurationSecs: 900,
-          phase: phase,
+        bridge.SequencerEvent.recovery(
+          stage: bridge.RecoveryStage.completed(),
+          snapshot: bridge.RecoverySnapshot(
+            startedAtIso: '2026-11-15T03:00:00Z',
+            causeKind: 'GuideStarLost',
+            attemptCount: 1,
+            maxAttempts: 3,
+            retryIntervalSecs: 60,
+            maxDurationSecs: 900,
+            phase: phase,
+          ),
         );
     expect(
       sequencer(completed('Recovered')),

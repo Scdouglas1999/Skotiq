@@ -12,6 +12,8 @@ import 'package:skotiq_app/screens/sequencer/sequence_fold_model.dart';
 import 'package:skotiq_app/screens/sequencer/sequence_fold_state.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree_shortcuts.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 
 /// An exposure node the way a filter-wheel run writes it: identical capture
 /// spec, differing only by filter. Defaults are chosen so plain
@@ -332,7 +334,7 @@ void main() {
         nodeStatuses: {oiii.id: NodeStatus.success},
         nodeProgressStructuredDetail: {
           // The structured frame count is post-capture: 6 frames landed.
-          ha.id: const ExposureInstructionProgressDetail(
+          ha.id: const InstructionProgressDetail_Exposure(
             frame: 6,
             total: 12,
             durationSecs: 300,

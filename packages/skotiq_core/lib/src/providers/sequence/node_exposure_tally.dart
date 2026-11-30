@@ -30,8 +30,6 @@
 library;
 
 import '../../backend/bridge_events.dart';
-import '../../backend/sequencer_run_events.dart';
-import '../../models/sequence/instruction_progress_detail.dart';
 import 'run_record.dart';
 
 /// Frames captured, and frames planned, for one exposure node's current pass.
@@ -77,7 +75,7 @@ void applyRunEventToNodeExposureTally(
         when nodeId.isNotEmpty:
       // The native per-frame callback fires after a frame lands, so `frame` is
       // the number of frames CAPTURED, not the one in flight.
-      if (event.report case ExposureInstructionProgressDetail(
+      if (event.report case InstructionProgressDetail_Exposure(
         :final frame,
         :final total,
       )) {

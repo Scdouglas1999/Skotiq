@@ -5,7 +5,7 @@ class _AutofocusProgressPanel extends ConsumerStatefulWidget {
   final double progressPercent;
 
   /// The sweep point the step last measured; null before the first.
-  final AutofocusInstructionProgressDetail? sweepPoint;
+  final InstructionProgressDetail_Autofocus? sweepPoint;
 
   const _AutofocusProgressPanel({
     required this.colors,

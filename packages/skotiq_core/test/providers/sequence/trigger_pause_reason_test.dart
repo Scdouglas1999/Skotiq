@@ -2,7 +2,6 @@
 // report: the run's line and the step's line say it, and the step keeps its
 // frame reading.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +14,8 @@ import 'package:skotiq_core/providers.dart';
 import '../../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart' as wire;
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -61,12 +62,12 @@ void main() {
         'instruction': 'Exposure',
         'progress_percent': 40,
         'detail': 'Frame 4/10 (120.0s)',
-        'detail_kind': 'Exposure',
-        'detail_json': jsonEncode({
+        'report': {
+          'kind': 'Exposure',
           'frame': 4,
           'total': 10,
           'duration_secs': 120.0,
-        }),
+        },
       }),
     );
     const words = 'Trigger fired: HFR above 3.0. Paused for recalibration';
@@ -76,8 +77,7 @@ void main() {
         'instruction': 'Exposure',
         'progress_percent': 40,
         'detail': words,
-        'detail_kind': kGenericProgressDetailKind,
-        'detail_json': jsonEncode(words),
+        'report': {'kind': 'Generic'},
       }),
     );
     executor.handleSequencerEventForTest(_event('Paused', {}));
@@ -87,7 +87,7 @@ void main() {
     expect(progress.nodeProgressDetail[nodeId], words);
     expect(
       progress.nodeProgressStructuredDetail[nodeId],
-      const ExposureInstructionProgressDetail(
+      const InstructionProgressDetail_Exposure(
         frame: 4,
         total: 10,
         durationSecs: 120,

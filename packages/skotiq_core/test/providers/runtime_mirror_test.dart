@@ -11,6 +11,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../harness/in_memory_database.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure, InstructionProgressDetail_FlipHold;
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
@@ -601,13 +603,13 @@ void main() {
 
     test("a client hears a step's hold as the host does, and keeps the "
         "step's last reading", () async {
-      const hold = FlipHoldProgressDetail(
+      const hold = InstructionProgressDetail_FlipHold(
         exposureSecs: 120,
         firesInSecs: 70,
         hourAngleHours: 0.06,
         thresholdMin: 5,
       );
-      const reading = ExposureInstructionProgressDetail(
+      const reading = InstructionProgressDetail_Exposure(
         frame: 2,
         total: 3,
         durationSecs: 20,
@@ -676,7 +678,7 @@ void main() {
           ..updateNodeStructuredProgress(
             'exp-l',
             50,
-            const ExposureInstructionProgressDetail(
+            const InstructionProgressDetail_Exposure(
               frame: 2,
               total: 3,
               durationSecs: 20,
@@ -692,7 +694,7 @@ void main() {
       expect(progress.currentNodeName, 'L');
       expect(
         progress.nodeProgressStructuredDetail['exp-l'],
-        const ExposureInstructionProgressDetail(
+        const InstructionProgressDetail_Exposure(
           frame: 2,
           total: 3,
           durationSecs: 20,

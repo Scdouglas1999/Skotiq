@@ -409,15 +409,25 @@ class NotificationEventClassifier {
           NotificationCategory.targetStarted,
           <String, String>{'target.name': targetName},
         );
-      case typed.SequencerEvent_RecoveryStarted():
-        return (NotificationCategory.recoveryStarted, _none);
-      // Also sent when recovery hands the mount to a meridian flip, which is
-      // not a recovery.
-      case typed.SequencerEvent_RecoveryCompleted(:final phase):
-        if (phase != 'Recovered') return null;
-        return (NotificationCategory.recoveryRecovered, _none);
-      case typed.SequencerEvent_RecoveryGaveUp():
-        return (NotificationCategory.recoveryGaveUp, _none);
+      case typed.SequencerEvent_Recovery(:final stage, :final snapshot):
+        return switch (stage) {
+          typed.RecoveryStage_Started() => (
+            NotificationCategory.recoveryStarted,
+            _none,
+          ),
+          // Shown by the recovery banner.
+          typed.RecoveryStage_Progress() => null,
+          // Also sent when recovery hands the mount to a meridian flip, which
+          // is not a recovery.
+          typed.RecoveryStage_Completed() =>
+            snapshot.phase == 'Recovered'
+                ? (NotificationCategory.recoveryRecovered, _none)
+                : null,
+          typed.RecoveryStage_GaveUp() => (
+            NotificationCategory.recoveryGaveUp,
+            _none,
+          ),
+        };
       // One rejected frame is not news: the run dashboard and the reject
       // folder carry every one. The operator hears about a streak, once, from
       // the reject-streak decision row above.
@@ -439,7 +449,6 @@ class NotificationEventClassifier {
           typed.SequencerEvent_PhotometryFrame() ||
           typed.SequencerEvent_PhotometryCadenceBroken() ||
           typed.SequencerEvent_PhotometrySummary() ||
-          typed.SequencerEvent_RecoveryProgress() ||
           typed.SequencerEvent_PluginNodeRequested() ||
           typed.SequencerEvent_PluginNodeProgress():
         return null;

@@ -98,7 +98,9 @@ void main() {
               severity: EventSeverity.info,
               category: EventCategory.sequencer,
               eventType: 'InstructionProgress',
-              data: {'detail_kind': 'MeridianFlip', 'detail_json': detail},
+              data: {
+                'report': {'kind': 'MeridianFlip', 'event_json': detail},
+              },
             ),
           );
           await Future<void>.delayed(Duration.zero);

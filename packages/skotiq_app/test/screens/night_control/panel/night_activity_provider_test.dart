@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
@@ -9,6 +11,12 @@ import 'package:skotiq_app/screens/night_control/panel/overview/night_activity_p
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure;
 
 void main() {
   test('run lifecycle wins over leftover hardware activity', () {
@@ -59,15 +67,15 @@ void main() {
     final exposure = ExposureNode(id: 'capture', durationSecs: 180, count: 60);
     for (final (detail, expected) in [
       (
-        const AutofocusInstructionProgressDetail(step: 2, totalSteps: 9),
+        const InstructionProgressDetail_Autofocus(step: 2, totalSteps: 9),
         NightActivityKind.focus
       ),
       (
-        const CenterInstructionProgressDetail(attempt: 1, maxAttempts: 3),
+        const InstructionProgressDetail_Center(attempt: 1, maxAttempts: 3),
         NightActivityKind.center
       ),
       (
-        const ExposureInstructionProgressDetail(
+        const InstructionProgressDetail_Exposure(
             frame: 1, total: 60, durationSecs: 180),
         NightActivityKind.capture
       ),
@@ -143,14 +151,14 @@ void main() {
     expect(
         container.read(nightActivityProvider).kind, NightActivityKind.capture);
     progress.updateNodeStructuredProgress(node.id, 40,
-        const AutofocusInstructionProgressDetail(step: 2, totalSteps: 9));
+        const InstructionProgressDetail_Autofocus(step: 2, totalSteps: 9));
     expect(container.read(nightActivityProvider).kind, NightActivityKind.focus);
     progress.updateNodeStatus(node.id, NodeStatus.success);
     expect(
         container.read(nightActivityProvider).kind, NightActivityKind.capture);
     progress.updateNodeStatus(node.id, NodeStatus.running);
     progress.updateNodeStructuredProgress(node.id, 100,
-        const AutofocusInstructionProgressDetail(step: 9, totalSteps: 9));
+        const InstructionProgressDetail_Autofocus(step: 9, totalSteps: 9));
     expect(
         container.read(nightActivityProvider).kind, NightActivityKind.capture);
     container.read(exposureProgressProvider.notifier).startDownload();
@@ -181,7 +189,7 @@ void main() {
     progress.updateNodeStructuredProgress(
         node.id,
         10,
-        const ExposureInstructionProgressDetail(
+        const InstructionProgressDetail_Exposure(
             frame: 3, total: 60, durationSecs: 180));
     SkotiqEvent camera(String type, Map<String, dynamic> data) => SkotiqEvent(
           timestamp: 0,
@@ -224,7 +232,7 @@ void main() {
     p.updateNodeStructuredProgress(
         'center',
         20,
-        const CenterInstructionProgressDetail(
+        const InstructionProgressDetail_Center(
             attempt: 2, maxAttempts: 5, lastSeparationArcsec: 35.4));
     var vm = container.read(nightActivityProvider);
     expect(vm.kind, NightActivityKind.center);
@@ -271,15 +279,14 @@ void main() {
     progress.updateNodeStructuredProgress(
         'trigger:flip',
         50,
-        InstructionProgressDetail.fromStructuredData(
-            detailKind: kMeridianFlipProgressDetailKind,
-            detailJson: const {
-              'StepStarted': {
-                'step': 'VerifyingPierSide',
-                'step_index': 3,
-                'total_steps': 9,
-              },
-            }));
+        InstructionProgressDetail.meridianFlip(
+            eventJson: jsonEncode(const {
+          'StepStarted': {
+            'step': 'VerifyingPierSide',
+            'step_index': 3,
+            'total_steps': 9,
+          },
+        })));
     progress.updateNodeProgress('trigger:flip', 50, 'Meridian flip');
     final vm = container.read(nightActivityProvider);
     expect(vm.kind, NightActivityKind.flip);

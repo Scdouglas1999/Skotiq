@@ -24,6 +24,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 
 /// The node under test: four 15s frames, no filter chosen in the builder.
 ExposureNode _exposure() => ExposureNode(durationSecs: 15, count: 4);
@@ -67,7 +69,7 @@ void _runAllFrames(ProviderContainer container, String nodeId) {
   progress.updateNodeStructuredProgress(
     nodeId,
     100,
-    const ExposureInstructionProgressDetail(
+    const InstructionProgressDetail_Exposure(
         frame: 4, total: 4, durationSecs: 15),
   );
 }
@@ -150,7 +152,7 @@ void main() {
       progress.updateNodeStructuredProgress(
         node.id,
         25,
-        const ExposureInstructionProgressDetail(
+        const InstructionProgressDetail_Exposure(
             frame: 1, total: 4, durationSecs: 15),
       );
       await tester.pump();

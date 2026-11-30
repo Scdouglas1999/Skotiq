@@ -31,7 +31,7 @@ class _CoolingProgressPanel extends StatelessWidget {
   final double progressPercent;
 
   /// What the step last read from the camera; null before its first report.
-  final ThermalInstructionProgressDetail? reading;
+  final InstructionProgressDetail_Thermal? reading;
   final bool isWarming;
 
   const _CoolingProgressPanel({

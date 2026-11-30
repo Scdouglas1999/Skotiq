@@ -61,17 +61,20 @@ bridge_event.SkotiqEvent _recoveryStartedEvent({
     severity: bridge_event.EventSeverity.critical,
     category: bridge_event.EventCategory.sequencer,
     payload: bridge_event.EventPayload.sequencer(
-      bridge_event.SequencerEvent.recoveryStarted(
-        startedAtIso: now.toIso8601String(),
-        causeKind: causeKind,
-        causeCustomLabel: null,
-        lastAttemptAtIso: now.toIso8601String(),
-        attemptCount: attemptCount,
-        maxAttempts: maxAttempts,
-        retryIntervalSecs: 600.0,
-        maxDurationSecs: 5400.0,
-        phase: 'Waiting',
-        lastError: null,
+      bridge_event.SequencerEvent.recovery(
+        stage: bridge_event.RecoveryStage.started(),
+        snapshot: bridge_event.RecoverySnapshot(
+          startedAtIso: now.toIso8601String(),
+          causeKind: causeKind,
+          causeCustomLabel: null,
+          lastAttemptAtIso: now.toIso8601String(),
+          attemptCount: attemptCount,
+          maxAttempts: maxAttempts,
+          retryIntervalSecs: 600.0,
+          maxDurationSecs: 5400.0,
+          phase: 'Waiting',
+          lastError: null,
+        ),
       ),
     ),
   );
@@ -90,18 +93,21 @@ bridge_event.SkotiqEvent _recoveryCompletedEvent({
     severity: bridge_event.EventSeverity.info,
     category: bridge_event.EventCategory.sequencer,
     payload: bridge_event.EventPayload.sequencer(
-      bridge_event.SequencerEvent.recoveryCompleted(
-        startedAtIso:
-            now.subtract(const Duration(minutes: 5)).toIso8601String(),
-        causeKind: causeKind,
-        causeCustomLabel: null,
-        lastAttemptAtIso: now.toIso8601String(),
-        attemptCount: attemptCount,
-        maxAttempts: maxAttempts,
-        retryIntervalSecs: 600.0,
-        maxDurationSecs: 5400.0,
-        phase: 'Recovered',
-        lastError: null,
+      bridge_event.SequencerEvent.recovery(
+        stage: bridge_event.RecoveryStage.completed(),
+        snapshot: bridge_event.RecoverySnapshot(
+          startedAtIso:
+              now.subtract(const Duration(minutes: 5)).toIso8601String(),
+          causeKind: causeKind,
+          causeCustomLabel: null,
+          lastAttemptAtIso: now.toIso8601String(),
+          attemptCount: attemptCount,
+          maxAttempts: maxAttempts,
+          retryIntervalSecs: 600.0,
+          maxDurationSecs: 5400.0,
+          phase: 'Recovered',
+          lastError: null,
+        ),
       ),
     ),
   );
@@ -256,19 +262,21 @@ void main() {
         severity: bridge_event.EventSeverity.critical,
         category: bridge_event.EventCategory.sequencer,
         payload: bridge_event.EventPayload.sequencer(
-          bridge_event.SequencerEvent.recoveryGaveUp(
-            startedAtIso:
-                now.subtract(const Duration(minutes: 1)).toIso8601String(),
-            causeKind: 'WeatherUnsafe',
-            causeCustomLabel: null,
-            lastAttemptAtIso: now.toIso8601String(),
-            attemptCount: 3,
-            maxAttempts: 9,
-            retryIntervalSecs: 600.0,
-            maxDurationSecs: 5400.0,
-            phase: 'GaveUp',
-            lastError: 'still cloudy',
-            abortedByUser: true,
+          bridge_event.SequencerEvent.recovery(
+            stage: bridge_event.RecoveryStage.gaveUp(abortedByUser: true),
+            snapshot: bridge_event.RecoverySnapshot(
+              startedAtIso:
+                  now.subtract(const Duration(minutes: 1)).toIso8601String(),
+              causeKind: 'WeatherUnsafe',
+              causeCustomLabel: null,
+              lastAttemptAtIso: now.toIso8601String(),
+              attemptCount: 3,
+              maxAttempts: 9,
+              retryIntervalSecs: 600.0,
+              maxDurationSecs: 5400.0,
+              phase: 'GaveUp',
+              lastError: 'still cloudy',
+            ),
           ),
         ),
       ));

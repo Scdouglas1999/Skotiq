@@ -5,8 +5,6 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' show PlateSolveResult;
 
 import '../errors/error_text.dart';
 import '../models/sequence/sequence_models.dart' show NodeStatus;
-import '../models/sequence/instruction_progress_detail.dart'
-    show CenterInstructionProgressDetail;
 import '../services/centering_service.dart';
 import '../services/manual_centering.dart';
 import '../services/plate_solve_service.dart'
@@ -14,6 +12,8 @@ import '../services/plate_solve_service.dart'
 import 'centering_service_providers.dart';
 import 'profiles_provider.dart';
 import 'settings_provider.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Center;
 
 /// The one writer of the centering status and the last centering result:
 /// a centering the operator starts by hand, a run's Center step, and the
@@ -111,7 +111,7 @@ class CenteringRun {
 
   /// A run's native Center step reported [report]. RA on the wire is hours;
   /// the plate-solve result stores degrees.
-  void reportRunStep(CenterInstructionProgressDetail report) {
+  void reportRunStep(InstructionProgressDetail_Center report) {
     final solved =
         report.solvedRaHours != null && report.solvedDecDegrees != null;
     final CenteringState phase;

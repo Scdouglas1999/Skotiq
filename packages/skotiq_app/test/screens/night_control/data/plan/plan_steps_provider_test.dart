@@ -8,6 +8,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import 'plan_test_support.dart';
+import 'package:skotiq_bridge/events.dart'
+    show InstructionProgressDetail_Exposure;
 
 void main() {
   final evening = bostonTime(2026, 10, 19, 20, 10);
@@ -59,7 +61,7 @@ void main() {
           'ngc891-ha': NodeStatus.running,
         },
         nodeProgressStructuredDetail: {
-          'ngc891-ha': ExposureInstructionProgressDetail(
+          'ngc891-ha': InstructionProgressDetail_Exposure(
             frame: 1,
             total: 2,
             durationSecs: 120,

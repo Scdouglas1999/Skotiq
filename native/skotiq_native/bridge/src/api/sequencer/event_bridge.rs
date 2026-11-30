@@ -1,11 +1,13 @@
 use crate::api::sequencer::event_translation::{
-    instruction_progress_event, recovery_event_completed, recovery_event_gave_up,
-    recovery_event_progress, recovery_event_started, typed_sequencer_event_from_progress_detail,
+    instruction_progress_event, recovery_event, typed_sequencer_event_from_progress_detail,
 };
 use crate::error::SkotiqError;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::{EventCategory, EventSeverity};
-use crate::event::sequencer::{SequencerErrorKind, SequencerEvent, SequencerPauseCause};
+use crate::event::sequencer::{
+    InstructionProgressDetail, RecoveryStage, SequencerErrorKind, SequencerEvent,
+    SequencerPauseCause,
+};
 use crate::state::{get_state, SharedAppState};
 use skotiq_sequencer::{ExecutorEvent, ExecutorState, NodeStatus};
 
@@ -438,8 +440,9 @@ pub(crate) async fn run_sequencer_event_loop(
                                 .to_string(),
                         progress_percent: 0.0,
                         detail: "Meridian flip".to_string(),
-                        detail_kind: "MeridianFlip".to_string(),
-                        detail_json: detail_json.clone(),
+                        report: InstructionProgressDetail::MeridianFlip {
+                            event_json: detail_json.clone(),
+                        },
                     }),
                 )),
                 ExecutorEvent::MeridianFlipOutcome {
@@ -538,27 +541,22 @@ pub(crate) async fn run_sequencer_event_loop(
                     tracing::info!("[EVENT_SUB] Runtime config updated: {}", what);
                     None
                 }
-                // Recovery Mode — dispatch to first-class typed SequencerEvent
-                // variants (see `SequencerEvent::Recovery{Started,Progress,
-                // Completed,GaveUp}` in `crate::event`) rather than tunnelling
-                // through `InstructionProgress` for Dart to string-match.
-                // Severity is Critical on entry / GaveUp so the existing
-                // critical-event escalation paths (audible alert, push
-                // notification) fire without extra wiring.
+                // A ladder's start and its giving up are Critical, so the
+                // audible alert and the push notification fire for them.
                 ExecutorEvent::RecoveryStarted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_started(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Started, context)),
                 )),
                 ExecutorEvent::RecoveryProgress { context } => Some(SkotiqEvent::new(
                     EventSeverity::Warning,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_progress(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Progress, context)),
                 )),
                 ExecutorEvent::RecoveryCompleted { context } => Some(SkotiqEvent::new(
                     EventSeverity::Info,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_completed(context.as_ref())),
+                    EventPayload::Sequencer(recovery_event(RecoveryStage::Completed, context)),
                 )),
                 ExecutorEvent::RecoveryGaveUp {
                     context,
@@ -566,9 +564,11 @@ pub(crate) async fn run_sequencer_event_loop(
                 } => Some(SkotiqEvent::new(
                     EventSeverity::Critical,
                     EventCategory::Sequencer,
-                    EventPayload::Sequencer(recovery_event_gave_up(
-                        context.as_ref(),
-                        *aborted_by_user,
+                    EventPayload::Sequencer(recovery_event(
+                        RecoveryStage::GaveUp {
+                            aborted_by_user: *aborted_by_user,
+                        },
+                        context,
                     )),
                 )),
                 // A run's autofocus reaches the focus panel exactly as one
@@ -673,7 +673,7 @@ fn run_error_event(
 #[cfg(test)]
 mod instruction_progress_tests {
     use crate::api::sequencer::event_translation::instruction_progress_event;
-    use crate::event::sequencer::SequencerEvent;
+    use crate::event::sequencer::{InstructionProgressDetail, SequencerEvent};
     use skotiq_sequencer::ProgressDetail;
 
     /// A step's progress is one event carrying its words and its report.
@@ -691,8 +691,7 @@ mod instruction_progress_tests {
             instruction,
             progress_percent,
             detail: words,
-            detail_kind,
-            detail_json,
+            report,
         } = instruction_progress_event("center-1", "Center", 66.0, &detail)
         else {
             panic!("a step report is an InstructionProgress");
@@ -703,29 +702,33 @@ mod instruction_progress_tests {
         );
         assert_eq!(progress_percent, 66.0);
         assert_eq!(words, detail.detail_text());
-        assert_eq!(detail_kind, "Center");
-        let fields: serde_json::Value = serde_json::from_str(&detail_json).expect("JSON");
-        assert_eq!(fields["attempt"], 2);
-        assert_eq!(fields["solved_dec_degrees"], -5.25);
+        assert_eq!(
+            report,
+            InstructionProgressDetail::Center {
+                attempt: 2,
+                max_attempts: 3,
+                last_separation_arcsec: Some(41.5),
+                solved_ra_hours: Some(5.5),
+                solved_dec_degrees: Some(-5.25),
+            }
+        );
     }
 
-    /// A step that reports only in words is the `Generic` kind with its words
-    /// as the payload.
+    /// A step that reports only in words is the `Generic` kind; the words are
+    /// the event's detail.
     #[test]
     fn words_alone_are_the_generic_kind() {
         let detail = ProgressDetail::Generic("Waiting for dark".to_string());
         let SequencerEvent::InstructionProgress {
             detail: words,
-            detail_kind,
-            detail_json,
+            report,
             ..
         } = instruction_progress_event("wait", "Wait", 0.0, &detail)
         else {
             panic!("a step report is an InstructionProgress");
         };
         assert_eq!(words, "Waiting for dark");
-        assert_eq!(detail_kind, "Generic");
-        assert_eq!(detail_json, "\"Waiting for dark\"");
+        assert_eq!(report, InstructionProgressDetail::Generic);
     }
 }
 
@@ -1003,7 +1006,7 @@ mod terminal_announcement_tests {
 mod reader_pin_tests {
     use super::run_sequencer_event_loop;
     use crate::event::bus::EventPayload;
-    use crate::event::sequencer::SequencerEvent;
+    use crate::event::sequencer::{RecoverySnapshot, RecoveryStage, SequencerEvent};
     use crate::state::get_state;
     use skotiq_sequencer::recovery::{RecoveryCause, RecoveryContext, RecoveryPhase};
     use skotiq_sequencer::{ExecutorEvent, ProgressDetail};
@@ -1052,83 +1055,63 @@ mod reader_pin_tests {
                 instruction,
                 progress_percent,
                 detail,
-                detail_kind,
-                detail_json,
+                report,
             } => {
-                let fields: serde_json::Value =
-                    serde_json::from_str(detail_json).expect("fields are JSON");
-                let fields = if READ_BY_FIELD.contains(&detail_kind.as_str()) {
-                    fields.to_string()
+                let tagged = serde_json::to_value(report).expect("a report serializes");
+                let (kind, fields) = match tagged {
+                    serde_json::Value::String(kind) => (kind, String::new()),
+                    serde_json::Value::Object(tagged) => {
+                        let (kind, fields) = tagged.into_iter().next().expect("one kind");
+                        let fields = match (kind.as_str(), fields) {
+                            ("MeridianFlip", serde_json::Value::Object(flip)) => {
+                                let json = flip["event_json"].as_str().expect("flip JSON");
+                                serde_json::from_str::<serde_json::Value>(json)
+                                    .expect("flip JSON")
+                                    .to_string()
+                            }
+                            (_, fields) => fields.to_string(),
+                        };
+                        (kind, fields)
+                    }
+                    other => panic!("unexpected report {other}"),
+                };
+                let fields = if READ_BY_FIELD.contains(&kind.as_str()) {
+                    fields
                 } else {
                     String::new()
                 };
                 format!(
                     "{severity:?} InstructionProgress {node_id} {instruction} {progress_percent} \
-                     [{detail}] {detail_kind} {fields}"
+                     [{detail}] {kind} {fields}"
                 )
             }
-            SequencerEvent::RecoveryStarted {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
+            SequencerEvent::Recovery { stage, snapshot } => {
+                let RecoverySnapshot {
+                    started_at_iso,
+                    cause_kind,
+                    cause_custom_label,
+                    last_attempt_at_iso,
+                    attempt_count,
+                    max_attempts,
+                    retry_interval_secs,
+                    max_duration_secs,
+                    phase,
+                    last_error,
+                } = snapshot;
+                let (name, aborted) = match stage {
+                    RecoveryStage::Started => ("RecoveryStarted", String::new()),
+                    RecoveryStage::Progress => ("RecoveryProgress", String::new()),
+                    RecoveryStage::Completed => ("RecoveryCompleted", String::new()),
+                    RecoveryStage::GaveUp { aborted_by_user } => {
+                        ("RecoveryGaveUp", format!(" aborted={aborted_by_user}"))
+                    }
+                };
+                format!(
+                    "{severity:?} {name} {started_at_iso} {cause_kind} {cause_custom_label:?} \
+                     {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
+                     {max_duration_secs} {phase} {last_error:?}{aborted}"
+                )
             }
-            | SequencerEvent::RecoveryProgress {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
-            }
-            | SequencerEvent::RecoveryCompleted {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
-            } => format!(
-                "{severity:?} {} {started_at_iso} {cause_kind} {cause_custom_label:?} \
-                 {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
-                 {max_duration_secs} {phase} {last_error:?}",
-                match event {
-                    SequencerEvent::RecoveryStarted { .. } => "RecoveryStarted",
-                    SequencerEvent::RecoveryProgress { .. } => "RecoveryProgress",
-                    _ => "RecoveryCompleted",
-                }
-            ),
-            SequencerEvent::RecoveryGaveUp {
-                started_at_iso,
-                cause_kind,
-                cause_custom_label,
-                last_attempt_at_iso,
-                attempt_count,
-                max_attempts,
-                retry_interval_secs,
-                max_duration_secs,
-                phase,
-                last_error,
-                aborted_by_user,
-            } => format!(
-                "{severity:?} RecoveryGaveUp {started_at_iso} {cause_kind} {cause_custom_label:?} \
-                 {last_attempt_at_iso:?} {attempt_count}/{max_attempts} {retry_interval_secs} \
-                 {max_duration_secs} {phase} {last_error:?} aborted={aborted_by_user}"
-            ),
             other => {
                 let debug = format!("{other:?}");
                 let name = debug.split([' ', '{', '(']).next().unwrap_or_default();

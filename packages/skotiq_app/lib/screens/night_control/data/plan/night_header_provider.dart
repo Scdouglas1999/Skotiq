@@ -15,6 +15,10 @@ import '../../../../services/run_control/run_control.dart';
 import 'night_plan_inputs.dart';
 import 'plan_steps_provider.dart';
 import '../../../../services/night_session/night_now.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail_FlipHold,
+        InstructionProgressDetail_TargetWaiting;
 
 final nightHeaderProvider = Provider<NightHeaderVm>((ref) {
   final phase = ref.watch(nightRunPhaseProvider);
@@ -75,9 +79,9 @@ final nightHeaderProvider = Provider<NightHeaderVm>((ref) {
       progress?.nodeLatestReport[activeTarget?.id],
       progress?.nodeLatestReport[progress.currentNodeId],
     )) {
-      (TargetWaitingProgressDetail(), _) =>
+      (InstructionProgressDetail_TargetWaiting(), _) =>
         progress!.nodeProgressDetail[activeTarget!.id],
-      (_, FlipHoldProgressDetail()) => kFlipWaitShort,
+      (_, InstructionProgressDetail_FlipHold()) => kFlipWaitShort,
       _ => null,
     },
     // A calibration step reads as what it is for ("Dark 55 s", "Flat Ha

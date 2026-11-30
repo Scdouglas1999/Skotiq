@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/node_progress_panels.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_Thermal;
 
 void main() {
   testWidgets('exposure progress panel prefers structured detail',
@@ -19,7 +25,7 @@ void main() {
           colors: SkotiqColors.dark,
           progressPercent: 40,
           progressDetail: '',
-          structuredProgressDetail: const ExposureInstructionProgressDetail(
+          structuredProgressDetail: const InstructionProgressDetail_Exposure(
             frame: 4,
             total: 9,
             durationSecs: 210,
@@ -82,7 +88,7 @@ void main() {
       tester,
       CoolCameraNode(),
       line: '-4.5°C → -10.0°C',
-      detail: const ThermalInstructionProgressDetail(
+      detail: const InstructionProgressDetail_Thermal(
         currentTempC: -4.5,
         targetTempC: -10,
         coolerPowerPercent: 62,
@@ -102,7 +108,7 @@ void main() {
       tester,
       WarmCameraNode(),
       line: '→ 20.0°C',
-      detail: const ThermalInstructionProgressDetail(targetTempC: 20),
+      detail: const InstructionProgressDetail_Thermal(targetTempC: 20),
     );
 
     expect(find.text('--°C'), findsOneWidget);
@@ -118,7 +124,7 @@ void main() {
       tester,
       CenterNode(),
       line: 'attempt 2/3 sep 41.5"',
-      detail: const CenterInstructionProgressDetail(
+      detail: const InstructionProgressDetail_Center(
         attempt: 2,
         maxAttempts: 3,
         lastSeparationArcsec: 41.5,
@@ -135,7 +141,8 @@ void main() {
       tester,
       CenterNode(),
       line: 'attempt 1/3',
-      detail: const CenterInstructionProgressDetail(attempt: 1, maxAttempts: 3),
+      detail:
+          const InstructionProgressDetail_Center(attempt: 1, maxAttempts: 3),
     );
 
     expect(find.textContaining('remaining'), findsNothing);

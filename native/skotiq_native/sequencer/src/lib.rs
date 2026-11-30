@@ -386,8 +386,7 @@ pub enum NodeType {
     //     `MJD-OBS`, `INSTRMAG`, `DIFFMAG`, `FWHM`, `SNR`.
     //
     // See `node/instructions/science_photometry.rs` for the execution
-    // flow. The Dart layer subscribes to `ProgressDetail::PhotometryFrame`
-    // for live light-curve updates.
+    // flow. Its `ProgressDetail::Photometry*` reports reach the event log.
     SciencePhotometry(SciencePhotometryConfig),
 }
 

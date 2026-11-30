@@ -465,13 +465,16 @@ String _sequencerTitle(SequencerEvent v) {
       n == null ? 'Scheduler: no pick' : 'Scheduler: pick',
     SequencerEvent_IntegrationBudget(budgetMet: final met) =>
       met ? 'Budget complete' : 'Budget progress',
-    SequencerEvent_RecoveryStarted() => 'Recovery started',
-    SequencerEvent_RecoveryProgress() => 'Recovery in progress',
-    SequencerEvent_RecoveryCompleted(phase: kRecoveryHandedOffPhase) =>
-      'Recovery handed off',
-    SequencerEvent_RecoveryCompleted() => 'Recovery complete',
-    SequencerEvent_RecoveryGaveUp(abortedByUser: final aborted) =>
-      aborted ? 'Recovery aborted' : 'Recovery exhausted',
+    SequencerEvent_Recovery(:final stage, :final snapshot) => switch (stage) {
+      RecoveryStage_Started() => 'Recovery started',
+      RecoveryStage_Progress() => 'Recovery in progress',
+      RecoveryStage_Completed()
+          when snapshot.phase == kRecoveryHandedOffPhase =>
+        'Recovery handed off',
+      RecoveryStage_Completed() => 'Recovery complete',
+      RecoveryStage_GaveUp(:final abortedByUser) =>
+        abortedByUser ? 'Recovery aborted' : 'Recovery exhausted',
+    },
     // The run reports a decision for every burst, adaptive exposure off
     // included; one that leaves the length as planned is not an adjustment.
     SequencerEvent_ExposureAdjusted(unchanged: true) => 'Exposure unchanged',
@@ -615,52 +618,10 @@ String _sequencerDetail(SequencerEvent v) {
       budgetMet: final met,
     ) =>
       _integrationBudgetDetail(flt, cs, bs, met),
-    // Recovery Mode — single-line detail for the trigger feed.
-    // `causeCustomLabel` overrides `causeKind` so a `Custom("dome cable
-    // dragging")` recovery surfaces the real reason instead of the bare
-    // "Custom" discriminant.
-    SequencerEvent_RecoveryStarted(
-      causeKind: final kind,
-      causeCustomLabel: final custom,
-      attemptCount: final a,
-      maxAttempts: final maxA,
-    ) =>
-      '${custom?.isNotEmpty == true ? custom! : kind} '
-          '(attempt ${a + 1}/$maxA)',
-    SequencerEvent_RecoveryProgress(
-      causeKind: final kind,
-      causeCustomLabel: final custom,
-      attemptCount: final a,
-      maxAttempts: final maxA,
-      phase: final ph,
-    ) =>
-      '${custom?.isNotEmpty == true ? custom! : kind} · $ph '
-          '(${_ordinal(a + 1)} of $maxA)',
-    SequencerEvent_RecoveryCompleted(
-      phase: kRecoveryHandedOffPhase,
-      lastError: final reason,
-    ) =>
-      reason ?? 'Recovery handed to the meridian flip controller',
-    SequencerEvent_RecoveryCompleted(
-      causeKind: final kind,
-      causeCustomLabel: final custom,
-      attemptCount: final a,
-    ) =>
-      'recovered from ${custom?.isNotEmpty == true ? custom! : kind} '
-          'after $a attempt${a == 1 ? "" : "s"}',
-    SequencerEvent_RecoveryGaveUp(
-      causeKind: final kind,
-      causeCustomLabel: final custom,
-      attemptCount: final a,
-      lastError: final err,
-      abortedByUser: final aborted,
-    ) =>
-      aborted
-          ? 'operator aborted ${custom?.isNotEmpty == true ? custom! : kind} '
-                'after $a attempt${a == 1 ? "" : "s"}'
-          : 'exhausted ${custom?.isNotEmpty == true ? custom! : kind} '
-                'after $a attempt${a == 1 ? "" : "s"}'
-                '${err != null && err.isNotEmpty ? "; $err" : ""}',
+    SequencerEvent_Recovery(:final stage, :final snapshot) => _recoveryDetail(
+      stage,
+      snapshot,
+    ),
     // Adaptive exposure. Lightweight one-line render
     // showing the nominal/adapted exposure pair and the reason; the
     // dashboard's Adaptive Exposure panel renders the full detail.
@@ -808,6 +769,31 @@ String _depthLockDetail(DepthLockEvent v) {
 /// Single-line render of a PhotometryFrame event for the trigger feed /
 /// event log. Pulled out of the switch arm because Dart switch-expressions
 /// don't allow statements inside the arm body.
+/// A recovery stage's line for the trigger feed. A `Custom` cause names its
+/// own label rather than the bare `Custom` kind.
+String _recoveryDetail(RecoveryStage stage, RecoverySnapshot snapshot) {
+  final label = snapshot.causeCustomLabel;
+  final cause = label != null && label.isNotEmpty ? label : snapshot.causeKind;
+  final a = snapshot.attemptCount;
+  final attempts = 'after $a attempt${a == 1 ? "" : "s"}';
+  final err = snapshot.lastError;
+  return switch (stage) {
+    RecoveryStage_Started() =>
+      '$cause (attempt ${a + 1}/${snapshot.maxAttempts})',
+    RecoveryStage_Progress() =>
+      '$cause · ${snapshot.phase} '
+          '(${_ordinal(a + 1)} of ${snapshot.maxAttempts})',
+    RecoveryStage_Completed() when snapshot.phase == kRecoveryHandedOffPhase =>
+      snapshot.lastError ?? 'Recovery handed to the meridian flip controller',
+    RecoveryStage_Completed() => 'recovered from $cause $attempts',
+    RecoveryStage_GaveUp(abortedByUser: true) =>
+      'operator aborted $cause $attempts',
+    RecoveryStage_GaveUp() =>
+      'exhausted $cause $attempts'
+          '${err != null && err.isNotEmpty ? "; $err" : ""}',
+  };
+}
+
 String _photometryFrameDetail(
   String target,
   int frame,

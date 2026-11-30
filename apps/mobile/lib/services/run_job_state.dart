@@ -1,4 +1,10 @@
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_ExposureAdjusted,
+        InstructionProgressDetail_SmartExposure;
 
 /// The run's state in the words the phone's Live Activity and the watch
 /// complication read (`ContentState.jobState` on the Swift side). Inside a
@@ -48,11 +54,11 @@ enum RunningStepKind { exposing, centering, focusing, guiding, other }
 RunningStepKind runningStepKind(SequenceProgress progress) {
   final reading = progress.nodeProgressStructuredDetail[progress.currentNodeId];
   switch (reading) {
-    case CenterInstructionProgressDetail():
+    case InstructionProgressDetail_Center():
       return RunningStepKind.centering;
-    case ExposureInstructionProgressDetail() ||
-        SmartExposureInstructionProgressDetail() ||
-        ExposureAdjustedProgressDetail():
+    case InstructionProgressDetail_Exposure() ||
+        InstructionProgressDetail_SmartExposure() ||
+        InstructionProgressDetail_ExposureAdjusted():
       return RunningStepKind.exposing;
     default:
       break;

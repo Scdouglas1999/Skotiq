@@ -570,8 +570,7 @@ void main() {
               instruction: 'Meridian flip',
               progressPercent: 50,
               detail: detail,
-              detailKind: 'Generic',
-              detailJson: '""',
+              report: sk.InstructionProgressDetail.generic(),
             ),
           ),
           severity: sk.EventSeverity.info,
@@ -620,15 +619,17 @@ void main() {
       await emitTyped(
         sk.EventCategory.sequencer,
         const sk.EventPayload.sequencer(
-          sk.SequencerEvent.recoveryGaveUp(
-            startedAtIso: '2026-11-15T03:00:00Z',
-            causeKind: 'GuideStarLost',
-            attemptCount: 3,
-            maxAttempts: 3,
-            retryIntervalSecs: 60,
-            maxDurationSecs: 900,
-            phase: 'GaveUp',
-            abortedByUser: false,
+          sk.SequencerEvent.recovery(
+            stage: sk.RecoveryStage.gaveUp(abortedByUser: false),
+            snapshot: sk.RecoverySnapshot(
+              startedAtIso: '2026-11-15T03:00:00Z',
+              causeKind: 'GuideStarLost',
+              attemptCount: 3,
+              maxAttempts: 3,
+              retryIntervalSecs: 60,
+              maxDurationSecs: 900,
+              phase: 'GaveUp',
+            ),
           ),
         ),
         severity: sk.EventSeverity.critical,

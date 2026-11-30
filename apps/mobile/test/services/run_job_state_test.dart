@@ -3,6 +3,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_mobile/services/run_job_state.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure;
 
 void main() {
   test('every run state has its word', () {
@@ -39,7 +45,7 @@ void main() {
       expect(
         word(
           'Ha focus field',
-          const ExposureInstructionProgressDetail(
+          const InstructionProgressDetail_Exposure(
             frame: 3,
             total: 20,
             durationSecs: 300,
@@ -53,14 +59,14 @@ void main() {
       expect(
         word(
           'Lights',
-          const AutofocusInstructionProgressDetail(step: 9, totalSteps: 9),
+          const InstructionProgressDetail_Autofocus(step: 9, totalSteps: 9),
         ),
         'exposing',
       );
       expect(
         word(
           'Autofocus',
-          const AutofocusInstructionProgressDetail(step: 4, totalSteps: 9),
+          const InstructionProgressDetail_Autofocus(step: 4, totalSteps: 9),
         ),
         'focusing',
       );
@@ -70,7 +76,7 @@ void main() {
       expect(
         word(
           'M31',
-          const CenterInstructionProgressDetail(attempt: 1, maxAttempts: 5),
+          const InstructionProgressDetail_Center(attempt: 1, maxAttempts: 5),
         ),
         'centering',
       );

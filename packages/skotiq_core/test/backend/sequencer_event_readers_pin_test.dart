@@ -12,6 +12,20 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart'
     show recoveryEnvelopeFromBridgeForTest;
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_bridge/events.dart'
+    show
+        InstructionProgressDetail,
+        InstructionProgressDetail_Autofocus,
+        InstructionProgressDetail_Center,
+        InstructionProgressDetail_Exposure,
+        InstructionProgressDetail_ExposureAdjusted,
+        InstructionProgressDetail_Filter,
+        InstructionProgressDetail_FlipHold,
+        InstructionProgressDetail_MeridianFlip,
+        InstructionProgressDetail_MeridianFlipRetry,
+        InstructionProgressDetail_SmartExposure,
+        InstructionProgressDetail_TargetWaiting,
+        InstructionProgressDetail_Thermal;
 
 typedef _Input = (String name, bridge.SequencerEvent event, EventSeverity);
 
@@ -24,65 +38,69 @@ bridge.SequencerEvent _step(String kind, Map<String, Object?> fields) =>
       instruction: kind,
       progressPercent: 40,
       detail: 'words of $kind',
-      detailKind: kind,
-      detailJson: jsonEncode(fields),
+      report: bridge.decodeInstructionProgressDetail({'kind': kind, ...fields}),
     );
 
 bridge.SequencerEvent _recovery(
   String stage, {
   required String phase,
   bool abortedByUser = false,
-}) {
-  switch (stage) {
-    case 'started':
-      return const bridge.SequencerEvent.recoveryStarted(
-        startedAtIso: _started,
-        causeKind: 'GuideStarLost',
-        attemptCount: 0,
-        maxAttempts: 5,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 300,
-        phase: 'Waiting',
-      );
-    case 'progress':
-      return const bridge.SequencerEvent.recoveryProgress(
-        startedAtIso: _started,
-        causeKind: 'Custom',
-        causeCustomLabel: 'Dew heater',
-        lastAttemptAtIso: _attempted,
-        attemptCount: 2,
-        maxAttempts: 5,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 300,
-        phase: 'Attempting',
-        lastError: 'still lost',
-      );
-    case 'completed':
-      return bridge.SequencerEvent.recoveryCompleted(
-        startedAtIso: _started,
-        causeKind: 'SlewFailed',
-        lastAttemptAtIso: _attempted,
-        attemptCount: 3,
-        maxAttempts: 5,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 300,
-        phase: phase,
-      );
-    default:
-      return bridge.SequencerEvent.recoveryGaveUp(
-        startedAtIso: _started,
-        causeKind: 'DeviceDisconnected',
-        lastAttemptAtIso: _attempted,
-        attemptCount: 5,
-        maxAttempts: 5,
-        retryIntervalSecs: 30,
-        maxDurationSecs: 300,
-        phase: phase,
-        lastError: 'camera gone',
-        abortedByUser: abortedByUser,
-      );
-  }
-}
+}) => switch (stage) {
+  'started' => const bridge.SequencerEvent.recovery(
+    stage: bridge.RecoveryStage.started(),
+    snapshot: bridge.RecoverySnapshot(
+      startedAtIso: _started,
+      causeKind: 'GuideStarLost',
+      attemptCount: 0,
+      maxAttempts: 5,
+      retryIntervalSecs: 30,
+      maxDurationSecs: 300,
+      phase: 'Waiting',
+    ),
+  ),
+  'progress' => const bridge.SequencerEvent.recovery(
+    stage: bridge.RecoveryStage.progress(),
+    snapshot: bridge.RecoverySnapshot(
+      startedAtIso: _started,
+      causeKind: 'Custom',
+      causeCustomLabel: 'Dew heater',
+      lastAttemptAtIso: _attempted,
+      attemptCount: 2,
+      maxAttempts: 5,
+      retryIntervalSecs: 30,
+      maxDurationSecs: 300,
+      phase: 'Attempting',
+      lastError: 'still lost',
+    ),
+  ),
+  'completed' => bridge.SequencerEvent.recovery(
+    stage: const bridge.RecoveryStage.completed(),
+    snapshot: bridge.RecoverySnapshot(
+      startedAtIso: _started,
+      causeKind: 'SlewFailed',
+      lastAttemptAtIso: _attempted,
+      attemptCount: 3,
+      maxAttempts: 5,
+      retryIntervalSecs: 30,
+      maxDurationSecs: 300,
+      phase: phase,
+    ),
+  ),
+  _ => bridge.SequencerEvent.recovery(
+    stage: bridge.RecoveryStage.gaveUp(abortedByUser: abortedByUser),
+    snapshot: bridge.RecoverySnapshot(
+      startedAtIso: _started,
+      causeKind: 'DeviceDisconnected',
+      lastAttemptAtIso: _attempted,
+      attemptCount: 5,
+      maxAttempts: 5,
+      retryIntervalSecs: 30,
+      maxDurationSecs: 300,
+      phase: phase,
+      lastError: 'camera gone',
+    ),
+  ),
+};
 
 List<_Input> _inputs() => [
   (
@@ -185,14 +203,15 @@ List<_Input> _inputs() => [
       instruction: 'MeridianFlip',
       progressPercent: 0,
       detail: 'Meridian flip',
-      detailKind: 'MeridianFlip',
-      detailJson: jsonEncode({
-        'StepStarted': {
-          'step': 'SlewingToTarget',
-          'step_index': 3,
-          'total_steps': 9,
-        },
-      }),
+      report: bridge.InstructionProgressDetail.meridianFlip(
+        eventJson: jsonEncode({
+          'StepStarted': {
+            'step': 'SlewingToTarget',
+            'step_index': 3,
+            'total_steps': 9,
+          },
+        }),
+      ),
     ),
     EventSeverity.info,
   ),
@@ -317,13 +336,13 @@ SkotiqEvent _received(bridge.SequencerEvent event, EventSeverity severity) {
 String _report(InstructionProgressDetail report) {
   final reading = report.isReading ? 'reading' : 'words';
   final fields = switch (report) {
-    ExposureInstructionProgressDetail(
+    InstructionProgressDetail_Exposure(
       :final frame,
       :final total,
       :final durationSecs,
     ) =>
       'Exposure $frame/$total ${durationSecs}s',
-    CenterInstructionProgressDetail(
+    InstructionProgressDetail_Center(
       :final attempt,
       :final maxAttempts,
       :final lastSeparationArcsec,
@@ -331,22 +350,22 @@ String _report(InstructionProgressDetail report) {
       :final solvedDecDegrees,
     ) =>
       'Center $attempt/$maxAttempts $lastSeparationArcsec $solvedRaHours $solvedDecDegrees',
-    AutofocusInstructionProgressDetail(
+    InstructionProgressDetail_Autofocus(
       :final step,
       :final totalSteps,
       :final currentHfr,
       :final starCount,
     ) =>
       'Autofocus $step/$totalSteps $currentHfr $starCount',
-    ThermalInstructionProgressDetail(
+    InstructionProgressDetail_Thermal(
       :final currentTempC,
       :final targetTempC,
       :final coolerPowerPercent,
     ) =>
       'Thermal $currentTempC $targetTempC $coolerPowerPercent',
-    FilterInstructionProgressDetail(:final name, :final position) =>
+    InstructionProgressDetail_Filter(:final name, :final position) =>
       'Filter $name $position',
-    SmartExposureInstructionProgressDetail(
+    InstructionProgressDetail_SmartExposure(
       :final currentFilter,
       :final planIndex,
       :final totalPlans,
@@ -354,38 +373,33 @@ String _report(InstructionProgressDetail report) {
       :final totalFrames,
     ) =>
       'SmartExposure $currentFilter $planIndex/$totalPlans $frameInPlan/$totalFrames',
-    MeridianFlipRetryProgressDetail(
+    InstructionProgressDetail_MeridianFlipRetry(
       :final failedAttempt,
       :final maxAttempts,
       :final retryInSecs,
     ) =>
       'MeridianFlipRetry $failedAttempt/$maxAttempts ${retryInSecs}s',
-    TargetWaitingProgressDetail(
+    InstructionProgressDetail_TargetWaiting(
       :final target,
       :final condition,
       :final altitudeDeg,
       :final floorDeg,
     ) =>
       'TargetWaiting $target $condition $altitudeDeg $floorDeg',
-    FlipHoldProgressDetail(
+    InstructionProgressDetail_FlipHold(
       :final exposureSecs,
       :final firesInSecs,
       :final hourAngleHours,
       :final thresholdMin,
     ) =>
       'FlipHold $exposureSecs $firesInSecs $hourAngleHours $thresholdMin',
-    ExposureAdjustedProgressDetail(
-      :final adaptedSecs,
-      :final nominalSecs,
-      :final skyBrightnessMag,
-      :final filter,
-      :final reason,
-      :final unchanged,
-    ) =>
-      'ExposureAdjusted $adaptedSecs/$nominalSecs $skyBrightnessMag $filter '
-          '${reason.name} $unchanged',
-    MeridianFlipStepProgressDetail(:final event) => 'MeridianFlip $event',
-    UnknownInstructionProgressDetail(:final kind) => 'Other $kind',
+    final InstructionProgressDetail_ExposureAdjusted a =>
+      'ExposureAdjusted ${a.adaptedSecs}/${a.nominalSecs} '
+          '${a.skyBrightnessMag} ${a.filter} ${a.adaptiveReason.name} '
+          '${a.unchanged}',
+    final InstructionProgressDetail_MeridianFlip flip =>
+      'MeridianFlip ${flip.flipEvent}',
+    _ => 'Other ${bridge.encodeInstructionProgressDetail(report)['kind']}',
   };
   return '$fields ($reading)';
 }

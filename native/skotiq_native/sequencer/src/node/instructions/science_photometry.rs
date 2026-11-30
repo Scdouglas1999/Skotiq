@@ -260,34 +260,20 @@ impl InstructionNode for SciencePhotometryInstruction {
             state.last_frame_start_unix_secs = Some(frame_start_unix);
             state.frames_captured = state.frames_captured.saturating_add(1);
 
-            // Photometric reduction: read live telemetry that the
-            // expose pipeline already gathered and write the
-            // photometry_measurements row payload via a structured
-            // progress event. The Dart `science_provider` listens for
-            // `ProgressDetail::PhotometryFrame` and inserts the row
-            // into the `photometry_measurements` table.
-            //
-            // We deliberately do NOT do the catalogue / SExtractor
-            // extraction here — that lives in the Dart science
-            // pipeline (already wired up for the live photometry UI).
-            // The Rust side ships the per-frame *configuration* (which
-            // target / refs / filter / cadence) and the *measured*
-            // quantities the runtime can see (airmass / FWHM / SNR
-            // from the existing HFR / star detector); the catalogue-
-            // matching extraction is Dart's job. This keeps the FFI
-            // surface narrow (no FITS bytes flowing back over the
-            // boundary every frame).
+            // The frame's verdict comes from the telemetry the expose
+            // step already gathered (airmass, FWHM and SNR from the HFR
+            // and star detector). The `PhotometryFrame` report reaches the
+            // event log; the science service measures the saved FITS
+            // itself, catalog matching included.
             let (airmass, fwhm_arcsec, snr) = read_frame_metrics(context).await;
             let verdict = config.quality.evaluate(
                 snr,
                 fwhm_arcsec,
                 airmass,
                 config.reference_stars.len(),
-                // Photometry-frame-level reference visibility is
-                // computed downstream by the Dart pipeline; here we
-                // assume all references are visible and rely on the
-                // FWHM / SNR / airmass gates to catch the haze cases
-                // that would actually drop a reference.
+                // Reference visibility is not measured here: every
+                // reference counts as visible, and the FWHM / SNR /
+                // airmass gates catch the haze that would drop one.
                 config.reference_stars.len(),
             );
             if let PhotometryFrameVerdict::Reject { reason } = &verdict {
@@ -419,8 +405,8 @@ async fn read_frame_metrics(context: &ExecutionContext) -> (Option<f64>, Option<
 
     // SNR: read whichever measurement is available — today the most recent
     // star-detection-derived value via the grading pipeline. When it is
-    // absent the photometry quality gate rejects the frame and the Dart
-    // pipeline falls back to its own extraction; no value is invented.
+    // absent the photometry quality gate rejects the frame; no value is
+    // invented.
     // Standard SNR-from-HFR proxy: poor proxy in absolute terms but
     // adequate for the relative quality gate comparison the photometry
     // pipeline does. We surface this as a *measured-by-runtime* value;

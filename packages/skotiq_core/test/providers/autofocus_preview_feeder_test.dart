@@ -94,8 +94,10 @@ void main() {
         instruction: 'Center',
         progressPercent: 0,
         detail: 'Centering attempt $attempt',
-        detailKind: 'Center',
-        detailJson: '{"attempt":$attempt,"max_attempts":5}',
+        report: bridge.InstructionProgressDetail.center(
+          attempt: attempt,
+          maxAttempts: 5,
+        ),
       ),
     );
 
@@ -225,8 +227,9 @@ void main() {
             instruction: 'MeridianFlip',
             progressPercent: 10,
             detail: 'Slewing',
-            detailKind: 'MeridianFlip',
-            detailJson: '{}',
+            report: bridge.InstructionProgressDetail.meridianFlip(
+              eventJson: '{}',
+            ),
           ),
         ),
         'exposure step progress': const bridge.EventPayload.sequencer(
@@ -235,8 +238,7 @@ void main() {
             instruction: 'TakeExposure',
             progressPercent: 10,
             detail: '',
-            detailKind: '',
-            detailJson: '',
+            report: bridge.InstructionProgressDetail.generic(),
           ),
         ),
         'flip trigger': bridge.EventPayload.sequencer(

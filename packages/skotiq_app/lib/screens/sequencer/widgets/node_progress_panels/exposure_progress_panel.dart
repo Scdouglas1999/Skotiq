@@ -65,9 +65,10 @@ class _ExposureProgressPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final exposureDetail = structuredDetail is ExposureInstructionProgressDetail
-        ? structuredDetail as ExposureInstructionProgressDetail
-        : null;
+    final exposureDetail =
+        structuredDetail is InstructionProgressDetail_Exposure
+            ? structuredDetail as InstructionProgressDetail_Exposure
+            : null;
     final frames = exposureNodeFrames(
           tally: tally,
           typed: structuredDetail,
