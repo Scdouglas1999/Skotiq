@@ -345,30 +345,21 @@ const List<InterpolationVariable> interpolationCatalog = [
   ),
 ];
 
-/// Best-effort client-side preview renderer.
+/// Renders the `${name[:spec]}` placeholders of [template] in the grammar of
+/// the sequencer's `expressions/parser.rs`: `$${` is a literal `${`, and a
+/// spec is `0N` (zero-pad an integer) or `.Nf` (fixed-point).
 ///
-/// Substitutes each `${name}` (with optional `:spec`) using the catalog's
-/// `example` value. The real evaluator lives in Rust and consults the live
-/// ExecutionContext; this preview is a UX affordance, not a source of
-/// truth. The exact wire-format rules (zero-pad, `.Nf`) are mirrored so
-/// the preview looks faithful.
-///
-/// Returns the rendered string. Unknown variables render as
-/// `${name?}` so the user can spot a typo in the picker before the
-/// sequence runs.
-/// [catalog] defaults to the sequencer's expression catalog. A surface with a
-/// different vocabulary (the live-stacking watermark, whose tokens are a flat
-/// map owned by the broadcast service) passes its own, so the preview shows
-/// what that surface will actually render rather than a sequencer example.
-String previewInterpolation(
+/// It never fails: a `${` with no `}` renders the rest verbatim, a name
+/// [valueOf] does not know renders as `${name?}`, and a spec that does not
+/// apply to the value renders through [unformatted].
+String renderInterpolation(
   String template, {
-  List<InterpolationVariable> catalog = interpolationCatalog,
+  required String? Function(String name) valueOf,
+  required String Function(String value, String spec) unformatted,
 }) {
-  final byName = {for (final v in catalog) v.name: v};
   final buf = StringBuffer();
   var i = 0;
   while (i < template.length) {
-    // Doubled `$$` escapes `${`.
     if (i + 2 < template.length &&
         template[i] == r'$' &&
         template[i + 1] == r'$' &&
@@ -382,8 +373,6 @@ String previewInterpolation(
         template[i + 1] == '{') {
       final end = template.indexOf('}', i + 2);
       if (end < 0) {
-        // Unterminated — render the remainder verbatim so the user can see
-        // where they forgot the closing brace.
         buf.write(template.substring(i));
         return buf.toString();
       }
@@ -391,11 +380,11 @@ String previewInterpolation(
       final colonIdx = body.indexOf(':');
       final name = colonIdx < 0 ? body : body.substring(0, colonIdx).trim();
       final spec = colonIdx < 0 ? null : body.substring(colonIdx + 1).trim();
-      final entry = byName[name];
-      if (entry == null) {
+      final value = valueOf(name);
+      if (value == null) {
         buf.write('\${$name?}');
       } else {
-        buf.write(_renderExampleWithSpec(entry.example, spec));
+        buf.write(_applyFormatSpec(value, spec, unformatted));
       }
       i = end + 1;
       continue;
@@ -406,30 +395,47 @@ String previewInterpolation(
   return buf.toString();
 }
 
-/// Apply a format spec to an example value (best-effort, for picker preview).
-String _renderExampleWithSpec(String example, String? spec) {
-  if (spec == null || spec.isEmpty) {
-    return example;
-  }
-  // Integer zero-pad: `0N`.
+String _applyFormatSpec(
+  String value,
+  String? spec,
+  String Function(String value, String spec) unformatted,
+) {
+  if (spec == null || spec.isEmpty) return value;
   final zeroPad = RegExp(r'^0(\d+)$').firstMatch(spec);
   if (zeroPad != null) {
     final width = int.parse(zeroPad.group(1)!);
-    final asInt = int.tryParse(example);
+    final asInt = int.tryParse(value);
     if (asInt != null) {
       return asInt.toString().padLeft(width, '0');
     }
   }
-  // Fixed-point: `.Nf`.
   final fixed = RegExp(r'^\.(\d+)f$').firstMatch(spec);
   if (fixed != null) {
     final precision = int.parse(fixed.group(1)!);
-    final asDouble = double.tryParse(example);
+    final asDouble = double.tryParse(value);
     if (asDouble != null) {
       return asDouble.toStringAsFixed(precision);
     }
   }
-  // Unknown / non-numeric → render with the spec suffix so the user sees
-  // that something is happening but knows it's not a perfect preview.
-  return '$example${spec.isEmpty ? '' : ' (:$spec)'}';
+  return unformatted(value, spec);
+}
+
+/// Picker preview: each placeholder renders as its catalog `example`, so the
+/// user sees the shape of the result and spots a typo (`${name?}`) before the
+/// sequence runs. A spec the example cannot take is shown as ` (:spec)`.
+///
+/// [catalog] defaults to the sequencer's expression catalog. A surface with a
+/// different vocabulary (the live-stacking watermark, whose tokens are a flat
+/// map owned by the broadcast service) passes its own, so the preview shows
+/// what that surface will actually render rather than a sequencer example.
+String previewInterpolation(
+  String template, {
+  List<InterpolationVariable> catalog = interpolationCatalog,
+}) {
+  final byName = {for (final v in catalog) v.name: v};
+  return renderInterpolation(
+    template,
+    valueOf: (name) => byName[name]?.example,
+    unformatted: (value, spec) => '$value (:$spec)',
+  );
 }
