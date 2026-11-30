@@ -1,4 +1,4 @@
-// Pillar C ("Constellation") — client-side orchestration over a hub.
+// Constellation: client-side orchestration over a hub.
 //
 // [ConstellationClient] is the raw REST surface (one endpoint per method);
 // [ConstellationService] is the workflow on top of it that the app and the
@@ -44,7 +44,7 @@ part 'constellation_service/constellation_types.dart';
 part 'constellation_service/internals.dart';
 part 'constellation_service/defaults.dart';
 
-/// Client-side orchestration for Pillar C.
+/// Client-side orchestration for Constellation.
 class ConstellationService {
   ConstellationService({
     required SkyAtlasService atlas,
