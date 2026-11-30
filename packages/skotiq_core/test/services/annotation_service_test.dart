@@ -104,7 +104,7 @@ void main() {
             imagePath: any(named: 'imagePath'),
             ra: any(named: 'ra'),
             dec: any(named: 'dec'),
-            fovDegrees: any(named: 'fovDegrees'),
+            searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
             timeoutSeconds: any(named: 'timeoutSeconds'),
           ),
         ).thenAnswer((_) async => _successfulSolve());
@@ -255,7 +255,7 @@ void main() {
             imagePath: any(named: 'imagePath'),
             ra: any(named: 'ra'),
             dec: any(named: 'dec'),
-            fovDegrees: any(named: 'fovDegrees'),
+            searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
             timeoutSeconds: any(named: 'timeoutSeconds'),
           ),
         ).thenAnswer(
@@ -346,7 +346,7 @@ void main() {
               imagePath: any(named: 'imagePath'),
               ra: any(named: 'ra'),
               dec: any(named: 'dec'),
-              fovDegrees: any(named: 'fovDegrees'),
+              searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
               timeoutSeconds: any(named: 'timeoutSeconds'),
             ),
           );
@@ -410,7 +410,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer(
@@ -499,7 +499,7 @@ void main() {
           imagePath: imagePath,
           ra: 180.0,
           dec: 30.0,
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).called(1);
@@ -593,7 +593,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((invocation) {
@@ -685,7 +685,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((invocation) {

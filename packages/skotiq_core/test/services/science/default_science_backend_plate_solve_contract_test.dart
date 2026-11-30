@@ -95,7 +95,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((_) async => _result());
@@ -127,7 +127,7 @@ void main() {
           imagePath: '/tmp/science.fits',
           ra: 157.5,
           dec: 42,
-          fovDegrees: 2,
+          searchRadiusDegrees: 2,
           timeoutSeconds: 123,
         ),
       ).called(1);
@@ -141,7 +141,7 @@ void main() {
         imagePath: any(named: 'imagePath'),
         ra: any(named: 'ra'),
         dec: any(named: 'dec'),
-        fovDegrees: any(named: 'fovDegrees'),
+        searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
         timeoutSeconds: any(named: 'timeoutSeconds'),
       ),
     ).thenAnswer((_) async => _result());
@@ -167,7 +167,7 @@ void main() {
         imagePath: '/tmp/science-blind.fits',
         ra: null,
         dec: null,
-        fovDegrees: null,
+        searchRadiusDegrees: null,
         timeoutSeconds: 123,
       ),
     ).called(1);
@@ -186,7 +186,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((_) async => _result(fieldWidth: 0, fieldHeight: 0));

@@ -96,7 +96,12 @@ class ImagingHandlers implements RouteSource {
     final imagePath = requireString(payload, 'imagePath');
     final ra = optionalDouble(payload, 'ra', min: 0, max: 360);
     final dec = optionalDouble(payload, 'dec', min: -90, max: 90);
-    final fovDegrees = optionalDouble(payload, 'fov', min: 0.01, max: 180);
+    final searchRadiusDegrees = optionalDouble(
+      payload,
+      'fov',
+      min: 0.01,
+      max: 180,
+    );
     final timeoutSeconds = optionalInt(
       payload,
       'timeoutSeconds',
@@ -113,7 +118,7 @@ class ImagingHandlers implements RouteSource {
             // public hint contract is hours.
             hintRaHours: ra == null ? null : ra / 15.0,
             hintDecDegrees: dec,
-            searchRadiusDegrees: fovDegrees,
+            searchRadiusDegrees: searchRadiusDegrees,
             timeoutSeconds: timeoutSeconds,
           );
     }

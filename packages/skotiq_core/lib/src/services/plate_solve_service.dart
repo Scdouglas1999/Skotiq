@@ -9,7 +9,6 @@ import '../errors/error_text.dart';
 import '../models/imaging/plate_solve_wire.dart';
 import '../models/plate_solver.dart' as ps_model;
 import '../providers/async_scope.dart';
-import '../providers/profiles_provider.dart' show opticalConfigProvider;
 import '../providers/settings_provider.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/async_scope.dart';
@@ -35,22 +34,11 @@ class PlateSolverConfig {
   final double? hintRa; // hours
   final double? hintDec; // degrees
 
-  /// Field HEIGHT the frame covers, in degrees — the scale hint, distinct from
-  /// [searchRadius] (which bounds WHERE to look, not how big the field is).
-  ///
-  /// ASTAP's `-fov` takes exactly this. Without it the solver has to determine
-  /// the scale itself, which is the slow part of a solve and the part that
-  /// fails on a sparse field, even though the app has known the scale since
-  /// onboarding computed it from the optical train (`arcsec/px × height ÷
-  /// 3600`).
-  final double? fieldHeightDegrees;
-
   const PlateSolverConfig({
     this.timeoutSeconds = 60,
     this.searchRadius,
     this.hintRa,
     this.hintDec,
-    this.fieldHeightDegrees,
   });
 }
 
@@ -177,7 +165,7 @@ class PlateSolveService {
         // sequencer DeviceOps contract take solver hints in DEGREES.
         ra: config.hintRa == null ? null : config.hintRa! * 15.0,
         dec: config.hintDec,
-        fovDegrees: config.searchRadius,
+        searchRadiusDegrees: config.searchRadius,
         timeoutSeconds: config.timeoutSeconds,
       );
     } catch (e) {
@@ -473,17 +461,6 @@ class PlateSolveService {
     final effectiveRadius =
         searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius;
     final forceBlind = appSettings?.blindSolve ?? false;
-    // Scale hint, from the optical train the operator configured: ASTAP's
-    // `-fov` is the field HEIGHT in degrees, and `OpticalConfig.fieldOfView`
-    // is that same number computed from focal length + sensor. The app has
-    // had it since onboarding (it prints `1.29"/px` on the profile card) and
-    // never told the solver — a whole session's log carried no `-fov` at all.
-    // Read here rather than taken as a parameter so EVERY caller of this entry
-    // (annotate, centering, framing, the polar wizard) hints identically.
-    final fieldHeightDegrees = _ref
-        .read(opticalConfigProvider)
-        ?.fieldOfView
-        ?.$2;
     final effectiveHintRa = forceBlind ? null : hintRaHours;
     final effectiveHintDec = forceBlind ? null : hintDecDegrees;
 
@@ -496,7 +473,6 @@ class PlateSolveService {
         searchRadius: effectiveRadius,
         hintRa: effectiveHintRa,
         hintDec: effectiveHintDec,
-        fieldHeightDegrees: fieldHeightDegrees,
       ),
     );
   }

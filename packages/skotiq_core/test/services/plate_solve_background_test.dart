@@ -68,7 +68,7 @@ void main() {
       imagePath: any(named: 'imagePath'),
       ra: any(named: 'ra'),
       dec: any(named: 'dec'),
-      fovDegrees: any(named: 'fovDegrees'),
+      searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
       timeoutSeconds: any(named: 'timeoutSeconds'),
     ),
   ).thenAnswer(answer());

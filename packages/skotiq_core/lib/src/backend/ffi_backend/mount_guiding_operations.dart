@@ -667,7 +667,7 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
     required String imagePath,
     double? ra,
     double? dec,
-    double? fovDegrees,
+    double? searchRadiusDegrees,
     int? timeoutSeconds,
   }) async {
     if (ra != null && dec != null) {
@@ -676,7 +676,7 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
         filePath: imagePath,
         hintRa: ra,
         hintDec: dec,
-        searchRadius: fovDegrees ?? 30.0,
+        searchRadius: searchRadiusDegrees ?? 30.0,
         timeoutSecs: timeoutSeconds,
       );
     }

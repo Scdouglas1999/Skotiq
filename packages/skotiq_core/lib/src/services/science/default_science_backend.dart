@@ -99,7 +99,7 @@ class DefaultScienceBackend implements ScienceBackend {
             ? null
             : options.raHintHours! * 15.0,
         dec: forceBlind ? null : options.decHintDegrees,
-        fovDegrees: options.searchRadiusDegrees,
+        searchRadiusDegrees: options.searchRadiusDegrees,
         timeoutSeconds: settings?.plateSolveTimeout,
       );
       if (!result.success) {
