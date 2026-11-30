@@ -476,7 +476,7 @@ mod tests {
             noun: "test identity",
             ..camera(
                 "gemini",
-                || Vendor::Other("Gemini".to_string()),
+                || Vendor::Gemini,
                 Discover::SerialIdentity(|ports_in_use| {
                     IDENTITY_ASKED.lock().unwrap().push(ports_in_use);
                     Box::pin(async {

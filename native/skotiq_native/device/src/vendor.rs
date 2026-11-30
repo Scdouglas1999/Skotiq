@@ -21,6 +21,13 @@ pub enum Vendor {
     SkyWatcher,
     IOptron,
     Meade,
+    /// OnStep firmware over its LX200 dialect (the Pegasus NYX-101).
+    OnStep,
+    /// An LX200 mount of a maker without its own variant: Losmandy Gemini,
+    /// 10Micron, generic.
+    Lx200,
+    /// Gemini Astro accessories.
+    Gemini,
     Other(String),
 }
 
@@ -42,6 +49,9 @@ impl Vendor {
             Vendor::SkyWatcher => "Sky-Watcher",
             Vendor::IOptron => "iOptron",
             Vendor::Meade => "Meade",
+            Vendor::OnStep => "Pegasus/OnStep",
+            Vendor::Lx200 => "LX200",
+            Vendor::Gemini => "Gemini",
             Vendor::Other(s) => s,
         }
     }

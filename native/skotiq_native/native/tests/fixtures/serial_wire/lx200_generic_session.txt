@@ -5,7 +5,7 @@ call connect
 > :GR#
 < 05:30:00#
   -> Ok(())
-  id=native:lx200:<PORT_ID> name=EQ Controller (<PORT>) vendor=Other("LX200") connected=true
+  id=native:lx200:<PORT_ID> name=EQ Controller (<PORT>) vendor=Lx200 connected=true
   can_slew=true can_sync=true can_pulse_guide=true can_set_tracking_rate=true can_find_home=false can_set_park=false
 call get_coordinates
 > :GR#

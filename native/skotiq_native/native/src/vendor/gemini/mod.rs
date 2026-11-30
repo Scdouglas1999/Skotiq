@@ -3,7 +3,6 @@
 //!
 //! The wire protocols were learned from the upstream INDI drivers
 //! (`indi_myfocuserpro2_focus`, `indi_gemini_flatpanel`, `indi_gemini_pbh`).
-//! None of this has been run against the hardware.
 //!
 //! ## Discovery
 //!
@@ -32,7 +31,7 @@ use std::time::Duration;
 const USB_BRIDGES: [(u16, u16); 1] = [(0x1a86, 0x7523)];
 
 pub(crate) fn vendor() -> Vendor {
-    Vendor::Other("Gemini".to_string())
+    Vendor::Gemini
 }
 
 /// Every reply of the three devices ends in `#`; the hub ends its frames

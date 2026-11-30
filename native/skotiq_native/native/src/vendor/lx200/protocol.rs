@@ -351,9 +351,9 @@ impl Lx200MountType {
     pub fn vendor(&self) -> Vendor {
         match self {
             Lx200MountType::Meade => Vendor::Meade,
-            Lx200MountType::OnStep => Vendor::Other("Pegasus/OnStep".to_string()),
+            Lx200MountType::OnStep => Vendor::OnStep,
             Lx200MountType::Losmandy | Lx200MountType::TenMicron | Lx200MountType::Generic => {
-                Vendor::Other("LX200".to_string())
+                Vendor::Lx200
             }
         }
     }
