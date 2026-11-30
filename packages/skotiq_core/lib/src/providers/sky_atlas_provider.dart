@@ -106,6 +106,11 @@ abstract interface class YourSkyAtlas {
   /// Per-tile coverage, deepest first.
   Stream<List<AtlasTileCoverage>> watchCoverage();
 
+  /// Atlas-wide totals counted once per frame, or null where they cannot be
+  /// read: the fold timeline lives in the host database and no host route
+  /// serves the totals.
+  Future<AtlasTotals?> totals();
+
   Stream<List<SkyAtlasRegionRow>> watchRegions();
 
   Future<SkyAtlasRegionRow?> region(int regionId);
@@ -159,6 +164,15 @@ final class _LocalYourSkyAtlas implements YourSkyAtlas {
   @override
   Stream<List<AtlasTileCoverage>> watchCoverage() =>
       _dao.watchAllTiles().asyncMap((_) => _service.coverageFromIndex());
+
+  @override
+  Future<AtlasTotals?> totals() async {
+    final totals = await _dao.atlasTotals();
+    return AtlasTotals(
+      frames: totals.frames,
+      integrationSeconds: totals.seconds,
+    );
+  }
 
   @override
   Stream<List<SkyAtlasRegionRow>> watchRegions() => _service.watchRegions();
@@ -283,6 +297,9 @@ final class _HostYourSkyAtlas implements YourSkyAtlas {
   @override
   Stream<List<AtlasTileCoverage>> watchCoverage() =>
       _watch(_host.getAtlasCoverage, AtlasTileCoverage.fromJson);
+
+  @override
+  Future<AtlasTotals?> totals() async => null;
 
   @override
   Stream<List<SkyAtlasRegionRow>> watchRegions() =>
@@ -419,17 +436,12 @@ final skyAtlasCoverageProvider =
       (ref) => ref.watch(yourSkyAtlasProvider).watchCoverage(),
     );
 
-/// Atlas-wide totals counted once per frame, for the Your Sky headline. Host
-/// only (the fold timeline lives in the host database); null on a companion,
-/// whose overlay then shows per-tile depth instead of a total.
-final skyAtlasTotalsProvider = FutureProvider.autoDispose<AtlasTotals?>((
-  ref,
-) async {
-  if (ref.watch(isRemoteModeProvider)) return null;
-  // Recount whenever coverage refreshes (a fold is what changes both).
+/// Atlas-wide totals counted once per frame, for the Your Sky headline; null
+/// on a companion, whose overlay then shows per-tile depth instead of a
+/// total. Recounted whenever coverage refreshes (a fold changes both).
+final skyAtlasTotalsProvider = FutureProvider.autoDispose<AtlasTotals?>((ref) {
   ref.watch(skyAtlasCoverageProvider);
-  final totals = await ref.watch(skyAtlasDaoProvider).atlasTotals();
-  return AtlasTotals(frames: totals.frames, integrationSeconds: totals.seconds);
+  return ref.watch(yourSkyAtlasProvider).totals();
 });
 
 /// Reactive list of persisted atlas regions for the browser. Remote (companion)

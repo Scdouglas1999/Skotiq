@@ -7,6 +7,7 @@ import '../errors/error_text.dart';
 import '../models/plate_solver.dart';
 import '../services/plate_solve_service.dart';
 import 'backend_provider.dart';
+import 'host_role.dart';
 import 'plate_solve_service_provider.dart';
 
 /// The imaging host's plate solvers: what it found on its disk and what its
@@ -140,10 +141,9 @@ final class _SolversToldByHost extends _SolverSetupSource {
   }
 }
 
-final _solverSetupSourceProvider = Provider<_SolverSetupSource>(
-  (ref) => ref.watch(isRemoteModeProvider)
-      ? const _SolversToldByHost()
-      : const _SolversHere(),
+final _solverSetupSourceProvider = hostRoleProvider<_SolverSetupSource>(
+  here: (ref) => const _SolversHere(),
+  linked: (ref, host) => const _SolversToldByHost(),
 );
 
 /// Detection snapshot for the Plate Solving settings page: the filesystem

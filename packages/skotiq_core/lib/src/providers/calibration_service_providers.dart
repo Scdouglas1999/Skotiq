@@ -3,6 +3,7 @@ import 'linked_host.dart';
 import 'backend_provider.dart';
 import 'calibration/auto_calibration_notice.dart';
 import 'dark_library_provider.dart';
+import 'host_role.dart';
 import 'database_provider.dart';
 import 'logging_service_provider.dart';
 import '../services/calibration/calibration_tools.dart';
@@ -10,17 +11,18 @@ import '../services/calibration_service.dart';
 
 /// The imaging host's calibration libraries: this process's, or the linked
 /// host's.
-final calibrationToolsProvider = Provider<CalibrationTools>((ref) {
-  final logger = ref.read(loggingServiceProvider);
-  final host = ref.watch(linkedHostCalibrationToolsProvider);
-  if (host != null) return LinkedCalibrationTools(host, logger: logger);
-  return LocalCalibrationTools(
+final calibrationToolsProvider = hostRoleProvider<CalibrationTools>(
+  here: (ref) => LocalCalibrationTools(
     darkLibrary: () => ref.read(darkLibraryServiceProvider),
     tolerances: () => ref.read(darkLibraryMatchTolerancesProvider),
     flats: () => ref.read(flatLibraryDaoProvider).getAllEntries(),
-    logger: logger,
-  );
-});
+    logger: ref.read(loggingServiceProvider),
+  ),
+  linked: (ref, host) => LinkedCalibrationTools(
+    host.calibrationTools,
+    logger: ref.read(loggingServiceProvider),
+  ),
+);
 
 final calibrationServiceProvider = Provider<CalibrationService>((ref) {
   ref.watch(backendProvider);
