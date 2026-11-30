@@ -112,22 +112,16 @@ async fn move_for_capture(
     ctx: &InstructionContext,
     fw_id: &str,
     slot: &(i32, String),
-) -> Result<(), DeviceFailure> {
-    move_filter_wheel(
-        ctx,
-        fw_id,
-        WheelTarget::Position(slot.0),
-        Some(Duration::from_secs(DEFAULT_FILTER_WHEEL_TIMEOUT_SECS)),
-    )
-    .await?;
-    if let Err(error) = apply_filter_focus_offset(&slot.1, ctx, None).await {
-        tracing::warn!(
-            "Focus offset for filter \"{}\" was not applied: {}",
-            slot.1,
-            error
-        );
-    }
-    Ok(())
+) -> Result<(), FilterChangeError> {
+    let change = FilterChange {
+        offset_failure: OffsetFailure::Logged,
+        ..FilterChange::new(
+            WheelTarget::Position(slot.0),
+            WheelArrival::EachAttempt(Duration::from_secs(DEFAULT_FILTER_WHEEL_TIMEOUT_SECS)),
+        )
+        .with_offset(OffsetFilter::Named(&slot.1))
+    };
+    change_filter(ctx, fw_id, change).await.map(|_| ())
 }
 
 /// Before `step` captures the sky through whatever filter is loaded: when that
@@ -177,12 +171,11 @@ pub(crate) async fn leave_dark_slot_for_capture(
     };
     if let Err(error) = move_for_capture(ctx, fw_id, &slot).await {
         return Err(ctx.check_cancelled().unwrap_or_else(|| {
-            InstructionResult::failure(format!(
+            error.failure_with(format!(
                 "{step} cannot capture: the filter wheel is on the dark slot \"{current}\" and \
                  moving it to \"{}\" failed: {error}",
                 slot.1
             ))
-            .caused_by(&error.error)
         }));
     }
     let message = format!(
@@ -244,11 +237,10 @@ pub(crate) async fn select_step_filter(
     let slot = (index as i32, names[index].clone());
     if let Err(error) = move_for_capture(ctx, fw_id, &slot).await {
         return Err(ctx.check_cancelled().unwrap_or_else(|| {
-            InstructionResult::failure(format!(
+            error.failure_with(format!(
                 "{step} could not move to filter \"{}\": {error}",
                 slot.1
             ))
-            .caused_by(&error.error)
         }));
     }
     let message = format!("{step}: moved the filter wheel to \"{}\"", slot.1);

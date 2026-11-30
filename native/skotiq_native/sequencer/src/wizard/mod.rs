@@ -4,7 +4,7 @@
 //! each step in a plan: do work, emit progress, check cancellation, optionally
 //! record resumable state, repeat." The three production wizards today are:
 //!
-//! * `FlatWizard` — iterates exposure trials in a binary search to converge
+//! * `FlatWizard` — iterates test exposures to converge
 //!   on a target ADU.
 //! * `PolarAlignment` — measures three sky positions, then enters an
 //!   adjustment refinement loop.
@@ -16,7 +16,7 @@
 //! * The [`Wizard`] trait — wizards plug in by listing their steps and
 //!   describing how to execute one step. Wizards may run a fixed plan
 //!   (polar alignment) or extend the plan dynamically based on
-//!   step results (flat wizard's binary search, all-sky polar's
+//!   step results (flat wizard's exposure search, all-sky polar's
 //!   adjustment loop).
 //! * The [`WizardExecutor`] — drives a `Wizard` through its plan,
 //!   handling cancellation and step-level checkpointing.
@@ -76,7 +76,7 @@ pub trait Wizard: Send {
     fn checkpoint_key(&self) -> &'static str;
 
     /// Initial ordered list of steps to execute. Wizards with dynamic
-    /// plans (binary search, adjustment loops) return a seed plan here
+    /// plans (exposure search, adjustment loops) return a seed plan here
     /// and extend it via [`WizardStepOutcome::ContinueWithNext`].
     ///
     /// Default implementation ignores `resume_idx`; wizards with
@@ -143,7 +143,7 @@ pub enum WizardStepOutcome<K> {
     /// Step completed; proceed to the next step in the plan.
     Completed,
     /// Step completed; append `next` to the plan and proceed to it.
-    /// Used by dynamic-plan wizards (binary search, adjustment loop).
+    /// Used by dynamic-plan wizards (exposure search, adjustment loop).
     ContinueWithNext(K),
     /// Step completed and the wizard is done — skip any remaining
     /// planned steps and finalize.
@@ -230,46 +230,26 @@ impl WizardCheckpointSink for MemoryCheckpointSink {
     }
 }
 
-/// Shared "wait until mount finishes slewing" helper used by every
-/// wizard that issues a slew. Polls once per second until the mount has
-/// stopped (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight
-/// after the command is not taken as the end of the slew). A failed read is
-/// no evidence either way and is polled again. On cancellation or after
+/// Wait for a slew a wizard issued to finish, with the timings of every
+/// slew already under way (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight after
+/// the command is not taken as the end of the slew). A failed read is no
+/// evidence either way and is polled again. On cancellation or after
 /// `timeout_secs` the slew is aborted and the wait errors out.
 pub async fn wait_for_slew_complete(
     ctx: &InstructionContext,
     mount_id: &str,
     timeout_secs: u64,
-    timeout_label: &str,
+    timeout_label: &'static str,
 ) -> Result<(), String> {
-    use crate::slew_arrival::{watch_slew, SlewArrivalTimings, SlewEnd, SlewSample};
+    use crate::instructions::{wait_for_slew, SlewWait, SlewWaitBounds};
 
-    let timings = SlewArrivalTimings {
-        poll_interval: std::time::Duration::from_secs(1),
-        ..SlewArrivalTimings::goto(std::time::Duration::from_secs(timeout_secs))
+    let bounds =
+        SlewWaitBounds::in_progress(timeout_label, std::time::Duration::from_secs(timeout_secs));
+    let stopped = || {
+        ctx.cancellation_token
+            .load(std::sync::atomic::Ordering::Relaxed)
+            .then_some(())
     };
-    let device_ops = &ctx.run.device_ops;
-    let ended = watch_slew(
-        None,
-        &timings,
-        |_| async {
-            device_ops
-                .mount_is_slewing(mount_id)
-                .await
-                .map(|slewing| SlewSample {
-                    slewing: Some(slewing),
-                    position: None,
-                })
-        },
-        || {
-            ctx.cancellation_token
-                .load(std::sync::atomic::Ordering::Relaxed)
-                .then_some(())
-        },
-        || device_ops.mount_abort_slew(mount_id),
-        |_| {},
-    )
-    .await;
     let abort_failed = |abort: &crate::device_ops::DeviceResult<()>| {
         if let Err(error) = abort {
             tracing::warn!(
@@ -277,34 +257,27 @@ pub async fn wait_for_slew_complete(
             );
         }
     };
-    match ended {
-        Ok(_) => Ok(()),
-        Err(SlewEnd::Stopped { abort, .. }) => {
+    match wait_for_slew(&ctx.run.device_ops, mount_id, bounds, &stopped).await {
+        SlewWait::Done => Ok(()),
+        SlewWait::Stopped { abort, .. } => {
             abort_failed(&abort);
             Err("Operation cancelled during slew".to_string())
         }
-        Err(SlewEnd::TimedOut { abort }) => {
+        SlewWait::Overran { abort } => {
             abort_failed(&abort);
             Err(format!(
                 "{} timed out after {} seconds",
                 timeout_label, timeout_secs
             ))
         }
-        Err(SlewEnd::NeverStarted { abort }) => {
+        SlewWait::NeverStarted { abort } => {
             abort_failed(&abort);
             Err(format!(
                 "{timeout_label}: {}",
                 crate::slew_arrival::SlewWaitError::DidNotMove
             ))
         }
-        Err(SlewEnd::DidNotMove) => Err(format!(
-            "{timeout_label}: {}",
-            crate::slew_arrival::SlewWaitError::DidNotMove
-        )),
-        Err(SlewEnd::LostContact { reads, .. }) => Err(format!(
-            "{timeout_label}: {}",
-            crate::slew_arrival::SlewWaitError::LostContact(reads)
-        )),
+        SlewWait::ReadFailed(error) => Err(format!("{timeout_label}: {error}")),
     }
 }
 
@@ -468,7 +441,7 @@ impl<'a> WizardExecutor<'a> {
     fn persist_checkpoint(&self, key: &'static str, completed_steps: usize) {
         let cp = WizardCheckpoint {
             checkpoint_key: key.to_string(),
-            // Why: realistic plan sizes (mosaic <= ~hundreds, binary search <= 10)
+            // Why: realistic plan sizes (mosaic <= ~hundreds, exposure search <= 100)
             // are far below u32::MAX; usize → u32 saturation is acceptable for
             // the pathological overflow case (saturate to u32::MAX so the next
             // load triggers a re-run from start, the conservative fallback).
@@ -522,7 +495,7 @@ mod tests {
     }
 
     /// Wizard that dynamically extends its plan up to a target count
-    /// (mirrors flat wizard's binary-search loop).
+    /// (mirrors the flat wizard's exposure search).
     struct DynamicWizard {
         max: u32,
         visited: Vec<u32>,

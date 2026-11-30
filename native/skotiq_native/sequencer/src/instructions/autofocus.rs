@@ -866,72 +866,29 @@ pub(crate) async fn move_autofocus_filter(
         .ok_or(DeviceError::NotConfigured {
             device: crate::device_ops::DeviceKind::FilterWheel,
         })?;
-
-    // The command is retried through transient wheel faults like any other
-    // filter change; the arrival check below stays this function's own.
-    move_filter_wheel(
-        ctx,
-        filterwheel_id,
+    let offset = if apply_offset {
+        OffsetFilter::Named(filter_name)
+    } else {
+        OffsetFilter::None
+    };
+    // Cleanup still owns the wheel after a Stop, so the read-back does not
+    // heed it.
+    let change = FilterChange::new(
         WheelTarget::Position(target_position),
-        None,
+        WheelArrival::VerifiedAfter(Duration::from_secs(DEFAULT_FILTER_WHEEL_TIMEOUT_SECS)),
     )
-    .await
-    .map_err(|failure| failure.into_error().context("filter move command failed"))?;
-
-    // Cleanup still owns the wheel after cancellation, so this verification
-    // intentionally does not consult the sequence cancellation token.
-    let start = std::time::Instant::now();
-    let timeout = Duration::from_secs(DEFAULT_FILTER_WHEEL_TIMEOUT_SECS);
-    sleep(Duration::from_millis(100)).await;
-    // Last position read back, so a timeout can say WHERE the wheel is instead
-    // of only where it isn't. A wheel that is idle at somebody else's slot and
-    // a wheel that never moved produce the same message otherwise, and the
-    // first is an arbitration bug while the second is broken hardware — the
-    // owner spent a night on the wrong one of those. The imaging-train claim
-    // makes the interleaving impossible; this makes it legible if it ever
-    // happens again through a path that does not take the claim.
-    let mut last_observed: Option<i32> = None;
-    loop {
-        match ctx
-            .run
-            .device_ops
-            .filterwheel_get_position(filterwheel_id)
-            .await
-        {
-            Ok(position) if position == target_position => break,
-            Ok(position) => last_observed = Some(position),
-            Err(error) => tracing::warn!(
-                "Error verifying autofocus filter move to {}: {}",
-                target_position,
-                error
-            ),
+    .with_offset(offset);
+    match change_filter(ctx, filterwheel_id, change).await {
+        Ok(_) => Ok(()),
+        Err(FilterChangeError::Move(failure)) => {
+            Err(failure.into_error().context("filter move command failed"))
         }
-        if start.elapsed() > timeout {
-            return Err(DeviceError::Timeout(match last_observed {
-                Some(observed) => format!(
-                    "filter wheel did not reach position {} within {} seconds; it is sitting at \
-                     position {} — something else moved it",
-                    target_position,
-                    timeout.as_secs(),
-                    observed
-                ),
-                None => format!(
-                    "filter wheel did not reach position {} within {} seconds and its position \
-                     could not be read",
-                    target_position,
-                    timeout.as_secs()
-                ),
-            }));
+        Err(FilterChangeError::Offset { error, .. }) => Err(error.context("focus offset failed")),
+        Err(FilterChangeError::Arrival(error)) => Err(error),
+        Err(other @ FilterChangeError::SlotName { .. }) => {
+            Err(DeviceError::Failed(other.to_string()))
         }
-        sleep(Duration::from_millis(200)).await;
     }
-
-    if !apply_offset {
-        return Ok(());
-    }
-    apply_filter_focus_offset(filter_name, ctx, None)
-        .await
-        .map_err(|error| error.context("focus offset failed"))
 }
 
 /// How long the autofocus cleanup watches a restarted guider, once the start

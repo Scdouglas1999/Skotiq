@@ -1724,7 +1724,7 @@ impl MeridianFlipExecutor {
     /// anyway and the solve judges.
     async fn wait_for_mount_to_settle(&self, ctx: &FlipContext) -> Result<(), String> {
         let min = std::time::Duration::from_secs_f64(self.config.settle_time.max(0.0));
-        let max = (min * 6).max(std::time::Duration::from_secs(60));
+        let max = crate::tracking_check::settle_bound(min);
         let cancelled = || self.is_cancelled(ctx);
         match crate::tracking_check::wait_until_mount_settled(
             &self.run.device_ops,

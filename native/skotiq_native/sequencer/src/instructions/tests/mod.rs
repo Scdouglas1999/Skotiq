@@ -79,6 +79,12 @@ struct ScriptedDomeRotatorOps {
     /// The (RA degrees, Dec) hint of every plate solve.
     plate_solve_hints: Mutex<Vec<(Option<f64>, Option<f64>)>>,
     camera_exposure_calls: AtomicU32,
+    /// A flat panel lit at this many ADU a second: every frame reads
+    /// `rate * duration` (at most 65535), and each duration is recorded.
+    linear_flat_panel: Option<f64>,
+    camera_exposure_durations: Mutex<Vec<f64>>,
+    /// The focuser position at each of those frames, with a focus model.
+    camera_exposure_focus: Mutex<Vec<i32>>,
     /// For each `guider_dither`, how many exposures had been started when it
     /// was issued, so a test can tell which frames a dither followed.
     dithers_after_frame: Mutex<Vec<u32>>,
@@ -209,6 +215,10 @@ struct ScriptedDomeRotatorOps {
     /// last one repeats. Empty: the inner ops answer.
     scripted_camera_temps: Mutex<std::collections::VecDeque<f64>>,
     scripted_focuser_position: Option<i32>,
+    /// How long the pointing keeps swinging after each slew command, and
+    /// when the last command was sent.
+    swing_after_slew: Option<Duration>,
+    last_slew_at: Mutex<Option<tokio::time::Instant>>,
     /// A focuser that moves where it is told, and a camera whose frames are
     /// drawn for the focuser position the exposure starts at.
     focus_model: Option<(Mutex<i32>, FrameAtFocus)>,
@@ -276,6 +286,9 @@ impl ScriptedDomeRotatorOps {
             mount_sync_calls: AtomicUsize::new(0),
             plate_solve_hints: Mutex::new(Vec::new()),
             camera_exposure_calls: AtomicU32::new(0),
+            linear_flat_panel: None,
+            camera_exposure_durations: Mutex::new(Vec::new()),
+            camera_exposure_focus: Mutex::new(Vec::new()),
             dithers_after_frame: Mutex::new(Vec::new()),
             camera_abort_calls: AtomicU32::new(0),
             hang_camera_exposure: false,
@@ -335,6 +348,8 @@ impl ScriptedDomeRotatorOps {
             scripted_cooler_on: None,
             scripted_camera_temps: Mutex::new(std::collections::VecDeque::new()),
             scripted_focuser_position: None,
+            swing_after_slew: None,
+            last_slew_at: Mutex::new(None),
             focus_model: None,
             scripted_focuser_temperature: None,
             scripted_reported_exposure_secs: None,
@@ -442,6 +457,19 @@ impl ScriptedDomeRotatorOps {
     /// Park the mount at these coordinates so a completed slew passes
     /// `validate_slew_position` instead of tripping over NullDeviceOps'
     /// fixed answer.
+    fn with_linear_flat_panel(mut self, adu_per_second: f64) -> Self {
+        self.linear_flat_panel = Some(adu_per_second);
+        self
+    }
+
+    /// After each slew command the pointing drifts 0.01° a second in
+    /// declination for `swing`, as a mount still swinging in after it
+    /// reports the slew done.
+    fn with_swing_after_slew(mut self, swing: Duration) -> Self {
+        self.swing_after_slew = Some(swing);
+        self
+    }
+
     fn with_scripted_mount_coordinates(mut self, ra_hours: f64, dec_degrees: f64) -> Self {
         self.scripted_mount_coordinates = Some((ra_hours, dec_degrees));
         self
@@ -735,6 +763,7 @@ impl MountOps for ScriptedDomeRotatorOps {
     async fn mount_slew_to_coordinates(&self, id: &str, ra: f64, dec: f64) -> DeviceResult<()> {
         self.mount_slew_calls.fetch_add(1, Ordering::SeqCst);
         self.mount_slew_targets.lock().unwrap().push((ra, dec));
+        *self.last_slew_at.lock().unwrap() = Some(tokio::time::Instant::now());
         if self.guider_active() {
             self.slews_while_guider_active
                 .fetch_add(1, Ordering::SeqCst);
@@ -753,6 +782,14 @@ impl MountOps for ScriptedDomeRotatorOps {
         self.scripted_at_home.clone()
     }
     async fn mount_get_coordinates(&self, id: &str) -> DeviceResult<(f64, f64)> {
+        let swinging = match (self.swing_after_slew, *self.last_slew_at.lock().unwrap()) {
+            (Some(swing), Some(at)) if at.elapsed() < swing => Some(at.elapsed()),
+            _ => None,
+        };
+        if let Some(swung) = swinging {
+            let (ra, dec) = self.scripted_mount_coordinates.unwrap_or((12.0, 45.0));
+            return Ok((ra, dec + 0.01 * swung.as_secs_f64()));
+        }
         let slews = self.mount_slew_calls.load(Ordering::SeqCst) as usize;
         if slews > 0 && !self.coordinates_per_slew.is_empty() {
             let index = (slews - 1).min(self.coordinates_per_slew.len() - 1);
@@ -881,6 +918,22 @@ impl CameraOps for ScriptedDomeRotatorOps {
         }
         if let Some(error) = self.camera_failures.lock().unwrap().pop_front() {
             return Err(error);
+        }
+        if let Some(rate) = self.linear_flat_panel {
+            self.camera_exposure_durations.lock().unwrap().push(d);
+            if let Some((position, _)) = &self.focus_model {
+                self.camera_exposure_focus
+                    .lock()
+                    .unwrap()
+                    .push(*position.lock().unwrap());
+            }
+            return Ok(ImageData {
+                width: 16,
+                height: 16,
+                data: vec![(rate * d).clamp(0.0, 65535.0) as u16; 16 * 16],
+                bits_per_pixel: 16,
+                ..Default::default()
+            });
         }
         if let Some((position, frame)) = &self.focus_model {
             let at = *position.lock().unwrap();
@@ -1723,6 +1776,7 @@ mod disconnect;
 mod dome;
 mod expose;
 mod filter_identity;
+mod flat_search;
 mod focuser_backlash;
 mod frame_capture;
 mod frame_metadata;

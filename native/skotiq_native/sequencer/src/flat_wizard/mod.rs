@@ -1,23 +1,22 @@
 //! Flat Wizard - Automated Flat Field Calibration
 //!
-//! Automatically determines optimal exposure time to hit target ADU
-//! value using a binary-search algorithm. Supports flat panels and sky
-//! flats.
+//! Finds the exposure that reaches the target ADU with the flat-wizard
+//! screen's search ([`search`]). Supports flat panels and sky flats.
 //!
 //! For flat panel mode the high-level flow is:
 //! 1. Change filter (optional).
 //! 2. Slew to zenith / sky-flat alt-az.
 //! 3. Open cover (dust cap) and turn on flat panel at the requested
 //!    brightness.
-//! 4. Binary-search the exposure time, optionally adjusting brightness
-//!    if the search hits the configured exposure bounds.
+//! 4. Search the exposure time, optionally adjusting brightness if the
+//!    search reaches the configured exposure bounds.
 //! 5. Capture the requested flat frames at the converged exposure.
 //! 6. Turn off the panel and close the cover.
 //!
 //! ## Implementation
 //!
 //! The wizard is implemented on top of [`crate::wizard::Wizard`], so each
-//! binary-search iteration is a plan step. It runs with no checkpoint sink,
+//! test exposure is a plan step. It runs with no checkpoint sink,
 //! so a sequence killed mid-search starts the search again. The cover/calibrator
 //! device dance lives in [`panel`].
 //!
@@ -25,12 +24,13 @@
 //! FITS files and metadata match ordinary calibration captures.
 
 mod panel;
+mod search;
 
 use crate::device_ops::DeviceError;
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
-    execute_exposure, resolve_frame_filter, BurstControl, InstructionContext, InstructionResult,
-    Setback,
+    burst_filter_change, change_filter, execute_exposure, resolve_frame_filter, BurstControl,
+    FilterChangeError, InstructionContext, InstructionResult, Setback,
 };
 use crate::wizard::{
     BorrowedProgressReporter, Wizard, WizardExecutor, WizardProgressReporter, WizardRunStatus,
@@ -63,10 +63,8 @@ struct FlatWizardRun<'a> {
     config: &'a FlatWizardConfig,
     /// Current brightness; mutated when auto-adjust kicks in.
     current_brightness: i32,
-    /// Lower bound of the binary-search exposure window.
-    min_exp: f64,
-    /// Upper bound of the binary-search exposure window.
-    max_exp: f64,
+    /// The next test exposure.
+    exposure: f64,
     /// Last measured ADU (for the non-convergence error message).
     last_adu: Option<u16>,
     /// On success: the converged (exposure, adu, brightness) triple.
@@ -99,9 +97,8 @@ impl<'a> Wizard for FlatWizardRun<'a> {
     }
 
     fn plan_steps(&self, resume_idx: usize) -> Vec<FlatStep> {
-        // Seed plan: structural setup (3 steps) + first binary-search
-        // iteration. The binary-search loop appends `Iter(n+1)`
-        // dynamically until convergence.
+        // Seed plan: structural setup (3 steps) + the first test exposure.
+        // The search appends `Iter(n+1)` until convergence.
         //
         // On resume (resume_idx > 4), expand the plan eagerly so the
         // executor's `while idx < plan.len()` loop body re-enters at
@@ -116,8 +113,8 @@ impl<'a> Wizard for FlatWizardRun<'a> {
         ];
         // Extend up to and past resume_idx so the executor enters its
         // loop body at the resume position. We extend up to MAX
-        // iterations (the natural cap) — `do_binary_search_iteration`
-        // returns `Done` on convergence and trims the rest.
+        // iterations (the natural cap); `do_search_iteration` returns
+        // `Done` on convergence and trims the rest.
         let mut next_iter = 2_u32;
         while plan.len() <= resume_idx && next_iter <= self.max_iterations() {
             plan.push(FlatStep::Iter(next_iter));
@@ -131,7 +128,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
             FlatStep::Filter => "Changing filter".to_string(),
             FlatStep::Position => "Positioning for flats".to_string(),
             FlatStep::Panel => "Setting up flat panel".to_string(),
-            FlatStep::Iter(n) => format!("Binary search iteration {}/{}", n, self.max_iterations()),
+            FlatStep::Iter(n) => format!("Test exposure {}/{}", n, self.max_iterations()),
         }
     }
 
@@ -165,7 +162,7 @@ impl<'a> Wizard for FlatWizardRun<'a> {
                 .await;
                 self.step_outcome(ready)
             }
-            FlatStep::Iter(n) => self.do_binary_search_iteration(ctx, n, progress).await,
+            FlatStep::Iter(n) => self.do_search_iteration(ctx, n, progress).await,
         }
     }
 
@@ -221,8 +218,8 @@ impl<'a> Wizard for FlatWizardRun<'a> {
 (range {:.3}s-{:.3}s, last ADU={:?}, target={}±{}). Raise \"Exposure calibration attempts\" \
 in the Flat Wizard settings, or adjust panel brightness or exposure bounds.",
                     self.max_iterations(),
-                    self.min_exp,
-                    self.max_exp,
+                    self.config.min_exposure,
+                    self.config.max_exposure,
                     self.last_adu,
                     self.config.target_adu,
                     tolerance
@@ -247,14 +244,19 @@ impl<'a> FlatWizardRun<'a> {
         }
     }
 
+    /// The filter change a burst makes: retried under the run's budget, with
+    /// the filter's focus offset, so the test exposures and the flats are
+    /// taken at the focus the lights use.
     async fn do_filter_change(
         &self,
         ctx: &InstructionContext,
         progress: &dyn WizardProgressReporter,
     ) -> Result<(), DeviceError> {
-        if self.config.filter.is_none() && self.config.filter_index.is_none() {
+        let Some(change) =
+            burst_filter_change(self.config.filter.as_deref(), self.config.filter_index)
+        else {
             return Ok(());
-        }
+        };
         let fw_id = match &ctx.run.rig.filterwheel_id {
             Some(id) => id,
             None => return Ok(()),
@@ -266,31 +268,29 @@ impl<'a> FlatWizardRun<'a> {
                 None => "Changing filter".to_string(),
             },
         );
-        if let Some(index) = self.config.filter_index {
-            tracing::info!(
-                "Changing to filter position: {} (name: {:?})",
-                index,
-                self.config.filter
-            );
-            ctx.run
-                .device_ops
-                .filterwheel_set_position(fw_id, index)
-                .await
-                .map_err(|e| e.context("Failed to change filter"))
-        } else if let Some(filter_name) = &self.config.filter {
-            tracing::info!("Changing to filter by name: {}", filter_name);
-            ctx.run
-                .device_ops
-                .filterwheel_set_filter_by_name(fw_id, filter_name)
-                .await
-                .map(|_| ())
-                .map_err(|e| e.context("Failed to change filter"))
-        } else {
-            Ok(())
-        }
+        tracing::info!(
+            "Changing to filter {:?} (position {:?})",
+            self.config.filter,
+            self.config.filter_index
+        );
+        change_filter(ctx, fw_id, change)
+            .await
+            .map(|_| ())
+            .map_err(|error| match error {
+                FilterChangeError::Move(failure) => {
+                    failure.into_error().context("Failed to change filter")
+                }
+                FilterChangeError::Offset { filter, error } => {
+                    error.context(&format!("Focus offset failed for filter \"{filter}\""))
+                }
+                other => match other.device_error() {
+                    Some(cause) => cause.clone().reworded(|_| other.to_string()),
+                    None => DeviceError::Failed(other.to_string()),
+                },
+            })
     }
 
-    async fn do_binary_search_iteration(
+    async fn do_search_iteration(
         &mut self,
         ctx: &InstructionContext,
         iteration: u32,
@@ -306,15 +306,10 @@ impl<'a> FlatWizardRun<'a> {
         }
 
         let target_adu = self.config.target_adu;
-        // Why: target_adu is u16 (0..=65535) -> f64 lossless. Tolerance is at
-        // most target_adu * 100 / 100 = target_adu, so the f64 -> u16 cast is
-        // in range for any non-negative tolerance_percent <= 100. `as u16`
-        // saturates on overflow, matching the "max tolerance == target"
-        // intent for misconfig.
         let tolerance = (f64::from(target_adu) * self.config.tolerance_percent / 100.0) as u16;
         let is_flat_panel = matches!(self.config.panel_location, PanelLocation::FlatPanel);
 
-        let test_exposure = (self.min_exp + self.max_exp) / 2.0;
+        let test_exposure = self.exposure;
 
         // Iterations span 30%..85% of overall progress.
         let fraction = 0.30 + (f64::from(iteration) / f64::from(self.max_iterations())) * 0.55;
@@ -406,67 +401,72 @@ impl<'a> FlatWizardRun<'a> {
             }
         }
 
-        // Adjust search range / brightness.
-        if median_adu < target_adu {
-            // Too dark, need longer exposure or brighter panel.
-            self.min_exp = test_exposure;
-            if test_exposure >= self.config.max_exposure * 0.9
-                && is_flat_panel
-                && self.config.auto_adjust_brightness
-                && self.current_brightness < self.config.max_brightness
-            {
-                let new_brightness = (self.current_brightness + 20).min(self.config.max_brightness);
-                tracing::info!(
-                    "Max exposure reached with low ADU, increasing brightness from {} to {}",
-                    self.current_brightness,
-                    new_brightness
-                );
-                self.current_brightness = new_brightness;
-                if let Err(e) = panel::set_panel_brightness(ctx, new_brightness).await {
-                    tracing::warn!("Failed to adjust brightness: {}", e);
-                } else {
-                    self.min_exp = self.config.min_exposure;
-                    self.max_exp = self.config.max_exposure;
+        let (min, max) = (self.config.min_exposure, self.config.max_exposure);
+        let next = search::next_exposure(
+            test_exposure,
+            f64::from(median_adu),
+            f64::from(target_adu),
+            min,
+            max,
+        );
+        if search::cannot_change(test_exposure, next) {
+            let too_dark = median_adu < target_adu;
+            if is_flat_panel && self.config.auto_adjust_brightness {
+                if let Some(brightness) = self.adjusted_brightness(too_dark) {
+                    tracing::info!(
+                        "{} exposure reached with {} ADU, changing brightness from {} to {}",
+                        if too_dark { "Max" } else { "Min" },
+                        if too_dark { "low" } else { "high" },
+                        self.current_brightness,
+                        brightness
+                    );
+                    self.current_brightness = brightness;
+                    match panel::set_panel_brightness(ctx, brightness).await {
+                        Ok(()) => {
+                            self.exposure = search::first_exposure(min, max);
+                            return self.next_iteration(iteration);
+                        }
+                        Err(e) => tracing::warn!("Failed to adjust brightness: {}", e),
+                    }
                 }
             }
-        } else {
-            // Too bright, need shorter exposure or dimmer panel.
-            self.max_exp = test_exposure;
-            if test_exposure <= self.config.min_exposure * 1.1
-                && is_flat_panel
-                && self.config.auto_adjust_brightness
-                && self.current_brightness > self.config.min_brightness
-            {
-                let new_brightness = (self.current_brightness - 20).max(self.config.min_brightness);
-                tracing::info!(
-                    "Min exposure reached with high ADU, decreasing brightness from {} to {}",
-                    self.current_brightness,
-                    new_brightness
-                );
-                self.current_brightness = new_brightness;
-                if let Err(e) = panel::set_panel_brightness(ctx, new_brightness).await {
-                    tracing::warn!("Failed to adjust brightness: {}", e);
-                } else {
-                    self.min_exp = self.config.min_exposure;
-                    self.max_exp = self.config.max_exposure;
-                }
-            }
-        }
-
-        if (self.max_exp - self.min_exp) < 0.001 {
-            let message = format!(
-                "Flat wizard did not converge: exposure search range collapsed to {:.4}s at {:.3}s (ADU={}, target={}±{}). \
-Try adjusting panel brightness or widening exposure limits.",
-                self.max_exp - self.min_exp,
-                test_exposure,
-                median_adu,
-                target_adu,
-                tolerance
-            );
+            let message = if median_adu == 0 {
+                format!(
+                    "Flat wizard did not converge: the test frames read no light (0 ADU at \
+{:.3}s). Check that the panel is on or the sky is bright enough, and that the cover is open.",
+                    test_exposure
+                )
+            } else {
+                format!(
+                    "Flat wizard did not converge: the exposure reached its {} limit of {:.3}s at \
+ADU={} (target={}±{}). Try adjusting panel brightness or widening exposure limits.",
+                    if too_dark { "longest" } else { "shortest" },
+                    test_exposure,
+                    median_adu,
+                    target_adu,
+                    tolerance
+                )
+            };
             tracing::warn!("{}", message);
             return WizardStepOutcome::Failed(message);
         }
+        self.exposure = next;
+        self.next_iteration(iteration)
+    }
 
+    /// The panel brightness one step toward the target ADU, or `None` at the
+    /// brightness limit.
+    fn adjusted_brightness(&self, too_dark: bool) -> Option<i32> {
+        if too_dark && self.current_brightness < self.config.max_brightness {
+            Some((self.current_brightness + 20).min(self.config.max_brightness))
+        } else if !too_dark && self.current_brightness > self.config.min_brightness {
+            Some((self.current_brightness - 20).max(self.config.min_brightness))
+        } else {
+            None
+        }
+    }
+
+    fn next_iteration(&self, iteration: u32) -> WizardStepOutcome<FlatStep> {
         if iteration < self.max_iterations() {
             WizardStepOutcome::ContinueWithNext(FlatStep::Iter(iteration + 1))
         } else {
@@ -598,8 +598,7 @@ pub async fn execute_flat_wizard(
     let wizard = FlatWizardRun {
         config,
         current_brightness: config.brightness,
-        min_exp: config.min_exposure,
-        max_exp: config.max_exposure,
+        exposure: search::first_exposure(config.min_exposure, config.max_exposure),
         last_adu: None,
         converged: None,
         panel_cleanup_required: panel_cleanup_required.clone(),
@@ -630,7 +629,6 @@ pub async fn execute_flat_wizard(
 ///
 /// Samples the central 25% of the image to avoid vignetting.
 fn calculate_median_adu(image_data: &crate::device_ops::ImageData) -> u16 {
-    // Why: u32 -> usize. usize is >=32 bits on all our target platforms.
     let width = image_data.width as usize;
     let height = image_data.height as usize;
 
@@ -755,8 +753,7 @@ mod tests {
         FlatWizardRun {
             config,
             current_brightness: config.brightness,
-            min_exp: config.min_exposure,
-            max_exp: config.max_exposure,
+            exposure: search::first_exposure(config.min_exposure, config.max_exposure),
             last_adu: None,
             converged: None,
             panel_cleanup_required: Arc::new(AtomicBool::new(false)),
@@ -775,8 +772,8 @@ mod tests {
 
     #[test]
     fn fresh_seed_plan_has_filter_position_panel_iter1() {
-        // Why: regression guard — fresh runs (resume_idx=0) must keep the
-        // structural setup + first binary-search step.
+        // Fresh runs (resume_idx=0) keep the structural setup and the first
+        // test exposure.
         let config = test_config();
         let run = make_run(&config);
         let plan = run.plan_steps(0);

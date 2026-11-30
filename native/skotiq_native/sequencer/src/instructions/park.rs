@@ -46,80 +46,47 @@ async fn stop_the_guider_for_park(ctx: &InstructionContext) {
     }
 }
 
+/// How long a Park node waits for the mount to report parked.
+const PARK_CONFIRM_TIMEOUT: Duration = Duration::from_secs(300);
+const PARK_CONFIRM_POLL: Duration = Duration::from_millis(500);
+
+/// One park attempt, then a bounded wait for parked: a park that only
+/// issued would let an end-of-night shutdown close the dome or cut power
+/// while the OTA still swings, and would report success for a park the
+/// driver silently rejected (CanPark=false).
 async fn park_mount(ctx: &InstructionContext, mount_id: &str) -> InstructionResult {
-    let mount_id = mount_id.to_string();
-
     tracing::info!("Parking mount");
-
-    let start = ctx
-        .run
-        .device_ops
-        .mount_get_coordinates(&mount_id)
+    let policy = crate::device_ops::ParkAttempts {
+        stop_axes_first: false,
+        retries: 0,
+        retry_delay: Duration::ZERO,
+        site_longitude: ctx.run.rig.longitude,
+    };
+    let stopped = || ctx.cancellation_token.load(Ordering::Relaxed);
+    let confirm = crate::device_ops::ParkConfirm {
+        timeout: PARK_CONFIRM_TIMEOUT,
+        poll: PARK_CONFIRM_POLL,
+        stopped: &stopped,
+    };
+    match crate::device_ops::park_and_confirm(&*ctx.run.device_ops, mount_id, &policy, &confirm)
         .await
-        .ok();
-    if let Err(e) = ctx.run.device_ops.mount_park(&mount_id).await {
-        return InstructionResult::failure(format!("Park failed: {}", e)).caused_by(&e);
-    }
-    // A mount stuck at an axis limit takes the park and stays put: move it
-    // off the limit and park again.
-    if !crate::limit_backoff::mount_responds(
-        &*ctx.run.device_ops,
-        &mount_id,
-        start,
-        tokio::time::Instant::now(),
-        crate::limit_backoff::RESPONSE_WINDOW,
-        true,
-    )
-    .await
     {
-        let freed = crate::limit_backoff::back_off_limit(
-            &*ctx.run.device_ops,
-            &mount_id,
-            ctx.run.rig.longitude,
-        )
-        .await;
-        crate::limit_backoff::notify(&*ctx.run.device_ops, "park", &freed).await;
-        if freed.is_ok() {
-            if let Err(e) = ctx.run.device_ops.mount_park(&mount_id).await {
-                return InstructionResult::failure(format!("Park failed: {}", e)).caused_by(&e);
-            }
+        crate::device_ops::ParkEnd::Parked => {
+            InstructionResult::success_with_message("Mount parked")
         }
-    }
-
-    // mount_park only ISSUES the park on most drivers (ASCOM/Alpaca/INDI return
-    // as soon as the command is acknowledged); a park slew takes 30-90 s.
-    // Returning success immediately would let an automated end-of-night
-    // shutdown advance to the next step (close dome / cut power) while the OTA
-    // is still swinging, and would report success even for a park the driver
-    // silently rejected (e.g. CanPark=false). Wait for the mount to report
-    // PARKED — the authoritative completion signal across all driver types
-    // (mount_is_slewing is unreliable for INDI parking, which uses a separate
-    // property) — and fail closed if it never does.
-    let park_deadline = tokio::time::Instant::now() + Duration::from_secs(300);
-    loop {
-        if let Some(result) = ctx.check_cancelled() {
-            return result;
+        crate::device_ops::ParkEnd::Refused(refused) => {
+            InstructionResult::failure(format!("Park failed: {}", refused.error))
+                .caused_by(&refused.error)
         }
-        match ctx.run.device_ops.mount_is_parked(&mount_id).await {
-            Ok(true) => {
-                return InstructionResult::success_with_message("Mount parked");
-            }
-            Ok(false) => {
-                // Still parking.
-            }
-            Err(e) => {
-                tracing::warn!("Park: is_parked read failed ({}); retrying", e);
-            }
+        crate::device_ops::ParkEnd::NotConfirmed { timeout } => {
+            InstructionResult::failure(format!(
+                "Mount did not report parked within {}s of issuing Park. The driver may not \
+             support Park (CanPark=false), the park was rejected, or the mount is stuck \
+             mid-slew — NOT safe to assume parked.",
+                timeout.as_secs()
+            ))
         }
-        if tokio::time::Instant::now() > park_deadline {
-            return InstructionResult::failure(
-                "Mount did not report parked within 300s of issuing Park. The driver may not \
-                 support Park (CanPark=false), the park was rejected, or the mount is stuck \
-                 mid-slew — NOT safe to assume parked."
-                    .to_string(),
-            );
-        }
-        sleep(Duration::from_millis(500)).await;
+        crate::device_ops::ParkEnd::Stopped => InstructionResult::cancelled("Operation cancelled"),
     }
 }
 

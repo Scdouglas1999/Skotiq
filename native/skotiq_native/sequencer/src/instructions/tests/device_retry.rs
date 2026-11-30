@@ -625,3 +625,87 @@ async fn a_reopened_camera_that_stays_warm_takes_the_light_with_a_warning() {
         "{warnings:?}"
     );
 }
+
+/// The Flat Wizard changes filter like a burst does: a failed wheel move is
+/// retried under the run's budget, and the filter's focus offset is applied
+/// before the first test exposure, so the flats are measured and taken at the
+/// focus the lights use.
+#[tokio::test(start_paused = true)]
+async fn the_flat_wizard_filter_change_is_retried_and_applies_the_focus_offset() {
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .failing_filter_moves(&[WHEEL_ERROR])
+            .with_focus_model(
+                10_000,
+                Box::new(|_| ImageData {
+                    width: 16,
+                    height: 16,
+                    data: vec![1_000; 16 * 16],
+                    bits_per_pixel: 16,
+                    ..Default::default()
+                }),
+            ),
+    );
+    let (mut ctx, _events, dir) = retrying_ctx(ops.clone(), DeviceRetryPolicy::default()).await;
+    ctx.run.rig.mount_id = None;
+    ctx.run.rig.filter_focus_reference = Some("L".to_string());
+    ctx.run.rig.filter_focus_offsets = std::collections::HashMap::from([("R".to_string(), 40)]);
+    let config = crate::FlatWizardConfig {
+        panel_location: crate::PanelLocation::DuskSky,
+        filter: Some("R".to_string()),
+        filter_index: Some(1),
+        target_adu: 30_000,
+        max_iterations: 1,
+        ..Default::default()
+    };
+
+    let result = crate::flat_wizard::execute_flat_wizard(&config, &ctx, None).await;
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert_eq!(
+        result.setback(),
+        Some(Setback::FlatsNotConverged),
+        "{:?}",
+        result.message
+    );
+    assert_eq!(*ops.filter_moves.lock().unwrap(), vec![1, 1]);
+    assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![10_040]);
+}
+
+/// A converged Flat Wizard measures and takes every frame at the filter's
+/// focus offset, and moves the focuser for it once: the final burst finds the
+/// offset already applied.
+#[tokio::test(start_paused = true)]
+async fn the_flat_wizard_measures_and_takes_its_flats_at_the_filter_offset_moving_once() {
+    let ops = Arc::new(
+        ScriptedDomeRotatorOps::new()
+            .with_linear_flat_panel(10_000.0)
+            .with_focus_model(10_000, Box::new(|_| ImageData::default())),
+    );
+    let (mut ctx, _events, dir) = retrying_ctx(ops.clone(), DeviceRetryPolicy::default()).await;
+    ctx.run.rig.mount_id = None;
+    ctx.run.rig.filter_focus_reference = Some("L".to_string());
+    ctx.run.rig.filter_focus_offsets = std::collections::HashMap::from([("R".to_string(), 40)]);
+    ctx.run.trigger_state = Some(Arc::new(tokio::sync::RwLock::new(
+        crate::triggers::TriggerState::new(),
+    )));
+    let config = crate::FlatWizardConfig {
+        panel_location: crate::PanelLocation::DuskSky,
+        filter: Some("R".to_string()),
+        filter_index: Some(1),
+        target_adu: 30_000,
+        min_exposure: 0.01,
+        max_exposure: 10.0,
+        flat_count: 2,
+        ..Default::default()
+    };
+
+    let result = crate::flat_wizard::execute_flat_wizard(&config, &ctx, None).await;
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(*ops.focuser_moves.lock().unwrap(), vec![10_040]);
+    let focus = ops.camera_exposure_focus.lock().unwrap().clone();
+    assert!(focus.len() > 2, "{focus:?}");
+    assert!(focus.iter().all(|&at| at == 10_040), "{focus:?}");
+}

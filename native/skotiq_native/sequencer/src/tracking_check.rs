@@ -124,6 +124,12 @@ pub(crate) enum SettleOutcome {
     Cancelled,
 }
 
+/// The longest a settle that waits at least `min` may take: six times `min`,
+/// and never under a minute.
+pub(crate) fn settle_bound(min: Duration) -> Duration {
+    (min * 6).max(Duration::from_secs(60))
+}
+
 /// Wait until the mount has come to rest after a slew: not slewing, tracking,
 /// and its pointing held within [`SETTLE_TOLERANCE_ARCSEC`] of one spot for
 /// [`SETTLE_STILL_SPAN`]. Waits at least `min` and at most `max`.

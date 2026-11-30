@@ -264,56 +264,56 @@ const EXPECTED: &[&str] = &[
     "CenterCorrection / lagging flag: done | 22000 ms | 46 reads | 0 aborts",
     "CenterInProgress / lagging flag: done | 22000 ms | 45 reads | 0 aborts",
     "SlewInstruction / lagging flag: arrived near true | 22000 ms | 45 reads | 0 aborts",
-    "Wizard / lagging flag: done | 23000 ms | 24 reads | 0 aborts",
+    "Wizard / lagging flag: done | 22000 ms | 45 reads | 0 aborts",
     "BridgeWatch / lagging flag: arrived near true | 23000 ms | 24 reads | 0 aborts",
     "FlipSlew / reports moving at once: done | 10500 ms | 23 reads | 0 aborts",
     "FlipCentering / reports moving at once: done | 10500 ms | 23 reads | 0 aborts",
     "CenterCorrection / reports moving at once: done | 10500 ms | 23 reads | 0 aborts",
     "CenterInProgress / reports moving at once: done | 10500 ms | 22 reads | 0 aborts",
     "SlewInstruction / reports moving at once: arrived near true | 10500 ms | 22 reads | 0 aborts",
-    "Wizard / reports moving at once: done | 11000 ms | 12 reads | 0 aborts",
+    "Wizard / reports moving at once: done | 10500 ms | 22 reads | 0 aborts",
     "BridgeWatch / reports moving at once: arrived near true | 11000 ms | 12 reads | 0 aborts",
     "FlipSlew / never moves: done | 15200 ms | 78 reads | 0 aborts",
     "FlipCentering / never moves: never started abort true | 5500 ms | 12 reads | 1 aborts",
     "CenterCorrection / never moves: Failure: Some(\"Centering correction slew did not report startup within 5s\") | 5000 ms | 11 reads | 1 aborts",
     "CenterInProgress / never moves: done | 2000 ms | 5 reads | 0 aborts",
     "SlewInstruction / never moves: The mount's driver accepted the slew but the mount didn't move | 15000 ms | 31 reads | 0 aborts",
-    "Wizard / never moves: done | 2000 ms | 3 reads | 0 aborts",
+    "Wizard / never moves: done | 2000 ms | 5 reads | 0 aborts",
     "BridgeWatch / never moves: The mount's driver accepted the slew but the mount didn't move | 15000 ms | 16 reads | 0 aborts",
     "FlipSlew / already on target: done | 15200 ms | 78 reads | 0 aborts",
     "FlipCentering / already on target: never started abort true | 5500 ms | 12 reads | 1 aborts",
     "CenterCorrection / already on target: Failure: Some(\"Centering correction slew did not report startup within 5s\") | 5000 ms | 11 reads | 1 aborts",
     "CenterInProgress / already on target: done | 2000 ms | 5 reads | 0 aborts",
     "SlewInstruction / already on target: arrived near true | 2000 ms | 5 reads | 0 aborts",
-    "Wizard / already on target: done | 2000 ms | 3 reads | 0 aborts",
+    "Wizard / already on target: done | 2000 ms | 5 reads | 0 aborts",
     "BridgeWatch / already on target: arrived near true | 2000 ms | 3 reads | 0 aborts",
     "FlipSlew / reads fail for 3 s: read failed: scripted read failure | 3000 ms | 8 reads | 0 aborts",
     "FlipCentering / reads fail for 3 s: read failed: scripted read failure | 3000 ms | 8 reads | 0 aborts",
     "CenterCorrection / reads fail for 3 s: done | 10500 ms | 23 reads | 0 aborts",
     "CenterInProgress / reads fail for 3 s: done | 10500 ms | 22 reads | 0 aborts",
     "SlewInstruction / reads fail for 3 s: arrived near true | 10500 ms | 22 reads | 0 aborts",
-    "Wizard / reads fail for 3 s: done | 11000 ms | 12 reads | 0 aborts",
+    "Wizard / reads fail for 3 s: done | 10500 ms | 22 reads | 0 aborts",
     "BridgeWatch / reads fail for 3 s: arrived near true | 11000 ms | 12 reads | 0 aborts",
     "FlipSlew / every read fails: read failed: scripted read failure | 0 ms | 1 reads | 0 aborts",
     "FlipCentering / every read fails: read failed: scripted read failure | 0 ms | 1 reads | 0 aborts",
     "CenterCorrection / every read fails: Failure: Some(\"Centering correction slew did not report startup within 5s\") | 5000 ms | 11 reads | 1 aborts",
     "CenterInProgress / every read fails: Failure: Some(\"The mount was still slewing after 300s; centering stopped instead of taking a frame while it moved\") | 300000 ms | 601 reads | 1 aborts",
     "SlewInstruction / every read fails: Mount slew timed out after 300 seconds | 300000 ms | 601 reads | 1 aborts",
-    "Wizard / every read fails: Slew timed out after 300 seconds | 300000 ms | 301 reads | 1 aborts",
+    "Wizard / every read fails: Slew timed out after 300 seconds | 300000 ms | 601 reads | 1 aborts",
     "BridgeWatch / every read fails: Lost contact with the mount during the slew (10 status reads failed) | 9000 ms | 10 reads | 0 aborts",
     "FlipSlew / stopped at 5 s: stopped Moving abort true | 5100 ms | 16 reads | 1 aborts",
     "FlipCentering / stopped at 5 s: stopped Moving abort true | 5500 ms | 12 reads | 1 aborts",
     "CenterCorrection / stopped at 5 s: Cancelled: Some(\"Operation cancelled\") | 5500 ms | 12 reads | 1 aborts",
     "CenterInProgress / stopped at 5 s: Cancelled: Some(\"Operation cancelled\") | 5500 ms | 11 reads | 1 aborts",
     "SlewInstruction / stopped at 5 s: Operation cancelled | 5500 ms | 11 reads | 1 aborts",
-    "Wizard / stopped at 5 s: Operation cancelled during slew | 6000 ms | 6 reads | 1 aborts",
+    "Wizard / stopped at 5 s: Operation cancelled during slew | 5500 ms | 11 reads | 1 aborts",
     "BridgeWatch / stopped at 5 s: arrived near true | 23000 ms | 24 reads | 0 aborts",
     "FlipSlew / never stops: overran abort true | 600500 ms | 1203 reads | 1 aborts",
     "FlipCentering / never stops: overran abort true | 300500 ms | 603 reads | 1 aborts",
     "CenterCorrection / never stops: Failure: Some(\"The mount was still slewing after 300s; centering stopped instead of taking a frame while it moved\") | 300000 ms | 602 reads | 1 aborts",
     "CenterInProgress / never stops: Failure: Some(\"The mount was still slewing after 300s; centering stopped instead of taking a frame while it moved\") | 300000 ms | 601 reads | 1 aborts",
     "SlewInstruction / never stops: Mount slew timed out after 300 seconds | 300000 ms | 601 reads | 1 aborts",
-    "Wizard / never stops: Slew timed out after 300 seconds | 300000 ms | 301 reads | 1 aborts",
+    "Wizard / never stops: Slew timed out after 300 seconds | 300000 ms | 601 reads | 1 aborts",
     "BridgeWatch / never stops: Mount slew timed out after 300 seconds | 300000 ms | 301 reads | 0 aborts",
 ];
 
@@ -329,4 +329,17 @@ async fn every_slew_wait_answers_these_mounts() {
         }
     }
     assert_eq!(actual, EXPECTED, "\n{}", actual.join("\n"));
+}
+
+/// A wizard's slew (flat panel, sky flats, polar alignment) is watched with
+/// the same timings as the slew a Center finds in progress: it ends, gives
+/// up and is stopped at the same moment, after the same reads.
+#[tokio::test(start_paused = true)]
+async fn a_wizard_slew_is_watched_with_the_shared_timings() {
+    let timing = |line: String| line.split_once(" | ").map(|(_, t)| t.to_string());
+    for (name, script, stop_at) in SCRIPTS {
+        let wizard = timing(run(Site::Wizard, script, stop_at).await);
+        let center = timing(run(Site::CenterInProgress, script, stop_at).await);
+        assert_eq!(wizard, center, "{name}");
+    }
 }

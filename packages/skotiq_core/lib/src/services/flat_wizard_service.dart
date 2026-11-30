@@ -217,7 +217,11 @@ class FlatWizardService {
     );
   }
 
-  /// Calculate next exposure time to reach target ADU using proportional adjustment
+  /// The next test exposure after [currentExposure] measured [currentAdu]:
+  /// proportional, held to 1/3..3 per step and damped past 2 or under 1/2.
+  /// The sequencer's Flat Wizard node runs the same search
+  /// (`sequencer/src/flat_wizard/search.rs`); both are held to
+  /// `test_fixtures/flat_exposure_search.json`.
   double calculateNextExposure({
     required double currentExposure,
     required double currentAdu,
@@ -225,22 +229,13 @@ class FlatWizardService {
     required double minExposure,
     required double maxExposure,
   }) {
-    // Avoid division by zero
     if (currentAdu <= 0) {
       return (minExposure + maxExposure) / 2;
     }
 
-    final ratio = targetAdu / currentAdu;
-
-    // Apply safety limits to prevent extreme jumps
-    // Allow max 3x increase or 1/3x decrease per iteration
-    final clampedRatio = ratio.clamp(0.33, 3.0);
-
-    // For large adjustments, use logarithmic damping
+    final clampedRatio = (targetAdu / currentAdu).clamp(0.33, 3.0);
     final adjustedRatio = clampedRatio > 2.0 || clampedRatio < 0.5
-        ? 1.0 +
-              (clampedRatio - 1.0) *
-                  0.7 // Reduce aggressive changes
+        ? 1.0 + (clampedRatio - 1.0) * 0.7
         : clampedRatio;
 
     final nextExposure = currentExposure * adjustedRatio;
