@@ -3281,14 +3281,6 @@ async fn drift_recenter_syncs(plan: Option<bool>) -> usize {
     let mut sequence = SequenceDefinition::new("New Sequence".to_string());
     let mut children = vec!["wait".to_string()];
     if let Some(sync_mount) = plan {
-        // The start pre-flight refuses a centering sequence on a machine with
-        // no solver; the double never runs one, so a file at the configured
-        // ASTAP path is all it needs to see.
-        let solver_dir = std::env::temp_dir().join(format!("sk-recenter-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&solver_dir).unwrap();
-        let astap = solver_dir.join("astap");
-        std::fs::write(&astap, b"").unwrap();
-        skotiq_platesolve::set_solver_preference(astap.to_str(), None, None, None);
         children.insert(0, "skipped".to_string());
         children.push("center".to_string());
         for (id, enabled, sync_mount) in [

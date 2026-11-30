@@ -26,7 +26,6 @@ base64.workspace = true
 parking_lot = "0.12"
 libc = "0.2"
 skotiq_imaging = { path = "../imaging" }
-skotiq_platesolve = { path = "../platesolve" }
 skotiq_process = { path = "../process" }
 
 [dev-dependencies]

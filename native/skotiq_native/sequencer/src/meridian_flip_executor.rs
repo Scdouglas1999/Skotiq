@@ -3086,6 +3086,14 @@ mod tests {
 
     #[async_trait]
     impl PlateSolveOps for MockDeviceOps {
+        fn solver_installed(&self) -> bool {
+            true
+        }
+
+        fn astap_catalog_found(&self) -> bool {
+            true
+        }
+
         async fn plate_solve(
             &self,
             _image_data: &ImageData,

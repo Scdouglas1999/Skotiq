@@ -2296,7 +2296,6 @@ dependencies = [
  "skotiq_device",
  "skotiq_frame",
  "skotiq_imaging",
- "skotiq_platesolve",
  "skotiq_process",
  "skotiq_wire_fixtures",
  "thiserror",

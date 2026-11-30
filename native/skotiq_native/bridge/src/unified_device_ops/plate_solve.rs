@@ -6,6 +6,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 #[async_trait]
 impl PlateSolveOps for UnifiedDeviceOps {
+    fn solver_installed(&self) -> bool {
+        skotiq_platesolve::is_solver_available()
+    }
+
+    fn astap_catalog_found(&self) -> bool {
+        skotiq_platesolve::detect_astap_catalog(None, None).is_some()
+    }
+
     async fn plate_solve(
         &self,
         image_data: &ImageData,

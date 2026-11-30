@@ -417,7 +417,7 @@ where
     E: Fn(&PolarAlignResult) + Send + Sync,
 {
     // Pre-flight: require an external plate solver.
-    if !skotiq_platesolve::is_solver_available() {
+    if !ctx.run.device_ops.solver_installed() {
         return Err(PolarAlignError::SolverUnavailable);
     }
 
