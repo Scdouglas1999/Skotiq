@@ -21,6 +21,7 @@
 // the model which fields it actually needs.
 
 import 'package:skotiq_astro/format.dart';
+import '../../models/sequence/sequence_models.dart' show NodeKind, NodeKinds;
 import 'conversational_builder_service.dart';
 
 /// Composes the conversational builder system prompt. Stateless — held
@@ -213,146 +214,11 @@ class SystemPromptBuilder {
     buf.writeln();
     buf.writeln('## Available nodeType values');
 
-    final entries = <List<String>>[
-      [
-        'InstructionSet',
-        'Container of children executed in order. Use as the root node.',
-        '',
-      ],
-      [
-        'TargetHeader',
-        'Marks a sky target and its imaging sub-tree (slew + center + '
-            'guide + autofocus + SmartExposure).',
-        '`targetName` (string), `raHours` (number, hours), '
-            '`decDegrees` (number, degrees), `minAltitude` (number, optional: '
-            'only when the user asks for one; the run already holds every '
-            'target to the site altitude floor), '
-            '`startAfter` (ISO timestamp, optional), '
-            '`endBefore` (ISO timestamp, optional).',
-      ],
-      [
-        'TargetScheduler',
-        'Container of TargetHeader children — the executor picks the best '
-            'one at runtime based on altitude / score.',
-        '`altitudeWeight` (0..1), `moonDistanceWeight`, '
-            '`transitProximityWeight`, `darknessWeight`, `airmassWeight`, '
-            '`minScoreToRun` (0..100), `recomputeEveryNExposures` (int), '
-            '`finishIterationOnSwitch` (bool).',
-      ],
-      [
-        'SmartExposure',
-        'Per-filter exposure rotation. Preferred over individual Exposure '
-            'nodes for multi-filter imaging.',
-        '`plans` (array of {filterName, count, durationSecs, ditherEvery}), '
-            '`rotateFilters` (bool), `ditherOnFilterChange` (bool), '
-            '`integrationBudgetSecs` (number), `batchSize` (int).',
-      ],
-      [
-        'Exposure',
-        'Take N exposures with one filter. Use for flats / darks / one-off '
-            'shots; prefer SmartExposure for science.',
-        '`durationSecs` (number), `count` (int), `frameType` '
-            '(light|dark|flat|bias), `filter` (string), `gain` (int), '
-            '`offset` (int), `binning` (one|two|three|four), '
-            '`ditherEvery` (int).',
-      ],
-      [
-        'Slew',
-        'Slew to the target. Always pair with a Center node.',
-        '`useTargetCoords` (bool, default true).',
-      ],
-      [
-        'Center',
-        'Plate-solve center on the target.',
-        '`useTargetCoords` (bool), `maxAttempts` (int).',
-      ],
-      [
-        'StartGuiding',
-        'Start the autoguider.',
-        '`settlePixels` (number), `settleTime` (seconds), '
-            '`settleTimeout` (seconds), `autoSelectStar` (bool).',
-      ],
-      [
-        'Autofocus',
-        'Run autofocus.',
-        '`useSettingsDefaults` (bool), `maxDurationSecs` (number), '
-            '`method` (vCurve|hyperbolic|quadratic).',
-      ],
-      [
-        'FilterChange',
-        'Change the filter wheel position.',
-        '`filterName` (string), `filterPosition` (int, optional).',
-      ],
-      [
-        'CoolCamera',
-        'Cool the camera to a target temperature before imaging.',
-        '`targetTemp` (°C, default -10), `durationMins` (number).',
-      ],
-      [
-        'WarmCamera',
-        'Gradually warm the camera at end of session.',
-        '`ratePerMin` (°C/min), `targetTemp` (°C).',
-      ],
-      ['Unpark', 'Unpark the mount.', ''],
-      ['Park', 'Park the mount.', ''],
-      [
-        'HomeMount',
-        'Send the mount to its home position without parking it. '
-            'Only when the user asks for it.',
-        '',
-      ],
-      [
-        'Dither',
-        'One-shot dither.',
-        '`pixels` (number), `settlePixels` (number), '
-            '`settleTime` (seconds), `settleTimeout` (seconds).',
-      ],
-      [
-        'MeridianFlip',
-        'Handle the meridian flip.',
-        '`autoCenter` (bool), `refocusAfter` (bool), '
-            '`resumeGuiding` (bool), `useGlobalDefaults` (bool).',
-      ],
-      [
-        'PolarAlignment',
-        'Run polar alignment when stale.',
-        '`startFromCurrent` (bool), `isNorth` (bool).',
-      ],
-      [
-        'Recovery',
-        'Parallel watchdog that triggers a recovery action.',
-        '`triggerType` (hfrSpike|guidingLoss|weatherUnsafe|focusDrift), '
-            '`recoveryAction` (retry|autofocusAndRetry|skipTarget|'
-            'parkAndAbort), `maxRetries` (int).',
-      ],
-      [
-        'WaitTime',
-        'Wait until a wall-clock time or twilight phase.',
-        '`waitUntil` (ISO timestamp, optional), `waitForTwilight` '
-            '(civil|nautical|astronomical, optional).',
-      ],
-      ['Delay', 'Sleep for N seconds.', '`seconds` (number).'],
-      [
-        'Notification',
-        'Send a user notification (in-app / push / etc.).',
-        '`title` (string), `message` (string), '
-            '`level` (info|warning|error|success).',
-      ],
-      [
-        'Loop',
-        'Repeat children until a condition is met.',
-        '`conditionType` (count|untilTime|untilAltitude|untilIntegrationTime), '
-            '`repeatCount` (int, optional), `repeatUntil` (ISO timestamp), '
-            '`repeatUntilAltitude` (number), '
-            '`integrationTimeTarget` (seconds).',
-      ],
-    ];
-
-    for (final entry in entries) {
-      buf.writeln('### `${entry[0]}`');
-      buf.writeln(entry[1]);
-      if (entry[2].isNotEmpty) {
-        buf.writeln('Fields: ${entry[2]}');
+    for (final node in _schema) {
+      buf.writeln('### `${node.kind.wireName}`');
+      buf.writeln(node.purpose);
+      if (node.fields.isNotEmpty) {
+        buf.writeln('Fields: ${node.fieldsLine()}');
       }
     }
   }
@@ -392,6 +258,210 @@ class SystemPromptBuilder {
   }
 }
 
+/// A node type the prompt documents: what it is for and the fields worth
+/// writing. Field names are checked against the type's field table, so a
+/// renamed field fails here instead of being dropped by the reader.
+final class _SchemaNode {
+  const _SchemaNode(this.kind, this.purpose, [this.fields = const []]);
+
+  final NodeKind kind;
+  final String purpose;
+  final List<_SchemaField> fields;
+
+  String fieldsLine() {
+    final names = {for (final f in kind.fields) f.key};
+    return '${[for (final field in fields)
+      if (!names.contains(field.key)) throw StateError('${kind.wireName} has no field ${field.key}') else field.hint.isEmpty ? '`${field.key}`' : '`${field.key}` (${field.hint})'].join(', ')}.';
+  }
+}
+
+final class _SchemaField {
+  const _SchemaField(this.key, [this.hint = '']);
+
+  final String key;
+  final String hint;
+}
+
+final List<_SchemaNode> _schema = [
+  _SchemaNode(
+    NodeKinds.instructionSet,
+    'Container of children executed in order. Use as the root node.',
+  ),
+  _SchemaNode(
+    NodeKinds.targetHeader,
+    'Marks a sky target and its imaging sub-tree (slew + center + '
+    'guide + autofocus + SmartExposure).',
+    [
+      const _SchemaField('targetName', 'string'),
+      const _SchemaField('raHours', 'number, hours'),
+      const _SchemaField('decDegrees', 'number, degrees'),
+      const _SchemaField(
+        'minAltitude',
+        'number, optional: only when the user asks for one; the run already '
+            'holds every target to the site altitude floor',
+      ),
+      const _SchemaField('startAfter', 'ISO timestamp, optional'),
+      const _SchemaField('endBefore', 'ISO timestamp, optional'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.targetScheduler,
+    'Container of TargetHeader children — the executor picks the best '
+    'one at runtime based on altitude / score.',
+    [
+      const _SchemaField('altitudeWeight', '0..1'),
+      const _SchemaField('moonDistanceWeight'),
+      const _SchemaField('transitProximityWeight'),
+      const _SchemaField('darknessWeight'),
+      const _SchemaField('airmassWeight'),
+      const _SchemaField('minScoreToRun', '0..100'),
+      const _SchemaField('recomputeEveryNExposures', 'int'),
+      const _SchemaField('finishIterationOnSwitch', 'bool'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.smartExposure,
+    'Per-filter exposure rotation. Preferred over individual Exposure '
+    'nodes for multi-filter imaging.',
+    [
+      const _SchemaField(
+        'plans',
+        'array of {filterName, count, durationSecs, ditherEvery}',
+      ),
+      const _SchemaField('rotateFilters', 'bool'),
+      const _SchemaField('ditherOnFilterChange', 'bool'),
+      const _SchemaField('integrationBudgetSecs', 'number'),
+      const _SchemaField('batchSize', 'int'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.exposure,
+    'Take N exposures with one filter. Use for flats / darks / one-off '
+    'shots; prefer SmartExposure for science.',
+    [
+      const _SchemaField('durationSecs', 'number'),
+      const _SchemaField('count', 'int'),
+      const _SchemaField('frameType', 'light|dark|flat|bias'),
+      const _SchemaField('filter', 'string'),
+      const _SchemaField('gain', 'int'),
+      const _SchemaField('offset', 'int'),
+      const _SchemaField('binning', 'one|two|three|four'),
+      const _SchemaField('ditherEvery', 'int'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.slew,
+    'Slew to the target. Always pair with a Center node.',
+    [const _SchemaField('useTargetCoords', 'bool, default true')],
+  ),
+  _SchemaNode(NodeKinds.center, 'Plate-solve center on the target.', [
+    const _SchemaField('useTargetCoords', 'bool'),
+    const _SchemaField('maxAttempts', 'int'),
+  ]),
+  _SchemaNode(NodeKinds.startGuiding, 'Start the autoguider.', [
+    const _SchemaField('settlePixels', 'number'),
+    const _SchemaField('settleTime', 'seconds'),
+    const _SchemaField('settleTimeout', 'seconds'),
+    const _SchemaField('autoSelectStar', 'bool'),
+  ]),
+  _SchemaNode(NodeKinds.autofocus, 'Run autofocus.', [
+    const _SchemaField('useSettingsDefaults', 'bool'),
+    const _SchemaField('maxDurationSecs', 'number'),
+    const _SchemaField('method', 'vCurve|hyperbolic|quadratic'),
+  ]),
+  _SchemaNode(NodeKinds.filterChange, 'Change the filter wheel position.', [
+    const _SchemaField('filterName', 'string'),
+    const _SchemaField('filterPosition', 'int, optional'),
+  ]),
+  _SchemaNode(
+    NodeKinds.coolCamera,
+    'Cool the camera to a target temperature before imaging.',
+    [
+      const _SchemaField('targetTemp', '°C, default -10'),
+      const _SchemaField('durationMins', 'number'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.warmCamera,
+    'Gradually warm the camera at end of session.',
+    [
+      const _SchemaField('ratePerMin', '°C/min'),
+      const _SchemaField('targetTemp', '°C'),
+    ],
+  ),
+  _SchemaNode(NodeKinds.unpark, 'Unpark the mount.'),
+  _SchemaNode(NodeKinds.park, 'Park the mount.'),
+  _SchemaNode(
+    NodeKinds.homeMount,
+    'Send the mount to its home position without parking it. '
+    'Only when the user asks for it.',
+  ),
+  _SchemaNode(NodeKinds.dither, 'One-shot dither.', [
+    const _SchemaField('pixels', 'number'),
+    const _SchemaField('settlePixels', 'number'),
+    const _SchemaField('settleTime', 'seconds'),
+    const _SchemaField('settleTimeout', 'seconds'),
+  ]),
+  _SchemaNode(NodeKinds.meridianFlip, 'Handle the meridian flip.', [
+    const _SchemaField('autoCenter', 'bool'),
+    const _SchemaField('refocusAfter', 'bool'),
+    const _SchemaField('resumeGuiding', 'bool'),
+    const _SchemaField('useGlobalDefaults', 'bool'),
+  ]),
+  _SchemaNode(NodeKinds.polarAlignment, 'Run polar alignment when stale.', [
+    const _SchemaField('startFromCurrent', 'bool'),
+    const _SchemaField('isNorth', 'bool'),
+  ]),
+  _SchemaNode(
+    NodeKinds.recovery,
+    'Parallel watchdog that triggers a recovery action.',
+    [
+      const _SchemaField(
+        'triggerType',
+        'hfrSpike|guidingLoss|weatherUnsafe|focusDrift',
+      ),
+      const _SchemaField(
+        'recoveryAction',
+        'retry|autofocusAndRetry|skipTarget|parkAndAbort',
+      ),
+      const _SchemaField('maxRetries', 'int'),
+    ],
+  ),
+  _SchemaNode(
+    NodeKinds.waitTime,
+    'Wait until a wall-clock time or twilight phase.',
+    [
+      const _SchemaField('waitUntil', 'ISO timestamp, optional'),
+      const _SchemaField(
+        'waitForTwilight',
+        'civil|nautical|astronomical, optional',
+      ),
+    ],
+  ),
+  _SchemaNode(NodeKinds.delay, 'Sleep for N seconds.', [
+    const _SchemaField('seconds', 'number'),
+  ]),
+  _SchemaNode(
+    NodeKinds.notification,
+    'Send a user notification (in-app / push / etc.).',
+    [
+      const _SchemaField('title', 'string'),
+      const _SchemaField('message', 'string'),
+      const _SchemaField('level', 'info|warning|error|success'),
+    ],
+  ),
+  _SchemaNode(NodeKinds.loop, 'Repeat children until a condition is met.', [
+    const _SchemaField(
+      'conditionType',
+      'count|untilTime|untilAltitude|untilIntegrationTime',
+    ),
+    const _SchemaField('repeatCount', 'int, optional'),
+    const _SchemaField('repeatUntil', 'ISO timestamp'),
+    const _SchemaField('repeatUntilAltitude', 'number'),
+    const _SchemaField('integrationTimeTarget', 'seconds'),
+  ]),
+];
+
 const String _exampleA = '''
 {
   "schemaVersion": 1,
@@ -421,12 +491,12 @@ const String _exampleA = '''
       "targetName": "M31", "raHours": 0.712, "decDegrees": 41.27
     },
     "slew": {
-      "id": "slew", "nodeType": "Slew", "name": "Slew",
+      "id": "slew", "nodeType": "SlewToTarget", "name": "Slew",
       "parentId": "tgt", "childIds": [], "orderIndex": 0,
       "isEnabled": true, "useTargetCoords": true
     },
     "center": {
-      "id": "center", "nodeType": "Center", "name": "Center",
+      "id": "center", "nodeType": "CenterTarget", "name": "Center",
       "parentId": "tgt", "childIds": [], "orderIndex": 1, "isEnabled": true,
       "useTargetCoords": true, "maxAttempts": 5
     },
@@ -441,7 +511,7 @@ const String _exampleA = '''
       "useSettingsDefaults": true
     },
     "exp": {
-      "id": "exp", "nodeType": "Exposure", "name": "L 60s x30",
+      "id": "exp", "nodeType": "TakeExposure", "name": "L 60s x30",
       "parentId": "tgt", "childIds": [], "orderIndex": 4, "isEnabled": true,
       "durationSecs": 60.0, "count": 30, "frameType": "light",
       "filter": "L", "binning": "one", "ditherEvery": 3
@@ -489,12 +559,12 @@ const String _exampleB = '''
       "raHours": 2.55, "decDegrees": 61.45
     },
     "slew": {
-      "id": "slew", "nodeType": "Slew", "name": "Slew",
+      "id": "slew", "nodeType": "SlewToTarget", "name": "Slew",
       "parentId": "tgt", "childIds": [], "orderIndex": 0,
       "isEnabled": true, "useTargetCoords": true
     },
     "center": {
-      "id": "center", "nodeType": "Center", "name": "Center",
+      "id": "center", "nodeType": "CenterTarget", "name": "Center",
       "parentId": "tgt", "childIds": [], "orderIndex": 1, "isEnabled": true,
       "useTargetCoords": true, "maxAttempts": 5
     },
