@@ -30,6 +30,18 @@ struct Rig {
 /// side, the standard triggers armed with the flip at 20 min past and, unless
 /// `pause_before` is 0, tracking to stop 20 min before.
 async fn rig(pause_before: f64, start_ha_min: f64) -> Rig {
+    rig_with(
+        crate::MeridianFlipConfig {
+            minutes_past_meridian: THRESHOLD_MIN,
+            pause_before_meridian_minutes: pause_before,
+            ..crate::MeridianFlipConfig::default()
+        },
+        start_ha_min,
+    )
+    .await
+}
+
+async fn rig_with(config: crate::MeridianFlipConfig, start_ha_min: f64) -> Rig {
     let ops = Arc::new(
         ScriptedDomeRotatorOps::new()
             .with_guiding(true)
@@ -37,11 +49,7 @@ async fn rig(pause_before: f64, start_ha_min: f64) -> Rig {
     );
     let mut manager = crate::triggers::TriggerManager::new();
     manager.create_standard_triggers();
-    assert!(manager.set_meridian_flip_config(crate::MeridianFlipConfig {
-        minutes_past_meridian: THRESHOLD_MIN,
-        pause_before_meridian_minutes: pause_before,
-        ..crate::MeridianFlipConfig::default()
-    }));
+    assert!(manager.set_meridian_flip_config(config));
     manager.sync_state_from_config().await;
     {
         let state = manager.state();
@@ -249,6 +257,50 @@ async fn a_run_that_starts_inside_the_window_holds_at_once() {
     canceller.await.unwrap();
     assert!(gate.is_some());
     assert_eq!(*ops.tracking_commands.lock().unwrap(), vec![false]);
+}
+
+/// A flip set by hour angle holds before the meridian like one set in minutes
+/// past it, and flips at its own hour angle.
+#[tokio::test(start_paused = true)]
+async fn an_hour_angle_threshold_flip_holds_before_the_meridian_too() {
+    let Rig { ec, ops, manager } = rig_with(
+        crate::MeridianFlipConfig {
+            trigger_method: crate::MeridianTriggerMethod::HourAngleThreshold,
+            hour_angle_threshold: THRESHOLD_MIN / 60.0,
+            minutes_past_meridian: 5.0,
+            pause_before_meridian_minutes: PAUSE_BEFORE_MIN,
+            ..crate::MeridianFlipConfig::default()
+        },
+        -21.0,
+    )
+    .await;
+    let hour_angle = hour_angle_from(-21.0);
+    let stop = Arc::new(AtomicBool::new(false));
+    let monitor = spawn_monitor(manager, ops.clone(), hour_angle.clone(), stop.clone());
+    let control = BurstControl::default();
+    let ctx = ec.to_instruction_context("hold-node").await;
+    let ha = hour_angle.clone();
+    let gate = wait_for_meridian_flip_window_at(&ctx, 90.0, &control, &move || ha()).await;
+    stop.store(true, Ordering::SeqCst);
+    let firings = monitor.await.expect("monitor");
+
+    assert!(
+        gate.is_none(),
+        "the frame proceeds after the flip: {gate:?}"
+    );
+    assert_eq!(
+        *ops.tracking_commands.lock().unwrap(),
+        vec![false, true],
+        "tracking stops for the hold and comes back on for the flip"
+    );
+    let (_, flip_ha_min, _) = firings
+        .iter()
+        .find(|(id, _, _)| id == "meridian_flip")
+        .expect("the flip trigger fired");
+    assert!(
+        *flip_ha_min >= THRESHOLD_MIN,
+        "the flip fired at {flip_ha_min:+.1} min, before its hour angle"
+    );
 }
 
 /// (c): with the hold off, or a frame that ends before tracking is due to

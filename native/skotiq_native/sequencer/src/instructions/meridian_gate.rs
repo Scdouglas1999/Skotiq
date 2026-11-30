@@ -6,7 +6,7 @@ use crate::triggers::{FlipBlocked, FlipProgress};
 
 /// N.I.N.A.-style pre-exposure meridian-flip gate.
 ///
-/// When a MinutesPastMeridian flip trigger is armed and the next frame would
+/// When a flip trigger with a due hour angle is armed and the next frame would
 /// still be exposing at the moment the trigger fires, hold here (polling the
 /// shared trigger state) until the trigger-driven flip completes, instead of
 /// starting a frame the flip slew would ruin mid-exposure.
@@ -149,7 +149,7 @@ async fn wait_for_flip(
             control.report(&message);
             return None;
         }
-        // No MinutesPastMeridian trigger armed: nothing predictable to gate on.
+        // No flip trigger with a due hour angle: nothing predictable to gate on.
         let threshold_min = threshold_min?;
         match blocked {
             // Already flipped, or no target to flip for: no flip to wait for.
@@ -187,7 +187,7 @@ async fn wait_for_flip(
             return None;
         }
 
-        let fire_in_secs = (threshold_min - ha * 60.0) * 60.0;
+        let fire_in_secs = crate::meridian::solar_secs_for_hour_angle(threshold_min / 60.0 - ha);
         if fire_in_secs > exposure_secs + SAFETY_MARGIN_SECS {
             return None; // frame finishes comfortably before the flip fires
         }

@@ -48,6 +48,12 @@ pub fn calculate_flip_time(
     meridian_crossing + chrono::Duration::seconds((minutes_past_meridian * 60.0) as i64)
 }
 
+/// Solar seconds the sky takes to turn through `hour_angle_hours` of hour
+/// angle: how long until a target reaches an hour angle it is short of.
+pub fn solar_secs_for_hour_angle(hour_angle_hours: f64) -> f64 {
+    hour_angle_hours * 3600.0 / SIDEREAL_PER_SOLAR
+}
+
 /// How far the target is from the meridian and on which side, in whole
 /// minutes of hour angle: "33 min before the meridian", "20 min past the
 /// meridian".

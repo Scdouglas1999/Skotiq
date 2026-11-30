@@ -273,17 +273,14 @@ impl TriggerManager {
                     retention = Some(*rms_retention_secs);
                 }
             }
-            // Stamp the active flip trigger's method + threshold so (a) the
-            // MountTrackingLost evaluator's defer-to-OnTrackingLimitHit
-            // heuristic sees the configured method and (b) the exposure
-            // instruction's pre-frame meridian gate can predict when the flip
-            // will fire.
+            // The active flip trigger's method, for the MountTrackingLost
+            // evaluator, and when its flip is due, for the pre-frame gate and
+            // the pre-meridian hold.
             if let TriggerType::MeridianFlip { config } = &trigger.trigger_type {
                 if meridian_method.is_none() {
                     meridian_method = Some(config.trigger_method);
-                    if config.trigger_method == crate::MeridianTriggerMethod::MinutesPastMeridian {
-                        meridian_minutes =
-                            super::flip_due(config).map(|due| due.minutes_past_meridian);
+                    if let Some(due) = super::flip_due(config) {
+                        meridian_minutes = Some(due.minutes_past_meridian);
                         meridian_pause_before = Some(config.pause_before_meridian_minutes)
                             .filter(|minutes| minutes.is_finite() && *minutes > 0.0);
                     }
