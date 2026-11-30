@@ -18,10 +18,12 @@ library;
 
 import 'dart:async';
 
+import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
 import '../../database/daos/delivery_journal_dao.dart';
 import '../../database/daos/delivery_targets_dao.dart';
+import '../../database/sqlite_busy.dart';
 import '../../models/darkroom/delivery.dart';
 import '../../utils/logging_service.dart';
 import 'artifact_transport.dart';
@@ -243,14 +245,14 @@ class DeliveryService {
   final LoggingService? _logger;
   final DateTime Function() _clock;
 
-  /// How many times one journal write is asked before the pass gives up on
-  /// recording it. The dawn pipeline writes the same database, so a write can
-  /// lose a lock to work that is about to finish; asking again a bounded
-  /// number of times costs nothing and saves the row.
-  final int _journalWriteAttempts;
+  /// How one journal write is asked again before the pass gives up on
+  /// recording it: any refusal, [DeliveryService.new]'s `journalWriteAttempts`
+  /// attempts `journalWriteBackoff` apart. The dawn pipeline writes the same
+  /// database, so a write can lose a lock to work that is about to finish.
+  final DatabaseRetryPolicy _journalWriteRetry;
 
-  /// Wait between journal-write attempts.
-  final Duration _journalWriteBackoff;
+  @visibleForTesting
+  DatabaseRetryPolicy get journalWriteRetry => _journalWriteRetry;
 
   DeliveryService({
     required DeliveryTargetsDao targets,
@@ -267,8 +269,10 @@ class DeliveryService {
        _policy = policy,
        _logger = logger,
        _clock = clock ?? DateTime.now,
-       _journalWriteAttempts = journalWriteAttempts,
-       _journalWriteBackoff = journalWriteBackoff;
+       _journalWriteRetry = DatabaseRetryPolicy.anyError(
+         maxAttempts: journalWriteAttempts,
+         backoff: journalWriteBackoff,
+       );
 
   /// Deliver [set] to every enabled destination that selected each artifact.
   ///
@@ -1142,20 +1146,12 @@ class DeliveryService {
     if (stateProblem) tally.problems.add(text);
   }
 
-  /// Perform one journal write, asking again a bounded number of times.
+  /// Perform one journal write under [_journalWriteRetry].
   ///
   /// Throws the LAST refusal when the budget is spent, so the caller writes
   /// the honest sentence rather than this deciding what the failure means.
-  Future<T> _journalWrite<T>(Future<T> Function() write) async {
-    for (var attempt = 1; ; attempt++) {
-      try {
-        return await write();
-      } on Object {
-        if (attempt >= _journalWriteAttempts) rethrow;
-        await Future<void>.delayed(_journalWriteBackoff);
-      }
-    }
-  }
+  Future<T> _journalWrite<T>(Future<T> Function() write) =>
+      retryDatabaseWrite(write, policy: _journalWriteRetry);
 
   /// State that a journal write was refused, and count the file as one nothing
   /// recorded.
@@ -1174,13 +1170,13 @@ class DeliveryService {
   }) {
     _logger?.error(
       'The delivery journal refused $what for $filePath after '
-      '$_journalWriteAttempts attempts: $error',
+      '${_journalWriteRetry.maxAttempts} attempts: $error',
       source: 'DeliveryService',
       fields: {'stack': stack.toString()},
     );
     tally.unjournalled++;
     tally.problems.add(
-      'The delivery journal refused $what after $_journalWriteAttempts '
+      'The delivery journal refused $what after ${_journalWriteRetry.maxAttempts} '
       'attempts ($error). $detail. No retry sweep can pick this file up, '
       'because the sweep reads its work list out of the journal',
     );
