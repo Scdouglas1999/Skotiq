@@ -204,6 +204,41 @@ Future<void> main() async {
     ],
   );
 
+  await check(
+    'an isRemoteModeProvider read in core beyond the baseline fails',
+    (root) => _write(
+      root,
+      'packages/skotiq_core/lib/src/providers/totals_provider.dart',
+      'final t = Provider((ref) =>\n'
+          '    ref.watch(isRemoteModeProvider) ? null : 1);\n',
+    ),
+    exitCode: 1,
+    stderrHas: [
+      '[remote-mode-read]',
+      'totals_provider.dart:2: `isRemoteModeProvider` read',
+      'hostRoleProvider',
+    ],
+  );
+
+  await check(
+    'the isRemoteModeProvider declaration, a comment and the app are not '
+    'counted',
+    (root) async {
+      await _write(
+        root,
+        'packages/skotiq_core/lib/src/providers/backend_provider.dart',
+        '// isRemoteModeProvider: is the host elsewhere\n'
+            'final isRemoteModeProvider = Provider<bool>((ref) => false);\n',
+      );
+      await _write(
+        root,
+        'packages/skotiq_app/lib/screens/darkroom.dart',
+        'final l = Provider((ref) => ref.watch(isRemoteModeProvider));\n',
+      );
+    },
+    exitCode: 0,
+  );
+
   await check('the host-role owner and the mirror may read remoteHost', (
     root,
   ) async {

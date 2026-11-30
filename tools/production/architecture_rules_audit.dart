@@ -635,6 +635,7 @@ void main(List<String> args) {
   final coreLayerSites = _coreLayerSites(runtimeDart);
   final servicesRiverpodSites = _coreServicesRiverpodSites(runtimeDart);
   final hostStoreSites = _hostStoreSites(runtimeDart);
+  final remoteModeSites = _remoteModeReadSites(runtimeDart);
 
   final counted = {
     _Rule.backendClass: backendSites,
@@ -643,6 +644,7 @@ void main(List<String> args) {
     _Rule.coreLayers: coreLayerSites,
     _Rule.coreServicesRiverpod: servicesRiverpodSites,
     _Rule.hostStore: hostStoreSites,
+    _Rule.remoteModeRead: remoteModeSites,
   };
   final current = <_Rule, Map<String, int>>{};
   for (final MapEntry(key: rule, value: sites) in counted.entries) {
@@ -784,6 +786,11 @@ enum _Rule {
     'One owner picks which store serves host data.',
     _hostStoreInstead,
   ),
+  remoteModeRead(
+    'remote-mode-read',
+    'Core asks "is the host elsewhere" no more often than it does now.',
+    _remoteModeReadInstead,
+  ),
   coreBarrels(
     'core-barrels',
     'An import of skotiq_core names the layer it depends on.',
@@ -828,6 +835,7 @@ enum _Rule {
     coreLayers,
     coreServicesRiverpod,
     hostStore,
+    remoteModeRead,
   ];
 }
 
@@ -1116,6 +1124,46 @@ List<_Site> _backendClassSites(List<String> files) {
           '${_basename(path)}::${_dartEnclosing(lines, line)}',
           '$path:${line + 1}',
           '`${m.group(0)!.replaceAll(RegExp(r'\s+'), ' ')}`',
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// remote-mode-read
+
+const _remoteModeReadInstead =
+    'Data that lives on the imaging host is declared with hostRoleProvider '
+    '(packages/skotiq_core/lib/src/providers/host_role.dart), which also '
+    'serves a client that is not linked yet; an isRemoteModeProvider pick '
+    'gives that client its own machine\'s data. Keep isRemoteModeProvider for '
+    'yes/no questions that are not about data (what to run here, what a '
+    'control says), and lower the baseline when a read goes.';
+
+final _remoteModeRead = RegExp(r'\bisRemoteModeProvider\b');
+
+/// Every `isRemoteModeProvider` read in core outside its declaration. A read
+/// that picks a store should be a host role; the count only goes down.
+List<_Site> _remoteModeReadSites(List<String> files) {
+  const declaration = '${_coreLib}src/providers/backend_provider.dart';
+  final out = <_Site>[];
+  for (final path in files) {
+    if (!path.startsWith('${_coreLib}src/')) continue;
+    final source = _readText(path);
+    if (!source.contains('isRemoteModeProvider')) continue;
+    final code = _blankDart(source);
+    for (final m in _remoteModeRead.allMatches(code)) {
+      if (path == declaration &&
+          code.startsWith('final isRemoteModeProvider', m.start - 6)) {
+        continue;
+      }
+      out.add(
+        _Site(
+          _hostStoreArea(path),
+          '$path:${_lineOf(code, m.start) + 1}',
+          '`isRemoteModeProvider` read',
         ),
       );
     }
@@ -2092,6 +2140,7 @@ class _Baseline {
     _Rule.coreLayers: 'coreLayers',
     _Rule.coreServicesRiverpod: 'coreServicesRiverpod',
     _Rule.hostStore: 'hostStore',
+    _Rule.remoteModeRead: 'remoteModeRead',
   };
 
   static _Baseline load(String path) {
