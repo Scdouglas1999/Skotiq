@@ -73,7 +73,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::recipe::composite::align::{warp_window, Affine2, Rect};
@@ -180,57 +180,91 @@ const PARAMS: &[ParamSpec] = &[
 /// Combines registered per-filter masters into a color image.
 pub struct ChannelCombineV1;
 
-#[derive(Debug, Clone, Deserialize)]
+/// One master a combination reads, as the step stores it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct InputSpec {
-    role: String,
+pub struct ChannelInput {
+    /// The filter role's wire name (`red`, `hAlpha`, `luminance`).
+    pub role: String,
+    /// The master's own filter name, as its header carries it.
     #[serde(default)]
-    filter: Option<String>,
-    path: String,
-    width: u32,
-    height: u32,
-    #[serde(default)]
-    reference: bool,
-    #[serde(default)]
-    transform: Option<Vec<f64>>,
+    pub filter: Option<String>,
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+    /// Whether this is the base master every other master was registered onto.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reference: bool,
+    /// The six coefficients of the master-to-reference map; absent for the
+    /// reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Vec<f64>>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+/// The rectangle every master covers, in reference pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CropSpec {
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
+pub struct CombineCrop {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+/// A pinned flux match of one master onto another.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FitSpec {
-    scale: f64,
-    offset: f64,
+pub struct FitParams {
+    pub scale: f64,
+    pub offset: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// A `channel_combine@1` step's parameters, as recipes store them.
+///
+/// The key names are part of every saved composite recipe and never change.
+/// The draft builds this, the operation reads it, and the render loads the
+/// masters it names through [`ChannelCombineParams::sources`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct RawParams {
-    palette: String,
-    inputs: Vec<InputSpec>,
-    crop: CropSpec,
-    #[serde(default)]
-    fits: Option<std::collections::BTreeMap<String, FitSpec>>,
-    #[serde(default)]
-    chroma_smoothing: Option<f64>,
-    #[serde(default)]
-    star_sigma: Option<std::collections::BTreeMap<String, f64>>,
-    #[serde(default)]
-    ha_red_weight: Option<f64>,
-    #[serde(default)]
-    ha_luminance_weight: Option<f64>,
-    #[serde(default)]
-    mix: Option<BTreeMap<String, BTreeMap<String, f64>>>,
-    #[serde(default)]
-    flatten: Option<Value>,
+pub struct ChannelCombineParams {
+    /// The palette's wire token.
+    pub palette: String,
+    pub inputs: Vec<ChannelInput>,
+    pub crop: CombineCrop,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fits: Option<BTreeMap<String, FitParams>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chroma_smoothing: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub star_sigma: Option<BTreeMap<String, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ha_red_weight: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ha_luminance_weight: Option<f64>,
+    /// Narrowband weights per output channel, as written: rows `red`, `green`
+    /// and `blue`, each mapping a narrowband role to its weight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mix: Option<Value>,
+    /// What flattening is pinned; `{}` measures every surface.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flatten: Option<Value>,
+}
+
+impl ChannelCombineParams {
+    /// Read a step's parameters. Fails when they do not describe a combination.
+    pub fn from_params(params: &Value) -> Result<Self, serde_json::Error> {
+        Self::deserialize(params)
+    }
+
+    /// The parameters as the step stores them.
+    pub fn to_params(&self) -> Value {
+        serde_json::to_value(self).expect("combination parameters always encode")
+    }
+
+    /// The masters the step reads beyond its base, the reference.
+    pub fn sources(&self) -> impl Iterator<Item = &ChannelInput> {
+        self.inputs.iter().filter(|input| !input.reference)
+    }
 }
 
 /// One input, validated.
@@ -478,11 +512,18 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
             },
         });
     }
-    let raw: RawParams = serde_json::from_value(params.clone()).map_err(|e| {
+    let not_a_combination = |e: serde_json::Error| {
         invalid(format!(
             "the parameters do not describe a channel combination: {e}"
         ))
-    })?;
+    };
+    let raw = ChannelCombineParams::from_params(params).map_err(not_a_combination)?;
+    let raw_mix: Option<BTreeMap<String, BTreeMap<String, f64>>> = raw
+        .mix
+        .as_ref()
+        .map(BTreeMap::deserialize)
+        .transpose()
+        .map_err(not_a_combination)?;
     let palette = Palette::from_wire(&raw.palette).ok_or_else(|| OpError::ParamRange {
         op_id: OP_ID,
         op_version: OP_VERSION,
@@ -604,7 +645,7 @@ fn read_settings(params: &Value) -> Result<Settings, OpError> {
     };
     let mix = settle_mix(
         palette,
-        raw.mix.as_ref().map(read_mix).transpose()?,
+        raw_mix.as_ref().map(read_mix).transpose()?,
         &inputs,
     )?;
     Ok(Settings {
