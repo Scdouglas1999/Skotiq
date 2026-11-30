@@ -22,7 +22,11 @@ class LiveStackBusyException implements Exception {
   /// Human-readable explanation suitable for direct display.
   final String message;
 
-  const LiveStackBusyException(this.message);
+  /// A live stack holds the engine, as opposed to another Stack-and-Share
+  /// run.
+  final bool liveStackRunning;
+
+  const LiveStackBusyException(this.message, {this.liveStackRunning = false});
 
   @override
   String toString() => 'LiveStackBusyException: $message';

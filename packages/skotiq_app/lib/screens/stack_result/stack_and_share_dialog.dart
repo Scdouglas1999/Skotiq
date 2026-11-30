@@ -245,7 +245,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
           _SelectionSummary(selection: widget.selection),
           if (state.errorMessage != null) ...[
             const SizedBox(height: SkotiqTokens.spaceLg),
-            _buildError(context, state.errorMessage!),
+            _buildError(context, state.errorMessage!, state.failureKind),
           ],
           const SizedBox(height: SkotiqTokens.spaceLg),
           _buildOptions(running),
@@ -258,12 +258,12 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     );
   }
 
-  Widget _buildError(BuildContext context, String raw) {
-    // The orchestrator surfaces the raw exception string. When it is a
-    // live-stacking conflict, give the operator the concrete next step.
-    final isBusy = raw.contains('LiveStackBusyException') ||
-        raw.contains('Stop live stacking');
-    if (isBusy) {
+  Widget _buildError(
+    BuildContext context,
+    String raw,
+    StackAndShareFailureKind? kind,
+  ) {
+    if (kind == StackAndShareFailureKind.liveStackActive) {
       return SkotiqBanner(
         tone: BannerTone.error,
         title: 'Live stacking is active',
@@ -280,10 +280,10 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     }
 
     final colors = SkotiqColors.of(context);
-    final failure = describeStackShareFailure(raw);
-    final body = failure.nextStep == null
-        ? failure.message
-        : '${failure.message}\n\n${failure.nextStep}';
+    final failure = describeFailure(raw);
+    final nextStep = stackFailureAdvice(kind);
+    final body =
+        nextStep == null ? failure.message : '${failure.message}\n\n$nextStep';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -493,6 +493,7 @@ void main() {
         liveState: const StackAndShareState(
           progress: StackAndShareProgress(phase: StackAndSharePhase.error),
           errorMessage: raw,
+          failureKind: StackAndShareFailureKind.referenceTooFewStars,
         ),
       );
 
@@ -519,12 +520,56 @@ void main() {
       expect(find.text(raw), findsOneWidget);
     });
 
+    testWidgets(
+        'every frame rejected for misalignment gets the all-rejected next '
+        'step', (tester) async {
+      await _pumpDialog(
+        tester,
+        selection: buildSelection(),
+        liveState: const StackAndShareState(
+          progress: StackAndShareProgress(phase: StackAndSharePhase.error),
+          errorMessage: 'Every one of the 7 follower frames was rejected, so '
+              'only the reference remained of 8 selected. Most common reason: '
+              'Alignment residual too high: 3.20px (max 2.00px).',
+          failureKind: StackAndShareFailureKind.allFramesRejected,
+        ),
+      );
+
+      expect(
+        find.textContaining('Only the reference survived', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('could not be aligned', findRichText: true),
+        findsNothing,
+      );
+    });
+
+    testWidgets('another Stack & Share run is not a live stack', (
+      tester,
+    ) async {
+      await _pumpDialog(
+        tester,
+        selection: buildSelection(),
+        liveState: const StackAndShareState(
+          progress: StackAndShareProgress(phase: StackAndSharePhase.error),
+          errorMessage:
+              'Another Stack-and-Share run is already preparing or stacking',
+        ),
+      );
+
+      expect(
+        find.byWidgetPredicate(
+            (w) => w is SkotiqBanner && w.title == 'Live stacking is active'),
+        findsNothing,
+      );
+    });
+
     testWidgets('surfaces a LiveStackBusy error as an alert', (tester) async {
       const busyState = StackAndShareState(
         progress: StackAndShareProgress(phase: StackAndSharePhase.error),
-        errorMessage:
-            'LiveStackBusyException: Stop live stacking before running '
-            'Stack-and-Share',
+        errorMessage: 'Stop live stacking before running Stack-and-Share',
+        failureKind: StackAndShareFailureKind.liveStackActive,
       );
       await _pumpDialog(
         tester,

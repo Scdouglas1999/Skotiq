@@ -195,6 +195,7 @@ class StackAndShareService {
     if (_engine.isActive()) {
       throw const LiveStackBusyException(
         'Stop live stacking before running Stack-and-Share',
+        liveStackRunning: true,
       );
     }
 

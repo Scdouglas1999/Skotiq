@@ -1317,9 +1317,9 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   }
 
   Future<void> _reportFailure(String raw) async {
-    // The same humaniser the stack-and-share flow uses: the bridge's stringified
-    // union is not a sentence, and the operator reads the payload inside it.
-    final failure = describeStackShareFailure(raw);
+    // The bridge's stringified union is not a sentence; the operator reads
+    // the payload inside it.
+    final failure = describeFailure(raw);
 
     // A failure about the base master is not a failure about this export, and
     // nothing on this sheet answers it. The viewport behind the dialog is
@@ -1342,7 +1342,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
       });
     }
 
-    final nextStep = masterNextStep ?? failure.nextStep;
+    final nextStep = masterNextStep;
     if (!context.mounted) return;
     await ErrorDialog.show(
       context,

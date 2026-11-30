@@ -12,7 +12,9 @@ import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/models/imaging/stack_and_share_models.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_provider.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/src/services/stack_and_share_service.dart';
+import 'package:skotiq_core/src/services/stack_light_selector.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_service_provider.dart';
 import 'package:skotiq_core/src/models/backend/remote_stacked_result.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
@@ -268,6 +270,7 @@ void main() {
         ],
         error: const LiveStackBusyException(
           'Stop live stacking before running Stack-and-Share',
+          liveStackRunning: true,
         ),
       );
 
@@ -287,6 +290,56 @@ void main() {
       expect(state.resultMono, isNull);
       expect(state.resultRgba, isNull);
       expect(state.errorMessage, contains('Stop live stacking'));
+      expect(state.failureKind, StackAndShareFailureKind.liveStackActive);
+    });
+
+    test('a failure is read by its type, never its words', () {
+      expect(
+        stackAndShareFailureKindOf(
+          const NoLightsToStackException(
+            scope: 'session 7',
+            framesExamined: 3,
+            lightsExcluded: 3,
+          ),
+        ),
+        StackAndShareFailureKind.noLights,
+      );
+      expect(
+        stackAndShareFailureKindOf(
+          const StackAndShareAllFramesRejectedException(
+            framesRejected: 7,
+            framesTotal: 8,
+            dominantReason: 'Alignment residual too high: 3.20px (max 2.00px)',
+          ),
+        ),
+        StackAndShareFailureKind.allFramesRejected,
+      );
+      expect(
+        stackAndShareFailureKindOf(
+          bridge.SkotiqError(
+            kind: bridge.ErrorKind.liveStackTooFewReferenceStars,
+            message:
+                'Reference frame has only 2 stars, need at least 5 for '
+                'alignment',
+            retryable: false,
+          ),
+        ),
+        StackAndShareFailureKind.referenceTooFewStars,
+      );
+      expect(
+        stackAndShareFailureKindOf(
+          const LiveStackBusyException(
+            'Another Stack-and-Share run is already preparing or stacking',
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        stackAndShareFailureKindOf(
+          StateError('Reference frame has only 2 stars, need at least 5'),
+        ),
+        isNull,
+      );
     });
 
     test(

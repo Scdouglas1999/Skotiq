@@ -23,6 +23,9 @@ import '../models/imaging/live_stacking_state.dart';
 /// Why a Stack & Share run failed, for a failure whose cause the operator can
 /// act on.
 enum StackAndShareFailureKind {
+  /// A live stack holds the stacking engine.
+  liveStackActive,
+
   /// No light frame of the session passed the selection gates.
   noLights,
 
@@ -37,6 +40,8 @@ enum StackAndShareFailureKind {
 /// cause.
 StackAndShareFailureKind? stackAndShareFailureKindOf(Object error) =>
     switch (error) {
+      LiveStackBusyException(liveStackRunning: true) =>
+        StackAndShareFailureKind.liveStackActive,
       NoLightsToStackException() => StackAndShareFailureKind.noLights,
       StackAndShareAllFramesRejectedException() =>
         StackAndShareFailureKind.allFramesRejected,
