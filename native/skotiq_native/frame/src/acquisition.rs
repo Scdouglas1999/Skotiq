@@ -256,6 +256,18 @@ mod tests {
     }
 
     #[test]
+    fn whole_numbers_compare_rounded_to_nearest() {
+        let first = taken(101.0, "0", -10.0);
+        assert_eq!(first.disagreement(&taken(100.6, "0", -10.0), &STRICT), None);
+        assert_eq!(
+            first
+                .disagreement(&taken(100.4, "0", -10.0), &STRICT)
+                .map(|d| (d.setting, d.first, d.other)),
+            Some((Setting::Gain, "101".to_string(), "100".to_string()))
+        );
+    }
+
+    #[test]
     fn a_setting_is_compared_only_when_asked_and_stated_by_both() {
         let first = taken(100.0, "0", -10.0);
         let loose = AgreementPolicy {
